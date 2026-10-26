@@ -1,0 +1,78 @@
+<resources>
+    <string name="retry">पुनः प्रयास करें</string>
+
+    <string name="nav_home">होम</string>
+    <string name="nav_settings">सेटिंग्स</string>
+
+    <string name="home_title">होम</string>
+    <string name="home_refresh">रीफ़्रेश करें</string>
+    <string name="home_empty">अभी कोई पोस्ट नहीं।</string>
+    <string name="error_generic">कुछ गलत हो गया</string>
+    <string name="error_network">नेटवर्क त्रुटि</string>
+    <string name="error_storage">स्थानीय स्टोरेज त्रुटि</string>
+    <string name="error_serialization">डेटा पार्स करने में विफल</string>
+    <string name="error_invalid_credentials">अमान्य ईमेल या पासवर्ड</string>
+    <string name="error_email_in_use">इस ईमेल से खाता पहले से मौजूद है</string>
+    <string name="error_weak_password">पासवर्ड बहुत कमज़ोर है</string>
+    <string name="error_user_not_found">खाता नहीं मिला</string>
+    <string name="error_session_expired">सत्र समाप्त हो गया, कृपया फिर से साइन इन करें</string>
+
+    <string name="auth_welcome">वापसी पर स्वागत है</string>
+    <string name="auth_create_account">खाता बनाएँ</string>
+    <string name="auth_name_optional">नाम (वैकल्पिक)</string>
+    <string name="auth_email">ईमेल</string>
+    <string name="auth_password">पासवर्ड</string>
+    <string name="auth_sign_in">साइन इन</string>
+    <string name="auth_sign_up">साइन अप</string>
+    <string name="auth_toggle_sign_in">पहले से खाता है? साइन इन करें</string>
+    <string name="auth_toggle_sign_up">नए हैं? खाता बनाएँ</string>
+    <string name="auth_on_device_hint">ऑन-डिवाइस खाता — केवल इस डिवाइस पर संग्रहीत।</string>
+    <string name="validation_email_password_required">ईमेल और पासवर्ड आवश्यक हैं</string>
+
+    <string name="settings_title">सेटिंग्स</string>
+    <string name="settings_signed_in_as">इस रूप में साइन इन</string>
+    <string name="settings_open_access">खुली पहुँच</string>
+    <string name="settings_open_access_desc">प्रमाणीकरण अक्षम है (खुला मोड)।</string>
+    <string name="settings_notifications_granted">सूचना अनुमति दी गई</string>
+    <string name="settings_notifications_not_granted">सूचना अनुमति नहीं दी गई</string>
+    <string name="settings_send_test_notification">परीक्षण सूचना भेजें</string>
+    <string name="settings_sign_out">साइन आउट</string>
+    <string name="settings_debug">डीबग</string>
+    <string name="settings_telemetry">टेलीमेट्री</string>
+    <string name="settings_log_event">एनालिटिक्स ईवेंट लॉग करें</string>
+    <string name="settings_record_non_fatal">गैर-घातक त्रुटि दर्ज करें</string>
+    <string name="settings_feature_flags">फ़ीचर फ़्लैग</string>
+    <string name="settings_reset_flags">फ़ीचर ओवरराइड रीसेट करें</string>
+    <string name="settings_overridden">स्थानीय रूप से ओवरराइड</string>
+    <string name="settings_language">भाषा</string>
+    <string name="language_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="notification_title">SampleCodebase</string>
+    <string name="notification_body">सूचनाएँ काम कर रही हैं। सेटिंग्स खोलने के लिए टैप करें।</string>
+    <string name="all_features_disabled">सभी सुविधाएँ अक्षम हैं।</string>
+    <string name="reset_feature_overrides">फ़ीचर ओवरराइड रीसेट करें</string>
+
+    <!-- Home showcase -->
+    <string name="home_showcase_title">सैंपल शोकेस</string>
+    <string name="home_showcase_pipeline">रिमोट API → SQLDelight → UI</string>
+    <plurals name="home_loaded_count">
+        <item quantity="one">%1$d पोस्ट कैश में</item>
+        <item quantity="other">%1$d पोस्ट कैश में</item>
+    </plurals>
+    <string name="home_action_refresh">रीफ़्रेश करें</string>
+    <string name="home_action_notify">सूचना भेजें</string>
+    <string name="home_action_settings">सेटिंग्स खोलें</string>
+    <string name="home_action_log_event">ईवेंट लॉग करें</string>
+    <string name="home_demo_notification_body">यह सूचना होम डेमो से आई है। सेटिंग्स खोलने के लिए टैप करें।</string>
+
+    <!-- Settings showcase -->
+    <string name="settings_appearance">रूप-रंग</string>
+    <string name="theme_system">सिस्टम</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
+    <string name="settings_about">इस सैंपल के बारे में</string>
+    <string name="settings_about_auth">ऑथ मोड</string>
+    <string name="settings_about_telemetry">टेलीमेट्री मोड</string>
+    <string name="settings_about_api">API बेस URL</string>
+    <string name="settings_deep_link_demo">डीप लिंक डेमो</string>
+    <string name="settings_deep_link_home">sample://home से होम खोलें</string>
+</resources>

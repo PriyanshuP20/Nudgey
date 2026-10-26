@@ -1,0 +1,25 @@
+package com.littlebridge.samplecodebase.core.featureflags
+
+/**
+ * Every user-facing capability is behind a typed flag. Add new features here —
+ * never gate behaviour with an ad-hoc string.
+ *
+ * `defaultValue` is the safe fallback when no rule/override is available
+ * (offline first launch, provider failure, etc.).
+ */
+enum class Feature(
+    val key: String,
+    val defaultValue: Boolean,
+    val description: String,
+) {
+    HOME("feature.home", true, "Home feed"),
+    SETTINGS("feature.settings", true, "Settings screen"),
+    NOTIFICATIONS("feature.notifications", true, "Local notifications"),
+    DEEP_LINKS("feature.deeplinks", true, "Incoming deep links"),
+    TELEMETRY("feature.telemetry", true, "Analytics and crash reporting"),
+    ;
+
+    companion object {
+        fun fromKey(key: String): Feature? = entries.firstOrNull { it.key == key }
+    }
+}

@@ -1,0 +1,6 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="localization">
+    <output-path>$PROJECT_DIR$/core/localization/build/libs</output-path>
+    <root id="archive" name="localization.jar" />
+  </artifact>
+</component>

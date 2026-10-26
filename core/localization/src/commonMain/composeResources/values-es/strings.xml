@@ -1,0 +1,78 @@
+<resources>
+    <string name="retry">Reintentar</string>
+
+    <string name="nav_home">Inicio</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <string name="home_title">Inicio</string>
+    <string name="home_refresh">Actualizar</string>
+    <string name="home_empty">Aún no hay publicaciones.</string>
+    <string name="error_generic">Algo salió mal</string>
+    <string name="error_network">Error de red</string>
+    <string name="error_storage">Error de almacenamiento local</string>
+    <string name="error_serialization">No se pudieron procesar los datos</string>
+    <string name="error_invalid_credentials">Correo o contraseña no válidos</string>
+    <string name="error_email_in_use">Ya existe una cuenta con este correo</string>
+    <string name="error_weak_password">La contraseña es demasiado débil</string>
+    <string name="error_user_not_found">Cuenta no encontrada</string>
+    <string name="error_session_expired">La sesión expiró; inicia sesión de nuevo</string>
+
+    <string name="auth_welcome">Bienvenido de nuevo</string>
+    <string name="auth_create_account">Crear cuenta</string>
+    <string name="auth_name_optional">Nombre (opcional)</string>
+    <string name="auth_email">Correo electrónico</string>
+    <string name="auth_password">Contraseña</string>
+    <string name="auth_sign_in">Iniciar sesión</string>
+    <string name="auth_sign_up">Registrarse</string>
+    <string name="auth_toggle_sign_in">¿Ya tienes cuenta? Inicia sesión</string>
+    <string name="auth_toggle_sign_up">¿Eres nuevo? Crea una cuenta</string>
+    <string name="auth_on_device_hint">Cuenta en el dispositivo: solo se guarda aquí.</string>
+    <string name="validation_email_password_required">El correo y la contraseña son obligatorios</string>
+
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_signed_in_as">Sesión iniciada como</string>
+    <string name="settings_open_access">Acceso abierto</string>
+    <string name="settings_open_access_desc">La autenticación está desactivada (modo abierto).</string>
+    <string name="settings_notifications_granted">Permiso de notificaciones concedido</string>
+    <string name="settings_notifications_not_granted">Permiso de notificaciones no concedido</string>
+    <string name="settings_send_test_notification">Enviar notificación de prueba</string>
+    <string name="settings_sign_out">Cerrar sesión</string>
+    <string name="settings_debug">Depuración</string>
+    <string name="settings_telemetry">Telemetría</string>
+    <string name="settings_log_event">Registrar evento de analítica</string>
+    <string name="settings_record_non_fatal">Registrar error no fatal</string>
+    <string name="settings_feature_flags">Indicadores de funciones</string>
+    <string name="settings_reset_flags">Restablecer anulaciones</string>
+    <string name="settings_overridden">Anulado localmente</string>
+    <string name="settings_language">Idioma</string>
+    <string name="language_system">Predeterminado del sistema</string>
+    <string name="notification_title">SampleCodebase</string>
+    <string name="notification_body">Las notificaciones funcionan. Toca para abrir Ajustes.</string>
+    <string name="all_features_disabled">Todas las funciones están desactivadas.</string>
+    <string name="reset_feature_overrides">Restablecer anulaciones</string>
+
+    <!-- Home showcase -->
+    <string name="home_showcase_title">Demostración</string>
+    <string name="home_showcase_pipeline">API remota → SQLDelight → UI</string>
+    <plurals name="home_loaded_count">
+        <item quantity="one">%1$d publicación en caché</item>
+        <item quantity="other">%1$d publicaciones en caché</item>
+    </plurals>
+    <string name="home_action_refresh">Actualizar</string>
+    <string name="home_action_notify">Enviar notificación</string>
+    <string name="home_action_settings">Abrir Ajustes</string>
+    <string name="home_action_log_event">Registrar evento</string>
+    <string name="home_demo_notification_body">Esta notificación viene de la demo de Inicio. Toca para abrir Ajustes.</string>
+
+    <!-- Settings showcase -->
+    <string name="settings_appearance">Apariencia</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="settings_about">Acerca de esta muestra</string>
+    <string name="settings_about_auth">Modo de autenticación</string>
+    <string name="settings_about_telemetry">Modo de telemetría</string>
+    <string name="settings_about_api">URL base de la API</string>
+    <string name="settings_deep_link_demo">Demo de enlace profundo</string>
+    <string name="settings_deep_link_home">Abrir Inicio con sample://home</string>
+</resources>

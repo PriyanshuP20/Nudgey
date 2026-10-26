@@ -1,0 +1,8 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="notification">
+    <output-path>$PROJECT_DIR$/core/notification/build/libs</output-path>
+    <root id="archive" name="notification.jar">
+      <element id="module-output" name="SampleCodebase.core.notification.androidMain" />
+    </root>
+  </artifact>
+</component>

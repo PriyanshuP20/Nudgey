@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">SampleCodebase</string>
+    <string name="notification_channel_general">सामान्य</string>
+    <string name="notification_channel_general_description">सामान्य ऐप सूचनाएँ</string>
+</resources>

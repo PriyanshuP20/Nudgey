@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Never back up / transfer auth credentials or sessions. -->
+    <cloud-backup>
+        <exclude domain="sharedpref" path="samplecodebase_auth.xml" />
+        <exclude domain="sharedpref" path="samplecodebase_local_auth.xml" />
+        <!-- Debug flag overrides should not leak to other devices/restores. -->
+        <exclude domain="sharedpref" path="samplecodebase_feature_flags.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="samplecodebase_auth.xml" />
+        <exclude domain="sharedpref" path="samplecodebase_local_auth.xml" />
+        <exclude domain="sharedpref" path="samplecodebase_feature_flags.xml" />
+    </device-transfer>
+</data-extraction-rules>

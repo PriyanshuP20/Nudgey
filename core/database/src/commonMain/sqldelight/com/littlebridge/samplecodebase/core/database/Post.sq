@@ -1,0 +1,18 @@
+CREATE TABLE post (
+    id INTEGER NOT NULL PRIMARY KEY,
+    userId INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL
+);
+
+selectAll:
+SELECT * FROM post ORDER BY id;
+
+selectById:
+SELECT * FROM post WHERE id = ?;
+
+insertPost:
+INSERT OR REPLACE INTO post(id, userId, title, body) VALUES (?, ?, ?, ?);
+
+deleteAll:
+DELETE FROM post;

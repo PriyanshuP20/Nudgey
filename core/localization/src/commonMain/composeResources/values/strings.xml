@@ -1,0 +1,78 @@
+<resources>
+    <string name="retry">Retry</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="home_title">Home</string>
+    <string name="home_refresh">Refresh</string>
+    <string name="home_empty">No posts yet.</string>
+    <string name="error_generic">Something went wrong</string>
+    <string name="error_network">Network error</string>
+    <string name="error_storage">Local storage error</string>
+    <string name="error_serialization">Failed to parse data</string>
+    <string name="error_invalid_credentials">Invalid email or password</string>
+    <string name="error_email_in_use">An account with this email already exists</string>
+    <string name="error_weak_password">Password is too weak</string>
+    <string name="error_user_not_found">Account not found</string>
+    <string name="error_session_expired">Session expired, please sign in again</string>
+
+    <string name="auth_welcome">Welcome back</string>
+    <string name="auth_create_account">Create account</string>
+    <string name="auth_name_optional">Name (optional)</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_sign_up">Sign up</string>
+    <string name="auth_toggle_sign_in">Already have an account? Sign in</string>
+    <string name="auth_toggle_sign_up">New here? Create an account</string>
+    <string name="auth_on_device_hint">On-device account — stored only on this device.</string>
+    <string name="validation_email_password_required">Email and password are required</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_signed_in_as">Signed in as</string>
+    <string name="settings_open_access">Open access</string>
+    <string name="settings_open_access_desc">Authentication is disabled (open mode).</string>
+    <string name="settings_notifications_granted">Notification permission granted</string>
+    <string name="settings_notifications_not_granted">Notification permission not granted</string>
+    <string name="settings_send_test_notification">Send test notification</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_debug">Debug</string>
+    <string name="settings_telemetry">Telemetry</string>
+    <string name="settings_log_event">Log analytics event</string>
+    <string name="settings_record_non_fatal">Record non-fatal error</string>
+    <string name="settings_feature_flags">Feature flags</string>
+    <string name="settings_reset_flags">Reset feature overrides</string>
+    <string name="settings_overridden">Overridden locally</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="notification_title">SampleCodebase</string>
+    <string name="notification_body">Notifications are working. Tap to open Settings.</string>
+    <string name="all_features_disabled">All features are currently disabled.</string>
+    <string name="reset_feature_overrides">Reset feature overrides</string>
+
+    <!-- Home showcase -->
+    <string name="home_showcase_title">Sample showcase</string>
+    <string name="home_showcase_pipeline">Remote API → SQLDelight → UI</string>
+    <plurals name="home_loaded_count">
+        <item quantity="one">%1$d post cached</item>
+        <item quantity="other">%1$d posts cached</item>
+    </plurals>
+    <string name="home_action_refresh">Refresh</string>
+    <string name="home_action_notify">Send notification</string>
+    <string name="home_action_settings">Open Settings</string>
+    <string name="home_action_log_event">Log event</string>
+    <string name="home_demo_notification_body">This notification came from the Home demo. Tap to open Settings.</string>
+
+    <!-- Settings showcase -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_about">About this sample</string>
+    <string name="settings_about_auth">Auth mode</string>
+    <string name="settings_about_telemetry">Telemetry mode</string>
+    <string name="settings_about_api">API base URL</string>
+    <string name="settings_deep_link_demo">Deep link demo</string>
+    <string name="settings_deep_link_home">Open Home via sample://home</string>
+</resources>

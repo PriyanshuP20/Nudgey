@@ -1,0 +1,83 @@
+package com.littlebridge.samplecodebase.core.network
+
+import com.littlebridge.samplecodebase.core.common.TokenProvider
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngineFactory
+import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.auth.Auth
+import io.ktor.client.plugins.auth.providers.BearerTokens
+import io.ktor.client.plugins.auth.providers.bearer
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+
+/**
+ * Provides a fully configured [HttpClient]. Each platform supplies its own
+ * implementation (OkHttp on Android, Darwin on iOS) through DI — no expect/actual.
+ */
+interface HttpClientProvider {
+    fun create(enableLogging: Boolean, tokenProvider: TokenProvider?): HttpClient
+}
+
+/**
+ * Shared client configuration:
+ * - Bearer auth + automatic token refresh (and auto-logout when refresh fails)
+ * - Retry with exponential backoff for transient/server failures
+ */
+fun createHttpClient(
+    engine: HttpClientEngineFactory<*>,
+    tokenProvider: TokenProvider?,
+    enableLogging: Boolean,
+): HttpClient = HttpClient(engine) {
+    expectSuccess = true
+
+    install(ContentNegotiation) {
+        json(
+            Json {
+                ignoreUnknownKeys = true
+                isLenient = true
+            },
+        )
+    }
+
+    install(HttpTimeout) {
+        requestTimeoutMillis = 30_000
+        connectTimeoutMillis = 15_000
+    }
+
+    install(HttpRequestRetry) {
+        retryOnServerErrors(maxRetries = 3)
+        exponentialDelay()
+        retryOnExceptionIf { _, cause -> cause is IOException }
+    }
+
+    if (enableLogging) {
+        install(Logging) {
+            level = LogLevel.INFO
+        }
+    }
+
+    if (tokenProvider != null) {
+        install(Auth) {
+            bearer {
+                loadTokens {
+                    tokenProvider.accessToken()?.let { BearerTokens(it, "") }
+                }
+                refreshTokens {
+                    val newToken = tokenProvider.refreshAccessToken()
+                    if (newToken == null) {
+                        // Refresh impossible/expired → force logout and surface 401.
+                        tokenProvider.onAuthenticationLost()
+                        null
+                    } else {
+                        BearerTokens(newToken, "")
+                    }
+                }
+            }
+        }
+    }
+}
