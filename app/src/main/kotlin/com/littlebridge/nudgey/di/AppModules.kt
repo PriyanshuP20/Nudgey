@@ -1,0 +1,153 @@
+package com.littlebridge.nudgey.di
+
+import com.littlebridge.nudgey.AppConfig
+import com.littlebridge.nudgey.BuildConfig
+import com.littlebridge.nudgey.R
+import com.littlebridge.nudgey.auth.StubAuthProvider
+import com.littlebridge.nudgey.core.analytics.AnalyticsService
+import com.littlebridge.nudgey.core.analytics.CrashReporter
+import com.littlebridge.nudgey.core.analytics.NoOpAnalyticsService
+import com.littlebridge.nudgey.core.analytics.NoOpCrashReporter
+import com.littlebridge.nudgey.core.analytics.TelemetryMode
+import com.littlebridge.nudgey.core.analytics.firebase.FirebaseAnalyticsService
+import com.littlebridge.nudgey.core.analytics.firebase.FirebaseCrashReporter
+import com.littlebridge.nudgey.core.auth.AuthMode
+import com.littlebridge.nudgey.core.auth.di.authModule
+import com.littlebridge.nudgey.core.auth.local.LocalAuthProvider
+import com.littlebridge.nudgey.core.auth.local.LocalCredentialsStore
+import com.littlebridge.nudgey.core.auth.local.SharedPreferencesLocalCredentialsStore
+import com.littlebridge.nudgey.core.auth.provider.AuthProvider
+import com.littlebridge.nudgey.core.auth.session.SessionStore
+import com.littlebridge.nudgey.core.auth.session.SharedPreferencesSessionStore
+import com.littlebridge.nudgey.core.common.AndroidAppDispatchers
+import com.littlebridge.nudgey.core.common.AppDispatchers
+import com.littlebridge.nudgey.core.common.AppEnvironment
+import com.littlebridge.nudgey.core.common.NetworkConfig
+import com.littlebridge.nudgey.core.data.di.dataModule
+import com.littlebridge.nudgey.core.database.AndroidDatabaseDriverFactory
+import com.littlebridge.nudgey.core.database.DatabaseDriverFactory
+import com.littlebridge.nudgey.core.database.di.databaseModule
+import com.littlebridge.nudgey.core.designsystem.theme.SharedPreferencesThemeStore
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeStore
+import com.littlebridge.nudgey.core.designsystem.theme.di.themeModule
+import com.littlebridge.nudgey.core.featureflags.FeatureFlagLocalStore
+import com.littlebridge.nudgey.core.featureflags.FeatureFlagProvider
+import com.littlebridge.nudgey.core.featureflags.InMemoryFeatureFlagProvider
+import com.littlebridge.nudgey.core.featureflags.SharedPreferencesFeatureFlagStore
+import com.littlebridge.nudgey.core.featureflags.di.featureFlagsModule
+import com.littlebridge.nudgey.core.localization.AndroidLocaleProvider
+import com.littlebridge.nudgey.core.localization.LanguageStore
+import com.littlebridge.nudgey.core.localization.LocaleProvider
+import com.littlebridge.nudgey.core.localization.SharedPreferencesLanguageStore
+import com.littlebridge.nudgey.core.localization.di.localizationModule
+import com.littlebridge.nudgey.core.navigation.di.navigationModule
+import com.littlebridge.nudgey.core.network.AndroidHttpClientProvider
+import com.littlebridge.nudgey.core.network.HttpClientProvider
+import com.littlebridge.nudgey.core.network.di.networkModule
+import com.littlebridge.nudgey.core.notification.AndroidNotificationService
+import com.littlebridge.nudgey.core.notification.NotificationService
+import com.littlebridge.nudgey.deeplink.DeepLinkController
+import com.littlebridge.nudgey.feature.auth.di.authFeatureModule
+import com.littlebridge.nudgey.feature.home.di.homeModule
+import com.littlebridge.nudgey.feature.settings.di.settingsModule
+import com.littlebridge.nudgey.telemetry.GatedAnalyticsService
+import com.littlebridge.nudgey.telemetry.GatedCrashReporter
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.Module
+import org.koin.dsl.module
+
+/**
+ * Android platform bindings. Every abstraction is an interface defined in a
+ * common module; the concrete implementation is chosen here. The iOS shell
+ * provides the iOS equivalents (IosAppDispatchers, IosHttpClientProvider, ...).
+ */
+private val platformModule: Module = module {
+    single { AppEnvironment(BuildConfig.DEBUG) }
+    single { NetworkConfig(AppConfig.apiBaseUrl) }
+    single<AppDispatchers> { AndroidAppDispatchers() }
+    single<HttpClientProvider> { AndroidHttpClientProvider() }
+    single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
+    single<NotificationService> {
+        val context = androidContext()
+        AndroidNotificationService(
+            context = context,
+            channelName = context.getString(R.string.notification_channel_general),
+            channelDescription = context.getString(R.string.notification_channel_general_description),
+        )
+    }
+
+    // --- Feature flags ---------------------------------------------------------
+    // Provider seam: swap InMemoryFeatureFlagProvider for Firebase Remote Config,
+    // LaunchDarkly, Unleash or an HTTP provider. Rules are cached locally.
+    single<FeatureFlagProvider> { InMemoryFeatureFlagProvider() }
+    single<FeatureFlagLocalStore> { SharedPreferencesFeatureFlagStore(androidContext()) }
+    // --------------------------------------------------------------------------
+
+    // --- Localization ----------------------------------------------------------
+    single<LanguageStore> { SharedPreferencesLanguageStore(androidContext()) }
+    single<LocaleProvider> { AndroidLocaleProvider() }
+    // --------------------------------------------------------------------------
+
+    // --- Theme -----------------------------------------------------------------
+    single<ThemeStore> { SharedPreferencesThemeStore(androidContext()) }
+    // --------------------------------------------------------------------------
+
+    // --- Config readout for the Settings showcase ------------------------------
+    single { AppConfig.telemetryMode }
+    // --------------------------------------------------------------------------
+
+    // --- Telemetry (build-time mode + runtime Feature.TELEMETRY kill-switch) ---
+    single<AnalyticsService> {
+        val delegate: AnalyticsService = when (AppConfig.telemetryMode) {
+            TelemetryMode.NONE -> NoOpAnalyticsService
+            TelemetryMode.FIREBASE -> FirebaseAnalyticsService(androidContext())
+        }
+        GatedAnalyticsService(delegate, get())
+    }
+    single<CrashReporter> {
+        val delegate: CrashReporter = when (AppConfig.telemetryMode) {
+            TelemetryMode.NONE -> NoOpCrashReporter
+            TelemetryMode.FIREBASE -> FirebaseCrashReporter()
+        }
+        GatedCrashReporter(delegate, get())
+    }
+    // --------------------------------------------------------------------------
+
+    // --- Auth (selected by the `nudgey.authMode` flag) -----------------
+    single { AppConfig.authMode }
+    single<SessionStore> { SharedPreferencesSessionStore(androidContext()) }
+    single<LocalCredentialsStore> { SharedPreferencesLocalCredentialsStore(androidContext()) }
+
+    single<AuthProvider> {
+        when (AppConfig.authMode) {
+            // On-device (offline) auth.
+            AuthMode.ON_DEVICE -> LocalAuthProvider(get())
+            // Remote provider — swap StubAuthProvider for your adapter.
+            AuthMode.PROVIDER -> StubAuthProvider()
+            // Not used in OPEN mode; harmless fallback.
+            AuthMode.OPEN -> StubAuthProvider()
+        }
+    }
+    // --------------------------------------------------------------------------
+
+    single { DeepLinkController(get(), get()) }
+}
+
+/**
+ * Every feature exposes its own Koin module; adding or removing a feature is as
+ * simple as adding/removing its module here (and its `include` in settings.gradle.kts).
+ */
+val appModules: List<Module> = listOf(
+    networkModule,
+    databaseModule,
+    dataModule,
+    navigationModule,
+    featureFlagsModule,
+    localizationModule,
+    themeModule,
+    authModule(AppConfig.authMode),
+    platformModule,
+    authFeatureModule,
+    homeModule,
+    settingsModule,
+)

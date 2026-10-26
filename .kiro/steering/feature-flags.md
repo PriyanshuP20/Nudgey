@@ -8,7 +8,7 @@ cached for offline, and overridable locally for development.
 
 ## Model
 
-- Flags are declared once in [`Feature`](../../core/featureflags/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/featureflags/Feature.kt)
+- Flags are declared once in [`Feature`](../../core/featureflags/src/commonMain/kotlin/com/littlebridge/nudgey/core/featureflags/Feature.kt)
   (`key`, `defaultValue`, `description`). Never gate with an ad-hoc string.
 - Read via `FeatureFlags` (`isEnabled(Feature.X)`), never from a vendor SDK.
 - Evaluation precedence: **local override → remote rule → compile-time default**.
@@ -68,7 +68,7 @@ Adapters implement `FeatureFlagProvider`, map vendor payloads to `FeatureFlagRul
 - Debug overrides are persisted locally and win over remote rules; `Settings` (debug build) exposes a
   toggle per flag and a **Reset feature overrides** action.
 - `anonymousId` is a random, stable, **non-PII** id used only for rollout bucketing.
-- Refresh at app start (`SampleApp`) and after login/on resume if you need fresher flags.
+- Refresh at app start (`NudgeyApp`) and after login/on resume if you need fresher flags.
 
 ## Testing
 

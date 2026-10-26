@@ -8,7 +8,7 @@ plugins {
     alias(libs.plugins.firebase.crashlytics) apply false
 }
 
-val telemetryMode = (providers.gradleProperty("samplecodebase.telemetry").orNull ?: "none").lowercase()
+val telemetryMode = (providers.gradleProperty("nudgey.telemetry").orNull ?: "none").lowercase()
 val firebaseTelemetryEnabled = telemetryMode == "firebase"
 
 if (firebaseTelemetryEnabled) {
@@ -17,26 +17,26 @@ if (firebaseTelemetryEnabled) {
 }
 
 android {
-    namespace = "com.littlebridge.samplecodebase"
+    namespace = "com.littlebridge.nudgey"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.littlebridge.samplecodebase"
+        applicationId = "com.littlebridge.nudgey"
         minSdk = 29
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
 
-        // Auth mode flag: open | on_device | provider (override with -Psamplecodebase.authMode=...)
+        // Auth mode flag: open | on_device | provider (override with -Pnudgey.authMode=...)
         buildConfigField(
             "String",
             "AUTH_MODE",
-            "\"${providers.gradleProperty("samplecodebase.authMode").orNull ?: "open"}\"",
+            "\"${providers.gradleProperty("nudgey.authMode").orNull ?: "open"}\"",
         )
 
-        // Telemetry flag: none | firebase (override with -Psamplecodebase.telemetry=...)
+        // Telemetry flag: none | firebase (override with -Pnudgey.telemetry=...)
         buildConfigField(
             "String",
             "TELEMETRY",
@@ -49,14 +49,14 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${providers.gradleProperty("samplecodebase.apiBaseUrl").orNull ?: "https://jsonplaceholder.typicode.com"}\"",
+                "\"${providers.gradleProperty("nudgey.apiBaseUrl").orNull ?: "https://jsonplaceholder.typicode.com"}\"",
             )
         }
         release {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${providers.gradleProperty("samplecodebase.apiBaseUrlRelease").orNull ?: "https://jsonplaceholder.typicode.com"}\"",
+                "\"${providers.gradleProperty("nudgey.apiBaseUrlRelease").orNull ?: "https://jsonplaceholder.typicode.com"}\"",
             )
             optimization {
                 enable = true
@@ -108,11 +108,11 @@ dependencies {
     implementation(libs.koin.compose)
     implementation(libs.koin.compose.viewmodel)
 
-    implementation(compose.runtime)
-    implementation(compose.foundation)
-    implementation(compose.material3)
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.core)
-    implementation(compose.ui)
+    implementation(libs.compose.ui)
 
     if (firebaseTelemetryEnabled) {
         implementation(platform(libs.firebase.bom))

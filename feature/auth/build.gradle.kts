@@ -1,12 +1,12 @@
 plugins {
-    id("samplecodebase.kmp.library")
+    id("nudgey.kmp.library")
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
 }
 
 kotlin {
     android {
-        namespace = "com.littlebridge.samplecodebase.feature.auth"
+        namespace = "com.littlebridge.nudgey.feature.auth"
     }
 
     sourceSets {
@@ -15,10 +15,10 @@ kotlin {
             implementation(project(":core:auth"))
             implementation(project(":core:designsystem"))
             implementation(project(":core:localization"))
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.ui)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)

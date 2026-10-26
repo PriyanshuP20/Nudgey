@@ -9,7 +9,7 @@ Local storage is **SQLDelight**, owned by `:core:database`, accessed only throug
 
 ## Rules
 
-1. **Schema/queries live in** `core/database/src/commonMain/sqldelight/com/littlebridge/samplecodebase/core/database/*.sq`.
+1. **Schema/queries live in** `core/database/src/commonMain/sqldelight/com/littlebridge/nudgey/core/database/*.sq`.
 2. **Never instantiate a driver in a feature or repository.** Use the injected `PostDatabase`
    (`databaseModule` wires `DatabaseDriverFactory`).
 3. **Reactive reads** expose `Flow`: `.asFlow().mapToList(dispatchers.io)` (as in

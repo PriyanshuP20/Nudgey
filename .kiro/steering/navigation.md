@@ -7,7 +7,7 @@ fileMatchPattern: "**/core/navigation/**,**/app/**"
 ## Rules
 
 1. **Routes are centralized** in `core:navigation` `AppRoute`. Features never own routes.
-2. **The NavHost lives in `:app`** (`SampleApp.kt`). Features expose plain composables.
+2. **The NavHost lives in `:app`** (`NudgeyApp.kt`). Features expose plain composables.
 3. **Every external entry point is gated.** Intents and notification taps go through
    `DeepLinkController` → `DeepLinkResolver` (whitelist + `DeepLinkGate`). Never parse URIs in a screen
    or call `navigate()` from a notification/`Intent` directly.
@@ -24,7 +24,7 @@ sealed class AppRoute(val route: String) {
     data object Orders : AppRoute("orders")
 }
 
-// :app SampleApp.kt
+// :app NudgeyApp.kt
 composable(AppRoute.Orders.route) { OrdersScreen() }
 ```
 
@@ -41,7 +41,7 @@ val target = when (host) {
 
 ```xml
 <!-- app/src/main/AndroidManifest.xml -->
-<data android:scheme="sample" android:host="orders" />
+<data android:scheme="nudgey" android:host="orders" />
 ```
 
 Gate it:

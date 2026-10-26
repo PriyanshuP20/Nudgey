@@ -6,7 +6,7 @@
 
 - **Strings**: `src/commonMain/composeResources/values/strings.xml` (English) +
   `values-hi/strings.xml`, `values-es/strings.xml`. Generated `Res` in
-  `com.littlebridge.samplecodebase.localization`.
+  `com.littlebridge.nudgey.localization`.
 - `compose.resources { publicResClass = true; packageOfResClass = "...localization" }`.
 - `AppLanguage(tag: String?, displayName)` + `supportedLanguages` (null = system).
 - `LanguageStore` — persist the selected tag (Android SharedPreferences / iOS NSUserDefaults).
@@ -23,7 +23,7 @@
 ```kotlin
 val language by localeController.current.collectAsStateWithLifecycle()
 localeProvider.Provide(language.tag) {
-    AppTheme { SampleApp() }
+    AppTheme { NudgeyApp() }
 }
 ```
 

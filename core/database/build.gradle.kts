@@ -1,11 +1,11 @@
 plugins {
-    id("samplecodebase.kmp.library")
+    id("nudgey.kmp.library")
     alias(libs.plugins.sqldelight)
 }
 
 kotlin {
     android {
-        namespace = "com.littlebridge.samplecodebase.core.database"
+        namespace = "com.littlebridge.nudgey.core.database"
     }
 
     sourceSets {
@@ -26,7 +26,7 @@ kotlin {
 sqldelight {
     databases {
         create("PostDatabase") {
-            packageName.set("com.littlebridge.samplecodebase.core.database")
+            packageName.set("com.littlebridge.nudgey.core.database")
         }
     }
 }

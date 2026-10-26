@@ -36,7 +36,7 @@ showcase card that exercises the data pipeline, notifications, analytics, and na
 - **WHEN** the user selects a language **THE SYSTEM SHALL** apply it instantly without resetting navigation.
 - **WHEN** the user taps **Send notification** **THE SYSTEM SHALL** post a notification whose channel
   name/description and content are localized; tapping it routes through the gated deep-link flow.
-- **WHEN** the user taps **Simulate deep link** **THE SYSTEM SHALL** route `sample://home` through
+- **WHEN** the user taps **Simulate deep link** **THE SYSTEM SHALL** route `nudgey://home` through
   `DeepLinkResolver` (never directly to `NavController`).
 - **WHEN** the user taps **Log event** **THE SYSTEM SHALL** emit a non-PII demo analytics event.
 - **WHEN** the user taps **Refresh** **THE SYSTEM SHALL** refresh the API → DB pipeline.
@@ -61,7 +61,7 @@ showcase card that exercises the data pipeline, notifications, analytics, and na
 - Theme/language are always available (user preferences, not feature flags).
 - Notifications demo requires `Feature.NOTIFICATIONS` and `POST_NOTIFICATIONS`.
 - Deep-link demo requires `Feature.DEEP_LINKS`.
-- Analytics demo is a no-op unless `samplecodebase.telemetry=firebase` and `Feature.TELEMETRY`.
+- Analytics demo is a no-op unless `nudgey.telemetry=firebase` and `Feature.TELEMETRY`.
 - Settings itself requires `Feature.SETTINGS`.
 
 ## Telemetry (no PII)

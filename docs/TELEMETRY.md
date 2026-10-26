@@ -10,9 +10,9 @@ Feature / App ─► AnalyticsService / CrashReporter   (interfaces in :core:ana
                           └─ Firebase…        (telemetry = firebase, in :core:analytics-firebase)
 ```
 
-- [`AnalyticsService`](../core/analytics/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/analytics/AnalyticsService.kt)
+- [`AnalyticsService`](../core/analytics/src/commonMain/kotlin/com/littlebridge/nudgey/core/analytics/AnalyticsService.kt)
   — `logEvent`, `setUserId`, `setUserProperty`
-- [`CrashReporter`](../core/analytics/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/analytics/CrashReporter.kt)
+- [`CrashReporter`](../core/analytics/src/commonMain/kotlin/com/littlebridge/nudgey/core/analytics/CrashReporter.kt)
   — `log`, `recordException`, `setUserId`
 - `NoOpAnalyticsService` / `NoOpCrashReporter` — used when disabled
 - `FirebaseAnalyticsService` / `FirebaseCrashReporter` — Android impls in `:core:analytics-firebase`
@@ -23,15 +23,15 @@ Feature / App ─► AnalyticsService / CrashReporter   (interfaces in :core:ana
 
 ```properties
 # gradle.properties
-samplecodebase.telemetry=none        # none | firebase
+nudgey.telemetry=none        # none | firebase
 ```
 
 ```bash
-./gradlew :app:assembleDebug -Psamplecodebase.telemetry=firebase
+./gradlew :app:assembleDebug -Pnudgey.telemetry=firebase
 ```
 
 `AppConfig.telemetryMode` (from `BuildConfig.TELEMETRY`) selects the binding in
-[`AppModules.kt`](../app/src/main/kotlin/com/littlebridge/samplecodebase/di/AppModules.kt):
+[`AppModules.kt`](../app/src/main/kotlin/com/littlebridge/nudgey/di/AppModules.kt):
 
 ```kotlin
 single<AnalyticsService> {
@@ -50,14 +50,14 @@ Everything is already wired: BOM + `firebase-analytics` + `firebase-crashlytics`
 Google Services plugin, the Crashlytics Gradle plugin (mapping upload), and the client code.
 
 1. In the [Firebase console](https://console.firebase.google.com/), create a project and add an
-   **Android app** with package name `com.littlebridge.samplecodebase` (or your renamed id).
+   **Android app** with package name `com.littlebridge.nudgey` (or your renamed id).
 2. Download **`google-services.json`** and place it at:
    ```
    app/google-services.json
    ```
 3. Set the flag:
    ```properties
-   samplecodebase.telemetry=firebase
+   nudgey.telemetry=firebase
    ```
 4. Build & run. Events appear in Firebase Analytics; crashes in Crashlytics.
 
@@ -77,7 +77,7 @@ The app already:
 - logs `app_open` on start,
 - sets the Analytics/Crashlytics user id when the user authenticates (an **opaque** id via
   `AuthIds.opaque(email)` — never the raw email/PII)
-  (see [`SampleApp.kt`](../app/src/main/kotlin/com/littlebridge/samplecodebase/SampleApp.kt)).
+  (see [`NudgeyApp.kt`](../app/src/main/kotlin/com/littlebridge/nudgey/NudgeyApp.kt)).
 
 Settings has **Log analytics event** and **Record non-fatal error** buttons for quick verification.
 

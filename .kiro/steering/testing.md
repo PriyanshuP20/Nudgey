@@ -14,7 +14,7 @@ fileMatchPattern: "**/src/commonTest/**,**/src/test/**,**/src/androidHostTest/**
 | DI graph | `core:*/src/commonTest` | `koin-test` `verify()` |
 | Compose UI | `*/src/commonTest` | `compose.uiTest` (add when needed) |
 
-Host tests are enabled by the `samplecodebase.kmp.library` convention plugin (`withHostTest {}`).
+Host tests are enabled by the `nudgey.kmp.library` convention plugin (`withHostTest {}`).
 
 ## Rules
 

@@ -9,7 +9,7 @@ or backend is required; data is local (SQLDelight) and survives app restarts.
 
 - Fast, offline-first note list backed by the local database.
 - Create and delete notes with immediate UI feedback.
-- Reachable from the bottom navigation and via a gated deep link (`sample://notes`).
+- Reachable from the bottom navigation and via a gated deep link (`nudgey://notes`).
 
 ## Non-goals
 
@@ -32,7 +32,7 @@ or backend is required; data is local (SQLDelight) and survives app restarts.
 - **WHEN** the user deletes a note **THE SYSTEM SHALL** remove it from the database and the list.
 - **WHEN** a local read/write fails **THE SYSTEM SHALL** surface a typed `AppError.Storage` via
   `ApiState.Error`.
-- **WHEN** the user opens `sample://notes` **THE SYSTEM SHALL** route to Notes through the gated
+- **WHEN** the user opens `nudgey://notes` **THE SYSTEM SHALL** route to Notes through the gated
   deep-link resolver (or to login first when unauthenticated).
 
 ## Impacted modules

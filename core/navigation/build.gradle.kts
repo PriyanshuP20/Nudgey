@@ -1,12 +1,12 @@
 plugins {
-    id("samplecodebase.kmp.library")
+    id("nudgey.kmp.library")
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
 }
 
 kotlin {
     android {
-        namespace = "com.littlebridge.samplecodebase.core.navigation"
+        namespace = "com.littlebridge.nudgey.core.navigation"
     }
 
     sourceSets {

@@ -1,21 +1,21 @@
 plugins {
-    id("samplecodebase.kmp.library")
+    id("nudgey.kmp.library")
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
 }
 
 kotlin {
     android {
-        namespace = "com.littlebridge.samplecodebase.core.designsystem"
+        namespace = "com.littlebridge.nudgey.core.designsystem"
     }
 
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:localization"))
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.ui)
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.koin.core)
         }

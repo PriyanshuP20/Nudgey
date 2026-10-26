@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- This package preserves the complete rounded-square artwork as a PNG.
+         Use the PNG launcher resources when exact artwork is required.
+         Android adaptive icons apply system masks and can change the visible
+         silhouette; a truly mask-adaptive icon requires a separately prepared
+         foreground/background composition. -->
+</resources>

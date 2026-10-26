@@ -1,19 +1,19 @@
 plugins {
-    id("samplecodebase.kmp.library")
+    id("nudgey.kmp.library")
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
 }
 
 kotlin {
     android {
-        namespace = "com.littlebridge.samplecodebase.core.localization"
+        namespace = "com.littlebridge.nudgey.core.localization"
     }
 
     sourceSets {
         commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.ui)
-            api(compose.components.resources)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.ui)
+            api(libs.compose.components.resources)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.koin.core)
         }
@@ -25,5 +25,5 @@ kotlin {
 
 compose.resources {
     publicResClass = true
-    packageOfResClass = "com.littlebridge.samplecodebase.localization"
+    packageOfResClass = "com.littlebridge.nudgey.localization"
 }

@@ -36,7 +36,7 @@ what separates it from a production codebase. Those are mostly additive, not rew
 hardening, release signing + R8 rules + Baseline Profiles, DB migrations, iOS app
 shell/SKIE, paging/offline, SavedStateHandle, consent gate, https App Links, RTL/a11y/adaptive pass.
 
-**Done since the first pass:** build-logic convention plugin (`samplecodebase.kmp.library`), CI
+**Done since the first pass:** build-logic convention plugin (`nudgey.kmp.library`), CI
 workflow, `.editorconfig`, environment/base-URL config (`BuildConfig.API_BASE_URL` → `NetworkConfig`),
 and a Koin `verify()` graph test across OPEN/ON_DEVICE/PROVIDER.
 
@@ -84,7 +84,7 @@ and a Koin `verify()` graph test across OPEN/ON_DEVICE/PROVIDER.
 These are table stakes for shipping.
 
 ### 2.1 Tests + DI verification (highest ROI)
-Only [`ExampleUnitTest`](../app/src/test/java/com/littlebridge/samplecodebase/ExampleUnitTest.kt) exists.
+Only [`ExampleUnitTest`](../app/src/test/java/com/littlebridge/nudgey/ExampleUnitTest.kt) exists.
 - Repository tests (remote + local fakes), use-case tests, ViewModel tests with `StateFlow` + Turbine.
 - **Koin `verify()` test** — with mode-dependent graphs this catches runtime crashes before QA.
 - `MainDispatcherRule` / `TestDispatchers` via `AppDispatchers`.
@@ -96,7 +96,7 @@ No `.github/`. Add a pipeline running `assembleDebug`, unit tests, `lint`, `dete
 dependency analysis, and (optionally) coverage; cache Gradle; upload artifacts. Run on PR + main.
 
 ### 2.3 Build-logic convention plugins
-15 modules repeat the same KMP/Compose/Android blocks. Extract `samplecodebase.kmp.library`,
+15 modules repeat the same KMP/Compose/Android blocks. Extract `nudgey.kmp.library`,
 `.kmp.compose`, `.android.application`, `.android.library`, `.feature`, `.test` in `build-logic/`
 (included build). This is the single biggest maintainability win and speeds configuration.
 
@@ -121,7 +121,7 @@ No source uses the session token: no `Authorization` header, no `401` refresh (`
   `data_extraction_rules.xml` / `backup_rules.xml` or disable backup.
 
 ### 2.7 PII / consent
-`SampleApp` calls `analytics.setUserId(session.user.id)`; for stub/local auth the id **is the email**.
+`NudgeyApp` calls `analytics.setUserId(session.user.id)`; for stub/local auth the id **is the email**.
 - Never send email/PII as analytics user id — use an opaque id.
 - Don't log `app_open` before consent in regions that require opt-in; gate telemetry behind consent.
 

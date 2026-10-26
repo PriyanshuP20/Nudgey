@@ -62,7 +62,7 @@ class {{Name}}ViewModel(private val useCase: Observe{{Entity}}sUseCase) : ViewMo
 ## Navigation & deep links
 
 - Route: `AppRoute.{{Name}}` in `:core:navigation`.
-- NavHost entry in `:app/SampleApp.kt`.
+- NavHost entry in `:app/NudgeyApp.kt`.
 - Deep link (optional): host `{{host}}` in `DefaultDeepLinkResolver` + manifest `<data>`.
 
 ## Auth & permissions

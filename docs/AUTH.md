@@ -11,15 +11,15 @@ LoginScreen ─► LoginViewModel ─► AuthRepository (authState: StateFlow<Au
                                      └─ SessionStore      ← platform persistence (SharedPreferences / UserDefaults)
 ```
 
-Source: [`core/auth`](../core/auth/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/auth).
+Source: [`core/auth`](../core/auth/src/commonMain/kotlin/com/littlebridge/nudgey/core/auth).
 
 ---
 
 ## Auth modes (one flag)
 
 The whole app's auth behavior is selected by a single flag:
-`samplecodebase.authMode` in [`gradle.properties`](../gradle.properties) (or
-`-Psamplecodebase.authMode=...`).
+`nudgey.authMode` in [`gradle.properties`](../gradle.properties) (or
+`-Pnudgey.authMode=...`).
 
 | Mode | Behavior | `AuthRepository` |
 |---|---|---|
@@ -29,11 +29,11 @@ The whole app's auth behavior is selected by a single flag:
 
 ```properties
 # gradle.properties
-samplecodebase.authMode=open        # open | on_device | provider
+nudgey.authMode=open        # open | on_device | provider
 ```
 
 ```bash
-./gradlew :app:assembleDebug -Psamplecodebase.authMode=on_device
+./gradlew :app:assembleDebug -Pnudgey.authMode=on_device
 ```
 
 - **OPEN**: `NoAuthRepository` reports a guest `Authenticated` session, so the root renders the
@@ -42,7 +42,7 @@ samplecodebase.authMode=open        # open | on_device | provider
   `LocalCredentialsStore` (`SharedPreferences` on Android, `NSUserDefaults` on iOS). Purely offline.
 - **PROVIDER**: the existing seam (below).
 
-The mode is resolved in [`AppConfig`](../app/src/main/kotlin/com/littlebridge/samplecodebase/AppConfig.kt)
+The mode is resolved in [`AppConfig`](../app/src/main/kotlin/com/littlebridge/nudgey/AppConfig.kt)
 from `BuildConfig.AUTH_MODE`, and `:core:auth`'s `authModule(mode)` chooses the repository.
 
 ---
@@ -59,13 +59,13 @@ interface AuthProvider {
 }
 ```
 
-- Normalize the vendor’s user/tokens into [`AuthSession`](../core/auth/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/auth/model/AuthSession.kt).
-- Throw [`AuthProviderException`](../core/auth/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/auth/provider/AuthProvider.kt)
-  with a typed [`AuthError`](../core/auth/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/auth/model/AuthError.kt)
+- Normalize the vendor’s user/tokens into [`AuthSession`](../core/auth/src/commonMain/kotlin/com/littlebridge/nudgey/core/auth/model/AuthSession.kt).
+- Throw [`AuthProviderException`](../core/auth/src/commonMain/kotlin/com/littlebridge/nudgey/core/auth/provider/AuthProvider.kt)
+  with a typed [`AuthError`](../core/auth/src/commonMain/kotlin/com/littlebridge/nudgey/core/auth/model/AuthError.kt)
   for expected failures (invalid credentials, email in use, weak password, user not found, session expired).
   Anything else is mapped to `AuthError.Unknown`.
 
-`AuthRepository` ([`DefaultAuthRepository`](../core/auth/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/auth/repository/DefaultAuthRepository.kt))
+`AuthRepository` ([`DefaultAuthRepository`](../core/auth/src/commonMain/kotlin/com/littlebridge/nudgey/core/auth/repository/DefaultAuthRepository.kt))
 orchestrates: calls the provider, persists the session via `SessionStore`, and exposes `authState`.
 The app root renders `LoginScreen` when `Unauthenticated` and the main app when `Authenticated`.
 
@@ -73,8 +73,8 @@ The app root renders `LoginScreen` when `Unauthenticated` and the main app when 
 
 ## Swap providers in ONE line
 
-Set `samplecodebase.authMode=provider`, then choose the provider in
-[`app/.../di/AppModules.kt`](../app/src/main/kotlin/com/littlebridge/samplecodebase/di/AppModules.kt)
+Set `nudgey.authMode=provider`, then choose the provider in
+[`app/.../di/AppModules.kt`](../app/src/main/kotlin/com/littlebridge/nudgey/di/AppModules.kt)
 (the `AuthMode.PROVIDER ->` branch):
 
 ```kotlin
@@ -210,8 +210,8 @@ the Custom REST recipe above works from `commonMain` for both platforms.
 
 `SessionStore` persists the session so users stay signed in:
 
-- **Android:** [`SharedPreferencesSessionStore`](../core/auth/src/androidMain/kotlin/com/littlebridge/samplecodebase/core/auth/session/SharedPreferencesSessionStore.kt)
-- **iOS:** [`UserDefaultsSessionStore`](../core/auth/src/iosMain/kotlin/com/littlebridge/samplecodebase/core/auth/session/UserDefaultsSessionStore.kt)
+- **Android:** [`SharedPreferencesSessionStore`](../core/auth/src/androidMain/kotlin/com/littlebridge/nudgey/core/auth/session/SharedPreferencesSessionStore.kt)
+- **iOS:** [`UserDefaultsSessionStore`](../core/auth/src/iosMain/kotlin/com/littlebridge/nudgey/core/auth/session/UserDefaultsSessionStore.kt)
 
 The **on-device** account lives separately in `LocalCredentialsStore` (same platform stores) as a
 salted SHA-256 verifier. Both stores serialize via their codec objects.
@@ -256,7 +256,7 @@ backoff, network exceptions). Analytics/Crashlytics receive an **opaque** user i
 - The app root shows `LoginScreen` for `Unauthenticated` and the main `NavHost` for `Authenticated`
   (`AuthState.Unknown` shows a loader during restore).
 - **Deep links are inherently gated:** `DeepLinkController` stores the pending target, but only the
-  authenticated `MainScaffold` consumes it. A `sample://settings` link received while signed out is
+  authenticated `MainScaffold` consumes it. A `nudgey://settings` link received while signed out is
   applied right after sign-in.
 - Need finer gating (roles, email verification)? Deny in the `DeepLinkGate` / a custom
   `DeepLinkResolver` bound in `navigationModule`.
@@ -289,7 +289,7 @@ val testModule = module {
 
 ## Checklist to go live
 
-1. Pick a mode via `samplecodebase.authMode` (`open` / `on_device` / `provider`).
+1. Pick a mode via `nudgey.authMode` (`open` / `on_device` / `provider`).
 2. For `provider`, implement `AuthProvider` for your vendor and bind it (the `PROVIDER` branch).
 3. Harden `SessionStore` + `LocalCredentialsStore` (EncryptedSharedPreferences / Keychain, slow KDF).
 4. Verify token refresh against your backend (401 → refresh → retry, then logout on failure).

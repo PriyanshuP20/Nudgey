@@ -1,11 +1,11 @@
 plugins {
-    id("samplecodebase.kmp.library")
+    id("nudgey.kmp.library")
     alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
     android {
-        namespace = "com.littlebridge.samplecodebase.core.featureflags"
+        namespace = "com.littlebridge.nudgey.core.featureflags"
     }
 
     sourceSets {

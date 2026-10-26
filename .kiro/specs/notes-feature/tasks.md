@@ -46,4 +46,4 @@
 - [ ] `./gradlew :core:data:testAndroidHostTest`
 - [ ] `./gradlew :feature:notes:testAndroidHostTest`
 - [ ] `./gradlew :core:notes:compileKotlinIosSimulatorArm64` (if new shared module)
-- [ ] Manual: add/delete persists across relaunch; `adb shell am start -a android.intent.action.VIEW -d "sample://notes"`
+- [ ] Manual: add/delete persists across relaunch; `adb shell am start -a android.intent.action.VIEW -d "nudgey://notes"`

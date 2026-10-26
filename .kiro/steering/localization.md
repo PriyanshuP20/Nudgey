@@ -49,8 +49,8 @@ Strings live in **Compose Multiplatform Resources** under
 ## Usage
 
 ```kotlin
-import com.littlebridge.samplecodebase.localization.Res
-import com.littlebridge.samplecodebase.localization.settings_title
+import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.settings_title
 import org.jetbrains.compose.resources.stringResource
 
 Text(stringResource(Res.string.settings_title))
@@ -79,7 +79,7 @@ fun authErrorMessage(error: AppError): String = when (error) {
 ## Runtime switching (wired)
 
 - `LocaleController.current` is a `StateFlow<AppLanguage>` (`null` tag = system).
-- `MainActivity` wraps the app: `localeProvider.Provide(language.tag) { AppTheme { SampleApp() } }`.
+- `MainActivity` wraps the app: `localeProvider.Provide(language.tag) { AppTheme { NudgeyApp() } }`.
 - Android updates `LocalConfiguration` (Compose Resources re-resolve; navigation state preserved).
 - iOS updates `AppleLanguages` and forces recomposition.
 - The choice persists via `LanguageStore`.

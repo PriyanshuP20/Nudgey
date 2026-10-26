@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SampleCodebase</string>
+    <string name="app_name">Nudgey</string>
     <string name="notification_channel_general">General</string>
     <string name="notification_channel_general_description">Notificaciones generales de la aplicación</string>
 </resources>

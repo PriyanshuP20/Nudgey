@@ -2,6 +2,7 @@
 agp = "9.6.0-alpha01"
 kotlin = "2.4.21"
 composeMultiplatform = "1.12.2"
+composeMaterial3 = "1.9.0"
 androidxActivityCompose = "1.13.0"
 androidxCoreKtx = "1.19.1"
 junit = "4.13.2"
@@ -54,6 +55,13 @@ androidx-lifecycle-runtime-compose = { group = "org.jetbrains.androidx.lifecycle
 
 # --- Navigation (multiplatform) ---
 androidx-navigation-compose = { group = "org.jetbrains.androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+
+# --- Compose Multiplatform (direct deps; plugin aliases deprecated since 1.10) ---
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 
 # --- Compose Material Icons (version frozen by JetBrains) ---
 compose-material-icons-core = { group = "org.jetbrains.compose.material", name = "material-icons-core", version = "1.7.3" }

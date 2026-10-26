@@ -12,7 +12,7 @@ inclusion: always
 
 ## Build conventions (use these, don't copy config)
 
-- Every KMP library module applies **one line**: `id("samplecodebase.kmp.library")`
+- Every KMP library module applies **one line**: `id("nudgey.kmp.library")`
   (defined in `build-logic/convention`). It provides the Android target, iOS targets, `compileSdk`,
   `minSdk`, JVM target, and host tests.
 - Modules only declare `namespace` and their source-set dependencies.
@@ -34,10 +34,10 @@ CI runs assemble + host tests (`.github/workflows/ci.yml`).
 
 | Property | Values | Effect |
 |---|---|---|
-| `samplecodebase.authMode` | `open` \| `on_device` \| `provider` | no-login / local account / remote provider |
-| `samplecodebase.telemetry` | `none` \| `firebase` | no-op telemetry / Firebase (needs `app/google-services.json`) |
-| `samplecodebase.apiBaseUrl` | URL | debug API base URL |
-| `samplecodebase.apiBaseUrlRelease` | URL | release API base URL |
+| `nudgey.authMode` | `open` \| `on_device` \| `provider` | no-login / local account / remote provider |
+| `nudgey.telemetry` | `none` \| `firebase` | no-op telemetry / Firebase (needs `app/google-services.json`) |
+| `nudgey.apiBaseUrl` | URL | debug API base URL |
+| `nudgey.apiBaseUrlRelease` | URL | release API base URL |
 
 Flags flow to `BuildConfig` → `AppConfig` → Koin bindings. **Never** read `BuildConfig` outside `:app`.
 

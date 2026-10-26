@@ -1,4 +1,4 @@
-# SampleCodebase
+# Nudgey
 
 A reusable **Kotlin Multiplatform** codebase demonstrating **modular Clean Architecture + MVVM**
 with **Compose Multiplatform**, built on the latest Android/Kotlin tooling.
@@ -19,7 +19,7 @@ Build and run the app to explore every configurable feature without reading the 
 - **Settings → Appearance** — switch **System / Light / Dark** (persisted).
 - **Settings → Language** — **English / हिन्दी / Español** (persisted, instant, no nav reset).
 - **Settings → Notifications** — post a localized test notification (tap routes via gated deep link).
-- **Settings → Deep links** — simulate `sample://home` through `DeepLinkResolver`.
+- **Settings → Deep links** — simulate `nudgey://home` through `DeepLinkResolver`.
 - **Settings → About** — see the active auth mode, telemetry mode, and API base URL.
 - **Settings → Debug** — feature-flag switches, analytics/crash test, sign-out.
 - **Home → showcase card** — Refresh (API → SQLDelight → UI), Send notification, Log event, Settings.
@@ -131,11 +131,11 @@ No expect/actual. Each capability is a **common interface**; concrete classes li
 Authentication uses the same idea with a **provider seam**: `:core:auth` owns the provider-agnostic
 `AuthProvider`/`AuthRepository`, and the concrete provider (Firebase / Cognito / Supabase / custom
 API / bundled stub) is selected in DI. The whole auth behavior is switchable with one flag —
-`samplecodebase.authMode=open | on_device | provider` (`OPEN` = no login, `ON_DEVICE` = fully local
+`nudgey.authMode=open | on_device | provider` (`OPEN` = no login, `ON_DEVICE` = fully local
 account). Full guide: [`docs/AUTH.md`](docs/AUTH.md).
 
 Telemetry (analytics + crash reporting) is similarly abstracted (`AnalyticsService`, `CrashReporter`)
-and toggled with `samplecodebase.telemetry=none | firebase`. The Firebase implementation is ready —
+and toggled with `nudgey.telemetry=none | firebase`. The Firebase implementation is ready —
 you only add `app/google-services.json`. See [`docs/TELEMETRY.md`](docs/TELEMETRY.md).
 
 Networking is resilient by default: the Ktor client attaches the `TokenProvider`'s Bearer token,
@@ -147,7 +147,7 @@ Every user-facing capability is gated by a typed runtime flag in `:core:featuref
 prerequisites, and debug overrides. Home/Settings navigation, deep links, notifications and telemetry
 are all gated. Guide: [`.kiro/steering/feature-flags.md`](.kiro/steering/feature-flags.md).
 
-Example wiring — [`AppModules.kt`](app/src/main/kotlin/com/littlebridge/samplecodebase/di/AppModules.kt):
+Example wiring — [`AppModules.kt`](app/src/main/kotlin/com/littlebridge/nudgey/di/AppModules.kt):
 
 ```kotlin
 private val platformModule: Module = module {
@@ -167,7 +167,7 @@ module binds `single<HttpClient> { get<HttpClientProvider>().create(enableLoggin
 ## Project Structure
 
 ```
-SampleCodebase/
+Nudgey/
 ├── settings.gradle.kts              # Module includes + includeBuild("build-logic")
 ├── build.gradle.kts                 # Root plugin declarations (apply false)
 ├── gradle/libs.versions.toml        # Centralized version catalog
@@ -175,7 +175,7 @@ SampleCodebase/
 │
 ├── build-logic/                     # Gradle convention plugins (included build)
 │   └── convention/
-│       └── src/main/kotlin/samplecodebase.kmp.library.gradle.kts
+│       └── src/main/kotlin/nudgey.kmp.library.gradle.kts
 │
 ├── .github/workflows/ci.yml         # CI: assemble + host tests
 │
@@ -186,10 +186,10 @@ SampleCodebase/
 ├── app/                             # Android application shell (com.android.application)
 │   └── src/main/
 │       ├── AndroidManifest.xml          # POST_NOTIFICATIONS perm + deep-link intent-filters
-│       ├── kotlin/com/littlebridge/samplecodebase/
-│       │   ├── SampleApplication.kt     # startKoin { ... }
+│       ├── kotlin/com/littlebridge/nudgey/
+│       │   ├── NudgeyApplication.kt     # startKoin { ... }
 │       │   ├── MainActivity.kt          # deep-link + notification-permission entry point
-│       │   ├── SampleApp.kt             # Scaffold + NavigationBar + NavHost + deep-link effect
+│       │   ├── NudgeyApp.kt             # Scaffold + NavigationBar + NavHost + deep-link effect
 │       │   ├── deeplink/
 │       │   │   └── DeepLinkController.kt   # Intent URI → gated resolver → Navigation
 │       │   └── di/AppModules.kt         # Aggregates all Koin modules + platform bindings
@@ -335,7 +335,7 @@ URI. The pure-common resolver lives in `:core:navigation`; the Android intent pl
 
 ```
 Intent / notification tap
-   │  uri (e.g. sample://settings)
+   │  uri (e.g. nudgey://settings)
    ▼
 DeepLinkController.handle(uri)        (:app)
    ▼
@@ -344,12 +344,12 @@ DeepLinkResolver.resolve(uri)         (:core:navigation, pure common)
    ├─ Blocked  → ignored (DeepLinkGate denied: auth / onboarding / flags)
    └─ Allowed(DeepLinkTarget) → pending
    ▼
-SampleApp LaunchedEffect → navController.navigate(target.route)
+NudgeyApp LaunchedEffect → navController.navigate(target.route)
 ```
 
-- **Whitelist:** [DefaultDeepLinkResolver.kt](core/navigation/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/navigation/DefaultDeepLinkResolver.kt)
-  maps only `sample://home` and `sample://settings`.
-- **Gating:** implement [`DeepLinkGate`](core/navigation/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/navigation/DeepLink.kt)
+- **Whitelist:** [DefaultDeepLinkResolver.kt](core/navigation/src/commonMain/kotlin/com/littlebridge/nudgey/core/navigation/DefaultDeepLinkResolver.kt)
+  maps only `nudgey://home` and `nudgey://settings`.
+- **Gating:** implement [`DeepLinkGate`](core/navigation/src/commonMain/kotlin/com/littlebridge/nudgey/core/navigation/DeepLink.kt)
   to deny targets (e.g. require login). Default is `AllowAll`; swap it by binding a custom
   `DeepLinkResolver` in `navigationModule`.
 - **Manifest:** the `VIEW`/`BROWSABLE` intent-filter and `launchMode="singleTop"` are declared in
@@ -358,8 +358,8 @@ SampleApp LaunchedEffect → navController.navigate(target.route)
 
 Test it:
 ```bash
-adb shell am start -a android.intent.action.VIEW -d "sample://settings"
-adb shell am start -a android.intent.action.VIEW -d "sample://unknown"   # ignored (not whitelisted)
+adb shell am start -a android.intent.action.VIEW -d "nudgey://settings"
+adb shell am start -a android.intent.action.VIEW -d "nudgey://unknown"   # ignored (not whitelisted)
 ```
 
 ---
@@ -368,20 +368,20 @@ adb shell am start -a android.intent.action.VIEW -d "sample://unknown"   # ignor
 
 Defined as an interface + platform implementations (no expect/actual).
 
-- **Interface** — [`NotificationService`](core/notification/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/notification/NotificationService.kt):
+- **Interface** — [`NotificationService`](core/notification/src/commonMain/kotlin/com/littlebridge/nudgey/core/notification/NotificationService.kt):
   `ensureChannel()`, `notify(id, title, body, deepLink)`, `areNotificationsEnabled()`.
-- **Android impl** — [`AndroidNotificationService`](core/notification/src/androidMain/kotlin/com/littlebridge/samplecodebase/core/notification/AndroidNotificationService.kt):
+- **Android impl** — [`AndroidNotificationService`](core/notification/src/androidMain/kotlin/com/littlebridge/nudgey/core/notification/AndroidNotificationService.kt):
   creates a channel, respects the permission/enabled state, posts via `NotificationCompat`, and sets a
   `PendingIntent` that deep-links on tap (routed through the gated navigator above).
 - **iOS impl** — `IosNotificationService` (stub; the UNUserNotificationCenter bridge belongs in the iOS shell).
 - **Permission** — `POST_NOTIFICATIONS` is declared in the manifest and requested at runtime by
-  [MainActivity.kt](app/src/main/kotlin/com/littlebridge/samplecodebase/MainActivity.kt) on Android 13+.
+  [MainActivity.kt](app/src/main/kotlin/com/littlebridge/nudgey/MainActivity.kt) on Android 13+.
 - **Trigger** — Settings → **Send test notification** calls the service; tapping it opens
-  `sample://settings` via the gated deep-link flow.
+  `nudgey://settings` via the gated deep-link flow.
 
 ```
 Settings button → SettingsViewModel.sendTestNotification()
-   → NotificationService.notify(..., deepLink = "sample://settings")
+   → NotificationService.notify(..., deepLink = "nudgey://settings")
    → AndroidNotificationService posts notification (PendingIntent carries the URI)
    → user taps → MainActivity(intent) → DeepLinkController → resolver → navigate
 ```
@@ -395,9 +395,9 @@ Each feature is fully self-contained: **UI + ViewModel + its own Koin module**. 
 1. Create `feature:<name>/` with a KMP `build.gradle.kts` (copy `feature:settings` as a template).
 2. Add the include in `settings.gradle.kts`: `include(":feature:name")`.
 3. Expose a Koin module: `val nameModule: Module = module { viewModelOf(::NameViewModel) }`.
-4. Register it in [`app/.../di/AppModules.kt`](app/src/main/kotlin/com/littlebridge/samplecodebase/di/AppModules.kt).
-5. Add the route in [`core:navigation/AppRoute.kt`](core/navigation/src/commonMain/kotlin/com/littlebridge/samplecodebase/core/navigation/AppRoute.kt),
-   a `composable(...)` entry in [`SampleApp.kt`](app/src/main/kotlin/com/littlebridge/samplecodebase/SampleApp.kt), and
+4. Register it in [`app/.../di/AppModules.kt`](app/src/main/kotlin/com/littlebridge/nudgey/di/AppModules.kt).
+5. Add the route in [`core:navigation/AppRoute.kt`](core/navigation/src/commonMain/kotlin/com/littlebridge/nudgey/core/navigation/AppRoute.kt),
+   a `composable(...)` entry in [`NudgeyApp.kt`](app/src/main/kotlin/com/littlebridge/nudgey/NudgeyApp.kt), and
    (optional) a mapping in `DefaultDeepLinkResolver`.
 6. Add the dependency to `app/build.gradle.kts`.
 
@@ -427,8 +427,8 @@ To **remove** a feature, reverse those steps — nothing else references it.
 - **Resilience**: tokens are injected via `TokenProvider`; Ktor refreshes on `401`, auto-logs-out on
   refresh failure, and retries transient failures.
 - **Environment**: API base URL comes from `BuildConfig.API_BASE_URL` (per build type /
-  `-Psamplecodebase.apiBaseUrl=...`) → `NetworkConfig`; it is never hardcoded in shared modules.
-- **Build conventions**: KMP modules apply `id("samplecodebase.kmp.library")` (from `build-logic`);
+  `-Pnudgey.apiBaseUrl=...`) → `NetworkConfig`; it is never hardcoded in shared modules.
+- **Build conventions**: KMP modules apply `id("nudgey.kmp.library")` (from `build-logic`);
   they only declare `namespace` + dependencies.
 - **Gated navigation**: all external entry points (intents, notification taps) go through
   `DeepLinkResolver` before `NavController.navigate`.
@@ -478,7 +478,7 @@ its `android { }` block.
 
 | Module | Package |
 |---|---|
-| `:app` | `com.littlebridge.samplecodebase` (+ `.di`, `.deeplink`) |
+| `:app` | `com.littlebridge.nudgey` (+ `.di`, `.deeplink`) |
 | `:core:common` | `…core.common` |
 | `:core:domain` | `…core.domain` |
 | `:core:network` | `…core.network` |

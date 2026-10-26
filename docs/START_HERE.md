@@ -1,7 +1,7 @@
 # Start Here — Build Your New App On This Codebase
 
 This document is for teams/developers who want to **start a brand-new Android + iOS app** from
-`SampleCodebase`. It highlights what you get out of the box, why the architecture is shaped this way,
+`Nudgey`. It highlights what you get out of the box, why the architecture is shaped this way,
 and a step-by-step path to make it *yours*.
 
 > Deep-dive on module layout and internal flows lives in [`../README.md`](../README.md).
@@ -25,7 +25,7 @@ modular by design, with Clean Architecture + MVVM already wired.
 | Local persistence (SQLDelight, reactive Flow) | ✅ Ready | `:core:database`, `:core:data` |
 | Typed results & error model | ✅ Ready | `:core:common` (`ApiState`, `AppError`) |
 | Interface + DI platform services (no expect/actual) | ✅ Ready | see [Platform services](#platform-services-no-expectactual) |
-| Navigation (tabs, state preservation) | ✅ Ready | `:core:navigation`, `app/SampleApp.kt` |
+| Navigation (tabs, state preservation) | ✅ Ready | `:core:navigation`, `app/NudgeyApp.kt` |
 | **Gated deep links** (whitelist + gate) | ✅ Ready | `:core:navigation`, `app/deeplink` |
 | **Notifications** (channel, permission, tap→deep link) | ✅ Ready | `:core:notification` |
 | Version catalog / centralized deps | ✅ Ready | `gradle/libs.versions.toml` |
@@ -63,7 +63,7 @@ modular by design, with Clean Architecture + MVVM already wired.
 
 ```
 app/                 # Android shell: Koin graph, NavHost, deep-link + permission entry points
-build-logic/         # Gradle convention plugin (samplecodebase.kmp.library)
+build-logic/         # Gradle convention plugin (nudgey.kmp.library)
 core/                # shared building blocks
   common/            #   ApiState, AppError, TokenProvider, AppDispatchers, configs
   domain/            #   entities, repository contracts, use cases
@@ -100,12 +100,12 @@ Refresh, Notify, Log event, Settings. See [`.kiro/specs/showcase/`](../.kiro/spe
 
 1. **Application ID + namespace**
    - `app/build.gradle.kts` → `namespace` / `applicationId`.
-   - Rename Kotlin packages from `com.littlebridge.samplecodebase` to yours
+   - Rename Kotlin packages from `com.littlebridge.nudgey` to yours
      (IDE: *Refactor → Rename* on the package).
 2. **App name** — `app/src/main/res/values/strings.xml` → `app_name`.
 3. **Theme/branding** — `core/designsystem/.../theme/Color.kt` and `Theme.kt`.
-4. **Auth mode** — `gradle.properties` → `samplecodebase.authMode=open|on_device|provider`.
-5. **Telemetry** — `gradle.properties` → `samplecodebase.telemetry=none|firebase` (drop `app/google-services.json` for Firebase).
+4. **Auth mode** — `gradle.properties` → `nudgey.authMode=open|on_device|provider`.
+5. **Telemetry** — `gradle.properties` → `nudgey.telemetry=none|firebase` (drop `app/google-services.json` for Firebase).
 6. **Root project name** — `settings.gradle.kts` → `rootProject.name`.
 
 ### 2. Point networking at your backend
@@ -136,7 +136,7 @@ Refresh, Notify, Log event, Settings. See [`.kiro/specs/showcase/`](../.kiro/spe
 
 - `core/navigation/.../AppRoute.kt` → your destinations.
 - `core/navigation/.../DefaultDeepLinkResolver.kt` → your deep-link hosts.
-- `app/SampleApp.kt` → your `composable(...)` entries and bottom bar.
+- `app/NudgeyApp.kt` → your `composable(...)` entries and bottom bar.
 
 ### 6. Run it
 
@@ -160,7 +160,7 @@ Refresh, Notify, Log event, Settings. See [`.kiro/specs/showcase/`](../.kiro/spe
    }
    ```
 4. **Register it** — add `ordersModule` to `app/.../di/AppModules.kt`.
-5. **Expose the route** — add to `AppRoute`, plus a `composable(...)` in `SampleApp.kt`
+5. **Expose the route** — add to `AppRoute`, plus a `composable(...)` in `NudgeyApp.kt`
    (and optionally a mapping in `DefaultDeepLinkResolver`).
 6. **Add the dependency** — `implementation(project(":feature:orders"))` in `app/build.gradle.kts`.
 
@@ -219,7 +219,7 @@ notification; tapping it re-enters the app and routes the `deepLink` through the
 
 Test:
 ```bash
-adb shell am start -a android.intent.action.VIEW -d "sample://settings"
+adb shell am start -a android.intent.action.VIEW -d "nudgey://settings"
 ```
 
 ---

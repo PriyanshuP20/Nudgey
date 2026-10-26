@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.littlebridge.samplecodebase.core.analytics.firebase"
+    namespace = "com.littlebridge.nudgey.core.analytics.firebase"
     compileSdk {
         version = release(37)
     }

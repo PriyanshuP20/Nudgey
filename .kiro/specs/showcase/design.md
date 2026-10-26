@@ -11,7 +11,7 @@ but a new developer could not *see* them. The showcase makes each capability rea
 Settings ── Appearance (System / Light / Dark)
          ├─ Language (English / हिन्दी / Español)
          ├─ Notifications (Send test notification)
-         ├─ Deep links (Simulate sample://home)
+         ├─ Deep links (Simulate nudgey://home)
          ├─ About (auth mode, telemetry mode, API base URL)
          ├─ Debug (feature flags, analytics/crash test)
          └─ Sign out
@@ -74,7 +74,7 @@ data class SettingsUiState(
 - Appearance section: three radio options; calls `setThemeMode`.
 - Language: existing picker.
 - Notifications: gated by `Feature.NOTIFICATIONS`; localized channel name/description.
-- Deep-link demo: gated by `Feature.DEEP_LINKS`; `onSimulateDeepLink("sample://home")`.
+- Deep-link demo: gated by `Feature.DEEP_LINKS`; `onSimulateDeepLink("nudgey://home")`.
 - About: read-only mode/URL info surfaced from injection (no hardcoded config).
 - Debug (CONFIGURED flags only): flag switches + analytics/crash + `BuildConfig.DEBUG` tools.
 
@@ -83,7 +83,7 @@ data class SettingsUiState(
 - `HomeViewModel` keeps the existing `ApiState<List<Post>>` pipeline and adds
   `sendSampleNotification()` (repo-independent) and `logDemoEvent()`.
 - `ShowcaseCard` shows the pipeline description and a pluralized cached count, plus four actions:
-  Refresh, Notify, Log event, Open Settings (`onOpenSettings` callback → `SampleApp` navigation).
+  Refresh, Notify, Log event, Open Settings (`onOpenSettings` callback → `NudgeyApp` navigation).
 - Errors: `AppError` → `Res.string.error_*` at the composable edge (`localizedMessage()`), never raw
   `.message` in UI.
 

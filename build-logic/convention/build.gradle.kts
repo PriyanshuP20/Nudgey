@@ -2,7 +2,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "com.littlebridge.samplecodebase.buildlogic"
+group = "com.littlebridge.nudgey.buildlogic"
 
 dependencies {
     compileOnly(libs.android.gradlePlugin)

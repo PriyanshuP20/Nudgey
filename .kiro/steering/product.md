@@ -3,7 +3,7 @@ inclusion: always
 ---
 # Product Steering
 
-`SampleCodebase` is a reusable, modular Kotlin Multiplatform base for Android + iOS. New work must
+`Nudgey` is a reusable, modular Kotlin Multiplatform base for Android + iOS. New work must
 reuse the existing infrastructure rather than inventing parallel patterns.
 
 ## Principles (non-negotiable)

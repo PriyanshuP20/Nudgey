@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
-        android:name=".SampleApplication"
+        android:name=".NudgeyApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
@@ -15,7 +15,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.SampleCodebase">
+        android:theme="@style/Theme.Nudgey">
 
         <activity
             android:name=".MainActivity"
@@ -31,8 +31,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="sample" android:host="home" />
-                <data android:scheme="sample" android:host="settings" />
+                <data android:scheme="nudgey" android:host="home" />
+                <data android:scheme="nudgey" android:host="settings" />
             </intent-filter>
         </activity>
     </application>

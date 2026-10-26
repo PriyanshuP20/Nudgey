@@ -46,7 +46,7 @@
     <string name="settings_overridden">Overridden locally</string>
     <string name="settings_language">Language</string>
     <string name="language_system">System default</string>
-    <string name="notification_title">SampleCodebase</string>
+    <string name="notification_title">Nudgey</string>
     <string name="notification_body">Notifications are working. Tap to open Settings.</string>
     <string name="all_features_disabled">All features are currently disabled.</string>
     <string name="reset_feature_overrides">Reset feature overrides</string>
@@ -74,5 +74,5 @@
     <string name="settings_about_telemetry">Telemetry mode</string>
     <string name="settings_about_api">API base URL</string>
     <string name="settings_deep_link_demo">Deep link demo</string>
-    <string name="settings_deep_link_home">Open Home via sample://home</string>
+    <string name="settings_deep_link_home">Open Home via nudgey://home</string>
 </resources>

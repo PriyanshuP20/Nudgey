@@ -23,7 +23,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SampleCodebase"
+rootProject.name = "Nudgey"
 
 // Application shell
 include(":app")

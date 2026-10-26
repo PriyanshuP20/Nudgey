@@ -1,12 +1,12 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "**/core/auth/**,**/core/analytics/**,**/core/analytics-firebase/**,**/SampleApp.kt"
+fileMatchPattern: "**/core/auth/**,**/core/analytics/**,**/core/analytics-firebase/**,**/NudgeyApp.kt"
 ---
 # Auth & Privacy Steering
 
 ## Auth modes (one flag)
 
-`samplecodebase.authMode` = `open` | `on_device` | `provider` (README / `docs/AUTH.md`).
+`nudgey.authMode` = `open` | `on_device` | `provider` (README / `docs/AUTH.md`).
 
 - `open` → `NoAuthRepository` (guest, no login, no token header).
 - `on_device` → `LocalAuthProvider` (offline local account).

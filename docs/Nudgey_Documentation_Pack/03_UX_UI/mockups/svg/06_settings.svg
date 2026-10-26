@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844">
+<rect width="390" height="844" rx="34" fill="#F7F9F7"/>
+<text x="24" y="36" font-family="Arial" font-size="12" fill="#66736B">9:41  ●●●</text>
+<text x="24" y="88" font-family="Arial" font-size="25" font-weight="700" fill="#14211A">Make it yours</text>
+<text x="24" y="116" font-family="Arial" font-size="13" fill="#66736B">Choose what works for you.</text>
+<rect x="20" y="150" width="350" height="80" rx="20" fill="#FFFFFF" stroke="#DCE5DE" stroke-opacity=".35"/>
+<text x="40" y="180" font-family="Arial" font-size="16" font-weight="700" fill="#14211A">Daily goal</text>
+<text x="40" y="204" font-family="Arial" font-size="12" fill="#66736B">Study · Work · Sleep · General</text>
+<rect x="20" y="244" width="350" height="80" rx="20" fill="#FFFFFF" stroke="#DCE5DE" stroke-opacity=".35"/>
+<text x="40" y="274" font-family="Arial" font-size="16" font-weight="700" fill="#14211A">Reminders</text>
+<text x="40" y="298" font-family="Arial" font-size="12" fill="#66736B">Off · Choose a time</text>
+<rect x="20" y="338" width="350" height="80" rx="20" fill="#FFFFFF" stroke="#DCE5DE" stroke-opacity=".35"/>
+<text x="40" y="368" font-family="Arial" font-size="16" font-weight="700" fill="#14211A">Usage insights</text>
+<text x="40" y="392" font-family="Arial" font-size="12" fill="#66736B">Optional · Processed locally</text>
+<rect x="24" y="432" width="342" height="52" rx="16" fill="#62D96B"/>
+<text x="195" y="464" text-anchor="middle" font-family="Arial" font-size="15" font-weight="700" fill="#102016">Privacy & data</text>
+<text x="195" y="810" text-anchor="middle" font-family="Arial" font-size="11" fill="#66736B">Today     Progress     Settings</text></svg>

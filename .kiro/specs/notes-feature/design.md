@@ -142,9 +142,9 @@ val appModules = listOf(/* … */ notesDataModule, notesFeatureModule)
 ## Navigation & deep links
 
 - `AppRoute.Notes = AppRoute("notes")`.
-- `:app` `SampleApp.kt`: add a `NavigationBarItem` + `composable(AppRoute.Notes.route) { NotesScreen() }`.
+- `:app` `NudgeyApp.kt`: add a `NavigationBarItem` + `composable(AppRoute.Notes.route) { NotesScreen() }`.
 - Deep link: add `"notes" -> DeepLinkTarget(AppRoute.Notes.route)` in `DefaultDeepLinkResolver` and
-  `<data android:scheme="sample" android:host="notes" />` in the manifest.
+  `<data android:scheme="nudgey" android:host="notes" />` in the manifest.
 - Consumption only happens in the authenticated main scaffold (gated).
 
 ## Auth & permissions

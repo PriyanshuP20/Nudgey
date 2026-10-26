@@ -1,10 +1,10 @@
 plugins {
-    id("samplecodebase.kmp.library")
+    id("nudgey.kmp.library")
 }
 
 kotlin {
     android {
-        namespace = "com.littlebridge.samplecodebase.core.data"
+        namespace = "com.littlebridge.nudgey.core.data"
     }
 
     sourceSets {

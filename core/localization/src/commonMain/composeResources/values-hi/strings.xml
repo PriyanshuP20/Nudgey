@@ -46,7 +46,7 @@
     <string name="settings_overridden">स्थानीय रूप से ओवरराइड</string>
     <string name="settings_language">भाषा</string>
     <string name="language_system">सिस्टम डिफ़ॉल्ट</string>
-    <string name="notification_title">SampleCodebase</string>
+    <string name="notification_title">Nudgey</string>
     <string name="notification_body">सूचनाएँ काम कर रही हैं। सेटिंग्स खोलने के लिए टैप करें।</string>
     <string name="all_features_disabled">सभी सुविधाएँ अक्षम हैं।</string>
     <string name="reset_feature_overrides">फ़ीचर ओवरराइड रीसेट करें</string>
@@ -74,5 +74,5 @@
     <string name="settings_about_telemetry">टेलीमेट्री मोड</string>
     <string name="settings_about_api">API बेस URL</string>
     <string name="settings_deep_link_demo">डीप लिंक डेमो</string>
-    <string name="settings_deep_link_home">sample://home से होम खोलें</string>
+    <string name="settings_deep_link_home">nudgey://home से होम खोलें</string>
 </resources>
