@@ -1,4 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Compose handles theming; the XML theme only needs to be a NoActionBar base. -->
-    <style name="Theme.Nudgey" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Nudgey" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/nudgey_window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>

@@ -33,6 +33,7 @@ jobs:
           :core:featureflags:testAndroidHostTest
           :core:localization:testAndroidHostTest
           :core:designsystem:testAndroidHostTest
+          :feature:focus:testAndroidHostTest
           --stacktrace
 
       - name: Check localization key parity

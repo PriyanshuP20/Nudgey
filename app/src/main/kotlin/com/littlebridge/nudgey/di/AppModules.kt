@@ -47,7 +47,12 @@ import com.littlebridge.nudgey.core.network.di.networkModule
 import com.littlebridge.nudgey.core.notification.AndroidNotificationService
 import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.deeplink.DeepLinkController
+import com.littlebridge.nudgey.focus.AndroidFocusClock
+import com.littlebridge.nudgey.focus.AndroidFocusSystemController
 import com.littlebridge.nudgey.feature.auth.di.authFeatureModule
+import com.littlebridge.nudgey.feature.focus.di.focusModule
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
+import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 import com.littlebridge.nudgey.feature.home.di.homeModule
 import com.littlebridge.nudgey.feature.settings.di.settingsModule
 import com.littlebridge.nudgey.telemetry.GatedAnalyticsService
@@ -130,6 +135,11 @@ private val platformModule: Module = module {
     }
     // --------------------------------------------------------------------------
 
+    // --- Focus mode ------------------------------------------------------------
+    single<FocusSessionClock> { AndroidFocusClock() }
+    single<FocusSystemController> { AndroidFocusSystemController(androidContext()) }
+    // --------------------------------------------------------------------------
+
     single { DeepLinkController(get(), get()) }
 }
 
@@ -150,4 +160,5 @@ val appModules: List<Module> = listOf(
     authFeatureModule,
     homeModule,
     settingsModule,
+    focusModule,
 )

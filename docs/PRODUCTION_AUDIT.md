@@ -1,5 +1,9 @@
 # Production Readiness Audit
 
+> **Historical snapshot (2026-10).** Some findings and status lines in this audit have since been
+> fixed or superseded. For current architecture, product status, testing, and release state, use
+> [README.md](../README.md) and [Nudgey_Documentation_Pack/](Nudgey_Documentation_Pack/).
+
 An honest comparison of this codebase against what production KMP/Android teams do. It separates
 **must-haves**, **should-haves**, and **overkills**, flags real risks, and gives an adoption/optimization
 plan. Verified against the current workspace (2026-10).

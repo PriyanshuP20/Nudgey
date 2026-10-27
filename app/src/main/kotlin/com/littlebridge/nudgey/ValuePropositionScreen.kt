@@ -1,0 +1,229 @@
+package com.littlebridge.nudgey
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
+import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
+import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.value_prop_cta
+import com.littlebridge.nudgey.localization.value_prop_page_1_description
+import com.littlebridge.nudgey.localization.value_prop_page_2_description
+import com.littlebridge.nudgey.localization.value_prop_page_3_description
+import com.littlebridge.nudgey.localization.value_prop_page_indicator
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+private data class ValueProposition(
+    val imageRes: Int,
+    val description: StringResource,
+)
+
+private val valuePropositions = listOf(
+    ValueProposition(R.drawable.nudgey_value_prop_1, Res.string.value_prop_page_1_description),
+    ValueProposition(R.drawable.nudgey_value_prop_2, Res.string.value_prop_page_2_description),
+    ValueProposition(R.drawable.nudgey_value_prop_3, Res.string.value_prop_page_3_description),
+)
+
+@Composable
+fun ValuePropositionScreen(
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pagerState = rememberPagerState(pageCount = { valuePropositions.size })
+    val scope = rememberCoroutineScope()
+    var hintsVisible by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        delay(5_000)
+        hintsVisible = false
+    }
+
+    LaunchedEffect(pagerState.isScrollInProgress) {
+        if (pagerState.isScrollInProgress) {
+            hintsVisible = false
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize().background(WarmCanvas)) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(valuePropositions.size) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                        if (up.position.y > size.height * 0.82f) return@awaitEachGesture
+
+                        hintsVisible = false
+                        val target = if (down.position.x < size.width / 2f) {
+                            pagerState.currentPage - 1
+                        } else {
+                            pagerState.currentPage + 1
+                        }
+                        if (target in valuePropositions.indices) {
+                            scope.launch { pagerState.animateScrollToPage(target) }
+                        }
+                    }
+                },
+        ) { page ->
+            val proposition = valuePropositions[page]
+            Image(
+                painter = painterResource(proposition.imageRes),
+                contentDescription = stringResource(proposition.description),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(220.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        1f to ForestNight.copy(alpha = 0.55f),
+                    ),
+                ),
+        )
+
+        AnimatedVisibility(
+            visible = hintsVisible && pagerState.currentPage > 0,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp),
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            PagerArrow(pointsLeft = true)
+        }
+
+        AnimatedVisibility(
+            visible = hintsVisible && pagerState.currentPage < valuePropositions.lastIndex,
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            PagerArrow(pointsLeft = false)
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val indicatorDescription = stringResource(
+                Res.string.value_prop_page_indicator,
+                pagerState.currentPage + 1,
+                valuePropositions.size,
+            )
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(WarmCanvas.copy(alpha = 0.85f))
+                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                    .semantics { contentDescription = indicatorDescription },
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(valuePropositions.size) { index ->
+                    val active = pagerState.currentPage == index
+                    Box(
+                        modifier = Modifier
+                            .size(if (active) 10.dp else 8.dp)
+                            .clip(CircleShape)
+                            .background(if (active) NudgeyEmerald else ForestNight.copy(alpha = 0.22f)),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Button(
+                onClick = onContinue,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NudgeyEmerald,
+                    contentColor = ForestNight,
+                ),
+            ) {
+                Text(
+                    text = stringResource(Res.string.value_prop_cta),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PagerArrow(pointsLeft: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(ForestNight.copy(alpha = 0.28f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (pointsLeft) Icons.Default.KeyboardArrowLeft else Icons.Default.KeyboardArrowRight,
+            contentDescription = null,
+            tint = WarmCanvas.copy(alpha = 0.9f),
+            modifier = Modifier.size(28.dp),
+        )
+    }
+}

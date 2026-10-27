@@ -1,0 +1,454 @@
+package com.littlebridge.nudgey.feature.focus
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.littlebridge.nudgey.core.analytics.AnalyticsService
+import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
+import com.littlebridge.nudgey.feature.focus.session.FocusCompletion
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
+import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+class FocusViewModel(
+    private val sessionManager: FocusSessionManager,
+    private val repository: FocusRepository,
+    private val preferences: FocusPreferencesRepository,
+    private val system: FocusSystemController,
+    private val analytics: AnalyticsService,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(FocusUiState())
+    val uiState: StateFlow<FocusUiState> = _uiState.asStateFlow()
+
+    private val _exitEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val exitEvents: SharedFlow<Unit> = _exitEvents.asSharedFlow()
+
+    private var tickerJob: Job? = null
+    private var initialized = false
+    private var keepRequested = false
+
+    init {
+        viewModelScope.launch { initialize() }
+    }
+
+    fun startFocus() {
+        if (_uiState.value.hasActiveSession) return
+        viewModelScope.launch {
+            startSession(_uiState.value.durationMinutes)
+        }
+    }
+
+    fun pauseOrResume() {
+        val state = _uiState.value
+        if (state.phase == FocusPhase.COMPLETING || state.phase == FocusPhase.COMPLETED) return
+        if (state.phase == FocusPhase.READY || state.phase == FocusPhase.ERROR) {
+            startFocus()
+            return
+        }
+        viewModelScope.launch {
+            try {
+                if (state.phase == FocusPhase.RUNNING) {
+                    if (sessionManager.pause()) {
+                        applySession(sessionManager.active.value)
+                        syncReminderService()
+                        analytics.logEvent("focus_paused")
+                    } else {
+                        completeIfDue()
+                    }
+                } else {
+                    if (sessionManager.resume()) {
+                        applySession(sessionManager.active.value)
+                        syncReminderService()
+                        analytics.logEvent("focus_resumed")
+                    } else {
+                        _uiState.update { it.copy(error = FocusError.RESUME_FAILED) }
+                    }
+                }
+            } catch (_: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        error = if (state.phase == FocusPhase.RUNNING) {
+                            FocusError.PAUSE_FAILED
+                        } else {
+                            FocusError.RESUME_FAILED
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    fun requestClose() {
+        val state = _uiState.value
+        when {
+            state.phase == FocusPhase.COMPLETING -> Unit
+            state.phase == FocusPhase.COMPLETED -> acknowledgeAndExit()
+            state.hasActiveSession -> _uiState.update { it.copy(endSessionDialogVisible = true) }
+            else -> emitExit()
+        }
+    }
+
+    fun dismissEndSessionDialog() {
+        _uiState.update { it.copy(endSessionDialogVisible = false) }
+    }
+
+    fun confirmEndSession() {
+        _uiState.update { it.copy(endSessionDialogVisible = false) }
+        viewModelScope.launch {
+            tickerJob?.cancel()
+            runCatching { sessionManager.cancel() }
+            runCatching {
+                system.stopFocusReminder()
+                system.restoreNotificationSilencing()
+            }
+            analytics.logEvent("focus_session_ended")
+            emitExit()
+        }
+    }
+
+    fun toggleNotificationSilencing() {
+        val state = _uiState.value
+        if (state.notificationToggle == FocusToggleState.ENABLING) return
+        viewModelScope.launch {
+            refreshSystemStateInternal()
+            val latest = _uiState.value
+            when (latest.notificationToggle) {
+                FocusToggleState.ON -> {
+                    runCatching { system.restoreNotificationSilencing() }
+                    refreshSystemStateInternal()
+                    syncReminderService()
+                }
+                FocusToggleState.PERMISSION_REQUIRED -> {
+                    _uiState.update { it.copy(permissionDialog = FocusPermissionDialog.NOTIFICATION_SILENCE) }
+                }
+                FocusToggleState.ENABLING -> Unit
+                FocusToggleState.OFF -> {
+                    _uiState.update { it.copy(notificationToggle = FocusToggleState.ENABLING) }
+                    val enabled = runCatching { system.silenceNotifications() }.getOrDefault(false)
+                    if (enabled) {
+                        _uiState.update { it.copy(notificationToggle = FocusToggleState.ON) }
+                        analytics.logEvent("focus_notifications_silenced")
+                    } else {
+                        _uiState.update { it.copy(error = FocusError.SYSTEM_FAILED) }
+                        refreshSystemStateInternal()
+                    }
+                    syncReminderService()
+                }
+            }
+        }
+    }
+
+    fun toggleKeepMeInFocus() {
+        val state = _uiState.value
+        if (state.keepMeInFocusToggle == FocusToggleState.ENABLING) return
+        viewModelScope.launch {
+            when (state.keepMeInFocusToggle) {
+                FocusToggleState.ON -> {
+                    keepRequested = false
+                    preferences.setKeepMeInFocus(false)
+                    system.stopFocusReminder()
+                    syncReminderService()
+                    refreshSystemStateInternal()
+                }
+                FocusToggleState.PERMISSION_REQUIRED -> {
+                    _uiState.update { it.copy(permissionDialog = FocusPermissionDialog.NOTIFICATIONS) }
+                }
+                FocusToggleState.ENABLING -> Unit
+                FocusToggleState.OFF -> {
+                    _uiState.update { it.copy(keepMeInFocusToggle = FocusToggleState.ENABLING) }
+                    val started = runCatching { system.startFocusReminder() }.getOrDefault(false)
+                    if (started) {
+                        keepRequested = true
+                        preferences.setKeepMeInFocus(true)
+                        analytics.logEvent("focus_reminder_enabled")
+                    } else {
+                        keepRequested = false
+                        preferences.setKeepMeInFocus(false)
+                        _uiState.update { it.copy(error = FocusError.SYSTEM_FAILED) }
+                    }
+                    refreshSystemStateInternal()
+                    syncReminderService()
+                }
+            }
+        }
+    }
+
+    fun dismissPermissionDialog() {
+        _uiState.update { it.copy(permissionDialog = null) }
+    }
+
+    fun openPermissionSettings() {
+        when (_uiState.value.permissionDialog) {
+            FocusPermissionDialog.NOTIFICATION_SILENCE -> system.openNotificationSilenceSettings()
+            FocusPermissionDialog.NOTIFICATIONS -> system.openNotificationSettings()
+            null -> Unit
+        }
+        _uiState.update { it.copy(permissionDialog = null) }
+    }
+
+    fun refreshSystemState() {
+        viewModelScope.launch { refreshSystemStateInternal() }
+    }
+
+    fun dismissError() {
+        _uiState.update { it.copy(error = null) }
+    }
+
+    fun retry() {
+        _uiState.update { it.copy(error = null) }
+        viewModelScope.launch {
+            if (sessionManager.active.value == null) {
+                initialized = false
+                initialize()
+            } else {
+                startTicker()
+            }
+        }
+    }
+
+    fun continueAfterCompletion() {
+        acknowledgeAndExit()
+    }
+
+    private suspend fun initialize() {
+        if (initialized) return
+        initialized = true
+        try {
+            val prefs = preferences.load()
+            keepRequested = prefs.keepMeInFocus
+            _uiState.update { it.copy(durationMinutes = prefs.defaultDurationMinutes) }
+
+            val active = sessionManager.restore()
+            if (active != null) {
+                val completion = sessionManager.sync()
+                if (completion != null) {
+                    handleCompletion(completion)
+                } else {
+                    applySession(active)
+                    refreshSystemStateInternal()
+                    startTicker()
+                    syncReminderService()
+                }
+            } else {
+                val pending = repository.latestUnacknowledgedCompletion()
+                if (pending != null) {
+                    showPendingCompletion(pending)
+                } else {
+                    runCatching { system.restoreNotificationSilencing() }
+                    startSession(prefs.defaultDurationMinutes)
+                }
+            }
+        } catch (_: Throwable) {
+            _uiState.update { it.copy(phase = FocusPhase.ERROR, error = FocusError.START_FAILED) }
+        }
+    }
+
+    private suspend fun startSession(durationMinutes: Int) {
+        try {
+            val session = sessionManager.start(durationMinutes)
+            _uiState.update { it.copy(durationMinutes = durationMinutes, error = null) }
+            applySession(session)
+            refreshSystemStateInternal()
+            startTicker()
+            syncReminderService()
+            analytics.logEvent("focus_session_started", mapOf("duration_minutes" to durationMinutes))
+        } catch (_: Throwable) {
+            _uiState.update { it.copy(phase = FocusPhase.ERROR, error = FocusError.START_FAILED) }
+        }
+    }
+
+    private fun startTicker() {
+        if (tickerJob?.isActive == true) return
+        tickerJob = viewModelScope.launch {
+            while (isActive) {
+                delay(500)
+                if (_uiState.value.phase == FocusPhase.COMPLETED ||
+                    _uiState.value.phase == FocusPhase.COMPLETING
+                ) {
+                    break
+                }
+                val completion = try {
+                    sessionManager.sync()
+                } catch (t: Throwable) {
+                    _uiState.update { it.copy(error = FocusError.COMPLETE_FAILED) }
+                    null
+                }
+                if (completion != null) {
+                    handleCompletion(completion)
+                    break
+                }
+                val active = sessionManager.active.value
+                if (active == null) {
+                    val pending = runCatching { repository.latestUnacknowledgedCompletion() }.getOrNull()
+                    if (pending != null) {
+                        showPendingCompletion(pending)
+                    }
+                    break
+                }
+                applySession(active)
+            }
+        }
+    }
+
+    private fun applySession(session: ActiveFocusSession?) {
+        if (session == null) return
+        _uiState.update {
+            it.copy(
+                phase = if (session.status == FocusSessionStatus.PAUSED) {
+                    FocusPhase.PAUSED
+                } else {
+                    FocusPhase.RUNNING
+                },
+                durationMinutes = (session.durationMillis / 60_000L).toInt(),
+                remainingMillis = sessionManager.remainingMillis(),
+                progress = sessionManager.progress(),
+            )
+        }
+    }
+
+    private suspend fun completeIfDue() {
+        tickerJob?.cancel()
+        val completion = runCatching { sessionManager.sync() }.getOrNull()
+        if (completion != null) {
+            handleCompletion(completion)
+        }
+    }
+
+    private suspend fun handleCompletion(completion: FocusCompletion) {
+        _uiState.update {
+            it.copy(
+                phase = FocusPhase.COMPLETING,
+                remainingMillis = 0L,
+                progress = 1f,
+                completedSession = completion.session,
+                stats = completion.stats,
+                notificationToggle = FocusToggleState.OFF,
+                keepMeInFocusToggle = FocusToggleState.OFF,
+                error = null,
+            )
+        }
+        keepRequested = false
+        runCatching { preferences.setKeepMeInFocus(false) }
+        runCatching {
+            system.stopFocusReminder()
+            system.restoreNotificationSilencing()
+        }
+        analytics.logEvent(
+            "focus_session_completed",
+            mapOf("duration_minutes" to (completion.session.durationMillis / 60_000L).toInt()),
+        )
+        delay(COMPLETION_GLOW_MILLIS)
+        _uiState.update { it.copy(phase = FocusPhase.COMPLETED) }
+    }
+
+    private suspend fun showPendingCompletion(session: CompletedFocusSession) {
+        val stats = runCatching { repository.statsFor(session.completedEpochDay) }
+            .getOrDefault(com.littlebridge.nudgey.core.domain.focus.FocusStats())
+        _uiState.update {
+            it.copy(
+                phase = FocusPhase.COMPLETED,
+                remainingMillis = 0L,
+                progress = 1f,
+                durationMinutes = (session.durationMillis / 60_000L).toInt(),
+                completedSession = session,
+                stats = stats,
+                notificationToggle = FocusToggleState.OFF,
+                keepMeInFocusToggle = FocusToggleState.OFF,
+            )
+        }
+        keepRequested = false
+        runCatching { preferences.setKeepMeInFocus(false) }
+        runCatching {
+            system.stopFocusReminder()
+            system.restoreNotificationSilencing()
+        }
+    }
+
+    private suspend fun refreshSystemStateInternal() {
+        val notificationsGranted = system.notificationsPermissionGranted()
+        val silenceGranted = system.canSilenceNotifications()
+        val silencingActive = system.isNotificationSilencingActive()
+        if (!notificationsGranted && keepRequested) {
+            keepRequested = false
+            runCatching { preferences.setKeepMeInFocus(false) }
+            runCatching { system.stopFocusReminder() }
+        }
+        _uiState.update {
+            val notificationToggle = when {
+                silencingActive -> FocusToggleState.ON
+                !silenceGranted -> FocusToggleState.PERMISSION_REQUIRED
+                else -> FocusToggleState.OFF
+            }
+            val keepToggle = when {
+                !notificationsGranted -> FocusToggleState.PERMISSION_REQUIRED
+                keepRequested && it.hasActiveSession -> FocusToggleState.ON
+                else -> FocusToggleState.OFF
+            }
+            it.copy(
+                notificationsPermissionGranted = notificationsGranted,
+                silenceAccessGranted = silenceGranted,
+                notificationToggle = notificationToggle,
+                keepMeInFocusToggle = keepToggle,
+            )
+        }
+    }
+
+    private fun syncReminderService() {
+        val active = sessionManager.active.value
+        val shouldRun = active != null && (keepRequested || _uiState.value.notificationToggle == FocusToggleState.ON)
+        runCatching {
+            if (shouldRun) {
+                system.startFocusReminder()
+            } else {
+                system.stopFocusReminder()
+            }
+        }
+    }
+
+    private fun acknowledgeAndExit() {
+        val sessionId = _uiState.value.completedSession?.id
+        viewModelScope.launch {
+            if (sessionId != null) {
+                runCatching { repository.acknowledgeCompletion(sessionId) }
+            }
+            exitAfterCompletion()
+        }
+    }
+
+    private fun exitAfterCompletion() {
+        runCatching {
+            system.stopFocusReminder()
+            system.restoreNotificationSilencing()
+        }
+        analytics.logEvent("focus_completion_continued")
+        emitExit()
+    }
+
+    private fun emitExit() {
+        _exitEvents.tryEmit(Unit)
+    }
+
+    override fun onCleared() {
+        tickerJob?.cancel()
+        super.onCleared()
+    }
+
+    private companion object {
+        const val COMPLETION_GLOW_MILLIS = 650L
+    }
+}

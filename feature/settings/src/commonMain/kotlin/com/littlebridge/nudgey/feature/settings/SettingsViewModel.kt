@@ -46,7 +46,7 @@ data class SettingsUiState(
     val featureFlags: List<FeatureFlagRow> = emptyList(),
     val languages: List<AppLanguage> = emptyList(),
     val selectedLanguageTag: String? = null,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
     val authModeName: String = "",
     val telemetryModeName: String = "",
     val apiBaseUrl: String = "",

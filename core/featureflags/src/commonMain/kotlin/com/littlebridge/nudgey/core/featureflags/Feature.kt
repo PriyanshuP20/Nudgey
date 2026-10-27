@@ -12,7 +12,8 @@ enum class Feature(
     val defaultValue: Boolean,
     val description: String,
 ) {
-    HOME("feature.home", true, "Home feed"),
+    HOME("feature.home", true, "Home screen"),
+    FOCUS("feature.focus", true, "Focus mode"),
     SETTINGS("feature.settings", true, "Settings screen"),
     NOTIFICATIONS("feature.notifications", true, "Local notifications"),
     DEEP_LINKS("feature.deeplinks", true, "Incoming deep links"),

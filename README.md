@@ -10,6 +10,9 @@ in `commonMain`; only the platform entry points are platform-specific.
 > with **per-platform implementations** that are wired through **DI (Koin)**. See
 > [Platform services](#platform-services-interface--di).
 
+> **Documentation:** start at [docs/README.md](docs/README.md). The product and design pack is in
+> [docs/Nudgey_Documentation_Pack/](docs/Nudgey_Documentation_Pack/).
+
 ---
 
 ## Try it: in-app showcase
@@ -22,9 +25,11 @@ Build and run the app to explore every configurable feature without reading the 
 - **Settings → Deep links** — simulate `nudgey://home` through `DeepLinkResolver`.
 - **Settings → About** — see the active auth mode, telemetry mode, and API base URL.
 - **Settings → Debug** — feature-flag switches, analytics/crash test, sign-out.
-- **Home → showcase card** — Refresh (API → SQLDelight → UI), Send notification, Log event, Settings.
+- **First launch** — swipe or tap the sides of the three value-proposition pages, then continue to Home.
+- **Home** — Nudgey home with hero focus card, focus-time/streak stats, and activity shortcuts.
+  Start Focus opens the focus timer; activity actions still show a “coming soon” message.
 
-The showcase is documented in [`.kiro/specs/showcase/`](.kiro/specs/showcase/).
+The Settings demos are documented in [`.kiro/specs/showcase/`](.kiro/specs/showcase/).
 
 ---
 
@@ -90,6 +95,7 @@ layer knows nothing about Android, iOS, network, or database.
 :feature:auth     → :core:auth, :core:common, :core:designsystem, :core:localization
 :feature:home     → :core:common, :core:domain, :core:designsystem, :core:navigation, :core:notification, :core:analytics, :core:localization
 :feature:settings → :core:common, :core:designsystem, :core:navigation, :core:notification, :core:auth, :core:analytics, :core:featureflags, :core:localization
+:feature:focus    → :core:common, :core:domain, :core:designsystem, :core:localization, :core:analytics
 :core:auth        → :core:common (provider-agnostic auth seam + repository + session store)
 :core:analytics   → (analytics/crash contracts + NoOp)
 :core:analytics-firebase → :core:analytics (Firebase SDKs; Android impls)
@@ -189,7 +195,7 @@ Nudgey/
 │       ├── kotlin/com/littlebridge/nudgey/
 │       │   ├── NudgeyApplication.kt     # startKoin { ... }
 │       │   ├── MainActivity.kt          # deep-link + notification-permission entry point
-│       │   ├── NudgeyApp.kt             # Scaffold + NavigationBar + NavHost + deep-link effect
+│       │   ├── NudgeyApp.kt             # Scaffold + floating nav + NavHost + deep-link effect
 │       │   ├── deeplink/
 │       │   │   └── DeepLinkController.kt   # Intent URI → gated resolver → Navigation
 │       │   └── di/AppModules.kt         # Aggregates all Koin modules + platform bindings
@@ -445,7 +451,8 @@ To **remove** a feature, reverse those steps — nothing else references it.
 ./gradlew :app:testDebugUnitTest
 ./gradlew :core:auth:testAndroidHostTest :core:data:testAndroidHostTest \
           :core:navigation:testAndroidHostTest :core:featureflags:testAndroidHostTest \
-          :core:localization:testAndroidHostTest :core:designsystem:testAndroidHostTest
+          :core:localization:testAndroidHostTest :core:designsystem:testAndroidHostTest \
+          :feature:focus:testAndroidHostTest
 
 # Compile shared + iOS implementations (klib; full app requires Xcode)
 ./gradlew :core:localization:compileKotlinIosSimulatorArm64
@@ -470,7 +477,9 @@ If you add a new KMP module outside the convention plugin, set `androidResources
 its `android { }` block.
 
 ### Known non-blocking warnings
-- Compose Multiplatform 1.12.x deprecates the `compose.*` dependency accessors ("specify dependency directly").
+- iOS metadata compilation may print KLIB duplicate-symbol warnings for JetBrains/AndroidX
+  lifecycle, savedstate, collection, and navigation artifacts. Android assembly and host tests
+  remain green; resolve by aligning those multiplatform dependency versions when upgrading.
 
 ---
 

@@ -10,8 +10,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,8 +27,13 @@ import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.localization.LocaleProvider
 import com.littlebridge.nudgey.deeplink.DeepLinkController
+import kotlinx.coroutines.delay
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+
+private const val SPLASH_DURATION_MS = 1_400L
+private const val ONBOARDING_PREFS = "nudgey_onboarding"
+private const val KEY_VALUE_PROPS_SEEN = "value_props_seen"
 
 class MainActivity : ComponentActivity(), KoinComponent {
 
@@ -40,7 +49,9 @@ class MainActivity : ComponentActivity(), KoinComponent {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        requestNotificationPermissionIfNeeded()
+        val showSplashOnStart = savedInstanceState == null
+        val hasSeenValueProps = getSharedPreferences(ONBOARDING_PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_VALUE_PROPS_SEEN, false)
         handleDeepLink(intent)
         setContent {
             val language by localeController.current.collectAsStateWithLifecycle()
@@ -50,15 +61,45 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
+            var showSplash by rememberSaveable { mutableStateOf(showSplashOnStart) }
+            var showValueProps by rememberSaveable { mutableStateOf(!hasSeenValueProps) }
+
+            LaunchedEffect(Unit) {
+                if (showSplash) {
+                    delay(SPLASH_DURATION_MS)
+                    showSplash = false
+                }
+            }
+
+            LaunchedEffect(showSplash, showValueProps) {
+                if (!showSplash && !showValueProps) {
+                    requestNotificationPermissionIfNeeded()
+                }
+            }
+
+            val useDarkStatusBarIcons = !showSplash && (!darkTheme || showValueProps)
+            val useDarkNavigationBarIcons = !darkTheme && !showSplash && !showValueProps
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !darkTheme
-                    isAppearanceLightNavigationBars = !darkTheme
+                    isAppearanceLightStatusBars = useDarkStatusBarIcons
+                    isAppearanceLightNavigationBars = useDarkNavigationBarIcons
                 }
             }
             localeProvider.Provide(language.tag) {
                 AppTheme(darkTheme = darkTheme) {
-                    NudgeyApp()
+                    when {
+                        showSplash -> NudgeySplashScreen()
+                        showValueProps -> ValuePropositionScreen(
+                            onContinue = {
+                                getSharedPreferences(ONBOARDING_PREFS, MODE_PRIVATE)
+                                    .edit()
+                                    .putBoolean(KEY_VALUE_PROPS_SEEN, true)
+                                    .apply()
+                                showValueProps = false
+                            },
+                        )
+                        else -> NudgeyApp()
+                    }
                 }
             }
         }

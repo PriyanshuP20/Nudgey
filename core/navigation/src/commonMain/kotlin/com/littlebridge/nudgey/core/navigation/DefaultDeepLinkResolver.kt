@@ -23,6 +23,7 @@ class DefaultDeepLinkResolver(
         val target = when (host) {
             "home" -> DeepLinkTarget(AppRoute.Home.route)
             "settings" -> DeepLinkTarget(AppRoute.Settings.route)
+            "focus" -> DeepLinkTarget(AppRoute.Focus.route)
             else -> return DeepLinkResolution.Unknown
         }
 

@@ -19,6 +19,10 @@ class DefaultDeepLinkResolverTest {
             DeepLinkTarget(AppRoute.Settings.route),
             assertIs<DeepLinkResolution.Allowed>(resolver.resolve("nudgey://settings")).target,
         )
+        assertEquals(
+            DeepLinkTarget(AppRoute.Focus.route),
+            assertIs<DeepLinkResolution.Allowed>(resolver.resolve("nudgey://focus")).target,
+        )
     }
 
     @Test

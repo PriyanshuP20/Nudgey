@@ -5,6 +5,8 @@ This document is for teams/developers who want to **start a brand-new Android + 
 and a step-by-step path to make it *yours*.
 
 > Deep-dive on module layout and internal flows lives in [`../README.md`](../README.md).
+> Product, design, testing, and release documentation lives in
+> [`Nudgey_Documentation_Pack/`](Nudgey_Documentation_Pack/README.md).
 > This file is the **adoption pitch + checklist**.
 
 ---
@@ -32,8 +34,10 @@ modular by design, with Clean Architecture + MVVM already wired.
 | **Authentication** (modes: `open` / `on_device` / `provider`) | ✅ Ready | `:core:auth`, `:feature:auth` ([docs/AUTH.md](AUTH.md)) |
 | **Feature flags** (runtime, provider-agnostic, rollout, overrides, kill-switch) | ✅ Ready | `:core:featureflags` ([steering](../.kiro/steering/feature-flags.md)) |
 | **Localization + in-app language picker** (English/हिन्दी/Español, persisted, instant switch) | ✅ Ready | `:core:localization` ([steering](../.kiro/steering/localization.md)) |
-| **Theme picker** (System / Light / Dark, persisted) | ✅ Ready | `:core:designsystem` |
-| **In-app showcase** (Settings demos + Home actions) | ✅ Ready | `:feature:settings`, `:feature:home` ([spec](../.kiro/specs/showcase/)) |
+| **Theme picker** (Light default / System / Dark, persisted) | ✅ Ready | `:core:designsystem` |
+| **Nudgey Home + value propositions** | ✅ Ready | `:feature:home`, `NudgeyApp` (activity actions are placeholders) |
+| **Focus timer + completed state** | ✅ Ready | `:feature:focus`, Android foreground reminder + Do Not Disturb integration |
+| **In-app showcase** (Settings demos) | ✅ Ready | `:feature:settings` ([spec](../.kiro/specs/showcase/)) |
 | **Analytics + Crashlytics** (Firebase behind a flag; add `google-services.json`) | ✅ Ready | `:core:analytics`, `:core:analytics-firebase` ([docs/TELEMETRY.md](TELEMETRY.md)) |
 | iOS Xcode app shell (runnable iOS app) | ⚠️ Shared code only | add your `iosApp` target |
 | CI, screenshot tests, build-logic conventions | ⚠️ Add-on | recommended next steps |
@@ -89,8 +93,10 @@ Screen ─► ViewModel (StateFlow) ─► UseCase ─► Repository(contract)
                                                └─► LocalDataSource  (SQLDelight, reactive)
 ```
 
-**Try the showcase:** Settings → Appearance/Language/Notifications/Deep links/About/Debug; Home →
-Refresh, Notify, Log event, Settings. See [`.kiro/specs/showcase/`](../.kiro/specs/showcase/).
+**Try the app:** complete the first-run value-proposition carousel, then explore the Nudgey Home
+screen and the Settings demos (Appearance, Language, Notifications, Deep links, About, Debug).
+Activity actions are placeholders until those loops are implemented. See
+[`.kiro/specs/showcase/`](../.kiro/specs/showcase/).
 
 ---
 

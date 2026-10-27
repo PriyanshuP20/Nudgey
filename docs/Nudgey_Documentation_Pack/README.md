@@ -1,26 +1,41 @@
-# Unscroll Documentation Package
-Generated: 27 October 2026
-Version: 1.0
+# Nudgey Documentation Pack
 
-## Start here
-1. `00_READ_ME_FIRST.md`
-2. `01_Business/BRD.md` / `.docx` / `.pdf`
-3. `02_Product/PRD.md` / `.docx` / `.pdf`
-4. `03_UX_UI/UX_UI_Spec.md` and `03_UX_UI/mockups/unscroll_prototype.html`
-5. `04_Technical/TDD.md`
-6. `05_Implementation/Implementation_Plan.md` and `Unscroll_Backlog_Test_Metrics.xlsx`
-7. `06_Testing/Test_Plan_and_Cases.md`
-8. `07_Growth_Launch/Launch_and_Marketing_Plan.md`
+Version 2.0 | 27 October 2026
 
-## What's included
-- BRD, PRD, UX/UI specification, technical design, implementation plan, test plan, launch plan.
-- DOCX and PDF editions for the primary documents.
-- Interactive static HTML prototype and individual SVG screen wireframes.
-- System architecture and user-flow SVG diagrams.
-- Excel backlog, test cases, and KPI targets.
-- Sample Kotlin patterns, data/export contract, release asset checklist, decision log, glossary, and official reference entry points.
+This pack replaces the former Unscroll documentation package. It is written for the current Nudgey
+project and uses only the Nudgey brand, package, and architecture.
 
-## Important scope boundary
-This is a detailed implementation-ready specification package, not a compiled Android Studio project or legal approval. It intentionally identifies owner-specific values that cannot be fabricated (applicationId/signing, support contact, privacy policy URL, final SDK versions, Play Console ownership). The core MVP is local-first and does not require a backend. Blocking is experimental and should not be treated as a launch requirement.
+## Read in this order
 
-The HTML prototype is interactive for navigation and demonstrates copy/layout only; it does not implement a real timer, storage, permissions, or Android APIs. The SVGs are editable wireframes. Replace illustrative metrics and visuals with actual app output before publishing.
+1. [01_PRODUCT/PRODUCT_BRIEF.md](01_PRODUCT/PRODUCT_BRIEF.md) — problem, audience, value, principles
+2. [01_PRODUCT/PRD.md](01_PRODUCT/PRD.md) — requirements and implementation status
+3. [01_PRODUCT/ROADMAP.md](01_PRODUCT/ROADMAP.md) — delivery phases and next work
+4. [02_DESIGN/BRAND_SYSTEM.md](02_DESIGN/BRAND_SYSTEM.md) — colors, type, shape, motion, icon rules
+5. [02_DESIGN/UX_UI_SPEC.md](02_DESIGN/UX_UI_SPEC.md) — current and target screen contracts
+6. [03_ENGINEERING/ARCHITECTURE.md](03_ENGINEERING/ARCHITECTURE.md) — actual KMP module design
+7. [03_ENGINEERING/TECHNICAL_DESIGN.md](03_ENGINEERING/TECHNICAL_DESIGN.md) — target domain and data design
+8. [03_ENGINEERING/TEST_PLAN.md](03_ENGINEERING/TEST_PLAN.md) — current coverage and target matrix
+9. [03_ENGINEERING/RELEASE_CHECKLIST.md](03_ENGINEERING/RELEASE_CHECKLIST.md) — readiness and store gates
+10. [04_REFERENCE/DECISIONS.md](04_REFERENCE/DECISIONS.md) — architecture and product decisions
+
+## Status vocabulary
+
+- **Implemented** — shipped in the current repository and covered by the build.
+- **Partial** — scaffolding exists; the user-facing outcome is incomplete.
+- **Planned** — specified here but not built.
+
+## Scope boundary
+
+This documentation is implementation-ready where marked Implemented or Partial. Planned items are
+product intent, not claims about the current binary. Release-specific values such as signing keys,
+privacy-policy URL, support email, publisher identity, and Play Console ownership must be supplied by
+the app owner.
+
+## Two sources of truth
+
+- Product behavior and design intent: this pack.
+- Build, module, and API behavior: the codebase plus the [repository README](../../README.md) and the
+  `.kiro/steering` documents.
+
+When those disagree, treat the code as the current behavior and update the plan rather than describing
+unbuilt features as shipped.

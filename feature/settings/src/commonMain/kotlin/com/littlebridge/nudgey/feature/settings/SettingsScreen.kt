@@ -3,8 +3,12 @@ package com.littlebridge.nudgey.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
@@ -34,6 +39,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 0.dp,
     onSimulateDeepLink: (String) -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
@@ -49,6 +55,7 @@ fun SettingsScreen(
         onSelectLanguage = viewModel::setLanguage,
         onSelectTheme = viewModel::setThemeMode,
         onSimulateDeepLink = onSimulateDeepLink,
+        bottomContentPadding = bottomContentPadding,
         modifier = modifier,
     )
 }
@@ -66,17 +73,22 @@ private fun SettingsContent(
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (ThemeMode) -> Unit,
     onSimulateDeepLink: (String) -> Unit,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+        ),
         topBar = { TopAppBar(title = { Text(stringResource(Res.string.settings_title)) }) },
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = bottomContentPadding),
         ) {
             if (!state.authEnabled) {
                 InfoBlock(

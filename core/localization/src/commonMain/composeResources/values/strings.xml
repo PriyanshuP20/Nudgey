@@ -75,4 +75,99 @@
     <string name="settings_about_api">API base URL</string>
     <string name="settings_deep_link_demo">Deep link demo</string>
     <string name="settings_deep_link_home">Open Home via nudgey://home</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">A little more you</string>
+
+    <!-- Value propositions -->
+    <string name="value_prop_cta">Get started</string>
+    <string name="value_prop_page_indicator">Page %1$d of %2$d</string>
+    <string name="value_prop_page_1_description">Less mindless scrolling. More life. Limit distractions, build better habits, and feel better daily.</string>
+    <string name="value_prop_page_2_description">Real activities. Real progress. Get simple nudges to do things that feel good offline.</string>
+    <string name="value_prop_page_3_description">Small changes. A brighter you. Track your progress and build healthier habits, one day at a time.</string>
+
+    <!-- Home -->
+    <string name="brand_name">Nudgey</string>
+    <string name="home_brand_tagline">A little more you.</string>
+    <string name="home_headline_top">Make room</string>
+    <string name="home_headline_bottom">for life.</string>
+    <string name="home_subtitle">Small steps today, a brighter tomorrow.</string>
+    <string name="home_start_break">START YOUR BREAK</string>
+    <string name="home_hero_title">Take %1$d minutes back.</string>
+    <string name="home_hero_body">Step away from the feed. Do something that feels good offline.</string>
+    <string name="home_start_focus">Start Focus</string>
+    <string name="home_chip_minutes">%1$d min</string>
+    <string name="home_chip_no_distractions">No distractions</string>
+    <string name="home_chip_calmer">A calmer you</string>
+    <string name="home_focus_time_today">Focus time today</string>
+    <string name="home_current_streak">Current streak</string>
+    <string name="home_minutes_value">%1$d min</string>
+    <plurals name="home_days_value">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="home_try_instead">Try something instead</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_activity_walk">Take a walk</string>
+    <string name="home_activity_walk_duration">10 min</string>
+    <string name="home_activity_read">Read a page</string>
+    <string name="home_activity_read_duration">5 min</string>
+    <string name="home_activity_music">Listen to music</string>
+    <string name="home_activity_music_duration">One song</string>
+    <string name="home_activity_stretch">Stretch</string>
+    <string name="home_activity_stretch_duration">5 min</string>
+    <string name="home_notifications">Notifications</string>
+    <string name="home_profile">Profile</string>
+    <string name="home_coming_soon">This is coming soon.</string>
+    <string name="home_all_caught_up">You\u2019re all caught up.</string>
+    <string name="nav_missions">Missions</string>
+    <string name="nav_progress">Progress</string>
+
+    <!-- Focus mode -->
+    <string name="focus_mode">FOCUS MODE</string>
+    <string name="focus_title">Time for yourself.</string>
+    <string name="focus_subtitle">A calmer mind. A brighter day.</string>
+    <string name="focus_close">Close focus mode</string>
+    <string name="focus_pause">Pause focus session</string>
+    <string name="focus_resume">Resume focus session</string>
+    <string name="focus_start">Start focus session</string>
+    <string name="focus_timer_description">Focus timer</string>
+    <string name="focus_time_label">FOCUS TIME</string>
+    <string name="focus_paused_label">PAUSED</string>
+    <string name="focus_block_notifications">Block notifications</string>
+    <string name="focus_keep_in_focus">Keep me in focus</string>
+    <string name="focus_state_on">On</string>
+    <string name="focus_state_off">Off</string>
+    <string name="focus_state_permission">Permission required</string>
+    <string name="focus_state_enabling">Enabling…</string>
+    <string name="focus_controls_note">Optional controls use Do Not Disturb and an ongoing reminder. Nudgey cannot block other apps or every alert.</string>
+    <string name="focus_quote">“Discipline today, freedom tomorrow.”</string>
+    <string name="focus_end_session_title">End this focus session?</string>
+    <string name="focus_end_session_body">Your progress will not be saved as a completed session.</string>
+    <string name="focus_end_session">End session</string>
+    <string name="focus_keep_focusing">Keep focusing</string>
+    <string name="focus_silence_permission_title">Silence notifications?</string>
+    <string name="focus_silence_permission_body">Nudgey needs Do Not Disturb access to silence non-priority alerts. You can revoke it in system settings.</string>
+    <string name="focus_notifications_permission_title">Turn on notifications?</string>
+    <string name="focus_notifications_permission_body">Nudgey needs notification permission for the focus reminder and completion alert.</string>
+    <string name="focus_open_settings">Open settings</string>
+    <string name="focus_not_now">Not now</string>
+    <string name="focus_completed_title">Great job!</string>
+    <string name="focus_completed_body">You completed a %1$d-minute focus session.</string>
+    <string name="focus_minutes_value">%1$d min</string>
+    <string name="focus_stat_focus_time">Focus time</string>
+    <string name="focus_stat_total_today">Total today</string>
+    <string name="focus_stat_streak">Streak</string>
+    <plurals name="focus_streak_value">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="focus_continue">Continue</string>
+    <string name="focus_error_title">Something went wrong</string>
+    <string name="focus_error_start">Could not start your focus session. Please try again.</string>
+    <string name="focus_error_pause">Could not pause the session. Please try again.</string>
+    <string name="focus_error_resume">Could not resume the session. Please try again.</string>
+    <string name="focus_error_complete">Could not save the completed session. Please try again.</string>
+    <string name="focus_error_system">That system feature is not available right now.</string>
+    <string name="focus_try_again">Try again</string>
 </resources>

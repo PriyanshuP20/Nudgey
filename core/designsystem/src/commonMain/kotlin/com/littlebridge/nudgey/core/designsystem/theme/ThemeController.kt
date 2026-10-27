@@ -32,7 +32,7 @@ class DefaultThemeController(
     private val _mode = MutableStateFlow(
         store.load()
             ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
-            ?: ThemeMode.SYSTEM,
+            ?: ThemeMode.LIGHT,
     )
     override val mode: StateFlow<ThemeMode> = _mode.asStateFlow()
 

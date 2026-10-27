@@ -75,4 +75,99 @@
     <string name="settings_about_api">URL base de la API</string>
     <string name="settings_deep_link_demo">Demo de enlace profundo</string>
     <string name="settings_deep_link_home">Abrir Inicio con nudgey://home</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Un poco más de ti</string>
+
+    <!-- Value propositions -->
+    <string name="value_prop_cta">Empezar</string>
+    <string name="value_prop_page_indicator">Página %1$d de %2$d</string>
+    <string name="value_prop_page_1_description">Menos desplazamiento sin sentido. Más vida. Limita distracciones, crea mejores hábitos y siéntete mejor cada día.</string>
+    <string name="value_prop_page_2_description">Actividades reales. Progreso real. Recibe pequeños impulsos para hacer cosas que se sienten bien sin pantalla.</string>
+    <string name="value_prop_page_3_description">Pequeños cambios. Un tú más brillante. Sigue tu progreso y construye hábitos más saludables, día a día.</string>
+
+    <!-- Home -->
+    <string name="brand_name">Nudgey</string>
+    <string name="home_brand_tagline">Un poco más de ti.</string>
+    <string name="home_headline_top">Haz espacio</string>
+    <string name="home_headline_bottom">para la vida.</string>
+    <string name="home_subtitle">Pequeños pasos hoy, un mañana más brillante.</string>
+    <string name="home_start_break">COMIENZA TU DESCANSO</string>
+    <string name="home_hero_title">Recupera %1$d minutos.</string>
+    <string name="home_hero_body">Aléjate del feed. Haz algo que se sienta bien sin pantalla.</string>
+    <string name="home_start_focus">Empezar enfoque</string>
+    <string name="home_chip_minutes">%1$d min</string>
+    <string name="home_chip_no_distractions">Sin distracciones</string>
+    <string name="home_chip_calmer">Un tú más tranquilo</string>
+    <string name="home_focus_time_today">Tiempo de enfoque hoy</string>
+    <string name="home_current_streak">Racha actual</string>
+    <string name="home_minutes_value">%1$d min</string>
+    <plurals name="home_days_value">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <string name="home_try_instead">Prueba algo diferente</string>
+    <string name="home_see_all">Ver todo</string>
+    <string name="home_activity_walk">Dar un paseo</string>
+    <string name="home_activity_walk_duration">10 min</string>
+    <string name="home_activity_read">Leer una página</string>
+    <string name="home_activity_read_duration">5 min</string>
+    <string name="home_activity_music">Escuchar música</string>
+    <string name="home_activity_music_duration">Una canción</string>
+    <string name="home_activity_stretch">Estirarse</string>
+    <string name="home_activity_stretch_duration">5 min</string>
+    <string name="home_notifications">Notificaciones</string>
+    <string name="home_profile">Perfil</string>
+    <string name="home_coming_soon">Muy pronto.</string>
+    <string name="home_all_caught_up">No tienes novedades.</string>
+    <string name="nav_missions">Misiones</string>
+    <string name="nav_progress">Progreso</string>
+
+    <!-- Focus mode -->
+    <string name="focus_mode">MODO ENFOQUE</string>
+    <string name="focus_title">Tiempo para ti.</string>
+    <string name="focus_subtitle">Una mente más tranquila. Un día más brillante.</string>
+    <string name="focus_close">Cerrar el modo enfoque</string>
+    <string name="focus_pause">Pausar sesión de enfoque</string>
+    <string name="focus_resume">Reanudar sesión de enfoque</string>
+    <string name="focus_start">Iniciar sesión de enfoque</string>
+    <string name="focus_timer_description">Temporizador de enfoque</string>
+    <string name="focus_time_label">TIEMPO DE ENFOQUE</string>
+    <string name="focus_paused_label">EN PAUSA</string>
+    <string name="focus_block_notifications">Bloquear notificaciones</string>
+    <string name="focus_keep_in_focus">Mantenerme enfocado</string>
+    <string name="focus_state_on">Activado</string>
+    <string name="focus_state_off">Desactivado</string>
+    <string name="focus_state_permission">Permiso necesario</string>
+    <string name="focus_state_enabling">Activando…</string>
+    <string name="focus_controls_note">Los controles opcionales usan No molestar y un recordatorio activo. Nudgey no puede bloquear otras apps ni todas las alertas.</string>
+    <string name="focus_quote">«La disciplina de hoy es la libertad de mañana.»</string>
+    <string name="focus_end_session_title">¿Terminar esta sesión de enfoque?</string>
+    <string name="focus_end_session_body">El progreso no se guardará como una sesión completada.</string>
+    <string name="focus_end_session">Terminar sesión</string>
+    <string name="focus_keep_focusing">Seguir enfocado</string>
+    <string name="focus_silence_permission_title">¿Silenciar notificaciones?</string>
+    <string name="focus_silence_permission_body">Nudgey necesita acceso a No molestar para silenciar alertas no prioritarias. Puedes revocarlo en los ajustes del sistema.</string>
+    <string name="focus_notifications_permission_title">¿Activar notificaciones?</string>
+    <string name="focus_notifications_permission_body">Nudgey necesita permiso de notificaciones para el recordatorio de enfoque y el aviso de finalización.</string>
+    <string name="focus_open_settings">Abrir ajustes</string>
+    <string name="focus_not_now">Ahora no</string>
+    <string name="focus_completed_title">¡Buen trabajo!</string>
+    <string name="focus_completed_body">Completaste una sesión de enfoque de %1$d minutos.</string>
+    <string name="focus_minutes_value">%1$d min</string>
+    <string name="focus_stat_focus_time">Enfoque</string>
+    <string name="focus_stat_total_today">Hoy</string>
+    <string name="focus_stat_streak">Racha</string>
+    <plurals name="focus_streak_value">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <string name="focus_continue">Continuar</string>
+    <string name="focus_error_title">Algo salió mal</string>
+    <string name="focus_error_start">No se pudo iniciar la sesión. Inténtalo de nuevo.</string>
+    <string name="focus_error_pause">No se pudo pausar la sesión. Inténtalo de nuevo.</string>
+    <string name="focus_error_resume">No se pudo reanudar la sesión. Inténtalo de nuevo.</string>
+    <string name="focus_error_complete">No se pudo guardar la sesión completada. Inténtalo de nuevo.</string>
+    <string name="focus_error_system">Esa función del sistema no está disponible ahora.</string>
+    <string name="focus_try_again">Reintentar</string>
 </resources>

@@ -1,0 +1,40 @@
+package com.littlebridge.nudgey.feature.focus
+
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusStats
+
+enum class FocusPhase { READY, RUNNING, PAUSED, COMPLETING, COMPLETED, ERROR }
+
+enum class FocusToggleState { OFF, ON, PERMISSION_REQUIRED, ENABLING }
+
+enum class FocusPermissionDialog { NOTIFICATION_SILENCE, NOTIFICATIONS }
+
+enum class FocusError { START_FAILED, PAUSE_FAILED, RESUME_FAILED, COMPLETE_FAILED, SYSTEM_FAILED }
+
+data class FocusUiState(
+    val phase: FocusPhase = FocusPhase.READY,
+    val durationMinutes: Int = 25,
+    val remainingMillis: Long = 25L * 60_000L,
+    val progress: Float = 0f,
+    val notificationToggle: FocusToggleState = FocusToggleState.OFF,
+    val keepMeInFocusToggle: FocusToggleState = FocusToggleState.OFF,
+    val notificationsPermissionGranted: Boolean = false,
+    val silenceAccessGranted: Boolean = false,
+    val endSessionDialogVisible: Boolean = false,
+    val permissionDialog: FocusPermissionDialog? = null,
+    val error: FocusError? = null,
+    val completedSession: CompletedFocusSession? = null,
+    val stats: FocusStats = FocusStats(),
+) {
+    val isPaused: Boolean get() = phase == FocusPhase.PAUSED
+    val isCompleted: Boolean get() = phase == FocusPhase.COMPLETED
+    val hasActiveSession: Boolean
+        get() = phase == FocusPhase.RUNNING || phase == FocusPhase.PAUSED || phase == FocusPhase.COMPLETING
+}
+
+internal fun formatFocusTime(remainingMillis: Long): String {
+    val totalSeconds = ((remainingMillis.coerceAtLeast(0L) + 999L) / 1_000L)
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return "${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}"
+}

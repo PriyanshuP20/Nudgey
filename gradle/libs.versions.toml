@@ -65,6 +65,7 @@ compose-components-resources = { module = "org.jetbrains.compose.components:comp
 
 # --- Compose Material Icons (version frozen by JetBrains) ---
 compose-material-icons-core = { group = "org.jetbrains.compose.material", name = "material-icons-core", version = "1.7.3" }
+compose-material-icons-extended = { group = "org.jetbrains.compose.material", name = "material-icons-extended", version = "1.7.3" }
 
 # --- Okio (KMP hashing/IO) ---
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }

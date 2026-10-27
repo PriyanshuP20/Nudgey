@@ -6,8 +6,8 @@ import kotlin.test.assertEquals
 class DefaultThemeControllerTest {
 
     @Test
-    fun defaultsToSystem() {
-        assertEquals(ThemeMode.SYSTEM, DefaultThemeController(FakeStore()).mode.value)
+    fun defaultsToLight() {
+        assertEquals(ThemeMode.LIGHT, DefaultThemeController(FakeStore()).mode.value)
     }
 
     @Test
@@ -16,8 +16,8 @@ class DefaultThemeControllerTest {
     }
 
     @Test
-    fun unknownStoredModeFallsBackToSystem() {
-        assertEquals(ThemeMode.SYSTEM, DefaultThemeController(FakeStore("SEPIA")).mode.value)
+    fun unknownStoredModeFallsBackToLight() {
+        assertEquals(ThemeMode.LIGHT, DefaultThemeController(FakeStore("SEPIA")).mode.value)
     }
 
     @Test

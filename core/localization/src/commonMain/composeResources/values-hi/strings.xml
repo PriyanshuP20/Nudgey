@@ -75,4 +75,99 @@
     <string name="settings_about_api">API बेस URL</string>
     <string name="settings_deep_link_demo">डीप लिंक डेमो</string>
     <string name="settings_deep_link_home">nudgey://home से होम खोलें</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">थोड़ा और आप</string>
+
+    <!-- Value propositions -->
+    <string name="value_prop_cta">शुरू करें</string>
+    <string name="value_prop_page_indicator">पेज %1$d / %2$d</string>
+    <string name="value_prop_page_1_description">कम बेमतलब स्क्रॉलिंग। ज़्यादा ज़िंदगी। व्यस्तताएँ कम करें, बेहतर आदतें बनाएँ और रोज़ बेहतर महसूस करें।</string>
+    <string name="value_prop_page_2_description">असली गतिविधियाँ। असली प्रगति। ऑफ़लाइन वे काम करें जो अच्छे लगते हैं।</string>
+    <string name="value_prop_page_3_description">छोटे बदलाव। आपका और उजला कल। अपनी प्रगति देखें और रोज़ बेहतर आदतें बनाएँ।</string>
+
+    <!-- Home -->
+    <string name="brand_name">Nudgey</string>
+    <string name="home_brand_tagline">थोड़ा और आप।</string>
+    <string name="home_headline_top">ज़िंदगी के लिए</string>
+    <string name="home_headline_bottom">जगह बनाएँ।</string>
+    <string name="home_subtitle">आज छोटे कदम, कल एक बेहतर सुबह।</string>
+    <string name="home_start_break">अपना ब्रेक शुरू करें</string>
+    <string name="home_hero_title">%1$d मिनट वापस पाएँ।</string>
+    <string name="home_hero_body">फ़ीड से दूर हटें। ऑफ़लाइन कुछ ऐसा करें जो अच्छा लगे।</string>
+    <string name="home_start_focus">फ़ोकस शुरू करें</string>
+    <string name="home_chip_minutes">%1$d मिनट</string>
+    <string name="home_chip_no_distractions">बिना ध्यान भटकाए</string>
+    <string name="home_chip_calmer">थोड़ा शांत आप</string>
+    <string name="home_focus_time_today">आज का फ़ोकस समय</string>
+    <string name="home_current_streak">मौजूदा स्ट्रीक</string>
+    <string name="home_minutes_value">%1$d मिनट</string>
+    <plurals name="home_days_value">
+        <item quantity="one">%1$d दिन</item>
+        <item quantity="other">%1$d दिन</item>
+    </plurals>
+    <string name="home_try_instead">इसके बजाय कुछ करें</string>
+    <string name="home_see_all">सभी देखें</string>
+    <string name="home_activity_walk">टहलने जाएँ</string>
+    <string name="home_activity_walk_duration">10 मिनट</string>
+    <string name="home_activity_read">एक पन्ना पढ़ें</string>
+    <string name="home_activity_read_duration">5 मिनट</string>
+    <string name="home_activity_music">संगीत सुनें</string>
+    <string name="home_activity_music_duration">एक गाना</string>
+    <string name="home_activity_stretch">स्ट्रेच करें</string>
+    <string name="home_activity_stretch_duration">5 मिनट</string>
+    <string name="home_notifications">सूचनाएँ</string>
+    <string name="home_profile">प्रोफ़ाइल</string>
+    <string name="home_coming_soon">यह जल्द आ रहा है।</string>
+    <string name="home_all_caught_up">अभी कोई नई सूचना नहीं है।</string>
+    <string name="nav_missions">मिशन</string>
+    <string name="nav_progress">प्रगति</string>
+
+    <!-- Focus mode -->
+    <string name="focus_mode">फ़ोकस मोड</string>
+    <string name="focus_title">अपने लिए समय।</string>
+    <string name="focus_subtitle">शांत मन। बेहतर दिन।</string>
+    <string name="focus_close">फ़ोकस मोड बंद करें</string>
+    <string name="focus_pause">फ़ोकस सत्र रोकें</string>
+    <string name="focus_resume">फ़ोकस सत्र फिर शुरू करें</string>
+    <string name="focus_start">फ़ोकस सत्र शुरू करें</string>
+    <string name="focus_timer_description">फ़ोकस टाइमर</string>
+    <string name="focus_time_label">फ़ोकस समय</string>
+    <string name="focus_paused_label">रुका हुआ</string>
+    <string name="focus_block_notifications">सूचनाएँ बंद करें</string>
+    <string name="focus_keep_in_focus">मुझे फ़ोकस में रखें</string>
+    <string name="focus_state_on">चालू</string>
+    <string name="focus_state_off">बंद</string>
+    <string name="focus_state_permission">अनुमति आवश्यक</string>
+    <string name="focus_state_enabling">चालू हो रहा है…</string>
+    <string name="focus_controls_note">वैकल्पिक नियंत्रण डू नॉट डिस्टर्ब और एक सक्रिय रिमाइंडर का उपयोग करते हैं। Nudgey अन्य ऐप्स या हर अलर्ट को ब्लॉक नहीं कर सकता।</string>
+    <string name="focus_quote">“आज का अनुशासन, कल की आज़ादी।”</string>
+    <string name="focus_end_session_title">यह फ़ोकस सत्र समाप्त करें?</string>
+    <string name="focus_end_session_body">आपकी प्रगति पूर्ण सत्र के रूप में सहेजी नहीं जाएगी।</string>
+    <string name="focus_end_session">सत्र समाप्त करें</string>
+    <string name="focus_keep_focusing">फ़ोकस जारी रखें</string>
+    <string name="focus_silence_permission_title">सूचनाएँ शांत करें?</string>
+    <string name="focus_silence_permission_body">गैर-प्राथमिक अलर्ट शांत करने के लिए Nudgey को डू नॉट डिस्टर्ब एक्सेस चाहिए। आप इसे सिस्टम सेटिंग्स में बंद कर सकते हैं।</string>
+    <string name="focus_notifications_permission_title">सूचनाएँ चालू करें?</string>
+    <string name="focus_notifications_permission_body">फ़ोकस रिमाइंडर और पूर्णता अलर्ट के लिए Nudgey को सूचना अनुमति चाहिए।</string>
+    <string name="focus_open_settings">सेटिंग्स खोलें</string>
+    <string name="focus_not_now">अभी नहीं</string>
+    <string name="focus_completed_title">शानदार!</string>
+    <string name="focus_completed_body">आपने %1$d मिनट का फ़ोकस सत्र पूरा किया।</string>
+    <string name="focus_minutes_value">%1$d मिनट</string>
+    <string name="focus_stat_focus_time">फ़ोकस समय</string>
+    <string name="focus_stat_total_today">आज</string>
+    <string name="focus_stat_streak">स्ट्रीक</string>
+    <plurals name="focus_streak_value">
+        <item quantity="one">%1$d दिन</item>
+        <item quantity="other">%1$d दिन</item>
+    </plurals>
+    <string name="focus_continue">जारी रखें</string>
+    <string name="focus_error_title">कुछ गलत हो गया</string>
+    <string name="focus_error_start">सत्र शुरू नहीं हो सका। फिर प्रयास करें।</string>
+    <string name="focus_error_pause">सत्र रोका नहीं जा सका। फिर प्रयास करें।</string>
+    <string name="focus_error_resume">सत्र फिर शुरू नहीं हो सका। फिर प्रयास करें।</string>
+    <string name="focus_error_complete">पूरा सत्र सहेजा नहीं जा सका। फिर प्रयास करें।</string>
+    <string name="focus_error_system">यह सिस्टम सुविधा अभी उपलब्ध नहीं है।</string>
+    <string name="focus_try_again">फिर प्रयास करें</string>
 </resources>
