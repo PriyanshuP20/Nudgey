@@ -1,0 +1,276 @@
+package com.littlebridge.nudgey.feature.progress
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.stringResource
+
+internal data class ProgressBarData(
+    val label: String,
+    val valueLabel: String,
+    val fraction: Float,
+    val description: String,
+)
+
+@Composable
+internal fun ProgressBarChart(
+    bars: List<ProgressBarData>,
+    axisLabels: List<String>,
+    empty: Boolean,
+    emptyText: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(184.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Column(
+            modifier = Modifier
+                .width(44.dp)
+                .fillMaxHeight()
+                .padding(top = 18.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            axisLabels.forEach { label ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                    color = ProgressColors.TextFaint,
+                    maxLines = 1,
+                )
+            }
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 18.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                repeat(3) {
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.07f)))
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                bars.forEach { bar ->
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = bar.valueLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                            color = ProgressColors.TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Clip,
+                            modifier = Modifier.height(18.dp),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .semantics { contentDescription = bar.description },
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .fillMaxHeight(bar.fraction.coerceIn(0f, 1f))
+                                    .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(ProgressColors.Lime, ProgressColors.Green.copy(alpha = 0.55f)),
+                                        ),
+                                    ),
+                            )
+                        }
+                        Text(
+                            text = bar.label,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                            color = ProgressColors.TextMuted,
+                            maxLines = 1,
+                            modifier = Modifier.height(20.dp).padding(top = 4.dp),
+                        )
+                    }
+                }
+            }
+            if (empty) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 18.dp, bottom = 20.dp)
+                        .background(ProgressColors.Background.copy(alpha = 0.38f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = emptyText,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        color = ProgressColors.TextMuted,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ProgressBreakdownDonut(
+    slices: List<FocusBreakdownSlice>,
+    totalMinutes: Int,
+    modifier: Modifier = Modifier,
+) {
+    val colors = listOf(
+        FocusBand.DEEP to ProgressColors.Lime,
+        FocusBand.STEADY to ProgressColors.Green,
+        FocusBand.SHORT to ProgressColors.Teal,
+    )
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(142.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val stroke = 23.dp.toPx()
+                val diameter = size.minDimension - stroke
+                val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+                drawArc(
+                    color = Color.White.copy(alpha = 0.07f),
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = Size(diameter, diameter),
+                    style = Stroke(width = stroke, cap = StrokeCap.Butt),
+                )
+                if (slices.isNotEmpty()) {
+                    var start = -90f
+                    slices.forEach { slice ->
+                        val sweep = (slice.percent / 100f) * 360f
+                        if (sweep > 0f) {
+                            drawArc(
+                                color = colors.firstOrNull { it.first == slice.band }?.second ?: ProgressColors.Lime,
+                                startAngle = start + 1.5f,
+                                sweepAngle = (sweep - 3f).coerceAtLeast(0.5f),
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = Size(diameter, diameter),
+                                style = Stroke(width = stroke, cap = StrokeCap.Butt),
+                            )
+                        }
+                        start += sweep
+                    }
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = progressDuration(totalMinutes),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = ProgressColors.Text,
+                )
+                Text(
+                    text = stringResource(Res.string.progress_breakdown_total),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    color = ProgressColors.TextMuted,
+                )
+            }
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (slices.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.progress_chart_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ProgressColors.TextMuted,
+                )
+            } else {
+                slices.forEach { slice ->
+                    val color = colors.firstOrNull { it.first == slice.band }?.second ?: ProgressColors.Lime
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(8.dp).clip(CircleShape).background(color),
+                        )
+                        Text(
+                            text = breakdownLabel(slice.band),
+                            modifier = Modifier.weight(1f).padding(start = 7.dp),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp),
+                            color = ProgressColors.TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = progressDuration(slice.minutes),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                            color = ProgressColors.Text,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = progressPercent(slice.percent),
+                            modifier = Modifier.padding(start = 8.dp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                            color = color,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun breakdownLabel(band: FocusBand): String = when (band) {
+    FocusBand.DEEP -> stringResource(Res.string.progress_breakdown_deep)
+    FocusBand.STEADY -> stringResource(Res.string.progress_breakdown_steady)
+    FocusBand.SHORT -> stringResource(Res.string.progress_breakdown_quick)
+}

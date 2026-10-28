@@ -14,6 +14,10 @@ fileMatchPattern: "**/core/navigation/**,**/app/**"
 4. **Deep links are only consumed when authenticated** (the main scaffold is the only consumer).
 5. **Declare deep links in two places**: the Android manifest intent-filter and
    `DefaultDeepLinkResolver` allowed hosts.
+6. **Bottom-navigation destinations are locked.** Keep the order **Home, Missions, Progress,
+   Settings**. Do not add, remove, reorder, rename, or redirect a bottom-nav destination, or change
+   its selected/visible behavior, without **explicit user permission**. See
+   [`ui.md`](ui.md#bottom-navigation).
 
 ## Adding a destination
 

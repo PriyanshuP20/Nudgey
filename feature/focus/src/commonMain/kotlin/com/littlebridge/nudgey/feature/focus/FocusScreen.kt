@@ -106,6 +106,7 @@ private val FocusRingInner = Color(0xFF2A5A43)
 @Composable
 fun FocusRoute(
     viewModel: FocusViewModel,
+    bottomContentPadding: Dp = 0.dp,
     onExit: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -120,6 +121,7 @@ fun FocusRoute(
 
     FocusScreen(
         state = state,
+        bottomContentPadding = bottomContentPadding,
         onClose = viewModel::requestClose,
         onPauseResume = viewModel::pauseOrResume,
         onContinue = viewModel::continueAfterCompletion,
@@ -149,6 +151,7 @@ fun FocusScreen(
     onDismissError: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 0.dp,
 ) {
     Box(modifier = modifier.fillMaxSize().background(ForestNight)) {
         Image(
@@ -205,6 +208,7 @@ fun FocusScreen(
                     state = state,
                     onClose = onClose,
                     onContinue = onContinue,
+                    bottomContentPadding = bottomContentPadding,
                 )
             } else if (state.phase == FocusPhase.ERROR) {
                 FocusErrorContent(
@@ -219,6 +223,7 @@ fun FocusScreen(
                     onPauseResume = onPauseResume,
                     onToggleNotifications = onToggleNotifications,
                     onToggleKeepMeInFocus = onToggleKeepMeInFocus,
+                    bottomContentPadding = bottomContentPadding,
                 )
             }
         }
@@ -277,6 +282,7 @@ private fun FocusInProgressContent(
     onPauseResume: () -> Unit,
     onToggleNotifications: () -> Unit,
     onToggleKeepMeInFocus: () -> Unit,
+    bottomContentPadding: Dp,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
@@ -317,9 +323,11 @@ private fun FocusInProgressContent(
                 color = FocusSecondary.copy(alpha = 0.78f),
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
-            FocusQuoteCard()
-            Spacer(modifier = Modifier.height(18.dp))
+            if (state.showMotivationalQuotes) {
+                Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
+                FocusQuoteCard()
+            }
+            Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
         }
     }
 }
@@ -676,6 +684,7 @@ private fun FocusCompletedContent(
     state: FocusUiState,
     onClose: () -> Unit,
     onContinue: () -> Unit,
+    bottomContentPadding: Dp,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 720.dp
@@ -814,7 +823,7 @@ private fun FocusCompletedContent(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
         }
     }
 }

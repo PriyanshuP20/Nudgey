@@ -9,6 +9,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
+import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.feature.focus.session.FocusCompletion
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
@@ -30,6 +31,7 @@ class FocusViewModel(
     private val preferences: FocusPreferencesRepository,
     private val system: FocusSystemController,
     private val analytics: AnalyticsService,
+    private val startRequests: FocusStartRequests,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FocusUiState())
@@ -41,6 +43,7 @@ class FocusViewModel(
     private var tickerJob: Job? = null
     private var initialized = false
     private var keepRequested = false
+    private var collectingStartRequests = false
 
     init {
         viewModelScope.launch { initialize() }
@@ -115,6 +118,7 @@ class FocusViewModel(
             runCatching {
                 system.stopFocusReminder()
                 system.restoreNotificationSilencing()
+                system.cancelBreakReminder()
             }
             analytics.logEvent("focus_session_ended")
             emitExit()
@@ -231,7 +235,12 @@ class FocusViewModel(
         try {
             val prefs = preferences.load()
             keepRequested = prefs.keepMeInFocus
-            _uiState.update { it.copy(durationMinutes = prefs.defaultDurationMinutes) }
+            _uiState.update {
+                it.copy(
+                    durationMinutes = prefs.defaultDurationMinutes,
+                    showMotivationalQuotes = prefs.showMotivationalQuotes,
+                )
+            }
 
             val active = sessionManager.restore()
             if (active != null) {
@@ -256,11 +265,39 @@ class FocusViewModel(
         } catch (_: Throwable) {
             _uiState.update { it.copy(phase = FocusPhase.ERROR, error = FocusError.START_FAILED) }
         }
+        startStartRequestCollection()
+    }
+
+    private fun startStartRequestCollection() {
+        if (collectingStartRequests) return
+        collectingStartRequests = true
+        viewModelScope.launch {
+            startRequests.requests.collect {
+                if (_uiState.value.phase == FocusPhase.COMPLETING) return@collect
+                tickerJob?.cancel()
+                if (_uiState.value.hasActiveSession) {
+                    startTicker()
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            phase = FocusPhase.READY,
+                            completedSession = null,
+                            stats = FocusStats(),
+                            error = null,
+                            endSessionDialogVisible = false,
+                            permissionDialog = null,
+                        )
+                    }
+                    startSession(_uiState.value.durationMinutes)
+                }
+            }
+        }
     }
 
     private suspend fun startSession(durationMinutes: Int) {
         try {
             val session = sessionManager.start(durationMinutes)
+            runCatching { system.cancelBreakReminder() }
             _uiState.update { it.copy(durationMinutes = durationMinutes, error = null) }
             applySession(session)
             refreshSystemStateInternal()
@@ -297,6 +334,8 @@ class FocusViewModel(
                     val pending = runCatching { repository.latestUnacknowledgedCompletion() }.getOrNull()
                     if (pending != null) {
                         showPendingCompletion(pending)
+                    } else if (_uiState.value.hasActiveSession) {
+                        emitExit()
                     }
                     break
                 }
@@ -347,6 +386,8 @@ class FocusViewModel(
         runCatching {
             system.stopFocusReminder()
             system.restoreNotificationSilencing()
+            system.scheduleBreakReminder()
+            system.showCompletionNotification(completion.session, completion.stats)
         }
         analytics.logEvent(
             "focus_session_completed",
@@ -376,6 +417,7 @@ class FocusViewModel(
         runCatching {
             system.stopFocusReminder()
             system.restoreNotificationSilencing()
+            system.scheduleBreakReminder()
         }
     }
 

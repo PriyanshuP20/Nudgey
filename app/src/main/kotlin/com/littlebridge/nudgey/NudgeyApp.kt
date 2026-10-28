@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.Button
@@ -48,8 +50,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
@@ -58,6 +62,8 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.navigation.AppRoute
@@ -66,7 +72,13 @@ import com.littlebridge.nudgey.feature.auth.LoginScreen
 import com.littlebridge.nudgey.feature.focus.FocusRoute
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
+import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 import com.littlebridge.nudgey.feature.home.HomeScreen
+import com.littlebridge.nudgey.feature.missions.MissionDetailScreen
+import com.littlebridge.nudgey.feature.missions.MissionsScreen
+import com.littlebridge.nudgey.feature.progress.ProgressScreen
+import com.littlebridge.nudgey.feature.settings.FocusModeSettingsScreen
+import com.littlebridge.nudgey.feature.settings.ProfileScreen
 import com.littlebridge.nudgey.feature.settings.SettingsScreen
 import com.littlebridge.nudgey.focus.FocusSystemBars
 import com.littlebridge.nudgey.localization.*
@@ -126,8 +138,12 @@ private fun MainScaffold() {
     val homeEnabled = flagSnapshot.isEnabled(Feature.HOME)
     val settingsEnabled = flagSnapshot.isEnabled(Feature.SETTINGS)
     val focusEnabled = flagSnapshot.isEnabled(Feature.FOCUS)
+    val missionsEnabled = flagSnapshot.isEnabled(Feature.MISSIONS)
+    val progressEnabled = flagSnapshot.isEnabled(Feature.PROGRESS)
     val focusRepository = koinInject<FocusRepository>()
     val focusClock = koinInject<FocusSessionClock>()
+    val focusSystemController = koinInject<FocusSystemController>()
+    val systemBarsAppearance = koinInject<SystemBarsAppearance>()
     val completedFocusSessions by remember(focusRepository) {
         focusRepository.observeCompletedSessions()
     }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -151,6 +167,8 @@ private fun MainScaffold() {
 
     val enabledRoutes = buildList {
         if (homeEnabled) add(AppRoute.Home.route)
+        if (missionsEnabled) add(AppRoute.Missions.route)
+        if (progressEnabled) add(AppRoute.Progress.route)
         if (settingsEnabled) add(AppRoute.Settings.route)
     }
 
@@ -168,25 +186,48 @@ private fun MainScaffold() {
         }
     }
 
-    LaunchedEffect(deepLinkTarget, homeEnabled, settingsEnabled, focusEnabled) {
+    LaunchedEffect(deepLinkTarget, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled) {
         val target = deepLinkTarget ?: return@LaunchedEffect
         val allowed = when (target.route) {
             AppRoute.Home.route -> homeEnabled
             AppRoute.Settings.route -> settingsEnabled
             AppRoute.Focus.route -> focusEnabled
+            AppRoute.FocusSettings.route -> settingsEnabled && focusEnabled
+            AppRoute.Profile.route -> settingsEnabled
+            AppRoute.Missions.route -> missionsEnabled
+            AppRoute.Progress.route -> progressEnabled
             else -> false
         }
         if (allowed) navController.navigate(target.route) { launchSingleTop = true }
         deepLinkController.consume()
     }
 
-    LaunchedEffect(currentRoute, homeEnabled, settingsEnabled, focusEnabled) {
+    LaunchedEffect(currentRoute) {
+        systemBarsAppearance.setDarkSurface(
+            currentRoute == AppRoute.Settings.route ||
+                currentRoute == AppRoute.FocusSettings.route ||
+                currentRoute == AppRoute.Focus.route ||
+                currentRoute == AppRoute.Profile.route ||
+                currentRoute == AppRoute.Missions.route ||
+                currentRoute == AppRoute.Progress.route ||
+                currentRoute?.startsWith("mission/") == true,
+        )
+    }
+
+    LaunchedEffect(currentRoute, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled) {
         if (currentRoute == null) return@LaunchedEffect
-        val allowed = when (currentRoute) {
-            AppRoute.Home.route -> homeEnabled
-            AppRoute.Settings.route -> settingsEnabled
-            AppRoute.Focus.route -> focusEnabled
-            else -> false
+        val allowed = when {
+            currentRoute.startsWith("mission/") -> missionsEnabled
+            else -> when (currentRoute) {
+                AppRoute.Home.route -> homeEnabled
+                AppRoute.Settings.route -> settingsEnabled
+                AppRoute.Focus.route -> focusEnabled
+                AppRoute.FocusSettings.route -> settingsEnabled && focusEnabled
+                AppRoute.Profile.route -> settingsEnabled
+                AppRoute.Missions.route -> missionsEnabled
+                AppRoute.Progress.route -> progressEnabled
+                else -> false
+            }
         }
         if (!allowed) {
             navController.navigate(startRoute) {
@@ -196,12 +237,48 @@ private fun MainScaffold() {
         }
     }
 
-    val navItems = listOf(
-        NudgeyNavItem(stringResource(Res.string.nav_home), Icons.Filled.Home, AppRoute.Home.route),
-        NudgeyNavItem(stringResource(Res.string.nav_missions), Icons.Outlined.TrackChanges, null),
-        NudgeyNavItem(stringResource(Res.string.nav_progress), Icons.Outlined.BarChart, null),
-        NudgeyNavItem(stringResource(Res.string.nav_settings), Icons.Outlined.Settings, AppRoute.Settings.route),
-    )
+    val navItems = buildList {
+        if (homeEnabled) {
+            add(
+                NudgeyBottomNavItem(
+                    id = "home",
+                    label = stringResource(Res.string.nav_home),
+                    icon = Icons.Filled.Home,
+                    route = AppRoute.Home.route,
+                ),
+            )
+        }
+        if (missionsEnabled) {
+            add(
+                NudgeyBottomNavItem(
+                    id = "missions",
+                    label = stringResource(Res.string.nav_missions),
+                    icon = Icons.Outlined.TrackChanges,
+                    route = AppRoute.Missions.route,
+                ),
+            )
+        }
+        if (progressEnabled) {
+            add(
+                NudgeyBottomNavItem(
+                    id = "progress",
+                    label = stringResource(Res.string.nav_progress),
+                    icon = Icons.Outlined.BarChart,
+                    route = AppRoute.Progress.route,
+                ),
+            )
+        }
+        if (settingsEnabled) {
+            add(
+                NudgeyBottomNavItem(
+                    id = "settings",
+                    label = stringResource(Res.string.nav_settings),
+                    icon = Icons.Outlined.Settings,
+                    route = AppRoute.Settings.route,
+                ),
+            )
+        }
+    }
 
     val navigationBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val contentBottomPadding = FloatingNavContentPadding + navigationBarsBottom
@@ -236,7 +313,9 @@ private fun MainScaffold() {
                             scope.launch { snackbarHostState.showSnackbar(allCaughtUpMessage) }
                         },
                         onProfileClick = {
-                            if (settingsEnabled) navigateToTopLevel(AppRoute.Settings.route)
+                            if (settingsEnabled) {
+                                navController.navigate(AppRoute.Profile.route) { launchSingleTop = true }
+                            }
                         },
                         onStartFocus = {
                             if (focusEnabled) {
@@ -254,9 +333,117 @@ private fun MainScaffold() {
                     )
                 }
                 composable(AppRoute.Settings.route) {
+                    FocusSystemBars()
                     SettingsScreen(
                         bottomContentPadding = contentBottomPadding,
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(startRoute) { launchSingleTop = true }
+                            }
+                        },
+                        onFocusModeClick = {
+                            navController.navigate(AppRoute.FocusSettings.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenDndSettings = focusSystemController::openNotificationSilenceSettings,
+                        onOpenSystemNotificationSettings = focusSystemController::openNotificationSettings,
+                        onProfileClick = {
+                            navController.navigate(AppRoute.Profile.route) { launchSingleTop = true }
+                        },
                         onSimulateDeepLink = deepLinkController::handle,
+                    )
+                }
+                composable(AppRoute.Profile.route) {
+                    FocusSystemBars()
+                    BackHandler {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
+                        }
+                    }
+                    ProfileScreen(
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
+                            }
+                        },
+                    )
+                }
+                composable(AppRoute.Missions.route) {
+                    FocusSystemBars()
+                    BackHandler {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(startRoute) { launchSingleTop = true }
+                        }
+                    }
+                    MissionsScreen(
+                        bottomContentPadding = contentBottomPadding,
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(startRoute) { launchSingleTop = true }
+                            }
+                        },
+                        onMissionClick = { missionId ->
+                            navController.navigate(AppRoute.MissionDetail.path(missionId.name)) {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+                composable(AppRoute.Progress.route) {
+                    FocusSystemBars()
+                    ProgressScreen(
+                        contentBottomPadding = contentBottomPadding,
+                        onOpenProfile = if (settingsEnabled) {
+                            {
+                                navController.navigate(AppRoute.Profile.route) {
+                                    launchSingleTop = true
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
+                composable(
+                    route = AppRoute.MissionDetail.route,
+                    arguments = listOf(navArgument("missionId") { type = NavType.StringType }),
+                ) { entry ->
+                    FocusSystemBars()
+                    BackHandler {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.Missions.route) { launchSingleTop = true }
+                        }
+                    }
+                    MissionDetailScreen(
+                        missionId = entry.arguments?.getString("missionId"),
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Missions.route) { launchSingleTop = true }
+                            }
+                        },
+                        onStartFocus = {
+                            if (focusEnabled) {
+                                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            }
+                        },
+                    )
+                }
+                composable(AppRoute.FocusSettings.route) {
+                    FocusSystemBars()
+                    BackHandler {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
+                        }
+                    }
+                    FocusModeSettingsScreen(
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
+                            }
+                        },
                     )
                 }
                 composable(AppRoute.Focus.route) {
@@ -277,104 +464,17 @@ private fun MainScaffold() {
                 }
             }
 
-            if (currentRoute != AppRoute.Focus.route) {
-                NudgeyBottomBar(
+            if (currentRoute != AppRoute.Focus.route &&
+                currentRoute != AppRoute.FocusSettings.route &&
+                currentRoute != AppRoute.Profile.route &&
+                currentRoute?.startsWith("mission/") != true
+            ) {
+                NudgeyBottomNavigationBar(
                     modifier = Modifier.align(Alignment.BottomCenter),
                     items = navItems,
                     selectedRoute = currentRoute,
-                    onSelect = { item ->
-                        when (item.route) {
-                            AppRoute.Home.route -> if (homeEnabled) navigateToTopLevel(item.route)
-                            AppRoute.Settings.route -> if (settingsEnabled) navigateToTopLevel(item.route)
-                            else -> scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
-                        }
-                    },
+                    onSelect = { item -> navigateToTopLevel(item.route) },
                 )
-            }
-        }
-    }
-}
-
-private data class NudgeyNavItem(
-    val label: String,
-    val icon: ImageVector,
-    val route: String?,
-)
-
-@Composable
-private fun NudgeyBottomBar(
-    items: List<NudgeyNavItem>,
-    selectedRoute: String?,
-    onSelect: (NudgeyNavItem) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .widthIn(max = 600.dp)
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-            tonalElevation = 0.dp,
-            shadowElevation = 12.dp,
-            border = BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-            ),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                items.forEach { item ->
-                    val selected = item.route != null && item.route == selectedRoute
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        label = "navContentColor",
-                    )
-                    val pillColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            Color.Transparent
-                        },
-                        label = "navPillColor",
-                    )
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(pillColor)
-                            .clickable { onSelect(item) }
-                            .padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = item.label,
-                            tint = contentColor,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = item.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = contentColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
             }
         }
     }

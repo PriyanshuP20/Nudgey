@@ -16,6 +16,7 @@ interface FocusRepository {
 
 interface FocusPreferencesRepository {
     suspend fun load(): FocusPreferences
+    suspend fun save(preferences: FocusPreferences)
     suspend fun setDefaultDurationMinutes(minutes: Int)
     suspend fun setKeepMeInFocus(enabled: Boolean)
 }

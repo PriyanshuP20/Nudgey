@@ -1,506 +1,181 @@
-# Nudgey
+<p align="center">
+  <img src="docs/Nudgey_Exact_Icon_Assets/png/nudgey-mindful-pause-192.png" width="88" alt="Nudgey app icon" />
+</p>
 
-A reusable **Kotlin Multiplatform** codebase demonstrating **modular Clean Architecture + MVVM**
-with **Compose Multiplatform**, built on the latest Android/Kotlin tooling.
+<h1 align="center">Nudgey</h1>
 
-Targets: **Android** + **iOS** (`iosArm64`, `iosSimulatorArm64`). Shared UI and business logic live
-in `commonMain`; only the platform entry points are platform-specific.
+<p align="center">
+  <strong>A little more you.</strong>
+</p>
 
-> **No `expect`/`actual`.** Every platform-specific capability is expressed as a **common `interface`**
-> with **per-platform implementations** that are wired through **DI (Koin)**. See
-> [Platform services](#platform-services-interface--di).
+<p align="center">
+  A calm focus and digital-wellbeing companion that turns autopilot scrolling into a small,
+  intentional pause.
+</p>
 
-> **Documentation:** start at [docs/README.md](docs/README.md). The product and design pack is in
-> [docs/Nudgey_Documentation_Pack/](docs/Nudgey_Documentation_Pack/).
-
----
-
-## Try it: in-app showcase
-
-Build and run the app to explore every configurable feature without reading the docs:
-
-- **Settings → Appearance** — switch **System / Light / Dark** (persisted).
-- **Settings → Language** — **English / हिन्दी / Español** (persisted, instant, no nav reset).
-- **Settings → Notifications** — post a localized test notification (tap routes via gated deep link).
-- **Settings → Deep links** — simulate `nudgey://home` through `DeepLinkResolver`.
-- **Settings → About** — see the active auth mode, telemetry mode, and API base URL.
-- **Settings → Debug** — feature-flag switches, analytics/crash test, sign-out.
-- **First launch** — swipe or tap the sides of the three value-proposition pages, then continue to Home.
-- **Home** — Nudgey home with hero focus card, focus-time/streak stats, and activity shortcuts.
-  Start Focus opens the focus timer; activity actions still show a “coming soon” message.
-
-The Settings demos are documented in [`.kiro/specs/showcase/`](.kiro/specs/showcase/).
+<p align="center">
+  <a href="#what-nudgey-does">What it does</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#screens">Screens</a> ·
+  <a href="#privacy-and-accessibility">Privacy</a> ·
+  <a href="#run-nudgey">Run Nudgey</a>
+</p>
 
 ---
 
-## Tech Stack
+## What Nudgey does
 
-| Concern | Technology | Version |
+Nudgey helps you step away from the feed and return to something that matters. Instead of blocking
+you or shaming you for scrolling, it offers a small, positive next step: a focus session, a daily
+mission, a moment outside, or a gentle reminder to begin again.
+
+The experience is built around a simple loop:
+
+1. **Pause.** Start a focus session and create a little space in your day.
+2. **Act.** Complete a small mission or take a mindful break.
+3. **Grow.** Earn XP, build a streak, and watch your Focus Tree develop.
+4. **Reflect.** Review honest progress and set a goal you can return to tomorrow.
+
+Nudgey is supportive, not restrictive. You can pause, finish early, or start again without judgment.
+
+## Features
+
+### Focus that follows you
+
+- Start a focus session from Home, a mission, or the focus notification.
+- Set your default session length, short-break length, and long-break interval.
+- Pause, resume, or end a session at any time.
+- The timer is persisted across backgrounding and recomposition, so the countdown does not drift.
+- Choose whether breaks start automatically, motivational quotes appear, the screen stays awake,
+  ambient animation plays, or a session ends with the app.
+- Optionally enable **Do Not Disturb** and **Keep Me in Focus** while you work.
+- Get a custom ongoing notification with **Pause** and **End Session** actions.
+- Finish with a real session summary: focus time, sessions today, and current streak.
+
+### Missions that reward small steps
+
+- Progress through levels and earn XP for completed focus sessions and healthy habits.
+- Explore **Daily**, **Weekly**, **Special**, and **Completed** missions.
+- Complete missions such as focusing for 25 minutes, taking a short break, staying off social apps,
+  building a weekly focus habit, or holding a multi-day streak.
+- XP is awarded once per mission cycle; completed and expired missions remain separate.
+- Open any mission for its reward, progress, step-by-step guidance, and a direct Start Focus action.
+
+### Progress you can trust
+
+- Review **Overview**, **Focus Time**, **Streak**, and **Goals** in one place.
+- Switch between This Week, Last Week, This Month, and Last Month.
+- See focus-time and session charts, your Focus Tree, streak calendar, milestones, and goal
+  breakdowns.
+- Every metric comes from completed focus sessions and your saved daily goal. No numbers are
+  invented; when there is no prior data to compare against, Nudgey says so.
+- Set a daily session goal and let weekly and monthly targets scale from it.
+- Miss a day? Nudgey is built for returning, not for punishment.
+
+### A tree that grows with you
+
+Your profile turns consistency into something visible:
+
+- Live total sessions, focus time, current streak, and best streak.
+- A Focus Tree that grows through stages as you put in focused time.
+- Achievements, statistics, recent focus history, and daily goals.
+- Quick access from the Home avatar or the profile preview in Settings.
+
+### Make Nudgey yours
+
+- A focused, dark forest-inspired Settings space with account, Focus Mode, journey, personalization,
+  and data sections.
+- Light, dark, or system appearance.
+- English, Hindi, and Spanish, switchable instantly without restarting the app.
+- Control notification preferences, DND, session length, break behavior, sounds, schedule, and
+  reminder options.
+- View your profile, goals, focus history, and achievements without leaving the app.
+
+### Mindful notifications
+
+Nudgey's focus notifications are designed to feel like part of the app, not a generic system alert.
+
+| State | What it shows | Actions |
 |---|---|---|
-| Build | Gradle + AGP (built-in Kotlin) | Gradle 9.6 / AGP 9.6.0-alpha01 |
-| Language | Kotlin Multiplatform | 2.4.21 |
-| UI | Compose Multiplatform (Material 3) | 1.12.2 |
-| DI | Koin | 4.2.2 |
-| Async | Kotlin Coroutines / Flow | 1.11.0 |
-| Networking | Ktor Client (OkHttp / Darwin) | 3.6.0 |
-| Serialization | kotlinx.serialization | 1.12.0 |
-| Local DB | SQLDelight | 2.4.1 |
-| Navigation | Jetpack Navigation (multiplatform) | 2.10.0 |
-| Lifecycle/ViewModel | JetBrains AndroidX Lifecycle | 2.11.0 |
-| Notifications | AndroidX Core (`NotificationCompat`) | via `androidx.core:core-ktx` |
+| Active | Remaining time, progress, sapling artwork | Pause, End Session |
+| Paused | Frozen time and progress, dimmed sapling | Resume, End Session |
+| Completed | Real session summary and today's sessions | View Progress, Start Another |
+| Mindful break | A gentle prompt and stacked-stone artwork | Start Focus, Dismiss |
 
----
+Actions update the same session shown in the app. Completion can schedule a gentle break reminder,
+and the active/paused surfaces are tied to the optional ongoing notification.
 
-## Architecture
+## Screens
 
-Clean Architecture layered top-down. Dependencies point **inward** (toward the domain). The domain
-layer knows nothing about Android, iOS, network, or database.
+| Home | Focus | Missions |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.png" width="240" alt="Nudgey Home screen with focus card, stats, and floating navigation" /> | <img src="docs/screenshots/focus_in_progress.png" width="240" alt="Nudgey focus timer in progress" /> | <img src="docs/screenshots/missions.png" width="240" alt="Nudgey Missions screen with level, XP, and daily missions" /> |
 
-```
-┌───────────────────────────────────────────────────────────────┐
-│                             :app                              │
-│   Android shell · Koin graph · NavHost · Theme · DeepLinkCtrl │
-└──────────┬───────────────────────────────────────┬────────────┘
-           │                                       │
-   ┌───────▼────────┐                     ┌─────────▼─────────┐
-   │  :feature:home │                     │ :feature:settings │   presentation (MVVM)
-   │ Screen+VM+DI   │                     │ Screen+VM+DI      │
-   └───────┬────────┘                     └─────────┬─────────┘
-           │                                       │
-   ┌───────▼─────────┐   ┌──────────────┐   ┌──────▼────────────┐   UI foundations
-   │:core:designsys. │   │:core:navig.  │   │:core:notification │
-   │ theme+components│   │routes+deeplink│  │ NotifService (if) │
-   └─────────────────┘   └──────────────┘   └───────────────────┘
-           │
-   ┌───────▼─────────┐                                      domain / data
-   │    :core:data   │  repository implementations
-   └───┬─────────┬───┘
-       │         │
-┌──────▼─────┐ ┌─▼─────────────┐                              infrastructure
-│:core:net   │ │:core:database │
-└────┬───────┘ └──────┬────────┘
-     └───────┬────────┘
-     ┌───────▼───────┐
-     │ :core:domain  │  entities · repository contracts · use cases
-     └───────┬───────┘
-     ┌───────▼───────┐
-     │ :core:common  │  ApiState · AppError · AppDispatchers · TokenProvider
-     └───────────────┘
-```
+| Progress | Profile | Settings |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/progress_overview.png" width="240" alt="Nudgey Progress overview with charts and Focus Tree" /> | <img src="docs/screenshots/profile.png" width="240" alt="Nudgey Profile screen with Focus Tree and achievements" /> | <img src="docs/screenshots/settings.png" width="240" alt="Nudgey Settings screen with dark forest styling" /> |
 
-### Module dependency rules
+<p align="center">
+  <img src="docs/screenshots/notification_focus_active.png" width="300" alt="Nudgey active focus notification" />
+  <img src="docs/screenshots/notification_mindful_break.png" width="300" alt="Nudgey mindful break notification" />
+</p>
 
-```
-:app              → every :core:* and :feature:*
-:feature:auth     → :core:auth, :core:common, :core:designsystem, :core:localization
-:feature:home     → :core:common, :core:domain, :core:designsystem, :core:navigation, :core:notification, :core:analytics, :core:localization
-:feature:settings → :core:common, :core:designsystem, :core:navigation, :core:notification, :core:auth, :core:analytics, :core:featureflags, :core:localization
-:feature:focus    → :core:common, :core:domain, :core:designsystem, :core:localization, :core:analytics
-:core:auth        → :core:common (provider-agnostic auth seam + repository + session store)
-:core:analytics   → (analytics/crash contracts + NoOp)
-:core:analytics-firebase → :core:analytics (Firebase SDKs; Android impls)
-:core:featureflags → :core:common (typed flags + evaluator; provider/store via DI)
-:core:localization → (Compose Resources + locale controller/provider)
-:core:designsystem → :core:localization (Compose theme/components + strings)
-:core:data        → :core:common, :core:domain, :core:network, :core:database
-:core:network     → :core:common
-:core:database    → (SQLDelight only)
-:core:notification→ (AndroidX Core on androidMain)
-:core:navigation  → (Navigation + Koin)
-:core:domain      → :core:common
-:core:common      → (leaf — no project dependencies)
-:core:designsystem→ (Compose only)
-```
+More screens and the screenshot registry live in [`docs/screenshots/`](docs/screenshots/).
 
-Key rules enforced by the graph:
-- `:core:domain` **never** depends on `:core:data`, network, or database.
-- Features depend on **domain contracts**, never on repository implementations.
-- `:core:common` is the shared leaf with zero project dependencies.
+## Privacy and accessibility
 
----
+- **Local-first by default.** Core focus sessions and progress are stored on the device. An account is
+  optional; the default app mode is open and does not require sign-in.
+- **No social pressure.** There are no public leaderboards, social feeds, or shame-based streak
+  penalties.
+- **Measured, not exaggerated.** Focus time comes from completed sessions; Nudgey does not claim
+  invented “time saved.”
+- **Accessible interactions.** Large touch targets, readable contrast, scalable text, TalkBack labels,
+  and reduced-motion support are part of the design.
+- **Theme and language choices.** Light, dark, and system appearance; English, Hindi, and Spanish.
+- **Your controls.** DND, ongoing focus reminders, and notification permissions stay opt-in.
 
-## Platform services (interface + DI)
+## Current status
 
-No expect/actual. Each capability is a **common interface**; concrete classes live in each module's
-`androidMain` / `iosMain`, and the platform app picks the implementation in the Koin graph.
+Nudgey is under active development. The Android app is the primary runnable target, with shared
+Kotlin Multiplatform code that also targets iOS.
 
-| Interface (commonMain) | Android impl (`androidMain`) | iOS impl (`iosMain`) | Bound by |
-|---|---|---|---|
-| `AppDispatchers` | `AndroidAppDispatchers` | `IosAppDispatchers` | app `platformModule` |
-| `HttpClientProvider` | `AndroidHttpClientProvider` (OkHttp) | `IosHttpClientProvider` (Darwin) | app `platformModule` |
-| `DatabaseDriverFactory` | `AndroidDatabaseDriverFactory(Context)` | `IosDatabaseDriverFactory` | app `platformModule` |
-| `NotificationService` | `AndroidNotificationService(Context)` | `IosNotificationService` | app `platformModule` |
-| `FeatureFlagLocalStore` | `SharedPreferencesFeatureFlagStore(Context)` | `UserDefaultsFeatureFlagStore` | app `platformModule` |
-| `LanguageStore` | `SharedPreferencesLanguageStore(Context)` | `UserDefaultsLanguageStore` | app `platformModule` |
-| `ThemeStore` | `SharedPreferencesThemeStore(Context)` | `UserDefaultsThemeStore` | app `platformModule` |
+Implemented today:
 
-Authentication uses the same idea with a **provider seam**: `:core:auth` owns the provider-agnostic
-`AuthProvider`/`AuthRepository`, and the concrete provider (Firebase / Cognito / Supabase / custom
-API / bundled stub) is selected in DI. The whole auth behavior is switchable with one flag —
-`nudgey.authMode=open | on_device | provider` (`OPEN` = no login, `ON_DEVICE` = fully local
-account). Full guide: [`docs/AUTH.md`](docs/AUTH.md).
+- Home and the value-proposition carousel
+- Focus timer, break flow, completion summary, DND, and custom focus notifications
+- Missions, XP, levels, rewards, and mission details
+- Progress, charts, streak calendar, goals, and Focus Tree
+- Profile, achievements, statistics, and focus history
+- Settings, Focus Mode preferences, themes, and three languages
 
-Telemetry (analytics + crash reporting) is similarly abstracted (`AnalyticsService`, `CrashReporter`)
-and toggled with `nudgey.telemetry=none | firebase`. The Firebase implementation is ready —
-you only add `app/google-services.json`. See [`docs/TELEMETRY.md`](docs/TELEMETRY.md).
+Home's offline activity shortcuts are currently previews; the full guided activity experiences are
+next. Some Settings surfaces, such as premium, backup, and widgets, open informational previews while
+their underlying services are still being built.
 
-Networking is resilient by default: the Ktor client attaches the `TokenProvider`'s Bearer token,
-refreshes once on `401` and **auto-logs-out** if refresh fails, and retries transient/server failures
-with exponential backoff (`HttpRequestRetry`).
+## Run Nudgey
 
-Every user-facing capability is gated by a typed runtime flag in `:core:featureflags` (`FeatureFlags`,
-`Feature.*`). Flags support a remote provider seam, offline cache, deterministic rollout, allowlists,
-prerequisites, and debug overrides. Home/Settings navigation, deep links, notifications and telemetry
-are all gated. Guide: [`.kiro/steering/feature-flags.md`](.kiro/steering/feature-flags.md).
-
-Example wiring — [`AppModules.kt`](app/src/main/kotlin/com/littlebridge/nudgey/di/AppModules.kt):
-
-```kotlin
-private val platformModule: Module = module {
-    single<AppDispatchers> { AndroidAppDispatchers() }
-    single<HttpClientProvider> { AndroidHttpClientProvider() }
-    single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
-    single<NotificationService> { AndroidNotificationService(androidContext()) }
-    single { DeepLinkController(get()) }
-}
-```
-
-Common modules stay platform-agnostic and only `get<Interface>()` from the graph, e.g. the network
-module binds `single<HttpClient> { get<HttpClientProvider>().create(enableLogging, tokenProvider) }`.
-
----
-
-## Project Structure
-
-```
-Nudgey/
-├── settings.gradle.kts              # Module includes + includeBuild("build-logic")
-├── build.gradle.kts                 # Root plugin declarations (apply false)
-├── gradle/libs.versions.toml        # Centralized version catalog
-├── gradle.properties
-│
-├── build-logic/                     # Gradle convention plugins (included build)
-│   └── convention/
-│       └── src/main/kotlin/nudgey.kmp.library.gradle.kts
-│
-├── .github/workflows/ci.yml         # CI: assemble + host tests
-│
-├── .kiro/
-│   ├── steering/                    # always-on standards (UI, networking, persistence, DI, testing, …)
-│   └── specs/                       # spec-driven workflow: _template + notes/feature-flags/localization/showcase
-│
-├── app/                             # Android application shell (com.android.application)
-│   └── src/main/
-│       ├── AndroidManifest.xml          # POST_NOTIFICATIONS perm + deep-link intent-filters
-│       ├── kotlin/com/littlebridge/nudgey/
-│       │   ├── NudgeyApplication.kt     # startKoin { ... }
-│       │   ├── MainActivity.kt          # deep-link + notification-permission entry point
-│       │   ├── NudgeyApp.kt             # Scaffold + floating nav + NavHost + deep-link effect
-│       │   ├── deeplink/
-│       │   │   └── DeepLinkController.kt   # Intent URI → gated resolver → Navigation
-│       │   └── di/AppModules.kt         # Aggregates all Koin modules + platform bindings
-│       └── res/                          # Manifest-level resources only
-│
-├── core/
-│   ├── common/                      # KMP — shared primitives (leaf)
-│   │   └── src/
-│   │       ├── commonMain/…             # AppDispatchers (interface), ApiState, AppError, TokenProvider, AppEnvironment
-│   │       ├── androidMain/…            # AndroidAppDispatchers
-│   │       └── iosMain/…                # IosAppDispatchers
-│   │
-│   ├── domain/                      # KMP — pure domain layer
-│   │   └── src/commonMain/…
-│   │       ├── model/Post.kt
-│   │       ├── repository/PostRepository.kt   # contract (Flow<ApiState<…>>)
-│   │       └── usecase/ObservePostsUseCase.kt
-│   │
-│   ├── network/                     # KMP — Ktor HTTP client + DTOs
-│   │   └── src/
-│   │       ├── commonMain/…             # HttpClientProvider (iface), createHttpClient, PostApi, PostDto
-│   │       ├── androidMain/…            # AndroidHttpClientProvider (OkHttp)
-│   │       └── iosMain/…                # IosHttpClientProvider (Darwin)
-│   │
-│   ├── database/                    # KMP — SQLDelight
-│   │   └── src/
-│   │       ├── commonMain/sqldelight/…  # Post.sq (schema + queries)
-│   │       ├── commonMain/…             # DatabaseDriverFactory (iface)
-│   │       ├── androidMain/…            # AndroidDatabaseDriverFactory (AndroidSqliteDriver)
-│   │       └── iosMain/…                # IosDatabaseDriverFactory (NativeSqliteDriver)
-│   │
-│   ├── data/                        # KMP — repository implementations
-│   │   └── src/commonMain/…
-│   │       ├── mapper/PostMappers.kt    # DTO/Entity → domain
-│   │       ├── source/PostLocalDataSource.kt
-│   │       ├── source/PostRemoteDataSource.kt
-│   │       └── repository/PostRepositoryImpl.kt
-│   │
-│   ├── designsystem/                # KMP — Compose theme + shared components
-│   │   └── src/
-│   │       ├── commonMain/…             # ThemeController (System/Light/Dark) + AppTheme
-│   │       ├── androidMain/…            # SharedPreferencesThemeStore
-│   │       └── iosMain/…                # UserDefaultsThemeStore
-│   │
-│   ├── navigation/                  # KMP — routes + gated deep-link resolution
-│   │   └── src/commonMain/…
-│   │       ├── AppRoute.kt              # Sealed route hierarchy
-│   │       ├── DeepLink.kt              # DeepLinkTarget / Resolution / Gate / Resolver
-│   │       ├── DefaultDeepLinkResolver.kt
-│   │       └── di/NavigationModule.kt   # binds DeepLinkResolver
-│   │
-│   └── notification/                # KMP — notification abstraction
-│       └── src/
-│           ├── commonMain/…             # NotificationService (interface)
-│           ├── androidMain/…            # AndroidNotificationService (channels + tap deeplink)
-│           └── iosMain/…                # IosNotificationService
-│
-│   └── auth/                        # KMP — provider-agnostic authentication
-│       └── src/
-│           ├── commonMain/…             # AuthProvider (seam), AuthRepository, AuthState, SessionStore
-│           ├── androidMain/…            # SharedPreferencesSessionStore
-│           └── iosMain/…                # UserDefaultsSessionStore
-│
-│   ├── analytics/                  # KMP — analytics + crash reporting contracts
-│       └── src/commonMain/…             # AnalyticsService, CrashReporter, TelemetryMode, NoOp impls
-│
-│   ├── analytics-firebase/         # Android — Firebase Analytics + Crashlytics impls
-│       └── src/main/kotlin/…            # FirebaseAnalyticsService, FirebaseCrashReporter
-│
-│   └── featureflags/               # KMP — typed runtime feature flags
-│       └── src/
-│           ├── commonMain/…             # Feature, FeatureFlags, evaluator, provider seam
-│           ├── androidMain/…            # SharedPreferencesFeatureFlagStore
-│           └── iosMain/…                # UserDefaultsFeatureFlagStore
-│
-│   └── localization/               # KMP — strings + runtime language
-│       └── src/
-│           ├── commonMain/composeResources/values*/strings.xml
-│           ├── commonMain/…             # LocaleController, LocaleProvider, AppLanguage
-│           ├── androidMain/…            # store + AndroidLocaleProvider
-│           └── iosMain/…                # store + IosLocaleProvider
-│
-└── feature/
-    ├── auth/                        # KMP — login / sign-up screen (pluggable provider)
-    │   └── src/commonMain/…
-    │       ├── LoginViewModel.kt
-    │       ├── LoginScreen.kt
-    │       └── di/AuthFeatureModule.kt
-    │
-    ├── home/                        # KMP — example data-backed feature
-    │   └── src/commonMain/…
-    │       ├── HomeViewModel.kt
-    │       ├── HomeScreen.kt
-    │       └── di/HomeModule.kt
-    │
-    └── settings/                    # KMP — demo hub: theme, language, notifications, deep links, flags
-        └── src/commonMain/…
-            ├── SettingsViewModel.kt     # theme/locale/notification/flags/about state
-            ├── SettingsScreen.kt        # Appearance, Language, Notifications, deep link, About, Debug
-            └── di/SettingsModule.kt
-```
-
-### Source-set layout (per KMP module)
-
-```
-src/
-├── commonMain/   # Shared code for Android + iOS (most code lives here)
-├── androidMain/  # Android implementations (bound via DI)
-├── iosMain/      # iOS implementations (bound via DI)
-└── commonTest/   # Multiplatform unit tests
-```
-
----
-
-## How a request flows (`Home`)
-
-```
-HomeScreen ──collect ──► HomeViewModel.uiState
-                              │ calls
-                              ▼
-                     ObservePostsUseCase
-                              │
-                              ▼
-                     PostRepository (contract in :core:domain)
-                              │ implemented by
-                              ▼
-                     PostRepositoryImpl (:core:data)
-                       │                    │
-                       ▼                    ▼
-              PostRemoteDataSource   PostLocalDataSource
-                 (Ktor / PostApi)      (SQLDelight)
-```
-
-The ViewModel triggers `refresh()` (network → persists to SQLDelight), then observes the reactive
-local query. UI states are derived from a single `StateFlow`.
-
----
-
-## Deep links (gated navigator)
-
-Deep links are resolved and **gated before navigation** — the app never blindly routes an arbitrary
-URI. The pure-common resolver lives in `:core:navigation`; the Android intent plumbing lives in `:app`.
-
-```
-Intent / notification tap
-   │  uri (e.g. nudgey://settings)
-   ▼
-DeepLinkController.handle(uri)        (:app)
-   ▼
-DeepLinkResolver.resolve(uri)         (:core:navigation, pure common)
-   ├─ Unknown  → ignored (scheme/host not whitelisted)
-   ├─ Blocked  → ignored (DeepLinkGate denied: auth / onboarding / flags)
-   └─ Allowed(DeepLinkTarget) → pending
-   ▼
-NudgeyApp LaunchedEffect → navController.navigate(target.route)
-```
-
-- **Whitelist:** [DefaultDeepLinkResolver.kt](core/navigation/src/commonMain/kotlin/com/littlebridge/nudgey/core/navigation/DefaultDeepLinkResolver.kt)
-  maps only `nudgey://home` and `nudgey://settings`.
-- **Gating:** implement [`DeepLinkGate`](core/navigation/src/commonMain/kotlin/com/littlebridge/nudgey/core/navigation/DeepLink.kt)
-  to deny targets (e.g. require login). Default is `AllowAll`; swap it by binding a custom
-  `DeepLinkResolver` in `navigationModule`.
-- **Manifest:** the `VIEW`/`BROWSABLE` intent-filter and `launchMode="singleTop"` are declared in
-  [AndroidManifest.xml](app/src/main/AndroidManifest.xml).
-- **Incoming URIs:** `MainActivity` forwards `intent.data` on `onCreate` **and** `onNewIntent`.
-
-Test it:
-```bash
-adb shell am start -a android.intent.action.VIEW -d "nudgey://settings"
-adb shell am start -a android.intent.action.VIEW -d "nudgey://unknown"   # ignored (not whitelisted)
-```
-
----
-
-## Notifications
-
-Defined as an interface + platform implementations (no expect/actual).
-
-- **Interface** — [`NotificationService`](core/notification/src/commonMain/kotlin/com/littlebridge/nudgey/core/notification/NotificationService.kt):
-  `ensureChannel()`, `notify(id, title, body, deepLink)`, `areNotificationsEnabled()`.
-- **Android impl** — [`AndroidNotificationService`](core/notification/src/androidMain/kotlin/com/littlebridge/nudgey/core/notification/AndroidNotificationService.kt):
-  creates a channel, respects the permission/enabled state, posts via `NotificationCompat`, and sets a
-  `PendingIntent` that deep-links on tap (routed through the gated navigator above).
-- **iOS impl** — `IosNotificationService` (stub; the UNUserNotificationCenter bridge belongs in the iOS shell).
-- **Permission** — `POST_NOTIFICATIONS` is declared in the manifest and requested at runtime by
-  [MainActivity.kt](app/src/main/kotlin/com/littlebridge/nudgey/MainActivity.kt) on Android 13+.
-- **Trigger** — Settings → **Send test notification** calls the service; tapping it opens
-  `nudgey://settings` via the gated deep-link flow.
-
-```
-Settings button → SettingsViewModel.sendTestNotification()
-   → NotificationService.notify(..., deepLink = "nudgey://settings")
-   → AndroidNotificationService posts notification (PendingIntent carries the URI)
-   → user taps → MainActivity(intent) → DeepLinkController → resolver → navigate
-```
-
----
-
-## Plug-and-play feature modules
-
-Each feature is fully self-contained: **UI + ViewModel + its own Koin module**. To add one:
-
-1. Create `feature:<name>/` with a KMP `build.gradle.kts` (copy `feature:settings` as a template).
-2. Add the include in `settings.gradle.kts`: `include(":feature:name")`.
-3. Expose a Koin module: `val nameModule: Module = module { viewModelOf(::NameViewModel) }`.
-4. Register it in [`app/.../di/AppModules.kt`](app/src/main/kotlin/com/littlebridge/nudgey/di/AppModules.kt).
-5. Add the route in [`core:navigation/AppRoute.kt`](core/navigation/src/commonMain/kotlin/com/littlebridge/nudgey/core/navigation/AppRoute.kt),
-   a `composable(...)` entry in [`NudgeyApp.kt`](app/src/main/kotlin/com/littlebridge/nudgey/NudgeyApp.kt), and
-   (optional) a mapping in `DefaultDeepLinkResolver`.
-6. Add the dependency to `app/build.gradle.kts`.
-
-To **remove** a feature, reverse those steps — nothing else references it.
-
----
-
-## Conventions
-
-- **Infra standards live in [`.kiro/steering/`](.kiro/steering/)**: read `ui.md` before building UI,
-  `networking.md`/`persistence.md` before data, `di-and-platform.md` for wiring, `testing.md` for tests.
-- **Features start as a spec**: copy [`.kiro/specs/_template/`](.kiro/specs/_template/) (see the
-  [notes example](.kiro/specs/notes-feature/)).
-- **Gate every capability with a typed flag**: add it to `Feature` in `:core:featureflags` and gate the
-  nav/route/use case/telemetry (see [`.kiro/steering/feature-flags.md`](.kiro/steering/feature-flags.md)).
-- **No hardcoded user-facing strings**: use `stringResource(Res.string.key)` from
-  `:core:localization`, add the key to **every** `values-*` catalog, and keep CI key-parity green
-  (see [`.kiro/steering/localization.md`](.kiro/steering/localization.md)).
-- **No `expect`/`actual`.** Platform capabilities are `interface` + implementation, chosen in DI.
-- **Unified state**: a single `ApiState<T>` (`Idle` / `Loading` / `Success` / `Error`) flows from the
-  data layer through the domain to the UI; errors are typed (`AppError`) and never thrown across layers.
-- **UI state**: each screen exposes one `StateFlow` (`ApiState<…>` or a feature state) collected with
-  `collectAsStateWithLifecycle`.
-- **Dispatcher injection**: use `AppDispatchers` instead of `Dispatchers.IO` so common code stays
-  platform-agnostic and testable.
-- **Mappers**: DTO/Entity → domain conversion lives in `:core:data`.
-- **Resilience**: tokens are injected via `TokenProvider`; Ktor refreshes on `401`, auto-logs-out on
-  refresh failure, and retries transient failures.
-- **Environment**: API base URL comes from `BuildConfig.API_BASE_URL` (per build type /
-  `-Pnudgey.apiBaseUrl=...`) → `NetworkConfig`; it is never hardcoded in shared modules.
-- **Build conventions**: KMP modules apply `id("nudgey.kmp.library")` (from `build-logic`);
-  they only declare `namespace` + dependencies.
-- **Gated navigation**: all external entry points (intents, notification taps) go through
-  `DeepLinkResolver` before `NavController.navigate`.
-
----
-
-## Build & Run
+Open the project in Android Studio, or install the debug build on a connected device:
 
 ```bash
-# Android debug APK
+./gradlew :app:installDebug
+```
+
+Build the APK:
+
+```bash
 ./gradlew :app:assembleDebug
-
-# Unit tests
-./gradlew :app:testDebugUnitTest
-./gradlew :core:auth:testAndroidHostTest :core:data:testAndroidHostTest \
-          :core:navigation:testAndroidHostTest :core:featureflags:testAndroidHostTest \
-          :core:localization:testAndroidHostTest :core:designsystem:testAndroidHostTest \
-          :feature:focus:testAndroidHostTest
-
-# Compile shared + iOS implementations (klib; full app requires Xcode)
-./gradlew :core:localization:compileKotlinIosSimulatorArm64
 ```
 
-> **iOS note:** Targets are `iosArm64` + `iosSimulatorArm64`. Building the runnable iOS app/framework
-> requires Xcode and an `iosApp` entry point (not included here). The iOS `*impl` classes already
-> compile as klibs; bind them in the iOS shell's Koin graph.
+## Documentation
 
-### Troubleshooting: missing Compose resources
-
-Compose Multiplatform resources are packaged as **Android assets**. For modules using
-`com.android.kotlin.multiplatform.library`, resource/asset processing is **off by default**, so the
-convention plugin sets `androidResources.enable = true`. Without it the app compiles but crashes at
-runtime with:
-
-```
-MissingResourceException: Missing resource with path: …/values/strings.commonMain.cvr
-```
-
-If you add a new KMP module outside the convention plugin, set `androidResources.enable = true` in
-its `android { }` block.
-
-### Known non-blocking warnings
-- iOS metadata compilation may print KLIB duplicate-symbol warnings for JetBrains/AndroidX
-  lifecycle, savedstate, collection, and navigation artifacts. Android assembly and host tests
-  remain green; resolve by aligning those multiplatform dependency versions when upgrading.
+- [Product requirements](docs/Nudgey_Documentation_Pack/01_PRODUCT/PRD.md)
+- [Product brief](docs/Nudgey_Documentation_Pack/01_PRODUCT/PRODUCT_BRIEF.md)
+- [UX/UI specification](docs/Nudgey_Documentation_Pack/02_DESIGN/UX_UI_SPEC.md)
+- [Brand system](docs/Nudgey_Documentation_Pack/02_DESIGN/BRAND_SYSTEM.md)
+- [Screenshot registry](docs/screenshots/README.md)
+- [Documentation home](docs/README.md)
 
 ---
 
-## Package Namespace
-
-| Module | Package |
-|---|---|
-| `:app` | `com.littlebridge.nudgey` (+ `.di`, `.deeplink`) |
-| `:core:common` | `…core.common` |
-| `:core:domain` | `…core.domain` |
-| `:core:network` | `…core.network` |
-| `:core:database` | `…core.database` |
-| `:core:data` | `…core.data` |
-| `:core:designsystem` | `…core.designsystem` |
-| `:core:navigation` | `…core.navigation` |
-| `:core:notification` | `…core.notification` |
-| `:core:auth` | `…core.auth` |
-| `:core:analytics` | `…core.analytics` |
-| `:core:analytics-firebase` | `…core.analytics.firebase` |
-| `:core:featureflags` | `…core.featureflags` |
-| `:core:localization` | `…core.localization` |
-| `:feature:auth` | `…feature.auth` |
-| `:feature:home` | `…feature.home` |
-| `:feature:settings` | `…feature.settings` |
+<p align="center"><strong>A little more you.</strong></p>

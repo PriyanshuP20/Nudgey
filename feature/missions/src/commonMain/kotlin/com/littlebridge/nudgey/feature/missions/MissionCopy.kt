@@ -1,0 +1,176 @@
+package com.littlebridge.nudgey.feature.missions
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.HourglassBottom
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.TrackChanges
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+internal enum class MissionStepIcon {
+    START,
+    TIMER,
+    CHECK,
+}
+
+internal data class MissionStep(
+    val icon: MissionStepIcon,
+    val title: String,
+    val description: String,
+)
+
+internal data class MissionVisual(
+    val icon: ImageVector,
+    val tint: Color,
+    val container: Color,
+)
+
+internal fun missionIdFromValue(value: String?): MissionId? =
+    MissionId.entries.firstOrNull { it.name == value }
+
+internal fun missionVisual(id: MissionId): MissionVisual = when (id) {
+    MissionId.FOCUS_25 -> MissionVisual(
+        icon = Icons.Outlined.Eco,
+        tint = MissionColors.Lime,
+        container = Color(0xFF183D26),
+    )
+    MissionId.SHORT_BREAK -> MissionVisual(
+        icon = Icons.Outlined.Spa,
+        tint = MissionColors.Gold,
+        container = Color(0xFF3A3015),
+    )
+    MissionId.SOCIAL_FREE -> MissionVisual(
+        icon = Icons.Outlined.MenuBook,
+        tint = MissionColors.Blue,
+        container = Color(0xFF1A2D45),
+    )
+    MissionId.WEEKLY_SESSIONS -> MissionVisual(
+        icon = Icons.Outlined.TrackChanges,
+        tint = MissionColors.Purple,
+        container = Color(0xFF2C1D43),
+    )
+    MissionId.WEEKLY_STREAK -> MissionVisual(
+        icon = Icons.Outlined.LocalFireDepartment,
+        tint = MissionColors.Coral,
+        container = Color(0xFF3C241D),
+    )
+    MissionId.WEEKLY_FOCUS_TIME -> MissionVisual(
+        icon = Icons.Outlined.HourglassBottom,
+        tint = MissionColors.Blue,
+        container = Color(0xFF1A2D45),
+    )
+    MissionId.SEVEN_DAY_CHALLENGE -> MissionVisual(
+        icon = Icons.Outlined.Star,
+        tint = MissionColors.Gold,
+        container = Color(0xFF382D12),
+    )
+}
+
+@Composable
+internal fun missionTitle(id: MissionId): String = when (id) {
+    MissionId.FOCUS_25 -> stringResource(Res.string.mission_focus_title)
+    MissionId.SHORT_BREAK -> stringResource(Res.string.mission_break_title)
+    MissionId.SOCIAL_FREE -> stringResource(Res.string.mission_social_title)
+    MissionId.WEEKLY_SESSIONS -> stringResource(Res.string.mission_weekly_sessions_title)
+    MissionId.WEEKLY_STREAK -> stringResource(Res.string.mission_weekly_streak_title)
+    MissionId.WEEKLY_FOCUS_TIME -> stringResource(Res.string.mission_weekly_time_title)
+    MissionId.SEVEN_DAY_CHALLENGE -> stringResource(Res.string.mission_special_title)
+}
+
+@Composable
+internal fun missionDescription(id: MissionId): String = when (id) {
+    MissionId.FOCUS_25 -> stringResource(Res.string.mission_focus_desc)
+    MissionId.SHORT_BREAK -> stringResource(Res.string.mission_break_desc)
+    MissionId.SOCIAL_FREE -> stringResource(Res.string.mission_social_desc)
+    MissionId.WEEKLY_SESSIONS -> stringResource(Res.string.mission_weekly_sessions_desc)
+    MissionId.WEEKLY_STREAK -> stringResource(Res.string.mission_weekly_streak_desc)
+    MissionId.WEEKLY_FOCUS_TIME -> stringResource(Res.string.mission_weekly_time_desc)
+    MissionId.SEVEN_DAY_CHALLENGE -> stringResource(Res.string.mission_special_desc)
+}
+
+@Composable
+internal fun missionWhy(id: MissionId): String = when (id) {
+    MissionId.FOCUS_25 -> stringResource(Res.string.mission_focus_why)
+    MissionId.SHORT_BREAK -> stringResource(Res.string.mission_break_why)
+    MissionId.SOCIAL_FREE -> stringResource(Res.string.mission_social_why)
+    MissionId.WEEKLY_SESSIONS -> stringResource(Res.string.mission_weekly_sessions_why)
+    MissionId.WEEKLY_STREAK -> stringResource(Res.string.mission_weekly_streak_why)
+    MissionId.WEEKLY_FOCUS_TIME -> stringResource(Res.string.mission_weekly_time_why)
+    MissionId.SEVEN_DAY_CHALLENGE -> stringResource(Res.string.mission_special_why)
+}
+
+@Composable
+internal fun missionSteps(id: MissionId): List<MissionStep> {
+    if (id == MissionId.FOCUS_25) {
+        return listOf(
+            MissionStep(
+                icon = MissionStepIcon.START,
+                title = stringResource(Res.string.mission_focus_step1_title),
+                description = stringResource(Res.string.mission_focus_step1_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.TIMER,
+                title = stringResource(Res.string.mission_focus_step2_title),
+                description = stringResource(Res.string.mission_focus_step2_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.CHECK,
+                title = stringResource(Res.string.mission_focus_step3_title),
+                description = stringResource(Res.string.mission_focus_step3_desc),
+            ),
+        )
+    }
+    return listOf(
+        MissionStep(
+            icon = MissionStepIcon.START,
+            title = stringResource(Res.string.mission_generic_step1_title),
+            description = stringResource(Res.string.mission_generic_step1_desc),
+        ),
+        MissionStep(
+            icon = MissionStepIcon.TIMER,
+            title = stringResource(Res.string.mission_generic_step2_title),
+            description = stringResource(Res.string.mission_generic_step2_desc),
+        ),
+        MissionStep(
+            icon = MissionStepIcon.CHECK,
+            title = stringResource(Res.string.mission_generic_step3_title),
+            description = stringResource(Res.string.mission_generic_step3_desc),
+        ),
+    )
+}
+
+@Composable
+internal fun missionPeriodLabel(period: MissionPeriod): String = when (period) {
+    MissionPeriod.DAILY -> stringResource(Res.string.missions_period_daily)
+    MissionPeriod.WEEKLY -> stringResource(Res.string.missions_period_weekly)
+    MissionPeriod.SPECIAL -> stringResource(Res.string.missions_period_special)
+}
+
+@Composable
+internal fun missionLevelStageLabel(stage: MissionLevelStage): String = when (stage) {
+    MissionLevelStage.SEEDLING -> stringResource(Res.string.profile_tree_stage_seedling)
+    MissionLevelStage.GROWING -> stringResource(Res.string.profile_tree_stage_growing)
+    MissionLevelStage.FLOURISHING -> stringResource(Res.string.profile_tree_stage_flourishing)
+    MissionLevelStage.BLOOMING -> stringResource(Res.string.profile_tree_stage_blooming)
+    MissionLevelStage.ROOTED -> stringResource(Res.string.profile_tree_stage_rooted)
+}
+
+@Composable
+internal fun missionHistoryCycleLabel(entry: MissionHistoryEntry): String = when {
+    entry.isLastWeek -> stringResource(Res.string.missions_last_week)
+    entry.daysAgo == null || entry.daysAgo <= 0L -> stringResource(Res.string.profile_history_today)
+    entry.daysAgo == 1L -> stringResource(Res.string.profile_history_yesterday)
+    else -> pluralStringResource(
+        Res.plurals.profile_history_days_ago,
+        entry.daysAgo.toInt(),
+        entry.daysAgo.toInt(),
+    )
+}

@@ -20,6 +20,7 @@ data class FocusUiState(
     val keepMeInFocusToggle: FocusToggleState = FocusToggleState.OFF,
     val notificationsPermissionGranted: Boolean = false,
     val silenceAccessGranted: Boolean = false,
+    val showMotivationalQuotes: Boolean = true,
     val endSessionDialogVisible: Boolean = false,
     val permissionDialog: FocusPermissionDialog? = null,
     val error: FocusError? = null,

@@ -101,6 +101,8 @@ dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:focus"))
+    implementation(project(":feature:missions"))
+    implementation(project(":feature:progress"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -124,5 +126,7 @@ dependencies {
         implementation(libs.firebase.crashlytics)
     }
 
+    debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.tooling.preview)
     testImplementation(libs.junit)
 }

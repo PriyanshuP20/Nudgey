@@ -27,13 +27,18 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 | Home | Implemented | Nudgey home UI with live focus-time/streak stats; hero duration and activity CTAs remain placeholders |
 | Today | Planned | Daily mission, quick actions, progress strip |
 | Onboarding | Planned | Welcome, goal, routine |
-| Focus session | Implemented | Persistent 25-minute timer, pause/resume, end confirmation, optional DND/reminder controls |
+| Focus session | Implemented | Persistent timer with configurable default duration, pause/resume, end confirmation, optional DND/reminder controls |
 | Session complete | Implemented | Sapling completion state with real focus-time, sessions-today, and streak stats |
 | Replacement picker | Planned | Move, Read, Reset, Connect, Create |
 | Progress | Planned | Day/week/month summaries |
 | Usage permission | Planned | Optional Usage Access explanation |
 | Interruption experiment | On hold | Policy and reliability review required |
-| Settings | Implemented | Appearance, language, notifications, flags, diagnostics |
+| Settings | Implemented | Dark forest hero, rich profile preview, journey shortcuts, grouped rows, branded sheets |
+| Profile | Implemented | Live stats, Focus Tree, quote, achievements, statistics, history, goals |
+| Focus Mode settings | Implemented | Duration pills, custom values, sounds, behavior toggles, schedule, About card |
+| Missions | Implemented | Live Level/XP, Daily/Weekly/Special/Completed tabs, session-backed progress, rewards |
+| Mission detail | Implemented | Hero, reward, progress, steps, why-it-matters, manual habit confirmation, Start Focus |
+| Progress | Implemented | Shared date-range header; Overview, Focus Time, Streak, Goals; charts, calendar, milestones, goals |
 | Export/delete | Planned | Explicit confirmation and local deletion |
 | Empty/error states | Partial | Shared `EmptyState`, `ErrorState`, `LoadingState` exist |
 
@@ -57,12 +62,81 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 
 ### Settings
 
-- Appearance: System, Light, Dark (light is the default).
-- Language: English, Hindi, Spanish.
-- Notifications: permission status and test notification.
-- Deep links: simulate `nudgey://home` through the gated resolver.
-- About: auth mode, telemetry mode, API base URL, version.
-- Debug: feature-flag overrides and telemetry tests, only meaningful in debug builds.
+- Full-screen dark forest hero with back navigation and the Nudgey bell artwork.
+- Grouped glass cards: Account (rich profile preview and premium), Focus Experience, Your Journey, Personalization, and Data & Privacy.
+- Appearance and Language use branded choice sheets for System/Light/Dark and English/Hindi/Spanish.
+- Notifications shows permission status, test notification, and a route to system notification settings.
+- Do Not Disturb, Keep Me in Focus, premium, privacy, backup, and widgets open focused detail sheets.
+- Your Journey links to Achievements, Statistics, Focus History, and Goals. The profile preview opens the full profile.
+- About shows auth/telemetry/API details; debug builds add feature flags, telemetry diagnostics, deep-link demo, and sign-out.
+- The Settings surface remains a dark, branded page even when the app-wide theme is light.
+
+### Missions
+
+- Full-screen forest header with back navigation, help sheet, and a live Level/XP card.
+- Tabs: Daily, Weekly, Special, and Completed. Daily shows today's missions plus weekly and special
+  previews; the other tabs focus on their category.
+- Daily missions: complete a 25-minute focus session, take a short break, and stay off social apps.
+  The two habit missions use a self-check after a completed focus session.
+- Weekly missions: complete five focus sessions, hold a three-day streak, and reach 120 focus minutes.
+- Special challenge: build a seven-day focus streak for bonus XP.
+- Mission detail: reward, progress, step-by-step guidance, why-it-matters card, and Start Focus.
+- XP is awarded once per mission cycle only when the criteria are met. Claims and manual habit
+  confirmations persist between launches; completed and expired cycles are separated in Completed.
+- The current floating nav is intentionally unchanged on the rest of the app; Missions is a full-screen
+  experience with its own back navigation.
+
+### Focus Mode settings
+
+- Nature hero with back navigation and a glass settings canvas.
+- Default session duration, short break duration, and long break interval use selectable pills with a lime glow. Custom values open a branded stepper sheet.
+- Focus sound opens Forest/Rain/Ocean/None; Schedule opens Off/Every day/Weekdays.
+- Auto start break, motivational quotes, ambient animation, screen stay awake, scheduled start, and end-on-exit are persisted toggles.
+- Default duration is consumed by the next focus session; motivational quotes are honored on the focus screen.
+- The About Focus Mode card closes the page.
+
+### Profile
+
+- Full-bleed forest hero with a large avatar, edit/details affordance, name, and “Stay consistent, keep growing.”
+- Live stats card: total focus sessions, focus time, current day streak, and best streak.
+- Growing Focus Tree card with stage, sessions completed in the current level, and a progress bar.
+- Quote card and journey menu for Achievements, Statistics, Focus History, and Goals.
+- Achievements unlock from sessions, focus time, and streak milestones; Statistics includes the last seven days;
+  Focus History lists recent sessions; Goals persists a daily session target.
+- The profile is reachable from the Home avatar and the Settings profile preview.
+
+### Progress
+
+- Shared forest header, date-range picker (This Week, Last Week, This Month, Last Month), and four tabs.
+- Overview: period metric cards, Focus Tree, time/session bar chart, key insights, and quote.
+- Focus Time: total/average metrics, Daily/Weekly/Monthly chart, duration-band donut, best focus window,
+  longest session, and quote.
+- Streak: current/longest/consistency/total streak cards, navigable month calendar, 3/7/14/30/60-day
+  milestones, best-day/most-common-time/active-day insights, and quote.
+- Goals: daily/weekly/monthly summary cards, filtered goal list, goal categories, goal details, and
+  persisted daily goal management. Weekly/monthly targets scale from the saved daily goal.
+- All metrics derive from completed focus sessions; nothing is illustrative. Period comparisons use the
+  matching previous range, and unavailable comparisons show “No prior data”.
+- Charts and goals update from their own filters; tab/date/filter/loading/error state lives in the
+  Progress ViewModel. Empty and zero states are rendered without invented values.
+
+### Focus notifications
+
+Four custom notification states extend the Nudgey focus experience:
+
+| State | Content | Actions |
+|---|---|---|
+| Active | Remaining time, live progress, forest sapling art | Pause, End Session |
+| Paused | Frozen time and progress, dimmed sapling | Resume, End Session |
+| Completed | Real session summary and sessions-today count, bright sapling | View Progress, Start Another |
+| Mindful break | Stacked-stone art and a gentle prompt | Start Focus, Dismiss |
+
+Notifications use dark forest-glass cards, translucent borders, lime accents, the Nudgey app icon,
+custom typography, and full-width contextual art. They provide distinct collapsed and expanded
+RemoteViews layouts. In-card actions are at least 48dp tall. Pause, resume, and end update the same
+persisted session shown in the app. Completion schedules a mindful-break reminder after ten minutes.
+Active and paused surfaces are tied to the optional ongoing reminder; completion and break reminders
+are posted when notification permission is granted.
 
 ## 5. Target screens
 

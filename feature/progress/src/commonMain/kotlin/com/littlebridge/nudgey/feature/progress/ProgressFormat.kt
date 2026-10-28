@@ -1,0 +1,241 @@
+package com.littlebridge.nudgey.feature.progress
+
+import androidx.compose.runtime.Composable
+import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun progressRangeLabel(range: ProgressDateRange): String = when (range) {
+    ProgressDateRange.THIS_WEEK -> stringResource(Res.string.progress_range_this_week)
+    ProgressDateRange.LAST_WEEK -> stringResource(Res.string.progress_range_last_week)
+    ProgressDateRange.THIS_MONTH -> stringResource(Res.string.progress_range_this_month)
+    ProgressDateRange.LAST_MONTH -> stringResource(Res.string.progress_range_last_month)
+}
+
+@Composable
+internal fun progressMonthShort(month: Int): String = when (month) {
+    1 -> stringResource(Res.string.progress_month_jan)
+    2 -> stringResource(Res.string.progress_month_feb)
+    3 -> stringResource(Res.string.progress_month_mar)
+    4 -> stringResource(Res.string.progress_month_apr)
+    5 -> stringResource(Res.string.progress_month_may)
+    6 -> stringResource(Res.string.progress_month_jun)
+    7 -> stringResource(Res.string.progress_month_jul)
+    8 -> stringResource(Res.string.progress_month_aug)
+    9 -> stringResource(Res.string.progress_month_sep)
+    10 -> stringResource(Res.string.progress_month_oct)
+    11 -> stringResource(Res.string.progress_month_nov)
+    else -> stringResource(Res.string.progress_month_dec)
+}
+
+@Composable
+internal fun progressWeekdayShort(mondayIndex: Int): String = when (mondayIndex.mod(7)) {
+    0 -> stringResource(Res.string.progress_weekday_mon)
+    1 -> stringResource(Res.string.progress_weekday_tue)
+    2 -> stringResource(Res.string.progress_weekday_wed)
+    3 -> stringResource(Res.string.progress_weekday_thu)
+    4 -> stringResource(Res.string.progress_weekday_fri)
+    5 -> stringResource(Res.string.progress_weekday_sat)
+    else -> stringResource(Res.string.progress_weekday_sun)
+}
+
+@Composable
+internal fun progressWeekdayFull(mondayIndex: Int): String = when (mondayIndex.mod(7)) {
+    0 -> stringResource(Res.string.progress_weekday_full_monday)
+    1 -> stringResource(Res.string.progress_weekday_full_tuesday)
+    2 -> stringResource(Res.string.progress_weekday_full_wednesday)
+    3 -> stringResource(Res.string.progress_weekday_full_thursday)
+    4 -> stringResource(Res.string.progress_weekday_full_friday)
+    5 -> stringResource(Res.string.progress_weekday_full_saturday)
+    else -> stringResource(Res.string.progress_weekday_full_sunday)
+}
+
+@Composable
+internal fun progressDateShort(epochDay: Long): String {
+    val date = ProgressDates.civilFromEpochDay(epochDay)
+    return stringResource(
+        Res.string.progress_month_day,
+        progressMonthShort(date.month),
+        date.day,
+    )
+}
+
+@Composable
+internal fun progressDateSpan(span: DateSpan): String = stringResource(
+    Res.string.progress_date_range,
+    progressDateShort(span.start),
+    progressDateShort(span.end),
+)
+
+@Composable
+internal fun progressMonthYear(year: Int, month: Int): String = stringResource(
+    Res.string.progress_month_year,
+    progressMonthShort(month),
+    year,
+)
+
+@Composable
+internal fun progressChartLabel(label: ChartLabel): String = when (label) {
+    is ChartLabel.Weekday -> progressWeekdayShort(label.mondayIndex)
+    is ChartLabel.Date -> progressDateShort(label.epochDay)
+    is ChartLabel.Month -> progressMonthShort(label.month)
+    is ChartLabel.Week -> stringResource(Res.string.progress_chart_week, label.index)
+}
+
+@Composable
+internal fun progressDuration(minutes: Int): String {
+    val safe = minutes.coerceAtLeast(0)
+    return when {
+        safe >= 60 -> {
+            val hours = safe / 60
+            val remaining = safe % 60
+            if (remaining == 0) {
+                stringResource(Res.string.progress_duration_hours, hours)
+            } else {
+                stringResource(Res.string.progress_duration_hours_minutes, hours, remaining)
+            }
+        }
+        else -> stringResource(Res.string.progress_duration_minutes, safe)
+    }
+}
+
+@Composable
+internal fun progressDayCount(days: Int): String = pluralStringResource(
+    Res.plurals.progress_days,
+    days,
+    days,
+)
+
+@Composable
+internal fun progressStreakGrowing(days: Int): String = if (days == 1) {
+    stringResource(Res.string.progress_streak_days_one)
+} else {
+    stringResource(Res.string.progress_streak_days_other, days)
+}
+
+@Composable
+internal fun progressHour(hour: Int): String {
+    val normalized = ((hour % 24) + 24) % 24
+    val display = when {
+        normalized == 0 -> 12
+        normalized > 12 -> normalized - 12
+        else -> normalized
+    }
+    return if (normalized < 12) {
+        stringResource(Res.string.progress_time_am, display)
+    } else {
+        stringResource(Res.string.progress_time_pm, display)
+    }
+}
+
+@Composable
+internal fun progressTimeRange(startHour: Int?, endHour: Int?): String? {
+    if (startHour == null || endHour == null) return null
+    return stringResource(
+        Res.string.progress_time_range,
+        progressHour(startHour),
+        progressHour(endHour),
+    )
+}
+
+@Composable
+internal fun progressPercent(value: Int): String =
+    stringResource(Res.string.progress_goal_percent, value)
+
+@Composable
+internal fun progressFraction(current: Int, target: Int): String =
+    stringResource(Res.string.progress_goal_fraction, current, target)
+
+@Composable
+internal fun progressChangeText(change: MetricChange): String? {
+    val percent = change.percent
+    if (percent != null) {
+        return when {
+            percent > 0 -> stringResource(Res.string.progress_change_up, percent)
+            percent < 0 -> stringResource(Res.string.progress_change_down, -percent)
+            else -> stringResource(Res.string.progress_change_flat)
+        }
+    }
+    val days = change.deltaDays ?: return null
+    return when {
+        days > 0 -> stringResource(Res.string.progress_change_days_up, days)
+        days < 0 -> stringResource(Res.string.progress_change_days_down, -days)
+        else -> stringResource(Res.string.progress_change_days_flat)
+    }
+}
+
+@Composable
+internal fun progressTabLabel(tab: ProgressTab): String = when (tab) {
+    ProgressTab.OVERVIEW -> stringResource(Res.string.progress_tab_overview)
+    ProgressTab.FOCUS_TIME -> stringResource(Res.string.progress_tab_focus_time)
+    ProgressTab.STREAK -> stringResource(Res.string.progress_tab_streak)
+    ProgressTab.GOALS -> stringResource(Res.string.progress_tab_goals)
+}
+
+@Composable
+internal fun progressGoalTitle(item: GoalItemData): String = when (item.kind) {
+    GoalItemKind.SESSIONS -> stringResource(Res.string.progress_goal_item_sessions_title, item.target)
+    GoalItemKind.GOAL_DAYS -> stringResource(Res.string.progress_goal_item_days_title, item.target)
+    GoalItemKind.MINUTES -> stringResource(Res.string.progress_goal_item_minutes_title, progressDuration(item.target))
+    GoalItemKind.STREAK -> stringResource(Res.string.progress_goal_item_streak_title, item.target)
+}
+
+@Composable
+internal fun progressGoalDescription(item: GoalItemData): String = when (item.kind) {
+    GoalItemKind.SESSIONS -> stringResource(Res.string.progress_goal_item_sessions_desc)
+    GoalItemKind.GOAL_DAYS -> stringResource(Res.string.progress_goal_item_days_desc)
+    GoalItemKind.MINUTES -> stringResource(Res.string.progress_goal_item_minutes_desc)
+    GoalItemKind.STREAK -> stringResource(Res.string.progress_goal_item_streak_desc)
+}
+
+@Composable
+internal fun progressGoalValue(item: GoalItemData): String = when (item.kind) {
+    GoalItemKind.MINUTES -> progressDuration(item.current)
+    else -> item.current.toString()
+}
+
+@Composable
+internal fun progressGoalTarget(item: GoalItemData): String = when (item.kind) {
+    GoalItemKind.MINUTES -> progressDuration(item.target)
+    else -> item.target.toString()
+}
+
+@Composable
+internal fun progressGoalProgress(item: GoalItemData): String = when (item.kind) {
+    GoalItemKind.MINUTES -> "${progressDuration(item.current)} / ${progressDuration(item.target)}"
+    else -> progressFraction(item.current, item.target)
+}
+
+@Composable
+internal fun progressMilestoneName(milestone: StreakMilestone): String = when (milestone) {
+    StreakMilestone.GETTING_STARTED -> stringResource(Res.string.progress_milestone_getting_started)
+    StreakMilestone.ON_A_ROLL -> stringResource(Res.string.progress_milestone_on_a_roll)
+    StreakMilestone.BUILDING_MOMENTUM -> stringResource(Res.string.progress_milestone_building_momentum)
+    StreakMilestone.MINDFUL_MASTER -> stringResource(Res.string.progress_milestone_mindful_master)
+    StreakMilestone.FOCUS_LEGEND -> stringResource(Res.string.progress_milestone_focus_legend)
+}
+
+@Composable
+internal fun progressTreeStageLabel(stage: ProgressTreeStage): String = when (stage) {
+    ProgressTreeStage.SEEDLING -> stringResource(Res.string.progress_tree_stage_seedling)
+    ProgressTreeStage.GROWING -> stringResource(Res.string.progress_tree_stage_growing)
+    ProgressTreeStage.FLOURISHING -> stringResource(Res.string.progress_tree_stage_flourishing)
+    ProgressTreeStage.BLOOMING -> stringResource(Res.string.progress_tree_stage_blooming)
+    ProgressTreeStage.ROOTED -> stringResource(Res.string.progress_tree_stage_rooted)
+}
+
+@Composable
+internal fun progressGoalCategoryLabel(kind: GoalCategoryKind): String = when (kind) {
+    GoalCategoryKind.FOCUS -> stringResource(Res.string.progress_category_focus)
+    GoalCategoryKind.CONSISTENCY -> stringResource(Res.string.progress_category_consistency)
+    GoalCategoryKind.FOCUS_TIME -> stringResource(Res.string.progress_category_focus_time)
+    GoalCategoryKind.STREAK -> stringResource(Res.string.progress_category_streak)
+}
+
+@Composable
+internal fun progressGoalListTitle(range: GoalListRange): String = when (range) {
+    GoalListRange.DAILY -> stringResource(Res.string.progress_goals_daily)
+    GoalListRange.WEEKLY -> stringResource(Res.string.progress_goals_weekly)
+    GoalListRange.MONTHLY -> stringResource(Res.string.progress_goals_monthly)
+}

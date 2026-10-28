@@ -1,0 +1,277 @@
+package com.littlebridge.nudgey.feature.progress
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.stringResource
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+
+@Composable
+internal fun ProgressStreakTab(
+    state: ProgressUiState,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onInfo: (String, String) -> Unit,
+    onMilestones: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val streak = state.streak
+    val fullBestDay = streak.bestDayMondayIndex?.let { progressWeekdayFull(it) }
+    val commonTime = progressTimeRange(streak.mostCommonStartHour, streak.mostCommonEndHour)
+    val noData = stringResource(Res.string.progress_insight_no_data)
+    val bestDayTitle = stringResource(Res.string.progress_best_day)
+    val bestDayBody = if (fullBestDay != null) {
+        stringResource(Res.string.progress_best_day_desc)
+    } else {
+        noData
+    }
+    val commonTimeTitle = stringResource(Res.string.progress_common_time)
+    val commonTimeBody = if (commonTime != null) {
+        stringResource(Res.string.progress_common_time_desc)
+    } else {
+        noData
+    }
+    val activeDaysTitle = stringResource(Res.string.progress_active_days)
+    val activeDaysBody = stringResource(
+        Res.string.progress_active_days_desc,
+        streak.activeDays,
+        streak.rangeDays,
+    )
+    val streakInsightsTitle = stringResource(Res.string.progress_streak_insights)
+    val streakInsightsBody = listOfNotNull(
+        fullBestDay?.let { "$bestDayTitle: $it" },
+        commonTime?.let { "$commonTimeTitle: $it" },
+        activeDaysBody,
+    ).joinToString("\n")
+    ProgressMetricGrid(
+        metrics = listOf(
+            ProgressMetricSpec(
+                label = stringResource(Res.string.progress_metric_current_streak),
+                value = progressDayCount(streak.currentStreak),
+                icon = Icons.Outlined.LocalFireDepartment,
+                tint = ProgressColors.Coral,
+                container = Color(0xFF3C241D),
+                change = streak.currentStreakChange,
+            ),
+            ProgressMetricSpec(
+                label = stringResource(Res.string.progress_metric_longest_streak),
+                value = progressDayCount(streak.longestStreak),
+                icon = Icons.Outlined.WorkspacePremium,
+                tint = ProgressColors.Gold,
+                container = Color(0xFF382D12),
+                change = null,
+                footnote = stringResource(Res.string.progress_all_time),
+            ),
+            ProgressMetricSpec(
+                label = stringResource(Res.string.progress_metric_consistency),
+                value = progressPercent(streak.consistencyPercent),
+                icon = Icons.Outlined.CalendarMonth,
+                tint = ProgressColors.Lime,
+                container = Color(0xFF183D26),
+                change = streak.consistencyChange,
+            ),
+            ProgressMetricSpec(
+                label = stringResource(Res.string.progress_metric_total_streaks),
+                value = streak.totalStreaks.toString(),
+                icon = Icons.Outlined.EmojiEvents,
+                tint = ProgressColors.Purple,
+                container = Color(0xFF2C1D43),
+                change = null,
+                footnote = stringResource(Res.string.progress_all_time),
+            ),
+        ),
+        modifier = modifier,
+    )
+    Spacer(modifier = Modifier.height(14.dp))
+    val canGoNext = streak.calendar.year * 12 + streak.calendar.month <
+        state.currentMonth.year * 12 + state.currentMonth.month
+    ProgressStreakCalendarCard(
+        data = streak.calendar,
+        currentStreak = streak.currentStreak,
+        canGoNext = canGoNext,
+        onPrevious = onPreviousMonth,
+        onNext = onNextMonth,
+    )
+    Spacer(modifier = Modifier.height(14.dp))
+    ProgressMilestoneCard(
+        milestones = streak.milestones,
+        onViewAll = onMilestones,
+    )
+    Spacer(modifier = Modifier.height(14.dp))
+    StreakInsightsCard(
+        bestDay = fullBestDay,
+        bestDayMinutes = streak.bestDayMinutes,
+        commonTime = commonTime,
+        activeDays = streak.activeDays,
+        rangeDays = streak.rangeDays,
+        onSeeAll = { onInfo(streakInsightsTitle, streakInsightsBody) },
+        onInfo = onInfo,
+    )
+    Spacer(modifier = Modifier.height(14.dp))
+    ProgressQuoteCard(
+        title = stringResource(Res.string.progress_quote_streak_title),
+        body = stringResource(Res.string.progress_quote_streak_body),
+    )
+}
+
+@Composable
+private fun StreakInsightsCard(
+    bestDay: String?,
+    bestDayMinutes: Int,
+    commonTime: String?,
+    activeDays: Int,
+    rangeDays: Int,
+    onSeeAll: () -> Unit,
+    onInfo: (String, String) -> Unit,
+) {
+    val noData = stringResource(Res.string.progress_insight_no_data)
+    val bestDayTitle = stringResource(Res.string.progress_best_day)
+    val bestDayBody = if (bestDay != null) {
+        stringResource(Res.string.progress_best_day_desc)
+    } else {
+        noData
+    }
+    val commonTimeTitle = stringResource(Res.string.progress_common_time)
+    val commonTimeBody = if (commonTime != null) {
+        stringResource(Res.string.progress_common_time_desc)
+    } else {
+        noData
+    }
+    val activeDaysTitle = stringResource(Res.string.progress_active_days)
+    val activeDaysBody = stringResource(
+        Res.string.progress_active_days_desc,
+        activeDays,
+        rangeDays,
+    )
+    ProgressGlassCard {
+        Column(modifier = Modifier.padding(13.dp)) {
+            ProgressSectionHeader(
+                title = stringResource(Res.string.progress_streak_insights),
+                trailingLabel = stringResource(Res.string.progress_see_all),
+                onTrailingClick = onSeeAll,
+            )
+            Spacer(modifier = Modifier.height(9.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                StreakInsightTile(
+                    title = bestDayTitle,
+                    value = bestDay ?: noData,
+                    description = stringResource(Res.string.progress_best_day_desc),
+                    icon = Icons.Outlined.LocalFireDepartment,
+                    tint = ProgressColors.Coral,
+                    container = Color(0xFF3C241D),
+                    onClick = { onInfo(bestDayTitle, bestDayBody) },
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                StreakInsightTile(
+                    title = commonTimeTitle,
+                    value = commonTime ?: noData,
+                    description = stringResource(Res.string.progress_common_time_desc),
+                    icon = Icons.Outlined.Schedule,
+                    tint = ProgressColors.Gold,
+                    container = Color(0xFF3A3015),
+                    onClick = { onInfo(commonTimeTitle, commonTimeBody) },
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                StreakInsightTile(
+                    title = activeDaysTitle,
+                    value = progressFraction(activeDays, rangeDays),
+                    description = activeDaysBody,
+                    icon = Icons.Outlined.CalendarMonth,
+                    tint = ProgressColors.Purple,
+                    container = Color(0xFF2C1D43),
+                    onClick = { onInfo(activeDaysTitle, activeDaysBody) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreakInsightTile(
+    title: String,
+    value: String,
+    description: String,
+    icon: ImageVector,
+    tint: Color,
+    container: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .height(126.dp)
+            .padding(horizontal = 1.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = 0.035f))
+            .border(1.dp, ProgressColors.BorderSoft, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(8.dp),
+    ) {
+        ProgressIconTile(
+            icon = icon,
+            tint = tint,
+            container = container,
+            size = 28.dp,
+            iconSize = 14.dp,
+        )
+        Text(
+            text = title,
+            modifier = Modifier.padding(top = 5.dp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+            color = ProgressColors.TextMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            color = ProgressColors.Text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = description,
+            modifier = Modifier.padding(top = 2.dp),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 7.3.sp, lineHeight = 10.sp),
+            color = ProgressColors.TextFaint,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}

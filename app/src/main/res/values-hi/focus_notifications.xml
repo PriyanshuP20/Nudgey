@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_notification_channel_name">फ़ोकस सेशन</string>
+    <string name="focus_notification_channel_description">आपका फ़ोकस टाइमर चालू रखता है और लौटने की याद दिलाता है।</string>
+    <string name="focus_notification_updates_channel_name">फ़ोकस अपडेट</string>
+    <string name="focus_notification_updates_channel_description">सेशन का सारांश और अगले कदम।</string>
+    <string name="focus_notification_breaks_channel_name">माइंडफुल ब्रेक</string>
+    <string name="focus_notification_breaks_channel_description">रुकने और ताज़ा होने के लिए सौम्य यादें।</string>
+
+    <string name="focus_notification_header">%1$s · %2$s</string>
+    <string name="focus_notification_mode_focus">फ़ोकस मोड</string>
+    <string name="focus_notification_mode_break">माइंडफुल ब्रेक</string>
+    <string name="focus_notification_now">अभी</string>
+
+    <string name="focus_notification_active_title">फ़ोकस मोड सक्रिय है</string>
+    <string name="focus_notification_active_message">शांत मन। बेहतर दिन।</string>
+    <string name="focus_notification_remaining">%1$s शेष</string>
+    <string name="focus_notification_preparing_title">फ़ोकस मोड</string>
+    <string name="focus_notification_preparing_message">आपका फ़ोकस सेशन तैयार हो रहा है…</string>
+
+    <string name="focus_notification_paused_title">फ़ोकस मोड रुका हुआ है</string>
+    <string name="focus_notification_paused_text">एक सांस लें। आप कर सकते हैं।</string>
+
+    <string name="focus_notification_complete_title">बहुत बढ़िया!</string>
+    <plurals name="focus_notification_complete_text">
+        <item quantity="one">आपने %1$d मिनट का फ़ोकस सेशन पूरा किया।</item>
+        <item quantity="other">आपने %1$d मिनट का फ़ोकस सेशन पूरा किया।</item>
+    </plurals>
+    <plurals name="focus_notification_total_today">
+        <item quantity="one">आज %1$d सेशन।</item>
+        <item quantity="other">आज %1$d सेशन।</item>
+    </plurals>
+
+    <string name="focus_notification_break_title">माइंडफुल ब्रेक का समय?</string>
+    <string name="focus_notification_break_message">रुकें, सांस लें और कुछ अच्छा करें।</string>
+
+    <string name="focus_notification_action_pause">पॉज़ करें</string>
+    <string name="focus_notification_action_resume">जारी रखें</string>
+    <string name="focus_notification_action_end">सेशन ख़त्म करें</string>
+    <string name="focus_notification_action_view_progress">प्रगति देखें</string>
+    <string name="focus_notification_action_start_another">दूसरा शुरू करें</string>
+    <string name="focus_notification_action_start_focus">फ़ोकस शुरू करें</string>
+    <string name="focus_notification_action_dismiss">हटाएं</string>
+    <string name="focus_notification_left">शेष</string>
+</resources>

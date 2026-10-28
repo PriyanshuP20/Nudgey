@@ -48,6 +48,14 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="focus_session_timer" />
         </service>
+
+        <receiver
+            android:name=".focus.notification.FocusNotificationActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".focus.notification.BreakReminderReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

@@ -31,6 +31,24 @@ All UI is **Compose Multiplatform + Material 3**. Features must look and behave 
 11. **Accessibility**: every `Icon` needs `contentDescription` (or `null` if decorative); touch targets
     ≥ 48.dp; text must scale; support RTL (`start`/`end`, not left/right).
 
+## Locked components
+
+### Bottom navigation
+
+The floating bottom navigation bar is an approved, **locked** product contract.
+
+- Component: [`NudgeyBottomNavigationBar.kt`](../../core/designsystem/src/commonMain/kotlin/com/littlebridge/nudgey/core/designsystem/component/NudgeyBottomNavigationBar.kt).
+- App wiring and destinations: [`NudgeyApp.kt`](../../app/src/main/kotlin/com/littlebridge/nudgey/NudgeyApp.kt).
+- Current destinations, in order: **Home, Missions, Progress, Settings**.
+- Locked surface: geometry, dimensions, spacing, colors, typography, selected bubble, icons, labels,
+  badges, animation, touch/accessibility behavior, visibility rules, and route wiring.
+- Any UI, UX, styling, or code-logic change to this component or its app wiring requires
+  **explicit user permission**. A feature task that merely says “reuse the existing navigation” is
+  not permission. Do not change it as a side effect, cleanup, or refactor.
+- The component-local `NavColors` and sizing values are part of the approved contract and are
+  intentionally colocated in that file. This is the sole sanctioned exception to the global
+  no-hardcoded-color/typography rules and must not be generalized or copied elsewhere.
+
 ## Screen pattern
 
 ```kotlin

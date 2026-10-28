@@ -10,7 +10,9 @@ import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusSchedule
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
+import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -121,16 +123,76 @@ class FocusRepositoryImpl(
         withContext(dispatchers.io) { statsForDay(epochDay) }
 
     override suspend fun load(): FocusPreferences = withContext(dispatchers.io) {
-        val duration = database.focusQueries.selectPreference(KEY_DURATION_MINUTES)
-            .executeAsOneOrNull()
-            ?.toIntOrNull()
-            ?.coerceIn(FocusPreferences.MIN_DURATION_MINUTES, FocusPreferences.MAX_DURATION_MINUTES)
-            ?: FocusPreferences.DEFAULT_DURATION_MINUTES
-        val keep = database.focusQueries.selectPreference(KEY_KEEP_ME_IN_FOCUS)
-            .executeAsOneOrNull()
-            ?.toBooleanStrictOrNull()
-            ?: false
-        FocusPreferences(defaultDurationMinutes = duration, keepMeInFocus = keep)
+        val duration = preferenceInt(
+            KEY_DURATION_MINUTES,
+            FocusPreferences.DEFAULT_DURATION_MINUTES,
+            FocusPreferences.MIN_DURATION_MINUTES,
+            FocusPreferences.MAX_DURATION_MINUTES,
+        )
+        val keep = preferenceBoolean(KEY_KEEP_ME_IN_FOCUS, false)
+        val shortBreak = preferenceInt(
+            KEY_SHORT_BREAK_MINUTES,
+            FocusPreferences.DEFAULT_SHORT_BREAK_MINUTES,
+            FocusPreferences.MIN_SHORT_BREAK_MINUTES,
+            FocusPreferences.MAX_SHORT_BREAK_MINUTES,
+        )
+        val longBreak = preferenceInt(
+            KEY_LONG_BREAK_INTERVAL,
+            FocusPreferences.DEFAULT_LONG_BREAK_INTERVAL,
+            FocusPreferences.MIN_LONG_BREAK_INTERVAL,
+            FocusPreferences.MAX_LONG_BREAK_INTERVAL,
+        )
+        FocusPreferences(
+            defaultDurationMinutes = duration,
+            keepMeInFocus = keep,
+            shortBreakMinutes = shortBreak,
+            longBreakIntervalSessions = longBreak,
+            autoStartBreak = preferenceBoolean(KEY_AUTO_START_BREAK, true),
+            focusSound = preferenceEnum(KEY_FOCUS_SOUND, FocusSound.FOREST),
+            showMotivationalQuotes = preferenceBoolean(KEY_SHOW_QUOTES, true),
+            ambientAnimation = preferenceBoolean(KEY_AMBIENT_ANIMATION, true),
+            screenStayAwake = preferenceBoolean(KEY_SCREEN_STAY_AWAKE, true),
+            autoStartScheduledSession = preferenceBoolean(KEY_AUTO_START_SCHEDULED, false),
+            schedule = preferenceEnum(KEY_FOCUS_SCHEDULE, FocusSchedule.OFF),
+            endSessionOnAppExit = preferenceBoolean(KEY_END_ON_EXIT, false),
+            dailyGoalSessions = preferenceInt(
+                KEY_DAILY_GOAL_SESSIONS,
+                FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS,
+                FocusPreferences.MIN_DAILY_GOAL_SESSIONS,
+                FocusPreferences.MAX_DAILY_GOAL_SESSIONS,
+            ),
+        )
+    }
+
+    override suspend fun save(preferences: FocusPreferences): Unit = withContext(dispatchers.io) {
+        val values = listOf(
+            KEY_DURATION_MINUTES to preferences.defaultDurationMinutes
+                .coerceIn(FocusPreferences.MIN_DURATION_MINUTES, FocusPreferences.MAX_DURATION_MINUTES)
+                .toString(),
+            KEY_KEEP_ME_IN_FOCUS to preferences.keepMeInFocus.toString(),
+            KEY_SHORT_BREAK_MINUTES to preferences.shortBreakMinutes
+                .coerceIn(FocusPreferences.MIN_SHORT_BREAK_MINUTES, FocusPreferences.MAX_SHORT_BREAK_MINUTES)
+                .toString(),
+            KEY_LONG_BREAK_INTERVAL to preferences.longBreakIntervalSessions
+                .coerceIn(FocusPreferences.MIN_LONG_BREAK_INTERVAL, FocusPreferences.MAX_LONG_BREAK_INTERVAL)
+                .toString(),
+            KEY_AUTO_START_BREAK to preferences.autoStartBreak.toString(),
+            KEY_FOCUS_SOUND to preferences.focusSound.name,
+            KEY_SHOW_QUOTES to preferences.showMotivationalQuotes.toString(),
+            KEY_AMBIENT_ANIMATION to preferences.ambientAnimation.toString(),
+            KEY_SCREEN_STAY_AWAKE to preferences.screenStayAwake.toString(),
+            KEY_AUTO_START_SCHEDULED to preferences.autoStartScheduledSession.toString(),
+            KEY_FOCUS_SCHEDULE to preferences.schedule.name,
+            KEY_END_ON_EXIT to preferences.endSessionOnAppExit.toString(),
+            KEY_DAILY_GOAL_SESSIONS to preferences.dailyGoalSessions
+                .coerceIn(FocusPreferences.MIN_DAILY_GOAL_SESSIONS, FocusPreferences.MAX_DAILY_GOAL_SESSIONS)
+                .toString(),
+        )
+        database.focusQueries.transaction {
+            values.forEach { (key, value) ->
+                database.focusQueries.upsertPreference(key, value)
+            }
+        }
     }
 
     override suspend fun setDefaultDurationMinutes(minutes: Int): Unit = withContext(dispatchers.io) {
@@ -143,6 +205,25 @@ class FocusRepositoryImpl(
     override suspend fun setKeepMeInFocus(enabled: Boolean): Unit = withContext(dispatchers.io) {
         database.focusQueries.upsertPreference(KEY_KEEP_ME_IN_FOCUS, enabled.toString())
     }
+
+    private fun preferenceInt(key: String, default: Int, min: Int, max: Int): Int =
+        database.focusQueries.selectPreference(key)
+            .executeAsOneOrNull()
+            ?.toIntOrNull()
+            ?.coerceIn(min, max)
+            ?: default
+
+    private fun preferenceBoolean(key: String, default: Boolean): Boolean =
+        database.focusQueries.selectPreference(key)
+            .executeAsOneOrNull()
+            ?.toBooleanStrictOrNull()
+            ?: default
+
+    private inline fun <reified T : Enum<T>> preferenceEnum(key: String, default: T): T =
+        database.focusQueries.selectPreference(key)
+            .executeAsOneOrNull()
+            ?.let { value -> enumValues<T>().firstOrNull { it.name == value } }
+            ?: default
 
     private suspend fun statsForDay(epochDay: Long): FocusStats {
         val today = database.focusQueries.selectStatsForDay(epochDay).executeAsOne()
@@ -163,5 +244,16 @@ class FocusRepositoryImpl(
     private companion object {
         const val KEY_DURATION_MINUTES = "default_duration_minutes"
         const val KEY_KEEP_ME_IN_FOCUS = "keep_me_in_focus"
+        const val KEY_SHORT_BREAK_MINUTES = "short_break_minutes"
+        const val KEY_LONG_BREAK_INTERVAL = "long_break_interval"
+        const val KEY_AUTO_START_BREAK = "auto_start_break"
+        const val KEY_FOCUS_SOUND = "focus_sound"
+        const val KEY_SHOW_QUOTES = "show_motivational_quotes"
+        const val KEY_AMBIENT_ANIMATION = "ambient_animation"
+        const val KEY_SCREEN_STAY_AWAKE = "screen_stay_awake"
+        const val KEY_AUTO_START_SCHEDULED = "auto_start_scheduled_session"
+        const val KEY_FOCUS_SCHEDULE = "focus_schedule"
+        const val KEY_END_ON_EXIT = "end_session_on_app_exit"
+        const val KEY_DAILY_GOAL_SESSIONS = "daily_goal_sessions"
     }
 }

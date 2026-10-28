@@ -69,3 +69,6 @@ SELECT value FROM focus_preference WHERE key = ?;
 
 upsertPreference:
 INSERT OR REPLACE INTO focus_preference(key, value) VALUES (?, ?);
+
+selectPreferencesByPrefix:
+SELECT key, value FROM focus_preference WHERE key LIKE :prefix || '%';

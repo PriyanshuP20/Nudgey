@@ -1,26 +1,19 @@
 package com.littlebridge.nudgey.focus
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.Uri
 import android.os.Build
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
-import com.littlebridge.nudgey.MainActivity
-import com.littlebridge.nudgey.R
-import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
-import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
+import com.littlebridge.nudgey.core.domain.focus.FocusStats
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
-import java.time.LocalDate
+import com.littlebridge.nudgey.focus.notification.FocusNotificationContract
+import com.littlebridge.nudgey.focus.notification.FocusNotificationFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,29 +22,25 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 /**
  * Keeps an active focus session visible and completes it even when the app is
- * backgrounded. The timer itself is timestamp-based; this service only ensures
- * the process stays alive and the user can return to the session.
+ * backgrounded. Timing is owned by [FocusSessionManager]; this service keeps the
+ * process alive, renders the custom notification, and posts the completion state.
  */
 class FocusSessionService : Service(), KoinComponent {
 
     private val repository: FocusRepository by inject()
+    private val sessionManager: FocusSessionManager by inject()
     private val systemController: FocusSystemController by inject()
+    private val notificationFactory by lazy { FocusNotificationFactory(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var monitorJob: Job? = null
 
-    override fun onCreate() {
-        super.onCreate()
-        createChannel()
-    }
-
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForegroundSafely(buildNotification(null, remainingMillis = 0L))
+        startForegroundSafely(notificationForCurrentState())
         if (monitorJob?.isActive != true) {
             monitorJob = scope.launch { monitorSession() }
         }
@@ -67,42 +56,69 @@ class FocusSessionService : Service(), KoinComponent {
 
     private suspend fun monitorSession() {
         while (scope.isActive) {
-            val session = withContext(Dispatchers.IO) { repository.getActiveSession() }
+            if (sessionManager.active.value == null) {
+                val restored = sessionManager.restore()
+                if (restored == null) {
+                    finishService()
+                    return
+                }
+            }
+
+            val session = sessionManager.active.value
             if (session == null) {
                 finishService()
                 return
             }
+
             if (session.status == FocusSessionStatus.PAUSED) {
-                notify(buildNotification(session, session.remainingWhenPausedMillis))
-                delay(2_000L)
+                notificationFactory.updateOngoing(
+                    notificationFactory.buildActive(
+                        session,
+                        session.remainingWhenPausedMillis,
+                    ),
+                )
+                delay(PAUSED_REFRESH_MILLIS)
                 continue
             }
 
-            val remaining = (session.endsAtEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+            val remaining = sessionManager.remainingMillis()
             if (remaining <= 0L) {
-                completeSession(session)
+                completeDueSession()
+                finishService()
                 return
             }
-            notify(buildNotification(session, remaining))
-            delay(1_000L)
+
+            notificationFactory.updateOngoing(
+                notificationFactory.buildActive(session, remaining),
+            )
+            delay(ACTIVE_REFRESH_MILLIS)
         }
     }
 
-    private suspend fun completeSession(session: ActiveFocusSession) {
-        val completedAt = System.currentTimeMillis()
-        val completed = CompletedFocusSession(
-            id = session.id,
-            durationMillis = session.durationMillis,
-            startedAtEpochMillis = session.startedAtEpochMillis,
-            completedAtEpochMillis = completedAt,
-            completedEpochDay = LocalDate.now().toEpochDay(),
-        )
-        val stats = runCatching {
-            withContext(Dispatchers.IO) { repository.completeSession(completed) }
-        }.getOrNull()
+    private suspend fun completeDueSession() {
+        val completion = runCatching { sessionManager.sync() }.getOrNull()
         systemController.restoreNotificationSilencing()
-        showCompletionNotification(completed, stats?.sessionsToday ?: 0)
-        finishService()
+        systemController.scheduleBreakReminder()
+        if (completion != null) {
+            notificationFactory.postCompletion(completion.session, completion.stats)
+            return
+        }
+
+        // The app may have completed the same session first. Surface the pending
+        // completion instead of dropping the notification state.
+        val pending = runCatching { repository.latestUnacknowledgedCompletion() }.getOrNull() ?: return
+        val stats = runCatching { repository.statsFor(pending.completedEpochDay) }
+            .getOrDefault(FocusStats())
+        notificationFactory.postCompletion(pending, stats)
+    }
+
+    private fun notificationForCurrentState(): Notification {
+        val session = sessionManager.active.value
+        return if (session != null) {
+            notificationFactory.buildActive(session, sessionManager.remainingMillis())
+        } else {
+            notificationFactory.buildPreparing()
+        }
     }
 
     private fun finishService() {
@@ -110,147 +126,21 @@ class FocusSessionService : Service(), KoinComponent {
         stopSelf()
     }
 
-    private fun notify(notification: Notification) {
-        runCatching {
-            NotificationManagerCompat.from(this).notify(ONGOING_NOTIFICATION_ID, notification)
-        }
-    }
-
-    private fun showCompletionNotification(
-        session: CompletedFocusSession,
-        sessionsToday: Int,
-    ) {
-        val minutes = (session.durationMillis / 60_000L).toInt()
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_focus_notification)
-            .setContentTitle(getString(R.string.focus_notification_complete_title))
-            .setContentText(
-                resources.getQuantityString(
-                    R.plurals.focus_notification_complete_text,
-                    minutes,
-                    minutes,
-                ),
-            )
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .setContentIntent(openAppIntent(COMPLETION_NOTIFICATION_ID))
-            .setStyle(
-                NotificationCompat.BigTextStyle().bigText(
-                    resources.getQuantityString(
-                        R.plurals.focus_notification_complete_text,
-                        minutes,
-                        minutes,
-                    ) + " " + resources.getQuantityString(
-                        R.plurals.focus_notification_total_today,
-                        sessionsToday,
-                        sessionsToday,
-                    ),
-                ),
-            )
-            .build()
-        runCatching {
-            NotificationManagerCompat.from(this).notify(COMPLETION_NOTIFICATION_ID, notification)
-        }
-    }
-
-    private fun buildNotification(session: ActiveFocusSession?, remainingMillis: Long): Notification {
-        val paused = session?.status == FocusSessionStatus.PAUSED
-        val title = if (paused) {
-            getString(R.string.focus_notification_paused_title)
-        } else {
-            getString(R.string.focus_notification_active_title)
-        }
-        val text = if (paused) {
-            getString(R.string.focus_notification_paused_text)
-        } else {
-            getString(
-                R.string.focus_notification_remaining,
-                formatRemaining(if (session != null) remainingMillis else 0L),
-            )
-        }
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_focus_notification)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setContentIntent(openAppIntent(ONGOING_NOTIFICATION_ID))
-        if (!paused && session != null) {
-            builder
-                .setWhen(System.currentTimeMillis() + remainingMillis)
-                .setUsesChronometer(true)
-                .setChronometerCountDown(true)
-                .setShowWhen(true)
-                .setProgress(
-                    100,
-                    (
-                        100f - (
-                            remainingMillis.toFloat() /
-                                session.durationMillis.coerceAtLeast(1L).toFloat() * 100f
-                            )
-                        ).toInt().coerceIn(0, 100),
-                    false,
-                )
-        } else {
-            builder.setShowWhen(false).setUsesChronometer(false)
-        }
-        return builder.build()
-    }
-
-    private fun openAppIntent(requestCode: Int): PendingIntent {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            data = Uri.parse("nudgey://focus")
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        return PendingIntent.getActivity(
-            this,
-            requestCode,
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-    }
-
     private fun startForegroundSafely(notification: Notification) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceCompat.startForeground(
                 this,
-                ONGOING_NOTIFICATION_ID,
+                FocusNotificationContract.ONGOING_NOTIFICATION_ID,
                 notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
         } else {
-            startForeground(ONGOING_NOTIFICATION_ID, notification)
+            startForeground(FocusNotificationContract.ONGOING_NOTIFICATION_ID, notification)
         }
-    }
-
-    private fun createChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.focus_notification_channel_name),
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            description = getString(R.string.focus_notification_channel_description)
-            setShowBadge(false)
-        }
-        getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
-    }
-
-    private fun formatRemaining(remainingMillis: Long): String {
-        val totalSeconds = (remainingMillis.coerceAtLeast(0L) + 999L) / 1_000L
-        return "${(totalSeconds / 60L).toString().padStart(2, '0')}:${
-            (totalSeconds % 60L).toString().padStart(2, '0')
-        }"
     }
 
     private companion object {
-        const val CHANNEL_ID = "nudgey_focus"
-        const val ONGOING_NOTIFICATION_ID = 3101
-        const val COMPLETION_NOTIFICATION_ID = 3102
+        const val ACTIVE_REFRESH_MILLIS = 1_000L
+        const val PAUSED_REFRESH_MILLIS = 2_000L
     }
 }

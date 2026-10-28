@@ -1,0 +1,417 @@
+package com.littlebridge.nudgey.feature.progress
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+fun ProgressScreen(
+    contentBottomPadding: Dp = 0.dp,
+    modifier: Modifier = Modifier,
+    onOpenProfile: (() -> Unit)? = null,
+) {
+    val viewModel: ProgressViewModel = koinViewModel()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var overlay by remember { mutableStateOf<ProgressOverlay?>(null) }
+
+    LaunchedEffect(Unit) { viewModel.refresh() }
+
+    when {
+        state.error -> ProgressError(
+            bottomPadding = contentBottomPadding,
+            onRetry = viewModel::retry,
+        )
+        !state.loaded -> ProgressLoading(bottomPadding = contentBottomPadding)
+        else -> ProgressPage(bottomPadding = contentBottomPadding, modifier = modifier) {
+            ProgressHeader(
+                rangeLabel = progressRangeLabel(state.dateRange),
+                onRangeClick = { overlay = ProgressOverlay.DateRange },
+            )
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                ProgressTabs(
+                    selected = state.selectedTab,
+                    onSelect = viewModel::selectTab,
+                )
+                Spacer(modifier = Modifier.padding(top = 16.dp))
+                when (state.selectedTab) {
+                    ProgressTab.OVERVIEW -> ProgressOverviewTab(
+                        state = state,
+                        onChartMode = viewModel::setOverviewChartMode,
+                        onSelectTab = viewModel::selectTab,
+                        onOpenProfile = onOpenProfile,
+                        onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                    )
+                    ProgressTab.FOCUS_TIME -> ProgressFocusTab(
+                        state = state,
+                        onChartMode = viewModel::setFocusChartMode,
+                        onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                    )
+                    ProgressTab.STREAK -> ProgressStreakTab(
+                        state = state,
+                        onPreviousMonth = viewModel::previousCalendarMonth,
+                        onNextMonth = viewModel::nextCalendarMonth,
+                        onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                        onMilestones = { overlay = ProgressOverlay.Milestones },
+                    )
+                    ProgressTab.GOALS -> ProgressGoalsTab(
+                        state = state,
+                        onGoalListRange = viewModel::setGoalListRange,
+                        onManageGoals = { overlay = ProgressOverlay.ManageGoals },
+                        onGoalClick = { item -> overlay = ProgressOverlay.GoalDetails(item) },
+                    )
+                }
+                Spacer(modifier = Modifier.padding(top = 22.dp))
+            }
+        }
+    }
+
+    when (val current = overlay) {
+        ProgressOverlay.DateRange -> DateRangeDialog(
+            selected = state.dateRange,
+            onSelect = {
+                viewModel.selectDateRange(it)
+                overlay = null
+            },
+            onDismiss = { overlay = null },
+        )
+        ProgressOverlay.ManageGoals -> ManageGoalsDialog(
+            currentGoal = state.dailyGoalSessions,
+            onSave = { goal ->
+                viewModel.setDailyGoal(goal)
+                overlay = null
+            },
+            onDismiss = { overlay = null },
+        )
+        ProgressOverlay.Milestones -> MilestonesDialog(
+            milestones = state.streak.milestones,
+            onDismiss = { overlay = null },
+        )
+        is ProgressOverlay.Info -> InfoDialog(
+            title = current.title,
+            body = current.body,
+            onDismiss = { overlay = null },
+        )
+        is ProgressOverlay.GoalDetails -> GoalDetailsDialog(
+            item = current.item,
+            onDismiss = { overlay = null },
+        )
+        null -> Unit
+    }
+}
+
+private sealed interface ProgressOverlay {
+    data object DateRange : ProgressOverlay
+    data object ManageGoals : ProgressOverlay
+    data object Milestones : ProgressOverlay
+    data class Info(val title: String, val body: String) : ProgressOverlay
+    data class GoalDetails(val item: GoalItemData) : ProgressOverlay
+}
+
+@Composable
+private fun DateRangeDialog(
+    selected: ProgressDateRange,
+    onSelect: (ProgressDateRange) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ProgressDialog(
+        title = stringResource(Res.string.progress_range_dialog_title),
+        onDismiss = onDismiss,
+    ) {
+        ProgressDateRange.entries.forEach { range ->
+            ProgressOptionRow(
+                label = progressRangeLabel(range),
+                selected = range == selected,
+                onClick = { onSelect(range) },
+            )
+            Spacer(modifier = Modifier.padding(top = 7.dp))
+        }
+    }
+}
+
+@Composable
+private fun ManageGoalsDialog(
+    currentGoal: Int,
+    onSave: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var goal by remember(currentGoal) {
+        mutableIntStateOf(
+            currentGoal.coerceIn(
+                FocusPreferences.MIN_DAILY_GOAL_SESSIONS,
+                FocusPreferences.MAX_DAILY_GOAL_SESSIONS,
+            ),
+        )
+    }
+    ProgressDialog(
+        title = stringResource(Res.string.progress_goal_dialog_title),
+        onDismiss = onDismiss,
+    ) {
+        ProgressDialogBody(stringResource(Res.string.progress_goal_dialog_body))
+        Spacer(modifier = Modifier.padding(top = 18.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GoalStepperButton(
+                icon = Icons.Filled.Remove,
+                contentLabel = stringResource(Res.string.progress_goal_decrease),
+                enabled = goal > FocusPreferences.MIN_DAILY_GOAL_SESSIONS,
+                onClick = { goal -= 1 },
+            )
+            Text(
+                text = goal.toString(),
+                modifier = Modifier.padding(horizontal = 28.dp),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontSize = 34.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = ProgressColors.Text,
+            )
+            GoalStepperButton(
+                icon = Icons.Filled.Add,
+                contentLabel = stringResource(Res.string.progress_goal_increase),
+                enabled = goal < FocusPreferences.MAX_DAILY_GOAL_SESSIONS,
+                onClick = { goal += 1 },
+            )
+        }
+        Text(
+            text = stringResource(Res.string.progress_goal_dialog_sessions, goal),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = ProgressColors.TextMuted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.padding(top = 20.dp))
+        ProgressDialogAction(
+            label = stringResource(Res.string.progress_goal_save),
+            onClick = { onSave(goal) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun GoalStepperButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentLabel: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(if (enabled) ProgressColors.Lime.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.03f))
+            .border(
+                1.dp,
+                if (enabled) ProgressColors.Lime.copy(alpha = 0.40f) else ProgressColors.BorderSoft,
+                CircleShape,
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .semantics { contentDescription = contentLabel },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (enabled) ProgressColors.Lime else ProgressColors.TextFaint,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun MilestonesDialog(
+    milestones: List<StreakMilestoneData>,
+    onDismiss: () -> Unit,
+) {
+    ProgressDialog(
+        title = stringResource(Res.string.progress_milestone_dialog_title),
+        onDismiss = onDismiss,
+    ) {
+        milestones.forEach { milestone ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.025f))
+                    .border(
+                        1.dp,
+                        if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.24f) else ProgressColors.BorderSoft,
+                        RoundedCornerShape(14.dp),
+                    )
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.04f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (milestone.unlocked) Icons.Outlined.Eco else Icons.Outlined.Lock,
+                        contentDescription = null,
+                        tint = if (milestone.unlocked) ProgressColors.Lime else ProgressColors.TextFaint,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text(
+                        text = progressMilestoneName(milestone.milestone),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = ProgressColors.Text,
+                    )
+                    Text(
+                        text = progressDayCount(milestone.days),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ProgressColors.TextMuted,
+                    )
+                }
+                if (milestone.unlocked) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = ProgressColors.Lime,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.padding(top = 7.dp))
+        }
+    }
+}
+
+@Composable
+private fun GoalDetailsDialog(
+    item: GoalItemData,
+    onDismiss: () -> Unit,
+) {
+    val percent = if (item.target <= 0) 0 else ((item.current.toFloat() / item.target) * 100).toInt().coerceIn(0, 100)
+    val complete = item.current >= item.target
+    ProgressDialog(
+        title = progressGoalTitle(item),
+        onDismiss = onDismiss,
+    ) {
+        ProgressDialogBody(progressGoalDescription(item))
+        Spacer(modifier = Modifier.padding(top = 16.dp))
+        GoalDetailLine(
+            label = stringResource(Res.string.progress_goal_detail_current),
+            value = progressGoalValue(item),
+        )
+        GoalDetailLine(
+            label = stringResource(Res.string.progress_goal_detail_target),
+            value = progressGoalTarget(item),
+        )
+        GoalDetailLine(
+            label = stringResource(Res.string.progress_goal_detail_status),
+            value = if (complete) {
+                stringResource(Res.string.progress_goal_status_complete)
+            } else {
+                stringResource(Res.string.progress_goal_status_in_progress)
+            },
+        )
+        Spacer(modifier = Modifier.padding(top = 10.dp))
+        ProgressTrackBar(fraction = percent / 100f, height = 7.dp)
+        Text(
+            text = progressPercent(percent),
+            modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (complete) ProgressColors.Lime else ProgressColors.TextMuted,
+        )
+        Spacer(modifier = Modifier.padding(top = 18.dp))
+        ProgressDialogAction(
+            label = stringResource(Res.string.settings_close),
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun GoalDetailLine(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = ProgressColors.TextMuted,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = ProgressColors.Text,
+        )
+    }
+}
+
+@Composable
+private fun InfoDialog(
+    title: String,
+    body: String,
+    onDismiss: () -> Unit,
+) {
+    ProgressDialog(
+        title = stringResource(Res.string.progress_insight_dialog_title),
+        onDismiss = onDismiss,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = ProgressColors.Text,
+        )
+        Spacer(modifier = Modifier.padding(top = 6.dp))
+        ProgressDialogBody(body)
+        Spacer(modifier = Modifier.padding(top = 18.dp))
+        ProgressDialogAction(
+            label = stringResource(Res.string.settings_close),
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}

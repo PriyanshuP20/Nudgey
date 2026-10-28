@@ -38,6 +38,7 @@ data class FeatureFlagRow(
 /** Screen state for the Settings feature. */
 data class SettingsUiState(
     val notificationPermissionGranted: Boolean = false,
+    val accountName: String? = null,
     val accountEmail: String? = null,
     val authEnabled: Boolean = true,
     val debugTools: Boolean = false,
@@ -69,6 +70,8 @@ class SettingsViewModel(
     private val _uiState = MutableStateFlow(
         SettingsUiState(
             notificationPermissionGranted = notificationService.areNotificationsEnabled(),
+            accountName = (authRepository.authState.value as? AuthState.Authenticated)
+                ?.session?.user?.displayName,
             accountEmail = (authRepository.authState.value as? AuthState.Authenticated)?.session?.user?.email,
             authEnabled = authMode != AuthMode.OPEN,
             debugTools = environment.debug,
@@ -88,8 +91,13 @@ class SettingsViewModel(
     init {
         viewModelScope.launch {
             authRepository.authState.collect { state ->
-                val email = (state as? AuthState.Authenticated)?.session?.user?.email
-                _uiState.update { it.copy(accountEmail = email) }
+                val user = (state as? AuthState.Authenticated)?.session?.user
+                _uiState.update {
+                    it.copy(
+                        accountName = user?.displayName,
+                        accountEmail = user?.email,
+                    )
+                }
             }
         }
         viewModelScope.launch {

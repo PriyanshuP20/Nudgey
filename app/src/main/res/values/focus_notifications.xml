@@ -2,10 +2,25 @@
 <resources>
     <string name="focus_notification_channel_name">Focus sessions</string>
     <string name="focus_notification_channel_description">Keeps your focus timer running and reminds you to return.</string>
-    <string name="focus_notification_active_title">Focus session</string>
-    <string name="focus_notification_remaining">%1$s remaining</string>
-    <string name="focus_notification_paused_title">Focus session paused</string>
-    <string name="focus_notification_paused_text">Resume when you are ready.</string>
+    <string name="focus_notification_updates_channel_name">Focus updates</string>
+    <string name="focus_notification_updates_channel_description">Completion summaries and next steps.</string>
+    <string name="focus_notification_breaks_channel_name">Mindful breaks</string>
+    <string name="focus_notification_breaks_channel_description">Gentle reminders to step away and recharge.</string>
+
+    <string name="focus_notification_header">%1$s · %2$s</string>
+    <string name="focus_notification_mode_focus">Focus Mode</string>
+    <string name="focus_notification_mode_break">Mindful Break</string>
+    <string name="focus_notification_now">now</string>
+
+    <string name="focus_notification_active_title">Focus mode is active</string>
+    <string name="focus_notification_active_message">A calmer mind. A brighter day.</string>
+    <string name="focus_notification_remaining">%1$s left</string>
+    <string name="focus_notification_preparing_title">Focus mode</string>
+    <string name="focus_notification_preparing_message">Preparing your focus session…</string>
+
+    <string name="focus_notification_paused_title">Focus mode paused</string>
+    <string name="focus_notification_paused_text">Take a breath. You can do this.</string>
+
     <string name="focus_notification_complete_title">Great job!</string>
     <plurals name="focus_notification_complete_text">
         <item quantity="one">You completed a %1$d-minute focus session.</item>
@@ -15,4 +30,16 @@
         <item quantity="one">%1$d session today.</item>
         <item quantity="other">%1$d sessions today.</item>
     </plurals>
+
+    <string name="focus_notification_break_title">Time for a mindful break?</string>
+    <string name="focus_notification_break_message">Step away, breathe, and do something that feels good.</string>
+
+    <string name="focus_notification_action_pause">Pause</string>
+    <string name="focus_notification_action_resume">Resume</string>
+    <string name="focus_notification_action_end">End Session</string>
+    <string name="focus_notification_action_view_progress">View Progress</string>
+    <string name="focus_notification_action_start_another">Start Another</string>
+    <string name="focus_notification_action_start_focus">Start Focus</string>
+    <string name="focus_notification_action_dismiss">Dismiss</string>
+    <string name="focus_notification_left">left</string>
 </resources>

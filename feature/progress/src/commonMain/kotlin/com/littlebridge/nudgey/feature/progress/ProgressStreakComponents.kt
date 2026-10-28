@@ -1,0 +1,360 @@
+package com.littlebridge.nudgey.feature.progress
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
+import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
+import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun ProgressStreakCalendarCard(
+    data: CalendarData,
+    currentStreak: Int,
+    canGoNext: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ProgressGlassCard(modifier = modifier) {
+        Column(modifier = Modifier.padding(15.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.progress_streak_calendar),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = ProgressColors.Text,
+                    )
+                    Text(
+                        text = stringResource(Res.string.progress_streak_calendar_subtitle),
+                        modifier = Modifier.padding(top = 3.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 15.sp),
+                        color = ProgressColors.TextMuted,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.035f))
+                        .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 5.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CalendarArrow(
+                        icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        label = stringResource(Res.string.progress_calendar_previous),
+                        enabled = true,
+                        onClick = onPrevious,
+                    )
+                    Text(
+                        text = progressMonthYear(data.year, data.month),
+                        modifier = Modifier.padding(horizontal = 5.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                        color = ProgressColors.Text,
+                        maxLines = 1,
+                    )
+                    CalendarArrow(
+                        icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        label = stringResource(Res.string.progress_calendar_next),
+                        enabled = canGoNext,
+                        onClick = onNext,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(15.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        repeat(7) { index ->
+                            Text(
+                                text = progressWeekdayShort(index),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                                color = ProgressColors.TextFaint,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(5.dp))
+                    CalendarGrid(data)
+                }
+                Column(
+                    modifier = Modifier
+                        .width(132.dp)
+                        .padding(start = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .height(120.dp)
+                            .fillMaxWidth()
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(
+                                        ProgressColors.Lime.copy(alpha = 0.17f),
+                                        ProgressColors.Green.copy(alpha = 0.03f),
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            ),
+                    ) {
+                        Image(
+                            painter = painterResource(ProgressRes.drawable.progress_sapling),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth().height(120.dp),
+                        )
+                    }
+                    Text(
+                        text = progressStreakGrowing(currentStreak),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = ProgressColors.Lime,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
+                    Text(
+                        text = stringResource(Res.string.progress_streak_calendar_desc),
+                        modifier = Modifier.padding(top = 4.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp, lineHeight = 13.sp),
+                        color = ProgressColors.TextMuted,
+                        textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarArrow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (enabled) ProgressColors.TextMuted else ProgressColors.TextFaint.copy(alpha = 0.35f),
+            modifier = Modifier.size(17.dp),
+        )
+    }
+}
+
+@Composable
+private fun CalendarGrid(data: CalendarData) {
+    val total = data.leadingEmpty + data.days.size
+    val rows = (total + 6) / 7
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        repeat(rows) { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                repeat(7) { column ->
+                    val index = row * 7 + column - data.leadingEmpty
+                    if (index in data.days.indices) {
+                        CalendarDayCell(data.days[index], modifier = Modifier.weight(1f))
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarDayCell(
+    day: CalendarDayData,
+    modifier: Modifier = Modifier,
+) {
+    val dateLabel = progressDateShort(day.epochDay)
+    val background = when {
+        day.isToday && day.focused -> ProgressColors.Lime.copy(alpha = 0.22f)
+        day.isToday -> ProgressColors.Lime.copy(alpha = 0.06f)
+        day.focused -> ProgressColors.Lime.copy(alpha = 0.13f)
+        else -> Color.White.copy(alpha = 0.02f)
+    }
+    val border = when {
+        day.isToday -> ProgressColors.Lime.copy(alpha = 0.80f)
+        day.focused -> ProgressColors.Lime.copy(alpha = 0.28f)
+        else -> ProgressColors.BorderSoft
+    }
+    Box(
+        modifier = modifier
+            .height(30.dp)
+            .clip(CircleShape)
+            .background(background)
+            .border(if (day.isToday) 1.2.dp else 1.dp, border, CircleShape)
+            .semantics { contentDescription = dateLabel },
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            day.isToday -> Icon(
+                imageVector = Icons.Outlined.Eco,
+                contentDescription = null,
+                tint = ProgressColors.Lime,
+                modifier = Modifier.size(14.dp),
+            )
+            day.focused -> Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = ProgressColors.Lime,
+                modifier = Modifier.size(14.dp),
+            )
+            else -> Text(
+                text = day.day.toString(),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                color = if (day.future) ProgressColors.TextFaint.copy(alpha = 0.55f) else ProgressColors.TextMuted,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ProgressMilestoneCard(
+    milestones: List<StreakMilestoneData>,
+    onViewAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ProgressGlassCard(modifier = modifier) {
+        Column(modifier = Modifier.padding(15.dp)) {
+            ProgressSectionHeader(
+                title = stringResource(Res.string.progress_streak_milestones),
+                trailingLabel = stringResource(Res.string.progress_view_all),
+                onTrailingClick = onViewAll,
+            )
+            Text(
+                text = stringResource(Res.string.progress_streak_milestones_desc),
+                modifier = Modifier.padding(top = 3.dp),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 15.sp),
+                color = ProgressColors.TextMuted,
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.86f)
+                        .height(1.dp)
+                        .align(Alignment.Center)
+                        .padding(horizontal = 20.dp)
+                        .background(ProgressColors.Teal.copy(alpha = 0.32f)),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    milestones.forEach { milestone ->
+                        Column(
+                            modifier = Modifier.width(58.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (milestone.unlocked) {
+                                            ProgressColors.Lime.copy(alpha = 0.15f)
+                                        } else {
+                                            ProgressColors.GlassSoft
+                                        },
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.45f) else ProgressColors.BorderSoft,
+                                        CircleShape,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (milestone.unlocked) Icons.Outlined.Eco else Icons.Outlined.Lock,
+                                    contentDescription = null,
+                                    tint = if (milestone.unlocked) ProgressColors.Lime else ProgressColors.TextFaint,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Text(
+                                text = progressDayCount(milestone.days),
+                                modifier = Modifier.padding(top = 5.dp),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = if (milestone.unlocked) ProgressColors.Text else ProgressColors.TextMuted,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = progressMilestoneName(milestone.milestone),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.4.sp, lineHeight = 9.sp),
+                                color = ProgressColors.TextFaint,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

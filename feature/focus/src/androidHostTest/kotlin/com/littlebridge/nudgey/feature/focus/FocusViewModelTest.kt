@@ -15,6 +15,7 @@ import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -48,12 +49,15 @@ class FocusViewModelTest {
             remainingWhenPausedMillis = 60_000L,
         )
         val manager = FocusSessionManager(repository, clock)
+        val system = FakeSystem()
+        val startRequests = FocusStartRequests()
         val viewModel = FocusViewModel(
             sessionManager = manager,
             repository = repository,
             preferences = FakePreferences(),
-            system = FakeSystem(),
+            system = system,
             analytics = NoOpAnalyticsService,
+            startRequests = startRequests,
         )
 
         runCurrent()
@@ -64,6 +68,8 @@ class FocusViewModelTest {
         assertEquals(1, repository.completed.value.size)
         assertEquals(emptyList(), repository.acknowledged)
         assertEquals(null, repository.active.value)
+        assertTrue(system.breakRemindersScheduled >= 1)
+        assertTrue(system.completionNotifications >= 1)
 
         viewModel.continueAfterCompletion()
         advanceUntilIdle()
@@ -88,11 +94,15 @@ class FocusViewModelTest {
 
     private class FakePreferences : FocusPreferencesRepository {
         override suspend fun load() = FocusPreferences(defaultDurationMinutes = 25)
+        override suspend fun save(preferences: FocusPreferences) = Unit
         override suspend fun setDefaultDurationMinutes(minutes: Int) = Unit
         override suspend fun setKeepMeInFocus(enabled: Boolean) = Unit
     }
 
     private class FakeSystem : FocusSystemController {
+        var breakRemindersScheduled = 0
+        var completionNotifications = 0
+
         override fun notificationsPermissionGranted(): Boolean = true
         override fun canSilenceNotifications(): Boolean = true
         override fun isNotificationSilencingActive(): Boolean = false
@@ -102,6 +112,13 @@ class FocusViewModelTest {
         override fun openNotificationSettings() = Unit
         override fun startFocusReminder(): Boolean = true
         override fun stopFocusReminder() = Unit
+        override fun scheduleBreakReminder() {
+            breakRemindersScheduled += 1
+        }
+        override fun cancelBreakReminder() = Unit
+        override fun showCompletionNotification(session: CompletedFocusSession, stats: FocusStats) {
+            completionNotifications += 1
+        }
     }
 
     private class FakeFocusRepository : FocusRepository {

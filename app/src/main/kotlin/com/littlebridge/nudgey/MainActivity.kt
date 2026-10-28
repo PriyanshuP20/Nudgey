@@ -22,12 +22,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
+import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.localization.LocaleProvider
 import com.littlebridge.nudgey.deeplink.DeepLinkController
+import com.littlebridge.nudgey.feature.focus.FocusStartRequests
+import com.littlebridge.nudgey.focus.AndroidFocusSystemController
+import com.littlebridge.nudgey.focus.notification.FocusNotificationContract
+import com.littlebridge.nudgey.focus.notification.FocusNotificationFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -42,6 +53,10 @@ class MainActivity : ComponentActivity(), KoinComponent {
     private val localeController: LocaleController by inject()
     private val localeProvider: LocaleProvider by inject()
     private val themeController: ThemeController by inject()
+    private val focusRepository: FocusRepository by inject()
+    private val focusStartRequests: FocusStartRequests by inject()
+    private val systemBarsAppearance: SystemBarsAppearance by inject()
+    private val actionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* handled by service state */ }
@@ -52,10 +67,12 @@ class MainActivity : ComponentActivity(), KoinComponent {
         val showSplashOnStart = savedInstanceState == null
         val hasSeenValueProps = getSharedPreferences(ONBOARDING_PREFS, MODE_PRIVATE)
             .getBoolean(KEY_VALUE_PROPS_SEEN, false)
+        handleNotificationAction(intent)
         handleDeepLink(intent)
         setContent {
             val language by localeController.current.collectAsStateWithLifecycle()
             val themeMode by themeController.mode.collectAsStateWithLifecycle()
+            val darkSurface by systemBarsAppearance.darkSurface.collectAsStateWithLifecycle()
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -77,8 +94,8 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 }
             }
 
-            val useDarkStatusBarIcons = !showSplash && (!darkTheme || showValueProps)
-            val useDarkNavigationBarIcons = !darkTheme && !showSplash && !showValueProps
+            val useDarkStatusBarIcons = !showSplash && !darkSurface && (!darkTheme || showValueProps)
+            val useDarkNavigationBarIcons = !darkTheme && !showSplash && !showValueProps && !darkSurface
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = useDarkStatusBarIcons
@@ -108,11 +125,44 @@ class MainActivity : ComponentActivity(), KoinComponent {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleNotificationAction(intent)
         handleDeepLink(intent)
+    }
+
+    override fun onDestroy() {
+        actionScope.cancel()
+        super.onDestroy()
     }
 
     private fun handleDeepLink(intent: Intent?) {
         deepLinkController.handle(intent?.data?.toString())
+    }
+
+    private fun handleNotificationAction(intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action != FocusNotificationContract.ACTION_START_ANOTHER &&
+            action != FocusNotificationContract.ACTION_START_FOCUS
+        ) {
+            return
+        }
+        val completedId = intent.getStringExtra(FocusNotificationContract.EXTRA_COMPLETED_ID)
+        actionScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    if (completedId != null) {
+                        focusRepository.acknowledgeCompletion(completedId)
+                    } else {
+                        focusRepository.latestUnacknowledgedCompletion()?.let {
+                            focusRepository.acknowledgeCompletion(it.id)
+                        }
+                    }
+                }
+            }
+            FocusNotificationFactory(applicationContext).cancelCompletion()
+            AndroidFocusSystemController(applicationContext).cancelBreakReminder()
+            focusStartRequests.requestStart()
+            deepLinkController.handle(FocusNotificationContract.DEEP_LINK_FOCUS)
+        }
     }
 
     private fun requestNotificationPermissionIfNeeded() {

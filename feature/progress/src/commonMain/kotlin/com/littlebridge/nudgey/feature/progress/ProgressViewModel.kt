@@ -1,0 +1,661 @@
+package com.littlebridge.nudgey.feature.progress
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.math.roundToInt
+
+private const val SESSIONS_PER_TREE_LEVEL = 20
+private const val ASSUMED_SESSION_MINUTES = 25
+private const val STREAK_GOAL_MONTHLY = 7
+private const val STREAK_GOAL_DAILY_WEEKLY = 3
+private const val HISTORY_MONTHS = 6
+
+internal class ProgressViewModel(
+    private val focusRepository: FocusRepository,
+    private val preferencesRepository: FocusPreferencesRepository,
+    private val dayProvider: CurrentDayProvider,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(
+        ProgressUiState(calendarMonth = ProgressDates.monthStart(dayProvider.currentEpochDay())),
+    )
+    val uiState: StateFlow<ProgressUiState> = _uiState.asStateFlow()
+
+    private val saveMutex = Mutex()
+    private var sessions: List<CompletedFocusSession> = emptyList()
+    private var dailyGoal = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS
+    private var sessionsLoaded = false
+    private var preferencesLoaded = false
+
+    init {
+        viewModelScope.launch {
+            focusRepository.observeCompletedSessions().collect { completed ->
+                sessions = completed
+                sessionsLoaded = true
+                recompute()
+            }
+        }
+        loadPreferences()
+    }
+
+    fun refresh() {
+        recompute()
+    }
+
+    fun selectTab(tab: ProgressTab) {
+        _uiState.update { it.copy(selectedTab = tab) }
+    }
+
+    fun selectDateRange(range: ProgressDateRange) {
+        val today = dayProvider.currentEpochDay()
+        val resolved = resolveRange(range, today)
+        _uiState.update {
+            it.copy(
+                dateRange = range,
+                calendarMonth = ProgressDates.monthStart(resolved.data.end),
+            )
+        }
+        recompute()
+    }
+
+    fun setOverviewChartMode(mode: OverviewChartMode) {
+        _uiState.update { it.copy(overviewChartMode = mode) }
+    }
+
+    fun setFocusChartMode(mode: FocusChartMode) {
+        _uiState.update { it.copy(focusChartMode = mode) }
+        recompute()
+    }
+
+    fun setGoalListRange(range: GoalListRange) {
+        _uiState.update { it.copy(goalListRange = range) }
+        recompute()
+    }
+
+    fun previousCalendarMonth() {
+        _uiState.update { it.copy(calendarMonth = ProgressDates.shiftMonth(it.calendarMonth, -1)) }
+        recompute()
+    }
+
+    fun nextCalendarMonth() {
+        _uiState.update { it.copy(calendarMonth = ProgressDates.shiftMonth(it.calendarMonth, 1)) }
+        recompute()
+    }
+
+    fun setDailyGoal(target: Int) {
+        val goal = target.coerceIn(
+            FocusPreferences.MIN_DAILY_GOAL_SESSIONS,
+            FocusPreferences.MAX_DAILY_GOAL_SESSIONS,
+        )
+        dailyGoal = goal
+        _uiState.update { it.copy(dailyGoalSessions = goal) }
+        recompute()
+        viewModelScope.launch {
+            saveMutex.withLock {
+                runCatching {
+                    preferencesRepository.save(
+                        preferencesRepository.load().copy(dailyGoalSessions = goal),
+                    )
+                }.onFailure {
+                    _uiState.update { state -> state.copy(error = true) }
+                }
+            }
+        }
+    }
+
+    fun retry() {
+        _uiState.update { it.copy(error = false, loaded = false) }
+        loadPreferences()
+    }
+
+    private fun loadPreferences() {
+        viewModelScope.launch {
+            runCatching {
+                preferencesRepository.load()
+            }.onSuccess { prefs ->
+                dailyGoal = prefs.dailyGoalSessions
+                preferencesLoaded = true
+                _uiState.update { it.copy(error = false) }
+                recompute()
+            }.onFailure {
+                _uiState.update { it.copy(error = true, loaded = false) }
+            }
+        }
+    }
+
+    private fun recompute() {
+        val today = dayProvider.currentEpochDay()
+        val state = _uiState.value
+        val resolved = resolveRange(state.dateRange, today)
+        val currentSessions = sessionsIn(resolved.data)
+        val previousSessions = sessionsIn(resolved.previous)
+        val completedDays = sessions.mapTo(hashSetOf()) { it.completedEpochDay }
+        val stats = FocusStatsCalculator.calculate(sessions, today)
+
+        val currentDays = distinctDays(currentSessions)
+        val previousDays = distinctDays(previousSessions)
+        val currentGoalDays = goalDays(currentSessions, resolved.data)
+        val previousGoalDays = goalDays(previousSessions, resolved.previous)
+        val totalSessions = sessions.size
+        val totalMinutes = sessions.sumOf { it.minutes }
+        val currentMinutes = currentSessions.sumOf { it.minutes }
+        val previousMinutes = previousSessions.sumOf { it.minutes }
+        val currentStreak = stats.streakDays
+        val previousStreak = streakEndingAt(completedDays, resolved.previous.end)
+        val longestStreak = longestStreak(completedDays)
+        val treeLevel = totalSessions / SESSIONS_PER_TREE_LEVEL + 1
+        val bestFocus = bestFocusWindow(currentSessions)
+        val calendar = buildCalendar(state.calendarMonth, completedDays, today)
+        val goalPeriod = goalPeriod(state.goalListRange, today)
+
+        _uiState.update {
+            it.copy(
+                range = resolved.display,
+                currentMonth = ProgressDates.monthStart(today),
+                dailyGoalSessions = dailyGoal,
+                overview = OverviewData(
+                    focusSessions = currentSessions.size,
+                    focusMinutes = currentMinutes,
+                    currentStreak = currentStreak,
+                    goalDays = currentGoalDays,
+                    sessionsChange = percentChange(currentSessions.size, previousSessions.size),
+                    timeChange = percentChange(currentMinutes, previousMinutes),
+                    streakChange = MetricChange(deltaDays = currentStreak - previousStreak),
+                    goalDaysChange = MetricChange(deltaDays = currentGoalDays - previousGoalDays),
+                    treeLevel = treeLevel,
+                    treeStage = treeStage(treeLevel),
+                    treeSessions = totalSessions % SESSIONS_PER_TREE_LEVEL,
+                    treeTargetSessions = SESSIONS_PER_TREE_LEVEL,
+                    chart = overviewChart(resolved),
+                    chartRange = resolved.display,
+                    bestFocusStartHour = bestFocus?.first,
+                    bestFocusEndHour = bestFocus?.second,
+                    activeDays = currentDays,
+                    rangeDays = resolved.data.days,
+                ),
+                focus = FocusData(
+                    totalMinutes = currentMinutes,
+                    sessions = currentSessions.size,
+                    averageSessionMinutes = if (currentSessions.isEmpty()) 0 else currentMinutes / currentSessions.size,
+                    dailyAverageMinutes = if (resolved.data.days == 0) 0 else currentMinutes / resolved.data.days,
+                    minutesChange = percentChange(currentMinutes, previousMinutes),
+                    sessionsChange = percentChange(currentSessions.size, previousSessions.size),
+                    averageChange = percentChange(
+                        if (currentSessions.isEmpty()) 0 else currentMinutes / currentSessions.size,
+                        if (previousSessions.isEmpty()) 0 else previousMinutes / previousSessions.size,
+                    ),
+                    dailyAverageChange = percentChange(
+                        if (resolved.data.days == 0) 0 else currentMinutes / resolved.data.days,
+                        if (resolved.previous.days == 0) 0 else previousMinutes / resolved.previous.days,
+                    ),
+                    chart = focusChart(resolved.data.end, state.focusChartMode),
+                    chartRange = focusChartRange(resolved.data.end, state.focusChartMode),
+                    breakdown = breakdown(currentSessions),
+                    bestFocusStartHour = bestFocus?.first,
+                    bestFocusEndHour = bestFocus?.second,
+                    longestSessionMinutes = currentSessions.maxOfOrNull { it.minutes } ?: 0,
+                    activeDays = currentDays,
+                ),
+                streak = StreakData(
+                    currentStreak = currentStreak,
+                    longestStreak = longestStreak,
+                    consistencyPercent = percent(currentDays, resolved.data.days),
+                    totalStreaks = totalStreaks(completedDays),
+                    currentStreakChange = MetricChange(deltaDays = currentStreak - previousStreak),
+                    consistencyChange = percentChange(
+                        percent(currentDays, resolved.data.days),
+                        percent(previousDays, resolved.previous.days),
+                    ),
+                    bestDayMondayIndex = bestDay(currentSessions),
+                    bestDayMinutes = bestDayMinutes(currentSessions),
+                    mostCommonStartHour = bestFocus?.first,
+                    mostCommonEndHour = bestFocus?.second,
+                    activeDays = currentDays,
+                    rangeDays = resolved.data.days,
+                    calendar = calendar,
+                    milestones = milestones(longestStreak),
+                ),
+                goals = goalsData(resolved, currentSessions, currentGoalDays, currentStreak, goalPeriod),
+                loaded = sessionsLoaded && preferencesLoaded,
+                error = false,
+            )
+        }
+    }
+
+    private fun goalsData(
+        resolved: ResolvedRange,
+        rangeSessions: List<CompletedFocusSession>,
+        goalDays: Int,
+        currentStreak: Int,
+        goalPeriod: GoalPeriod,
+    ): GoalsData {
+        val today = dayProvider.currentEpochDay()
+        val currentWeekStart = ProgressDates.startOfWeek(today)
+        val weekSessions = sessionsIn(DateSpan(currentWeekStart, today))
+        val currentMonth = ProgressDates.monthStart(today)
+        val monthStart = ProgressDates.monthStart(currentMonth)
+        val monthDays = ProgressDates.daysInMonth(currentMonth.year, currentMonth.month)
+        val monthSessions = sessionsIn(DateSpan(monthStart, today))
+        val todaySessions = sessionsIn(DateSpan(today, today))
+        val goalRangeDays = goalPeriod.days
+        val goalTarget = dailyGoal * goalRangeDays
+        val goalMinutesTarget = dailyGoal * ASSUMED_SESSION_MINUTES * goalRangeDays
+        val streakTarget = if (goalPeriod.range == GoalListRange.MONTHLY) {
+            STREAK_GOAL_MONTHLY
+        } else {
+            STREAK_GOAL_DAILY_WEEKLY
+        }
+        val items = listOf(
+            GoalItemData(
+                kind = GoalItemKind.SESSIONS,
+                current = goalPeriod.sessions,
+                target = goalTarget,
+            ),
+            GoalItemData(
+                kind = GoalItemKind.GOAL_DAYS,
+                current = goalPeriod.goalDays,
+                target = goalRangeDays,
+            ),
+            GoalItemData(
+                kind = GoalItemKind.MINUTES,
+                current = goalPeriod.minutes,
+                target = goalMinutesTarget,
+            ),
+            GoalItemData(
+                kind = GoalItemKind.STREAK,
+                current = currentStreak,
+                target = streakTarget,
+            ),
+        )
+        val categoryTargetSessions = (dailyGoal * resolved.data.days).coerceAtLeast(1)
+        val categoryTargetMinutes = (dailyGoal * ASSUMED_SESSION_MINUTES * resolved.data.days).coerceAtLeast(1)
+        val categories = listOf(
+            GoalCategoryData(
+                kind = GoalCategoryKind.FOCUS,
+                current = rangeSessions.size,
+                target = categoryTargetSessions,
+                percent = percent(rangeSessions.size, categoryTargetSessions),
+            ),
+            GoalCategoryData(
+                kind = GoalCategoryKind.CONSISTENCY,
+                current = goalDays,
+                target = resolved.data.days,
+                percent = percent(goalDays, resolved.data.days),
+            ),
+            GoalCategoryData(
+                kind = GoalCategoryKind.FOCUS_TIME,
+                current = rangeSessions.sumOf { it.minutes },
+                target = categoryTargetMinutes,
+                percent = percent(rangeSessions.sumOf { it.minutes }, categoryTargetMinutes),
+            ),
+            GoalCategoryData(
+                kind = GoalCategoryKind.STREAK,
+                current = currentStreak,
+                target = 7,
+                percent = percent(currentStreak, 7),
+            ),
+        )
+        return GoalsData(
+            dailyCurrent = todaySessions.size,
+            dailyTarget = dailyGoal,
+            weeklyCurrent = weekSessions.size,
+            weeklyTarget = dailyGoal * 7,
+            monthlyCurrent = monthSessions.size,
+            monthlyTarget = dailyGoal * monthDays,
+            habitDays = goalDays,
+            habitRangeDays = resolved.data.days,
+            listRange = goalPeriod.span,
+            items = items,
+            categories = categories,
+            activeDays = distinctDays(rangeSessions),
+            rangeDays = resolved.data.days,
+        )
+    }
+
+    private fun resolveRange(range: ProgressDateRange, today: Long): ResolvedRange {
+        val weekStart = ProgressDates.startOfWeek(today)
+        val thisMonth = ProgressDates.monthStart(today)
+        val lastMonth = ProgressDates.shiftMonth(thisMonth, -1)
+        val previousMonth = ProgressDates.shiftMonth(thisMonth, -2)
+        return when (range) {
+            ProgressDateRange.THIS_WEEK -> ResolvedRange(
+                display = DateSpan(weekStart, weekStart + 6),
+                data = DateSpan(weekStart, today),
+                previous = DateSpan(weekStart - 7, today - 7),
+            )
+            ProgressDateRange.LAST_WEEK -> ResolvedRange(
+                display = DateSpan(weekStart - 7, weekStart - 1),
+                data = DateSpan(weekStart - 7, weekStart - 1),
+                previous = DateSpan(weekStart - 14, weekStart - 8),
+            )
+            ProgressDateRange.THIS_MONTH -> {
+                val start = ProgressDates.monthStart(thisMonth)
+                val previousStart = ProgressDates.monthStart(lastMonth)
+                val elapsed = (today - start).coerceAtLeast(0)
+                val previousEnd = (previousStart + elapsed)
+                    .coerceAtMost(ProgressDates.monthEnd(lastMonth))
+                ResolvedRange(
+                    display = DateSpan(start, ProgressDates.monthEnd(thisMonth)),
+                    data = DateSpan(start, today),
+                    previous = DateSpan(previousStart, previousEnd),
+                )
+            }
+            ProgressDateRange.LAST_MONTH -> ResolvedRange(
+                display = DateSpan(
+                    ProgressDates.monthStart(lastMonth),
+                    ProgressDates.monthEnd(lastMonth),
+                ),
+                data = DateSpan(
+                    ProgressDates.monthStart(lastMonth),
+                    ProgressDates.monthEnd(lastMonth),
+                ),
+                previous = DateSpan(
+                    ProgressDates.monthStart(previousMonth),
+                    ProgressDates.monthEnd(previousMonth),
+                ),
+            )
+        }
+    }
+
+    private fun goalPeriod(range: GoalListRange, today: Long): GoalPeriod {
+        val weekStart = ProgressDates.startOfWeek(today)
+        val monthStart = ProgressDates.monthStart(today)
+        return when (range) {
+            GoalListRange.DAILY -> GoalPeriod(
+                range = range,
+                span = DateSpan(today, today),
+                days = 1,
+                sessions = sessionsIn(DateSpan(today, today)).size,
+                minutes = minutesIn(DateSpan(today, today)),
+                goalDays = goalDays(sessionsIn(DateSpan(today, today)), DateSpan(today, today)),
+            )
+            GoalListRange.WEEKLY -> {
+                val span = DateSpan(weekStart, weekStart + 6)
+                val data = DateSpan(weekStart, today)
+                GoalPeriod(
+                    range = range,
+                    span = span,
+                    days = 7,
+                    sessions = sessionsIn(data).size,
+                    minutes = minutesIn(data),
+                    goalDays = goalDays(sessionsIn(data), data),
+                )
+            }
+            GoalListRange.MONTHLY -> {
+                val days = ProgressDates.daysInMonth(monthStart.year, monthStart.month)
+                val span = DateSpan(ProgressDates.monthStart(monthStart), ProgressDates.monthEnd(monthStart))
+                val data = DateSpan(span.start, today)
+                GoalPeriod(
+                    range = range,
+                    span = span,
+                    days = days,
+                    sessions = sessionsIn(data).size,
+                    minutes = minutesIn(data),
+                    goalDays = goalDays(sessionsIn(data), data),
+                )
+            }
+        }
+    }
+
+    private fun overviewChart(resolved: ResolvedRange): List<ChartPoint> {
+        val display = resolved.display
+        return if (display.days <= 7) {
+            (0 until display.days).map { offset ->
+                val day = display.start + offset
+                ChartPoint(
+                    label = ChartLabel.Weekday(ProgressDates.dayOfWeekMondayZero(day)),
+                    minutes = minutesIn(DateSpan(day, day)),
+                    sessions = sessionsIn(DateSpan(day, day)).size,
+                )
+            }
+        } else {
+            val weeks = ((display.days + 6) / 7).coerceAtLeast(1)
+            (0 until weeks).map { index ->
+                val start = display.start + index * 7
+                val end = (start + 6).coerceAtMost(display.end)
+                ChartPoint(
+                    label = ChartLabel.Week(index + 1),
+                    minutes = minutesIn(DateSpan(start, end)),
+                    sessions = sessionsIn(DateSpan(start, end)).size,
+                )
+            }
+        }
+    }
+
+    private fun focusChart(end: Long, mode: FocusChartMode): List<ChartPoint> = when (mode) {
+        FocusChartMode.DAILY -> (6 downTo 0).map { offset ->
+            val day = end - offset
+            ChartPoint(
+                label = ChartLabel.Weekday(ProgressDates.dayOfWeekMondayZero(day)),
+                minutes = minutesIn(DateSpan(day, day)),
+                sessions = sessionsIn(DateSpan(day, day)).size,
+            )
+        }
+        FocusChartMode.WEEKLY -> {
+            val endWeek = ProgressDates.startOfWeek(end)
+            (5 downTo 0).map { offset ->
+                val start = endWeek - offset * 7
+                ChartPoint(
+                    label = ChartLabel.Date(start),
+                    minutes = minutesIn(DateSpan(start, start + 6)),
+                    sessions = sessionsIn(DateSpan(start, start + 6)).size,
+                )
+            }
+        }
+        FocusChartMode.MONTHLY -> {
+            val endMonth = ProgressDates.monthStart(end)
+            (HISTORY_MONTHS - 1 downTo 0).map { offset ->
+                val month = ProgressDates.shiftMonth(endMonth, -offset)
+                ChartPoint(
+                    label = ChartLabel.Month(month.month),
+                    minutes = minutesIn(
+                        DateSpan(
+                            ProgressDates.monthStart(month),
+                            ProgressDates.monthEnd(month),
+                        ),
+                    ),
+                    sessions = sessionsIn(
+                        DateSpan(
+                            ProgressDates.monthStart(month),
+                            ProgressDates.monthEnd(month),
+                        ),
+                    ).size,
+                )
+            }
+        }
+    }
+
+    private fun focusChartRange(end: Long, mode: FocusChartMode): DateSpan = when (mode) {
+        FocusChartMode.DAILY -> DateSpan(end - 6, end)
+        FocusChartMode.WEEKLY -> {
+            val endWeek = ProgressDates.startOfWeek(end)
+            DateSpan(endWeek - 5 * 7, endWeek + 6)
+        }
+        FocusChartMode.MONTHLY -> {
+            val start = ProgressDates.shiftMonth(ProgressDates.monthStart(end), -(HISTORY_MONTHS - 1))
+            DateSpan(
+                ProgressDates.monthStart(start),
+                ProgressDates.monthEnd(ProgressDates.monthStart(end)),
+            )
+        }
+    }
+
+    private fun breakdown(sessionsInRange: List<CompletedFocusSession>): List<FocusBreakdownSlice> {
+        if (sessionsInRange.isEmpty()) return emptyList()
+        val total = sessionsInRange.sumOf { it.minutes }
+        if (total <= 0) return emptyList()
+        val bands = listOf(
+            FocusBand.SHORT to sessionsInRange.filter { it.minutes <= 15 }.sumOf { it.minutes },
+            FocusBand.STEADY to sessionsInRange.filter { it.minutes in 16..30 }.sumOf { it.minutes },
+            FocusBand.DEEP to sessionsInRange.filter { it.minutes > 30 }.sumOf { it.minutes },
+        )
+        return bands.map { (band, minutes) ->
+            FocusBreakdownSlice(
+                band = band,
+                minutes = minutes,
+                percent = percent(minutes, total),
+            )
+        }
+    }
+
+    private fun buildCalendar(
+        month: YearMonth,
+        completedDays: Set<Long>,
+        today: Long,
+    ): CalendarData {
+        val start = ProgressDates.monthStart(month)
+        val days = ProgressDates.daysInMonth(month.year, month.month)
+        val cells = (0 until days).map { offset ->
+            val day = start + offset
+            CalendarDayData(
+                epochDay = day,
+                day = offset + 1,
+                focused = day in completedDays,
+                isToday = day == today,
+                future = day > today,
+            )
+        }
+        return CalendarData(
+            year = month.year,
+            month = month.month,
+            leadingEmpty = ProgressDates.dayOfWeekMondayZero(start),
+            days = cells,
+            activeDays = cells.count { it.focused },
+        )
+    }
+
+    private fun milestoneData(): List<Pair<Int, StreakMilestone>> = listOf(
+        3 to StreakMilestone.GETTING_STARTED,
+        7 to StreakMilestone.ON_A_ROLL,
+        14 to StreakMilestone.BUILDING_MOMENTUM,
+        30 to StreakMilestone.MINDFUL_MASTER,
+        60 to StreakMilestone.FOCUS_LEGEND,
+    )
+
+    private fun milestones(longestStreak: Int): List<StreakMilestoneData> =
+        milestoneData().map { (days, milestone) ->
+            StreakMilestoneData(
+                days = days,
+                milestone = milestone,
+                unlocked = longestStreak >= days,
+            )
+        }
+
+    private fun bestDay(sessionsInRange: List<CompletedFocusSession>): Int? {
+        if (sessionsInRange.isEmpty()) return null
+        return sessionsInRange
+            .groupBy { ProgressDates.dayOfWeekMondayZero(it.completedEpochDay) }
+            .maxByOrNull { (_, sessions) -> sessions.sumOf { it.minutes } }
+            ?.key
+    }
+
+    private fun bestDayMinutes(sessionsInRange: List<CompletedFocusSession>): Int {
+        val day = bestDay(sessionsInRange) ?: return 0
+        return sessionsInRange
+            .filter { ProgressDates.dayOfWeekMondayZero(it.completedEpochDay) == day }
+            .sumOf { it.minutes }
+    }
+
+    private fun bestFocusWindow(sessionsInRange: List<CompletedFocusSession>): Pair<Int, Int>? {
+        if (sessionsInRange.isEmpty()) return null
+        val hours = sessionsInRange.groupBy { session ->
+            dayProvider.localHourOfDay(session.startedAtEpochMillis)
+        }
+        val best = hours.maxByOrNull { (_, sessions) -> sessions.sumOf { it.minutes } } ?: return null
+        val start = best.key
+        return start to (start + 3).coerceAtMost(24)
+    }
+
+    private fun sessionsIn(span: DateSpan): List<CompletedFocusSession> =
+        sessions.filter { it.completedEpochDay in span.start..span.end }
+
+    private fun minutesIn(span: DateSpan): Int =
+        sessionsIn(span).sumOf { it.minutes }
+
+    private fun distinctDays(sessionsInRange: List<CompletedFocusSession>): Int =
+        sessionsInRange.map { it.completedEpochDay }.distinct().size
+
+    private fun goalDays(sessionsInRange: List<CompletedFocusSession>, span: DateSpan): Int {
+        if (dailyGoal <= 0) return 0
+        val perDay = sessionsInRange.groupingBy { it.completedEpochDay }.eachCount()
+        return (span.start..span.end).count { day -> (perDay[day] ?: 0) >= dailyGoal }
+    }
+
+    private fun streakEndingAt(completedDays: Set<Long>, end: Long): Int {
+        var cursor = if (end in completedDays) end else end - 1
+        var streak = 0
+        while (cursor in completedDays) {
+            streak += 1
+            cursor -= 1
+        }
+        return streak
+    }
+
+    private fun longestStreak(completedDays: Set<Long>): Int {
+        val days = completedDays.sorted()
+        var best = 0
+        var run = 0
+        var previous: Long? = null
+        days.forEach { day ->
+            run = if (previous != null && day == previous + 1) run + 1 else 1
+            if (run > best) best = run
+            previous = day
+        }
+        return best
+    }
+
+    private fun totalStreaks(completedDays: Set<Long>): Int {
+        val days = completedDays.sorted()
+        var total = 0
+        var previous: Long? = null
+        days.forEach { day ->
+            if (previous == null || day != previous + 1) total += 1
+            previous = day
+        }
+        return total
+    }
+
+    private fun percentChange(current: Int, previous: Int): MetricChange {
+        if (previous <= 0) return MetricChange()
+        val percent = ((current - previous).toDouble() / previous * 100).roundToInt()
+        return MetricChange(percent = percent)
+    }
+
+    private fun percent(value: Int, total: Int): Int {
+        if (total <= 0) return 0
+        return (value.toFloat() / total * 100).roundToInt().coerceIn(0, 100)
+    }
+
+    private fun treeStage(level: Int): ProgressTreeStage = when {
+        level <= 1 -> ProgressTreeStage.SEEDLING
+        level == 2 -> ProgressTreeStage.GROWING
+        level == 3 -> ProgressTreeStage.FLOURISHING
+        level == 4 -> ProgressTreeStage.BLOOMING
+        else -> ProgressTreeStage.ROOTED
+    }
+
+    private val CompletedFocusSession.minutes: Int
+        get() = (durationMillis / 60_000L).toInt()
+
+    private data class GoalPeriod(
+        val range: GoalListRange,
+        val span: DateSpan,
+        val days: Int,
+        val sessions: Int,
+        val minutes: Int,
+        val goalDays: Int,
+    )
+}

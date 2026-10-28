@@ -9,4 +9,11 @@ sealed class AppRoute(val route: String) {
     data object Home : AppRoute("home")
     data object Settings : AppRoute("settings")
     data object Focus : AppRoute("focus")
+    data object FocusSettings : AppRoute("focus-settings")
+    data object Profile : AppRoute("profile")
+    data object Missions : AppRoute("missions")
+    data object Progress : AppRoute("progress")
+    data object MissionDetail : AppRoute("mission/{missionId}") {
+        fun path(missionId: String): String = "mission/$missionId"
+    }
 }

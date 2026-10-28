@@ -1,0 +1,102 @@
+package com.littlebridge.nudgey.navigation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.TrackChanges
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
+import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+
+private val previewItems = listOf(
+    NudgeyBottomNavItem("home", "Home", Icons.Filled.Home, "home"),
+    NudgeyBottomNavItem("missions", "Missions", Icons.Outlined.TrackChanges, "missions"),
+    NudgeyBottomNavItem("progress", "Progress", Icons.Outlined.BarChart, "progress"),
+    NudgeyBottomNavItem("settings", "Settings", Icons.Outlined.Settings, "settings"),
+)
+
+@Composable
+private fun PreviewBar(selectedRoute: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(ForestNight)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+    ) {
+        NudgeyBottomNavigationBar(
+            items = previewItems,
+            selectedRoute = selectedRoute,
+            onSelect = {},
+        )
+    }
+}
+
+@Preview(name = "Bottom nav — Home", showBackground = true, backgroundColor = 0xFF071A16, widthDp = 412)
+@Composable
+private fun BottomNavHomePreview() {
+    PreviewBar("home")
+}
+
+@Preview(name = "Bottom nav — Missions", showBackground = true, backgroundColor = 0xFF071A16, widthDp = 412)
+@Composable
+private fun BottomNavMissionsPreview() {
+    PreviewBar("missions")
+}
+
+@Preview(name = "Bottom nav — Progress", showBackground = true, backgroundColor = 0xFF071A16, widthDp = 412)
+@Composable
+private fun BottomNavProgressPreview() {
+    PreviewBar("progress")
+}
+
+@Preview(name = "Bottom nav — Settings", showBackground = true, backgroundColor = 0xFF071A16, widthDp = 412)
+@Composable
+private fun BottomNavSettingsPreview() {
+    PreviewBar("settings")
+}
+
+@Preview(name = "Bottom nav — Badge", showBackground = true, backgroundColor = 0xFF071A16, widthDp = 412)
+@Composable
+private fun BottomNavBadgePreview() {
+    val items = previewItems.mapIndexed { index, item ->
+        if (index == 0) {
+            item.copy(badgeCount = 2, badgeContentDescription = "2 unread")
+        } else {
+            item
+        }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(ForestNight)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+    ) {
+        NudgeyBottomNavigationBar(
+            items = items,
+            selectedRoute = "home",
+            onSelect = {},
+        )
+    }
+}
+
+@Preview(
+    name = "Bottom nav — Narrow, large font",
+    showBackground = true,
+    backgroundColor = 0xFF071A16,
+    widthDp = 320,
+    fontScale = 1.3f,
+)
+@Composable
+private fun BottomNavNarrowPreview() {
+    PreviewBar("progress")
+}

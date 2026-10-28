@@ -1,0 +1,383 @@
+package com.littlebridge.nudgey.feature.missions
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
+import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
+import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+fun MissionDetailScreen(
+    missionId: String?,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    onStartFocus: () -> Unit = {},
+    viewModel: MissionDetailViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val id = missionIdFromValue(missionId)
+    val mission = id?.let(state::mission)
+
+    LaunchedEffect(state.loaded, mission) {
+        if (state.loaded && mission == null) onBack()
+    }
+
+    MissionsPage(modifier = modifier) {
+        MissionDetailHero(onBack = onBack)
+        if (id == null || mission == null) {
+            return@MissionsPage
+        }
+        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+            Spacer(modifier = Modifier.height(14.dp))
+            MissionPeriodPill(label = missionPeriodLabel(id.period))
+            Text(
+                text = missionTitle(id),
+                modifier = Modifier.padding(top = 10.dp),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp,
+                    lineHeight = 37.sp,
+                ),
+                color = MissionColors.Text,
+            )
+            Text(
+                text = missionDescription(id),
+                modifier = Modifier.padding(top = 5.dp),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 14.5.sp,
+                    lineHeight = 21.sp,
+                ),
+                color = MissionColors.TextMuted,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            MissionXpPill(
+                xp = id.rewardXp,
+                completed = mission.completed,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            MissionProgressCard(mission = mission)
+            if (mission.completed) {
+                Spacer(modifier = Modifier.height(10.dp))
+                MissionCompletedCard(rewardXp = id.rewardXp)
+            }
+            if (id.manual && !mission.completed) {
+                Spacer(modifier = Modifier.height(10.dp))
+                ManualMissionCard(
+                    canConfirm = mission.canConfirm,
+                    onConfirm = { viewModel.confirmHabit(id) },
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = stringResource(Res.string.missions_what_to_do),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = MissionColors.Text,
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            val steps = missionSteps(id)
+            steps.forEachIndexed { index, step ->
+                MissionStepRow(
+                    step = step,
+                    isLast = index == steps.lastIndex,
+                )
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            MissionWhyCard(why = missionWhy(id))
+            Spacer(modifier = Modifier.height(26.dp))
+            MissionPrimaryButton(
+                label = stringResource(Res.string.missions_start_focus),
+                onClick = onStartFocus,
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun MissionDetailHero(onBack: () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth().height(326.dp)) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(330.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            MissionColors.Lime.copy(alpha = 0.22f),
+                            MissionColors.Green.copy(alpha = 0.08f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+        Image(
+            painter = painterResource(MissionsRes.drawable.missions_sapling),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 42.dp, end = 18.dp, bottom = 4.dp)
+                .fillMaxWidth()
+                .height(282.dp),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(150.dp)
+                .align(Alignment.BottomStart)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, MissionColors.Background.copy(alpha = 0.96f)),
+                    ),
+                ),
+        )
+        MissionsBackButton(
+            onClick = onBack,
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(start = 18.dp, top = 10.dp)
+                .align(Alignment.TopStart),
+        )
+    }
+}
+
+@Composable
+private fun MissionProgressCard(mission: MissionProgress) {
+    MissionGlassSection {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(Res.string.missions_progress_title),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = MissionColors.Text,
+                )
+                Text(
+                    text = stringResource(
+                        Res.string.missions_progress_format,
+                        mission.current,
+                        mission.target,
+                    ),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = if (mission.completed) MissionColors.Lime else MissionColors.Text,
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            MissionProgressBar(
+                fraction = mission.current.toFloat() / mission.target,
+                modifier = Modifier.height(7.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MissionCompletedCard(rewardXp: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(MissionColors.Lime.copy(alpha = 0.08f))
+            .border(1.dp, MissionColors.Lime.copy(alpha = 0.32f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(MissionColors.Lime),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = Color(0xFF071A14),
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Text(
+            text = stringResource(Res.string.missions_detail_completed, rewardXp),
+            modifier = Modifier.padding(start = 10.dp),
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MissionColors.Lime,
+        )
+    }
+}
+
+@Composable
+private fun ManualMissionCard(
+    canConfirm: Boolean,
+    onConfirm: () -> Unit,
+) {
+    MissionGlassSection {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(Res.string.missions_manual_note),
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                color = MissionColors.TextMuted,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            if (canConfirm) {
+                MissionSecondaryButton(
+                    label = stringResource(Res.string.missions_mark_done),
+                    onClick = onConfirm,
+                )
+            } else {
+                Text(
+                    text = stringResource(Res.string.missions_need_focus),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MissionColors.TextFaint,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MissionStepRow(
+    step: MissionStep,
+    isLast: Boolean,
+) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(MissionColors.GlassSoft)
+                    .border(1.dp, MissionColors.Teal.copy(alpha = 0.28f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = when (step.icon) {
+                        MissionStepIcon.START -> Icons.Filled.PlayArrow
+                        MissionStepIcon.TIMER -> Icons.Outlined.Timer
+                        MissionStepIcon.CHECK -> Icons.Filled.Check
+                    },
+                    contentDescription = null,
+                    tint = MissionColors.Lime,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
+            if (!isLast) {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(30.dp)
+                        .background(MissionColors.Teal.copy(alpha = 0.22f)),
+                )
+            }
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 14.dp, top = 3.dp, bottom = if (isLast) 0.dp else 18.dp),
+        ) {
+            Text(
+                text = step.title,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                ),
+                color = MissionColors.Text,
+            )
+            Text(
+                text = step.description,
+                modifier = Modifier.padding(top = 2.dp),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
+                color = MissionColors.TextMuted,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MissionWhyCard(why: String) {
+    MissionGlassSection {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF3C2E10)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Lightbulb,
+                    contentDescription = null,
+                    tint = MissionColors.Gold,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Column(modifier = Modifier.padding(start = 12.dp)) {
+                Text(
+                    text = stringResource(Res.string.missions_why_title),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = MissionColors.Text,
+                )
+                Text(
+                    text = why,
+                    modifier = Modifier.padding(top = 3.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
+                    color = MissionColors.TextMuted,
+                )
+            }
+        }
+    }
+}

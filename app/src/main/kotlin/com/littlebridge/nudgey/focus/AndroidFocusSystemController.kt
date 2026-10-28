@@ -1,15 +1,20 @@
 package com.littlebridge.nudgey.focus
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusStats
+import com.littlebridge.nudgey.focus.notification.BreakReminderReceiver
+import com.littlebridge.nudgey.focus.notification.FocusNotificationFactory
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 
 /**
@@ -105,6 +110,42 @@ class AndroidFocusSystemController(
         context.stopService(Intent(context, FocusSessionService::class.java))
     }
 
+    override fun scheduleBreakReminder() {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        val intent = Intent(context, BreakReminderReceiver::class.java)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            BREAK_REMINDER_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            System.currentTimeMillis() + BREAK_REMINDER_DELAY_MS,
+            pendingIntent,
+        )
+    }
+
+    override fun cancelBreakReminder() {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        val intent = Intent(context, BreakReminderReceiver::class.java)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            BREAK_REMINDER_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        alarmManager.cancel(pendingIntent)
+        FocusNotificationFactory(context).cancelBreakReminder()
+    }
+
+    override fun showCompletionNotification(
+        session: CompletedFocusSession,
+        stats: FocusStats,
+    ) {
+        FocusNotificationFactory(context).postCompletion(session, stats)
+    }
+
     private fun launchSettings(intent: Intent) {
         runCatching {
             context.startActivity(
@@ -117,5 +158,7 @@ class AndroidFocusSystemController(
         const val PREFS_NAME = "nudgey_focus_system"
         const val KEY_ACTIVE = "silencing_active"
         const val KEY_PREVIOUS_FILTER = "previous_filter"
+        const val BREAK_REMINDER_REQUEST_CODE = 4101
+        const val BREAK_REMINDER_DELAY_MS = 10L * 60_000L
     }
 }

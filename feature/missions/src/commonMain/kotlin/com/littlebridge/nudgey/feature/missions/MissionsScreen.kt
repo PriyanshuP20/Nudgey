@@ -1,0 +1,387 @@
+package com.littlebridge.nudgey.feature.missions
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
+import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
+import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+fun MissionsScreen(
+    modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 0.dp,
+    onBack: () -> Unit = {},
+    onMissionClick: (MissionId) -> Unit = {},
+    viewModel: MissionsViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var selectedTab by remember { mutableStateOf(MissionTab.DAILY) }
+    var showHelp by remember { mutableStateOf(false) }
+    var showLevel by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { viewModel.refresh() }
+
+    MissionsPage(modifier = modifier, bottomContentPadding = bottomContentPadding) {
+        MissionsHero(onBack = onBack, onHelp = { showHelp = true })
+        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+            Spacer(modifier = Modifier.height(8.dp))
+            MissionLevelCard(
+                level = state.level,
+                stageLabel = missionLevelStageLabel(state.levelStage),
+                xp = state.totalXp,
+                nextLevelXp = state.nextLevelXp,
+                fraction = state.experienceProgress,
+                onClick = { showLevel = true },
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            MissionTabRow(
+                selected = selectedTab,
+                onSelect = { selectedTab = it },
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+            when (selectedTab) {
+                MissionTab.DAILY -> {
+                    DailySection(state, onMissionClick)
+                    Spacer(modifier = Modifier.height(22.dp))
+                    WeeklySection(state, onMissionClick)
+                    Spacer(modifier = Modifier.height(22.dp))
+                    SpecialSection(
+                        state = state,
+                        onMissionClick = onMissionClick,
+                        onViewAll = { selectedTab = MissionTab.SPECIAL },
+                    )
+                }
+                MissionTab.WEEKLY -> WeeklySection(state, onMissionClick)
+                MissionTab.SPECIAL -> SpecialSection(
+                    state = state,
+                    onMissionClick = onMissionClick,
+                    onViewAll = null,
+                )
+                MissionTab.COMPLETED -> CompletedSection(state)
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+
+    if (showHelp) {
+        MissionDialog(
+            title = stringResource(Res.string.missions_help_title),
+            onDismiss = { showHelp = false },
+        ) {
+            MissionDialogBody(stringResource(Res.string.missions_help_body))
+            Spacer(modifier = Modifier.height(18.dp))
+            MissionDialogButton(
+                label = stringResource(Res.string.settings_close),
+                onClick = { showHelp = false },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+
+    if (showLevel) {
+        MissionDialog(
+            title = stringResource(Res.string.missions_level_dialog_title),
+            onDismiss = { showLevel = false },
+        ) {
+            Text(
+                text = stringResource(
+                    Res.string.missions_level_format,
+                    state.level,
+                    missionLevelStageLabel(state.levelStage),
+                ),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MissionColors.Text,
+            )
+            Text(
+                text = stringResource(Res.string.missions_xp_format, state.totalXp, state.nextLevelXp),
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MissionColors.TextMuted,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            MissionProgressBar(fraction = state.experienceProgress)
+            Text(
+                text = stringResource(Res.string.missions_level_next, state.nextLevelXp),
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MissionColors.TextFaint,
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            MissionDialogBody(stringResource(Res.string.missions_level_dialog_body))
+            Spacer(modifier = Modifier.height(18.dp))
+            MissionDialogButton(
+                label = stringResource(Res.string.settings_close),
+                onClick = { showLevel = false },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MissionsHero(
+    onBack: () -> Unit,
+    onHelp: () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth().height(304.dp)) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .width(230.dp)
+                .height(230.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            MissionColors.Lime.copy(alpha = 0.20f),
+                            MissionColors.Green.copy(alpha = 0.05f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+        Image(
+            painter = painterResource(MissionsRes.drawable.missions_sapling),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.TopEnd,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .width(210.dp)
+                .height(248.dp),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0f to MissionColors.Background.copy(alpha = 0.82f),
+                        0.56f to MissionColors.Background.copy(alpha = 0.22f),
+                        1f to Color.Transparent,
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+                .align(Alignment.BottomStart)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, MissionColors.Background.copy(alpha = 0.94f)),
+                    ),
+                ),
+        )
+        MissionsBackButton(
+            onClick = onBack,
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(start = 18.dp, top = 10.dp)
+                .align(Alignment.TopStart),
+        )
+        MissionsHelpButton(
+            onClick = onHelp,
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(end = 18.dp, top = 10.dp)
+                .align(Alignment.TopEnd),
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.missions_title),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 36.sp,
+                    lineHeight = 42.sp,
+                ),
+                color = MissionColors.Text,
+            )
+            Text(
+                text = stringResource(Res.string.missions_subtitle),
+                modifier = Modifier.padding(top = 5.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                color = MissionColors.TextMuted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DailySection(
+    state: MissionsUiState,
+    onMissionClick: (MissionId) -> Unit,
+) {
+    MissionSectionHeader(
+        title = stringResource(Res.string.missions_today_section),
+        resetLabel = stringResource(Res.string.missions_resets_daily),
+    )
+    Spacer(modifier = Modifier.height(10.dp))
+    state.dailyMissions.forEach { mission ->
+        MissionCardFor(mission, onMissionClick)
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun WeeklySection(
+    state: MissionsUiState,
+    onMissionClick: (MissionId) -> Unit,
+) {
+    MissionSectionHeader(
+        title = stringResource(Res.string.missions_weekly_section),
+        resetLabel = stringResource(Res.string.missions_resets_weekly),
+    )
+    Spacer(modifier = Modifier.height(10.dp))
+    state.weeklyMissions.forEach { mission ->
+        MissionCardFor(mission, onMissionClick)
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun SpecialSection(
+    state: MissionsUiState,
+    onMissionClick: (MissionId) -> Unit,
+    onViewAll: (() -> Unit)?,
+) {
+    MissionSectionHeader(
+        title = stringResource(Res.string.missions_special_section),
+        trailingLabel = if (onViewAll != null) stringResource(Res.string.missions_view_all) else null,
+        onTrailingClick = onViewAll,
+    )
+    Spacer(modifier = Modifier.height(10.dp))
+    state.specialMissions.forEach { mission ->
+        SpecialMissionCard(
+            title = missionTitle(mission.id),
+            description = missionDescription(mission.id),
+            progressText = stringResource(
+                Res.string.missions_progress_format,
+                mission.current,
+                mission.target,
+            ),
+            rewardXp = mission.id.rewardXp,
+            progressFraction = mission.current.toFloat() / mission.target,
+            completed = mission.completed,
+            onClick = { onMissionClick(mission.id) },
+        )
+    }
+}
+
+@Composable
+private fun MissionCardFor(
+    mission: MissionProgress,
+    onMissionClick: (MissionId) -> Unit,
+) {
+    val visual = missionVisual(mission.id)
+    MissionCard(
+        title = missionTitle(mission.id),
+        description = missionDescription(mission.id),
+        progressText = stringResource(
+            Res.string.missions_progress_format,
+            mission.current,
+            mission.target,
+        ),
+        rewardXp = mission.id.rewardXp,
+        progressFraction = mission.current.toFloat() / mission.target,
+        icon = visual.icon,
+        tint = visual.tint,
+        container = visual.container,
+        completed = mission.completed,
+        onClick = { onMissionClick(mission.id) },
+    )
+}
+
+@Composable
+private fun CompletedSection(state: MissionsUiState) {
+    MissionSectionHeader(title = stringResource(Res.string.missions_completed))
+    Spacer(modifier = Modifier.height(10.dp))
+    if (state.completedHistory.isEmpty()) {
+        EmptyMissionMessage(stringResource(Res.string.missions_completed_empty))
+    } else {
+        state.completedHistory.forEach { entry ->
+            HistoryRow(entry)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+    Spacer(modifier = Modifier.height(22.dp))
+    MissionSectionHeader(title = stringResource(Res.string.missions_expired))
+    Spacer(modifier = Modifier.height(10.dp))
+    if (state.expiredHistory.isEmpty()) {
+        EmptyMissionMessage(stringResource(Res.string.missions_expired_empty))
+    } else {
+        state.expiredHistory.forEach { entry ->
+            HistoryRow(entry)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(entry: MissionHistoryEntry) {
+    val visual = missionVisual(entry.id)
+    MissionHistoryCard(
+        title = missionTitle(entry.id),
+        cycleLabel = missionHistoryCycleLabel(entry),
+        completed = entry.completed,
+        xp = entry.xp,
+        icon = visual.icon,
+        tint = visual.tint,
+        container = visual.container,
+    )
+}
+
+@Composable
+private fun EmptyMissionMessage(text: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White.copy(alpha = 0.035f))
+            .border(1.dp, MissionColors.BorderSoft, RoundedCornerShape(18.dp))
+            .padding(16.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MissionColors.TextMuted,
+        )
+    }
+}

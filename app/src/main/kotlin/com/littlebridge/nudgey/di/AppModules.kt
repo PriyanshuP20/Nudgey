@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.di
 import com.littlebridge.nudgey.AppConfig
 import com.littlebridge.nudgey.BuildConfig
 import com.littlebridge.nudgey.R
+import com.littlebridge.nudgey.SystemBarsAppearance
 import com.littlebridge.nudgey.auth.StubAuthProvider
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
@@ -24,6 +25,7 @@ import com.littlebridge.nudgey.core.common.AppDispatchers
 import com.littlebridge.nudgey.core.common.AppEnvironment
 import com.littlebridge.nudgey.core.common.NetworkConfig
 import com.littlebridge.nudgey.core.data.di.dataModule
+import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.database.AndroidDatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.DatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.di.databaseModule
@@ -54,6 +56,8 @@ import com.littlebridge.nudgey.feature.focus.di.focusModule
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 import com.littlebridge.nudgey.feature.home.di.homeModule
+import com.littlebridge.nudgey.feature.missions.di.missionsModule
+import com.littlebridge.nudgey.feature.progress.di.progressModule
 import com.littlebridge.nudgey.feature.settings.di.settingsModule
 import com.littlebridge.nudgey.telemetry.GatedAnalyticsService
 import com.littlebridge.nudgey.telemetry.GatedCrashReporter
@@ -69,6 +73,7 @@ import org.koin.dsl.module
 private val platformModule: Module = module {
     single { AppEnvironment(BuildConfig.DEBUG) }
     single { NetworkConfig(AppConfig.apiBaseUrl) }
+    single { SystemBarsAppearance() }
     single<AppDispatchers> { AndroidAppDispatchers() }
     single<HttpClientProvider> { AndroidHttpClientProvider() }
     single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
@@ -137,6 +142,7 @@ private val platformModule: Module = module {
 
     // --- Focus mode ------------------------------------------------------------
     single<FocusSessionClock> { AndroidFocusClock() }
+    single<CurrentDayProvider> { AndroidFocusClock() }
     single<FocusSystemController> { AndroidFocusSystemController(androidContext()) }
     // --------------------------------------------------------------------------
 
@@ -161,4 +167,6 @@ val appModules: List<Module> = listOf(
     homeModule,
     settingsModule,
     focusModule,
+    missionsModule,
+    progressModule,
 )

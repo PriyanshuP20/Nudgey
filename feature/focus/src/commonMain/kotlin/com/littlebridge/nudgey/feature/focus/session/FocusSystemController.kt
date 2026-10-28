@@ -1,5 +1,8 @@
 package com.littlebridge.nudgey.feature.focus.session
 
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusStats
+
 /**
  * Platform integration for optional focus features. Implementations must only
  * report active states after the underlying system operation succeeded.
@@ -14,4 +17,7 @@ interface FocusSystemController {
     fun openNotificationSettings()
     fun startFocusReminder(): Boolean
     fun stopFocusReminder()
+    fun scheduleBreakReminder()
+    fun cancelBreakReminder()
+    fun showCompletionNotification(session: CompletedFocusSession, stats: FocusStats)
 }
