@@ -1,0 +1,62 @@
+CREATE TABLE activity_favorite (
+    activity_id TEXT NOT NULL PRIMARY KEY,
+    saved_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE TABLE activity_active_session (
+    id TEXT NOT NULL PRIMARY KEY,
+    activity_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    started_at_epoch_ms INTEGER NOT NULL,
+    ends_at_epoch_ms INTEGER NOT NULL,
+    remaining_when_paused_ms INTEGER NOT NULL,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE TABLE activity_completed_session (
+    id TEXT NOT NULL PRIMARY KEY,
+    activity_id TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    started_at_epoch_ms INTEGER NOT NULL,
+    completed_at_epoch_ms INTEGER NOT NULL,
+    completed_epoch_day INTEGER NOT NULL
+);
+
+selectFavoriteActivityIds:
+SELECT activity_id FROM activity_favorite ORDER BY saved_at_epoch_ms DESC;
+
+insertFavorite:
+INSERT OR REPLACE INTO activity_favorite(activity_id, saved_at_epoch_ms) VALUES (?, ?);
+
+deleteFavorite:
+DELETE FROM activity_favorite WHERE activity_id = ?;
+
+selectActiveActivitySession:
+SELECT * FROM activity_active_session LIMIT 1;
+
+upsertActiveActivitySession:
+INSERT OR REPLACE INTO activity_active_session(
+    id, activity_id, status, duration_ms, started_at_epoch_ms, ends_at_epoch_ms,
+    remaining_when_paused_ms, updated_at_epoch_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteActiveActivitySession:
+DELETE FROM activity_active_session WHERE id = ?;
+
+deleteAllActiveActivitySessions:
+DELETE FROM activity_active_session;
+
+insertCompletedActivitySession:
+INSERT OR IGNORE INTO activity_completed_session(
+    id, activity_id, duration_ms, started_at_epoch_ms, completed_at_epoch_ms, completed_epoch_day
+) VALUES (?, ?, ?, ?, ?, ?);
+
+selectCompletedActivitySessionById:
+SELECT * FROM activity_completed_session WHERE id = ? LIMIT 1;
+
+selectCompletedActivitySessions:
+SELECT * FROM activity_completed_session ORDER BY completed_at_epoch_ms DESC;
+
+selectCompletedActivityDays:
+SELECT DISTINCT completed_epoch_day FROM activity_completed_session ORDER BY completed_epoch_day DESC;

@@ -10,6 +10,10 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
+import com.littlebridge.nudgey.core.domain.notification.AppNotification
+import com.littlebridge.nudgey.core.domain.notification.NotificationAction
+import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
+import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.feature.focus.session.FocusCompletion
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
@@ -24,6 +28,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.notifications_focus_body
+import com.littlebridge.nudgey.localization.notifications_focus_title
+import org.jetbrains.compose.resources.getString
 
 class FocusViewModel(
     private val sessionManager: FocusSessionManager,
@@ -32,6 +40,7 @@ class FocusViewModel(
     private val system: FocusSystemController,
     private val analytics: AnalyticsService,
     private val startRequests: FocusStartRequests,
+    private val notificationHistory: NotificationHistoryRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FocusUiState())
@@ -393,6 +402,7 @@ class FocusViewModel(
             "focus_session_completed",
             mapOf("duration_minutes" to (completion.session.durationMillis / 60_000L).toInt()),
         )
+        recordCompletionNotification(completion.session)
         delay(COMPLETION_GLOW_MILLIS)
         _uiState.update { it.copy(phase = FocusPhase.COMPLETED) }
     }
@@ -418,6 +428,25 @@ class FocusViewModel(
             system.stopFocusReminder()
             system.restoreNotificationSilencing()
             system.scheduleBreakReminder()
+        }
+        recordCompletionNotification(session)
+    }
+
+    private suspend fun recordCompletionNotification(session: CompletedFocusSession) {
+        runCatching {
+            val minutes = (session.durationMillis / 60_000L).toInt()
+            notificationHistory.add(
+                AppNotification(
+                    id = "focus-${session.id}",
+                    category = NotificationCategory.REMINDER,
+                    title = getString(Res.string.notifications_focus_title),
+                    description = getString(Res.string.notifications_focus_body, minutes),
+                    createdAtEpochMillis = session.completedAtEpochMillis,
+                    createdEpochDay = session.completedEpochDay,
+                    read = false,
+                    action = NotificationAction.OpenActivityLanding,
+                ),
+            )
         }
     }
 

@@ -10,7 +10,7 @@ Device: LG Wing (LM-F100), Android 13, 1080 x 2460.
 | Value proposition 1 | `value_props_1.png` | “Less mindless scrolling. More life.” |
 | Value proposition 2 | `value_props_2.png` | “Real activities. Real progress.” |
 | Value proposition 3 | `value_props_3.png` | “Small changes. A brighter you.” |
-| Home | `home.png` | Nudgey home: hero focus card, stats, activity shortcuts, floating nav |
+| Home | `home.png` | Dark emerald Home with atmospheric forest art, breathing focus-card glow, themed stats/activity cards, and floating nav |
 | Focus in progress | `focus_in_progress.png` | Full-screen focus timer, progress ring, optional controls, and quote |
 | Focus completed | `focus_completed.png` | Completed focus state with sapling art, real session stats, and Continue |
 | Settings | `settings.png` | Custom dark settings: profile preview, premium, Focus Mode, journey shortcuts, and grouped rows |
@@ -19,6 +19,16 @@ Device: LG Wing (LM-F100), Android 13, 1080 x 2460.
 | Progress — Focus Time | `progress_focus_time.png` | Time metrics, Daily/Weekly/Monthly chart, duration breakdown, and focus insights |
 | Progress — Streak | `progress_streak.png` | Current/longest streak metrics, month calendar, milestones, and consistency insights |
 | Progress — Goals | `progress_goals.png` | Daily/weekly/monthly goal summaries, goal list, categories, and persisted goal management |
+| Notifications — permission denied, populated | `notifications_permission_denied_feed.png` | Permission banner above persisted reminder/update/tip history, filters, and actions |
+| Notifications — permission denied, empty | `notifications_permission_denied_empty.png` | “Stay in the loop” permission state with benefits, Enable, and Maybe later |
+| Notifications — permission granted, populated | `notifications_granted_feed.png` | Today/Yesterday grouped feed with categories, unread state, actions, overflow, mark-all/clear |
+| Notifications — permission granted, empty | `notifications_granted_empty.png` | “All caught up!” state with activity recommendations |
+| Activity landing | `activity_landing.png` | “Try something instead” discovery: search, categories, featured activity, quick picks, and saved state |
+| All activities | `activity_all.png` | Searchable library with duration/category filters, sorting, result count, favorites, and two-column grid |
+| Activity details | `activity_detail.png` | Walk details at the top: hero, metrics, Why it helps, Steps, and pinned Start activity |
+| Activity details — scrolled | `activity_detail_steps.png` | Same details route scrolled to the five steps and tips with the pinned action |
+| Activity session | `activity_session.png` | Persistent mindful activity timer with progress ring, pause/resume, guidance, and End |
+| Activity completed | `activity_completion.png` | Success reveal, actual duration, completion state, activity streak, and Done / Find another |
 | Missions | `missions.png` | Dark forest mission dashboard: level/XP, tab filters, session progress, rewards, and completed states |
 | Mission detail | `mission_detail.png` | Daily mission detail: reward, progress, three-step guide, why-it-matters card, and Start Focus |
 | Focus Mode settings | `focus_mode_settings.png` | Duration pills, focus sound, behavior toggles, schedule, and About card |

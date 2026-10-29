@@ -9,6 +9,8 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.notification.AppNotification
+import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
@@ -51,6 +53,7 @@ class FocusViewModelTest {
         val manager = FocusSessionManager(repository, clock)
         val system = FakeSystem()
         val startRequests = FocusStartRequests()
+        val notificationHistory = FakeNotificationHistory()
         val viewModel = FocusViewModel(
             sessionManager = manager,
             repository = repository,
@@ -58,6 +61,7 @@ class FocusViewModelTest {
             system = system,
             analytics = NoOpAnalyticsService,
             startRequests = startRequests,
+            notificationHistory = notificationHistory,
         )
 
         runCurrent()
@@ -157,5 +161,15 @@ class FocusViewModelTest {
 
         override suspend fun statsFor(epochDay: Long): FocusStats =
             FocusStatsCalculator.calculate(completed.value, epochDay)
+    }
+
+    private class FakeNotificationHistory : NotificationHistoryRepository {
+        val notifications = mutableListOf<AppNotification>()
+        override fun observeAll() = MutableStateFlow(notifications.toList())
+        override suspend fun add(notification: AppNotification) { notifications += notification }
+        override suspend fun setRead(id: String, read: Boolean) = Unit
+        override suspend fun markAllRead() = Unit
+        override suspend fun delete(id: String) = Unit
+        override suspend fun clear() = Unit
     }
 }

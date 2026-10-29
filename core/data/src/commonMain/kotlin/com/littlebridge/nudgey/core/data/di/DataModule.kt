@@ -1,15 +1,19 @@
 package com.littlebridge.nudgey.core.data.di
 
+import com.littlebridge.nudgey.core.data.activity.SqlDelightActivityStore
 import com.littlebridge.nudgey.core.data.focus.FocusRepositoryImpl
 import com.littlebridge.nudgey.core.data.mission.SqlDelightMissionStore
+import com.littlebridge.nudgey.core.data.notification.SqlDelightNotificationHistoryRepository
 import com.littlebridge.nudgey.core.data.repository.PostRepositoryImpl
 import com.littlebridge.nudgey.core.data.source.PostLocalDataSource
 import com.littlebridge.nudgey.core.data.source.PostLocalDataSourceImpl
 import com.littlebridge.nudgey.core.data.source.PostRemoteDataSource
 import com.littlebridge.nudgey.core.data.source.PostRemoteDataSourceImpl
+import com.littlebridge.nudgey.core.domain.activity.ActivityStore
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.mission.MissionStore
+import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.core.domain.repository.PostRepository
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -23,4 +27,8 @@ val dataModule: Module = module {
     single<FocusPreferencesRepository> { get<FocusRepositoryImpl>() }
     single { SqlDelightMissionStore(get(), get()) }
     single<MissionStore> { get<SqlDelightMissionStore>() }
+    single { SqlDelightActivityStore(get(), get()) }
+    single<ActivityStore> { get<SqlDelightActivityStore>() }
+    single { SqlDelightNotificationHistoryRepository(get(), get()) }
+    single<NotificationHistoryRepository> { get<SqlDelightNotificationHistoryRepository>() }
 }

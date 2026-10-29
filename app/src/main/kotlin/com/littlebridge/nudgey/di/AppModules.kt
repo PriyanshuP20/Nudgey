@@ -25,6 +25,7 @@ import com.littlebridge.nudgey.core.common.AppDispatchers
 import com.littlebridge.nudgey.core.common.AppEnvironment
 import com.littlebridge.nudgey.core.common.NetworkConfig
 import com.littlebridge.nudgey.core.data.di.dataModule
+import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.database.AndroidDatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.DatabaseDriverFactory
@@ -46,17 +47,21 @@ import com.littlebridge.nudgey.core.navigation.di.navigationModule
 import com.littlebridge.nudgey.core.network.AndroidHttpClientProvider
 import com.littlebridge.nudgey.core.network.HttpClientProvider
 import com.littlebridge.nudgey.core.network.di.networkModule
+import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
 import com.littlebridge.nudgey.core.notification.AndroidNotificationService
+import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.deeplink.DeepLinkController
 import com.littlebridge.nudgey.focus.AndroidFocusClock
 import com.littlebridge.nudgey.focus.AndroidFocusSystemController
+import com.littlebridge.nudgey.feature.activities.di.activitiesModule
 import com.littlebridge.nudgey.feature.auth.di.authFeatureModule
 import com.littlebridge.nudgey.feature.focus.di.focusModule
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 import com.littlebridge.nudgey.feature.home.di.homeModule
 import com.littlebridge.nudgey.feature.missions.di.missionsModule
+import com.littlebridge.nudgey.feature.notifications.di.notificationsModule
 import com.littlebridge.nudgey.feature.progress.di.progressModule
 import com.littlebridge.nudgey.feature.settings.di.settingsModule
 import com.littlebridge.nudgey.telemetry.GatedAnalyticsService
@@ -84,6 +89,9 @@ private val platformModule: Module = module {
             channelName = context.getString(R.string.notification_channel_general),
             channelDescription = context.getString(R.string.notification_channel_general_description),
         )
+    }
+    single<NotificationPermissionController> {
+        AndroidNotificationPermissionController(androidContext())
     }
 
     // --- Feature flags ---------------------------------------------------------
@@ -143,6 +151,7 @@ private val platformModule: Module = module {
     // --- Focus mode ------------------------------------------------------------
     single<FocusSessionClock> { AndroidFocusClock() }
     single<CurrentDayProvider> { AndroidFocusClock() }
+    single<ActivityClock> { AndroidFocusClock() }
     single<FocusSystemController> { AndroidFocusSystemController(androidContext()) }
     // --------------------------------------------------------------------------
 
@@ -169,4 +178,6 @@ val appModules: List<Module> = listOf(
     focusModule,
     missionsModule,
     progressModule,
+    activitiesModule,
+    notificationsModule,
 )

@@ -1,14 +1,10 @@
 package com.littlebridge.nudgey
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -16,16 +12,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
-import com.littlebridge.nudgey.core.featureflags.Feature
-import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.localization.LocaleController
+import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
+import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import com.littlebridge.nudgey.core.localization.LocaleProvider
 import com.littlebridge.nudgey.deeplink.DeepLinkController
 import com.littlebridge.nudgey.feature.focus.FocusStartRequests
@@ -49,7 +44,6 @@ private const val KEY_VALUE_PROPS_SEEN = "value_props_seen"
 class MainActivity : ComponentActivity(), KoinComponent {
 
     private val deepLinkController: DeepLinkController by inject()
-    private val featureFlags: FeatureFlags by inject()
     private val localeController: LocaleController by inject()
     private val localeProvider: LocaleProvider by inject()
     private val themeController: ThemeController by inject()
@@ -57,9 +51,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
     private val focusStartRequests: FocusStartRequests by inject()
     private val systemBarsAppearance: SystemBarsAppearance by inject()
     private val actionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* handled by service state */ }
+    private val notificationPermissionController: NotificationPermissionController by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -85,12 +77,6 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 if (showSplash) {
                     delay(SPLASH_DURATION_MS)
                     showSplash = false
-                }
-            }
-
-            LaunchedEffect(showSplash, showValueProps) {
-                if (!showSplash && !showValueProps) {
-                    requestNotificationPermissionIfNeeded()
                 }
             }
 
@@ -120,6 +106,12 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (notificationPermissionController as? AndroidNotificationPermissionController)
+            ?.attachActivity(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -162,19 +154,6 @@ class MainActivity : ComponentActivity(), KoinComponent {
             AndroidFocusSystemController(applicationContext).cancelBreakReminder()
             focusStartRequests.requestStart()
             deepLinkController.handle(FocusNotificationContract.DEEP_LINK_FOCUS)
-        }
-    }
-
-    private fun requestNotificationPermissionIfNeeded() {
-        if (!featureFlags.isEnabled(Feature.NOTIFICATIONS)) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
         }
     }
 }

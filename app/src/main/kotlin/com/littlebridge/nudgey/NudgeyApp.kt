@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -47,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,6 +61,7 @@ import androidx.navigation.compose.rememberNavController
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
@@ -68,6 +71,14 @@ import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.navigation.AppRoute
 import com.littlebridge.nudgey.deeplink.DeepLinkController
+import com.littlebridge.nudgey.feature.activities.ActivityCompletionScreen
+import com.littlebridge.nudgey.feature.activities.ActivityCompletionViewModel
+import com.littlebridge.nudgey.feature.activities.ActivityCatalog
+import com.littlebridge.nudgey.feature.activities.ActivityDetailScreen
+import com.littlebridge.nudgey.feature.activities.ActivityLandingScreen
+import com.littlebridge.nudgey.feature.activities.ActivitySessionScreen
+import com.littlebridge.nudgey.feature.activities.ActivitySessionViewModel
+import com.littlebridge.nudgey.feature.activities.AllActivitiesScreen
 import com.littlebridge.nudgey.feature.auth.LoginScreen
 import com.littlebridge.nudgey.feature.focus.FocusRoute
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
@@ -75,6 +86,7 @@ import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 import com.littlebridge.nudgey.feature.home.HomeScreen
 import com.littlebridge.nudgey.feature.missions.MissionDetailScreen
+import com.littlebridge.nudgey.feature.notifications.NotificationsScreen
 import com.littlebridge.nudgey.feature.missions.MissionsScreen
 import com.littlebridge.nudgey.feature.progress.ProgressScreen
 import com.littlebridge.nudgey.feature.settings.FocusModeSettingsScreen
@@ -140,6 +152,8 @@ private fun MainScaffold() {
     val focusEnabled = flagSnapshot.isEnabled(Feature.FOCUS)
     val missionsEnabled = flagSnapshot.isEnabled(Feature.MISSIONS)
     val progressEnabled = flagSnapshot.isEnabled(Feature.PROGRESS)
+    val activitiesEnabled = flagSnapshot.isEnabled(Feature.ACTIVITIES)
+    val notificationsEnabled = flagSnapshot.isEnabled(Feature.NOTIFICATIONS)
     val focusRepository = koinInject<FocusRepository>()
     val focusClock = koinInject<FocusSessionClock>()
     val focusSystemController = koinInject<FocusSystemController>()
@@ -156,6 +170,15 @@ private fun MainScaffold() {
     val scope = rememberCoroutineScope()
     val comingSoonMessage = stringResource(Res.string.home_coming_soon)
     val allCaughtUpMessage = stringResource(Res.string.home_all_caught_up)
+    val context = LocalContext.current
+    val shareActivity: (String, String) -> Unit = { title, text ->
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        context.startActivity(Intent.createChooser(send, title))
+    }
 
     val configuration = LocalConfiguration.current
     val dateLocale = configuration.locales[0]
@@ -186,7 +209,7 @@ private fun MainScaffold() {
         }
     }
 
-    LaunchedEffect(deepLinkTarget, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled) {
+    LaunchedEffect(deepLinkTarget, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled) {
         val target = deepLinkTarget ?: return@LaunchedEffect
         val allowed = when (target.route) {
             AppRoute.Home.route -> homeEnabled
@@ -196,6 +219,9 @@ private fun MainScaffold() {
             AppRoute.Profile.route -> settingsEnabled
             AppRoute.Missions.route -> missionsEnabled
             AppRoute.Progress.route -> progressEnabled
+            AppRoute.ActivityLanding.route -> activitiesEnabled
+            AppRoute.ActivitiesAll.route -> activitiesEnabled
+            AppRoute.Notifications.route -> notificationsEnabled
             else -> false
         }
         if (allowed) navController.navigate(target.route) { launchSingleTop = true }
@@ -204,20 +230,25 @@ private fun MainScaffold() {
 
     LaunchedEffect(currentRoute) {
         systemBarsAppearance.setDarkSurface(
-            currentRoute == AppRoute.Settings.route ||
+            currentRoute == AppRoute.Home.route ||
+                currentRoute == AppRoute.Settings.route ||
                 currentRoute == AppRoute.FocusSettings.route ||
                 currentRoute == AppRoute.Focus.route ||
                 currentRoute == AppRoute.Profile.route ||
                 currentRoute == AppRoute.Missions.route ||
                 currentRoute == AppRoute.Progress.route ||
-                currentRoute?.startsWith("mission/") == true,
+                currentRoute?.startsWith("mission/") == true ||
+                currentRoute?.startsWith("activities") == true ||
+                currentRoute == AppRoute.Notifications.route,
         )
     }
 
-    LaunchedEffect(currentRoute, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled) {
+    LaunchedEffect(currentRoute, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled) {
         if (currentRoute == null) return@LaunchedEffect
         val allowed = when {
             currentRoute.startsWith("mission/") -> missionsEnabled
+            currentRoute.startsWith("activities") -> activitiesEnabled
+            currentRoute == AppRoute.Notifications.route -> notificationsEnabled
             else -> when (currentRoute) {
                 AppRoute.Home.route -> homeEnabled
                 AppRoute.Settings.route -> settingsEnabled
@@ -304,13 +335,20 @@ private fun MainScaffold() {
                 modifier = Modifier.fillMaxSize(),
             ) {
                 composable(AppRoute.Home.route) {
+                    FocusSystemBars()
                     HomeScreen(
                         dateLabel = dateLabel,
                         focusMinutesToday = focusStats.minutesToday,
                         streakDays = focusStats.streakDays,
                         bottomContentPadding = contentBottomPadding,
                         onNotificationsClick = {
-                            scope.launch { snackbarHostState.showSnackbar(allCaughtUpMessage) }
+                            if (notificationsEnabled) {
+                                navController.navigate(AppRoute.Notifications.route) {
+                                    launchSingleTop = true
+                                }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(allCaughtUpMessage) }
+                            }
                         },
                         onProfileClick = {
                             if (settingsEnabled) {
@@ -325,10 +363,81 @@ private fun MainScaffold() {
                             }
                         },
                         onSeeAllActivities = {
-                            scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            if (activitiesEnabled) {
+                                navController.navigate(AppRoute.ActivityLanding.route) {
+                                    launchSingleTop = true
+                                }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            }
                         },
                         onActivityClick = {
-                            scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            if (activitiesEnabled) {
+                                navController.navigate(AppRoute.ActivityLanding.route) {
+                                    launchSingleTop = true
+                                }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            }
+                        },
+                    )
+                }
+                composable(AppRoute.Notifications.route) {
+                    FocusSystemBars()
+                    BackHandler {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(startRoute) { launchSingleTop = true }
+                        }
+                    }
+                    NotificationsScreen(
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(startRoute) { launchSingleTop = true }
+                            }
+                        },
+                        onAction = { action ->
+                            when (action) {
+                                is NotificationAction.OpenActivity -> {
+                                    if (activitiesEnabled && ActivityCatalog.find(action.activityId) != null) {
+                                        navController.navigate(
+                                            AppRoute.ActivityDetail.path(action.activityId),
+                                        ) {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
+                                NotificationAction.OpenActivityLanding -> {
+                                    if (activitiesEnabled) {
+                                        navController.navigate(AppRoute.ActivityLanding.route) {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
+                                NotificationAction.OpenFocus -> {
+                                    if (focusEnabled) {
+                                        navController.navigate(AppRoute.Focus.route) {
+                                            launchSingleTop = true
+                                        }
+                                    } else {
+                                        scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                                    }
+                                }
+                                NotificationAction.OpenProgress -> {
+                                    if (progressEnabled) {
+                                        navController.navigate(AppRoute.Progress.route) {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
+                                NotificationAction.None -> Unit
+                            }
+                        },
+                        onOpenRecommendation = { activityId ->
+                            if (activitiesEnabled && ActivityCatalog.find(activityId) != null) {
+                                navController.navigate(AppRoute.ActivityDetail.path(activityId)) {
+                                    launchSingleTop = true
+                                }
+                            }
                         },
                     )
                 }
@@ -446,6 +555,139 @@ private fun MainScaffold() {
                         },
                     )
                 }
+                composable(AppRoute.ActivityLanding.route) {
+                    FocusSystemBars()
+                    BackHandler {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(startRoute) { launchSingleTop = true }
+                        }
+                    }
+                    ActivityLandingScreen(
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(startRoute) { launchSingleTop = true }
+                            }
+                        },
+                        onOpenAll = {
+                            navController.navigate(AppRoute.ActivitiesAll.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenActivity = { activityId ->
+                            navController.navigate(AppRoute.ActivityDetail.path(activityId)) {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+                composable(AppRoute.ActivitiesAll.route) {
+                    FocusSystemBars()
+                    BackHandler {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.ActivityLanding.route) { launchSingleTop = true }
+                        }
+                    }
+                    AllActivitiesScreen(
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.ActivityLanding.route) { launchSingleTop = true }
+                            }
+                        },
+                        onOpenActivity = { activityId ->
+                            navController.navigate(AppRoute.ActivityDetail.path(activityId)) {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+                composable(
+                    route = AppRoute.ActivityDetail.route,
+                    arguments = listOf(navArgument("activityId") { type = NavType.StringType }),
+                ) { entry ->
+                    FocusSystemBars()
+                    BackHandler {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.ActivityLanding.route) { launchSingleTop = true }
+                        }
+                    }
+                    ActivityDetailScreen(
+                        activityId = entry.arguments?.getString("activityId"),
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.ActivityLanding.route) { launchSingleTop = true }
+                            }
+                        },
+                        onStartActivity = { activityId ->
+                            navController.navigate(AppRoute.ActivitySession.path(activityId)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onShare = shareActivity,
+                    )
+                }
+                composable(
+                    route = AppRoute.ActivitySession.route,
+                    arguments = listOf(navArgument("activityId") { type = NavType.StringType }),
+                ) { entry ->
+                    FocusSystemBars()
+                    val activityId = entry.arguments?.getString("activityId")
+                    val sessionViewModel: ActivitySessionViewModel = koinViewModel()
+                    BackHandler { sessionViewModel.requestEnd() }
+                    if (activityId != null) {
+                        ActivitySessionScreen(
+                            activityId = activityId,
+                            viewModel = sessionViewModel,
+                            onCompleted = { sessionId ->
+                                navController.navigate(
+                                    AppRoute.ActivityCompletion.path(activityId, sessionId),
+                                ) {
+                                    popUpTo(AppRoute.ActivitySession.path(activityId)) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
+                            onEnded = {
+                                if (!navController.popBackStack()) {
+                                    navController.navigate(AppRoute.ActivityLanding.route) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+                composable(
+                    route = AppRoute.ActivityCompletion.route,
+                    arguments = listOf(
+                        navArgument("activityId") { type = NavType.StringType },
+                        navArgument("sessionId") { type = NavType.StringType },
+                    ),
+                ) { entry ->
+                    FocusSystemBars()
+                    val activityId = entry.arguments?.getString("activityId")
+                    val sessionId = entry.arguments?.getString("sessionId")
+                    val completionViewModel: ActivityCompletionViewModel = koinViewModel()
+                    fun backToLanding() {
+                        navController.navigate(AppRoute.ActivityLanding.route) {
+                            popUpTo(AppRoute.ActivityLanding.route) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    }
+                    BackHandler { backToLanding() }
+                    ActivityCompletionScreen(
+                        activityId = activityId,
+                        sessionId = sessionId,
+                        viewModel = completionViewModel,
+                        onBack = { backToLanding() },
+                        onDone = {
+                            navController.navigate(startRoute) {
+                                popUpTo(navController.graph.startDestinationId) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        },
+                        onFindAnother = { backToLanding() },
+                        onShare = shareActivity,
+                    )
+                }
                 composable(AppRoute.Focus.route) {
                     val focusViewModel: FocusViewModel = koinViewModel()
                     FocusSystemBars()
@@ -467,7 +709,9 @@ private fun MainScaffold() {
             if (currentRoute != AppRoute.Focus.route &&
                 currentRoute != AppRoute.FocusSettings.route &&
                 currentRoute != AppRoute.Profile.route &&
-                currentRoute?.startsWith("mission/") != true
+                currentRoute?.startsWith("mission/") != true &&
+                currentRoute?.startsWith("activities") != true &&
+                currentRoute != AppRoute.Notifications.route
             ) {
                 NudgeyBottomNavigationBar(
                     modifier = Modifier.align(Alignment.BottomCenter),

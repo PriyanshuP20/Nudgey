@@ -17,6 +17,7 @@ enum class Feature(
     SETTINGS("feature.settings", true, "Settings screen"),
     MISSIONS("feature.missions", true, "Missions screen"),
     PROGRESS("feature.progress", true, "Progress screen"),
+    ACTIVITIES("feature.activities", true, "Try something instead activities"),
     NOTIFICATIONS("feature.notifications", true, "Local notifications"),
     DEEP_LINKS("feature.deeplinks", true, "Incoming deep links"),
     TELEMETRY("feature.telemetry", true, "Analytics and crash reporting"),

@@ -24,13 +24,11 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 | Splash | Implemented | Full-screen leaf background, centered Mindful Pause icon, “A little more you” |
 | Value proposition carousel | Implemented | Three full-screen pages, swipe or side-tap navigation, hints, dots, CTA |
 | Login | Implemented | Visible in `on_device` or `provider` auth modes |
-| Home | Implemented | Nudgey home UI with live focus-time/streak stats; hero duration and activity CTAs remain placeholders |
+| Home | Implemented | Nudgey home UI with live focus-time/streak stats; activity shortcuts open discovery; hero duration remains a placeholder |
 | Today | Planned | Daily mission, quick actions, progress strip |
 | Onboarding | Planned | Welcome, goal, routine |
 | Focus session | Implemented | Persistent timer with configurable default duration, pause/resume, end confirmation, optional DND/reminder controls |
 | Session complete | Implemented | Sapling completion state with real focus-time, sessions-today, and streak stats |
-| Replacement picker | Planned | Move, Read, Reset, Connect, Create |
-| Progress | Planned | Day/week/month summaries |
 | Usage permission | Planned | Optional Usage Access explanation |
 | Interruption experiment | On hold | Policy and reliability review required |
 | Settings | Implemented | Dark forest hero, rich profile preview, journey shortcuts, grouped rows, branded sheets |
@@ -39,6 +37,12 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 | Missions | Implemented | Live Level/XP, Daily/Weekly/Special/Completed tabs, session-backed progress, rewards |
 | Mission detail | Implemented | Hero, reward, progress, steps, why-it-matters, manual habit confirmation, Start Focus |
 | Progress | Implemented | Shared date-range header; Overview, Focus Time, Streak, Goals; charts, calendar, milestones, goals |
+| Activity landing | Implemented | Search, categories, featured activity, quick picks, favorites, See all |
+| All activities | Implemented | Search, duration/category filters, sorting, result count, favorites, responsive grid |
+| Activity details | Implemented | Hero, metrics, instructions, tips, favorite/share, pinned Start activity |
+| Activity session | Implemented | Persistent timed session, pause/resume, guidance, cancellation, restore |
+| Activity completion | Implemented | Success reveal, real duration, activity streak, Done / Find another |
+| Notifications | Implemented | Four permission/feed states, persisted history, category filters, read/delete/clear actions, typed destinations, and empty states |
 | Export/delete | Planned | Explicit confirmation and local deletion |
 | Empty/error states | Partial | Shared `EmptyState`, `ErrorState`, `LoadingState` exist |
 
@@ -52,12 +56,20 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 
 ### Home
 
-- Implemented to the Nudgey home design: brand header, date, headline, hero focus card, focus-time
-  and streak stats, and four activity shortcuts.
-- The hero card uses the supplied Nudgey landscape artwork with a forest gradient.
-- Bottom navigation is a floating pill with Home, Missions, Progress, and Settings.
+- Dark emerald forest Home with layered botanical artwork, atmospheric light, a subtle vignette, and
+  a darkened lower surface for activity/nav legibility.
+- Brand header, date, “Make room for life.” headline, and muted-sage tagline retain their hierarchy;
+  notification/profile actions use dark translucent circles.
+- The Start Your Break card is the focal point with scenic artwork, emerald depth, a soft lime halo,
+  a 4.2-second breathing glow, and a 10-second perimeter light that follows the rounded card.
+- Focus-time and streak statistics use dark emerald surfaces with green and warm-amber accents.
+- Activity shortcuts are image-led cards with dark lower surfaces, duration labels, consistent icon
+  containers, horizontal discovery, and existing landing/details behavior.
+- Bottom navigation is a floating pill with Home, Missions, Progress, and Settings; its geometry,
+  routes, and selected bubble remain unchanged.
 - Focus time and streak are backed by persisted completed focus sessions.
-- The hero duration and activity shortcuts remain placeholders and show a “coming soon” message.
+- Activity shortcuts and See all open the “Try something instead” discovery landing screen.
+- The hero duration remains a placeholder and still starts the default focus session.
 - Content scrolls beneath a fixed floating navigation bar; bottom scroll padding keeps final actions reachable.
 
 ### Settings
@@ -85,6 +97,71 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
   confirmations persist between launches; completed and expired cycles are separated in Completed.
 - The current floating nav is intentionally unchanged on the rest of the app; Missions is a full-screen
   experience with its own back navigation.
+
+### Try something instead
+
+- Home activity cards and See all open a full-screen forest activity landing screen.
+- Search matches localized activity titles, descriptions, and categories as the query changes.
+- Category chips (All, Move, Create, Unwind, Learn, Connect) filter the featured pick and quick picks.
+- Featured and quick-pick cards are backed by the real activity catalog and open one shared details route.
+- A filter sheet reuses the category control; favorites persist across all screens and launches.
+- The landing screen restores its scroll and discovery state when returning from details.
+
+### All activities
+
+- Search reuses the landing field; duration (All, 5, 10, 15+, 30+) and category filters combine.
+- Sorting supports Most popular, Shortest duration, Longest duration, Recently added, and Alphabetical.
+- The result count, two-column grid, favorites, and empty states reflect the actual filtered catalog.
+- Details return to the same search, filters, sort, and list scroll position.
+- The filter icon opens a category/duration sheet using the shared controls.
+
+### Activity details and session
+
+- One vertically scrolling details screen covers both supplied scroll states; the top bar pins after scrolling.
+- Hero, duration/category, title, description, duration/energy/best-time metrics, and Why it helps.
+- Walk instructions use the supplied five steps; tips and category guidance are data-driven.
+- Favorite and Android share actions are functional.
+- Start activity creates one persisted timed session; repeated taps cannot create duplicates.
+- The session screen shows remaining time, a progress ring, concise guidance, pause/resume, and End.
+- Timing derives from persisted timestamps and a monotonic in-app anchor; backgrounding and process
+  restoration resume the same session.
+- Cancelling never records a completed activity. Only a session reaching its duration is completed.
+
+### Activity completion
+
+- Success ring/checkmark animates once per newly completed session.
+- Copy matches the approved “Great job!” / “You took a mindful pause” hierarchy.
+- Metrics show actual time, completion state, and the real consecutive-day activity streak.
+- No mood improvement is claimed because there is no mood check-in.
+- Done returns Home; Find another activity returns to the preserved discovery landing.
+
+### Notifications
+
+- Reached from the Home bell as a full-screen destination; the locked floating bottom navigation is
+  intentionally unchanged (Home, Missions, Progress, Settings).
+- Shared header with back, title, and overflow menu for mark-all-read and confirmed clear-all.
+- Permission state comes from Android; no local boolean substitutes for system permission.
+- Permission denied + history: animated “Turn on notifications” banner above the persisted feed.
+- Permission denied + empty: “Stay in the loop” illustration, three benefits, Enable notifications,
+  and Maybe later; permanently denied users get an Open settings path.
+- Permission granted + history: All/Reminders/Updates/Tips filters and Today/Yesterday/Earlier groups.
+- Permission granted + empty: “All caught up!” illustration and three activity recommendations.
+- Notification cards support category icon/label, title, description, relative timestamp, unread
+  state, typed action, and an overflow menu for read/unread/delete.
+- Category-only empty results show a category-specific message and View all.
+- Opening a card marks it read; action destinations are typed and validated before navigation.
+- Focus and mindful-activity completions write real records to the in-app history; the history is
+  independent of the Android notification tray.
+- Permission is rechecked on resume so returning from Android Settings updates the screen.
+- Loading, retryable error, empty, multi-state, and category-filtered states are handled without
+  fabricated notification counts.
+
+### Activity asset note
+
+The original standalone lifestyle photographs were not included with the supplied composite references.
+Activity cards therefore reuse approved Nudgey forest and botanical artwork while preserving the
+reference layouts, hierarchy, and interaction model. Replace these images when original exports become
+available.
 
 ### Focus Mode settings
 

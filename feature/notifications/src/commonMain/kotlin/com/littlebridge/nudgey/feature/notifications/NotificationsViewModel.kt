@@ -1,0 +1,181 @@
+package com.littlebridge.nudgey.feature.notifications
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.littlebridge.nudgey.core.domain.activity.ActivityClock
+import com.littlebridge.nudgey.core.domain.notification.AppNotification
+import com.littlebridge.nudgey.core.domain.notification.NotificationAction
+import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
+import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
+import com.littlebridge.nudgey.core.notification.NotificationPermissionController
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class NotificationsUiState(
+    val permissionGranted: Boolean = false,
+    val canRequestPermission: Boolean = false,
+    val permissionPromptDismissed: Boolean = false,
+    val selectedCategory: NotificationCategory? = null,
+    val notifications: List<AppNotification> = emptyList(),
+    val loaded: Boolean = false,
+    val failed: Boolean = false,
+    val clearAllDialogVisible: Boolean = false,
+    val nowEpochMillis: Long = 0L,
+    val todayEpochDay: Long = 0L,
+) {
+    val hasNotifications: Boolean get() = notifications.isNotEmpty()
+
+    val visibleNotifications: List<AppNotification>
+        get() = notifications.filter { selectedCategory == null || it.category == selectedCategory }
+
+    val unreadCount: Int get() = notifications.count { !it.read }
+}
+
+class NotificationsViewModel(
+    private val history: NotificationHistoryRepository,
+    private val permissionController: NotificationPermissionController,
+    private val clock: ActivityClock,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(NotificationsUiState())
+    val state: StateFlow<NotificationsUiState> = _state.asStateFlow()
+
+    private val _actions = MutableSharedFlow<NotificationAction>(extraBufferCapacity = 1)
+    val actions: SharedFlow<NotificationAction> = _actions.asSharedFlow()
+
+    private var observationJob: Job? = null
+
+    init {
+        observeHistory()
+        refreshPermission()
+    }
+
+    fun refreshPermission() {
+        _state.update {
+            it.copy(
+                permissionGranted = permissionController.isGranted(),
+                canRequestPermission = permissionController.canRequestPermission(),
+                nowEpochMillis = clock.epochMillis(),
+                todayEpochDay = clock.localEpochDay(),
+            )
+        }
+    }
+
+    fun enableNotifications() {
+        if (!_state.value.permissionGranted) {
+            permissionController.requestPermission()
+        }
+    }
+
+    fun openNotificationSettings() {
+        permissionController.openNotificationSettings()
+    }
+
+    fun dismissPermissionBanner() {
+        _state.update { it.copy(permissionPromptDismissed = true) }
+    }
+
+    fun maybeLater() {
+        _state.update { it.copy(permissionPromptDismissed = true) }
+    }
+
+    fun selectCategory(category: NotificationCategory?) {
+        _state.update { it.copy(selectedCategory = category) }
+    }
+
+    fun openNotification(notification: AppNotification) {
+        markRead(notification.id)
+        emitAction(notification.action)
+    }
+
+    fun performAction(notification: AppNotification) {
+        markRead(notification.id)
+        emitAction(notification.action)
+    }
+
+    fun dismissAction(notification: AppNotification) {
+        markRead(notification.id)
+    }
+
+    fun setRead(id: String, read: Boolean) {
+        viewModelScope.launch {
+            runCatching { history.setRead(id, read) }
+                .onFailure { _state.update { it.copy(failed = true) } }
+        }
+    }
+
+    fun markAllRead() {
+        viewModelScope.launch {
+            runCatching { history.markAllRead() }
+                .onFailure { _state.update { it.copy(failed = true) } }
+        }
+    }
+
+    fun delete(id: String) {
+        viewModelScope.launch {
+            runCatching { history.delete(id) }
+                .onFailure { _state.update { it.copy(failed = true) } }
+        }
+    }
+
+    fun requestClearAll() {
+        _state.update { it.copy(clearAllDialogVisible = true) }
+    }
+
+    fun dismissClearAll() {
+        _state.update { it.copy(clearAllDialogVisible = false) }
+    }
+
+    fun confirmClearAll() {
+        _state.update { it.copy(clearAllDialogVisible = false) }
+        viewModelScope.launch {
+            runCatching { history.clear() }
+                .onFailure { _state.update { it.copy(failed = true) } }
+        }
+    }
+
+    fun retry() {
+        _state.update { it.copy(failed = false, loaded = false) }
+        observeHistory()
+        refreshPermission()
+    }
+
+    private fun markRead(id: String) {
+        viewModelScope.launch {
+            runCatching { history.setRead(id, true) }
+                .onFailure { _state.update { it.copy(failed = true) } }
+        }
+    }
+
+    private fun emitAction(action: NotificationAction) {
+        if (action == NotificationAction.None) return
+        viewModelScope.launch { _actions.emit(action) }
+    }
+
+    private fun observeHistory() {
+        observationJob?.cancel()
+        observationJob = viewModelScope.launch {
+            history.observeAll()
+                .catch {
+                    _state.update { it.copy(loaded = true, failed = true) }
+                }
+                .collect { notifications ->
+                    _state.update {
+                        it.copy(
+                            notifications = notifications,
+                            loaded = true,
+                            failed = false,
+                        )
+                    }
+                }
+        }
+    }
+}

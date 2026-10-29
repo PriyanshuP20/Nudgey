@@ -103,6 +103,8 @@ dependencies {
     implementation(project(":feature:focus"))
     implementation(project(":feature:missions"))
     implementation(project(":feature:progress"))
+    implementation(project(":feature:activities"))
+    implementation(project(":feature:notifications"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

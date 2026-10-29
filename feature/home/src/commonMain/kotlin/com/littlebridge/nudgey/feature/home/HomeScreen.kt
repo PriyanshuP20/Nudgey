@@ -1,11 +1,16 @@
 package com.littlebridge.nudgey.feature.home
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,8 +27,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,18 +50,22 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -63,31 +75,31 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
-import com.littlebridge.nudgey.core.designsystem.theme.BorderMist
 import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
-import com.littlebridge.nudgey.core.designsystem.theme.Ink
-import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
-import com.littlebridge.nudgey.core.designsystem.theme.Slate
-import com.littlebridge.nudgey.core.designsystem.theme.SoftCoral
-import com.littlebridge.nudgey.core.designsystem.theme.SoftMint
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
-import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
+import com.littlebridge.nudgey.feature.home.resources.home_activity_music
+import com.littlebridge.nudgey.feature.home.resources.home_activity_read
+import com.littlebridge.nudgey.feature.home.resources.home_activity_stretch
+import com.littlebridge.nudgey.feature.home.resources.home_activity_walk
+import com.littlebridge.nudgey.feature.home.resources.home_forest_bg
 import com.littlebridge.nudgey.feature.home.resources.nudgey_home_card_bg
 import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val ActivityMint = Color(0xFFE8F8EC)
-private val ActivityCream = Color(0xFFFFF3DA)
-private val ActivityLavender = Color(0xFFF1EAFF)
-private val ActivityPink = Color(0xFFFFE9EF)
-private val ReadAmber = Color(0xFFF2A93B)
-private val MusicViolet = Color(0xFF7C5CFF)
-private val StretchCoral = Color(0xFFEB5A7A)
+private val HomeBackground = Color(0xFF03130F)
+private val HomeSurface = Color(0xFF081F16)
+private val HomeSurfaceRaised = Color(0xFF0B291E)
+private val HomeBorder = Color(0xFF1A5B3E)
+private val HomeText = Color(0xFFF4F8F4)
+private val HomeMuted = Color(0xFFAEC5B6)
+private val HomeFaint = Color(0xFF789888)
+private val HomeLime = Color(0xFFA3F75A)
 
 private data class HomeActivity(
     val id: String,
@@ -95,7 +107,7 @@ private data class HomeActivity(
     val duration: String,
     val icon: ImageVector,
     val tint: Color,
-    val background: Color,
+    val image: DrawableResource,
 )
 
 @Composable
@@ -117,151 +129,196 @@ fun HomeScreen(
             title = stringResource(Res.string.home_activity_walk),
             duration = stringResource(Res.string.home_activity_walk_duration),
             icon = Icons.Outlined.DirectionsWalk,
-            tint = NudgeyEmerald,
-            background = ActivityMint,
+            tint = HomeLime,
+            image = HomeRes.drawable.home_activity_walk,
         ),
         HomeActivity(
             id = "read",
             title = stringResource(Res.string.home_activity_read),
             duration = stringResource(Res.string.home_activity_read_duration),
             icon = Icons.Outlined.MenuBook,
-            tint = ReadAmber,
-            background = ActivityCream,
+            tint = Color(0xFFFFC15E),
+            image = HomeRes.drawable.home_activity_read,
         ),
         HomeActivity(
             id = "music",
             title = stringResource(Res.string.home_activity_music),
             duration = stringResource(Res.string.home_activity_music_duration),
             icon = Icons.Outlined.MusicNote,
-            tint = MusicViolet,
-            background = ActivityLavender,
+            tint = Color(0xFFB8A2FF),
+            image = HomeRes.drawable.home_activity_music,
         ),
         HomeActivity(
             id = "stretch",
             title = stringResource(Res.string.home_activity_stretch),
             duration = stringResource(Res.string.home_activity_stretch_duration),
             icon = Icons.Outlined.SelfImprovement,
-            tint = StretchCoral,
-            background = ActivityPink,
+            tint = Color(0xFFFF8FA3),
+            image = HomeRes.drawable.home_activity_stretch,
         ),
     )
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(WarmCanvas)
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(
-                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                ),
-            )
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 24.dp + bottomContentPadding),
-    ) {
-        HomeHeader(
-            onNotificationsClick = onNotificationsClick,
-            onProfileClick = onProfileClick,
-        )
+    Box(modifier = modifier.fillMaxSize().background(HomeBackground)) {
+        HomeBackdrop()
 
-        Spacer(modifier = Modifier.height(14.dp))
-        Text(
-            text = dateLabel,
-            style = MaterialTheme.typography.labelMedium,
-            color = Slate,
-            letterSpacing = 1.2.sp,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(Res.string.home_headline_top),
-            style = MaterialTheme.typography.displayMedium,
-            color = Ink,
-        )
-        Row(verticalAlignment = Alignment.Bottom) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    ),
+                )
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 24.dp + bottomContentPadding),
+        ) {
+            HomeHeader(
+                onNotificationsClick = onNotificationsClick,
+                onProfileClick = onProfileClick,
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = stringResource(Res.string.home_headline_bottom),
+                text = dateLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = HomeMuted,
+                letterSpacing = 1.2.sp,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(Res.string.home_headline_top),
                 style = MaterialTheme.typography.displayMedium,
-                color = Ink,
+                color = HomeText,
             )
-            LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(Res.string.home_subtitle),
-            style = MaterialTheme.typography.bodyLarge,
-            color = Slate,
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-        FocusCard(onStartFocus = onStartFocus)
-
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            StatCard(
-                icon = Icons.Outlined.Schedule,
-                tint = NudgeyEmerald,
-                container = SoftMint,
-                value = stringResource(Res.string.home_minutes_value, focusMinutesToday),
-                label = stringResource(Res.string.home_focus_time_today),
-                modifier = Modifier.weight(1f),
-            )
-            StatCard(
-                icon = Icons.Outlined.LocalFireDepartment,
-                tint = WarmAmber,
-                container = Color(0xFFFFF0DB),
-                value = pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays),
-                label = stringResource(Res.string.home_current_streak),
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(Res.string.home_try_instead),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-                color = Ink,
-            )
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onSeeAllActivities)
-                    .padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    text = stringResource(Res.string.home_see_all),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = NudgeyEmerald,
+                    text = stringResource(Res.string.home_headline_for) + " ",
+                    style = MaterialTheme.typography.displayMedium,
+                    color = HomeText,
                 )
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = NudgeyEmerald,
-                    modifier = Modifier.size(18.dp),
+                Text(
+                    text = stringResource(Res.string.home_headline_life),
+                    style = MaterialTheme.typography.displayMedium,
+                    color = HomeLime,
                 )
+                LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             }
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            activities.forEach { activity ->
-                ActivityCard(
-                    activity = activity,
-                    onClick = { onActivityClick(activity.id) },
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(Res.string.home_subtitle),
+                style = MaterialTheme.typography.bodyLarge,
+                color = HomeMuted,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            FocusCard(onStartFocus = onStartFocus)
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                StatCard(
+                    icon = Icons.Outlined.Schedule,
+                    tint = HomeLime,
+                    container = Color(0xFF123A29),
+                    value = stringResource(Res.string.home_minutes_value, focusMinutesToday),
+                    label = stringResource(Res.string.home_focus_time_today),
+                    modifier = Modifier.weight(1f),
+                )
+                StatCard(
+                    icon = Icons.Outlined.LocalFireDepartment,
+                    tint = WarmAmber,
+                    container = Color(0xFF3A2B16),
+                    value = pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays),
+                    label = stringResource(Res.string.home_current_streak),
                     modifier = Modifier.weight(1f),
                 )
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(Res.string.home_try_instead),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = HomeText,
+                )
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onSeeAllActivities)
+                        .padding(start = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.home_see_all),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = HomeLime,
+                    )
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = HomeLime,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                items(activities, key = { it.id }) { activity ->
+                    ActivityCard(
+                        activity = activity,
+                        onClick = { onActivityClick(activity.id) },
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun HomeBackdrop() {
+    Box(modifier = Modifier.fillMaxSize().background(HomeBackground)) {
+        Image(
+            painter = painterResource(HomeRes.drawable.home_forest_bg),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.TopCenter,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to HomeBackground.copy(alpha = 0.30f),
+                        0.34f to HomeBackground.copy(alpha = 0.44f),
+                        0.68f to HomeBackground.copy(alpha = 0.78f),
+                        1f to HomeBackground.copy(alpha = 0.97f),
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            HomeBackground.copy(alpha = 0.46f),
+                            Color.Transparent,
+                            HomeBackground.copy(alpha = 0.30f),
+                        ),
+                    ),
+                ),
+        )
     }
 }
 
@@ -280,45 +337,53 @@ private fun HomeHeader(
             Text(
                 text = stringResource(Res.string.brand_name),
                 style = MaterialTheme.typography.titleLarge,
-                color = Ink,
+                color = HomeText,
             )
             Text(
                 text = stringResource(Res.string.home_brand_tagline),
                 style = MaterialTheme.typography.bodySmall,
-                color = Slate,
+                color = HomeMuted,
             )
         }
-        IconButton(onClick = onNotificationsClick) {
-            Box {
+        Box {
+            IconButton(
+                onClick = onNotificationsClick,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x660B291E))
+                    .border(1.dp, HomeBorder.copy(alpha = 0.8f), CircleShape),
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = stringResource(Res.string.home_notifications),
-                    tint = Ink,
-                    modifier = Modifier.size(24.dp),
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(SoftCoral),
+                    tint = HomeText,
+                    modifier = Modifier.size(23.dp),
                 )
             }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFFF6B6B)),
+            )
         }
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(48.dp)
                 .clip(CircleShape)
-                .background(Color(0xFFDDE6EE))
+                .background(Color(0x660B291E))
+                .border(1.dp, Color(0xFF8A9A90).copy(alpha = 0.8f), CircleShape)
                 .clickable(onClick = onProfileClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.Person,
                 contentDescription = stringResource(Res.string.home_profile),
-                tint = Ink,
-                modifier = Modifier.size(24.dp),
+                tint = Color(0xFFE1E9E3),
+                modifier = Modifier.size(26.dp),
             )
         }
     }
@@ -326,139 +391,177 @@ private fun HomeHeader(
 
 @Composable
 private fun FocusCard(onStartFocus: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(ForestNight),
-    ) {
-        Image(
-            painter = painterResource(HomeRes.drawable.nudgey_home_card_bg),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.CenterEnd,
-            modifier = Modifier.matchParentSize(),
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to ForestNight,
-                        0.5f to ForestNight.copy(alpha = 0.92f),
-                        0.82f to ForestNight.copy(alpha = 0.45f),
-                        1f to Color.Transparent,
-                    ),
-                ),
-        )
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = stringResource(Res.string.home_start_break),
-                style = MaterialTheme.typography.labelMedium,
-                color = ElectricLime,
-                letterSpacing = 1.4.sp,
-                fontWeight = FontWeight.SemiBold,
+    FocusCardSurface(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Image(
+                painter = painterResource(HomeRes.drawable.nudgey_home_card_bg),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.CenterEnd,
+                modifier = Modifier.matchParentSize(),
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(Res.string.home_hero_title, 10),
-                modifier = Modifier.widthIn(max = 250.dp),
-                style = MaterialTheme.typography.headlineLarge,
-                color = WarmCanvas,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = stringResource(Res.string.home_hero_body),
-                modifier = Modifier.widthIn(max = 240.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = WarmCanvas.copy(alpha = 0.82f),
-            )
-            Spacer(modifier = Modifier.height(14.dp))
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(listOf(ElectricLime, GrowthGreen)))
-                    .clickable(onClick = onStartFocus),
-                contentAlignment = Alignment.Center,
-            ) {
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            0f to ForestNight,
+                            0.42f to ForestNight.copy(alpha = 0.94f),
+                            0.72f to ForestNight.copy(alpha = 0.56f),
+                            1f to Color.Transparent,
+                        ),
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.72f to ForestNight.copy(alpha = 0.32f),
+                            1f to ForestNight.copy(alpha = 0.72f),
+                        ),
+                    ),
+            )
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = stringResource(Res.string.home_start_break),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = HomeLime,
+                    letterSpacing = 1.4.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(Res.string.home_hero_title, 10),
+                    modifier = Modifier.widthIn(max = 255.dp),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = HomeText,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(Res.string.home_hero_body),
+                    modifier = Modifier.widthIn(max = 265.dp),
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                    color = HomeText.copy(alpha = 0.86f),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                StartFocusButton(onClick = onStartFocus)
+                Spacer(modifier = Modifier.height(10.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(ForestNight),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = null,
-                            tint = ElectricLime,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(Res.string.home_start_focus),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = ForestNight,
+                    HeroChip(
+                        icon = Icons.Outlined.Schedule,
+                        text = stringResource(Res.string.home_chip_minutes, 10),
                     )
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = ForestNight,
+                    HeroChip(
+                        icon = Icons.Outlined.NotificationsOff,
+                        text = stringResource(Res.string.home_chip_no_distractions),
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    HeroChip(
+                        icon = Icons.Outlined.SelfImprovement,
+                        text = stringResource(Res.string.home_chip_calmer),
+                    )
                 }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                HeroChip(
-                    icon = Icons.Outlined.Schedule,
-                    text = stringResource(Res.string.home_chip_minutes, 10),
-                )
-                HeroChip(
-                    icon = Icons.Outlined.NotificationsOff,
-                    text = stringResource(Res.string.home_chip_no_distractions),
-                )
-                HeroChip(
-                    icon = Icons.Outlined.SelfImprovement,
-                    text = stringResource(Res.string.home_chip_calmer),
-                )
             }
         }
     }
 }
 
 @Composable
-private fun HeroChip(icon: ImageVector, text: String) {
-    Row(
+private fun StartFocusButton(onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.98f else 1f,
+        animationSpec = spring(stiffness = 600f, dampingRatio = 0.78f),
+        label = "startFocusScale",
+    )
+    val elevation by animateDpAsState(
+        targetValue = if (pressed) 2.dp else 7.dp,
+        label = "startFocusElevation",
+    )
+    Box(
         modifier = Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .shadow(elevation = elevation, shape = RoundedCornerShape(50), clip = false)
             .clip(RoundedCornerShape(50))
-            .background(ForestNight.copy(alpha = 0.5f))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .background(Brush.horizontalGradient(listOf(ElectricLime, GrowthGreen)))
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(ForestNight),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    tint = ElectricLime,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = stringResource(Res.string.home_start_focus),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = ForestNight,
+            )
+            Icon(
+                imageVector = Icons.Default.KeyboardArrowRight,
+                contentDescription = null,
+                tint = ForestNight,
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+    }
+}
+
+@Composable
+private fun HeroChip(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .heightIn(min = 36.dp)
+            .clip(RoundedCornerShape(50))
+            .background(ForestNight.copy(alpha = 0.58f))
+            .border(1.dp, HomeBorder.copy(alpha = 0.65f), RoundedCornerShape(50))
+            .padding(horizontal = 9.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = WarmCanvas.copy(alpha = 0.85f),
-            modifier = Modifier.size(14.dp),
+            tint = HomeText.copy(alpha = 0.78f),
+            modifier = Modifier.size(13.dp),
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = WarmCanvas.copy(alpha = 0.9f),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            color = HomeText.copy(alpha = 0.86f),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -472,47 +575,45 @@ private fun StatCard(
     label: String,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, BorderMist),
-        shadowElevation = 1.dp,
+    Row(
+        modifier = modifier
+            .heightIn(min = 82.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(HomeSurfaceRaised.copy(alpha = 0.88f))
+            .border(1.dp, HomeBorder.copy(alpha = 0.78f), RoundedCornerShape(20.dp))
+            .shadow(4.dp, RoundedCornerShape(20.dp))
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(container),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(container),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Column {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Ink,
-                    maxLines = 1,
-                )
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Slate,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(23.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Column {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = HomeText,
+                maxLines = 1,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = HomeMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -525,60 +626,85 @@ private fun ActivityCard(
 ) {
     Column(
         modifier = modifier
+            .width(84.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(activity.background)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .background(HomeSurface)
+            .border(1.dp, HomeBorder.copy(alpha = 0.72f), RoundedCornerShape(18.dp))
+            .shadow(3.dp, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick),
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.58f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = activity.icon,
+        Box(modifier = Modifier.fillMaxWidth().height(92.dp)) {
+            Image(
+                painter = painterResource(activity.image),
                 contentDescription = null,
-                tint = activity.tint,
-                modifier = Modifier.size(24.dp),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.55f to HomeSurface.copy(alpha = 0.16f),
+                            1f to HomeSurface.copy(alpha = 0.92f),
+                        ),
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(8.dp)
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(HomeSurface.copy(alpha = 0.9f))
+                    .border(1.dp, activity.tint.copy(alpha = 0.8f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = activity.icon,
+                    contentDescription = null,
+                    tint = activity.tint,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+        }
+        Column(modifier = Modifier.padding(horizontal = 9.dp, vertical = 9.dp)) {
+            Text(
+                text = activity.title,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = HomeText,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.heightIn(min = 30.dp),
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = activity.duration,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = HomeFaint,
+                maxLines = 1,
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = activity.title,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = Ink,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.heightIn(min = 22.dp),
-        )
-        Text(
-            text = activity.duration,
-            style = MaterialTheme.typography.labelSmall,
-            color = Slate,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
     }
 }
 
 @Composable
 private fun LeafAccent(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(30.dp)) {
+    Canvas(modifier = modifier.size(28.dp)) {
         rotate(degrees = -28f) {
             drawOval(
-                color = NudgeyEmerald,
+                color = HomeLime,
                 topLeft = Offset(size.width * 0.18f, size.height * 0.05f),
                 size = Size(size.width * 0.5f, size.height * 0.72f),
             )
         }
         drawCircle(
             color = Color(0xFFFFC64D),
-            radius = size.width * 0.07f,
+            radius = size.width * 0.065f,
             center = Offset(size.width * 0.9f, size.height * 0.88f),
         )
     }

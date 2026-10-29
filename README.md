@@ -52,6 +52,53 @@ Nudgey is supportive, not restrictive. You can pause, finish early, or start aga
 - Get a custom ongoing notification with **Pause** and **End Session** actions.
 - Finish with a real session summary: focus time, sessions today, and current streak.
 
+### Mindful breaks beyond focus
+
+When focus is not the right answer, **Try something instead** offers a small real-world reset.
+
+- Browse a curated library of ten activities across Move, Create, Unwind, Learn, and Connect.
+- Find the right fit with search, category filters, duration filters, sorting, and saved favorites.
+- Open a featured pick, a quick pick, or the full library.
+- Read activity-specific guidance, practical steps, tips, energy level, and best time of day.
+- Start a timed mindful activity with pause, resume, and a gentle completion screen.
+- Completed activities record real time, contribute to an activity streak, and never count when
+  cancelled early.
+- Favorites and in-progress sessions survive app restarts.
+
+The standalone lifestyle photography from the design references was not supplied as original assets.
+Activity imagery therefore uses Nudgey's approved forest and botanical artwork while preserving the
+reference layouts and interaction model.
+
+### A calm place to begin
+
+- The Home screen sits on a deep forest backdrop with soft botanical light, a subtle vignette, and a
+  dark lower surface that keeps the activity row and navigation readable.
+- The Start Your Break card is the focal point: scenic artwork, emerald depth, a soft lime halo,
+  breathing glow, and a slow moving perimeter light.
+- The Start Focus button keeps its existing behavior and gains a restrained press response.
+- Focus-time and streak cards use dark emerald surfaces with green and warm-amber accents.
+- Activity suggestions use image-led cards with dark lower surfaces while preserving horizontal
+  discovery and existing destinations.
+- The Home bell opens Notifications; profile, See all, activity cards, and the locked bottom bar keep
+  their existing behavior.
+
+### A notification center that respects your choice
+
+- The Home bell opens one shared Notifications destination.
+- Notification permission comes from Android; Nudgey requests it only from a clear Enable action
+  and sends permanently blocked users to Android Settings.
+- In-app history is separate from the system tray and persists across launches.
+- Completed focus and activity sessions create real notification records.
+- Filter by All, Reminders, Updates, or Tips; history is grouped into Today, Yesterday, and Earlier.
+- Open a card or its action to the relevant activity, focus, or progress destination.
+- Mark notifications read or unread, delete one, mark all as read, or clear the history with
+  confirmation.
+- Animated permission banners, permission empty states, category-specific empty results, and the
+  “All caught up!” state keep the screen useful in every permission and history combination.
+
+The locked bottom navigation remains Home, Missions, Progress, and Settings; Notifications is a
+full-screen destination opened from the Home bell.
+
 ### Missions that reward small steps
 
 - Progress through levels and earn XP for completed focus sessions and healthy habits.
@@ -115,6 +162,14 @@ and the active/paused surfaces are tied to the optional ongoing notification.
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/progress_overview.png" width="240" alt="Nudgey Progress overview with charts and Focus Tree" /> | <img src="docs/screenshots/profile.png" width="240" alt="Nudgey Profile screen with Focus Tree and achievements" /> | <img src="docs/screenshots/settings.png" width="240" alt="Nudgey Settings screen with dark forest styling" /> |
 
+| Activity landing | Activity details | Mindful pause complete |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/activity_landing.png" width="240" alt="Nudgey Try something instead activity discovery screen" /> | <img src="docs/screenshots/activity_detail.png" width="240" alt="Nudgey activity details with steps and Start activity" /> | <img src="docs/screenshots/activity_completion.png" width="240" alt="Nudgey mindful activity completion screen" /> |
+
+| Notifications | Permission needed | All caught up |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/notifications_granted_feed.png" width="240" alt="Nudgey Notifications feed grouped by date with filters" /> | <img src="docs/screenshots/notifications_permission_denied_empty.png" width="240" alt="Nudgey notification permission empty state" /> | <img src="docs/screenshots/notifications_granted_empty.png" width="240" alt="Nudgey all caught up notification state" /> |
+
 <p align="center">
   <img src="docs/screenshots/notification_focus_active.png" width="300" alt="Nudgey active focus notification" />
   <img src="docs/screenshots/notification_mindful_break.png" width="300" alt="Nudgey mindful break notification" />
@@ -147,10 +202,12 @@ Implemented today:
 - Missions, XP, levels, rewards, and mission details
 - Progress, charts, streak calendar, goals, and Focus Tree
 - Profile, achievements, statistics, and focus history
+- Activity discovery, search, filtering, sorting, favorites, details, timed sessions, and completion
+- Permission-aware in-app notifications with history, filters, grouping, actions, read/delete/clear,
+  and four permission/feed states
 - Settings, Focus Mode preferences, themes, and three languages
 
-Home's offline activity shortcuts are currently previews; the full guided activity experiences are
-next. Some Settings surfaces, such as premium, backup, and widgets, open informational previews while
+Some Settings surfaces, such as premium, backup, and widgets, open informational previews while
 their underlying services are still being built.
 
 ## Run Nudgey

@@ -1,0 +1,32 @@
+CREATE TABLE app_notification (
+    id TEXT NOT NULL PRIMARY KEY,
+    category TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    created_at_epoch_ms INTEGER NOT NULL,
+    created_epoch_day INTEGER NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0,
+    action_type TEXT NOT NULL,
+    action_target TEXT
+);
+
+selectAppNotifications:
+SELECT * FROM app_notification ORDER BY created_at_epoch_ms DESC;
+
+insertAppNotification:
+INSERT OR IGNORE INTO app_notification(
+    id, category, title, description, created_at_epoch_ms, created_epoch_day,
+    is_read, action_type, action_target
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+setAppNotificationRead:
+UPDATE app_notification SET is_read = ? WHERE id = ?;
+
+markAllAppNotificationsRead:
+UPDATE app_notification SET is_read = 1 WHERE is_read = 0;
+
+deleteAppNotification:
+DELETE FROM app_notification WHERE id = ?;
+
+deleteAllAppNotifications:
+DELETE FROM app_notification;

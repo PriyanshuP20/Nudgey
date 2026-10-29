@@ -1,0 +1,323 @@
+package com.littlebridge.nudgey.feature.activities
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+fun ActivityCompletionScreen(
+    activityId: String?,
+    sessionId: String?,
+    onBack: () -> Unit,
+    onDone: () -> Unit,
+    onFindAnother: () -> Unit,
+    onShare: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ActivityCompletionViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val favoriteError = stringResource(Res.string.activity_favorite_error)
+
+    LaunchedEffect(activityId, sessionId) {
+        if (activityId != null && sessionId != null) {
+            viewModel.load(activityId, sessionId)
+        }
+    }
+
+    LaunchedEffect(state.error) {
+        if (state.error == ActivityUiError.FAVORITE_FAILED) {
+            snackbar.showSnackbar(favoriteError)
+            viewModel.dismissError()
+        }
+    }
+
+    val activity = state.activity
+    val session = state.session
+    val title = activity?.let { stringResource(it.title) } ?: stringResource(Res.string.activity_completed_title)
+    val shareText = if (activity != null) {
+        stringResource(
+            Res.string.activity_share_message,
+            title,
+            stringResource(activity.shortDescription),
+        )
+    } else {
+        title
+    }
+
+    ActivityPage(modifier = modifier) {
+        val checkScale = remember { Animatable(0.85f) }
+        var animationPlayed by rememberSaveable(sessionId) { mutableStateOf(false) }
+        LaunchedEffect(sessionId) {
+            if (!animationPlayed) {
+                checkScale.animateTo(1f, tween(420))
+                animationPlayed = true
+            } else {
+                checkScale.snapTo(1f)
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(360.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            ActivityColors.Lime.copy(alpha = 0.19f),
+                            ActivityColors.Lime.copy(alpha = 0.04f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ActivityTopBar(
+                onBack = onBack,
+                favoriteSelected = activity?.let { it.id in state.favoriteIds },
+                onFavoriteClick = activity?.let { { viewModel.toggleFavorite(it.id) } },
+                onShareClick = { onShare(title, shareText) },
+                modifier = Modifier.padding(top = 10.dp),
+            )
+
+            Spacer(modifier = Modifier.weight(0.25f))
+            Box(
+                modifier = Modifier
+                    .size(174.dp)
+                    .graphicsLayer {
+                        scaleX = checkScale.value
+                        scaleY = checkScale.value
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawCircle(
+                        color = ActivityColors.Lime.copy(alpha = 0.14f),
+                        radius = size.minDimension * 0.52f,
+                    )
+                    drawCircle(
+                        color = ActivityColors.Lime,
+                        radius = size.minDimension * 0.46f,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = ActivityColors.Lime,
+                    modifier = Modifier.size(72.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(26.dp))
+            Text(
+                text = stringResource(Res.string.activity_completed_title),
+                style = MaterialTheme.typography.displayMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 42.sp,
+                    lineHeight = 46.sp,
+                ),
+                color = ActivityColors.Text,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(Res.string.activity_completed_subtitle),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp,
+                ),
+                color = ActivityColors.Lime,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(Res.string.activity_completed_body),
+                modifier = Modifier.padding(horizontal = 20.dp),
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+                color = ActivityColors.TextMuted,
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+            if (session != null) {
+                CompletionMetrics(
+                    durationMinutes = ((session.durationMillis + 59_999L) / 60_000L).toInt(),
+                    streakDays = state.stats.streakDays,
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = onDone,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                        .clip(RoundedCornerShape(50))
+                        .border(1.dp, ActivityColors.Border.copy(alpha = 0.8f), RoundedCornerShape(50)),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.activity_done),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = ActivityColors.Text,
+                    )
+                }
+                Box(modifier = Modifier.weight(1.55f)) {
+                    ActivityPrimaryButton(
+                        label = stringResource(Res.string.activity_find_another),
+                        onClick = onFindAnother,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+        }
+
+        if (!state.loaded || session == null) {
+            if (state.loaded) {
+                ActivityEmptyState(
+                    title = stringResource(Res.string.activity_completion_not_found),
+                    body = stringResource(Res.string.activity_completion_not_found_body),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 24.dp),
+                )
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun CompletionMetrics(durationMinutes: Int, streakDays: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(ActivityColors.Surface.copy(alpha = 0.9f))
+            .border(1.dp, ActivityColors.Border.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+            .padding(vertical = 16.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompletionMetric(
+            icon = Icons.Outlined.Schedule,
+            value = stringResource(Res.string.activity_minutes, durationMinutes),
+            label = stringResource(Res.string.activity_completed_time_label),
+        )
+        CompletionDivider()
+        CompletionMetric(
+            icon = Icons.Outlined.CheckCircle,
+            value = stringResource(Res.string.activity_completed_activity_label),
+            label = stringResource(Res.string.activity_completed_activity),
+        )
+        CompletionDivider()
+        CompletionMetric(
+            icon = Icons.Outlined.Spa,
+            value = pluralStringResource(Res.plurals.activity_streak_days, streakDays, streakDays),
+            label = stringResource(Res.string.activity_completed_streak),
+        )
+    }
+}
+
+@Composable
+private fun CompletionMetric(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    value: String,
+    label: String,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = ActivityColors.Lime,
+            modifier = Modifier.size(23.dp),
+        )
+        Spacer(modifier = Modifier.height(5.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = ActivityColors.Text,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ActivityColors.TextFaint,
+        )
+    }
+}
+
+@Composable
+private fun CompletionDivider() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(48.dp)
+            .background(ActivityColors.Border.copy(alpha = 0.45f)),
+    )
+}
