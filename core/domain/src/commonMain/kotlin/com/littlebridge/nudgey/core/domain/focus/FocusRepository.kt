@@ -14,6 +14,13 @@ interface FocusRepository {
     suspend fun statsFor(epochDay: Long): FocusStats
 }
 
+/** Persisted short/long break lifecycle, separate from the focus session. */
+interface BreakRepository {
+    suspend fun getActiveBreak(): ActiveBreakSession?
+    suspend fun saveActiveBreak(session: ActiveBreakSession)
+    suspend fun clearActiveBreak()
+}
+
 interface FocusPreferencesRepository {
     suspend fun load(): FocusPreferences
     suspend fun save(preferences: FocusPreferences)

@@ -297,7 +297,7 @@
 
     <!-- Profile and journey -->
     <string name="profile_tagline">Stay consistent, keep growing.</string>
-    <string name="profile_edit">Edit profile</string>
+    <string name="profile_edit">Profile details</string>
     <string name="profile_view">View profile</string>
     <string name="profile_stat_sessions">Focus sessions</string>
     <string name="profile_stat_focus_time">Focus time</string>
@@ -873,4 +873,27 @@
     <string name="notifications_activity_body">You completed %1$s. Keep the good momentum going.</string>
     <string name="home_headline_for">for</string>
     <string name="home_headline_life">life.</string>
+
+    <!-- Focus break flow -->
+    <string name="focus_break_eyebrow">MINDFUL BREAK</string>
+    <string name="focus_break_title_short">Take a short break</string>
+    <string name="focus_break_title_long">Take a longer break</string>
+    <string name="focus_break_body">Step away from the screen. Let your attention rest.</string>
+    <string name="focus_break_time_label">BREAK TIME</string>
+    <string name="focus_break_paused_label">BREAK PAUSED</string>
+    <string name="focus_break_pause">Pause break</string>
+    <string name="focus_break_resume">Resume break</string>
+    <string name="focus_break_skip">Skip break</string>
+
+    <!-- Data controls -->
+    <string name="settings_export_data">Export my data</string>
+    <string name="settings_export_data_desc">Download a JSON copy of your local Nudgey data.</string>
+    <string name="settings_delete_data">Delete all local data</string>
+    <string name="settings_delete_data_desc">Remove sessions, activities, notifications, and preferences.</string>
+    <string name="settings_delete_data_title">Delete all local data?</string>
+    <string name="settings_delete_data_body">This permanently removes your local Nudgey history and preferences.</string>
+    <string name="settings_delete_data_confirm">Delete data</string>
+    <string name="settings_export_failed">Could not export your data.</string>
+    <string name="settings_data_deleted">Local Nudgey data deleted.</string>
+    <string name="settings_export_share_title">Nudgey data</string>
 </resources>

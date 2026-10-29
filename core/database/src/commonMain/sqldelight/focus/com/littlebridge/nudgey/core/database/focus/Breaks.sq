@@ -1,0 +1,25 @@
+CREATE TABLE focus_break_session (
+    id TEXT NOT NULL PRIMARY KEY,
+    type TEXT NOT NULL,
+    status TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    started_at_epoch_ms INTEGER NOT NULL,
+    ends_at_epoch_ms INTEGER NOT NULL,
+    remaining_when_paused_ms INTEGER NOT NULL,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+selectActiveBreakSession:
+SELECT * FROM focus_break_session LIMIT 1;
+
+upsertActiveBreakSession:
+INSERT OR REPLACE INTO focus_break_session(
+    id, type, status, duration_ms, started_at_epoch_ms, ends_at_epoch_ms,
+    remaining_when_paused_ms, updated_at_epoch_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteActiveBreakSession:
+DELETE FROM focus_break_session WHERE id = ?;
+
+deleteAllActiveBreakSessions:
+DELETE FROM focus_break_session;

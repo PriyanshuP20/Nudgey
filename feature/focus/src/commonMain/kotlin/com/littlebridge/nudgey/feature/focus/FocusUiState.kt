@@ -3,7 +3,7 @@ package com.littlebridge.nudgey.feature.focus
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 
-enum class FocusPhase { READY, RUNNING, PAUSED, COMPLETING, COMPLETED, ERROR }
+enum class FocusPhase { READY, RUNNING, PAUSED, COMPLETING, BREAK, COMPLETED, ERROR }
 
 enum class FocusToggleState { OFF, ON, PERMISSION_REQUIRED, ENABLING }
 
@@ -21,6 +21,16 @@ data class FocusUiState(
     val notificationsPermissionGranted: Boolean = false,
     val silenceAccessGranted: Boolean = false,
     val showMotivationalQuotes: Boolean = true,
+    val autoStartBreak: Boolean = true,
+    val ambientAnimation: Boolean = true,
+    val screenStayAwake: Boolean = true,
+    val shortBreakMinutes: Int = 5,
+    val longBreakIntervalSessions: Int = 2,
+    val breakDurationMinutes: Int = 5,
+    val breakRemainingMillis: Long = 0L,
+    val breakProgress: Float = 0f,
+    val breakPaused: Boolean = false,
+    val breakIsLong: Boolean = false,
     val endSessionDialogVisible: Boolean = false,
     val permissionDialog: FocusPermissionDialog? = null,
     val error: FocusError? = null,
@@ -29,6 +39,7 @@ data class FocusUiState(
 ) {
     val isPaused: Boolean get() = phase == FocusPhase.PAUSED
     val isCompleted: Boolean get() = phase == FocusPhase.COMPLETED
+    val isBreak: Boolean get() = phase == FocusPhase.BREAK
     val hasActiveSession: Boolean
         get() = phase == FocusPhase.RUNNING || phase == FocusPhase.PAUSED || phase == FocusPhase.COMPLETING
 }

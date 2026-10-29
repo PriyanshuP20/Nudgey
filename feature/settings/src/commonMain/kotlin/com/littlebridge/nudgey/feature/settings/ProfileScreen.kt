@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FormatQuote
@@ -278,7 +278,7 @@ private fun ProfileHero(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Edit,
+                        imageVector = Icons.Outlined.Info,
                         contentDescription = null,
                         tint = ForestNight,
                         modifier = Modifier.size(17.dp),
@@ -311,11 +311,19 @@ private fun ProfileHeroSettingsButton(
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(Res.string.settings_title)
+    val backdrop = LocalSettingsGlassBackdrop.current
+    val surfaceModifier = if (backdrop != null) {
+        Modifier.settingsGlassCircle(backdrop)
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(SettingsColors.GlassSoft)
+    }
     Box(
         modifier = modifier
             .size(44.dp)
+            .then(surfaceModifier)
             .clip(CircleShape)
-            .background(SettingsColors.GlassSoft)
             .border(1.dp, SettingsColors.BorderSoft, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
@@ -428,10 +436,21 @@ private fun FocusTreeCard(
     onClick: () -> Unit,
 ) {
     val progress = (state.treeProgressSessions.toFloat() / state.treeTargetSessions).coerceIn(0f, 1f)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(202.dp)
+    val backdrop = LocalSettingsGlassBackdrop.current
+    val surfaceModifier = if (backdrop != null) {
+        Modifier.settingsGlassSurface(
+            backdrop = backdrop,
+            shape = SettingsCardShape,
+            tintTop = Color(0xFF0B2B20).copy(alpha = 0.34f),
+            tintBottom = Color(0xFF0A1F16).copy(alpha = 0.42f),
+            blurRadius = 14.dp,
+            lensHeight = 22.dp,
+            lensAmount = 28.dp,
+            shadowRadius = 18.dp,
+            shadowColor = Color.Black.copy(alpha = 0.30f),
+        )
+    } else {
+        Modifier
             .shadow(
                 elevation = 18.dp,
                 shape = SettingsCardShape,
@@ -444,10 +463,17 @@ private fun FocusTreeCard(
                     listOf(Color(0xFF0B2B20), Color(0xFF113B22), Color(0xFF0A1F16)),
                 ),
             )
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(202.dp)
+            .then(surfaceModifier)
+            .clip(SettingsCardShape)
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
-                    listOf(SettingsColors.Teal.copy(alpha = 0.42f), SettingsColors.BorderSoft),
+                    listOf(SettingsColors.Teal.copy(alpha = 0.50f), SettingsColors.BorderSoft),
                 ),
                 shape = SettingsCardShape,
             )

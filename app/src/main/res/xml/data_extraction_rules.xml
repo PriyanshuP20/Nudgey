@@ -2,12 +2,16 @@
 <data-extraction-rules>
     <!-- Never back up / transfer auth credentials or sessions. -->
     <cloud-backup>
+        <exclude domain="database" path="nudgey_focus.db" />
+        <exclude domain="database" path="nudgey.db" />
         <exclude domain="sharedpref" path="nudgey_auth.xml" />
         <exclude domain="sharedpref" path="nudgey_local_auth.xml" />
         <!-- Debug flag overrides should not leak to other devices/restores. -->
         <exclude domain="sharedpref" path="nudgey_feature_flags.xml" />
     </cloud-backup>
     <device-transfer>
+        <exclude domain="database" path="nudgey_focus.db" />
+        <exclude domain="database" path="nudgey.db" />
         <exclude domain="sharedpref" path="nudgey_auth.xml" />
         <exclude domain="sharedpref" path="nudgey_local_auth.xml" />
         <exclude domain="sharedpref" path="nudgey_feature_flags.xml" />

@@ -134,9 +134,9 @@ Your profile turns consistency into something visible:
   and data sections.
 - Light, dark, or system appearance.
 - English, Hindi, and Spanish, switchable instantly without restarting the app.
-- Control notification preferences, DND, session length, break behavior, sounds, schedule, and
-  reminder options.
+- Control notification preferences, DND, session length, break behavior, and reminder options.
 - View your profile, goals, focus history, and achievements without leaving the app.
+- The floating bottom bar uses translucent emerald glass, reflective rims, a slow liquid sheen, and a lime selected capsule while keeping the four approved destinations unchanged.
 
 ### Mindful notifications
 
@@ -207,8 +207,9 @@ Implemented today:
   and four permission/feed states
 - Settings, Focus Mode preferences, themes, and three languages
 
-Some Settings surfaces, such as premium, backup, and widgets, open informational previews while
-their underlying services are still being built.
+Unsupported Premium, Backgrounds, Widgets, and cloud-backup surfaces are hidden until those
+services exist. Data & Privacy now provides local JSON export and confirmed deletion, and OS backup
+is disabled for the focus database.
 
 ## Run Nudgey
 

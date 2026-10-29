@@ -7,6 +7,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
@@ -33,6 +34,7 @@ import org.koin.core.component.inject
 class FocusSessionService : Service(), KoinComponent {
 
     private val repository: FocusRepository by inject()
+    private val preferences: FocusPreferencesRepository by inject()
     private val sessionManager: FocusSessionManager by inject()
     private val systemController: FocusSystemController by inject()
     private val notificationFactory by lazy { FocusNotificationFactory(this) }
@@ -98,7 +100,9 @@ class FocusSessionService : Service(), KoinComponent {
     private suspend fun completeDueSession() {
         val completion = runCatching { sessionManager.sync() }.getOrNull()
         systemController.restoreNotificationSilencing()
-        systemController.scheduleBreakReminder()
+        if (!preferences.load().autoStartBreak) {
+            systemController.scheduleBreakReminder(preferences.load().shortBreakMinutes)
+        }
         if (completion != null) {
             notificationFactory.postCompletion(completion.session, completion.stats)
             return

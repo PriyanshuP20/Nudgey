@@ -33,7 +33,7 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 | Interruption experiment | On hold | Policy and reliability review required |
 | Settings | Implemented | Dark forest hero, rich profile preview, journey shortcuts, grouped rows, branded sheets |
 | Profile | Implemented | Live stats, Focus Tree, quote, achievements, statistics, history, goals |
-| Focus Mode settings | Implemented | Duration pills, custom values, sounds, behavior toggles, schedule, About card |
+| Focus Mode settings | Implemented | Duration pills, break controls, quotes, ambient animation, screen-awake, and About card; unsupported sound/schedule rows hidden |
 | Missions | Implemented | Live Level/XP, Daily/Weekly/Special/Completed tabs, session-backed progress, rewards |
 | Mission detail | Implemented | Hero, reward, progress, steps, why-it-matters, manual habit confirmation, Start Focus |
 | Progress | Implemented | Shared date-range header; Overview, Focus Time, Streak, Goals; charts, calendar, milestones, goals |
@@ -59,26 +59,26 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 - Dark emerald forest Home with layered botanical artwork, atmospheric light, a subtle vignette, and
   a darkened lower surface for activity/nav legibility.
 - Brand header, date, “Make room for life.” headline, and muted-sage tagline retain their hierarchy;
-  notification/profile actions use dark translucent circles.
+  notification/profile actions use backdrop-sampled glass circles with ambient rims and shadows.
 - The Start Your Break card is the focal point with scenic artwork, emerald depth, a soft lime halo,
   a 4.2-second breathing glow, and a 10-second perimeter light that follows the rounded card.
-- Focus-time and streak statistics use dark emerald surfaces with green and warm-amber accents.
-- Activity shortcuts are image-led cards with dark lower surfaces, duration labels, consistent icon
-  containers, horizontal discovery, and existing landing/details behavior.
-- Bottom navigation is a floating pill with Home, Missions, Progress, and Settings; its geometry,
-  routes, and selected bubble remain unchanged.
+- Focus-time and streak statistics use backdrop-sampled glass cards with emerald tint, pale rims,
+  and green/warm-amber icon accents.
+- Activity shortcuts are image-led glass cards with a reflective seam above the footer, duration
+  labels, consistent icon containers, horizontal discovery, and existing landing/details behavior.
+- Bottom navigation is a floating liquid-glass emerald pill with Home, Missions, Progress, and Settings. It samples the live screen backdrop through `KMPLiquidGlass` for blur, vibrancy, lens refraction, ambient highlights, and inner shadow. Its geometry, routes, equal slot widths, and selected-route source remain unchanged; the selected lime capsule wraps the icon and label with reflective glass edges and a restrained spring.
 - Focus time and streak are backed by persisted completed focus sessions.
 - Activity shortcuts and See all open the “Try something instead” discovery landing screen.
-- The hero duration remains a placeholder and still starts the default focus session.
+- The hero duration is loaded from the configured focus default and matches the session started by Start Focus.
 - Content scrolls beneath a fixed floating navigation bar; bottom scroll padding keeps final actions reachable.
 
 ### Settings
 
 - Full-screen dark forest hero with back navigation and the Nudgey bell artwork.
-- Grouped glass cards: Account (rich profile preview and premium), Focus Experience, Your Journey, Personalization, and Data & Privacy.
+- Grouped backdrop-sampled glass cards: Account (rich profile preview), Focus Experience, Your Journey, Personalization, and Data & Privacy. Icon tiles, selection pills, back controls, and dialogs use the same liquid-glass language.
 - Appearance and Language use branded choice sheets for System/Light/Dark and English/Hindi/Spanish.
 - Notifications shows permission status, test notification, and a route to system notification settings.
-- Do Not Disturb, Keep Me in Focus, premium, privacy, backup, and widgets open focused detail sheets.
+- Do Not Disturb and Keep Me in Focus open focused detail sheets. Data & Privacy provides local JSON export and confirmed deletion; unsupported premium, backgrounds, widgets, and cloud backup are hidden.
 - Your Journey links to Achievements, Statistics, Focus History, and Goals. The profile preview opens the full profile.
 - About shows auth/telemetry/API details; debug builds add feature flags, telemetry diagnostics, deep-link demo, and sign-out.
 - The Settings surface remains a dark, branded page even when the app-wide theme is light.
@@ -165,19 +165,19 @@ available.
 
 ### Focus Mode settings
 
-- Nature hero with back navigation and a glass settings canvas.
-- Default session duration, short break duration, and long break interval use selectable pills with a lime glow. Custom values open a branded stepper sheet.
-- Focus sound opens Forest/Rain/Ocean/None; Schedule opens Off/Every day/Weekdays.
-- Auto start break, motivational quotes, ambient animation, screen stay awake, scheduled start, and end-on-exit are persisted toggles.
+- Nature hero with back navigation and a backdrop-sampled glass settings canvas.
+- Default session duration, short break duration, and long break interval use glass selection pills with a lime glow. Custom values open a glass stepper dialog.
+- Short/long break duration and cadence, auto-start break, motivational quotes, ambient animation, and screen stay awake are functional.
+- Focus sound and scheduling/end-on-exit controls are hidden until approved audio and scheduler behavior are available.
 - Default duration is consumed by the next focus session; motivational quotes are honored on the focus screen.
 - The About Focus Mode card closes the page.
 
 ### Profile
 
 - Full-bleed forest hero with a large avatar, edit/details affordance, name, and “Stay consistent, keep growing.”
-- Live stats card: total focus sessions, focus time, current day streak, and best streak.
-- Growing Focus Tree card with stage, sessions completed in the current level, and a progress bar.
-- Quote card and journey menu for Achievements, Statistics, Focus History, and Goals.
+- Live glass stats card: total focus sessions, focus time, current day streak, and best streak.
+- Growing Focus Tree glass card with stage, sessions completed in the current level, and a progress bar.
+- Glass quote card and journey menu for Achievements, Statistics, Focus History, and Goals.
 - Achievements unlock from sessions, focus time, and streak milestones; Statistics includes the last seven days;
   Focus History lists recent sessions; Goals persists a daily session target.
 - The profile is reachable from the Home avatar and the Settings profile preview.
@@ -211,9 +211,10 @@ Four custom notification states extend the Nudgey focus experience:
 Notifications use dark forest-glass cards, translucent borders, lime accents, the Nudgey app icon,
 custom typography, and full-width contextual art. They provide distinct collapsed and expanded
 RemoteViews layouts. In-card actions are at least 48dp tall. Pause, resume, and end update the same
-persisted session shown in the app. Completion schedules a mindful-break reminder after ten minutes.
-Active and paused surfaces are tied to the optional ongoing reminder; completion and break reminders
-are posted when notification permission is granted.
+persisted session shown in the app. Completion starts the configured short/long break when auto-start
+is enabled; otherwise it schedules a reminder using the configured break length. Active and paused
+surfaces are tied to the optional ongoing reminder; completion and break reminders are posted when
+notification permission is granted.
 
 ## 5. Target screens
 

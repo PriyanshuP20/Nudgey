@@ -12,6 +12,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
+import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 import kotlin.test.AfterTest
@@ -51,6 +52,7 @@ class FocusViewModelTest {
             remainingWhenPausedMillis = 60_000L,
         )
         val manager = FocusSessionManager(repository, clock)
+        val breakManager = BreakSessionManager(repository, clock)
         val system = FakeSystem()
         val startRequests = FocusStartRequests()
         val notificationHistory = FakeNotificationHistory()
@@ -62,6 +64,7 @@ class FocusViewModelTest {
             analytics = NoOpAnalyticsService,
             startRequests = startRequests,
             notificationHistory = notificationHistory,
+            breakManager = breakManager,
         )
 
         runCurrent()
@@ -97,7 +100,7 @@ class FocusViewModelTest {
     }
 
     private class FakePreferences : FocusPreferencesRepository {
-        override suspend fun load() = FocusPreferences(defaultDurationMinutes = 25)
+        override suspend fun load() = FocusPreferences(defaultDurationMinutes = 25, autoStartBreak = false)
         override suspend fun save(preferences: FocusPreferences) = Unit
         override suspend fun setDefaultDurationMinutes(minutes: Int) = Unit
         override suspend fun setKeepMeInFocus(enabled: Boolean) = Unit
@@ -116,16 +119,18 @@ class FocusViewModelTest {
         override fun openNotificationSettings() = Unit
         override fun startFocusReminder(): Boolean = true
         override fun stopFocusReminder() = Unit
-        override fun scheduleBreakReminder() {
+        override fun scheduleBreakReminder(minutes: Int) {
             breakRemindersScheduled += 1
         }
+
+        override fun setScreenStayAwake(enabled: Boolean) = Unit
         override fun cancelBreakReminder() = Unit
         override fun showCompletionNotification(session: CompletedFocusSession, stats: FocusStats) {
             completionNotifications += 1
         }
     }
 
-    private class FakeFocusRepository : FocusRepository {
+    private class FakeFocusRepository : FocusRepository, com.littlebridge.nudgey.core.domain.focus.BreakRepository {
         val active = MutableStateFlow<ActiveFocusSession?>(null)
         val completed = MutableStateFlow<List<CompletedFocusSession>>(emptyList())
         val acknowledged = mutableListOf<String>()
@@ -161,6 +166,10 @@ class FocusViewModelTest {
 
         override suspend fun statsFor(epochDay: Long): FocusStats =
             FocusStatsCalculator.calculate(completed.value, epochDay)
+
+        override suspend fun getActiveBreak(): com.littlebridge.nudgey.core.domain.focus.ActiveBreakSession? = null
+        override suspend fun saveActiveBreak(session: com.littlebridge.nudgey.core.domain.focus.ActiveBreakSession) = Unit
+        override suspend fun clearActiveBreak() = Unit
     }
 
     private class FakeNotificationHistory : NotificationHistoryRepository {

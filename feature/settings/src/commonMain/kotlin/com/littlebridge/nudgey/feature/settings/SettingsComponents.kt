@@ -44,13 +44,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -63,6 +69,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.kashif_e.backdrop.Backdrop
+import com.kashif_e.backdrop.backdrops.layerBackdrop
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.kashif_e.backdrop.drawBackdrop
+import com.kashif_e.backdrop.effects.blur
+import com.kashif_e.backdrop.effects.colorControls
+import com.kashif_e.backdrop.effects.lens
+import com.kashif_e.backdrop.effects.vibrancy
+import com.kashif_e.backdrop.highlight.Highlight
+import com.kashif_e.backdrop.shadow.InnerShadow
+import com.kashif_e.backdrop.shadow.Shadow
 import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
@@ -97,6 +114,114 @@ internal val SettingsCardShape = RoundedCornerShape(22.dp)
 internal val SettingsTileShape = RoundedCornerShape(14.dp)
 internal val SettingsPillShape = RoundedCornerShape(16.dp)
 
+internal val LocalSettingsGlassBackdrop = compositionLocalOf<Backdrop?> { null }
+
+internal fun Modifier.settingsGlassSurface(
+    backdrop: Backdrop,
+    shape: Shape,
+    tintTop: Color,
+    tintBottom: Color,
+    blurRadius: Dp = 12.dp,
+    lensHeight: Dp = 20.dp,
+    lensAmount: Dp = 26.dp,
+    shadowRadius: Dp = 16.dp,
+    shadowColor: Color = Color.Black.copy(alpha = 0.30f),
+    highlightAlpha: Float = 0.92f,
+): Modifier = drawBackdrop(
+    backdrop = backdrop,
+    shape = { shape },
+    effects = {
+        vibrancy()
+        colorControls(
+            brightness = -0.04f,
+            contrast = 1.08f,
+            saturation = 1.16f,
+        )
+        blur(radius = blurRadius.toPx())
+        lens(
+            refractionHeight = lensHeight.toPx(),
+            refractionAmount = lensAmount.toPx(),
+            depthEffect = true,
+            chromaticAberration = true,
+        )
+    },
+    highlight = {
+        Highlight.Ambient.copy(
+            width = 1.dp,
+            blurRadius = 1.dp,
+            alpha = highlightAlpha,
+        )
+    },
+    shadow = {
+        Shadow(
+            radius = shadowRadius,
+            color = shadowColor,
+        )
+    },
+    innerShadow = {
+        InnerShadow(
+            radius = shadowRadius * 0.7f,
+            color = Color.Black.copy(alpha = 0.18f),
+        )
+    },
+    onDrawSurface = {
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(tintTop, tintBottom),
+            ),
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.10f),
+                    Color.Transparent,
+                ),
+                center = Offset.Zero,
+                radius = size.width * 0.9f,
+            ),
+        )
+        drawRect(Color.White.copy(alpha = 0.02f))
+    },
+)
+
+internal fun Modifier.settingsGlassCircle(
+    backdrop: Backdrop,
+    tintTop: Color = SettingsColors.GlassSoft.copy(alpha = 0.30f),
+    tintBottom: Color = SettingsColors.Background.copy(alpha = 0.38f),
+): Modifier = settingsGlassSurface(
+    backdrop = backdrop,
+    shape = CircleShape,
+    tintTop = tintTop,
+    tintBottom = tintBottom,
+    blurRadius = 8.dp,
+    lensHeight = 10.dp,
+    lensAmount = 14.dp,
+    shadowRadius = 8.dp,
+    shadowColor = Color.Black.copy(alpha = 0.30f),
+)
+
+internal fun Modifier.settingsGlassPill(
+    backdrop: Backdrop,
+    tintTop: Color,
+    tintBottom: Color,
+    selected: Boolean,
+): Modifier = settingsGlassSurface(
+    backdrop = backdrop,
+    shape = SettingsPillShape,
+    tintTop = tintTop,
+    tintBottom = tintBottom,
+    blurRadius = 6.dp,
+    lensHeight = 8.dp,
+    lensAmount = 10.dp,
+    shadowRadius = if (selected) 12.dp else 8.dp,
+    shadowColor = if (selected) {
+        SettingsColors.Lime.copy(alpha = 0.34f)
+    } else {
+        Color.Black.copy(alpha = 0.24f)
+    },
+    highlightAlpha = if (selected) 1f else 0.85f,
+)
+
 @Composable
 internal fun SettingsBackdrop(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize().background(SettingsColors.Background)) {
@@ -128,24 +253,28 @@ internal fun SettingsPage(
     bottomContentPadding: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val glassBackdrop = rememberLayerBackdrop()
+
     Box(modifier = modifier.fillMaxSize()) {
-        SettingsBackdrop()
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth()
-                .widthIn(max = 660.dp)
-                .align(Alignment.TopCenter),
-        ) {
-            Column(
+        SettingsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
+        CompositionLocalProvider(LocalSettingsGlassBackdrop provides glassBackdrop) {
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp + bottomContentPadding,
-                    ),
-                content = content,
-            )
+                    .fillMaxHeight()
+                    .fillMaxWidth()
+                    .widthIn(max = 660.dp)
+                    .align(Alignment.TopCenter),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp + bottomContentPadding,
+                        ),
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -156,11 +285,19 @@ internal fun SettingsHeroBackButton(
     modifier: Modifier = Modifier,
 ) {
     val backLabel = stringResource(Res.string.settings_back)
+    val backdrop = LocalSettingsGlassBackdrop.current
+    val surfaceModifier = if (backdrop != null) {
+        Modifier.settingsGlassCircle(backdrop)
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(SettingsColors.GlassSoft)
+    }
     Box(
         modifier = modifier
             .size(44.dp)
+            .then(surfaceModifier)
             .clip(CircleShape)
-            .background(SettingsColors.GlassSoft)
             .border(1.dp, SettingsColors.BorderSoft, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = backLabel },
@@ -197,9 +334,21 @@ internal fun GlassSection(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
+    val backdrop = LocalSettingsGlassBackdrop.current
+    val surfaceModifier = if (backdrop != null) {
+        Modifier.settingsGlassSurface(
+            backdrop = backdrop,
+            shape = SettingsCardShape,
+            tintTop = SettingsColors.GlassTop.copy(alpha = 0.30f),
+            tintBottom = SettingsColors.GlassBottom.copy(alpha = 0.38f),
+            blurRadius = 12.dp,
+            lensHeight = 20.dp,
+            lensAmount = 26.dp,
+            shadowRadius = 16.dp,
+            shadowColor = Color.Black.copy(alpha = 0.32f),
+        )
+    } else {
+        Modifier
             .shadow(
                 elevation = 18.dp,
                 shape = SettingsCardShape,
@@ -212,11 +361,17 @@ internal fun GlassSection(
                     listOf(SettingsColors.GlassTop, SettingsColors.GlassBottom),
                 ),
             )
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(surfaceModifier)
+            .clip(SettingsCardShape)
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     listOf(
-                        SettingsColors.Teal.copy(alpha = 0.42f),
+                        SettingsColors.Teal.copy(alpha = 0.50f),
                         SettingsColors.BorderSoft,
                     ),
                 ),
@@ -264,9 +419,22 @@ internal fun SettingsIconTileContainer(
     size: Dp = 44.dp,
     content: @Composable () -> Unit,
 ) {
-    Box(
-        modifier = modifier
-            .size(size)
+    val backdrop = LocalSettingsGlassBackdrop.current
+    val surfaceModifier = if (backdrop != null) {
+        Modifier.settingsGlassSurface(
+            backdrop = backdrop,
+            shape = SettingsTileShape,
+            tintTop = container.copy(alpha = 0.32f),
+            tintBottom = container.copy(alpha = 0.20f),
+            blurRadius = 6.dp,
+            lensHeight = 8.dp,
+            lensAmount = 10.dp,
+            shadowRadius = 6.dp,
+            shadowColor = Color.Black.copy(alpha = 0.20f),
+            highlightAlpha = 0.80f,
+        )
+    } else {
+        Modifier
             .clip(SettingsTileShape)
             .background(
                 Brush.linearGradient(
@@ -276,6 +444,12 @@ internal fun SettingsIconTileContainer(
                     ),
                 ),
             )
+    }
+    Box(
+        modifier = modifier
+            .size(size)
+            .then(surfaceModifier)
+            .clip(SettingsTileShape)
             .border(1.dp, tint.copy(alpha = 0.30f), SettingsTileShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -455,6 +629,7 @@ internal fun SelectionPill(
     modifier: Modifier = Modifier,
 ) {
     val shape = SettingsPillShape
+    val backdrop = LocalSettingsGlassBackdrop.current
     val background by animateColorAsState(
         targetValue = if (selected) {
             SettingsColors.Lime.copy(alpha = 0.10f)
@@ -464,13 +639,38 @@ internal fun SelectionPill(
         animationSpec = tween(180),
         label = "pillBackground",
     )
+    val glassTop by animateColorAsState(
+        targetValue = if (selected) {
+            SettingsColors.Lime.copy(alpha = 0.18f)
+        } else {
+            Color.White.copy(alpha = 0.05f)
+        },
+        animationSpec = tween(180),
+        label = "pillGlassTop",
+    )
+    val glassBottom by animateColorAsState(
+        targetValue = if (selected) {
+            SettingsColors.Lime.copy(alpha = 0.10f)
+        } else {
+            Color.White.copy(alpha = 0.025f)
+        },
+        animationSpec = tween(180),
+        label = "pillGlassBottom",
+    )
     val border by animateColorAsState(
         targetValue = if (selected) SettingsColors.Lime.copy(alpha = 0.92f) else SettingsColors.Teal.copy(alpha = 0.24f),
         animationSpec = tween(180),
         label = "pillBorder",
     )
-    Box(
-        modifier = modifier
+    val surfaceModifier = if (backdrop != null) {
+        Modifier.settingsGlassPill(
+            backdrop = backdrop,
+            tintTop = glassTop,
+            tintBottom = glassBottom,
+            selected = selected,
+        )
+    } else {
+        Modifier
             .then(
                 if (selected) {
                     Modifier.shadow(
@@ -483,6 +683,12 @@ internal fun SelectionPill(
                     Modifier
                 },
             )
+            .clip(shape)
+            .background(background)
+    }
+    Box(
+        modifier = modifier
+            .then(surfaceModifier)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -491,7 +697,6 @@ internal fun SelectionPill(
             .height(56.dp)
             .widthIn(min = 52.dp)
             .clip(shape)
-            .background(background)
             .border(if (selected) 1.5.dp else 1.dp, border, shape)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
@@ -541,62 +746,132 @@ internal fun NudgeySettingsDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val closeLabel = stringResource(Res.string.settings_close)
+    val backdrop = LocalSettingsGlassBackdrop.current
+    val shape = RoundedCornerShape(26.dp)
+    val surfaceModifier = if (backdrop != null) {
+        Modifier.settingsGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = Color(0xFF0D2A21).copy(alpha = 0.20f),
+            tintBottom = Color(0xFF071A14).copy(alpha = 0.28f),
+            blurRadius = 14.dp,
+            lensHeight = 20.dp,
+            lensAmount = 28.dp,
+            shadowRadius = 20.dp,
+            shadowColor = Color.Black.copy(alpha = 0.45f),
+            highlightAlpha = 1f,
+        )
+    } else {
+        Modifier
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF0D2A21), Color(0xFF071A14)),
+                ),
+            )
+    }
+    val closeSurfaceModifier = if (backdrop != null) {
+        Modifier.settingsGlassCircle(
+            backdrop = backdrop,
+            tintTop = Color.White.copy(alpha = 0.10f),
+            tintBottom = Color.White.copy(alpha = 0.04f),
+        )
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.06f))
+    }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Column(
+        Box(
             modifier = modifier
                 .fillMaxWidth(0.9f)
                 .widthIn(max = 420.dp)
-                .clip(RoundedCornerShape(26.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFF0D2A21), Color(0xFF071A14)),
-                    ),
-                )
+                .then(surfaceModifier)
+                .clip(shape)
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
-                        listOf(SettingsColors.Teal.copy(alpha = 0.45f), SettingsColors.BorderSoft),
+                        listOf(SettingsColors.Teal.copy(alpha = 0.50f), SettingsColors.BorderSoft),
                     ),
-                    shape = RoundedCornerShape(26.dp),
-                )
-                .verticalScroll(rememberScrollState())
-                .padding(22.dp),
+                    shape = shape,
+                ),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 21.sp,
+            Image(
+                painter = painterResource(SettingsRes.drawable.settings_forest_bg),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.46f,
+                modifier = Modifier
+                    .matchParentSize()
+                    .blur(radius = 18.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0x660D2A21),
+                                Color(0x80071A14),
+                            ),
+                        ),
                     ),
-                    color = SettingsColors.Text,
-                )
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.06f))
-                        .clickable(role = Role.Button, onClick = onDismiss)
-                        .semantics { contentDescription = closeLabel },
-                    contentAlignment = Alignment.Center,
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.14f),
+                                Color.Transparent,
+                            ),
+                            center = Offset.Zero,
+                            radius = 500f,
+                        ),
+                    ),
+            )
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(22.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = null,
-                        tint = SettingsColors.TextMuted,
-                        modifier = Modifier.size(18.dp),
+                    Text(
+                        text = title,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 21.sp,
+                        ),
+                        color = SettingsColors.Text,
                     )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .then(closeSurfaceModifier)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = onDismiss)
+                            .semantics { contentDescription = closeLabel },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = null,
+                            tint = SettingsColors.TextMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
+                Spacer(modifier = Modifier.height(14.dp))
+                content()
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            content()
         }
     }
 }
@@ -618,9 +893,22 @@ internal fun SettingsDialogAction(
     primary: Boolean = true,
 ) {
     val shape = RoundedCornerShape(16.dp)
-    Box(
-        modifier = modifier
-            .height(48.dp)
+    val backdrop = LocalSettingsGlassBackdrop.current
+    val surfaceModifier = if (!primary && backdrop != null) {
+        Modifier.settingsGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = Color.White.copy(alpha = 0.08f),
+            tintBottom = Color.White.copy(alpha = 0.04f),
+            blurRadius = 8.dp,
+            lensHeight = 10.dp,
+            lensAmount = 14.dp,
+            shadowRadius = 8.dp,
+            shadowColor = Color.Black.copy(alpha = 0.24f),
+            highlightAlpha = 0.85f,
+        )
+    } else {
+        Modifier
             .clip(shape)
             .background(
                 if (primary) {
@@ -631,6 +919,11 @@ internal fun SettingsDialogAction(
                     )
                 },
             )
+    }
+    Box(
+        modifier = modifier
+            .height(48.dp)
+            .then(surfaceModifier)
             .border(
                 1.dp,
                 if (primary) Color.Transparent else SettingsColors.BorderSoft,

@@ -297,7 +297,7 @@
 
     <!-- Profile and journey -->
     <string name="profile_tagline">Sé constante, sigue creciendo.</string>
-    <string name="profile_edit">Editar perfil</string>
+    <string name="profile_edit">Detalles del perfil</string>
     <string name="profile_view">Ver perfil</string>
     <string name="profile_stat_sessions">Sesiones de enfoque</string>
     <string name="profile_stat_focus_time">Tiempo de enfoque</string>
@@ -873,4 +873,27 @@
     <string name="notifications_activity_body">Completaste %1$s. Mantén el buen impulso.</string>
     <string name="home_headline_for">para</string>
     <string name="home_headline_life">la vida.</string>
+
+    <!-- Focus break flow -->
+    <string name="focus_break_eyebrow">PAUSA CONSCIENTE</string>
+    <string name="focus_break_title_short">Toma un breve descanso</string>
+    <string name="focus_break_title_long">Toma un descanso más largo</string>
+    <string name="focus_break_body">Apártate de la pantalla. Deja descansar tu atención.</string>
+    <string name="focus_break_time_label">TIEMPO DE PAUSA</string>
+    <string name="focus_break_paused_label">PAUSA DETENIDA</string>
+    <string name="focus_break_pause">Pausar descanso</string>
+    <string name="focus_break_resume">Reanudar descanso</string>
+    <string name="focus_break_skip">Saltar descanso</string>
+
+    <!-- Data controls -->
+    <string name="settings_export_data">Exportar mis datos</string>
+    <string name="settings_export_data_desc">Descarga una copia JSON de tus datos locales de Nudgey.</string>
+    <string name="settings_delete_data">Eliminar todos los datos locales</string>
+    <string name="settings_delete_data_desc">Elimina sesiones, actividades, notificaciones y preferencias.</string>
+    <string name="settings_delete_data_title">¿Eliminar todos los datos locales?</string>
+    <string name="settings_delete_data_body">Esto elimina permanentemente tu historial y preferencias locales de Nudgey.</string>
+    <string name="settings_delete_data_confirm">Eliminar datos</string>
+    <string name="settings_export_failed">No se pudieron exportar tus datos.</string>
+    <string name="settings_data_deleted">Datos locales de Nudgey eliminados.</string>
+    <string name="settings_export_share_title">Datos de Nudgey</string>
 </resources>

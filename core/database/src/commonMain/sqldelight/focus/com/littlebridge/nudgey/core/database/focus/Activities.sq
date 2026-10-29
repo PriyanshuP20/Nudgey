@@ -32,6 +32,9 @@ INSERT OR REPLACE INTO activity_favorite(activity_id, saved_at_epoch_ms) VALUES 
 deleteFavorite:
 DELETE FROM activity_favorite WHERE activity_id = ?;
 
+deleteAllFavorites:
+DELETE FROM activity_favorite;
+
 selectActiveActivitySession:
 SELECT * FROM activity_active_session LIMIT 1;
 
@@ -46,6 +49,9 @@ DELETE FROM activity_active_session WHERE id = ?;
 
 deleteAllActiveActivitySessions:
 DELETE FROM activity_active_session;
+
+deleteAllCompletedActivitySessions:
+DELETE FROM activity_completed_session;
 
 insertCompletedActivitySession:
 INSERT OR IGNORE INTO activity_completed_session(

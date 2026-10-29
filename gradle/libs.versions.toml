@@ -69,6 +69,9 @@ compose-components-resources = { module = "org.jetbrains.compose.components:comp
 compose-material-icons-core = { group = "org.jetbrains.compose.material", name = "material-icons-core", version = "1.7.3" }
 compose-material-icons-extended = { group = "org.jetbrains.compose.material", name = "material-icons-extended", version = "1.7.3" }
 
+# --- Liquid glass (Compose Multiplatform) ---
+backdrop = { module = "io.github.kashif-mehmood-km:backdrop", version = "0.0.1-alpha02" }
+
 # --- Okio (KMP hashing/IO) ---
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
 

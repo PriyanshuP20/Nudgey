@@ -12,12 +12,18 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,8 +56,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -63,11 +71,19 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
+import com.kashif_e.backdrop.Backdrop
+import com.kashif_e.backdrop.drawBackdrop
+import com.kashif_e.backdrop.effects.blur
+import com.kashif_e.backdrop.effects.colorControls
+import com.kashif_e.backdrop.effects.lens
+import com.kashif_e.backdrop.effects.vibrancy
+import com.kashif_e.backdrop.highlight.Highlight
+import com.kashif_e.backdrop.shadow.InnerShadow
+import com.kashif_e.backdrop.shadow.Shadow
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 
 /** A top-level destination rendered by [NudgeyBottomNavigationBar]. */
 data class NudgeyBottomNavItem(
@@ -81,16 +97,20 @@ data class NudgeyBottomNavItem(
 )
 
 private object NavColors {
-    val BarTop = Color(0xF20B211A)
-    val BarBottom = Color(0xF2071A16)
-    val BarBorder = Color(0xFF168653)
+    val BarTop = Color(0xD90C271D)
+    val BarBottom = Color(0xEE071A16)
+    val BarMid = Color(0xE30A211A)
+    val BarBorderTop = Color(0xCCD8FFE1)
+    val BarBorderBottom = Color(0xCC2BC46A)
+    val GlassHighlight = Color(0x55D8FFE1)
+    val GlassTint = Color(0x3323C46A)
     val ActiveIcon = Color(0xFFB8FF65)
     val ActiveLabel = Color(0xFFD7FF72)
-    val ActiveBorder = Color(0xFF8FEA45)
-    val ActiveFillTop = Color(0xFF174E2C)
-    val ActiveFillBottom = Color(0xFF103D25)
-    val InactiveIcon = Color(0xFF84948C)
-    val InactiveLabel = Color(0xFFA7B4AD)
+    val ActiveBorder = Color(0xFF9AF052)
+    val ActiveFillTop = Color(0xF02F7A44)
+    val ActiveFillBottom = Color(0xF5185A32)
+    val InactiveIcon = Color(0xFF9CAC9F)
+    val InactiveLabel = Color(0xFFB9C9BF)
     val Badge = Color(0xFFFF4055)
     val Glow = Color(0xFFA3F75A)
 }
@@ -104,6 +124,7 @@ private object NavColors {
 fun NudgeyBottomNavigationBar(
     items: List<NudgeyBottomNavItem>,
     selectedRoute: String?,
+    backdrop: Backdrop,
     onSelect: (NudgeyBottomNavItem) -> Unit,
     modifier: Modifier = Modifier,
     barHeight: Dp = 76.dp,
@@ -129,18 +150,101 @@ fun NudgeyBottomNavigationBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(barHeight)
-                .shadow(
-                    elevation = 18.dp,
-                    shape = outerShape,
-                    ambientColor = Color.Black.copy(alpha = 0.34f),
-                    spotColor = Color.Black.copy(alpha = 0.30f),
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { outerShape },
+                    effects = {
+                        vibrancy()
+                        colorControls(
+                            brightness = -0.12f,
+                            contrast = 1.14f,
+                            saturation = 1.20f,
+                        )
+                        blur(radius = 8.dp.toPx())
+                        lens(
+                            refractionHeight = 40.dp.toPx(),
+                            refractionAmount = 54.dp.toPx(),
+                            depthEffect = true,
+                            chromaticAberration = true,
+                        )
+                    },
+                    highlight = {
+                        Highlight.Ambient.copy(
+                            width = 2.5.dp,
+                            blurRadius = 2.5.dp,
+                            alpha = 1f,
+                        )
+                    },
+                    shadow = {
+                        Shadow(
+                            radius = 26.dp,
+                            offset = DpOffset.Zero,
+                            color = Color.Black.copy(alpha = 0.60f),
+                        )
+                    },
+                    innerShadow = {
+                        InnerShadow(
+                            radius = 18.dp,
+                            color = Color.Black.copy(alpha = 0.32f),
+                        )
+                    },
+                    onDrawSurface = {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                listOf(
+                                    NavColors.BarTop.copy(alpha = 0.22f),
+                                    NavColors.BarMid.copy(alpha = 0.28f),
+                                    NavColors.BarBottom.copy(alpha = 0.34f),
+                                ),
+                            ),
+                        )
+                    },
                 )
                 .clip(outerShape)
-                .background(
-                    Brush.verticalGradient(listOf(NavColors.BarTop, NavColors.BarBottom)),
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            NavColors.BarBorderTop,
+                            NavColors.BarBorderBottom,
+                            NavColors.BarBorderTop.copy(alpha = 0.55f),
+                        ),
+                    ),
+                    shape = outerShape,
                 )
-                .border(1.dp, NavColors.BarBorder.copy(alpha = 0.92f), outerShape),
+                .border(0.5.dp, NavColors.GlassHighlight.copy(alpha = 0.22f), outerShape),
         ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                NavColors.GlassHighlight.copy(alpha = 0.58f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                NavColors.Glow.copy(alpha = 0.18f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+            LiquidGlassSheen(modifier = Modifier.matchParentSize())
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -165,22 +269,79 @@ fun NudgeyBottomNavigationBar(
                             .offset(x = bubbleOffset + bubbleHorizontalInset)
                             .width(bubbleWidth)
                             .height(bubbleHeight)
-                            .shadow(
-                                elevation = 10.dp,
-                                shape = RoundedCornerShape(30.dp),
-                                ambientColor = NavColors.Glow.copy(alpha = 0.18f),
-                                spotColor = NavColors.Glow.copy(alpha = 0.30f),
+                            .blur(radius = 10.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                            .background(
+                                NavColors.Glow.copy(alpha = 0.14f),
+                                RoundedCornerShape(30.dp),
+                            ),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = bubbleOffset + bubbleHorizontalInset)
+                            .width(bubbleWidth)
+                            .height(bubbleHeight)
+                            .drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { RoundedCornerShape(30.dp) },
+                                effects = {
+                                    vibrancy()
+                                    colorControls(
+                                        brightness = -0.04f,
+                                        contrast = 1.08f,
+                                        saturation = 1.22f,
+                                    )
+                                    blur(radius = 6.dp.toPx())
+                                    lens(
+                                        refractionHeight = 18.dp.toPx(),
+                                        refractionAmount = 24.dp.toPx(),
+                                        depthEffect = true,
+                                        chromaticAberration = true,
+                                    )
+                                },
+                                highlight = {
+                                    Highlight.Ambient.copy(
+                                        width = 1.5.dp,
+                                        blurRadius = 1.5.dp,
+                                        alpha = 1f,
+                                    )
+                                },
+                                shadow = {
+                                    Shadow(
+                                        radius = 12.dp,
+                                        color = NavColors.Glow.copy(alpha = 0.32f),
+                                    )
+                                },
+                                innerShadow = {
+                                    InnerShadow(
+                                        radius = 10.dp,
+                                        color = Color.Black.copy(alpha = 0.26f),
+                                    )
+                                },
+                                onDrawSurface = {
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            listOf(
+                                                NavColors.ActiveFillTop.copy(alpha = 0.24f),
+                                                NavColors.ActiveFillBottom.copy(alpha = 0.32f),
+                                            ),
+                                        ),
+                                    )
+                                    drawRect(NavColors.Glow.copy(alpha = 0.08f))
+                                },
                             )
                             .clip(RoundedCornerShape(30.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(NavColors.ActiveFillTop, NavColors.ActiveFillBottom),
-                                ),
-                            )
                             .border(
                                 width = 1.2.dp,
-                                color = NavColors.ActiveBorder.copy(alpha = 0.86f),
+                                brush = Brush.verticalGradient(
+                                    listOf(NavColors.ActiveBorder, NavColors.BarBorderTop),
+                                ),
                                 shape = RoundedCornerShape(30.dp),
+                            )
+                            .border(
+                                0.5.dp,
+                                NavColors.GlassHighlight.copy(alpha = 0.30f),
+                                RoundedCornerShape(30.dp),
                             ),
                     )
                 }
@@ -207,6 +368,51 @@ fun NudgeyBottomNavigationBar(
 }
 
 @Composable
+private fun LiquidGlassSheen(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "bottomNavLiquidGlass")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 8_500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "bottomNavSheenPhase",
+    )
+    Canvas(modifier = modifier) {
+        val radius = size.height * 1.65f
+        val travel = size.width + radius * 2f
+        val head = -radius + phase * travel
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    NavColors.GlassHighlight.copy(alpha = 0.16f),
+                    NavColors.Glow.copy(alpha = 0.07f),
+                    Color.Transparent,
+                ),
+                center = Offset(head, size.height * 0.42f),
+                radius = radius,
+            ),
+            radius = radius,
+            center = Offset(head, size.height * 0.42f),
+        )
+        val tail = size.width + radius - phase * travel
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    NavColors.GlassTint.copy(alpha = 0.08f),
+                    Color.Transparent,
+                ),
+                center = Offset(tail, size.height * 0.68f),
+                radius = radius * 0.82f,
+            ),
+            radius = radius * 0.82f,
+            center = Offset(tail, size.height * 0.68f),
+        )
+    }
+}
+
+@Composable
 private fun NavSlot(
     item: NudgeyBottomNavItem,
     selected: Boolean,
@@ -216,7 +422,7 @@ private fun NavSlot(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && item.enabled) 0.94f else 1f,
+        targetValue = if (pressed && item.enabled) 0.97f else 1f,
         animationSpec = tween(durationMillis = 130),
         label = "bottomNavPressScale",
     )

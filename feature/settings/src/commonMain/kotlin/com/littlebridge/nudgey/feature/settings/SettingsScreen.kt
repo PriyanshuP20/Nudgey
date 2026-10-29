@@ -23,20 +23,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.TrackChanges
-import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -79,6 +76,8 @@ fun SettingsScreen(
     onOpenDndSettings: () -> Unit = {},
     onOpenSystemNotificationSettings: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onExportData: () -> Unit = {},
+    onDeleteData: () -> Unit = {},
     onSimulateDeepLink: (String) -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
@@ -90,6 +89,8 @@ fun SettingsScreen(
         onOpenDndSettings = onOpenDndSettings,
         onOpenSystemNotificationSettings = onOpenSystemNotificationSettings,
         onProfileClick = onProfileClick,
+        onExportData = onExportData,
+        onDeleteData = onDeleteData,
         onSendTestNotification = viewModel::sendTestNotification,
         onSignOut = viewModel::signOut,
         onLogTestEvent = viewModel::logTestEvent,
@@ -112,6 +113,8 @@ private fun SettingsContent(
     onOpenDndSettings: () -> Unit,
     onOpenSystemNotificationSettings: () -> Unit,
     onProfileClick: () -> Unit,
+    onExportData: () -> Unit,
+    onDeleteData: () -> Unit,
     onSendTestNotification: () -> Unit,
     onSignOut: () -> Unit,
     onLogTestEvent: () -> Unit,
@@ -125,6 +128,7 @@ private fun SettingsContent(
     modifier: Modifier = Modifier,
 ) {
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
+    var showDeleteDataDialog by remember { mutableStateOf(false) }
     val demoName = stringResource(Res.string.settings_demo_profile_name)
     val accountName = if (state.authEnabled) state.accountName ?: demoName else demoName
 
@@ -139,19 +143,6 @@ private fun SettingsContent(
                 ProfilePreviewRow(
                     name = accountName,
                     onClick = onProfileClick,
-                )
-                SettingsDivider(startPadding = 86.dp)
-                SettingsRow(
-                    title = stringResource(Res.string.settings_premium_title),
-                    subtitle = stringResource(Res.string.settings_premium_subtitle),
-                    onClick = { dialog = SettingsDialog.Premium },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.WorkspacePremium,
-                            tint = SettingsColors.Gold,
-                            container = Color(0xFF352C12),
-                        )
-                    },
                 )
             }
 
@@ -305,32 +296,6 @@ private fun SettingsContent(
                         }
                     },
                 )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_backgrounds),
-                    subtitle = stringResource(Res.string.settings_backgrounds_subtitle),
-                    onClick = { dialog = SettingsDialog.Backgrounds },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.Image,
-                            tint = SettingsColors.Blue,
-                            container = Color(0xFF1A2D45),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_widgets),
-                    subtitle = stringResource(Res.string.settings_widgets_subtitle),
-                    onClick = { dialog = SettingsDialog.Widgets },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.Widgets,
-                            tint = SettingsColors.Purple,
-                            container = Color(0xFF2C1D43),
-                        )
-                    },
-                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -338,27 +303,27 @@ private fun SettingsContent(
             Spacer(modifier = Modifier.height(10.dp))
             GlassSection {
                 SettingsRow(
-                    title = stringResource(Res.string.settings_privacy_title),
-                    subtitle = stringResource(Res.string.settings_privacy_subtitle),
-                    onClick = { dialog = SettingsDialog.Privacy },
+                    title = stringResource(Res.string.settings_export_data),
+                    subtitle = stringResource(Res.string.settings_export_data_desc),
+                    onClick = onExportData,
                     leading = {
                         SettingsIconTile(
-                            icon = Icons.Outlined.Shield,
-                            tint = SettingsColors.Green,
-                            container = Color(0xFF173A25),
+                            icon = Icons.Outlined.FileDownload,
+                            tint = SettingsColors.Blue,
+                            container = Color(0xFF1A2D45),
                         )
                     },
                 )
                 SettingsDivider()
                 SettingsRow(
-                    title = stringResource(Res.string.settings_backup_title),
-                    subtitle = stringResource(Res.string.settings_backup_subtitle),
-                    onClick = { dialog = SettingsDialog.Backup },
+                    title = stringResource(Res.string.settings_delete_data),
+                    subtitle = stringResource(Res.string.settings_delete_data_desc),
+                    onClick = { showDeleteDataDialog = true },
                     leading = {
                         SettingsIconTile(
-                            icon = Icons.Outlined.Cloud,
-                            tint = SettingsColors.Blue,
-                            container = Color(0xFF1B2F47),
+                            icon = Icons.Outlined.DeleteForever,
+                            tint = SettingsColors.Coral,
+                            container = Color(0xFF3C241D),
                         )
                     },
                 )
@@ -402,6 +367,32 @@ private fun SettingsContent(
                 color = SettingsColors.TextFaint.copy(alpha = 0.7f),
             )
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+
+    if (showDeleteDataDialog) {
+        NudgeySettingsDialog(
+            title = stringResource(Res.string.settings_delete_data_title),
+            onDismiss = { showDeleteDataDialog = false },
+        ) {
+            SettingsDialogBody(stringResource(Res.string.settings_delete_data_body))
+            Spacer(modifier = Modifier.height(20.dp))
+            SettingsDialogAction(
+                label = stringResource(Res.string.settings_delete_data_confirm),
+                onClick = {
+                    showDeleteDataDialog = false
+                    onDeleteData()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            SettingsDialogAction(
+                label = stringResource(Res.string.settings_cancel),
+                onClick = { showDeleteDataDialog = false },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
         }
     }
 

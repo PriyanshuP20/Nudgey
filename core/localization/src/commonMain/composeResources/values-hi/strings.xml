@@ -297,7 +297,7 @@
 
     <!-- Profile and journey -->
     <string name="profile_tagline">लगातार बने रहें, बढ़ते रहें।</string>
-    <string name="profile_edit">प्रोफ़ाइल संपादित करें</string>
+    <string name="profile_edit">प्रोफ़ाइल विवरण</string>
     <string name="profile_view">प्रोफ़ाइल देखें</string>
     <string name="profile_stat_sessions">फ़ोकस सेशन</string>
     <string name="profile_stat_focus_time">फ़ोकस समय</string>
@@ -873,4 +873,27 @@
     <string name="notifications_activity_body">आपने %1$s पूरा किया। अच्छी लय बनाए रखें।</string>
     <string name="home_headline_for">के लिए</string>
     <string name="home_headline_life">जीवन।</string>
+
+    <!-- Focus break flow -->
+    <string name="focus_break_eyebrow">माइंडफुल ब्रेक</string>
+    <string name="focus_break_title_short">छोटा ब्रेक लें</string>
+    <string name="focus_break_title_long">लंबा ब्रेक लें</string>
+    <string name="focus_break_body">स्क्रीन से दूर हटें। अपने ध्यान को आराम दें।</string>
+    <string name="focus_break_time_label">ब्रेक का समय</string>
+    <string name="focus_break_paused_label">ब्रेक रुका हुआ</string>
+    <string name="focus_break_pause">ब्रेक रोकें</string>
+    <string name="focus_break_resume">ब्रेक फिर शुरू करें</string>
+    <string name="focus_break_skip">ब्रेक छोड़ें</string>
+
+    <!-- Data controls -->
+    <string name="settings_export_data">मेरा डेटा निर्यात करें</string>
+    <string name="settings_export_data_desc">अपने स्थानीय Nudgey डेटा की JSON कॉपी डाउनलोड करें।</string>
+    <string name="settings_delete_data">सारा स्थानीय डेटा हटाएँ</string>
+    <string name="settings_delete_data_desc">सेशन, गतिविधियाँ, सूचनाएँ और प्राथमिकताएँ हटाएँ।</string>
+    <string name="settings_delete_data_title">सारा स्थानीय डेटा हटाएँ?</string>
+    <string name="settings_delete_data_body">इससे आपका स्थानीय Nudgey इतिहास और प्राथमिकताएँ हमेशा के लिए हट जाएँगी।</string>
+    <string name="settings_delete_data_confirm">डेटा हटाएँ</string>
+    <string name="settings_export_failed">आपका डेटा निर्यात नहीं हो सका।</string>
+    <string name="settings_data_deleted">स्थानीय Nudgey डेटा हटा दिया गया।</string>
+    <string name="settings_export_share_title">Nudgey डेटा</string>
 </resources>

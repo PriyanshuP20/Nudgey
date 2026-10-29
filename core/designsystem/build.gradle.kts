@@ -19,6 +19,7 @@ kotlin {
             implementation(libs.compose.components.resources)
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.koin.core)
+            api(libs.backdrop)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

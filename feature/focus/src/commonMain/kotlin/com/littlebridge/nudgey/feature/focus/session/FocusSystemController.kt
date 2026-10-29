@@ -17,7 +17,10 @@ interface FocusSystemController {
     fun openNotificationSettings()
     fun startFocusReminder(): Boolean
     fun stopFocusReminder()
-    fun scheduleBreakReminder()
+    fun scheduleBreakReminder(minutes: Int)
+
+    /** Applies the user's screen-stay-awake preference while the focus surface is visible. */
+    fun setScreenStayAwake(enabled: Boolean)
     fun cancelBreakReminder()
     fun showCompletionNotification(session: CompletedFocusSession, stats: FocusStats)
 }

@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kashif_e.backdrop.backdrops.layerBackdrop
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
@@ -26,16 +28,27 @@ private val previewItems = listOf(
 )
 
 @Composable
-private fun PreviewBar(selectedRoute: String) {
+private fun PreviewBar(
+    selectedRoute: String,
+    items: List<NudgeyBottomNavItem> = previewItems,
+) {
+    val backdrop = rememberLayerBackdrop()
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(ForestNight)
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .layerBackdrop(backdrop)
+                .background(ForestNight),
+        )
         NudgeyBottomNavigationBar(
-            items = previewItems,
+            items = items,
             selectedRoute = selectedRoute,
+            backdrop = backdrop,
             onSelect = {},
         )
     }
@@ -75,18 +88,7 @@ private fun BottomNavBadgePreview() {
             item
         }
     }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(ForestNight)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
-    ) {
-        NudgeyBottomNavigationBar(
-            items = items,
-            selectedRoute = "home",
-            onSelect = {},
-        )
-    }
+    PreviewBar(selectedRoute = "home", items = items)
 }
 
 @Preview(

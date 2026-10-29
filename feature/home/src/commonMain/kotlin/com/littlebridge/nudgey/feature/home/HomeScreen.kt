@@ -64,6 +64,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,6 +75,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kashif_e.backdrop.Backdrop
+import com.kashif_e.backdrop.backdrops.layerBackdrop
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.kashif_e.backdrop.drawBackdrop
+import com.kashif_e.backdrop.effects.blur
+import com.kashif_e.backdrop.effects.colorControls
+import com.kashif_e.backdrop.effects.lens
+import com.kashif_e.backdrop.effects.vibrancy
+import com.kashif_e.backdrop.highlight.Highlight
+import com.kashif_e.backdrop.shadow.InnerShadow
+import com.kashif_e.backdrop.shadow.Shadow
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
@@ -115,6 +127,7 @@ fun HomeScreen(
     dateLabel: String,
     focusMinutesToday: Int = 0,
     streakDays: Int = 0,
+    focusDurationMinutes: Int = 25,
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
     onNotificationsClick: () -> Unit = {},
@@ -158,8 +171,10 @@ fun HomeScreen(
         ),
     )
 
+    val homeBackdrop = rememberLayerBackdrop()
+
     Box(modifier = modifier.fillMaxSize().background(HomeBackground)) {
-        HomeBackdrop()
+        HomeBackdrop(modifier = Modifier.layerBackdrop(homeBackdrop))
 
         Column(
             modifier = Modifier
@@ -174,6 +189,7 @@ fun HomeScreen(
                 .padding(top = 8.dp, bottom = 24.dp + bottomContentPadding),
         ) {
             HomeHeader(
+                backdrop = homeBackdrop,
                 onNotificationsClick = onNotificationsClick,
                 onProfileClick = onProfileClick,
             )
@@ -212,7 +228,10 @@ fun HomeScreen(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-            FocusCard(onStartFocus = onStartFocus)
+            FocusCard(
+                onStartFocus = onStartFocus,
+                focusDurationMinutes = focusDurationMinutes,
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
             Row(
@@ -220,6 +239,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 StatCard(
+                    backdrop = homeBackdrop,
                     icon = Icons.Outlined.Schedule,
                     tint = HomeLime,
                     container = Color(0xFF123A29),
@@ -228,6 +248,7 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
                 StatCard(
+                    backdrop = homeBackdrop,
                     icon = Icons.Outlined.LocalFireDepartment,
                     tint = WarmAmber,
                     container = Color(0xFF3A2B16),
@@ -275,6 +296,7 @@ fun HomeScreen(
             ) {
                 items(activities, key = { it.id }) { activity ->
                     ActivityCard(
+                        backdrop = homeBackdrop,
                         activity = activity,
                         onClick = { onActivityClick(activity.id) },
                     )
@@ -285,8 +307,8 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeBackdrop() {
-    Box(modifier = Modifier.fillMaxSize().background(HomeBackground)) {
+private fun HomeBackdrop(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize().background(HomeBackground)) {
         Image(
             painter = painterResource(HomeRes.drawable.home_forest_bg),
             contentDescription = null,
@@ -324,6 +346,7 @@ private fun HomeBackdrop() {
 
 @Composable
 private fun HomeHeader(
+    backdrop: Backdrop,
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
 ) {
@@ -350,8 +373,8 @@ private fun HomeHeader(
                 onClick = onNotificationsClick,
                 modifier = Modifier
                     .size(48.dp)
+                    .homeGlassCircle(backdrop)
                     .clip(CircleShape)
-                    .background(Color(0x660B291E))
                     .border(1.dp, HomeBorder.copy(alpha = 0.8f), CircleShape),
             ) {
                 Icon(
@@ -373,8 +396,8 @@ private fun HomeHeader(
         Box(
             modifier = Modifier
                 .size(48.dp)
+                .homeGlassCircle(backdrop)
                 .clip(CircleShape)
-                .background(Color(0x660B291E))
                 .border(1.dp, Color(0xFF8A9A90).copy(alpha = 0.8f), CircleShape)
                 .clickable(onClick = onProfileClick),
             contentAlignment = Alignment.Center,
@@ -390,7 +413,10 @@ private fun HomeHeader(
 }
 
 @Composable
-private fun FocusCard(onStartFocus: () -> Unit) {
+private fun FocusCard(
+    onStartFocus: () -> Unit,
+    focusDurationMinutes: Int,
+) {
     FocusCardSurface(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Image(
@@ -433,7 +459,7 @@ private fun FocusCard(onStartFocus: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = stringResource(Res.string.home_hero_title, 10),
+                    text = stringResource(Res.string.home_hero_title, focusDurationMinutes),
                     modifier = Modifier.widthIn(max = 255.dp),
                     style = MaterialTheme.typography.headlineLarge,
                     color = HomeText,
@@ -456,7 +482,7 @@ private fun FocusCard(onStartFocus: () -> Unit) {
                 ) {
                     HeroChip(
                         icon = Icons.Outlined.Schedule,
-                        text = stringResource(Res.string.home_chip_minutes, 10),
+                        text = stringResource(Res.string.home_chip_minutes, focusDurationMinutes),
                     )
                     HeroChip(
                         icon = Icons.Outlined.NotificationsOff,
@@ -568,6 +594,7 @@ private fun HeroChip(icon: ImageVector, text: String, modifier: Modifier = Modif
 
 @Composable
 private fun StatCard(
+    backdrop: Backdrop,
     icon: ImageVector,
     tint: Color,
     container: Color,
@@ -578,10 +605,27 @@ private fun StatCard(
     Row(
         modifier = modifier
             .heightIn(min = 82.dp)
+            .homeGlassCard(
+                backdrop = backdrop,
+                shape = RoundedCornerShape(20.dp),
+                tintTop = HomeSurfaceRaised.copy(alpha = 0.22f),
+                tintBottom = HomeSurface.copy(alpha = 0.30f),
+                blurRadius = 10.dp,
+                lensHeight = 18.dp,
+                lensAmount = 24.dp,
+                shadowRadius = 10.dp,
+            )
             .clip(RoundedCornerShape(20.dp))
-            .background(HomeSurfaceRaised.copy(alpha = 0.88f))
-            .border(1.dp, HomeBorder.copy(alpha = 0.78f), RoundedCornerShape(20.dp))
-            .shadow(4.dp, RoundedCornerShape(20.dp))
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color(0xFFD8FFE1).copy(alpha = 0.55f),
+                        HomeBorder.copy(alpha = 0.72f),
+                    ),
+                ),
+                shape = RoundedCornerShape(20.dp),
+            )
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -620,6 +664,7 @@ private fun StatCard(
 
 @Composable
 private fun ActivityCard(
+    backdrop: Backdrop,
     activity: HomeActivity,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -627,10 +672,27 @@ private fun ActivityCard(
     Column(
         modifier = modifier
             .width(84.dp)
+            .homeGlassCard(
+                backdrop = backdrop,
+                shape = RoundedCornerShape(18.dp),
+                tintTop = HomeSurface.copy(alpha = 0.14f),
+                tintBottom = HomeSurface.copy(alpha = 0.26f),
+                blurRadius = 8.dp,
+                lensHeight = 12.dp,
+                lensAmount = 18.dp,
+                shadowRadius = 8.dp,
+            )
             .clip(RoundedCornerShape(18.dp))
-            .background(HomeSurface)
-            .border(1.dp, HomeBorder.copy(alpha = 0.72f), RoundedCornerShape(18.dp))
-            .shadow(3.dp, RoundedCornerShape(18.dp))
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color(0xFFD8FFE1).copy(alpha = 0.52f),
+                        HomeBorder.copy(alpha = 0.68f),
+                    ),
+                ),
+                shape = RoundedCornerShape(18.dp),
+            )
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(92.dp)) {
@@ -669,7 +731,31 @@ private fun ActivityCard(
                 )
             }
         }
-        Column(modifier = Modifier.padding(horizontal = 9.dp, vertical = 9.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.28f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.05f),
+                        0.35f to Color.Transparent,
+                    ),
+                )
+                .padding(horizontal = 9.dp, vertical = 9.dp),
+        ) {
             Text(
                 text = activity.title,
                 style = MaterialTheme.typography.labelSmall.copy(
@@ -691,6 +777,121 @@ private fun ActivityCard(
         }
     }
 }
+
+private fun Modifier.homeGlassCircle(backdrop: Backdrop): Modifier = drawBackdrop(
+    backdrop = backdrop,
+    shape = { CircleShape },
+    effects = {
+        vibrancy()
+        colorControls(
+            brightness = -0.05f,
+            contrast = 1.08f,
+            saturation = 1.18f,
+        )
+        blur(radius = 8.dp.toPx())
+        lens(
+            refractionHeight = 10.dp.toPx(),
+            refractionAmount = 14.dp.toPx(),
+            depthEffect = true,
+            chromaticAberration = true,
+        )
+    },
+    highlight = {
+        Highlight.Ambient.copy(
+            width = 1.dp,
+            blurRadius = 1.dp,
+            alpha = 0.92f,
+        )
+    },
+    shadow = {
+        Shadow(
+            radius = 8.dp,
+            color = Color.Black.copy(alpha = 0.32f),
+        )
+    },
+    innerShadow = {
+        InnerShadow(
+            radius = 6.dp,
+            color = Color.Black.copy(alpha = 0.18f),
+        )
+    },
+    onDrawSurface = {
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(
+                    HomeSurfaceRaised.copy(alpha = 0.34f),
+                    HomeSurface.copy(alpha = 0.42f),
+                ),
+            ),
+        )
+    },
+)
+
+private fun Modifier.homeGlassCard(
+    backdrop: Backdrop,
+    shape: Shape,
+    tintTop: Color,
+    tintBottom: Color,
+    blurRadius: Dp,
+    lensHeight: Dp,
+    lensAmount: Dp,
+    shadowRadius: Dp,
+): Modifier = drawBackdrop(
+    backdrop = backdrop,
+    shape = { shape },
+    effects = {
+        vibrancy()
+        colorControls(
+            brightness = -0.04f,
+            contrast = 1.08f,
+            saturation = 1.16f,
+        )
+        blur(radius = blurRadius.toPx())
+        lens(
+            refractionHeight = lensHeight.toPx(),
+            refractionAmount = lensAmount.toPx(),
+            depthEffect = true,
+            chromaticAberration = true,
+        )
+    },
+    highlight = {
+        Highlight.Ambient.copy(
+            width = 1.dp,
+            blurRadius = 1.dp,
+            alpha = 0.92f,
+        )
+    },
+    shadow = {
+        Shadow(
+            radius = shadowRadius,
+            color = Color.Black.copy(alpha = 0.30f),
+        )
+    },
+    innerShadow = {
+        InnerShadow(
+            radius = shadowRadius,
+            color = Color.Black.copy(alpha = 0.16f),
+        )
+    },
+    onDrawSurface = {
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(tintTop, tintBottom),
+            ),
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.11f),
+                    Color.Transparent,
+                ),
+                center = Offset.Zero,
+                radius = size.width * 0.9f,
+            ),
+        )
+        drawRect(Color.White.copy(alpha = 0.025f))
+    },
+)
 
 @Composable
 private fun LeafAccent(modifier: Modifier = Modifier) {

@@ -40,6 +40,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -58,8 +60,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.kashif_e.backdrop.backdrops.layerBackdrop
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
+import com.littlebridge.nudgey.core.domain.backup.UserDataManager
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
@@ -139,6 +145,7 @@ fun NudgeyApp() {
 @Composable
 private fun MainScaffold() {
     val navController = rememberNavController()
+    val navBackdrop = rememberLayerBackdrop()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
@@ -155,6 +162,8 @@ private fun MainScaffold() {
     val activitiesEnabled = flagSnapshot.isEnabled(Feature.ACTIVITIES)
     val notificationsEnabled = flagSnapshot.isEnabled(Feature.NOTIFICATIONS)
     val focusRepository = koinInject<FocusRepository>()
+    val focusPreferences = koinInject<FocusPreferencesRepository>()
+    val userDataManager = koinInject<UserDataManager>()
     val focusClock = koinInject<FocusSessionClock>()
     val focusSystemController = koinInject<FocusSystemController>()
     val systemBarsAppearance = koinInject<SystemBarsAppearance>()
@@ -165,11 +174,21 @@ private fun MainScaffold() {
     val focusStats = remember(completedFocusSessions, focusTodayEpochDay) {
         FocusStatsCalculator.calculate(completedFocusSessions, focusTodayEpochDay)
     }
+    var focusDefaultDuration by remember { mutableIntStateOf(25) }
+    LaunchedEffect(currentRoute) {
+        if (currentRoute == AppRoute.Home.route) {
+            focusDefaultDuration = runCatching { focusPreferences.load().defaultDurationMinutes }
+                .getOrDefault(25)
+        }
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val comingSoonMessage = stringResource(Res.string.home_coming_soon)
     val allCaughtUpMessage = stringResource(Res.string.home_all_caught_up)
+    val exportFailedMessage = stringResource(Res.string.settings_export_failed)
+    val dataDeletedMessage = stringResource(Res.string.settings_data_deleted)
+    val exportShareTitle = stringResource(Res.string.settings_export_share_title)
     val context = LocalContext.current
     val shareActivity: (String, String) -> Unit = { title, text ->
         val send = Intent(Intent.ACTION_SEND).apply {
@@ -332,7 +351,9 @@ private fun MainScaffold() {
             NavHost(
                 navController = navController,
                 startDestination = startRoute,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(navBackdrop),
             ) {
                 composable(AppRoute.Home.route) {
                     FocusSystemBars()
@@ -340,6 +361,7 @@ private fun MainScaffold() {
                         dateLabel = dateLabel,
                         focusMinutesToday = focusStats.minutesToday,
                         streakDays = focusStats.streakDays,
+                        focusDurationMinutes = focusDefaultDuration,
                         bottomContentPadding = contentBottomPadding,
                         onNotificationsClick = {
                             if (notificationsEnabled) {
@@ -459,6 +481,23 @@ private fun MainScaffold() {
                         onOpenSystemNotificationSettings = focusSystemController::openNotificationSettings,
                         onProfileClick = {
                             navController.navigate(AppRoute.Profile.route) { launchSingleTop = true }
+                        },
+                        onExportData = {
+                            scope.launch {
+                                val json = runCatching { userDataManager.exportJson() }.getOrNull()
+                                if (json != null) {
+                                    shareActivity(exportShareTitle, json)
+                                } else {
+                                    snackbarHostState.showSnackbar(exportFailedMessage)
+                                }
+                            }
+                        },
+                        onDeleteData = {
+                            scope.launch {
+                                runCatching { userDataManager.deleteAll() }
+                                    .onSuccess { snackbarHostState.showSnackbar(dataDeletedMessage) }
+                                    .onFailure { snackbarHostState.showSnackbar(exportFailedMessage) }
+                            }
                         },
                         onSimulateDeepLink = deepLinkController::handle,
                     )
@@ -717,6 +756,7 @@ private fun MainScaffold() {
                     modifier = Modifier.align(Alignment.BottomCenter),
                     items = navItems,
                     selectedRoute = currentRoute,
+                    backdrop = navBackdrop,
                     onSelect = { item -> navigateToTopLevel(item.route) },
                 )
             }

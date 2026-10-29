@@ -23,15 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.FormatQuote
-import androidx.compose.material.icons.outlined.HourglassBottom
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocalCafe
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,8 +55,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
-import com.littlebridge.nudgey.core.domain.focus.FocusSchedule
-import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.focus_settings_hero_leaves
 import com.littlebridge.nudgey.localization.*
@@ -85,8 +79,6 @@ fun FocusModeSettingsScreen(
     val customIntervalTitle = stringResource(Res.string.focus_settings_custom_interval_title)
     val minutesUnitFor: (Int) -> String = { minutesUnit }
     var customEditor by remember { mutableStateOf<CustomEditor?>(null) }
-    var showSoundDialog by remember { mutableStateOf(false) }
-    var showScheduleDialog by remember { mutableStateOf(false) }
 
     SettingsPage(modifier = modifier) {
         FocusSettingsHero(onBack = onBack)
@@ -171,29 +163,6 @@ fun FocusModeSettingsScreen(
                     },
                 )
                 SettingsDivider(startPadding = 70.dp)
-                SettingsRow(
-                    title = stringResource(Res.string.focus_settings_sound),
-                    subtitle = stringResource(Res.string.focus_settings_sound_desc),
-                    onClick = { showSoundDialog = true },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.MusicNote,
-                            tint = SettingsColors.Purple,
-                            container = Color(0xFF2D2044),
-                            size = 40.dp,
-                            iconSize = 20.dp,
-                        )
-                    },
-                    trailing = {
-                        Text(
-                            text = soundLabel(state.focusSound),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = SettingsColors.TextMuted,
-                        )
-                        SettingsChevron()
-                    },
-                )
-                SettingsDivider(startPadding = 70.dp)
                 SettingsToggleRow(
                     title = stringResource(Res.string.focus_settings_quotes),
                     subtitle = stringResource(Res.string.focus_settings_quotes_desc),
@@ -243,67 +212,6 @@ fun FocusModeSettingsScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-            SettingsSectionLabel(stringResource(Res.string.focus_settings_advanced))
-            Spacer(modifier = Modifier.height(10.dp))
-            GlassSection {
-                SettingsToggleRow(
-                    title = stringResource(Res.string.focus_settings_auto_schedule),
-                    subtitle = stringResource(Res.string.focus_settings_auto_schedule_desc),
-                    checked = state.autoStartScheduledSession,
-                    onCheckedChange = viewModel::setAutoStartScheduledSession,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.Schedule,
-                            tint = SettingsColors.Teal,
-                            container = Color(0xFF14352F),
-                            size = 40.dp,
-                            iconSize = 20.dp,
-                        )
-                    },
-                )
-                SettingsDivider(startPadding = 70.dp)
-                SettingsRow(
-                    title = stringResource(Res.string.focus_settings_schedule),
-                    subtitle = stringResource(Res.string.focus_settings_schedule_desc),
-                    onClick = { showScheduleDialog = true },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.CalendarMonth,
-                            tint = SettingsColors.Green,
-                            container = Color(0xFF173A25),
-                            size = 40.dp,
-                            iconSize = 20.dp,
-                        )
-                    },
-                    trailing = {
-                        Text(
-                            text = scheduleSummary(state.schedule),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = SettingsColors.TextMuted,
-                            maxLines = 1,
-                        )
-                        SettingsChevron()
-                    },
-                )
-                SettingsDivider(startPadding = 70.dp)
-                SettingsToggleRow(
-                    title = stringResource(Res.string.focus_settings_end_exit),
-                    subtitle = stringResource(Res.string.focus_settings_end_exit_desc),
-                    checked = state.endSessionOnAppExit,
-                    onCheckedChange = viewModel::setEndSessionOnAppExit,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.HourglassBottom,
-                            tint = SettingsColors.Coral,
-                            container = Color(0xFF3C241D),
-                            size = 40.dp,
-                            iconSize = 20.dp,
-                        )
-                    },
-                )
-            }
-
             Spacer(modifier = Modifier.height(16.dp))
             FocusAboutCard()
 
@@ -322,27 +230,6 @@ fun FocusModeSettingsScreen(
         )
     }
 
-    if (showSoundDialog) {
-        SoundDialog(
-            selected = state.focusSound,
-            onSelect = {
-                viewModel.setFocusSound(it)
-                showSoundDialog = false
-            },
-            onDismiss = { showSoundDialog = false },
-        )
-    }
-
-    if (showScheduleDialog) {
-        ScheduleDialog(
-            selected = state.schedule,
-            onSelect = {
-                viewModel.setSchedule(it)
-                showScheduleDialog = false
-            },
-            onDismiss = { showScheduleDialog = false },
-        )
-    }
 }
 
 private data class CustomEditor(
@@ -489,14 +376,34 @@ private fun CustomPill(
     onClick: () -> Unit,
 ) {
     val shape = SettingsPillShape
-    Row(
-        modifier = Modifier
-            .height(56.dp)
-            .widthIn(min = 82.dp)
+    val backdrop = LocalSettingsGlassBackdrop.current
+    val surfaceModifier = if (backdrop != null) {
+        Modifier.settingsGlassPill(
+            backdrop = backdrop,
+            tintTop = if (selected) {
+                SettingsColors.Lime.copy(alpha = 0.18f)
+            } else {
+                Color.White.copy(alpha = 0.05f)
+            },
+            tintBottom = if (selected) {
+                SettingsColors.Lime.copy(alpha = 0.10f)
+            } else {
+                Color.White.copy(alpha = 0.025f)
+            },
+            selected = selected,
+        )
+    } else {
+        Modifier
             .clip(shape)
             .background(
                 if (selected) SettingsColors.Lime.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.035f),
             )
+    }
+    Row(
+        modifier = Modifier
+            .height(56.dp)
+            .widthIn(min = 82.dp)
+            .then(surfaceModifier)
             .border(
                 if (selected) 1.5.dp else 1.dp,
                 if (selected) SettingsColors.Lime else SettingsColors.Teal.copy(alpha = 0.24f),
@@ -645,11 +552,23 @@ private fun StepperButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val backdrop = LocalSettingsGlassBackdrop.current
+    val surfaceModifier = if (backdrop != null) {
+        Modifier.settingsGlassCircle(
+            backdrop = backdrop,
+            tintTop = Color.White.copy(alpha = if (enabled) 0.09f else 0.035f),
+            tintBottom = Color.White.copy(alpha = if (enabled) 0.045f else 0.02f),
+        )
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = if (enabled) 0.065f else 0.025f))
+    }
     Box(
         modifier = Modifier
             .size(48.dp)
+            .then(surfaceModifier)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = if (enabled) 0.065f else 0.025f))
             .border(1.dp, SettingsColors.BorderSoft, CircleShape)
             .clickable(role = Role.Button, enabled = enabled, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
@@ -662,68 +581,4 @@ private fun StepperButton(
             modifier = Modifier.size(22.dp),
         )
     }
-}
-
-@Composable
-private fun SoundDialog(
-    selected: FocusSound,
-    onSelect: (FocusSound) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    NudgeySettingsDialog(title = stringResource(Res.string.focus_settings_sound_dialog_title), onDismiss = onDismiss) {
-        FocusSound.entries.forEach { sound ->
-            SettingsChoiceRow(
-                label = soundLabel(sound),
-                selected = selected == sound,
-                onClick = { onSelect(sound) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ScheduleDialog(
-    selected: FocusSchedule,
-    onSelect: (FocusSchedule) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    NudgeySettingsDialog(title = stringResource(Res.string.focus_settings_schedule_dialog_title), onDismiss = onDismiss) {
-        FocusSchedule.entries.forEach { schedule ->
-            SettingsChoiceRow(
-                label = scheduleLabel(schedule),
-                supportingText = scheduleSupportingText(schedule),
-                selected = selected == schedule,
-                onClick = { onSelect(schedule) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun soundLabel(sound: FocusSound): String = when (sound) {
-    FocusSound.FOREST -> stringResource(Res.string.focus_settings_sound_forest)
-    FocusSound.RAIN -> stringResource(Res.string.focus_settings_sound_rain)
-    FocusSound.OCEAN -> stringResource(Res.string.focus_settings_sound_ocean)
-    FocusSound.NONE -> stringResource(Res.string.focus_settings_sound_none)
-}
-
-@Composable
-private fun scheduleLabel(schedule: FocusSchedule): String = when (schedule) {
-    FocusSchedule.OFF -> stringResource(Res.string.focus_settings_schedule_off)
-    FocusSchedule.DAILY -> stringResource(Res.string.focus_settings_schedule_daily)
-    FocusSchedule.WEEKDAYS -> stringResource(Res.string.focus_settings_schedule_weekdays)
-}
-
-@Composable
-private fun scheduleSupportingText(schedule: FocusSchedule): String? = when (schedule) {
-    FocusSchedule.OFF -> null
-    FocusSchedule.DAILY -> stringResource(Res.string.focus_settings_schedule_summary_daily)
-    FocusSchedule.WEEKDAYS -> stringResource(Res.string.focus_settings_schedule_summary_weekdays)
-}
-
-@Composable
-private fun scheduleSummary(schedule: FocusSchedule): String = when (schedule) {
-    FocusSchedule.OFF -> stringResource(Res.string.focus_settings_schedule_summary_off)
-    FocusSchedule.DAILY -> stringResource(Res.string.focus_settings_schedule_summary_daily)
-    FocusSchedule.WEEKDAYS -> stringResource(Res.string.focus_settings_schedule_summary_weekdays)
 }

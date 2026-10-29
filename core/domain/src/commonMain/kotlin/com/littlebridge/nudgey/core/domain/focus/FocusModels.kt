@@ -19,6 +19,18 @@ data class CompletedFocusSession(
     val completedEpochDay: Long,
 )
 
+enum class BreakType { SHORT, LONG }
+
+data class ActiveBreakSession(
+    val id: String,
+    val type: BreakType,
+    val status: FocusSessionStatus,
+    val durationMillis: Long,
+    val startedAtEpochMillis: Long,
+    val endsAtEpochMillis: Long,
+    val remainingWhenPausedMillis: Long,
+)
+
 data class FocusStats(
     val sessionsToday: Int = 0,
     val minutesToday: Int = 0,

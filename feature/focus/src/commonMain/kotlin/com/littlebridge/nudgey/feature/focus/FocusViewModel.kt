@@ -3,7 +3,9 @@ package com.littlebridge.nudgey.feature.focus
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
+import com.littlebridge.nudgey.core.domain.focus.ActiveBreakSession
 import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
+import com.littlebridge.nudgey.core.domain.focus.BreakType
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
@@ -14,6 +16,7 @@ import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
+import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusCompletion
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
@@ -41,6 +44,7 @@ class FocusViewModel(
     private val analytics: AnalyticsService,
     private val startRequests: FocusStartRequests,
     private val notificationHistory: NotificationHistoryRepository,
+    private val breakManager: BreakSessionManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FocusUiState())
@@ -50,6 +54,7 @@ class FocusViewModel(
     val exitEvents: SharedFlow<Unit> = _exitEvents.asSharedFlow()
 
     private var tickerJob: Job? = null
+    private var breakTickerJob: Job? = null
     private var initialized = false
     private var keepRequested = false
     private var collectingStartRequests = false
@@ -105,10 +110,16 @@ class FocusViewModel(
         }
     }
 
+    fun setFocusScreenActive(active: Boolean) {
+        val stayAwake = active && _uiState.value.screenStayAwake
+        runCatching { system.setScreenStayAwake(stayAwake) }
+    }
+
     fun requestClose() {
         val state = _uiState.value
         when {
             state.phase == FocusPhase.COMPLETING -> Unit
+            state.phase == FocusPhase.BREAK -> skipBreak()
             state.phase == FocusPhase.COMPLETED -> acknowledgeAndExit()
             state.hasActiveSession -> _uiState.update { it.copy(endSessionDialogVisible = true) }
             else -> emitExit()
@@ -235,7 +246,38 @@ class FocusViewModel(
     }
 
     fun continueAfterCompletion() {
-        acknowledgeAndExit()
+        viewModelScope.launch {
+            runCatching { breakManager.clear() }
+            acknowledgeAndExit()
+        }
+    }
+
+    fun pauseOrResumeBreak() {
+        if (_uiState.value.phase != FocusPhase.BREAK) return
+        val active = breakManager.active.value ?: return
+        viewModelScope.launch {
+            runCatching {
+                if (active.status == FocusSessionStatus.RUNNING) breakManager.pause() else breakManager.resume()
+                applyBreak(breakManager.active.value)
+            }.onFailure { _stateError(FocusError.PAUSE_FAILED) }
+        }
+    }
+
+    fun skipBreak() {
+        breakTickerJob?.cancel()
+        viewModelScope.launch {
+            runCatching { breakManager.clear() }
+            runCatching { system.cancelBreakReminder() }
+            _uiState.update {
+                it.copy(
+                    phase = FocusPhase.COMPLETED,
+                    breakRemainingMillis = 0L,
+                    breakProgress = 0f,
+                    breakPaused = false,
+                )
+            }
+            analytics.logEvent("focus_break_skipped")
+        }
     }
 
     private suspend fun initialize() {
@@ -248,7 +290,33 @@ class FocusViewModel(
                 it.copy(
                     durationMinutes = prefs.defaultDurationMinutes,
                     showMotivationalQuotes = prefs.showMotivationalQuotes,
+                    autoStartBreak = prefs.autoStartBreak,
+                    ambientAnimation = prefs.ambientAnimation,
+                    screenStayAwake = prefs.screenStayAwake,
+                    shortBreakMinutes = prefs.shortBreakMinutes,
+                    longBreakIntervalSessions = prefs.longBreakIntervalSessions,
                 )
+            }
+
+            val activeBreak = breakManager.restore()
+            if (activeBreak != null && breakManager.remainingMillis() > 0L) {
+                val pending = repository.latestUnacknowledgedCompletion()
+                if (pending != null) {
+                    _uiState.update {
+                        it.copy(
+                            completedSession = pending,
+                            stats = runCatching { repository.statsFor(pending.completedEpochDay) }
+                                .getOrDefault(FocusStats()),
+                        )
+                    }
+                }
+                applyBreak(activeBreak)
+                startBreakTicker()
+                startStartRequestCollection()
+                return
+            }
+            if (activeBreak != null) {
+                runCatching { breakManager.clear() }
             }
 
             val active = sessionManager.restore()
@@ -392,10 +460,13 @@ class FocusViewModel(
         }
         keepRequested = false
         runCatching { preferences.setKeepMeInFocus(false) }
+        val autoStartBreak = _uiState.value.autoStartBreak
         runCatching {
             system.stopFocusReminder()
             system.restoreNotificationSilencing()
-            system.scheduleBreakReminder()
+            if (!autoStartBreak) {
+                system.scheduleBreakReminder(_uiState.value.shortBreakMinutes)
+            }
             system.showCompletionNotification(completion.session, completion.stats)
         }
         analytics.logEvent(
@@ -404,7 +475,11 @@ class FocusViewModel(
         )
         recordCompletionNotification(completion.session)
         delay(COMPLETION_GLOW_MILLIS)
-        _uiState.update { it.copy(phase = FocusPhase.COMPLETED) }
+        if (autoStartBreak) {
+            startBreak(completion.stats)
+        } else {
+            _uiState.update { it.copy(phase = FocusPhase.COMPLETED) }
+        }
     }
 
     private suspend fun showPendingCompletion(session: CompletedFocusSession) {
@@ -424,12 +499,98 @@ class FocusViewModel(
         }
         keepRequested = false
         runCatching { preferences.setKeepMeInFocus(false) }
+        val autoStartBreak = _uiState.value.autoStartBreak
         runCatching {
             system.stopFocusReminder()
             system.restoreNotificationSilencing()
-            system.scheduleBreakReminder()
+            if (!autoStartBreak) {
+                system.scheduleBreakReminder(_uiState.value.shortBreakMinutes)
+            }
         }
         recordCompletionNotification(session)
+        if (autoStartBreak) {
+            startBreak(stats)
+        }
+    }
+
+    private suspend fun startBreak(stats: FocusStats) {
+        val state = _uiState.value
+        val interval = state.longBreakIntervalSessions.coerceAtLeast(1)
+        val isLong = stats.sessionsToday > 0 && stats.sessionsToday % interval == 0
+        val minutes = if (isLong) state.shortBreakMinutes * 2 else state.shortBreakMinutes
+        runCatching {
+            val breakSession = breakManager.start(
+                type = if (isLong) BreakType.LONG else BreakType.SHORT,
+                durationMinutes = minutes,
+            )
+            tickerJob?.cancel()
+            system.cancelBreakReminder()
+            _uiState.update {
+                it.copy(
+                    phase = FocusPhase.BREAK,
+                    breakDurationMinutes = minutes,
+                    breakRemainingMillis = breakManager.remainingMillis(),
+                    breakProgress = breakManager.progress(),
+                    breakPaused = false,
+                    breakIsLong = isLong,
+                )
+            }
+            startBreakTicker()
+            analytics.logEvent(
+                "focus_break_started",
+                mapOf("minutes" to minutes, "long_break" to isLong),
+            )
+        }.onFailure {
+            _uiState.update { it.copy(phase = FocusPhase.COMPLETED) }
+        }
+    }
+
+    private fun startBreakTicker() {
+        breakTickerJob?.cancel()
+        breakTickerJob = viewModelScope.launch {
+            while (isActive) {
+                val active = breakManager.active.value ?: break
+                if (breakManager.remainingMillis() <= 0L) {
+                    finishBreak()
+                    break
+                }
+                applyBreak(active)
+                delay(500)
+            }
+        }
+    }
+
+    private suspend fun finishBreak() {
+        breakTickerJob?.cancel()
+        runCatching { breakManager.clear() }
+        runCatching { system.cancelBreakReminder() }
+        _uiState.update {
+            it.copy(
+                phase = FocusPhase.COMPLETED,
+                breakRemainingMillis = 0L,
+                breakProgress = 0f,
+                breakPaused = false,
+            )
+        }
+        analytics.logEvent("focus_break_completed")
+    }
+
+    private fun applyBreak(session: ActiveBreakSession?) {
+        if (session == null) return
+        _uiState.update {
+            it.copy(
+                phase = FocusPhase.BREAK,
+                breakDurationMinutes = (session.durationMillis / 60_000L).toInt(),
+                breakRemainingMillis = breakManager.remainingMillis(),
+                breakProgress = breakManager.progress(),
+                breakPaused = session.status == FocusSessionStatus.PAUSED,
+                breakIsLong = session.type == BreakType.LONG,
+            )
+        }
+    }
+
+    private fun _stateError(error: FocusError) {
+        _uiState.update { it.copy(error = error) }
     }
 
     private suspend fun recordCompletionNotification(session: CompletedFocusSession) {
@@ -516,6 +677,8 @@ class FocusViewModel(
 
     override fun onCleared() {
         tickerJob?.cancel()
+        breakTickerJob?.cancel()
+        runCatching { system.setScreenStayAwake(false) }
         super.onCleared()
     }
 

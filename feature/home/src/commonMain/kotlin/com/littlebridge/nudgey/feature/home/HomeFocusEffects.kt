@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -30,9 +29,7 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 
 private val CardShape = RoundedCornerShape(30.dp)
 private val PerimeterRadius = 30.dp
@@ -50,8 +47,8 @@ internal fun FocusCardSurface(
 ) {
     val glowTransition = rememberInfiniteTransition(label = "focusCardGlow")
     val glowAlpha by glowTransition.animateFloat(
-        initialValue = 0.12f,
-        targetValue = 0.23f,
+        initialValue = 0.17f,
+        targetValue = 0.31f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 4_200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
@@ -60,7 +57,7 @@ internal fun FocusCardSurface(
     )
     val glowScale by glowTransition.animateFloat(
         initialValue = 1.0f,
-        targetValue = 1.012f,
+        targetValue = 1.018f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 4_200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
@@ -87,13 +84,13 @@ internal fun FocusCardSurface(
                     scaleY = glowScale
                     alpha = glowAlpha
                 }
-                .blur(radius = 24.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                .blur(radius = 30.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
                 .background(
                     brush = Brush.verticalGradient(
                         listOf(
-                            GlowLime.copy(alpha = 0.82f),
-                            GlowEmerald.copy(alpha = 0.34f),
-                            GlowLime.copy(alpha = 0.10f),
+                            GlowLime.copy(alpha = 0.92f),
+                            GlowEmerald.copy(alpha = 0.48f),
+                            GlowLime.copy(alpha = 0.16f),
                         ),
                     ),
                     shape = CardShape,
@@ -105,18 +102,37 @@ internal fun FocusCardSurface(
                 .graphicsLayer {
                     scaleX = 1.015f
                     scaleY = 1.015f
-                    alpha = glowAlpha * 0.55f
+                    alpha = glowAlpha * 0.72f
                 }
-                .blur(radius = 46.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                .blur(radius = 58.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
                 .background(
-                    color = GlowEmerald.copy(alpha = 0.34f),
+                    color = GlowEmerald.copy(alpha = 0.46f),
+                    shape = CardShape,
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    translationY = 18.dp.toPx()
+                    scaleX = 1.006f
+                    scaleY = 1.006f
+                }
+                .blur(radius = 34.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                .background(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            GlowEmerald.copy(alpha = 0.34f),
+                            GlowLime.copy(alpha = 0.10f),
+                            Color.Transparent,
+                        ),
+                    ),
                     shape = CardShape,
                 ),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(elevation = 20.dp, shape = CardShape, clip = false)
                 .clip(CardShape)
                 .background(ForestNight)
                 .border(
@@ -160,12 +176,25 @@ private fun DrawScope.drawPerimeterLight(progress: Float) {
     if (fade <= 0f) return
     val headDistance = progress * length
     val head = measure.getPosition(headDistance)
-    val headGlow = 10.dp.toPx()
+    val headGlow = 19.dp.toPx()
+    val outerHalo = 32.dp.toPx()
     drawCircle(
         brush = Brush.radialGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.48f * fade),
-                GlowLime.copy(alpha = 0.20f * fade),
+                GlowLime.copy(alpha = 0.16f * fade),
+                Color.Transparent,
+            ),
+            center = head,
+            radius = outerHalo,
+        ),
+        radius = outerHalo,
+        center = head,
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.82f * fade),
+                GlowLime.copy(alpha = 0.42f * fade),
                 Color.Transparent,
             ),
             center = head,
@@ -174,14 +203,19 @@ private fun DrawScope.drawPerimeterLight(progress: Float) {
         radius = headGlow,
         center = head,
     )
-    for (index in 0 until 8) {
-        var distance = headDistance - index * 2.4.dp.toPx()
+    drawCircle(
+        color = Color.White.copy(alpha = 0.92f * fade),
+        radius = 3.6.dp.toPx(),
+        center = head,
+    )
+    for (index in 0 until 40) {
+        var distance = headDistance - index * 3.6.dp.toPx()
         while (distance < 0f) distance += length
         val point: Offset = measure.getPosition(distance)
-        val strength = (1f - index / 9f) * fade
+        val strength = (1f - index / 42f) * fade
         drawCircle(
-            color = GlowLime.copy(alpha = 0.10f * strength),
-            radius = (5.5f - index * 0.42f).coerceAtLeast(1.0f).dp.toPx(),
+            color = GlowLime.copy(alpha = 0.22f * strength),
+            radius = (8.5f - index * 0.18f).coerceAtLeast(1.0f).dp.toPx(),
             center = point,
         )
     }

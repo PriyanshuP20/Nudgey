@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.feature.focus
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -64,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -117,6 +119,13 @@ fun FocusRoute(
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshSystemState()
+        viewModel.setFocusScreenActive(true)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        viewModel.setFocusScreenActive(false)
+    }
+    androidx.compose.runtime.DisposableEffect(viewModel) {
+        onDispose { viewModel.setFocusScreenActive(false) }
     }
 
     FocusScreen(
@@ -124,6 +133,8 @@ fun FocusRoute(
         bottomContentPadding = bottomContentPadding,
         onClose = viewModel::requestClose,
         onPauseResume = viewModel::pauseOrResume,
+        onPauseBreak = viewModel::pauseOrResumeBreak,
+        onSkipBreak = viewModel::skipBreak,
         onContinue = viewModel::continueAfterCompletion,
         onToggleNotifications = viewModel::toggleNotificationSilencing,
         onToggleKeepMeInFocus = viewModel::toggleKeepMeInFocus,
@@ -141,6 +152,8 @@ fun FocusScreen(
     state: FocusUiState,
     onClose: () -> Unit,
     onPauseResume: () -> Unit,
+    onPauseBreak: () -> Unit,
+    onSkipBreak: () -> Unit,
     onContinue: () -> Unit,
     onToggleNotifications: () -> Unit,
     onToggleKeepMeInFocus: () -> Unit,
@@ -172,6 +185,8 @@ fun FocusScreen(
                     ),
                 ),
         )
+        FocusAmbientLayer(active = state.ambientAnimation)
+
         val glow by animateFloatAsState(
             targetValue = if (state.phase == FocusPhase.COMPLETING) 1f else 0f,
             animationSpec = tween(500, easing = LinearOutSlowInEasing),
@@ -195,36 +210,46 @@ fun FocusScreen(
             )
         }
 
-        AnimatedContent(
-            targetState = state.isCompleted,
-            transitionSpec = {
-                fadeIn(tween(450, easing = FastOutSlowInEasing)) togetherWith
-                    fadeOut(tween(220))
-            },
-            label = "focusContent",
-        ) { completed ->
-            if (completed) {
-                FocusCompletedContent(
-                    state = state,
-                    onClose = onClose,
-                    onContinue = onContinue,
-                    bottomContentPadding = bottomContentPadding,
-                )
-            } else if (state.phase == FocusPhase.ERROR) {
-                FocusErrorContent(
-                    state = state,
-                    onClose = onClose,
-                    onRetry = onRetry,
-                )
-            } else {
-                FocusInProgressContent(
-                    state = state,
-                    onClose = onClose,
-                    onPauseResume = onPauseResume,
-                    onToggleNotifications = onToggleNotifications,
-                    onToggleKeepMeInFocus = onToggleKeepMeInFocus,
-                    bottomContentPadding = bottomContentPadding,
-                )
+        if (state.phase == FocusPhase.BREAK) {
+            FocusBreakContent(
+                state = state,
+                onClose = onClose,
+                onPauseResume = onPauseBreak,
+                onSkipBreak = onSkipBreak,
+                bottomContentPadding = bottomContentPadding,
+            )
+        } else {
+            AnimatedContent(
+                targetState = state.isCompleted,
+                transitionSpec = {
+                    fadeIn(tween(450, easing = FastOutSlowInEasing)) togetherWith
+                        fadeOut(tween(220))
+                },
+                label = "focusContent",
+            ) { completed ->
+                if (completed) {
+                    FocusCompletedContent(
+                        state = state,
+                        onClose = onClose,
+                        onContinue = onContinue,
+                        bottomContentPadding = bottomContentPadding,
+                    )
+                } else if (state.phase == FocusPhase.ERROR) {
+                    FocusErrorContent(
+                        state = state,
+                        onClose = onClose,
+                        onRetry = onRetry,
+                    )
+                } else {
+                    FocusInProgressContent(
+                        state = state,
+                        onClose = onClose,
+                        onPauseResume = onPauseResume,
+                        onToggleNotifications = onToggleNotifications,
+                        onToggleKeepMeInFocus = onToggleKeepMeInFocus,
+                        bottomContentPadding = bottomContentPadding,
+                    )
+                }
             }
         }
     }
@@ -276,6 +301,39 @@ fun FocusScreen(
 }
 
 @Composable
+private fun FocusAmbientLayer(active: Boolean) {
+    if (!active) return
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "focusAmbient")
+    val alpha by transition.animateFloat(
+        initialValue = 0.04f,
+        targetValue = 0.12f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(
+                durationMillis = 6_500,
+                easing = LinearOutSlowInEasing,
+            ),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "focusAmbientAlpha",
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { this.alpha = alpha }
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        ElectricLime.copy(alpha = 0.22f),
+                        GrowthGreen.copy(alpha = 0.06f),
+                        Color.Transparent,
+                    ),
+                    radius = 700f,
+                ),
+            ),
+    )
+}
+
+@Composable
 private fun FocusInProgressContent(
     state: FocusUiState,
     onClose: () -> Unit,
@@ -305,7 +363,11 @@ private fun FocusInProgressContent(
             )
             Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
             FocusTimerRing(
-                state = state,
+                remainingMillis = state.remainingMillis,
+                progress = state.progress,
+                paused = state.isPaused,
+                timeLabel = stringResource(Res.string.focus_time_label),
+                pausedLabel = stringResource(Res.string.focus_paused_label),
                 ringSize = ringSize,
             )
             Spacer(modifier = Modifier.height(if (compact) 14.dp else 30.dp))
@@ -393,15 +455,18 @@ private fun FocusHeader(
 
 @Composable
 private fun FocusTimerRing(
-    state: FocusUiState,
+    remainingMillis: Long,
+    progress: Float,
+    paused: Boolean,
+    timeLabel: String,
+    pausedLabel: String,
     ringSize: Dp,
 ) {
     val animatedProgress by animateFloatAsState(
-        targetValue = state.progress,
+        targetValue = progress,
         animationSpec = tween(durationMillis = 700, easing = LinearOutSlowInEasing),
         label = "focusProgress",
     )
-    val paused = state.isPaused
     val timerDescription = stringResource(Res.string.focus_timer_description)
 
     Box(
@@ -459,7 +524,7 @@ private fun FocusTimerRing(
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = formatFocusTime(state.remainingMillis),
+                text = formatFocusTime(remainingMillis),
                 style = MaterialTheme.typography.displayLarge.copy(
                     fontSize = if (ringSize < 260.dp) 54.sp else 68.sp,
                     lineHeight = if (ringSize < 260.dp) 60.sp else 74.sp,
@@ -469,9 +534,7 @@ private fun FocusTimerRing(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = stringResource(
-                    if (paused) Res.string.focus_paused_label else Res.string.focus_time_label,
-                ),
+                text = if (paused) pausedLabel else timeLabel,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelMedium.copy(
                     letterSpacing = 2.2.sp,
@@ -675,6 +738,135 @@ private fun FocusQuoteCard() {
                 ),
                 color = WarmCanvas,
             )
+        }
+    }
+}
+
+@Composable
+private fun FocusBreakContent(
+    state: FocusUiState,
+    onClose: () -> Unit,
+    onPauseResume: () -> Unit,
+    onSkipBreak: () -> Unit,
+    bottomContentPadding: Dp,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val compact = maxHeight < 690.dp
+        val ringSize = (maxWidth - 40.dp)
+            .coerceAtMost(maxHeight * 0.385f)
+            .coerceIn(216.dp, 350.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = if (compact) 18.dp else 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(
+                            onClickLabel = stringResource(Res.string.focus_close),
+                            onClick = onClose,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(Res.string.focus_close),
+                        tint = WarmCanvas,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+            Text(
+                text = stringResource(Res.string.focus_break_eyebrow),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    letterSpacing = 2.4.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = ElectricLime,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
+            Text(
+                text = stringResource(
+                    if (state.breakIsLong) {
+                        Res.string.focus_break_title_long
+                    } else {
+                        Res.string.focus_break_title_short
+                    },
+                ),
+                style = if (compact) {
+                    MaterialTheme.typography.headlineLarge
+                } else {
+                    MaterialTheme.typography.displaySmall
+                },
+                color = WarmCanvas,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(if (compact) 2.dp else 6.dp))
+            Text(
+                text = stringResource(Res.string.focus_break_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = FocusSecondary,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(if (compact) 18.dp else 28.dp))
+            FocusTimerRing(
+                remainingMillis = state.breakRemainingMillis,
+                progress = state.breakProgress,
+                paused = state.breakPaused,
+                timeLabel = stringResource(Res.string.focus_break_time_label),
+                pausedLabel = stringResource(Res.string.focus_break_paused_label),
+                ringSize = ringSize,
+            )
+            Spacer(modifier = Modifier.height(if (compact) 20.dp else 30.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(Color(0xFFD9FF70), ElectricLime, GrowthGreen),
+                        ),
+                    )
+                    .clickable(onClick = onPauseResume),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        imageVector = if (state.breakPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                        contentDescription = null,
+                        tint = ForestNight,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(
+                            if (state.breakPaused) Res.string.focus_break_resume else Res.string.focus_break_pause,
+                        ),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = ForestNight,
+                    )
+                }
+            }
+            TextButton(onClick = onSkipBreak) {
+                Text(
+                    text = stringResource(Res.string.focus_break_skip),
+                    color = FocusSecondary,
+                )
+            }
+            Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
         }
     }
 }

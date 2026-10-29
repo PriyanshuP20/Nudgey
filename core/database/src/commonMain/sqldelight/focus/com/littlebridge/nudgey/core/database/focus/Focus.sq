@@ -37,6 +37,12 @@ DELETE FROM focus_active_session WHERE id = ?;
 deleteAllActive:
 DELETE FROM focus_active_session;
 
+deleteAllCompleted:
+DELETE FROM focus_completed_session;
+
+deleteAllPreferences:
+DELETE FROM focus_preference;
+
 insertCompletedSession:
 INSERT OR IGNORE INTO focus_completed_session(
     id, duration_ms, started_at_epoch_ms, completed_at_epoch_ms,

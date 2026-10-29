@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.PowerManager
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
@@ -27,6 +28,7 @@ class AndroidFocusSystemController(
 ) : FocusSystemController {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private var screenWakeLock: PowerManager.WakeLock? = null
 
     override fun notificationsPermissionGranted(): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -110,7 +112,24 @@ class AndroidFocusSystemController(
         context.stopService(Intent(context, FocusSessionService::class.java))
     }
 
-    override fun scheduleBreakReminder() {
+    @Suppress("DEPRECATION")
+    override fun setScreenStayAwake(enabled: Boolean) {
+        if (enabled) {
+            val powerManager = context.getSystemService(PowerManager::class.java) ?: return
+            val wakeLock = screenWakeLock ?: powerManager.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK,
+                "Nudgey:FocusScreen",
+            ).apply { setReferenceCounted(false) }.also { screenWakeLock = it }
+            if (!wakeLock.isHeld) {
+                runCatching { wakeLock.acquire() }
+            }
+        } else {
+            screenWakeLock?.let { runCatching { if (it.isHeld) it.release() } }
+            screenWakeLock = null
+        }
+    }
+
+    override fun scheduleBreakReminder(minutes: Int) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val intent = Intent(context, BreakReminderReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
@@ -121,7 +140,7 @@ class AndroidFocusSystemController(
         )
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
-            System.currentTimeMillis() + BREAK_REMINDER_DELAY_MS,
+            System.currentTimeMillis() + minutes.coerceAtLeast(1) * 60_000L,
             pendingIntent,
         )
     }
@@ -159,6 +178,5 @@ class AndroidFocusSystemController(
         const val KEY_ACTIVE = "silencing_active"
         const val KEY_PREVIOUS_FILTER = "previous_filter"
         const val BREAK_REMINDER_REQUEST_CODE = 4101
-        const val BREAK_REMINDER_DELAY_MS = 10L * 60_000L
     }
 }

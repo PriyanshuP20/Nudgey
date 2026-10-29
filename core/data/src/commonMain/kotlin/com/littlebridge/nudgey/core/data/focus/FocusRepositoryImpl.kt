@@ -5,7 +5,10 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.littlebridge.nudgey.core.common.AppDispatchers
 import com.littlebridge.nudgey.core.database.focus.FocusDatabase
+import com.littlebridge.nudgey.core.domain.focus.ActiveBreakSession
 import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
+import com.littlebridge.nudgey.core.domain.focus.BreakRepository
+import com.littlebridge.nudgey.core.domain.focus.BreakType
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
@@ -21,7 +24,7 @@ import kotlinx.coroutines.withContext
 class FocusRepositoryImpl(
     private val database: FocusDatabase,
     private val dispatchers: AppDispatchers,
-) : FocusRepository, FocusPreferencesRepository {
+): FocusRepository, FocusPreferencesRepository, BreakRepository {
 
     override suspend fun getActiveSession(): ActiveFocusSession? = withContext(dispatchers.io) {
         database.focusQueries.selectActiveSession { id, status, durationMs, startedAt, endsAt, pausedRemaining, _ ->
@@ -88,6 +91,41 @@ class FocusRepositoryImpl(
             }
             statsFor(session.completedEpochDay)
         }
+
+    override suspend fun getActiveBreak(): ActiveBreakSession? = withContext(dispatchers.io) {
+        database.breaksQueries.selectActiveBreakSession { id, type, status, durationMs, startedAt, endsAt, pausedRemaining, _ ->
+            ActiveBreakSession(
+                id = id,
+                type = if (type == BreakType.LONG.name) BreakType.LONG else BreakType.SHORT,
+                status = if (status == FocusSessionStatus.PAUSED.name) {
+                    FocusSessionStatus.PAUSED
+                } else {
+                    FocusSessionStatus.RUNNING
+                },
+                durationMillis = durationMs,
+                startedAtEpochMillis = startedAt,
+                endsAtEpochMillis = endsAt,
+                remainingWhenPausedMillis = pausedRemaining,
+            )
+        }.executeAsOneOrNull()
+    }
+
+    override suspend fun saveActiveBreak(session: ActiveBreakSession): Unit = withContext(dispatchers.io) {
+        database.breaksQueries.upsertActiveBreakSession(
+            id = session.id,
+            type = session.type.name,
+            status = session.status.name,
+            duration_ms = session.durationMillis,
+            started_at_epoch_ms = session.startedAtEpochMillis,
+            ends_at_epoch_ms = session.endsAtEpochMillis,
+            remaining_when_paused_ms = session.remainingWhenPausedMillis,
+            updated_at_epoch_ms = session.startedAtEpochMillis,
+        )
+    }
+
+    override suspend fun clearActiveBreak(): Unit = withContext(dispatchers.io) {
+        database.breaksQueries.deleteAllActiveBreakSessions()
+    }
 
     override suspend fun latestUnacknowledgedCompletion(): CompletedFocusSession? =
         withContext(dispatchers.io) {
