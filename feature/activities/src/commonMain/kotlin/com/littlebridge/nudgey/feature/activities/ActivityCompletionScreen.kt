@@ -28,7 +28,6 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +49,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -160,6 +162,23 @@ fun ActivityCompletionScreen(
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
                     )
                 }
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .nudgeyStaticGlass(
+                            shape = CircleShape,
+                            tintTop = Color.Transparent,
+                            tintBottom = Color.Transparent,
+                            borderBrush = Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.30f),
+                                    ActivityColors.Lime.copy(alpha = 0.35f),
+                                ),
+                            ),
+                            shadowRadius = 0.dp,
+                            sheenAlpha = 0.12f,
+                        ),
+                )
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = null,
@@ -215,6 +234,19 @@ fun ActivityCompletionScreen(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 56.dp)
+                        .nudgeyStaticGlass(
+                            shape = RoundedCornerShape(50),
+                            tintTop = Color.White.copy(alpha = 0.08f),
+                            tintBottom = Color.White.copy(alpha = 0.04f),
+                            borderBrush = Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.18f),
+                                    ActivityColors.Border.copy(alpha = 0.80f),
+                                ),
+                            ),
+                            shadowRadius = 6.dp,
+                            sheenAlpha = 0.04f,
+                        )
                         .clip(RoundedCornerShape(50))
                         .border(1.dp, ActivityColors.Border.copy(alpha = 0.8f), RoundedCornerShape(50)),
                 ) {
@@ -246,7 +278,7 @@ fun ActivityCompletionScreen(
             }
         }
 
-        SnackbarHost(
+        NudgeyGlassSnackbarHost(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
         )
@@ -255,12 +287,31 @@ fun ActivityCompletionScreen(
 
 @Composable
 private fun CompletionMetrics(durationMinutes: Int, streakDays: Int) {
+    val backdrop = LocalActivityGlassBackdrop.current
+    val shape = RoundedCornerShape(22.dp)
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = ActivityColors.Surface.copy(alpha = 0.30f),
+            tintBottom = ActivityColors.Background.copy(alpha = 0.38f),
+            blurRadius = 10.dp,
+            lensHeight = 12.dp,
+            lensAmount = 18.dp,
+            shadowRadius = 12.dp,
+            shadowColor = Color.Black.copy(alpha = 0.28f),
+        )
+    } else {
+        Modifier
+            .clip(shape)
+            .background(ActivityColors.Surface.copy(alpha = 0.9f))
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(ActivityColors.Surface.copy(alpha = 0.9f))
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+            .then(surface)
+            .clip(shape)
+            .border(1.dp, ActivityColors.Border.copy(alpha = 0.55f), shape)
             .padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,

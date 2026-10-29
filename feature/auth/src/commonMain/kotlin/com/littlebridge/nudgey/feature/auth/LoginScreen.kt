@@ -1,11 +1,13 @@
 package com.littlebridge.nudgey.feature.auth
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -17,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -24,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.common.AppError
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -119,7 +123,17 @@ private fun LoginContent(
                 text = authErrorText(error),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .nudgeyStaticGlass(
+                        shape = RoundedCornerShape(12.dp),
+                        tintTop = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                        tintBottom = MaterialTheme.colorScheme.error.copy(alpha = 0.06f),
+                        shadowRadius = 4.dp,
+                        sheenAlpha = 0.04f,
+                    )
+                    .padding(10.dp),
             )
         }
 
@@ -127,6 +141,7 @@ private fun LoginContent(
             onClick = onSubmit,
             enabled = !state.isLoading,
             modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
         ) {
             if (state.isLoading) {
                 CircularProgressIndicator(

@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,8 +63,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.kashif_e.backdrop.Backdrop
+import com.kashif_e.backdrop.backdrops.layerBackdrop
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
 import com.littlebridge.nudgey.feature.missions.resources.missions_forest_bg
@@ -93,6 +102,8 @@ internal object MissionColors {
 internal val MissionCardShape = RoundedCornerShape(22.dp)
 internal val MissionTileShape = RoundedCornerShape(14.dp)
 
+internal val LocalMissionGlassBackdrop = compositionLocalOf<Backdrop?> { null }
+
 @Composable
 internal fun MissionsBackdrop(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize().background(MissionColors.Background)) {
@@ -122,26 +133,39 @@ internal fun MissionsBackdrop(modifier: Modifier = Modifier) {
 internal fun MissionsPage(
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
+    bottomBar: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val glassBackdrop = rememberLayerBackdrop()
     Box(modifier = modifier.fillMaxSize()) {
-        MissionsBackdrop()
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth()
-                .widthIn(max = 660.dp)
-                .align(Alignment.TopCenter),
-        ) {
-            Column(
+        MissionsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
+        CompositionLocalProvider(LocalMissionGlassBackdrop provides glassBackdrop) {
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp + bottomContentPadding,
-                    ),
-                content = content,
-            )
+                    .fillMaxHeight()
+                    .fillMaxWidth()
+                    .widthIn(max = 660.dp)
+                    .align(Alignment.TopCenter),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp + bottomContentPadding,
+                        ),
+                    content = content,
+                )
+                if (bottomBar != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth(),
+                    ) {
+                        bottomBar()
+                    }
+                }
+            }
         }
     }
 }
@@ -152,11 +176,23 @@ internal fun MissionsBackButton(
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(Res.string.settings_back)
+    val backdrop = LocalMissionGlassBackdrop.current
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassCircle(
+            backdrop = backdrop,
+            tintTop = MissionColors.GlassSoft.copy(alpha = 0.30f),
+            tintBottom = MissionColors.Background.copy(alpha = 0.38f),
+        )
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(MissionColors.GlassSoft)
+    }
     Box(
         modifier = modifier
             .size(44.dp)
+            .then(surface)
             .clip(CircleShape)
-            .background(MissionColors.GlassSoft)
             .border(1.dp, MissionColors.BorderSoft, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
@@ -177,11 +213,23 @@ internal fun MissionsHelpButton(
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(Res.string.missions_help)
+    val backdrop = LocalMissionGlassBackdrop.current
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassCircle(
+            backdrop = backdrop,
+            tintTop = MissionColors.GlassSoft.copy(alpha = 0.30f),
+            tintBottom = MissionColors.Background.copy(alpha = 0.38f),
+        )
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(MissionColors.GlassSoft)
+    }
     Box(
         modifier = modifier
             .size(44.dp)
+            .then(surface)
             .clip(CircleShape)
-            .background(MissionColors.GlassSoft)
             .border(1.dp, MissionColors.BorderSoft, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
@@ -201,9 +249,23 @@ internal fun MissionGlassSection(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
+    val backdrop = LocalMissionGlassBackdrop.current
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassSurface(
+            backdrop = backdrop,
+            shape = MissionCardShape,
+            tintTop = MissionColors.GlassTop.copy(alpha = 0.30f),
+            tintBottom = MissionColors.GlassBottom.copy(alpha = 0.38f),
+            blurRadius = 12.dp,
+            lensHeight = 20.dp,
+            lensAmount = 26.dp,
+            shadowRadius = 16.dp,
+            shadowColor = Color.Black.copy(alpha = 0.32f),
+            sheenAlpha = 0.10f,
+            veilAlpha = 0.02f,
+        )
+    } else {
+        Modifier
             .shadow(
                 elevation = 16.dp,
                 shape = MissionCardShape,
@@ -214,6 +276,12 @@ internal fun MissionGlassSection(
             .background(
                 Brush.verticalGradient(listOf(MissionColors.GlassTop, MissionColors.GlassBottom)),
             )
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(surface)
+            .clip(MissionCardShape)
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
@@ -231,63 +299,24 @@ internal fun MissionDialog(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val closeLabel = stringResource(Res.string.settings_close)
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth(0.9f)
-                .widthIn(max = 420.dp)
-                .clip(RoundedCornerShape(26.dp))
-                .background(
-                    Brush.verticalGradient(listOf(Color(0xFF0D2A21), Color(0xFF071A14))),
-                )
-                .border(
-                    width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        listOf(MissionColors.Teal.copy(alpha = 0.45f), MissionColors.BorderSoft),
-                    ),
-                    shape = RoundedCornerShape(26.dp),
-                )
-                .verticalScroll(rememberScrollState())
-                .padding(22.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 21.sp,
-                    ),
-                    color = MissionColors.Text,
-                )
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.06f))
-                        .clickable(role = Role.Button, onClick = onDismiss)
-                        .semantics { contentDescription = closeLabel },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = null,
-                        tint = MissionColors.TextMuted,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(14.dp))
-            content()
-        }
-    }
+    NudgeyGlassDialog(
+        title = title,
+        onDismiss = onDismiss,
+        closeContentDescription = stringResource(Res.string.settings_close),
+        closeIcon = Icons.Outlined.Close,
+        backdrop = LocalMissionGlassBackdrop.current,
+        texture = painterResource(MissionsRes.drawable.missions_forest_bg),
+        tintTop = Color(0xFF0D2A21).copy(alpha = 0.20f),
+        tintBottom = Color(0xFF071A14).copy(alpha = 0.28f),
+        fallbackTop = Color(0xFF0D2A21),
+        fallbackBottom = Color(0xFF071A14),
+        borderBrush = Brush.verticalGradient(
+            listOf(MissionColors.Teal.copy(alpha = 0.45f), MissionColors.BorderSoft),
+        ),
+        titleColor = MissionColors.Text,
+        closeTint = MissionColors.TextMuted,
+        content = content,
+    )
 }
 
 @Composable
@@ -307,9 +336,22 @@ internal fun MissionDialogButton(
     primary: Boolean = true,
 ) {
     val shape = RoundedCornerShape(16.dp)
-    Box(
-        modifier = modifier
-            .height(48.dp)
+    val backdrop = LocalMissionGlassBackdrop.current
+    val surface = if (!primary && backdrop != null) {
+        Modifier.nudgeyGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = Color.White.copy(alpha = 0.08f),
+            tintBottom = Color.White.copy(alpha = 0.04f),
+            blurRadius = 8.dp,
+            lensHeight = 10.dp,
+            lensAmount = 14.dp,
+            shadowRadius = 8.dp,
+            shadowColor = Color.Black.copy(alpha = 0.24f),
+            highlightAlpha = 0.85f,
+        )
+    } else {
+        Modifier
             .clip(shape)
             .background(
                 if (primary) {
@@ -320,6 +362,11 @@ internal fun MissionDialogButton(
                     )
                 },
             )
+    }
+    Box(
+        modifier = modifier
+            .height(48.dp)
+            .then(surface)
             .border(1.dp, if (primary) Color.Transparent else MissionColors.BorderSoft, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp),
@@ -392,9 +439,19 @@ internal fun MissionSecondaryButton(
         modifier = modifier
             .fillMaxWidth()
             .height(50.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = if (enabled) 0.055f else 0.025f))
-            .border(1.dp, MissionColors.Teal.copy(alpha = if (enabled) 0.35f else 0.12f), RoundedCornerShape(16.dp))
+            .nudgeyStaticGlass(
+                shape = RoundedCornerShape(16.dp),
+                tintTop = Color.White.copy(alpha = if (enabled) 0.10f else 0.035f),
+                tintBottom = Color.White.copy(alpha = if (enabled) 0.045f else 0.02f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (enabled) 0.20f else 0.08f),
+                        MissionColors.Teal.copy(alpha = if (enabled) 0.35f else 0.12f),
+                    ),
+                ),
+                shadowRadius = if (enabled) 8.dp else 0.dp,
+                sheenAlpha = if (enabled) 0.07f else 0f,
+            )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -556,12 +613,27 @@ internal fun MissionTabRow(
         MissionTab.SPECIAL to stringResource(Res.string.missions_tab_special),
         MissionTab.COMPLETED to stringResource(Res.string.missions_tab_completed),
     )
+    val backdrop = LocalMissionGlassBackdrop.current
+    val shape = RoundedCornerShape(20.dp)
+    val track = if (backdrop != null) {
+        Modifier.nudgeyGlassPill(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = MissionColors.GlassSoft.copy(alpha = 0.30f),
+            tintBottom = MissionColors.Background.copy(alpha = 0.38f),
+            shadowRadius = 10.dp,
+        )
+    } else {
+        Modifier
+            .clip(shape)
+            .background(MissionColors.GlassSoft)
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(MissionColors.GlassSoft)
-            .border(1.dp, MissionColors.Border, RoundedCornerShape(20.dp))
+            .then(track)
+            .clip(shape)
+            .border(1.dp, MissionColors.Border, shape)
             .padding(4.dp)
             .selectableGroup(),
     ) {
@@ -676,19 +748,18 @@ internal fun MissionCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(MissionCardShape)
-            .background(
-                Brush.verticalGradient(
+            .nudgeyStaticGlass(
+                shape = MissionCardShape,
+                tintTop = if (completed) Color(0xFF102D20) else MissionColors.GlassTop.copy(alpha = 0.72f),
+                tintBottom = MissionColors.GlassBottom.copy(alpha = 0.68f),
+                borderBrush = Brush.verticalGradient(
                     listOf(
-                        if (completed) Color(0xFF102D20) else MissionColors.GlassTop,
-                        MissionColors.GlassBottom,
+                        if (completed) MissionColors.Lime.copy(alpha = 0.40f) else MissionColors.Border,
+                        MissionColors.BorderSoft,
                     ),
                 ),
-            )
-            .border(
-                1.dp,
-                if (completed) MissionColors.Lime.copy(alpha = 0.30f) else MissionColors.Border,
-                MissionCardShape,
+                shadowRadius = 10.dp,
+                sheenAlpha = 0.06f,
             )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(12.dp),
@@ -802,6 +873,23 @@ internal fun SpecialMissionCard(
                         0.66f to Color(0xFF0A2A1E).copy(alpha = 0.48f),
                         1f to Color.Transparent,
                     ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .nudgeyStaticGlass(
+                    shape = MissionCardShape,
+                    tintTop = Color.Transparent,
+                    tintBottom = Color.Transparent,
+                    borderBrush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.24f),
+                            MissionColors.Teal.copy(alpha = 0.38f),
+                        ),
+                    ),
+                    shadowRadius = 0.dp,
+                    sheenAlpha = 0.10f,
                 ),
         )
         Column(

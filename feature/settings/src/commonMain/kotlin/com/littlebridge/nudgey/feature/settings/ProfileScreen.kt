@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.profile_avatar
@@ -266,6 +267,23 @@ private fun ProfileHero(
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .nudgeyStaticGlass(
+                            shape = CircleShape,
+                            tintTop = Color.Transparent,
+                            tintBottom = Color.Transparent,
+                            borderBrush = Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.38f),
+                                    SettingsColors.Lime.copy(alpha = 0.28f),
+                                ),
+                            ),
+                            shadowRadius = 0.dp,
+                            sheenAlpha = 0.10f,
+                        ),
+                )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)

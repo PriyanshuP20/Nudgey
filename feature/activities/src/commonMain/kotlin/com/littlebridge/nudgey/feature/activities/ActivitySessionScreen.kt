@@ -14,16 +14,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +44,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
 import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
@@ -142,6 +145,23 @@ fun ActivitySessionScreen(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .nudgeyStaticGlass(
+                                shape = CircleShape,
+                                tintTop = Color.Transparent,
+                                tintBottom = Color.Transparent,
+                                borderBrush = Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = 0.22f),
+                                        ActivityColors.Lime.copy(alpha = 0.30f),
+                                    ),
+                                ),
+                                shadowRadius = 0.dp,
+                                sheenAlpha = 0.10f,
+                            ),
+                    )
                     TimerRing(
                         progress = state.progress,
                         modifier = Modifier.fillMaxSize().padding(20.dp),
@@ -223,40 +243,50 @@ fun ActivitySessionScreen(
         }
 
         if (state.showEndDialog) {
-            AlertDialog(
-                onDismissRequest = viewModel::dismissEndDialog,
-                containerColor = ActivityColors.SurfaceElevated,
-                titleContentColor = ActivityColors.Text,
-                textContentColor = ActivityColors.TextMuted,
-                title = {
-                    Text(
-                        text = stringResource(Res.string.activity_session_end_title),
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                text = {
-                    Text(stringResource(Res.string.activity_session_end_body))
-                },
-                confirmButton = {
-                    TextButton(onClick = viewModel::confirmEnd) {
-                        Text(
-                            text = stringResource(Res.string.activity_session_end),
-                            color = ActivityColors.Error,
-                        )
-                    }
-                },
-                dismissButton = {
+            NudgeyGlassDialog(
+                title = stringResource(Res.string.activity_session_end_title),
+                onDismiss = viewModel::dismissEndDialog,
+                closeContentDescription = stringResource(Res.string.activity_back),
+                closeIcon = Icons.Outlined.Close,
+                backdrop = LocalActivityGlassBackdrop.current,
+                tintTop = ActivityColors.SurfaceElevated.copy(alpha = 0.97f),
+                tintBottom = ActivityColors.Background.copy(alpha = 0.99f),
+                fallbackTop = ActivityColors.SurfaceElevated,
+                fallbackBottom = ActivityColors.Background,
+                borderBrush = Brush.verticalGradient(
+                    listOf(ActivityColors.Border.copy(alpha = 0.60f), Color.White.copy(alpha = 0.16f)),
+                ),
+                titleColor = ActivityColors.Text,
+                closeTint = ActivityColors.TextMuted,
+            ) {
+                Text(
+                    text = stringResource(Res.string.activity_session_end_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ActivityColors.TextMuted,
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
                     TextButton(onClick = viewModel::dismissEndDialog) {
                         Text(
                             text = stringResource(Res.string.activity_session_keep_going),
                             color = ActivityColors.Lime,
                         )
                     }
-                },
-            )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(onClick = viewModel::confirmEnd) {
+                        Text(
+                            text = stringResource(Res.string.activity_session_end),
+                            color = ActivityColors.Error,
+                        )
+                    }
+                }
+            }
         }
 
-        SnackbarHost(
+        NudgeyGlassSnackbarHost(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
         )
@@ -266,11 +296,30 @@ fun ActivitySessionScreen(
 @Composable
 private fun SessionGuidance(activity: Activity) {
     val steps = activity.steps.take(2)
+    val backdrop = LocalActivityGlassBackdrop.current
+    val shape = RoundedCornerShape(20.dp)
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = ActivityColors.Surface.copy(alpha = 0.28f),
+            tintBottom = ActivityColors.Background.copy(alpha = 0.36f),
+            blurRadius = 10.dp,
+            lensHeight = 12.dp,
+            lensAmount = 18.dp,
+            shadowRadius = 12.dp,
+            shadowColor = Color.Black.copy(alpha = 0.26f),
+        )
+    } else {
+        Modifier
+            .clip(shape)
+            .background(ActivityColors.Surface.copy(alpha = 0.7f))
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(ActivityColors.Surface.copy(alpha = 0.7f))
+            .then(surface)
+            .clip(shape)
             .padding(16.dp),
     ) {
         Text(

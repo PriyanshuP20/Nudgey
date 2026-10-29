@@ -1,0 +1,235 @@
+package com.littlebridge.nudgey.core.designsystem.component
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.kashif_e.backdrop.Backdrop
+import com.kashif_e.backdrop.drawBackdrop
+import com.kashif_e.backdrop.effects.blur
+import com.kashif_e.backdrop.effects.colorControls
+import com.kashif_e.backdrop.effects.lens
+import com.kashif_e.backdrop.effects.vibrancy
+import com.kashif_e.backdrop.highlight.Highlight
+import com.kashif_e.backdrop.shadow.InnerShadow
+import com.kashif_e.backdrop.shadow.Shadow
+
+/**
+ * Shared backdrop-sampled glass shell.
+ *
+ * The screen must expose a captured [Backdrop] through `Modifier.layerBackdrop(...)`
+ * on its background art; pass the same backdrop here. The recipe matches the
+ * Settings/Home glass language: vibrancy, restrained color controls, blur, lens
+ * refraction, ambient rim, depth shadow, inner shadow, and a soft diagonal sheen.
+ *
+ * Keep inner content flat. Do not use this on dense repeated rows or on primary CTAs.
+ *
+ * [shape] must be a corner-based shape (`RoundedCornerShape`, `CircleShape`, or a
+ * custom `CornerBasedShape`); the backdrop lens effect does not support arbitrary shapes.
+ */
+fun Modifier.nudgeyGlassSurface(
+    backdrop: Backdrop,
+    shape: Shape,
+    tintTop: Color,
+    tintBottom: Color,
+    blurRadius: Dp = 12.dp,
+    lensHeight: Dp = 20.dp,
+    lensAmount: Dp = 26.dp,
+    brightness: Float = -0.04f,
+    contrast: Float = 1.08f,
+    saturation: Float = 1.16f,
+    shadowRadius: Dp = 16.dp,
+    shadowColor: Color = Color.Black.copy(alpha = 0.30f),
+    innerShadowRadius: Dp = shadowRadius * 0.7f,
+    innerShadowColor: Color = Color.Black.copy(alpha = 0.18f),
+    highlightAlpha: Float = 0.92f,
+    sheenAlpha: Float = 0.10f,
+    veilAlpha: Float = 0.02f,
+    border: BorderStroke? = null,
+): Modifier {
+    val glass = drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = {
+            vibrancy()
+            colorControls(
+                brightness = brightness,
+                contrast = contrast,
+                saturation = saturation,
+            )
+            blur(radius = blurRadius.toPx())
+            lens(
+                refractionHeight = lensHeight.toPx(),
+                refractionAmount = lensAmount.toPx(),
+                depthEffect = true,
+                chromaticAberration = true,
+            )
+        },
+        highlight = {
+            Highlight.Ambient.copy(
+                width = 1.dp,
+                blurRadius = 1.dp,
+                alpha = highlightAlpha,
+            )
+        },
+        shadow = {
+            Shadow(
+                radius = shadowRadius,
+                color = shadowColor,
+            )
+        },
+        innerShadow = {
+            InnerShadow(
+                radius = innerShadowRadius,
+                color = innerShadowColor,
+            )
+        },
+        onDrawSurface = {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    listOf(tintTop, tintBottom),
+                ),
+            )
+            if (sheenAlpha > 0f) {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = sheenAlpha),
+                            Color.Transparent,
+                        ),
+                        center = Offset.Zero,
+                        radius = size.width * 0.9f,
+                    ),
+                )
+            }
+            if (veilAlpha > 0f) {
+                drawRect(Color.White.copy(alpha = veilAlpha))
+            }
+        },
+    )
+    val clipped = glass.clip(shape)
+    return if (border != null) {
+        clipped.border(border, shape)
+    } else {
+        clipped
+    }
+}
+
+/**
+ * Compact circular variant for floating back/close/favorite controls.
+ * Uses the same captured backdrop as [nudgeyGlassSurface] but with a tighter
+ * blur, lens, and shadow so the control keeps its tap-target hierarchy.
+ */
+fun Modifier.nudgeyGlassCircle(
+    backdrop: Backdrop,
+    tintTop: Color,
+    tintBottom: Color,
+    blurRadius: Dp = 8.dp,
+    lensHeight: Dp = 10.dp,
+    lensAmount: Dp = 14.dp,
+    shadowRadius: Dp = 8.dp,
+    shadowColor: Color = Color.Black.copy(alpha = 0.30f),
+    brightness: Float = -0.04f,
+    saturation: Float = 1.16f,
+    highlightAlpha: Float = 0.92f,
+): Modifier = nudgeyGlassSurface(
+    backdrop = backdrop,
+    shape = CircleShape,
+    tintTop = tintTop,
+    tintBottom = tintBottom,
+    blurRadius = blurRadius,
+    lensHeight = lensHeight,
+    lensAmount = lensAmount,
+    brightness = brightness,
+    saturation = saturation,
+    shadowRadius = shadowRadius,
+    shadowColor = shadowColor,
+    highlightAlpha = highlightAlpha,
+    sheenAlpha = 0f,
+    veilAlpha = 0f,
+)
+
+/**
+ * Compact pill/capsule variant for chips, search fields, and segmented tracks.
+ */
+fun Modifier.nudgeyGlassPill(
+    backdrop: Backdrop,
+    shape: Shape = RoundedCornerShape(18.dp),
+    tintTop: Color,
+    tintBottom: Color,
+    blurRadius: Dp = 6.dp,
+    lensHeight: Dp = 8.dp,
+    lensAmount: Dp = 10.dp,
+    shadowRadius: Dp = 8.dp,
+    shadowColor: Color = Color.Black.copy(alpha = 0.24f),
+    highlightAlpha: Float = 0.85f,
+): Modifier = nudgeyGlassSurface(
+    backdrop = backdrop,
+    shape = shape,
+    tintTop = tintTop,
+    tintBottom = tintBottom,
+    blurRadius = blurRadius,
+    lensHeight = lensHeight,
+    lensAmount = lensAmount,
+    shadowRadius = shadowRadius,
+    shadowColor = shadowColor,
+    highlightAlpha = highlightAlpha,
+    sheenAlpha = 0.06f,
+    veilAlpha = 0f,
+)
+
+/**
+ * Lightweight glass look for repeated rows, cards, menus, and sheets where a
+ * live backdrop sample would be too expensive or where no meaningful backdrop
+ * exists. Uses a translucent gradient, radial sheen, optional rim, and shadow.
+ */
+fun Modifier.nudgeyStaticGlass(
+    shape: Shape,
+    tintTop: Color,
+    tintBottom: Color,
+    borderBrush: Brush? = null,
+    borderWidth: Dp = 1.dp,
+    shadowRadius: Dp = 12.dp,
+    shadowColor: Color = Color.Black.copy(alpha = 0.24f),
+    sheenAlpha: Float = 0.08f,
+): Modifier {
+    var modifier = this
+        .shadow(
+            elevation = shadowRadius,
+            shape = shape,
+            ambientColor = shadowColor,
+            spotColor = shadowColor,
+        )
+        .clip(shape)
+        .drawBehind {
+            drawRect(
+                brush = Brush.verticalGradient(listOf(tintTop, tintBottom)),
+            )
+            if (sheenAlpha > 0f) {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = sheenAlpha),
+                            Color.Transparent,
+                        ),
+                        center = Offset.Zero,
+                        radius = size.width * 0.9f,
+                    ),
+                )
+            }
+        }
+    if (borderBrush != null) {
+        modifier = modifier.border(borderWidth, borderBrush, shape)
+    }
+    return modifier
+}

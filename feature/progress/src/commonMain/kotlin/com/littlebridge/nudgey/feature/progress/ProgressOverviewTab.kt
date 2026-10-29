@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
@@ -158,6 +159,23 @@ private fun FocusTreeCard(
                         0.62f to Color(0xFF0A2A1E).copy(alpha = 0.30f),
                         1f to Color.Transparent,
                     ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .nudgeyStaticGlass(
+                    shape = ProgressCardShape,
+                    tintTop = Color.Transparent,
+                    tintBottom = Color.Transparent,
+                    borderBrush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.26f),
+                            ProgressColors.Border.copy(alpha = 0.80f),
+                        ),
+                    ),
+                    shadowRadius = 0.dp,
+                    sheenAlpha = 0.10f,
                 ),
         )
         Column(

@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -163,9 +165,19 @@ private fun GoalRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.028f))
-            .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(16.dp))
+            .nudgeyStaticGlass(
+                shape = RoundedCornerShape(16.dp),
+                tintTop = Color.White.copy(alpha = 0.055f),
+                tintBottom = Color.White.copy(alpha = 0.025f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.12f),
+                        ProgressColors.BorderSoft,
+                    ),
+                ),
+                shadowRadius = 5.dp,
+                sheenAlpha = 0.05f,
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,

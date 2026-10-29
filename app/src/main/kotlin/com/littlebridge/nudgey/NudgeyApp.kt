@@ -33,7 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,6 +72,8 @@ import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.navigation.AppRoute
@@ -337,7 +338,7 @@ private fun MainScaffold() {
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
-            SnackbarHost(
+            NudgeyGlassSnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier.padding(bottom = FloatingNavSnackbarPadding + navigationBarsBottom),
             )
@@ -772,16 +773,30 @@ private fun NoFeaturesEnabled() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = stringResource(Res.string.all_features_disabled),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        Button(
-            onClick = { featureFlags.clearOverrides() },
-            modifier = Modifier.padding(top = 16.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .nudgeyStaticGlass(
+                    shape = RoundedCornerShape(24.dp),
+                    tintTop = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                    tintBottom = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
+                    shadowRadius = 16.dp,
+                    sheenAlpha = 0.05f,
+                )
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(Res.string.reset_feature_overrides))
+            Text(
+                text = stringResource(Res.string.all_features_disabled),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+            Button(
+                onClick = { featureFlags.clearOverrides() },
+                modifier = Modifier.padding(top = 16.dp),
+            ) {
+                Text(stringResource(Res.string.reset_feature_overrides))
+            }
         }
     }
 }

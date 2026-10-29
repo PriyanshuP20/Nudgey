@@ -35,7 +35,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -196,7 +198,7 @@ fun AllActivitiesScreen(
                 }
             }
         }
-        SnackbarHost(
+        NudgeyGlassSnackbarHost(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
         )
@@ -205,9 +207,26 @@ fun AllActivitiesScreen(
     if (showFilterSheet) {
         ModalBottomSheet(
             onDismissRequest = { showFilterSheet = false },
-            containerColor = ActivityColors.Surface,
+            containerColor = Color.Transparent,
         ) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .nudgeyStaticGlass(
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                        tintTop = ActivityColors.Surface.copy(alpha = 0.96f),
+                        tintBottom = ActivityColors.Background.copy(alpha = 0.98f),
+                        borderBrush = Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.16f),
+                                ActivityColors.Border.copy(alpha = 0.55f),
+                            ),
+                        ),
+                        shadowRadius = 0.dp,
+                        sheenAlpha = 0.05f,
+                    )
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+            ) {
                 Text(
                     text = stringResource(Res.string.activity_filter_title),
                     style = MaterialTheme.typography.titleLarge,
@@ -246,14 +265,34 @@ private fun DurationRail(
     ) {
         items(ActivityDurationFilter.entries) { filter ->
             val isSelected = filter == selected
+            val shape = RoundedCornerShape(50)
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(if (isSelected) ActivityColors.Lime else ActivityColors.Surface)
+                    .then(
+                        if (!isSelected) {
+                            Modifier.nudgeyStaticGlass(
+                                shape = shape,
+                                tintTop = ActivityColors.Surface.copy(alpha = 0.58f),
+                                tintBottom = ActivityColors.Background.copy(alpha = 0.48f),
+                                borderBrush = Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = 0.14f),
+                                        ActivityColors.Border.copy(alpha = 0.55f),
+                                    ),
+                                ),
+                                shadowRadius = 6.dp,
+                                sheenAlpha = 0.05f,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .clip(shape)
+                    .background(if (isSelected) ActivityColors.Lime else Color.Transparent)
                     .border(
                         1.dp,
                         if (isSelected) ActivityColors.Lime else ActivityColors.Border.copy(alpha = 0.55f),
-                        RoundedCornerShape(50),
+                        shape,
                     )
                     .heightIn(min = 48.dp)
                     .selectable(selected = isSelected, onClick = { onSelect(filter) }, role = Role.Tab)
@@ -303,7 +342,19 @@ private fun SortMenu(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(ActivityColors.SurfaceElevated),
+            modifier = Modifier.nudgeyStaticGlass(
+                shape = RoundedCornerShape(18.dp),
+                tintTop = ActivityColors.SurfaceElevated.copy(alpha = 0.96f),
+                tintBottom = ActivityColors.Background.copy(alpha = 0.98f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.18f),
+                        ActivityColors.Border.copy(alpha = 0.55f),
+                    ),
+                ),
+                shadowRadius = 18.dp,
+                sheenAlpha = 0.05f,
+            ),
         ) {
             ActivitySortOrder.entries.forEach { order ->
                 DropdownMenuItem(

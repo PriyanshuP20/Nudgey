@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -79,13 +81,28 @@ fun NudgeySplashScreen(
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(R.drawable.nudgey_launcher_original),
-                contentDescription = null,
+            Box(
                 modifier = Modifier
-                    .size(132.dp)
-                    .shadow(28.dp, RoundedCornerShape(32.dp)),
-            )
+                    .size(160.dp)
+                    .shadow(28.dp, RoundedCornerShape(44.dp))
+                    .clip(RoundedCornerShape(44.dp))
+                    .background(
+                        Brush.radialGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.16f),
+                                ForestNight.copy(alpha = 0.34f),
+                            ),
+                        ),
+                    )
+                    .border(1.dp, Color.White.copy(alpha = 0.26f), RoundedCornerShape(44.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.nudgey_launcher_original),
+                    contentDescription = null,
+                    modifier = Modifier.size(132.dp),
+                )
+            }
             Spacer(modifier = Modifier.height(28.dp))
             Text(
                 text = stringResource(Res.string.splash_tagline),

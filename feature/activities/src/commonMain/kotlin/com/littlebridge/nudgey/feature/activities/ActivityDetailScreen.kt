@@ -29,9 +29,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -51,6 +49,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -114,6 +115,29 @@ fun ActivityDetailScreen(
             targetValue = if (scrolled) ActivityColors.Background else Color.Transparent,
             label = "detailTopBar",
         )
+        val detailBackdrop = LocalActivityGlassBackdrop.current
+        val topBarBacking = if (scrolled) {
+            Modifier.background(ActivityColors.Background.copy(alpha = 0.98f))
+        } else {
+            Modifier
+        }
+        val topBarSurface = if (scrolled && detailBackdrop != null) {
+            Modifier.nudgeyGlassSurface(
+                backdrop = detailBackdrop,
+                shape = RoundedCornerShape(0.dp),
+                tintTop = ActivityColors.Background.copy(alpha = 0.96f),
+                tintBottom = ActivityColors.Background.copy(alpha = 1f),
+                blurRadius = 12.dp,
+                lensHeight = 12.dp,
+                lensAmount = 16.dp,
+                shadowRadius = 10.dp,
+                shadowColor = Color.Black.copy(alpha = 0.28f),
+                sheenAlpha = 0.06f,
+                veilAlpha = 0f,
+            )
+        } else {
+            Modifier.background(topBarColor)
+        }
 
         LazyColumn(
             state = listState,
@@ -276,7 +300,8 @@ fun ActivityDetailScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .background(topBarColor)
+                .then(topBarBacking)
+                .then(topBarSurface)
                 .statusBarsPadding()
                 .padding(top = 10.dp),
         ) {
@@ -289,37 +314,51 @@ fun ActivityDetailScreen(
             )
         }
 
-        Surface(
+        val dockBackdrop = LocalActivityGlassBackdrop.current
+        val dockShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        val dockSurface = if (dockBackdrop != null) {
+            Modifier.nudgeyGlassSurface(
+                backdrop = dockBackdrop,
+                shape = dockShape,
+                tintTop = ActivityColors.Background.copy(alpha = 0.52f),
+                tintBottom = ActivityColors.Background.copy(alpha = 0.78f),
+                blurRadius = 14.dp,
+                lensHeight = 16.dp,
+                lensAmount = 20.dp,
+                shadowRadius = 14.dp,
+                shadowColor = Color.Black.copy(alpha = 0.32f),
+                sheenAlpha = 0.06f,
+                veilAlpha = 0f,
+            )
+        } else {
+            Modifier.background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, ActivityColors.Background.copy(alpha = 0.96f), ActivityColors.Background),
+                ),
+            )
+        }
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
-            color = Color.Transparent,
+                .fillMaxWidth()
+                .then(dockSurface)
+                .clip(dockShape)
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, ActivityColors.Background.copy(alpha = 0.96f), ActivityColors.Background),
-                        ),
-                    )
-                    .navigationBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-            ) {
-                ActivityPrimaryButton(
-                    label = stringResource(Res.string.activity_start),
-                    icon = Icons.Filled.PlayArrow,
-                    enabled = !starting,
-                    onClick = {
-                        if (!starting) {
-                            starting = true
-                            onStartActivity(activity.id)
-                        }
-                    },
-                )
-            }
+            ActivityPrimaryButton(
+                label = stringResource(Res.string.activity_start),
+                icon = Icons.Filled.PlayArrow,
+                enabled = !starting,
+                onClick = {
+                    if (!starting) {
+                        starting = true
+                        onStartActivity(activity.id)
+                    }
+                },
+            )
         }
-        SnackbarHost(
+        NudgeyGlassSnackbarHost(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp, start = 16.dp, end = 16.dp),
         )
@@ -332,12 +371,31 @@ private fun ActivityMetrics(
     energy: String,
     bestTime: String,
 ) {
+    val backdrop = LocalActivityGlassBackdrop.current
+    val shape = RoundedCornerShape(22.dp)
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = ActivityColors.Surface.copy(alpha = 0.30f),
+            tintBottom = ActivityColors.Background.copy(alpha = 0.38f),
+            blurRadius = 10.dp,
+            lensHeight = 12.dp,
+            lensAmount = 18.dp,
+            shadowRadius = 12.dp,
+            shadowColor = Color.Black.copy(alpha = 0.28f),
+        )
+    } else {
+        Modifier
+            .clip(shape)
+            .background(ActivityColors.Surface.copy(alpha = 0.9f))
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(ActivityColors.Surface.copy(alpha = 0.9f))
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+            .then(surface)
+            .clip(shape)
+            .border(1.dp, ActivityColors.Border.copy(alpha = 0.55f), shape)
             .padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
@@ -395,8 +453,19 @@ private fun ActivityStepRow(
             Box(
                 modifier = Modifier
                     .size(37.dp)
-                    .clip(CircleShape)
-                    .background(if (isLast) ActivityColors.LimeBright else ActivityColors.Lime),
+                    .nudgeyStaticGlass(
+                        shape = CircleShape,
+                        tintTop = if (isLast) ActivityColors.LimeBright.copy(alpha = 0.92f) else ActivityColors.Lime.copy(alpha = 0.92f),
+                        tintBottom = ActivityColors.Lime.copy(alpha = 0.78f),
+                        borderBrush = Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.34f),
+                                ActivityColors.Lime.copy(alpha = 0.55f),
+                            ),
+                        ),
+                        shadowRadius = 6.dp,
+                        sheenAlpha = 0.12f,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

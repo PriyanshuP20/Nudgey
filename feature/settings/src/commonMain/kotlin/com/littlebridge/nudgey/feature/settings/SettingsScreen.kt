@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.localization.AppLanguage
@@ -760,8 +761,19 @@ private fun SettingsNotificationsDialog(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color.White.copy(alpha = 0.05f))
+                .nudgeyStaticGlass(
+                    shape = RoundedCornerShape(14.dp),
+                    tintTop = Color.White.copy(alpha = 0.08f),
+                    tintBottom = Color.White.copy(alpha = 0.04f),
+                    borderBrush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.16f),
+                            SettingsColors.BorderSoft,
+                        ),
+                    ),
+                    shadowRadius = 6.dp,
+                    sheenAlpha = 0.06f,
+                )
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

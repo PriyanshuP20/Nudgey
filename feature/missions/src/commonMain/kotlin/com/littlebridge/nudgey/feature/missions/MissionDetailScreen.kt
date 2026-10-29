@@ -5,11 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
 import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.*
@@ -61,7 +64,48 @@ fun MissionDetailScreen(
         if (state.loaded && mission == null) onBack()
     }
 
-    MissionsPage(modifier = modifier) {
+    MissionsPage(
+        modifier = modifier,
+        bottomContentPadding = 96.dp,
+        bottomBar = {
+            val dockBackdrop = LocalMissionGlassBackdrop.current
+            val dockShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            val dockSurface = if (dockBackdrop != null) {
+                Modifier.nudgeyGlassSurface(
+                    backdrop = dockBackdrop,
+                    shape = dockShape,
+                    tintTop = MissionColors.Background.copy(alpha = 0.52f),
+                    tintBottom = MissionColors.Background.copy(alpha = 0.78f),
+                    blurRadius = 14.dp,
+                    lensHeight = 16.dp,
+                    lensAmount = 20.dp,
+                    shadowRadius = 14.dp,
+                    shadowColor = Color.Black.copy(alpha = 0.32f),
+                    sheenAlpha = 0.06f,
+                    veilAlpha = 0f,
+                )
+            } else {
+                Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, MissionColors.Background.copy(alpha = 0.96f), MissionColors.Background),
+                    ),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(dockSurface)
+                    .clip(dockShape)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+            ) {
+                MissionPrimaryButton(
+                    label = stringResource(Res.string.missions_start_focus),
+                    onClick = onStartFocus,
+                )
+            }
+        },
+    ) {
         MissionDetailHero(onBack = onBack)
         if (id == null || mission == null) {
             return@MissionsPage
@@ -125,11 +169,6 @@ fun MissionDetailScreen(
             }
             Spacer(modifier = Modifier.height(18.dp))
             MissionWhyCard(why = missionWhy(id))
-            Spacer(modifier = Modifier.height(26.dp))
-            MissionPrimaryButton(
-                label = stringResource(Res.string.missions_start_focus),
-                onClick = onStartFocus,
-            )
             Spacer(modifier = Modifier.height(24.dp))
         }
     }

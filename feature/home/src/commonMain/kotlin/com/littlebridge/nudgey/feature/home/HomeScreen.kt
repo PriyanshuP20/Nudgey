@@ -78,15 +78,9 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
-import com.kashif_e.backdrop.drawBackdrop
-import com.kashif_e.backdrop.effects.blur
-import com.kashif_e.backdrop.effects.colorControls
-import com.kashif_e.backdrop.effects.lens
-import com.kashif_e.backdrop.effects.vibrancy
-import com.kashif_e.backdrop.highlight.Highlight
-import com.kashif_e.backdrop.shadow.InnerShadow
-import com.kashif_e.backdrop.shadow.Shadow
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
@@ -449,6 +443,23 @@ private fun FocusCard(
                         ),
                     ),
             )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .nudgeyStaticGlass(
+                        shape = RoundedCornerShape(30.dp),
+                        tintTop = Color.Transparent,
+                        tintBottom = Color.Transparent,
+                        borderBrush = Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.32f),
+                                HomeBorder.copy(alpha = 0.55f),
+                            ),
+                        ),
+                        shadowRadius = 0.dp,
+                        sheenAlpha = 0.10f,
+                    ),
+            )
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
                     text = stringResource(Res.string.home_start_break),
@@ -569,9 +580,19 @@ private fun HeroChip(icon: ImageVector, text: String, modifier: Modifier = Modif
     Row(
         modifier = modifier
             .heightIn(min = 36.dp)
-            .clip(RoundedCornerShape(50))
-            .background(ForestNight.copy(alpha = 0.58f))
-            .border(1.dp, HomeBorder.copy(alpha = 0.65f), RoundedCornerShape(50))
+            .nudgeyStaticGlass(
+                shape = RoundedCornerShape(50),
+                tintTop = ForestNight.copy(alpha = 0.58f),
+                tintBottom = ForestNight.copy(alpha = 0.42f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.24f),
+                        HomeBorder.copy(alpha = 0.65f),
+                    ),
+                ),
+                shadowRadius = 6.dp,
+                sheenAlpha = 0.08f,
+            )
             .padding(horizontal = 9.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -778,53 +799,23 @@ private fun ActivityCard(
     }
 }
 
-private fun Modifier.homeGlassCircle(backdrop: Backdrop): Modifier = drawBackdrop(
+private fun Modifier.homeGlassCircle(backdrop: Backdrop): Modifier = nudgeyGlassSurface(
     backdrop = backdrop,
-    shape = { CircleShape },
-    effects = {
-        vibrancy()
-        colorControls(
-            brightness = -0.05f,
-            contrast = 1.08f,
-            saturation = 1.18f,
-        )
-        blur(radius = 8.dp.toPx())
-        lens(
-            refractionHeight = 10.dp.toPx(),
-            refractionAmount = 14.dp.toPx(),
-            depthEffect = true,
-            chromaticAberration = true,
-        )
-    },
-    highlight = {
-        Highlight.Ambient.copy(
-            width = 1.dp,
-            blurRadius = 1.dp,
-            alpha = 0.92f,
-        )
-    },
-    shadow = {
-        Shadow(
-            radius = 8.dp,
-            color = Color.Black.copy(alpha = 0.32f),
-        )
-    },
-    innerShadow = {
-        InnerShadow(
-            radius = 6.dp,
-            color = Color.Black.copy(alpha = 0.18f),
-        )
-    },
-    onDrawSurface = {
-        drawRect(
-            brush = Brush.verticalGradient(
-                listOf(
-                    HomeSurfaceRaised.copy(alpha = 0.34f),
-                    HomeSurface.copy(alpha = 0.42f),
-                ),
-            ),
-        )
-    },
+    shape = CircleShape,
+    tintTop = HomeSurfaceRaised.copy(alpha = 0.34f),
+    tintBottom = HomeSurface.copy(alpha = 0.42f),
+    blurRadius = 8.dp,
+    lensHeight = 10.dp,
+    lensAmount = 14.dp,
+    brightness = -0.05f,
+    saturation = 1.18f,
+    shadowRadius = 8.dp,
+    shadowColor = Color.Black.copy(alpha = 0.32f),
+    innerShadowRadius = 6.dp,
+    innerShadowColor = Color.Black.copy(alpha = 0.18f),
+    highlightAlpha = 0.92f,
+    sheenAlpha = 0f,
+    veilAlpha = 0f,
 )
 
 private fun Modifier.homeGlassCard(
@@ -836,61 +827,21 @@ private fun Modifier.homeGlassCard(
     lensHeight: Dp,
     lensAmount: Dp,
     shadowRadius: Dp,
-): Modifier = drawBackdrop(
+): Modifier = nudgeyGlassSurface(
     backdrop = backdrop,
-    shape = { shape },
-    effects = {
-        vibrancy()
-        colorControls(
-            brightness = -0.04f,
-            contrast = 1.08f,
-            saturation = 1.16f,
-        )
-        blur(radius = blurRadius.toPx())
-        lens(
-            refractionHeight = lensHeight.toPx(),
-            refractionAmount = lensAmount.toPx(),
-            depthEffect = true,
-            chromaticAberration = true,
-        )
-    },
-    highlight = {
-        Highlight.Ambient.copy(
-            width = 1.dp,
-            blurRadius = 1.dp,
-            alpha = 0.92f,
-        )
-    },
-    shadow = {
-        Shadow(
-            radius = shadowRadius,
-            color = Color.Black.copy(alpha = 0.30f),
-        )
-    },
-    innerShadow = {
-        InnerShadow(
-            radius = shadowRadius,
-            color = Color.Black.copy(alpha = 0.16f),
-        )
-    },
-    onDrawSurface = {
-        drawRect(
-            brush = Brush.verticalGradient(
-                listOf(tintTop, tintBottom),
-            ),
-        )
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.11f),
-                    Color.Transparent,
-                ),
-                center = Offset.Zero,
-                radius = size.width * 0.9f,
-            ),
-        )
-        drawRect(Color.White.copy(alpha = 0.025f))
-    },
+    shape = shape,
+    tintTop = tintTop,
+    tintBottom = tintBottom,
+    blurRadius = blurRadius,
+    lensHeight = lensHeight,
+    lensAmount = lensAmount,
+    shadowRadius = shadowRadius,
+    shadowColor = Color.Black.copy(alpha = 0.30f),
+    innerShadowRadius = shadowRadius,
+    innerShadowColor = Color.Black.copy(alpha = 0.16f),
+    highlightAlpha = 0.92f,
+    sheenAlpha = 0.11f,
+    veilAlpha = 0.025f,
 )
 
 @Composable

@@ -48,6 +48,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +65,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kashif_e.backdrop.Backdrop
+import com.kashif_e.backdrop.backdrops.layerBackdrop
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -81,18 +89,27 @@ internal object ActivityColors {
     val Error = Color(0xFFFF6B75)
 }
 
+internal val LocalActivityGlassBackdrop = compositionLocalOf<Backdrop?> { null }
+
 @Composable
 internal fun ActivityPage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(ActivityColors.Background, Color(0xFF061A14), ActivityColors.Background),
-                ),
-            ),
-    ) {
-        content()
+    val glassBackdrop = rememberLayerBackdrop()
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(ActivityColors.Background, Color(0xFF061A14), ActivityColors.Background),
+                    ),
+                )
+                .layerBackdrop(glassBackdrop),
+        )
+        CompositionLocalProvider(LocalActivityGlassBackdrop provides glassBackdrop) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                content()
+            }
+        }
     }
 }
 
@@ -106,11 +123,23 @@ internal fun ActivityCircleButton(
     container: Color = Color(0xD90A211A),
     border: Color = ActivityColors.Border.copy(alpha = 0.8f),
 ) {
+    val backdrop = LocalActivityGlassBackdrop.current
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassCircle(
+            backdrop = backdrop,
+            tintTop = container.copy(alpha = 0.30f),
+            tintBottom = ActivityColors.Background.copy(alpha = 0.38f),
+        )
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(container)
+    }
     Box(
         modifier = modifier
             .size(48.dp)
+            .then(surface)
             .clip(CircleShape)
-            .background(container)
             .border(1.dp, border, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -205,13 +234,28 @@ internal fun ActivitySearchField(
     modifier: Modifier = Modifier,
     onFilterClick: (() -> Unit)? = null,
 ) {
+    val backdrop = LocalActivityGlassBackdrop.current
+    val shape = RoundedCornerShape(50)
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassPill(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = ActivityColors.Surface.copy(alpha = 0.30f),
+            tintBottom = ActivityColors.Background.copy(alpha = 0.38f),
+            shadowRadius = 10.dp,
+        )
+    } else {
+        Modifier
+            .clip(shape)
+            .background(ActivityColors.Surface.copy(alpha = 0.92f))
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .clip(RoundedCornerShape(50))
-            .background(ActivityColors.Surface.copy(alpha = 0.92f))
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.65f), RoundedCornerShape(50))
+            .then(surface)
+            .clip(shape)
+            .border(1.dp, ActivityColors.Border.copy(alpha = 0.65f), shape)
             .padding(start = 18.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -317,16 +361,36 @@ private fun CategoryTile(
     )
     val width = if (compact) 74.dp else 82.dp
     val height = if (compact) 78.dp else 92.dp
+    val shape = RoundedCornerShape(if (compact) 20.dp else 24.dp)
     Column(
         modifier = Modifier
             .width(width)
             .height(height)
-            .clip(RoundedCornerShape(if (compact) 20.dp else 24.dp))
-            .background(container)
+            .then(
+                if (!selected) {
+                    Modifier.nudgeyStaticGlass(
+                        shape = shape,
+                        tintTop = ActivityColors.Surface.copy(alpha = 0.55f),
+                        tintBottom = ActivityColors.Background.copy(alpha = 0.45f),
+                        borderBrush = Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.14f),
+                                ActivityColors.Border.copy(alpha = 0.60f),
+                            ),
+                        ),
+                        shadowRadius = 8.dp,
+                        sheenAlpha = 0.06f,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .clip(shape)
+            .background(if (selected) container else Color.Transparent)
             .border(
                 1.dp,
                 if (selected) ActivityColors.Lime else ActivityColors.Border.copy(alpha = 0.6f),
-                RoundedCornerShape(if (compact) 20.dp else 24.dp),
+                shape,
             )
             .selectable(selected = selected, onClick = onClick, role = Role.Tab)
             .padding(vertical = if (compact) 9.dp else 12.dp),
@@ -357,11 +421,26 @@ internal fun ActivityPill(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
 ) {
+    val backdrop = LocalActivityGlassBackdrop.current
+    val shape = RoundedCornerShape(50)
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassPill(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = ActivityColors.Surface.copy(alpha = 0.34f),
+            tintBottom = ActivityColors.Background.copy(alpha = 0.40f),
+            shadowRadius = 6.dp,
+        )
+    } else {
+        Modifier
+            .clip(shape)
+            .background(Color(0xCC07130F))
+    }
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(Color(0xCC07130F))
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.55f), RoundedCornerShape(50))
+            .then(surface)
+            .clip(shape)
+            .border(1.dp, ActivityColors.Border.copy(alpha = 0.55f), shape)
             .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -475,9 +554,19 @@ internal fun FeaturedActivityCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(ActivityColors.Surface)
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.7f), RoundedCornerShape(24.dp))
+            .nudgeyStaticGlass(
+                shape = RoundedCornerShape(24.dp),
+                tintTop = ActivityColors.Surface.copy(alpha = 0.86f),
+                tintBottom = ActivityColors.Background.copy(alpha = 0.92f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.22f),
+                        ActivityColors.Border.copy(alpha = 0.70f),
+                    ),
+                ),
+                shadowRadius = 14.dp,
+                sheenAlpha = 0.05f,
+            )
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
@@ -553,9 +642,19 @@ internal fun QuickPickCard(
     Column(
         modifier = modifier
             .width(156.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(ActivityColors.Surface)
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+            .nudgeyStaticGlass(
+                shape = RoundedCornerShape(20.dp),
+                tintTop = ActivityColors.Surface.copy(alpha = 0.82f),
+                tintBottom = ActivityColors.Background.copy(alpha = 0.88f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.20f),
+                        ActivityColors.Border.copy(alpha = 0.60f),
+                    ),
+                ),
+                shadowRadius = 10.dp,
+                sheenAlpha = 0.05f,
+            )
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(125.dp)) {
@@ -760,9 +859,19 @@ internal fun ActivityEmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(ActivityColors.Surface.copy(alpha = 0.72f))
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
+            .nudgeyStaticGlass(
+                shape = RoundedCornerShape(24.dp),
+                tintTop = ActivityColors.Surface.copy(alpha = 0.78f),
+                tintBottom = ActivityColors.Background.copy(alpha = 0.84f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.18f),
+                        ActivityColors.Border.copy(alpha = 0.45f),
+                    ),
+                ),
+                shadowRadius = 12.dp,
+                sheenAlpha = 0.05f,
+            )
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
@@ -242,12 +244,18 @@ private fun GoalStepperButton(
     Box(
         modifier = Modifier
             .size(44.dp)
-            .clip(CircleShape)
-            .background(if (enabled) ProgressColors.Lime.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.03f))
-            .border(
-                1.dp,
-                if (enabled) ProgressColors.Lime.copy(alpha = 0.40f) else ProgressColors.BorderSoft,
-                CircleShape,
+            .nudgeyStaticGlass(
+                shape = CircleShape,
+                tintTop = if (enabled) ProgressColors.Lime.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f),
+                tintBottom = if (enabled) ProgressColors.Lime.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.02f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (enabled) 0.22f else 0.08f),
+                        if (enabled) ProgressColors.Lime.copy(alpha = 0.40f) else ProgressColors.BorderSoft,
+                    ),
+                ),
+                shadowRadius = if (enabled) 6.dp else 0.dp,
+                sheenAlpha = if (enabled) 0.08f else 0f,
             )
             .clickable(enabled = enabled, onClick = onClick)
             .semantics { contentDescription = contentLabel },

@@ -72,14 +72,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
-import com.kashif_e.backdrop.drawBackdrop
-import com.kashif_e.backdrop.effects.blur
-import com.kashif_e.backdrop.effects.colorControls
-import com.kashif_e.backdrop.effects.lens
-import com.kashif_e.backdrop.effects.vibrancy
-import com.kashif_e.backdrop.highlight.Highlight
-import com.kashif_e.backdrop.shadow.InnerShadow
-import com.kashif_e.backdrop.shadow.Shadow
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
@@ -127,61 +121,19 @@ internal fun Modifier.settingsGlassSurface(
     shadowRadius: Dp = 16.dp,
     shadowColor: Color = Color.Black.copy(alpha = 0.30f),
     highlightAlpha: Float = 0.92f,
-): Modifier = drawBackdrop(
+): Modifier = nudgeyGlassSurface(
     backdrop = backdrop,
-    shape = { shape },
-    effects = {
-        vibrancy()
-        colorControls(
-            brightness = -0.04f,
-            contrast = 1.08f,
-            saturation = 1.16f,
-        )
-        blur(radius = blurRadius.toPx())
-        lens(
-            refractionHeight = lensHeight.toPx(),
-            refractionAmount = lensAmount.toPx(),
-            depthEffect = true,
-            chromaticAberration = true,
-        )
-    },
-    highlight = {
-        Highlight.Ambient.copy(
-            width = 1.dp,
-            blurRadius = 1.dp,
-            alpha = highlightAlpha,
-        )
-    },
-    shadow = {
-        Shadow(
-            radius = shadowRadius,
-            color = shadowColor,
-        )
-    },
-    innerShadow = {
-        InnerShadow(
-            radius = shadowRadius * 0.7f,
-            color = Color.Black.copy(alpha = 0.18f),
-        )
-    },
-    onDrawSurface = {
-        drawRect(
-            brush = Brush.verticalGradient(
-                listOf(tintTop, tintBottom),
-            ),
-        )
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.10f),
-                    Color.Transparent,
-                ),
-                center = Offset.Zero,
-                radius = size.width * 0.9f,
-            ),
-        )
-        drawRect(Color.White.copy(alpha = 0.02f))
-    },
+    shape = shape,
+    tintTop = tintTop,
+    tintBottom = tintBottom,
+    blurRadius = blurRadius,
+    lensHeight = lensHeight,
+    lensAmount = lensAmount,
+    shadowRadius = shadowRadius,
+    shadowColor = shadowColor,
+    highlightAlpha = highlightAlpha,
+    sheenAlpha = 0.10f,
+    veilAlpha = 0.02f,
 )
 
 internal fun Modifier.settingsGlassCircle(
@@ -954,13 +906,31 @@ internal fun SettingsChoiceRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (selected) {
+                    Modifier.nudgeyStaticGlass(
+                        shape = RoundedCornerShape(14.dp),
+                        tintTop = SettingsColors.Lime.copy(alpha = 0.10f),
+                        tintBottom = SettingsColors.Lime.copy(alpha = 0.05f),
+                        borderBrush = Brush.verticalGradient(
+                            listOf(
+                                SettingsColors.Lime.copy(alpha = 0.32f),
+                                SettingsColors.BorderSoft,
+                            ),
+                        ),
+                        shadowRadius = 6.dp,
+                        sheenAlpha = 0.06f,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .clip(RoundedCornerShape(14.dp))
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .background(if (selected) SettingsColors.Lime.copy(alpha = 0.08f) else Color.Transparent)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

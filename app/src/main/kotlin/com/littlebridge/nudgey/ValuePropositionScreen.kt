@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -174,8 +177,22 @@ fun ValuePropositionScreen(
             )
             Row(
                 modifier = Modifier
+                    .shadow(
+                        elevation = 14.dp,
+                        shape = RoundedCornerShape(50),
+                        ambientColor = ForestNight.copy(alpha = 0.26f),
+                        spotColor = ForestNight.copy(alpha = 0.18f),
+                    )
                     .clip(RoundedCornerShape(50))
-                    .background(WarmCanvas.copy(alpha = 0.85f))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.58f),
+                                WarmCanvas.copy(alpha = 0.78f),
+                            ),
+                        ),
+                    )
+                    .border(1.dp, Color.White.copy(alpha = 0.62f), RoundedCornerShape(50))
                     .padding(horizontal = 12.dp, vertical = 9.dp)
                     .semantics { contentDescription = indicatorDescription },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -196,6 +213,7 @@ fun ValuePropositionScreen(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.34f)),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = NudgeyEmerald,
                     contentColor = ForestNight,
@@ -215,8 +233,22 @@ private fun PagerArrow(pointsLeft: Boolean) {
     Box(
         modifier = Modifier
             .size(44.dp)
+            .shadow(
+                elevation = 12.dp,
+                shape = CircleShape,
+                ambientColor = ForestNight.copy(alpha = 0.30f),
+                spotColor = ForestNight.copy(alpha = 0.22f),
+            )
             .clip(CircleShape)
-            .background(ForestNight.copy(alpha = 0.28f)),
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.16f),
+                        ForestNight.copy(alpha = 0.42f),
+                    ),
+                ),
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

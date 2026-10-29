@@ -48,7 +48,6 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -80,6 +79,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kashif_e.backdrop.Backdrop
+import com.kashif_e.backdrop.backdrops.layerBackdrop
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
@@ -122,122 +129,148 @@ fun NotificationsScreen(
         viewModel.refreshPermission()
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(NotificationColors.Background, Color(0xFF071B14), NotificationColors.Background),
-                ),
-            )
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-    ) {
-        NotificationTopBar(
-            onBack = onBack,
-            showOverflow = state.hasNotifications,
-            onMarkAllRead = viewModel::markAllRead,
-            onClearAll = viewModel::requestClearAll,
+    val glassBackdrop = rememberLayerBackdrop()
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(NotificationColors.Background, Color(0xFF071B14), NotificationColors.Background),
+                    ),
+                )
+                .layerBackdrop(glassBackdrop),
         )
-
-        val showFilters = state.permissionGranted || state.hasNotifications
-        if (showFilters) {
-            NotificationFilters(
-                selected = state.selectedCategory,
-                onSelect = viewModel::selectCategory,
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+        ) {
+            NotificationTopBar(
+                onBack = onBack,
+                showOverflow = state.hasNotifications,
+                onMarkAllRead = viewModel::markAllRead,
+                onClearAll = viewModel::requestClearAll,
+                backdrop = glassBackdrop,
             )
-        }
 
-        when {
-            !state.loaded -> NotificationsLoading()
-            state.failed && !state.hasNotifications -> NotificationsError(onRetry = viewModel::retry)
-            !state.permissionGranted && !state.hasNotifications -> {
-                if (state.permissionPromptDismissed) {
-                    NotificationsOffState(
-                        canRequest = state.canRequestPermission,
-                        onEnable = viewModel::enableNotifications,
-                        onOpenSettings = viewModel::openNotificationSettings,
-                    )
-                } else {
-                    PermissionEmptyState(
-                        canRequest = state.canRequestPermission,
-                        onEnable = viewModel::enableNotifications,
-                        onOpenSettings = viewModel::openNotificationSettings,
-                        onMaybeLater = viewModel::maybeLater,
-                    )
-                }
-            }
-            !state.permissionGranted -> {
-                PermissionFeed(
-                    state = state,
-                    listState = listState,
-                    onDismissBanner = viewModel::dismissPermissionBanner,
-                    onEnable = viewModel::enableNotifications,
-                    onOpenSettings = viewModel::openNotificationSettings,
-                    onOpen = viewModel::openNotification,
-                    onAction = viewModel::performAction,
-                    onDismissAction = viewModel::dismissAction,
-                    onSetRead = viewModel::setRead,
-                    onDelete = viewModel::delete,
-                    onViewAll = { viewModel.selectCategory(null) },
+            val showFilters = state.permissionGranted || state.hasNotifications
+            if (showFilters) {
+                NotificationFilters(
+                    selected = state.selectedCategory,
+                    onSelect = viewModel::selectCategory,
+                    backdrop = glassBackdrop,
                 )
             }
-            state.visibleNotifications.isEmpty() -> {
-                if (state.notifications.isEmpty()) {
-                    AllCaughtUpState(
-                        onOpenRecommendation = onOpenRecommendation,
-                    )
-                } else {
-                    CategoryEmptyState(
-                        category = state.selectedCategory,
+
+            when {
+                !state.loaded -> NotificationsLoading()
+                state.failed && !state.hasNotifications -> NotificationsError(onRetry = viewModel::retry)
+                !state.permissionGranted && !state.hasNotifications -> {
+                    if (state.permissionPromptDismissed) {
+                        NotificationsOffState(
+                            canRequest = state.canRequestPermission,
+                            onEnable = viewModel::enableNotifications,
+                            onOpenSettings = viewModel::openNotificationSettings,
+                        )
+                    } else {
+                        PermissionEmptyState(
+                            canRequest = state.canRequestPermission,
+                            onEnable = viewModel::enableNotifications,
+                            onOpenSettings = viewModel::openNotificationSettings,
+                            onMaybeLater = viewModel::maybeLater,
+                        )
+                    }
+                }
+                !state.permissionGranted -> {
+                    PermissionFeed(
+                        state = state,
+                        listState = listState,
+                        backdrop = glassBackdrop,
+                        onDismissBanner = viewModel::dismissPermissionBanner,
+                        onEnable = viewModel::enableNotifications,
+                        onOpenSettings = viewModel::openNotificationSettings,
+                        onOpen = viewModel::openNotification,
+                        onAction = viewModel::performAction,
+                        onDismissAction = viewModel::dismissAction,
+                        onSetRead = viewModel::setRead,
+                        onDelete = viewModel::delete,
                         onViewAll = { viewModel.selectCategory(null) },
                     )
                 }
-            }
-            else -> {
-                NotificationFeed(
-                    state = state,
-                    listState = listState,
-                    onOpen = viewModel::openNotification,
-                    onAction = viewModel::performAction,
-                    onDismissAction = viewModel::dismissAction,
-                    onSetRead = viewModel::setRead,
-                    onDelete = viewModel::delete,
-                )
+                state.visibleNotifications.isEmpty() -> {
+                    if (state.notifications.isEmpty()) {
+                        AllCaughtUpState(
+                            onOpenRecommendation = onOpenRecommendation,
+                        )
+                    } else {
+                        CategoryEmptyState(
+                            category = state.selectedCategory,
+                            onViewAll = { viewModel.selectCategory(null) },
+                        )
+                    }
+                }
+                else -> {
+                    NotificationFeed(
+                        state = state,
+                        listState = listState,
+                        onOpen = viewModel::openNotification,
+                        onAction = viewModel::performAction,
+                        onDismissAction = viewModel::dismissAction,
+                        onSetRead = viewModel::setRead,
+                        onDelete = viewModel::delete,
+                    )
+                }
             }
         }
     }
 
     if (state.clearAllDialogVisible) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissClearAll,
-            containerColor = NotificationColors.Elevated,
-            titleContentColor = NotificationColors.Text,
-            textContentColor = NotificationColors.Muted,
-            title = {
-                Text(
-                    text = stringResource(Res.string.notifications_clear_all_title),
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-            text = { Text(stringResource(Res.string.notifications_clear_all_body)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmClearAll) {
-                    Text(
-                        text = stringResource(Res.string.notifications_clear),
-                        color = NotificationColors.Error,
-                    )
-                }
-            },
-            dismissButton = {
+        NudgeyGlassDialog(
+            title = stringResource(Res.string.notifications_clear_all_title),
+            onDismiss = viewModel::dismissClearAll,
+            closeContentDescription = stringResource(Res.string.notifications_cancel),
+            closeIcon = Icons.Outlined.Close,
+            backdrop = glassBackdrop,
+            tintTop = NotificationColors.Elevated.copy(alpha = 0.97f),
+            tintBottom = NotificationColors.Background.copy(alpha = 0.99f),
+            fallbackTop = NotificationColors.Elevated,
+            fallbackBottom = NotificationColors.Background,
+            borderBrush = Brush.verticalGradient(
+                listOf(
+                    NotificationColors.Lime.copy(alpha = 0.35f),
+                    NotificationColors.Border.copy(alpha = 0.50f),
+                ),
+            ),
+            titleColor = NotificationColors.Text,
+            closeTint = NotificationColors.Muted,
+        ) {
+            Text(
+                text = stringResource(Res.string.notifications_clear_all_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = NotificationColors.Muted,
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
                 TextButton(onClick = viewModel::dismissClearAll) {
                     Text(
                         text = stringResource(Res.string.notifications_cancel),
                         color = NotificationColors.Lime,
                     )
                 }
-            },
-        )
+                Spacer(modifier = Modifier.width(8.dp))
+                TextButton(onClick = viewModel::confirmClearAll) {
+                    Text(
+                        text = stringResource(Res.string.notifications_clear),
+                        color = NotificationColors.Error,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -247,8 +280,20 @@ private fun NotificationTopBar(
     showOverflow: Boolean,
     onMarkAllRead: () -> Unit,
     onClearAll: () -> Unit,
+    backdrop: Backdrop?,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val backSurface = if (backdrop != null) {
+        Modifier.nudgeyGlassCircle(
+            backdrop = backdrop,
+            tintTop = NotificationColors.Surface.copy(alpha = 0.30f),
+            tintBottom = NotificationColors.Background.copy(alpha = 0.38f),
+        )
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(NotificationColors.Surface.copy(alpha = 0.9f))
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -258,8 +303,8 @@ private fun NotificationTopBar(
         Box(
             modifier = Modifier
                 .size(48.dp)
+                .then(backSurface)
                 .clip(CircleShape)
-                .background(NotificationColors.Surface.copy(alpha = 0.9f))
                 .border(1.dp, NotificationColors.Border.copy(alpha = 0.75f), CircleShape)
                 .clickable(onClick = onBack),
             contentAlignment = Alignment.Center,
@@ -280,7 +325,18 @@ private fun NotificationTopBar(
         )
         if (showOverflow) {
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .nudgeyStaticGlass(
+                            shape = CircleShape,
+                            tintTop = NotificationColors.Surface.copy(alpha = 0.22f),
+                            tintBottom = NotificationColors.Background.copy(alpha = 0.30f),
+                            shadowRadius = 4.dp,
+                            sheenAlpha = 0.04f,
+                        ),
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.MoreVert,
                         contentDescription = stringResource(Res.string.notifications_options),
@@ -290,7 +346,19 @@ private fun NotificationTopBar(
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
-                    modifier = Modifier.background(NotificationColors.Elevated),
+                    modifier = Modifier.nudgeyStaticGlass(
+                        shape = RoundedCornerShape(18.dp),
+                        tintTop = NotificationColors.Elevated.copy(alpha = 0.96f),
+                        tintBottom = NotificationColors.Background.copy(alpha = 0.98f),
+                        borderBrush = Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.16f),
+                                NotificationColors.Border.copy(alpha = 0.50f),
+                            ),
+                        ),
+                        shadowRadius = 18.dp,
+                        sheenAlpha = 0.05f,
+                    ),
                 ) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.notifications_mark_all_read), color = NotificationColors.Text) },
@@ -316,6 +384,7 @@ private fun NotificationTopBar(
 private fun NotificationFilters(
     selected: NotificationCategory?,
     onSelect: (NotificationCategory?) -> Unit,
+    backdrop: Backdrop?,
 ) {
     val filters = listOf<Pair<NotificationCategory?, StringResource>>(
         null to Res.string.notifications_filter_all,
@@ -343,15 +412,27 @@ private fun NotificationFilters(
                 animationSpec = tween(180),
                 label = "notificationFilterContent",
             )
+            val shape = RoundedCornerShape(50)
+            val chipSurface = if (!isSelected && backdrop != null) {
+                Modifier.nudgeyGlassPill(
+                    backdrop = backdrop,
+                    shape = shape,
+                    tintTop = NotificationColors.Surface.copy(alpha = 0.30f),
+                    tintBottom = NotificationColors.Background.copy(alpha = 0.38f),
+                    shadowRadius = 6.dp,
+                )
+            } else {
+                Modifier.background(container)
+            }
             Row(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(container)
+                    .then(chipSurface)
+                    .clip(shape)
                     .border(
                         1.dp,
                         if (isSelected) NotificationColors.Lime else NotificationColors.Border.copy(alpha = 0.55f),
-                        RoundedCornerShape(50),
+                        shape,
                     )
                     .selectable(selected = isSelected, role = Role.Tab) { onSelect(category) }
                     .padding(horizontal = 17.dp, vertical = 9.dp),
@@ -373,6 +454,7 @@ private fun NotificationFilters(
 private fun PermissionFeed(
     state: NotificationsUiState,
     listState: androidx.compose.foundation.lazy.LazyListState,
+    backdrop: Backdrop?,
     onDismissBanner: () -> Unit,
     onEnable: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -399,6 +481,7 @@ private fun PermissionFeed(
                     onEnable = onEnable,
                     onOpenSettings = onOpenSettings,
                     onDismiss = onDismissBanner,
+                    backdrop = backdrop,
                 )
             }
         }
@@ -436,18 +519,37 @@ private fun PermissionBanner(
     onEnable: () -> Unit,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
+    backdrop: Backdrop?,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(20.dp))
+    val shape = RoundedCornerShape(20.dp)
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = NotificationColors.Elevated.copy(alpha = 0.30f),
+            tintBottom = NotificationColors.Surface.copy(alpha = 0.38f),
+            blurRadius = 10.dp,
+            lensHeight = 12.dp,
+            lensAmount = 18.dp,
+            shadowRadius = 12.dp,
+            shadowColor = Color.Black.copy(alpha = 0.28f),
+        )
+    } else {
+        Modifier
+            .clip(shape)
             .background(
                 Brush.horizontalGradient(
                     listOf(NotificationColors.Elevated, NotificationColors.Surface),
                 ),
             )
-            .border(1.dp, NotificationColors.Lime.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 8.dp)
+            .then(surface)
+            .clip(shape)
+            .border(1.dp, NotificationColors.Lime.copy(alpha = 0.35f), shape)
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -577,13 +679,23 @@ private fun NotificationCard(
             .padding(horizontal = 18.dp, vertical = 5.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(
-                if (notification.read) NotificationColors.Surface.copy(alpha = 0.7f)
-                else NotificationColors.Elevated,
+                if (notification.read) {
+                    Brush.verticalGradient(
+                        listOf(
+                            NotificationColors.Surface.copy(alpha = 0.70f),
+                            NotificationColors.Surface.copy(alpha = 0.70f),
+                        ),
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF113326), NotificationColors.Elevated),
+                    )
+                },
             )
             .border(
                 1.dp,
                 if (notification.read) NotificationColors.Border.copy(alpha = 0.4f)
-                else NotificationColors.Lime.copy(alpha = 0.28f),
+                else NotificationColors.Lime.copy(alpha = 0.40f),
                 RoundedCornerShape(20.dp),
             )
             .clickable(onClick = onOpen)
@@ -653,7 +765,19 @@ private fun NotificationCard(
                         DropdownMenu(
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false },
-                            modifier = Modifier.background(NotificationColors.Elevated),
+                            modifier = Modifier.nudgeyStaticGlass(
+                        shape = RoundedCornerShape(18.dp),
+                        tintTop = NotificationColors.Elevated.copy(alpha = 0.96f),
+                        tintBottom = NotificationColors.Background.copy(alpha = 0.98f),
+                        borderBrush = Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.16f),
+                                NotificationColors.Border.copy(alpha = 0.50f),
+                            ),
+                        ),
+                        shadowRadius = 18.dp,
+                        sheenAlpha = 0.05f,
+                    ),
                         ) {
                             DropdownMenuItem(
                                 text = {
@@ -793,9 +917,19 @@ private fun BenefitCard() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(NotificationColors.Surface.copy(alpha = 0.82f))
-            .border(1.dp, NotificationColors.Border.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+            .nudgeyStaticGlass(
+                shape = RoundedCornerShape(20.dp),
+                tintTop = NotificationColors.Surface.copy(alpha = 0.84f),
+                tintBottom = NotificationColors.Background.copy(alpha = 0.76f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.16f),
+                        NotificationColors.Border.copy(alpha = 0.55f),
+                    ),
+                ),
+                shadowRadius = 10.dp,
+                sheenAlpha = 0.05f,
+            )
             .padding(16.dp),
     ) {
         BenefitRow(
@@ -885,9 +1019,19 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(NotificationColors.Surface.copy(alpha = 0.82f))
-                .border(1.dp, NotificationColors.Border.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+                .nudgeyStaticGlass(
+                    shape = RoundedCornerShape(20.dp),
+                    tintTop = NotificationColors.Surface.copy(alpha = 0.84f),
+                    tintBottom = NotificationColors.Background.copy(alpha = 0.76f),
+                    borderBrush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.16f),
+                            NotificationColors.Border.copy(alpha = 0.55f),
+                        ),
+                    ),
+                    shadowRadius = 10.dp,
+                    sheenAlpha = 0.05f,
+                )
                 .padding(15.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -931,8 +1075,19 @@ private fun RecommendationCard(
     Column(
         modifier = Modifier
             .width(122.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(NotificationColors.Elevated)
+            .nudgeyStaticGlass(
+                shape = RoundedCornerShape(16.dp),
+                tintTop = NotificationColors.Elevated.copy(alpha = 0.92f),
+                tintBottom = NotificationColors.Background.copy(alpha = 0.94f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.18f),
+                        NotificationColors.Border.copy(alpha = 0.50f),
+                    ),
+                ),
+                shadowRadius = 8.dp,
+                sheenAlpha = 0.05f,
+            )
             .clickable(onClick = onClick),
     ) {
         Image(
@@ -972,7 +1127,26 @@ private fun NotificationsOffState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .nudgeyStaticGlass(
+                    shape = RoundedCornerShape(24.dp),
+                    tintTop = NotificationColors.Surface.copy(alpha = 0.84f),
+                    tintBottom = NotificationColors.Background.copy(alpha = 0.78f),
+                    borderBrush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.16f),
+                            NotificationColors.Border.copy(alpha = 0.50f),
+                        ),
+                    ),
+                    shadowRadius = 12.dp,
+                    sheenAlpha = 0.05f,
+                )
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
             imageVector = Icons.Outlined.NotificationsOff,
             contentDescription = null,
             tint = NotificationColors.Lime,
@@ -1000,6 +1174,7 @@ private fun NotificationsOffState(
             ),
             onClick = if (canRequest) onEnable else onOpenSettings,
         )
+        }
     }
 }
 
@@ -1009,9 +1184,19 @@ private fun CategoryEmptyState(category: NotificationCategory?, onViewAll: () ->
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 20.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(NotificationColors.Surface.copy(alpha = 0.8f))
-            .border(1.dp, NotificationColors.Border.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+            .nudgeyStaticGlass(
+                shape = RoundedCornerShape(20.dp),
+                tintTop = NotificationColors.Surface.copy(alpha = 0.82f),
+                tintBottom = NotificationColors.Background.copy(alpha = 0.78f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.14f),
+                        NotificationColors.Border.copy(alpha = 0.50f),
+                    ),
+                ),
+                shadowRadius = 10.dp,
+                sheenAlpha = 0.05f,
+            )
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

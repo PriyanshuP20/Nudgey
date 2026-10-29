@@ -2,7 +2,9 @@
 
 Last updated: 2026-10-29
 
-Baseline commit: `9af7d9b` (`Add activity journeys, notification center, and premium Home redesign`)
+Baseline commit: `df3322e` (`Add focus break flow, privacy controls, and liquid-glass UI`)
+
+Prior product baseline: `9af7d9b` (`Add activity journeys, notification center, and premium Home redesign`)
 
 Scope: `docs/tasks/task_1` through `task_6`, plus the follow-up audit in `docs/tasks/fixes/fixes_1.md`
 
@@ -20,11 +22,11 @@ Scope: `docs/tasks/task_1` through `task_6`, plus the follow-up audit in `docs/t
 | Area | Completed | In progress | Pending |
 |---|---:|---:|---:|
 | Product tasks (task_1–task_5) | 5 | 0 | 0 |
-| Task 6 glass expansion | 0 | 1 | 0 |
+| Task 6 glass expansion | 1 | 0 | 0 |
 | Follow-up fixes (fixes_1.md) | 8 | 1 | 8 |
 | Open product decisions | — | — | 2 |
 
-**Overall assessment:** the core daily loop and the P0 Focus Mode/settings/privacy corrections are implemented. Remaining release work is concentrated in product/platform completeness (notification coverage, onboarding, auth, flags, iOS).
+**Overall assessment:** the core daily loop, the P0 Focus Mode/settings/privacy corrections, and Task 6 (liquid-glass expansion) are implemented. Task 6 covers all four phases and the remaining non-Avoid glass backlog: shared primitives, Home/Settings/Missions/Progress glass, dialogs, floating controls, filter chrome, detail/session surfaces, onboarding/splash polish, shared state cards, glass snackbar, and the optional secondary surfaces. Remaining release work is product/platform completeness (notification coverage, onboarding goals, auth, flags, iOS) plus the documented API 29/30 visual fallback check.
 
 ## Product task tracker
 
@@ -35,7 +37,7 @@ Scope: `docs/tasks/task_1` through `task_6`, plus the follow-up audit in `docs/t
 | TASK-03 | Notifications | P1 | Completed | High | New notification center with four permission/feed states, real Android permission handling, persisted in-app history, filters, grouping, read/delete/clear, typed actions, empty states, and Home-bell entry. |
 | TASK-04 | Home redesign | P1 | Completed | High | Dark forest Home, atmospheric background, breathing lime glow and perimeter light, themed stats/activity cards, image-led suggestions, dark system bars; existing actions and locked nav preserved. |
 | TASK-05 | Liquid-glass bottom navigation | P1 | Completed | High | Reworked the existing bar with `KMPLiquidGlass` live backdrop blur, vibrancy, lens refraction, ambient rim, shadow, inner shadow, slow sheen, and a luminous lime selected capsule; routes, order, labels, geometry, and interaction logic preserved. |
-| TASK-06 | Liquid-glass UI expansion | P2 | In progress | High | Home header controls, stat cards, and activity cards are glass; Settings, Profile, and Focus Mode settings now use backdrop glass for sections, icon tiles, pills, steppers, back controls, and dialogs. Remaining inventory is tracked in `task_6/improvements.md`. |
+| TASK-06 | Liquid-glass UI expansion | P2 | Completed | High | All four phases delivered: shared glass primitives; Home, Settings/Profile/Focus Mode settings, Missions, and Progress glass; dialogs; floating controls; filter chrome; Activity/Focus detail and session surfaces; onboarding/splash polish; shared state cards and glass snackbar. |
 
 ### TASK-01 — Bottom navigation
 
@@ -72,6 +74,14 @@ Scope: `docs/tasks/task_1` through `task_6`, plus the follow-up audit in `docs/t
 - **Preserved:** Home/Missions/Progress/Settings order, routes, labels, icons, badges, equal slot widths, capsule geometry, selected-route source, and navigation behavior.
 - **Accessibility:** labels and icons remain readable over the glass; selected state uses icon/label emphasis in addition to color; touch targets unchanged.
 - **Docs:** Home screenshot and navigation styling specification updated.
+
+### TASK-06 — Liquid-glass UI expansion
+
+- **Status:** Completed across all four phases.
+- **Completed:** Shared `nudgeyGlassSurface`, `nudgeyGlassCircle`, `nudgeyGlassPill`, `NudgeyGlassDialog`, `nudgeyStaticGlass`, and `NudgeyGlassSnackbarHost` primitives; Home; Settings/Profile/Focus Mode settings; Missions; Progress; Activity detail/session/completion surfaces; Notifications filters/banner/cards/menus/clear-all; Focus timer/control/quote/stats/error/dialogs; value-proposition indicator/arrows; splash medallion; shared loading/empty/error cards; and the remaining optional non-Avoid inventory items.
+- **Follow-up:** API 29/30 visual fallback still needs a physical/emulator check; Focus completion/error and Activity completion screenshots need a full timed-session capture.
+- **Reference:** full inventory, guardrails, and rollout order in [`task_6/improvements.md`](task_6/improvements.md).
+- **Known risk:** Home and the Mission/Progress shells use live backdrop sampling on repeated cards; Activities/Notifications sample a flat screen gradient for their chrome. Validate on API 29/30 or downgrade repeated cards to static glass.
 
 ## Follow-up fix tracker
 
@@ -130,14 +140,13 @@ Source: [`fixes_1.md`](fixes/fixes_1.md)
 
 ## Verification baseline
 
-Current verified state for tasks 1–4:
+Recorded verification at `df3322e` plus the 2026-10-29 Phase 1–4 glass passes:
 
-- Android debug build succeeds.
-- Unit tests for core, focus, activities, notifications, and navigation pass.
-- `lintDebug` passes.
-- Focus database migrations verify.
-- Relevant iOS klib compilation passes for the touched shared modules.
-- Home, activity, notification, permission, and navigation flows have been exercised on the connected device.
+- Baseline `df3322e`: Android debug install (`:app:installDebug`), core/focus/activities/notifications/navigation unit tests, `:app:lintDebug`, focus database migrations, and connected-device flows passed.
+- Phase 1–4 glass passes: `:app:installDebug` on the connected Samsung SM-X115, `:app:compileDebugKotlin`, and `:app:lintDebug` pass; iOS klib compilation passes for `core:designsystem`, `feature:home`, `feature:settings`, `feature:missions`, `feature:progress`, `feature:focus`, `feature:activities`, and `feature:notifications`. Common-source `@Volatile` usage in `FocusSessionManager` was made iOS-portable.
+- Home, activity, notification, permission, navigation, Settings, Profile, and Focus Mode settings flows have been exercised on the connected device. Device checks covered dialogs, filter chrome, Activity detail/session surfaces, Focus timer/control/quote surfaces, the Mission pinned dock, splash medallion, all three value-proposition pages, the Activity filter sheet, and Notification menus/clear-all dialog.
+- Module host tests pass for `feature:focus`, `feature:activities`, and `feature:notifications`; `feature:missions` and `feature:progress` have no host tests.
+- Screenshots refreshed on 2026-10-29: splash, all value-proposition pages, Missions, mission detail, all four Progress tabs, Activity landing/details/scrolled details/all activities/session, Notifications permission-empty/feed, and Focus in-progress. Focus completion/error and Activity completion screenshots remain pending a full timed-session capture; API 29/30 visual fallback remains a follow-up.
 
 ## Related task files
 
@@ -146,4 +155,5 @@ Current verified state for tasks 1–4:
 - [Task 3 — Notifications](task_3/instructions.md)
 - [Task 4 — Home redesign](task_4/instructions.md)
 - [Task 5 — Liquid-glass navigation](task_5/instruction.md)
+- [Task 6 — Liquid-glass UI expansion](task_6/improvements.md)
 - [Follow-up fix plan](fixes/fixes_1.md)

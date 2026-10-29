@@ -51,7 +51,6 @@ import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -84,6 +83,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kashif_e.backdrop.Backdrop
+import com.kashif_e.backdrop.backdrops.layerBackdrop
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.DeepSurface
 import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
@@ -166,25 +172,28 @@ fun FocusScreen(
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
 ) {
+    val glassBackdrop = rememberLayerBackdrop()
     Box(modifier = modifier.fillMaxSize().background(ForestNight)) {
-        Image(
-            painter = painterResource(FocusRes.drawable.focus_forest_bg),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to ForestNight.copy(alpha = 0.50f),
-                        0.32f to ForestNight.copy(alpha = 0.30f),
-                        0.68f to ForestNight.copy(alpha = 0.62f),
-                        1f to ForestNight.copy(alpha = 0.94f),
+        Box(modifier = Modifier.fillMaxSize().layerBackdrop(glassBackdrop)) {
+            Image(
+                painter = painterResource(FocusRes.drawable.focus_forest_bg),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to ForestNight.copy(alpha = 0.50f),
+                            0.32f to ForestNight.copy(alpha = 0.30f),
+                            0.68f to ForestNight.copy(alpha = 0.62f),
+                            1f to ForestNight.copy(alpha = 0.94f),
+                        ),
                     ),
-                ),
-        )
+            )
+        }
         FocusAmbientLayer(active = state.ambientAnimation)
 
         val glow by animateFloatAsState(
@@ -217,6 +226,7 @@ fun FocusScreen(
                 onPauseResume = onPauseBreak,
                 onSkipBreak = onSkipBreak,
                 bottomContentPadding = bottomContentPadding,
+                backdrop = glassBackdrop,
             )
         } else {
             AnimatedContent(
@@ -233,12 +243,14 @@ fun FocusScreen(
                         onClose = onClose,
                         onContinue = onContinue,
                         bottomContentPadding = bottomContentPadding,
+                        backdrop = glassBackdrop,
                     )
                 } else if (state.phase == FocusPhase.ERROR) {
                     FocusErrorContent(
                         state = state,
                         onClose = onClose,
                         onRetry = onRetry,
+                        backdrop = glassBackdrop,
                     )
                 } else {
                     FocusInProgressContent(
@@ -248,6 +260,7 @@ fun FocusScreen(
                         onToggleNotifications = onToggleNotifications,
                         onToggleKeepMeInFocus = onToggleKeepMeInFocus,
                         bottomContentPadding = bottomContentPadding,
+                        backdrop = glassBackdrop,
                     )
                 }
             }
@@ -256,6 +269,7 @@ fun FocusScreen(
 
     if (state.endSessionDialogVisible) {
         FocusDialog(
+            backdrop = glassBackdrop,
             title = stringResource(Res.string.focus_end_session_title),
             body = stringResource(Res.string.focus_end_session_body),
             confirmLabel = stringResource(Res.string.focus_end_session),
@@ -267,6 +281,7 @@ fun FocusScreen(
 
     when (state.permissionDialog) {
         FocusPermissionDialog.NOTIFICATION_SILENCE -> FocusDialog(
+            backdrop = glassBackdrop,
             title = stringResource(Res.string.focus_silence_permission_title),
             body = stringResource(Res.string.focus_silence_permission_body),
             confirmLabel = stringResource(Res.string.focus_open_settings),
@@ -275,6 +290,7 @@ fun FocusScreen(
             onDismiss = onDismissPermissionDialog,
         )
         FocusPermissionDialog.NOTIFICATIONS -> FocusDialog(
+            backdrop = glassBackdrop,
             title = stringResource(Res.string.focus_notifications_permission_title),
             body = stringResource(Res.string.focus_notifications_permission_body),
             confirmLabel = stringResource(Res.string.focus_open_settings),
@@ -287,6 +303,7 @@ fun FocusScreen(
 
     state.error?.let { error ->
         FocusDialog(
+            backdrop = glassBackdrop,
             title = stringResource(Res.string.focus_error_title),
             body = stringResource(error.messageRes()),
             confirmLabel = stringResource(Res.string.focus_try_again),
@@ -341,6 +358,7 @@ private fun FocusInProgressContent(
     onToggleNotifications: () -> Unit,
     onToggleKeepMeInFocus: () -> Unit,
     bottomContentPadding: Dp,
+    backdrop: Backdrop?,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
@@ -360,6 +378,7 @@ private fun FocusInProgressContent(
             FocusHeader(
                 onClose = onClose,
                 compact = compact,
+                backdrop = backdrop,
             )
             Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
             FocusTimerRing(
@@ -369,6 +388,7 @@ private fun FocusInProgressContent(
                 timeLabel = stringResource(Res.string.focus_time_label),
                 pausedLabel = stringResource(Res.string.focus_paused_label),
                 ringSize = ringSize,
+                backdrop = backdrop,
             )
             Spacer(modifier = Modifier.height(if (compact) 14.dp else 30.dp))
             FocusControlPanel(
@@ -376,6 +396,7 @@ private fun FocusInProgressContent(
                 onPauseResume = onPauseResume,
                 onToggleNotifications = onToggleNotifications,
                 onToggleKeepMeInFocus = onToggleKeepMeInFocus,
+                backdrop = backdrop,
             )
             Spacer(modifier = Modifier.height(if (compact) 8.dp else 12.dp))
             Text(
@@ -387,7 +408,7 @@ private fun FocusInProgressContent(
             )
             if (state.showMotivationalQuotes) {
                 Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
-                FocusQuoteCard()
+                FocusQuoteCard(backdrop = backdrop)
             }
             Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
         }
@@ -398,7 +419,17 @@ private fun FocusInProgressContent(
 private fun FocusHeader(
     onClose: () -> Unit,
     compact: Boolean,
+    backdrop: Backdrop?,
 ) {
+    val closeGlass = if (backdrop != null) {
+        Modifier.nudgeyGlassCircle(
+            backdrop = backdrop,
+            tintTop = Color.White.copy(alpha = 0.10f),
+            tintBottom = Color.White.copy(alpha = 0.04f),
+        )
+    } else {
+        Modifier
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -408,6 +439,7 @@ private fun FocusHeader(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .size(48.dp)
+                    .then(closeGlass)
                     .clip(CircleShape)
                     .clickable(
                         onClickLabel = stringResource(Res.string.focus_close),
@@ -461,6 +493,7 @@ private fun FocusTimerRing(
     timeLabel: String,
     pausedLabel: String,
     ringSize: Dp,
+    backdrop: Backdrop?,
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
@@ -475,6 +508,22 @@ private fun FocusTimerRing(
             .semantics { contentDescription = timerDescription },
         contentAlignment = Alignment.Center,
     ) {
+        if (backdrop != null) {
+            Box(
+                modifier = Modifier
+                    .size(ringSize * 0.84f)
+                    .nudgeyGlassCircle(
+                        backdrop = backdrop,
+                        tintTop = FocusPanel.copy(alpha = 0.20f),
+                        tintBottom = ForestNight.copy(alpha = 0.34f),
+                        blurRadius = 16.dp,
+                        lensHeight = 18.dp,
+                        lensAmount = 24.dp,
+                        shadowRadius = 18.dp,
+                        shadowColor = Color.Black.copy(alpha = 0.30f),
+                    ),
+            )
+        }
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = size.minDimension * 0.047f
             val radius = (size.minDimension - stroke) / 2f
@@ -552,19 +601,36 @@ private fun FocusControlPanel(
     onPauseResume: () -> Unit,
     onToggleNotifications: () -> Unit,
     onToggleKeepMeInFocus: () -> Unit,
+    backdrop: Backdrop?,
 ) {
     val centralActionLabel = when {
         state.phase == FocusPhase.READY -> stringResource(Res.string.focus_start)
         state.isPaused -> stringResource(Res.string.focus_resume)
         else -> stringResource(Res.string.focus_pause)
     }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = FocusPanel.copy(alpha = 0.66f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.13f)),
-        shadowElevation = 0.dp,
-    ) {
+    val shape = RoundedCornerShape(28.dp)
+    val panel = if (backdrop != null) {
+        Modifier
+            .fillMaxWidth()
+            .nudgeyGlassSurface(
+                backdrop = backdrop,
+                shape = shape,
+                tintTop = FocusPanel.copy(alpha = 0.34f),
+                tintBottom = ForestNight.copy(alpha = 0.46f),
+                blurRadius = 12.dp,
+                lensHeight = 16.dp,
+                lensAmount = 22.dp,
+                shadowRadius = 16.dp,
+                shadowColor = Color.Black.copy(alpha = 0.34f),
+            )
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(FocusPanel.copy(alpha = 0.66f))
+            .border(1.dp, Color.White.copy(alpha = 0.13f), shape)
+    }
+    Box(modifier = panel) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -586,33 +652,52 @@ private fun FocusControlPanel(
             Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(86.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color(0xFFD9FF70), ElectricLime, GrowthGreen),
+                    .size(94.dp)
+                    .nudgeyStaticGlass(
+                        shape = CircleShape,
+                        tintTop = Color.Transparent,
+                        tintBottom = Color.Transparent,
+                        borderBrush = Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.38f),
+                                ElectricLime.copy(alpha = 0.30f),
+                            ),
                         ),
-                    )
-                    .clickable(
-                        onClickLabel = centralActionLabel,
-                        onClick = onPauseResume,
+                        shadowRadius = 10.dp,
+                        sheenAlpha = 0.12f,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                AnimatedContent(
-                    targetState = state.isPaused || state.phase == FocusPhase.READY,
-                    transitionSpec = {
-                        (fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.78f)) togetherWith
-                            (fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.78f))
-                    },
-                    label = "panelPauseResumeIcon",
-                ) { paused ->
-                    Icon(
-                        imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                        contentDescription = centralActionLabel,
-                        tint = ForestNight,
-                        modifier = Modifier.size(if (paused) 42.dp else 46.dp),
-                    )
+                Box(
+                    modifier = Modifier
+                        .size(86.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color(0xFFD9FF70), ElectricLime, GrowthGreen),
+                            ),
+                        )
+                        .clickable(
+                            onClickLabel = centralActionLabel,
+                            onClick = onPauseResume,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AnimatedContent(
+                        targetState = state.isPaused || state.phase == FocusPhase.READY,
+                        transitionSpec = {
+                            (fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.78f)) togetherWith
+                                (fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.78f))
+                        },
+                        label = "panelPauseResumeIcon",
+                    ) { paused ->
+                        Icon(
+                            imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                            contentDescription = centralActionLabel,
+                            tint = ForestNight,
+                            modifier = Modifier.size(if (paused) 42.dp else 46.dp),
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -662,18 +747,18 @@ private fun FocusControlItem(
         Box(
             modifier = Modifier
                 .size(54.dp)
-                .clip(CircleShape)
-                .background(
-                    if (active) {
-                        ElectricLime.copy(alpha = 0.18f)
-                    } else {
-                        Color.White.copy(alpha = 0.07f)
-                    },
-                )
-                .border(
-                    width = 1.dp,
-                    color = if (active) ElectricLime.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.08f),
+                .nudgeyStaticGlass(
                     shape = CircleShape,
+                    tintTop = if (active) ElectricLime.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.09f),
+                    tintBottom = if (active) ElectricLime.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.04f),
+                    borderBrush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.18f),
+                            if (active) ElectricLime.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.08f),
+                        ),
+                    ),
+                    shadowRadius = 6.dp,
+                    sheenAlpha = 0.05f,
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -704,13 +789,30 @@ private fun FocusControlItem(
 }
 
 @Composable
-private fun FocusQuoteCard() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = FocusPanel.copy(alpha = 0.54f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
-    ) {
+private fun FocusQuoteCard(backdrop: Backdrop?) {
+    val shape = RoundedCornerShape(24.dp)
+    val surface = if (backdrop != null) {
+        Modifier
+            .fillMaxWidth()
+            .nudgeyGlassSurface(
+                backdrop = backdrop,
+                shape = shape,
+                tintTop = FocusPanel.copy(alpha = 0.30f),
+                tintBottom = ForestNight.copy(alpha = 0.40f),
+                blurRadius = 10.dp,
+                lensHeight = 12.dp,
+                lensAmount = 18.dp,
+                shadowRadius = 12.dp,
+                shadowColor = Color.Black.copy(alpha = 0.26f),
+            )
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(FocusPanel.copy(alpha = 0.54f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+    }
+    Box(modifier = surface) {
         Row(
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -749,7 +851,17 @@ private fun FocusBreakContent(
     onPauseResume: () -> Unit,
     onSkipBreak: () -> Unit,
     bottomContentPadding: Dp,
+    backdrop: Backdrop?,
 ) {
+    val closeGlass = if (backdrop != null) {
+        Modifier.nudgeyGlassCircle(
+            backdrop = backdrop,
+            tintTop = Color.White.copy(alpha = 0.10f),
+            tintBottom = Color.White.copy(alpha = 0.04f),
+        )
+    } else {
+        Modifier
+    }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
         val ringSize = (maxWidth - 40.dp)
@@ -768,6 +880,7 @@ private fun FocusBreakContent(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .size(48.dp)
+                        .then(closeGlass)
                         .clip(CircleShape)
                         .clickable(
                             onClickLabel = stringResource(Res.string.focus_close),
@@ -824,6 +937,7 @@ private fun FocusBreakContent(
                 timeLabel = stringResource(Res.string.focus_break_time_label),
                 pausedLabel = stringResource(Res.string.focus_break_paused_label),
                 ringSize = ringSize,
+                backdrop = backdrop,
             )
             Spacer(modifier = Modifier.height(if (compact) 20.dp else 30.dp))
             Box(
@@ -839,6 +953,23 @@ private fun FocusBreakContent(
                     .clickable(onClick = onPauseResume),
                 contentAlignment = Alignment.Center,
             ) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .nudgeyStaticGlass(
+                            shape = RoundedCornerShape(50),
+                            tintTop = Color.Transparent,
+                            tintBottom = Color.Transparent,
+                            borderBrush = Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.40f),
+                                    ElectricLime.copy(alpha = 0.30f),
+                                ),
+                            ),
+                            shadowRadius = 0.dp,
+                            sheenAlpha = 0.10f,
+                        ),
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -877,7 +1008,17 @@ private fun FocusCompletedContent(
     onClose: () -> Unit,
     onContinue: () -> Unit,
     bottomContentPadding: Dp,
+    backdrop: Backdrop?,
 ) {
+    val closeGlass = if (backdrop != null) {
+        Modifier.nudgeyGlassCircle(
+            backdrop = backdrop,
+            tintTop = Color.White.copy(alpha = 0.10f),
+            tintBottom = Color.White.copy(alpha = 0.04f),
+        )
+    } else {
+        Modifier
+    }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 720.dp
         val artHeight = (maxHeight * if (compact) 0.33f else 0.41f).coerceIn(210.dp, 390.dp)
@@ -898,6 +1039,7 @@ private fun FocusCompletedContent(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .size(48.dp)
+                        .then(closeGlass)
                         .clip(CircleShape)
                         .clickable(
                             onClickLabel = stringResource(Res.string.focus_close),
@@ -977,6 +1119,7 @@ private fun FocusCompletedContent(
                 durationMinutes = durationMinutes,
                 sessionsToday = stats.sessionsToday,
                 streakDays = stats.streakDays,
+                backdrop = backdrop,
             )
             Spacer(modifier = Modifier.height(if (compact) 14.dp else 20.dp))
             Box(
@@ -992,6 +1135,23 @@ private fun FocusCompletedContent(
                     .clickable(onClick = onContinue),
                 contentAlignment = Alignment.Center,
             ) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .nudgeyStaticGlass(
+                            shape = RoundedCornerShape(50),
+                            tintTop = Color.Transparent,
+                            tintBottom = Color.Transparent,
+                            borderBrush = Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.40f),
+                                    ElectricLime.copy(alpha = 0.30f),
+                                ),
+                            ),
+                            shadowRadius = 0.dp,
+                            sheenAlpha = 0.10f,
+                        ),
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1025,13 +1185,31 @@ private fun CompletionStatsCard(
     durationMinutes: Int,
     sessionsToday: Int,
     streakDays: Int,
+    backdrop: Backdrop?,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = FocusPanel.copy(alpha = 0.70f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
-    ) {
+    val shape = RoundedCornerShape(24.dp)
+    val surface = if (backdrop != null) {
+        Modifier
+            .fillMaxWidth()
+            .nudgeyGlassSurface(
+                backdrop = backdrop,
+                shape = shape,
+                tintTop = FocusPanel.copy(alpha = 0.34f),
+                tintBottom = ForestNight.copy(alpha = 0.44f),
+                blurRadius = 10.dp,
+                lensHeight = 12.dp,
+                lensAmount = 18.dp,
+                shadowRadius = 12.dp,
+                shadowColor = Color.Black.copy(alpha = 0.28f),
+            )
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(FocusPanel.copy(alpha = 0.70f))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+    }
+    Box(modifier = surface) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1120,7 +1298,27 @@ private fun FocusErrorContent(
     state: FocusUiState,
     onClose: () -> Unit,
     onRetry: () -> Unit,
+    backdrop: Backdrop?,
 ) {
+    val shape = RoundedCornerShape(24.dp)
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = FocusPanel.copy(alpha = 0.38f),
+            tintBottom = ForestNight.copy(alpha = 0.50f),
+            blurRadius = 12.dp,
+            lensHeight = 14.dp,
+            lensAmount = 20.dp,
+            shadowRadius = 16.dp,
+            shadowColor = Color.Black.copy(alpha = 0.32f),
+        )
+    } else {
+        Modifier
+            .clip(shape)
+            .background(FocusPanel.copy(alpha = 0.55f))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1129,6 +1327,14 @@ private fun FocusErrorContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 420.dp)
+                .then(surface)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
         Box(
             modifier = Modifier
                 .size(88.dp)
@@ -1178,6 +1384,7 @@ private fun FocusErrorContent(
         TextButton(onClick = onClose) {
             Text(stringResource(Res.string.focus_close), color = FocusSecondary)
         }
+        }
     }
 }
 
@@ -1189,25 +1396,44 @@ private fun FocusDialog(
     dismissLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    backdrop: Backdrop?,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = DeepSurface,
-        titleContentColor = WarmCanvas,
-        textContentColor = FocusSecondary,
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-        text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(confirmLabel, color = SoftCoral)
-            }
-        },
-        dismissButton = {
+    NudgeyGlassDialog(
+        title = title,
+        onDismiss = onDismiss,
+        closeContentDescription = stringResource(Res.string.focus_close),
+        closeIcon = Icons.Outlined.Close,
+        backdrop = backdrop,
+        texture = painterResource(FocusRes.drawable.focus_forest_bg),
+        tintTop = Color(0xFF0D2A21).copy(alpha = 0.20f),
+        tintBottom = Color(0xFF071A14).copy(alpha = 0.28f),
+        fallbackTop = DeepSurface,
+        fallbackBottom = ForestNight,
+        borderBrush = Brush.verticalGradient(
+            listOf(ElectricLime.copy(alpha = 0.35f), Color.White.copy(alpha = 0.10f)),
+        ),
+        titleColor = WarmCanvas,
+        closeTint = FocusSecondary,
+    ) {
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = FocusSecondary,
+        )
+        Spacer(modifier = Modifier.height(18.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
             TextButton(onClick = onDismiss) {
                 Text(dismissLabel, color = ElectricLime)
             }
-        },
-    )
+            Spacer(modifier = Modifier.width(8.dp))
+            TextButton(onClick = onConfirm) {
+                Text(confirmLabel, color = SoftCoral)
+            }
+        }
+    }
 }
 
 private fun FocusError.messageRes(): org.jetbrains.compose.resources.StringResource =
