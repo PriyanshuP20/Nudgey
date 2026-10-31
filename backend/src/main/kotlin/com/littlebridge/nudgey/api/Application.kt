@@ -122,11 +122,6 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
         }
 
         route("/v1") {
-            intercept(io.ktor.server.application.ApplicationCallPipeline.Call) {
-                if (!services.database.operational) {
-                    com.littlebridge.nudgey.api.http.serviceUnavailable("Database is not configured or migrated")
-                }
-            }
             accountRoutes(services)
             contentRoutes(services)
             syncRoutes(services)

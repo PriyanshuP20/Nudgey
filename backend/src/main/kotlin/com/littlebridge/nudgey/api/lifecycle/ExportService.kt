@@ -51,12 +51,14 @@ class ExportService(
     }
 
     fun request(userId: UUID): UUID {
+        database.requireOperational()
         val jobId = database.transaction { connection -> accountRepository.insertExportJob(connection, userId) }
         scope.launch(Dispatchers.IO) { process(jobId, userId) }
         return jobId
     }
 
     fun status(userId: UUID, jobId: UUID): ExportStatusResponse {
+        database.requireOperational()
         val job = database.withConnection { connection -> accountRepository.exportJobById(connection, jobId) }
             ?: notFound("Export job not found")
         if (job.userId != userId) notFound("Export job not found")
@@ -83,6 +85,7 @@ class ExportService(
     }
 
     fun download(userId: UUID, jobId: UUID): String {
+        database.requireOperational()
         val job = database.withConnection { connection -> accountRepository.exportJobById(connection, jobId) }
             ?: notFound("Export job not found")
         if (job.userId != userId) notFound("Export job not found")

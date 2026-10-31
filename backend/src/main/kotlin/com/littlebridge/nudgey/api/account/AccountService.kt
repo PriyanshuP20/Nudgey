@@ -17,9 +17,7 @@ class AccountService(
     private val feedRepository: FeedRepository = FeedRepository(),
 ) {
     fun resolveActiveUser(principal: AuthPrincipal): UserRow {
-        if (!database.operational) {
-            com.littlebridge.nudgey.api.http.serviceUnavailable("Database is not configured or migrated")
-        }
+        database.requireOperational()
         return database.transaction { connection ->
             val job = repository.deletionJobByUid(connection, principal.uid)
             if (job != null) {

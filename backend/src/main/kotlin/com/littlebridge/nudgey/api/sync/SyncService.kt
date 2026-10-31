@@ -31,16 +31,19 @@ class SyncService(
     private val contentRepository: ContentRepository = ContentRepository(json),
     private val missionService: MissionService,
 ) {
-    fun push(userId: UUID, operations: List<SyncOperation>): List<PushResult> =
-        operations.mapIndexed { index, operation ->
+    fun push(userId: UUID, operations: List<SyncOperation>): List<PushResult> {
+        database.requireOperational()
+        return operations.mapIndexed { index, operation ->
             val hasLaterSessionOps = operations.drop(index + 1).any {
                 it.type == "FOCUS_SESSION_COMPLETED" || it.type == "ACTIVITY_SESSION_COMPLETED"
             }
             process(userId, operation, hasLaterSessionOps)
         }
+    }
 
     fun pull(userId: UUID, cursor: Long, limit: Int): PullPage =
         database.withConnection { connection ->
+            database.requireOperational()
             val lastSeq = syncRepository.lastFeedSeq(connection, userId)
             if (cursor > lastSeq) badRequest("cursor is ahead of the feed")
             val entries = feedRepository.read(connection, userId, cursor, limit)

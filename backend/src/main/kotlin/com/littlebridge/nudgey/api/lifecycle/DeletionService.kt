@@ -45,6 +45,7 @@ class DeletionService(
     }
 
     fun request(principal: AuthPrincipal): UUID {
+        database.requireOperational()
         val result = database.transaction { connection ->
             val existing = repository.deletionJobByUid(connection, principal.uid)
             if (existing != null) {
@@ -79,6 +80,7 @@ class DeletionService(
     }
 
     fun status(principal: AuthPrincipal, jobId: UUID): DeletionStatusResponse {
+        database.requireOperational()
         val job = database.withConnection { connection -> repository.deletionJobById(connection, jobId) }
             ?: notFound("Deletion job not found")
         if (job.firebaseUid != principal.uid) notFound("Deletion job not found")

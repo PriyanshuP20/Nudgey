@@ -14,22 +14,26 @@ class ContentService(
     private val json: Json,
     private val repository: ContentRepository = ContentRepository(json),
 ) {
-    fun bootstrap(): BootstrapResponse = database.withConnection { connection ->
-        val revisions = repository.revisions(connection)
-        BootstrapResponse(
-            revisions = RevisionBundle(
-                activities = revisions["activities"] ?: 0,
-                missions = revisions["missions"] ?: 0,
-                quotes = revisions["quotes"] ?: 0,
-                reminderTemplates = revisions["reminder_templates"] ?: 0,
-                config = revisions["config"] ?: 0,
-            ),
-            serverTimeEpochMillis = ApiTime.nowMillis(),
-        )
+    fun bootstrap(): BootstrapResponse {
+        database.requireOperational()
+        return database.withConnection { connection ->
+            val revisions = repository.revisions(connection)
+            BootstrapResponse(
+                revisions = RevisionBundle(
+                    activities = revisions["activities"] ?: 0,
+                    missions = revisions["missions"] ?: 0,
+                    quotes = revisions["quotes"] ?: 0,
+                    reminderTemplates = revisions["reminder_templates"] ?: 0,
+                    config = revisions["config"] ?: 0,
+                ),
+                serverTimeEpochMillis = ApiTime.nowMillis(),
+            )
+        }
     }
 
-    fun activities(category: String?, energy: String?, durationBand: String?): Pair<ContentListResponse, String> =
-        database.withConnection { connection ->
+    fun activities(category: String?, energy: String?, durationBand: String?): Pair<ContentListResponse, String> {
+        database.requireOperational()
+        return database.withConnection { connection ->
             val (revision, items) = repository.array(connection, "activities")
             val filtered = items.filter { item ->
                 val categoryValue = item["category"]?.jsonPrimitive?.content
@@ -41,25 +45,39 @@ class ContentService(
             }
             ContentListResponse(revision, filtered) to etag("activities", revision)
         }
-
-    fun missions(): Pair<ContentListResponse, String> = list("missions", "missions")
-
-    fun quotes(): Pair<ContentListResponse, String> = list("quotes", "quotes")
-
-    fun reminderTemplates(): Pair<ContentListResponse, String> =
-        list("reminder_templates", "reminder-templates")
-
-    fun config(): Pair<JsonObject, String> = database.withConnection { connection ->
-        val (revision, payload) = repository.config(connection)
-        val body = buildJsonObject {
-            put("revision", revision)
-            payload.forEach { (key, value) -> put(key, value) }
-        }
-        body to etag("config", revision)
     }
 
-    fun activityExists(activityId: String): Boolean =
-        database.withConnection { connection -> repository.hasActivity(connection, activityId) }
+    fun missions(): Pair<ContentListResponse, String> {
+        database.requireOperational()
+        return list("missions", "missions")
+    }
+
+    fun quotes(): Pair<ContentListResponse, String> {
+        database.requireOperational()
+        return list("quotes", "quotes")
+    }
+
+    fun reminderTemplates(): Pair<ContentListResponse, String> {
+        database.requireOperational()
+        return list("reminder_templates", "reminder-templates")
+    }
+
+    fun config(): Pair<JsonObject, String> {
+        database.requireOperational()
+        return database.withConnection { connection ->
+            val (revision, payload) = repository.config(connection)
+            val body = buildJsonObject {
+                put("revision", revision)
+                payload.forEach { (key, value) -> put(key, value) }
+            }
+            body to etag("config", revision)
+        }
+    }
+
+    fun activityExists(activityId: String): Boolean {
+        database.requireOperational()
+        return database.withConnection { connection -> repository.hasActivity(connection, activityId) }
+    }
 
     private fun list(kind: String, etagName: String): Pair<ContentListResponse, String> =
         database.withConnection { connection ->

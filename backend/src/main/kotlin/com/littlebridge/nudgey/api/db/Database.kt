@@ -37,6 +37,12 @@ class Database(private val config: AppConfig) : AutoCloseable {
 
     val operational: Boolean get() = configured && schemaReady
 
+    fun requireOperational() {
+        if (!operational) {
+            com.littlebridge.nudgey.api.http.serviceUnavailable("Database is not configured or migrated")
+        }
+    }
+
     fun initialize() {
         val ds = dataSource ?: run {
             log.warn("DATABASE_URL is not set; /v1/readyz will report not_configured")

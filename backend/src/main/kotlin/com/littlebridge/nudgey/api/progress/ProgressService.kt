@@ -19,6 +19,7 @@ class ProgressService(
 ) {
     fun progress(userId: UUID, timezone: String?): ProgressResponse =
         database.withConnection { connection ->
+            database.requireOperational()
             val zone = when {
                 !timezone.isNullOrBlank() -> ApiTime.zone(timezone)
                 else -> accountRepository.latestDeviceTimezone(connection, userId)

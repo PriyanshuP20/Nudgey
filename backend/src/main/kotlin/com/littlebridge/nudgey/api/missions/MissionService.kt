@@ -127,6 +127,7 @@ class MissionService(
     }
 
     fun balance(userId: UUID): BalanceResponse = database.transaction { connection ->
+        database.requireOperational()
         val row = repository.balance(connection, userId)
         BalanceResponse(xpBalance = row.balance, balanceVersion = row.version)
     }
