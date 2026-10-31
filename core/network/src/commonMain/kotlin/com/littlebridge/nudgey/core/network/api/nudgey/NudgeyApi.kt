@@ -41,7 +41,7 @@ class NudgeyApi(
             }
         }
 
-    suspend fun patchDevice(clientId: String, request: DevicePatchDto): DeviceDto =
+    suspend fun patchDevice(clientId: String, request: DevicePatchDto): DevicePatchResponseDto =
         data {
             client.patch("$root/devices/$clientId") {
                 contentType(ContentType.Application.Json)
@@ -126,6 +126,21 @@ class NudgeyApi(
                 setBody(FeedbackRequestDto(message, category, consent))
             }
         }
+
+    suspend fun export(idempotencyKey: String = randomUuid()): ExportDto =
+        data {
+            client.post("$root/me/export") {
+                header("Idempotency-Key", idempotencyKey)
+                contentType(ContentType.Application.Json)
+                setBody(emptyMap<String, String>())
+            }
+        }
+
+    suspend fun exportStatus(jobId: String): ExportStatusDto =
+        data { client.get("$root/me/export/$jobId") }
+
+    suspend fun deletionStatus(jobId: String): DeletionStatusDto =
+        data { client.get("$root/me/deletion/$jobId") }
 
     suspend fun deleteAccount(
         reason: String? = null,

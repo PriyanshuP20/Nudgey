@@ -69,10 +69,12 @@ fun createHttpClient(
                     tokenProvider.accessToken()?.let { BearerTokens(it, "") }
                 }
                 refreshTokens {
+                    // Only tear down auth when a session actually existed. A
+                    // request made before session restore must not delete it.
+                    val hadSession = tokenProvider.accessToken() != null
                     val newToken = tokenProvider.refreshAccessToken()
                     if (newToken == null) {
-                        // Refresh impossible/expired → force logout and surface 401.
-                        tokenProvider.onAuthenticationLost()
+                        if (hadSession) tokenProvider.onAuthenticationLost()
                         null
                     } else {
                         BearerTokens(newToken, "")

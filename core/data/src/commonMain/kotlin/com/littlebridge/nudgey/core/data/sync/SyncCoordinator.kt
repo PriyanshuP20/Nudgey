@@ -5,6 +5,8 @@ import com.littlebridge.nudgey.core.common.DeviceInfoProvider
 import com.littlebridge.nudgey.core.common.TokenProvider
 import com.littlebridge.nudgey.core.database.focus.FocusDatabase
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
+import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
@@ -91,6 +93,7 @@ class SyncCoordinator(
                 }
                 withContext(dispatchers.io) {
                     ensureDevice()
+                    backfillLocalHistory()
                     pushOutbox()
                     pullFeed()
                     syncAnnouncements()
@@ -145,9 +148,50 @@ class SyncCoordinator(
         println("NudgeySync: device ready $clientId version=${deviceInfo.appVersion}")
     }
 
+    /**
+     * Existing installs made local progress before the outbox existed. Upload
+     * that history exactly once; the server deduplicates by session id.
+     */
+    private suspend fun backfillLocalHistory() {
+        if (store.state(SyncStore.KEY_BACKFILL_DONE) == "true") return
+        val timezone = clock.timeZoneId()
+        var queued = 0
+        database.focusQueries.selectCompletedSessions().executeAsList().forEach { row ->
+            store.enqueueFocus(
+                CompletedFocusSession(
+                    id = row.id,
+                    durationMillis = row.duration_ms,
+                    startedAtEpochMillis = row.started_at_epoch_ms,
+                    completedAtEpochMillis = row.completed_at_epoch_ms,
+                    completedEpochDay = row.completed_epoch_day,
+                ),
+                timezone,
+            )
+            queued++
+        }
+        database.activitiesQueries.selectCompletedActivitySessions().executeAsList().forEach { row ->
+            store.enqueueActivity(
+                CompletedActivitySession(
+                    id = row.id,
+                    activityId = row.activity_id,
+                    durationMillis = row.duration_ms,
+                    startedAtEpochMillis = row.started_at_epoch_ms,
+                    completedAtEpochMillis = row.completed_at_epoch_ms,
+                    completedEpochDay = row.completed_epoch_day,
+                ),
+                timezone,
+            )
+            queued++
+        }
+        store.putState(SyncStore.KEY_BACKFILL_DONE, "true")
+        if (queued > 0) println("NudgeySync: backfilled $queued local session(s)")
+    }
+
     private suspend fun pushOutbox() {
-        repeat(5) {
-            val ops = store.pending(100)
+        // Keep each request short: backend applies operations serially and a
+        // large batch can exceed the 30s client timeout on slow instances.
+        repeat(25) {
+            val ops = store.pending(20)
             if (ops.isEmpty()) return
             println("NudgeySync: push ${ops.size} operation(s)")
             val response = api.push(

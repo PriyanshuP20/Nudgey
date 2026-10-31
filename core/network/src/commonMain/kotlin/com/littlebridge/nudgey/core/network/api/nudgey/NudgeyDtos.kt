@@ -87,6 +87,12 @@ data class DevicePatchDto(
 )
 
 @Serializable
+data class DevicePatchResponseDto(
+    val clientId: String,
+    val fcmUpdatedAtEpochMillis: Long,
+)
+
+@Serializable
 data class SyncOperationDto(
     val operationId: String,
     val type: String,
@@ -230,3 +236,18 @@ data class FeedbackResponseDto(val feedbackId: String)
 
 @Serializable
 data class ExportDto(val jobId: String)
+
+@Serializable
+data class ExportStatusDto(
+    val status: String,
+    val downloadUrl: String? = null,
+    val expiresAtEpochMillis: Long? = null,
+)
+
+@Serializable
+data class DeletionStatusDto(
+    val status: String,
+    val requestedAtEpochMillis: Long = 0,
+    val completedAtEpochMillis: Long? = null,
+    val error: String? = null,
+)

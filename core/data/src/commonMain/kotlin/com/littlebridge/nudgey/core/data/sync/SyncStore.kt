@@ -182,6 +182,7 @@ class SyncStore(
         const val KEY_CURSOR = "cursor"
         const val KEY_PREFERENCES_ROW_VERSION = "preferences_row_version"
         const val KEY_DEVICE_VERSION = "device_version"
+        const val KEY_BACKFILL_DONE = "backfill_done"
 
         fun randomUuid(): String {
             val hex = "0123456789abcdef"
