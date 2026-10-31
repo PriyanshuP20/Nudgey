@@ -156,6 +156,12 @@ dependencies {
         implementation(libs.firebase.crashlytics)
     }
 
+    // HTTP inspector: Chucker (real) in debug, identical-API no-op in release.
+    // api_base_url's OkHttp engine types come from core:network via ktor.
+    implementation(libs.okhttp)
+    debugImplementation(libs.chucker)
+    releaseImplementation(libs.chucker.noop)
+
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.tooling.preview)
     testImplementation(libs.junit)

@@ -2,6 +2,8 @@ package com.littlebridge.nudgey.core.network
 
 import com.littlebridge.nudgey.core.common.TokenProvider
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngineConfig
 import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpTimeout
@@ -27,13 +29,19 @@ interface HttpClientProvider {
  * Shared client configuration:
  * - Bearer auth + automatic token refresh (and auto-logout when refresh fails)
  * - Retry with exponential backoff for transient/server failures
+ *
+ * [engineConfig] lets platform callers touch engine-specific settings
+ * (e.g. OkHttp interceptors) without bypassing the shared plugins below.
  */
-fun createHttpClient(
-    engine: HttpClientEngineFactory<*>,
+fun <TEngineConfig : HttpClientEngineConfig> createHttpClient(
+    engine: HttpClientEngineFactory<TEngineConfig>,
     tokenProvider: TokenProvider?,
     enableLogging: Boolean,
+    engineConfig: HttpClientConfig<TEngineConfig>.() -> Unit = {},
 ): HttpClient = HttpClient(engine) {
     expectSuccess = true
+
+    engineConfig()
 
     install(ContentNegotiation) {
         json(

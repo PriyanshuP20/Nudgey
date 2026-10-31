@@ -48,6 +48,8 @@ import com.littlebridge.nudgey.core.localization.SharedPreferencesLanguageStore
 import com.littlebridge.nudgey.core.localization.di.localizationModule
 import com.littlebridge.nudgey.core.navigation.di.navigationModule
 import com.littlebridge.nudgey.core.network.AndroidHttpClientProvider
+import com.littlebridge.nudgey.core.network.OkHttpTooling
+import com.littlebridge.nudgey.tools.ChuckerNetworkTooling
 import com.littlebridge.nudgey.core.network.HttpClientProvider
 import com.littlebridge.nudgey.core.network.di.networkModule
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
@@ -85,7 +87,10 @@ private val platformModule: Module = module {
     single { NetworkConfig(AppConfig.apiBaseUrl) }
     single { SystemBarsAppearance() }
     single<AppDispatchers> { AndroidAppDispatchers() }
-    single<HttpClientProvider> { AndroidHttpClientProvider() }
+
+    // --- HTTP tooling (Chucker inspector in debug; no-op artifact in release) ---
+    single<OkHttpTooling> { ChuckerNetworkTooling(androidContext()) }
+    single<HttpClientProvider> { AndroidHttpClientProvider(tooling = get()) }
     single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
     single<NotificationService> {
         val context = androidContext()

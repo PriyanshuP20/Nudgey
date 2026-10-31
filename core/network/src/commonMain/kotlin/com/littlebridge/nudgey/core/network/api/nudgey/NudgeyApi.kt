@@ -200,7 +200,7 @@ class NudgeyApi(
                 else -> hex.random()
             }
         }
-        return String(chars)
+        return chars.concatToString()
     }
 }
 
