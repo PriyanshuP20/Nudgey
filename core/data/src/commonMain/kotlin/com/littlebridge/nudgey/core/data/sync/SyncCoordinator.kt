@@ -312,36 +312,46 @@ class SyncCoordinator(
 
     private suspend fun syncAnnouncements() {
         if (!featureFlags.isEnabled(Feature.NOTIFICATIONS)) return
-        val (page, _) = api.notifications()
-        println("NudgeySync: notifications ${page.items.size}")
-        page.items.forEach { item ->
-            val copy = item.copy["en"]?.jsonObject ?: return@forEach
-            val title = copy.string("title") ?: return@forEach
-            val body = copy.string("body") ?: return@forEach
-            val action = when (item.action.string("type")) {
-                "focus" -> NotificationAction.OpenFocus
-                "progress" -> NotificationAction.OpenProgress
-                "activity_landing" -> NotificationAction.OpenActivityLanding
-                "activity" -> item.action.string("id")?.let(NotificationAction::OpenActivity)
-                    ?: NotificationAction.None
-                else -> NotificationAction.None
+        var cursor: String? = null
+        var total = 0
+        repeat(10) {
+            val (page, next) = api.notifications(cursor)
+            total += page.items.size
+            page.items.forEach { item ->
+                val copy = item.copy["en"]?.jsonObject ?: return@forEach
+                val title = copy.string("title") ?: return@forEach
+                val body = copy.string("body") ?: return@forEach
+                val action = when (item.action.string("type")) {
+                    "focus" -> NotificationAction.OpenFocus
+                    "progress" -> NotificationAction.OpenProgress
+                    "activity_landing" -> NotificationAction.OpenActivityLanding
+                    "activity" -> item.action.string("id")?.let(NotificationAction::OpenActivity)
+                        ?: NotificationAction.None
+                    else -> NotificationAction.None
+                }
+                notifications.add(
+                    AppNotification(
+                        id = item.id,
+                        category = when (item.category) {
+                            "TIP" -> NotificationCategory.TIP
+                            else -> NotificationCategory.UPDATE
+                        },
+                        title = title,
+                        description = body,
+                        createdAtEpochMillis = item.publishedAtEpochMillis,
+                        createdEpochDay = clock.localEpochDay(),
+                        read = false,
+                        action = action,
+                    ),
+                )
             }
-            notifications.add(
-                AppNotification(
-                    id = item.id,
-                    category = when (item.category) {
-                        "TIP" -> NotificationCategory.TIP
-                        else -> NotificationCategory.UPDATE
-                    },
-                    title = title,
-                    description = body,
-                    createdAtEpochMillis = item.publishedAtEpochMillis,
-                    createdEpochDay = clock.localEpochDay(),
-                    read = false,
-                    action = action,
-                ),
-            )
+            if (next.isNullOrBlank() || next == cursor) {
+                println("NudgeySync: notifications $total")
+                return
+            }
+            cursor = next
         }
+        println("NudgeySync: notifications $total")
     }
 
     private fun JsonObject.string(key: String): String? =
