@@ -160,7 +160,8 @@ task 9 wiring.
 | `DB_MIGRATE_ON_START` | bootstrap migration switch | `true` only for the first dev/bring-up boot, then validate-only |
 | `MIGRATION_DATABASE_URL` / `MIGRATION_DATABASE_USER` / `MIGRATION_DATABASE_PASSWORD` | Flyway-only DDL role (`nudgey_migrator`) | CI/pre-deploy secret, never runtime |
 | `FIREBASE_PROJECT_ID` | token audience check | `nudgey-littlebridge` |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Admin SDK bootstrap | JSON value or file path; server-side only |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Admin SDK bootstrap (preferred) | JSON value or file path; server-side only |
+| `FIREBASE_WEB_API_KEY` | public-key verification + REST revocation/deletion fallback | public client key; no service-account secret required |
 | `AUTH_DEV_MODE` | dev-only `dev:` bearer tokens | **must be false in prod** |
 | `INTERNAL_JOBS_TOKEN` | bearer for `POST /internal/jobs/run` (external cron caller, §22.2) | random 32+ chars, rotateable |
 | `SUPABASE_URL` | Storage API base (server-side) | only needed for export artifacts |

@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.api.lifecycle
 
 import com.littlebridge.nudgey.api.AppServices
+import com.littlebridge.nudgey.api.auth.bearerTokenOrNull
 import com.littlebridge.nudgey.api.auth.requirePrincipal
 import com.littlebridge.nudgey.api.authUser
 import com.littlebridge.nudgey.api.http.Envelope
@@ -64,12 +65,13 @@ fun Route.lifecycleRoutes(services: AppServices) {
     }
 
     delete("/me") {
+        val idToken = call.bearerTokenOrNull()
         val principal = call.requirePrincipal(services.auth, checkRevoked = true)
         Validation.uuid(call.request.headers["Idempotency-Key"], "Idempotency-Key")
         call.enforceRate(services.rateLimiter, principal.uid, "delete", 2, 86_400)
         // The deletion job row is unique per firebase_uid, so a retry returns
         // the same durable job without a separate idempotency key.
-        val jobId = services.deletion.request(principal)
+        val jobId = services.deletion.request(principal, idToken)
         val response = buildJsonObject { put("jobId", jobId.toString()) }
         call.respond(HttpStatusCode.Accepted, Envelope(response, Meta(call.requestId())))
     }

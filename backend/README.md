@@ -38,8 +38,12 @@ DB_MIGRATE_ON_START=true \
 # GET http://localhost:8080/v1/healthz
 ```
 
-Dev auth tokens use the form `Authorization: Bearer dev:<uid>` (optionally
-`dev:<uid>:<email>`). `AUTH_DEV_MODE` must remain **false** in production.
+Production auth accepts Firebase ID tokens. With a service account, the
+Admin SDK verifies and manages accounts. Without one, the server verifies
+signatures/claims with Google’s public keys and uses the Identity Toolkit REST
+API (with `FIREBASE_WEB_API_KEY`) for revocation checks and self-service
+account deletion. Dev auth tokens use `Authorization: Bearer dev:<uid>` only
+when `AUTH_DEV_MODE=true`; that flag must remain false in production.
 
 ## Deployment
 
@@ -76,7 +80,8 @@ download route (safe fallback for local/dev).
 | `DATABASE_MAX_POOL_SIZE` | no | Pool size, default 5 |
 | `DB_MIGRATE_ON_START` | no | `true` only for bootstrap/dev; then validate-only |
 | `FIREBASE_PROJECT_ID` | yes for auth | `nudgey-littlebridge` |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | yes for auth | service-account JSON or a file path; server-side only |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | preferred for auth | service-account JSON or a file path; enables Admin SDK account management |
+| `FIREBASE_WEB_API_KEY` | fallback auth | public Firebase Web API key; enables public-key verification + REST revocation/deletion without a service account |
 | `AUTH_DEV_MODE` | dev only | accepts `dev:` bearer tokens; never enable in prod |
 | `SUPABASE_URL` | optional | Storage API base for export artifacts |
 | `SUPABASE_STORAGE_KEY` | optional | server-side Storage service key |

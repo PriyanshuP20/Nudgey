@@ -147,7 +147,7 @@ class BackendIntegrationTest {
         val principal = AuthPrincipal("delete-user", "delete@example.com", true, null, false)
         services.account.resolveActiveUser(principal)
 
-        val jobId = services.deletion.request(principal)
+        val jobId = services.deletion.request(principal, null)
         var status = services.deletion.status(principal, jobId)
         var attempts = 0
         while (status.status != "done" && status.status != "failed" && attempts < 100) {
