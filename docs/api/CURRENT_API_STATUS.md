@@ -953,22 +953,7 @@ Server read state is for announcements only; the app's local notification feed k
 
 ### `POST /v1/notifications/test` — ❌ not working
 
-Two distinct responses depending on device state:
-
-Without an FCM token on any device:
-
-```json
-{
-  "type": "https://nudgey.app/errors/e-validation",
-  "title": "Invalid request",
-  "status": 400,
-  "code": "E-VALIDATION",
-  "detail": "register a device with an FCM token first",
-  "requestId": "3ed84af6-7815-46a2-af8d-0f95f6d4a415"
-}
-```
-
-After registering a device with an FCM token:
+Current response (service account missing):
 
 ```json
 {
@@ -977,12 +962,14 @@ After registering a device with an FCM token:
   "status": 503,
   "code": "E-SERVER-UNAVAILABLE",
   "detail": "FCM delivery is not configured (service account required)",
-  "requestId": "c6a40cd4-ae23-4608-ab55-f9b29f78c0f9"
+  "requestId": "6bd30a0c-4f58-4186-80d3-a06154c118d1"
 }
 ```
 
+The route now checks FCM configuration before looking for a device token, so this `503` is returned even on a fresh account with no registered device. Once `FIREBASE_SERVICE_ACCOUNT_JSON` is configured, a user with no FCM token will get `400 E-VALIDATION` ("register a device with an FCM token first") instead.
+
 **Cause:** `FIREBASE_SERVICE_ACCOUNT_JSON` is not configured on the Render service.  
-**Impact:** FCM test delivery only. Announcement listing and read state work.  
+**Impact:** FCM test delivery only. Announcement listing, read state, user device topics and token registration work.  
 **To unblock:** add a Firebase service account JSON to the Render environment and redeploy.
 
 ---
@@ -1004,7 +991,7 @@ curl -sS -X POST "$BASE/v1/me/export" \
 ```json
 {
   "data": {
-    "jobId": "df378cef-ffaf-4b0c-b143-651642bb1d5b"
+    "jobId": "9b0d8bec-1b22-4de9-83db-30c0e9bf51a1"
   },
   "meta": {
     "requestId": "e390cdca-b8ab-4004-ad98-8f04b3a5f9c6"
@@ -1015,7 +1002,7 @@ curl -sS -X POST "$BASE/v1/me/export" \
 ### `GET /v1/me/export/{jobId}`
 
 ```bash
-curl -sS "$BASE/v1/me/export/df378cef-ffaf-4b0c-b143-651642bb1d5b" \
+curl -sS "$BASE/v1/me/export/9b0d8bec-1b22-4de9-83db-30c0e9bf51a1" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -1023,10 +1010,11 @@ curl -sS "$BASE/v1/me/export/df378cef-ffaf-4b0c-b143-651642bb1d5b" \
 {
   "data": {
     "status": "done",
-    "downloadUrl": "https://nudgey.onrender.com/v1/me/export/df378cef-ffaf-4b0c-b143-651642bb1d5b/download"
+    "downloadUrl": "https://nudgey.onrender.com/v1/me/export/9b0d8bec-1b22-4de9-83db-30c0e9bf51a1/download",
+    "expiresAtEpochMillis": 1793539881394
   },
   "meta": {
-    "requestId": "6ff1c065-5e00-4d7c-b193-afc28866b683"
+    "requestId": "570333ff-2197-49f6-8bf5-4167d1069bb6"
   }
 }
 ```
@@ -1036,7 +1024,7 @@ Status values: `queued`, `done`, `failed`, `expired`. Jobs completed within a fe
 ### `GET /v1/me/export/{jobId}/download`
 
 ```bash
-curl -sS "$BASE/v1/me/export/df378cef-ffaf-4b0c-b143-651642bb1d5b/download" \
+curl -sS "$BASE/v1/me/export/9b0d8bec-1b22-4de9-83db-30c0e9bf51a1/download" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -1224,7 +1212,7 @@ Only one route is currently non-functional:
 
 | Route | Status | Reason | Fix |
 |---|---|---|---|
-| `POST /v1/notifications/test` | ❌ 503 | `FIREBASE_SERVICE_ACCOUNT_JSON` is not set on Render, so Firebase Admin cannot send FCM messages. Without any FCM-token device it returns 400 first. | Add a Firebase service account JSON to the Render environment and redeploy. |
+| `POST /v1/notifications/test` | ❌ 503 | `FIREBASE_SERVICE_ACCOUNT_JSON` is not set on Render, so Firebase Admin cannot send FCM messages. The route checks this before device-token presence and returns 503. | Add a Firebase service account JSON to the Render environment and redeploy. |
 
 No other v1 route returned an unexpected failure during this verification. `POST /internal/jobs/run` is working but restricted; it is not a mobile API.
 
@@ -1246,3 +1234,25 @@ Notes:
 - `POST /v1/me/export` stores `exportJobId`; `DELETE /v1/me` stores `deletionJobId`.
 - `DELETE /v1/me` is destructive. Use a disposable Firebase user.
 - The collection is configured for the live `https://nudgey.onrender.com` backend. The free Render instance may cold-start for up to ~60 seconds after idle.
+
+---
+
+## 12. Android client integration status
+
+The live API is now wired into the Android app as follows:
+
+| Capability | Status | Details |
+|---|---|---|
+| Firebase anonymous + email auth | ✅ | Auth is restored at Application startup; guest sign-in is the first-launch path |
+| Device registration | ✅ | UUID client id + semver app version |
+| FCM token registration | ✅ | `PATCH /v1/devices/{clientId}` with token and topics during sync |
+| FCM receive | ✅ | `FirebaseMessagingService` handles token rotation, foreground and data messages |
+| Push topic subscription | ✅ | `announcements`, `reminders`, `missions` |
+| Foreground/background sync | ✅ | In-process coordinator + 15-minute WorkManager worker |
+| Outbox persistence | ✅ | Survives process death; retries idempotently |
+| Remote preferences | ✅ | Applied on pull unless a local preference change is pending |
+| Feature kill switches | ✅ | `sync.enable` and `backend.enable` from `/v1/content/config` |
+| Account-gone handling | ✅ | `410 E-ACCOUNT-GONE` clears local data, outbox and session |
+| Server + device export | ✅ | Settings export composes both JSON documents |
+| Account deletion UI | ✅ | Settings → Data & privacy → Delete account, with confirmation |
+| FCM test delivery | ❌ | Blocked on `FIREBASE_SERVICE_ACCOUNT_JSON` on Render |

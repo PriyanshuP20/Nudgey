@@ -1,8 +1,10 @@
 package com.littlebridge.nudgey.push
 
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
+import com.littlebridge.nudgey.sync.SyncWorker
 import com.littlebridge.nudgey.core.notification.NotificationService
 import org.koin.core.context.GlobalContext
 
@@ -14,7 +16,12 @@ import org.koin.core.context.GlobalContext
 class NudgeyMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
-        runCatching { koin<SyncCoordinator>().requestSync() }
+        // Register/refresh the token through the worker so auth is restored
+        // even if this callback wakes a fresh process.
+        runCatching {
+            WorkManager.getInstance(this)
+                .enqueue(OneTimeWorkRequestBuilder<SyncWorker>().build())
+        }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {

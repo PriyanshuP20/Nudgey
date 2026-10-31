@@ -893,6 +893,13 @@
     <string name="settings_delete_data_title">Delete all local data?</string>
     <string name="settings_delete_data_body">This permanently removes your local Nudgey history and preferences.</string>
     <string name="settings_delete_data_confirm">Delete data</string>
+    <string name="settings_delete_account">Delete account</string>
+    <string name="settings_delete_account_desc">Permanently delete your Nudgey account and synced data.</string>
+    <string name="settings_delete_account_title">Delete your account?</string>
+    <string name="settings_delete_account_body">This permanently deletes your Nudgey account, synced data, and sign-in. This cannot be undone.</string>
+    <string name="settings_delete_account_confirm">Delete account</string>
+    <string name="settings_account_deleted">Your Nudgey account was deleted.</string>
+    <string name="settings_account_delete_failed">Could not delete your account.</string>
     <string name="settings_export_failed">Could not export your data.</string>
     <string name="settings_data_deleted">Local Nudgey data deleted.</string>
     <string name="settings_export_share_title">Nudgey data</string>

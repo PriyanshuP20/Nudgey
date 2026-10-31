@@ -141,6 +141,13 @@ class NudgeyApi(
     suspend fun exportStatus(jobId: String): ExportStatusDto =
         data { client.get("$root/me/export/$jobId") }
 
+    suspend fun downloadExport(jobId: String): String =
+        try {
+            client.get("$root/me/export/$jobId/download").bodyAsText()
+        } catch (e: ResponseException) {
+            throw e.toApiException()
+        }
+
     suspend fun deletionStatus(jobId: String): DeletionStatusDto =
         data { client.get("$root/me/deletion/$jobId") }
 

@@ -79,6 +79,7 @@ fun SettingsScreen(
     onProfileClick: () -> Unit = {},
     onExportData: () -> Unit = {},
     onDeleteData: () -> Unit = {},
+    onDeleteAccount: () -> Unit = {},
     onSimulateDeepLink: (String) -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
@@ -92,6 +93,7 @@ fun SettingsScreen(
         onProfileClick = onProfileClick,
         onExportData = onExportData,
         onDeleteData = onDeleteData,
+        onDeleteAccount = onDeleteAccount,
         onSendTestNotification = viewModel::sendTestNotification,
         onSignOut = viewModel::signOut,
         onLogTestEvent = viewModel::logTestEvent,
@@ -116,6 +118,7 @@ private fun SettingsContent(
     onProfileClick: () -> Unit,
     onExportData: () -> Unit,
     onDeleteData: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onSendTestNotification: () -> Unit,
     onSignOut: () -> Unit,
     onLogTestEvent: () -> Unit,
@@ -130,6 +133,7 @@ private fun SettingsContent(
 ) {
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
     var showDeleteDataDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
     val demoName = stringResource(Res.string.settings_demo_profile_name)
     val accountName = if (state.authEnabled) state.accountName ?: demoName else demoName
 
@@ -328,6 +332,19 @@ private fun SettingsContent(
                         )
                     },
                 )
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(Res.string.settings_delete_account),
+                    subtitle = stringResource(Res.string.settings_delete_account_desc),
+                    onClick = { showDeleteAccountDialog = true },
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.DeleteForever,
+                            tint = SettingsColors.Coral,
+                            container = Color(0xFF3C241D),
+                        )
+                    },
+                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -391,6 +408,32 @@ private fun SettingsContent(
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_cancel),
                 onClick = { showDeleteDataDialog = false },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+        }
+    }
+
+    if (showDeleteAccountDialog) {
+        NudgeySettingsDialog(
+            title = stringResource(Res.string.settings_delete_account_title),
+            onDismiss = { showDeleteAccountDialog = false },
+        ) {
+            SettingsDialogBody(stringResource(Res.string.settings_delete_account_body))
+            Spacer(modifier = Modifier.height(20.dp))
+            SettingsDialogAction(
+                label = stringResource(Res.string.settings_delete_account_confirm),
+                onClick = {
+                    showDeleteAccountDialog = false
+                    onDeleteAccount()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            SettingsDialogAction(
+                label = stringResource(Res.string.settings_cancel),
+                onClick = { showDeleteAccountDialog = false },
                 modifier = Modifier.fillMaxWidth(),
                 primary = false,
             )

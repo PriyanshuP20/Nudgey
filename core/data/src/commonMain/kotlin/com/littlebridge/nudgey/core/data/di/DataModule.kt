@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.core.data.di
 
+import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
+import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.activity.SqlDelightActivityStore
 import com.littlebridge.nudgey.core.data.backup.SqlDelightUserDataManager
 import com.littlebridge.nudgey.core.data.focus.FocusRepositoryImpl
@@ -28,6 +30,8 @@ import org.koin.dsl.module
 val dataModule: Module = module {
     single { Json { ignoreUnknownKeys = true; isLenient = true } }
     single { SyncStore(get(), get(), get(), get()) }
+    single { ExportManager(get(), get(), get()) }
+    single { AccountLifecycleManager(get(), get(), get(), get(), get()) }
     single { SyncCoordinator(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single<SyncScheduler> { get<SyncCoordinator>() }
 

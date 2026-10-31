@@ -1030,7 +1030,7 @@
                 "test"
               ]
             },
-            "description": "Expected to fail with 503 until FIREBASE_SERVICE_ACCOUNT_JSON is configured. Without an FCM token it returns 400.",
+            "description": "Returns 503 while FIREBASE_SERVICE_ACCOUNT_JSON is missing. If FCM is configured but no device has an FCM token, returns 400.",
             "body": {
               "mode": "raw",
               "raw": "{}",

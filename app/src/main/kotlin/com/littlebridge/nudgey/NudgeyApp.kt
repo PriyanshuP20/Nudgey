@@ -70,6 +70,8 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
+import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
+import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
@@ -170,6 +172,8 @@ private fun MainScaffold() {
     val focusRepository = koinInject<FocusRepository>()
     val focusPreferences = koinInject<FocusPreferencesRepository>()
     val userDataManager = koinInject<UserDataManager>()
+    val exportManager = koinInject<ExportManager>()
+    val accountLifecycle = koinInject<AccountLifecycleManager>()
     val focusClock = koinInject<FocusSessionClock>()
     val focusSystemController = koinInject<FocusSystemController>()
     val systemBarsAppearance = koinInject<SystemBarsAppearance>()
@@ -194,6 +198,8 @@ private fun MainScaffold() {
     val allCaughtUpMessage = stringResource(Res.string.home_all_caught_up)
     val exportFailedMessage = stringResource(Res.string.settings_export_failed)
     val dataDeletedMessage = stringResource(Res.string.settings_data_deleted)
+    val accountDeletedMessage = stringResource(Res.string.settings_account_deleted)
+    val accountDeleteFailedMessage = stringResource(Res.string.settings_account_delete_failed)
     val exportShareTitle = stringResource(Res.string.settings_export_share_title)
     val context = LocalContext.current
     val shareActivity: (String, String) -> Unit = { title, text ->
@@ -490,7 +496,7 @@ private fun MainScaffold() {
                         },
                         onExportData = {
                             scope.launch {
-                                val json = runCatching { userDataManager.exportJson() }.getOrNull()
+                                val json = runCatching { exportManager.combinedExport() }.getOrNull()
                                 if (json != null) {
                                     shareActivity(exportShareTitle, json)
                                 } else {
@@ -503,6 +509,13 @@ private fun MainScaffold() {
                                 runCatching { userDataManager.deleteAll() }
                                     .onSuccess { snackbarHostState.showSnackbar(dataDeletedMessage) }
                                     .onFailure { snackbarHostState.showSnackbar(exportFailedMessage) }
+                            }
+                        },
+                        onDeleteAccount = {
+                            scope.launch {
+                                accountLifecycle.deleteAccount("Deleted from Settings")
+                                    .onSuccess { snackbarHostState.showSnackbar(accountDeletedMessage) }
+                                    .onFailure { snackbarHostState.showSnackbar(accountDeleteFailedMessage) }
                             }
                         },
                         onSimulateDeepLink = deepLinkController::handle,

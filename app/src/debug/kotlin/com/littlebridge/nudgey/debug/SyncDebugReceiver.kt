@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
+import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.data.sync.SyncStore
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
@@ -43,6 +45,8 @@ import org.koin.core.context.GlobalContext
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action export
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action export_status --es jobId <uuid>
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action device_topics
+ *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action export_combined
+ *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action delete_account_manager
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action delete_account
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action test_push
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action feedback
@@ -187,6 +191,22 @@ class SyncDebugReceiver : BroadcastReceiver() {
                         }.onSuccess { println("NudgeyDebug: device topics $it") }
                             .onFailure { println("NudgeyDebug: device topics failed $it") }
                     }
+                }
+            }
+            "export_combined" -> {
+                val manager = koin.get<ExportManager>()
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    runCatching { manager.combinedExport() }
+                        .onSuccess { println("NudgeyDebug: combined export bytes=${it.length}") }
+                        .onFailure { println("NudgeyDebug: combined export failed $it") }
+                }
+            }
+            "delete_account_manager" -> {
+                val manager = koin.get<AccountLifecycleManager>()
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    manager.deleteAccount("account lifecycle manager test")
+                        .onSuccess { println("NudgeyDebug: account deleted via manager") }
+                        .onFailure { println("NudgeyDebug: account manager delete failed $it") }
                 }
             }
             "delete_account" -> {
