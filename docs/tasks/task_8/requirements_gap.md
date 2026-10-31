@@ -1,16 +1,16 @@
 # Task 8 — Missing-Requirements Ledger
 
-Date: 2026-10-29 · Status: **complete sweep, every gap either ruled or listed open**
+Date: 2026-10-29 · Status: **complete sweep; all engineering gaps ruled (owner-supplied policy copy tracked in R-25)**
 
 Method: requirement-by-requirement audit across (1) the advisory guide's
-launch checklist, (2) `planning.md` §1–§14, (3) `api_inventory.md` v3
+launch checklist, (2) `planning.md` §1–§15, (3) `api_inventory.md` v4
 (ST/M/E/CASE §2–§13), (4) the live codebase (`Focus.sq`…`Notifications.sq`,
 `FocusModels`, `MissionModels`, `ActivityCatalog`, `NotificationHistory`,
 `TokenProvider`, `AuthUser/AuthSession`, `UserDataManager`, Settings UI),
 and (5) platform policy obligations (Google Play account deletion & data
 safety). Anything **not written down anywhere before today** is an entry
-here. Legend: **RULED** = decision made, binding now · **OPEN** = needs a
-decision, lists *who/when*.
+here. Legend: **RULED** = decision made, binding now · **OPEN** = owner-
+supplied copy or a deliberately deferred capability (never a spec ambiguity).
 
 Ownership note: single-developer project; "who" is the product owner
 (sometimes with implementation agent input). Items open at a phase gate
@@ -30,18 +30,22 @@ accept anonymous bearer tokens identically.
 **R-02 — Guest→account upgrade data continuity (RULED).**
 `linkWithCredential` keeps the same Firebase uid ⇒ the `app_users` row and
 all server data survive the link untouched. Add a Phase-2 test: link flow
-must NOT change uid; if a *new* identity is created instead (user picked a
-different Google), the orphan policy applies (deferred candidate #1,
-`planning.md §14` + contract §10) — old data stays orphaned, no merge in v1.
+must NOT change uid; the server also reconciles `is_guest` from the verified
+token provider on each request, so the guest flag clears after linking. If a
+*new* identity is created instead (user picked a different Google), the
+orphan policy applies (deferred candidate #1, contract §10) — old data stays
+orphaned, no merge in v1.
 
 **R-03 — Session day attribution & timezone snapshots (RULED).**
-Attribution day = **completion day in the device tz at completion time**.
-Client sends its current IANA tz in the push envelope (`deviceTimezone`,
-added to §13.4 contract today); server refreshes the registered device tz
-(last-write-wins) and recomputes day/period keys from verified timestamps +
-that tz. Traveling mid-day may shift a session's attributed day — accepted
-v1 (streak math is server-recomputed, never client-pasted). Mirrors
-ST-09/Mission `periodKey` rules.
+Attribution day = **completion day in the IANA timezone supplied on that
+operation**. Every focus/activity/claim operation carries its own `timezone`;
+there is no batch-wide timezone. The server recomputes `completedEpochDay` and
+period keys from `...AtEpochMillis` + that timezone, and may refresh the
+device's timezone hint (last-write-wins) for diagnostics. Traveling mid-day
+may shift a session's day — accepted v1 (streak math is server-recomputed,
+never client-pasted). Client instants are CASE-08 sanity-checked; server
+commit timestamps/sequence remain the ordering/audit authority. Weekly keys
+are ISO-8601 weeks, Monday start.
 
 **R-04 — Midnight-spanning / multi-day sessions (RULED).**
 A session that starts 23:40 and completes 00:10 belongs entirely to the
@@ -54,13 +58,20 @@ Client shows: local optimistic XP (existing `totalXp` math, `nextLevelXp =
 100` progression) that **converges to server truth after each pull**
 (preferences: server balance is authoritative; optimistic deltas only from
 unsynced local claims). Contract §12 reminder: level math stays client-side,
-server ships `xpBalance` only.
+server ships `xpBalance` only. Trust model: v1 validates shape/bounds/dedupe/
+eligibility but does not attest that a session actually occurred; XP is
+motivational, and App Check/Play Integrity is deferred until XP becomes an
+economy.
 
 **R-06 — Outbox retention policy (RULED).**
-Ops persist until `applied`/`duplicate` (never drop on `rejected` — surface
-to diagnostics only). After ack, keep the outbox row 30 days for field
-diagnosis, then prune. No size cap beyond ST-11's 100-op batch chunking; a
-months-offline backlog is reproducible because local rows are the truth.
+Ops persist until `applied`/`duplicate`. A `rejected` + `retryable=false` op is
+moved immediately to a local dead-letter/diagnostics table (terminal server
+rejection); a `rejected` + `retryable=true` op stays queued and retries with
+the same `operationId` after the cause is corrected (e.g. preference re-fetch
+or next pull). Nothing retries forever or blocks the queue. After ack, keep
+normal outbox rows 30 days for field diagnosis, then prune. No size cap beyond
+ST-11's 100-op batch chunking; a months-offline backlog is reproducible
+because local rows are the truth.
 
 **R-07 — Sync trigger set (RULED).**
 `SyncCoordinator` fires on: (1) app cold start, (2) foreground transition,
@@ -68,15 +79,20 @@ months-offline backlog is reproducible because local rows are the truth.
 expedited background work; single coordinator instance (Koin singleton), no
 UI-originated sync calls. CASE-12's anti-storm rules apply to all four.
 
-**R-08 — Settings "Data & privacy" reconciliation with server era (RULED
-with minor OPEN).**
+**R-08 — Settings "Data & privacy" reconciliation with server era (RULED;
+owner copy pending).**
 Today's Settings exports/wipes **local** data only (`SqlDelightUserDataManager`,
-confirmed in `SettingsScreen.kt`). Once `backend.enable`: Export must offer
-(or chain) the server export (`POST /v1/me/export`), and Delete must
-distinguish "delete local data" vs "delete account" — Play policy requires
-a discoverable in-app account-deletion path ⇒ it must be reachable from
-Settings (and login/account screens). OPEN (minor, product copy): exact
-labels/confirmation dialogs — decide before Phase 7.
+confirmed in `SettingsScreen.kt`). Once `backend.enable`: export offers a
+**composed archive** — server-owned JSON (profile, preferences, devices
+without FCM tokens, completed sessions, progress, claims, ledger, feedback)
+plus device-only JSON
+(active sessions, break state, favorites, notifications, local preference
+snapshot; theme once `ThemeStore` export wiring lands); delete offers
+local-only vs account deletion, with `GET /v1/me/deletion/{jobId}` status
+polling. Play policy requires a discoverable in-app account-deletion path from
+Settings and login/account screens. Owner action (minor, product copy): exact
+labels/confirmation dialogs — decide before Phase 7; the engineering flow is
+fixed.
 
 **R-09 — Notification feature prerequisites before G3 (RULED).**
 Logged explicitly so nobody assumes they exist: no FCM integration in code;
@@ -87,22 +103,23 @@ requires FCM + scheduler + notification preferences UX to land first.
 
 ## B. Backend build & deploy requirements
 
-**R-10 — Backend repo placement (OPEN — decide at Phase 1 start).**
-Recommendation stands: separate `nudgey-backend` repository (deployment,
-migrations, tests escape the app's Gradle surface). Deciding this first
-unblocks Phase 1.
+**R-10 — Backend repo placement (RULED).**
+Separate `nudgey-backend` repository. Deployment, migrations, and backend
+tests stay out of the app's Gradle surface; the backend consumes the shared
+API contract/OpenAPI artifact rather than app modules.
 
-**R-11 — Supabase topology: region, pooler mode, dev/prod split (OPEN at
-Phase 3, approach ruled).**
-Approach: shared pooler **session mode** (Render is IPv4-only); **two free
-Supabase projects** — dev (disposable) + prod. Verify region nearest Render
-region and the 2-running-projects free-tier cap at build; put both
-connection strings in the env inventory (R-13).
+**R-11 — Supabase topology: region, pooler mode, dev/prod split (RULED).**
+Two free Supabase projects — dev (disposable) + prod. Use the shared pooler
+in **session mode** (Render is IPv4-only). Choose the Supabase region closest
+to the Render region at setup and record the actual region/pooler host in the
+backend README and R-13 env inventory; verify the two-running-projects
+free-tier cap at build.
 
-**R-12 — Render instance tier & hour budget (OPEN at Phase 1).**
-Free tier = ~750 h/mo **shared across all Render services** — a backend +
-any other service must fit. Decide sleep-tolerance posture at launch
-(paid always-on is post-feedback insurance, `planning.md §14`).
+**R-12 — Render instance tier & hour budget (RULED).**
+Launch on the free tier (~750 h/mo shared across Render services), accept
+sleep as normal traffic, and keep no keep-alive pinger (`architecture.md`
+§12 / R-30). Paid always-on is post-feedback insurance only; it must not be
+required for v1 correctness.
 
 **R-13 — Environment variable inventory (RULED — complete list).**
 
@@ -110,11 +127,12 @@ any other service must fit. Decide sleep-tolerance posture at launch
 |---|---|---|
 | `APP_ENV` | dev/prod | drives which Supabase DB + flag verbosity |
 | `DATABASE_URL` | JDBC via pooler (session mode) | SSL required |
-| `DATABASE_USER` / `DATABASE_PASSWORD` | dedicated least-priv role (R-23) | prod + dev variants |
+| `DATABASE_USER` / `DATABASE_PASSWORD` | dedicated least-priv runtime role (`nudgey_api`) | prod + dev variants |
+| `MIGRATION_DATABASE_URL` / `MIGRATION_DATABASE_USER` / `MIGRATION_DATABASE_PASSWORD` | Flyway-only DDL role (`nudgey_migrator`) | CI/pre-deploy secret, never runtime |
 | `FIREBASE_PROJECT_ID` | token audience check | `littlebridge-nudgey` |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Admin SDK bootstrap | secret-file alternative allowed |
 | `INTERNAL_JOBS_TOKEN` | bearer for `POST /internal/jobs/run` (external cron caller, §22.2) | random 32+ chars, rotateable |
-| `SUPABASE_STORAGE_KEY` | service key for the private export bucket | **server-side only** carve-out (§22.1); export artifacts |
+| `SUPABASE_STORAGE_KEY` | service key for the private export bucket | **server-side only** allowed Storage carve-out; export artifacts |
 | `PORT` | Render bind | `0.0.0.0` |
 
 Nothing DB/Firebase-related may appear in app BuildConfig (day-one rule
@@ -123,14 +141,16 @@ any suspected leak; document the rotation steps in the backend repo README.
 
 **R-14 — CI pipeline for backend repo (RULED).**
 Every PR: Kotlin tests, migration dry-run against disposable Postgres,
-OpenAPI spec generation + diff check. Main: deploy hook to Render
-(auto-deploy on main for dev; prod deploy manual by choice of owner).
+OpenAPI spec generation + diff check. Main: build image, run a protected
+pre-deploy migration job with `nudgey_migrator` after a fresh backup, then
+deploy to Render (auto-deploy for dev; prod deploy manual by owner choice).
 
 **R-15 — Migration policy (RULED).**
-Flyway, forward-only, numbered, reviewed before prod run. Dev DB is
-disposable (re-seed allowed); prod migrations run only after a fresh
-backup (R-28). No experimental migrations against prod (standing rule
-`planning.md §8`).
+Flyway, forward-only, numbered, reviewed before prod run. The `nudgey_migrator`
+role runs migrations in a protected CI/pre-deploy job after a fresh backup;
+the runtime `nudgey_api` role has no DDL and boots with `flyway validate` only.
+Dev DB is disposable (re-seed allowed); no experimental migrations against
+prod (standing rule `planning.md §8`).
 
 **R-16 — Mission-definition parity guard (RULED).**
 `/v1/content/missions` seed values must mirror the `MissionId` enum at
@@ -150,9 +170,10 @@ a months-offline device must not burn its first batch on a predictable 401.
 
 **R-18 — Rate-limit budgets (RULED — numeric defaults, tunable via config).**
 Recorded in contract ST-10: sync push ≤ 6 batches/min/uid; pull ≤ 30/min;
-claims ≤ 10/h; feedback ≤ 5/day; export/deletion ≤ 2/day; device (re) register ≤ 6/day. Exhaustion ⇒ `429` + `Retry-After` (outbox honors it
-instead of its own backoff). Values tunable via `/v1/content/config`
-without redeploy.
+progress ≤ 30/min; general reads ≤ 120/min; claims ≤ 10/h; feedback ≤ 5/day;
+export/deletion ≤ 2/day; device (re)register ≤ 6/day. Exhaustion ⇒ `429` +
+`Retry-After` (outbox honors it instead of its own backoff). Values tunable
+via `/v1/content/config` without redeploy.
 
 **R-19 — Error decode & localization (RULED).**
 `core/network` gains a `problem+json` decoder mapping E-codes → `AppError`
@@ -167,27 +188,32 @@ breadcrumb into diagnostics (Crashlytics breadcrumbs + the `sync_operations`
 audit trail) with redaction per ST-12. One analytics event family max for
 sync outcome (`applied_ops_count`, `failure_e_code`) — no PII.
 
-**R-21 — API base URL configuration (RULED base; pinning OPEN).**
+**R-21 — API base URL configuration (RULED; pinning deferred).**
 `BuildConfig.API_BASE_URL` per buildType (dev → `nudgey-api-dev` service,
-release → prod service or custom domain). No custom domain at launch.
-Certificate pinning: optional post-v1 hardening — logged as deferred
-candidate #7 in the contract's §10 list.
+release → prod service or custom domain). The build must fail if the
+corresponding `nudgey.apiBaseUrl`/`nudgey.apiBaseUrlRelease` property is
+missing; `jsonplaceholder.typicode.com` must not remain as a default.
+No custom domain at launch. Certificate pinning: optional post-v1 hardening —
+logged as deferred candidate #7 in the contract's §10 list.
 
-**R-22 — Content cache format (OPEN — decided at build, task-9 Phase 6).**
-Pointer kept from contract §11(3): SQLDelight content tables vs JSON blob
-cache. Inputs now confirmed: field-level queries needed for filter chips
-(category/duration/energy enums in §13.3) ⇒ tables likely win. Not blocking.
+**R-22 — Content cache format (RULED).**
+Use SQLDelight content tables (not an opaque JSON blob): filter chips need
+field-level queries on category/duration/energy (§13.3), and migrations need
+typed columns. Store the full payload JSON alongside indexed fields if
+needed for forward compatibility.
 
 ## D. Security, privacy & compliance
 
 **R-23 — Supabase hardening (RULED).**
-Ktor is the **only** client of the database: dedicated least-privilege Postgres
-role (per-table grants) replaces raw `postgres` superuser for the runtime;
-Supabase's auto-generated Data API / anon-key surface is **not used by the
-app at all** (no anon key ships, no `supabase-kt` client in the app) —
-revoke anon/authenticated grants on all tables at setup. RLS policy authoring:
-not required while only the API role talks to the DB; document this choice
-in the backend README so a future "direct-to-Supabase" experiment is caught.
+Ktor is the **only** client of the database: dedicated least-privilege runtime
+role (`nudgey_api`, DML only) plus a migration role (`nudgey_migrator`, DDL,
+CI-only). Supabase's auto-generated Data API / anon-key surface is **not used
+by the app at all** (no anon key ships, no `supabase-kt` client in the app) —
+revoke anon/authenticated grants on all tables and configure default
+privileges. The private `nudgey-exports` Storage bucket is the single
+server-side platform carve-out; no client access. RLS policy authoring is not
+required while only the API role talks to the DB; document this choice in the
+backend README so a future "direct-to-Supabase" experiment is caught.
 
 **R-24 — Firebase token revocation posture (RULED).**
 Default verification: `checkRevoked = false` (performance; per-request cost).
@@ -195,19 +221,27 @@ Exceptions with `checkRevoked = true`: `DELETE /v1/me`, `POST /v1/me/export`,
 and feedback submission. Documented because the default silently weakens a
 policy Play reviewers ask about.
 
-**R-25 — Privacy policy & Play data declarations (OPEN — content by owner;
-requirement standing now).**
+**R-25 — Privacy policy & Play data declarations (RULED requirement;
+owner-supplied copy).**
 Before any Play submission: privacy policy URL (must disclose: email for
-sign-in modes, focus/mission data stored server-side, feedback free text, crash +
-analytics SDKs), Play Data Safety form matching the actual flows above, and
-an in-app privacy-policy link (Settings "Data & privacy" section, R-08).
-Deletion/export flows already exist as APIs — declarations must match.
+sign-in modes, focus/mission data stored server-side, feedback free text,
+crash + analytics SDKs), Play Data Safety form matching the actual flows
+above, and an in-app privacy-policy link (Settings "Data & privacy" section,
+R-08). The engineering requirement is closed; only the legal/policy copy and
+console declarations remain owner actions, and they must match the shipped
+flows.
 
 **R-26 — Account lifecycle SLAs (RULED).**
 Deletion job completes Postgres purge + Firebase account deletion ≤ 72 h
 of request (durable, retried). Export downloadable ≤ 24 h after request
-(signed URL valid 24 h — contract §13.2). Both surface in-app status (jobId
-polling). Guests included.
+(signed URL valid 24 h — contract §13.2). Both surface in-app status via
+`GET /v1/me/export/{jobId}` and `GET /v1/me/deletion/{jobId}`. Any non-`done`
+deletion state returns `403 E-ACCOUNT-DELETION-PENDING`; `done` returns
+`410 E-ACCOUNT-GONE` — the deletion-status route is exempt so clients can poll
+terminal state, and a terminal `failed` keeps the write block until resolved.
+Account deletion also cancels pending exports and deletes their artifacts.
+Guests included. Job rows survive the user purge and remain owned by the
+verified `firebase_uid` after it.
 
 **R-27 — Server content localization pipeline (RULED).**
 Each content revision declares `locales[]` (ST-13). Authoring rule: a
@@ -228,20 +262,25 @@ a weekly scheduled GitHub Action `pg_dump` into 90-day artifacts
 (`architecture.md` §22.2) — manual remains the baseline when automation is
 stale or failing.
 
-**R-29 — Free-tier quota monitoring (OPEN-lite — choose channel at Phase 8).**
-Monthly manual review: Supabase DB size/egress, Render hours, Firebase Auth
-MAU count. Alerting automation is out of proportion for a single dev;
-the review is a calendar task with explicit thresholds recorded here:
-DB > 300 MB (of 500), Render hours > 600/mo, Auth MAUs > 10 k (of 50 k).
+**R-29 — Free-tier quota monitoring (RULED).**
+Monthly manual review is the channel (no alerting automation for a single
+dev): Supabase DB size/egress, Render hours, Firebase Auth MAU count. The
+review is a calendar task with explicit thresholds: DB > 300 MB (of 500),
+Render hours > 600/mo, Auth MAUs > 10 k (of 50 k).
+Capacity plan: retain raw sessions 24 months, roll older data into daily
+aggregates/archive, and move to Supabase Pro before sustained 10k-user growth.
 
 **R-30 — Server-side maintenance jobs (RULED — refined to two-tier cron).**
 DB-level prunes run on Supabase **`pg_cron`** (free tier; fires even while
-Render sleeps): `sync_operations` > 90 days (ST-05), expired export
-artifacts (24 h), `change_feed`/tombstone retention. App-level sweeps
-(stuck export/deletion job resume) run via an **external scheduled caller**
-(GitHub Actions cron) POSTing `POST /internal/jobs/run` guarded by
-`INTERNAL_JOBS_TOKEN`. In-process timers are best-effort only — the free
-instance sleeps. Full schedule table: `architecture.md` §22.2.
+Render sleeps): `sync_operations` > 180 days (ST-05), completed
+`idempotency_keys` > 90 days plus stale `in_progress` > 10 min, expired export
+artifacts via Storage API/lifecycle (24 h), `change_feed`/tombstone retention
+(180 d), terminal job rows after 1 year (failed deletion jobs retained), and
+raw-session rollup/retention once the DB approaches the 300 MB trigger. App-level sweeps (stuck export/deletion job resume) run via an
+**external scheduled caller** (GitHub Actions cron) POSTing
+`POST /internal/jobs/run` guarded by `INTERNAL_JOBS_TOKEN`. In-process timers
+are best-effort only — the free instance sleeps. Full schedule table:
+`architecture.md` §22.2.
 
 **R-31 — Structured logging & requestId correlation (RULED).**
 JSON-structured logs; every request line carries `requestId` (ST-12) so a
@@ -254,32 +293,38 @@ alert pipeline v1 — logs are read from the Render dashboard when needed.
 **R-32 — Contract tests per endpoint (RULED).**
 Generated from the OpenAPI spec (Phase 1): each M-x endpoint gets request/
 response round-trip tests against the §13 schemas, plus E-code mapping
-tests (§5) including the less-traveled `410 E-SYNC-CURSOR-GONE`,
-`410 E-ACCOUNT-GONE`, `422 E-UNSUPPORTED-SCHEMA`.
+tests (§5) including `410 E-SYNC-CURSOR-GONE`, `410 E-ACCOUNT-GONE`,
+`403 E-ACCOUNT-DELETION-PENDING`, `412 E-PREFERENCE-VERSION`, and
+`422 E-UNSUPPORTED-SCHEMA`.
 
 **R-33 — Offline chaos matrix for sync (RULED).**
 Client-integration tests: kill mid-batch ⇒ resume without loss (outbox
 persists pre-send); duplicate replay ⇒ `duplicate`, no double XP; apply
 failure during pull ⇒ cursor does not advance; months-offline replay with
 clock drift (CASE-08); server asleep during foreground session (CASE-01) ⇒
-UI unaffected. Maps 1:1 onto `planning.md §13` Offline-sync checks.
+UI unaffected; per-op timezone attribution across travel; second device
+rebuilds session history from feed entries; preferences CAS conflict →
+re-fetch and retry. Maps 1:1 onto `planning.md §13` Offline-sync checks.
 
-**R-34 — Load sanity on free tier (OPEN-lite — shape at Phase 8).**
-Expectation, not a hard gate: a scripted device-sim (≤ 200 sync batches/min
-aggregate, claims rampage bounded by R-18) demonstrates the shared pooler
-doesn't saturate; document actual conn pool size used and drop the run if
-Supabase free-tier limits make it meaningless — record findings in the
-backend README instead of enforcing a false CI gate.
+**R-34 — Load sanity on free tier (RULED).**
+Expectation, not a hard CI gate: a scripted device-sim (≤ 200 sync
+batches/min aggregate, claim volume bounded by R-18) demonstrates the shared
+pooler does not saturate. Record the actual pool size and findings in the
+backend README; if Supabase free-tier limits make the run meaningless, stop
+the run and record that, rather than enforcing a false gate.
 
 ---
 
 ## Cross-reference to standing docs
 
 - Contract deltas discovered by this sweep and already applied to
-  `api_inventory.md`: push envelope `deviceTimezone` (R-03), ST-10 numeric
-  budgets (R-18), deferred-candidates += cert pinning (R-21 #7).
-- Unchanged open questions in `planning.md §14` remain authoritative where
-  they overlap (backend repo location, Supabase region mode, auth or
-  region configs — R-10/R-11/R-12 are their ledger view).
-- Every RULED item is binding for the implementation task cut from these
-  docs (task 9); OPEN items name their phase-gate deadline.
+  `api_inventory.md`: epoch-millisecond instants (`...EpochMillis`), per-op
+  `timezone` (R-03), ST-10 numeric budgets (R-18), deferred-candidates +=
+  cert pinning (R-21 #7), single preferences write path, deletion/export
+  status endpoints, commit-order feed, and composed export.
+- Decisions closed in `planning.md §14` are authoritative where they overlap
+  (backend repo location, Supabase region/pooler, Render tier — R-10/R-11/R-12
+  are their ledger view).
+- Every RULED item is binding for the implementation task cut from these docs
+  (task 9); deferred capabilities name their trigger and are not v1
+  dependencies.

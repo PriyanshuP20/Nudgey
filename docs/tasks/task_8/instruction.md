@@ -1,16 +1,16 @@
 # Task 8 — Backend Integration Planning (write the plan here first)
 
-Status: **Planning complete — decision recorded.** The backend architecture
+Status: **Planning complete — decision recorded; review-resolved 2026-10-31.** The backend architecture
 was selected on 2026-10-29 (external advisory guide, reviewed and adapted):
 **Ktor REST API on Render · Supabase PostgreSQL as source of truth · Firebase
 Auth as identity provider · app stays offline-first**. Canonical documents:
 `planning.md` (decision §3, data model §4, sync §5, phases §12, checklist
-§13) and `api_inventory.md` (modular API contract v3: 14 standards ST-01…14,
-5 modules M-1…M-5, operation model, error registry, 14-case edge ledger,
+§13) and `api_inventory.md` (modular API contract v4: 14 standards ST-01…14,
+5 modules M-1…M-5, operation model, error registry, 15-case edge ledger,
 per-endpoint schemas §13). Component/physical architecture: `architecture.md`
 (Android-first, module tree, data model, hosting posture). Requirement
 ledger: `requirements_gap.md`
-(34 items, RULED/OPEN, R-01…R-34 — binding for implementation).
+(34 items, all ruled, R-01…R-34 — binding for implementation).
 Implementation follows in the next task number against those documents.
 
 Date: 2026-10-29
