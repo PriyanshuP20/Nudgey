@@ -125,7 +125,11 @@ data class DevicePatchRequest(
     fun validated(): DevicePatchRequest {
         if (fcmToken == null && topics == null) badRequest("fcmToken or topics is required")
         if (fcmToken != null && fcmToken.length > 4096) badRequest("fcmToken is too long")
-        if (topics != null && topics.size > 20) badRequest("too many topics")
+        if (topics != null) {
+            if (topics.size > 20) badRequest("too many topics")
+            val allowed = setOf("announcements", "reminders", "missions")
+            if (topics.any { it !in allowed }) badRequest("unknown topic")
+        }
         return this
     }
 }

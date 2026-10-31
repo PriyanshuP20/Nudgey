@@ -8,8 +8,10 @@ import com.littlebridge.nudgey.api.http.Problem
 import com.littlebridge.nudgey.api.http.RequestIdPlugin
 import com.littlebridge.nudgey.api.http.apiJson
 import com.littlebridge.nudgey.api.http.requestId
+import com.littlebridge.nudgey.api.jobs.internalRoutes
 import com.littlebridge.nudgey.api.lifecycle.lifecycleRoutes
 import com.littlebridge.nudgey.api.missions.missionRoutes
+import com.littlebridge.nudgey.api.notifications.notificationRoutes
 import com.littlebridge.nudgey.api.sync.syncRoutes
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -126,11 +128,14 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
             )
         }
 
+        internalRoutes(services)
+
         route("/v1") {
             accountRoutes(services)
             contentRoutes(services)
             syncRoutes(services)
             missionRoutes(services)
+            notificationRoutes(services)
             lifecycleRoutes(services)
         }
     }

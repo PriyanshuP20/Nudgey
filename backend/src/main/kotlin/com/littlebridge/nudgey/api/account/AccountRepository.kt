@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.api.account
 
 import com.littlebridge.nudgey.api.db.bind
 import com.littlebridge.nudgey.api.db.epochMillis
+import com.littlebridge.nudgey.api.db.jsonb
 import com.littlebridge.nudgey.api.db.instant
 import com.littlebridge.nudgey.api.db.instantOrNull
 import com.littlebridge.nudgey.api.db.queryList
@@ -212,11 +213,16 @@ class AccountRepository {
         val token = fcmToken ?: connection.prepareStatement(
             "SELECT fcm_token FROM user_devices WHERE user_id = ? AND client_id = ?",
         ).bind(userId, clientId).queryOne { it.getString("fcm_token") }
+        val topicsJson = topics?.let { values ->
+            kotlinx.serialization.json.buildJsonArray { values.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }.toString()
+        }
         connection.prepareStatement(
-            "UPDATE user_devices SET fcm_token = ?, last_seen_at = now() WHERE user_id = ? AND client_id = ?",
-        ).bind(token, userId, clientId).update()
-        // Topics are kept in the device row for the G3 message-center stage; the
-        // v1 schema has no separate topics table.
+            """
+            UPDATE user_devices
+            SET fcm_token = ?, topics = COALESCE(?, topics), last_seen_at = now()
+            WHERE user_id = ? AND client_id = ?
+            """.trimIndent(),
+        ).bind(token, topicsJson?.let { connection.jsonb(it) }, userId, clientId).update()
         return connection.prepareStatement(
             "SELECT last_seen_at FROM user_devices WHERE user_id = ? AND client_id = ?",
         ).bind(userId, clientId).queryOne { it.instant("last_seen_at") }

@@ -194,4 +194,8 @@ class SyncRepository {
     fun lastFeedSeq(connection: Connection, userId: UUID): Long =
         connection.prepareStatement("SELECT last_seq FROM user_feed_state WHERE user_id = ?")
             .bind(userId).queryOne { it.getLong("last_seq") } ?: 0
+
+    fun oldestFeedSeq(connection: Connection, userId: UUID): Long? =
+        connection.prepareStatement("SELECT min(seq) AS oldest FROM change_feed WHERE user_id = ?")
+            .bind(userId).queryOne { rs -> rs.getObject("oldest")?.let { rs.getLong("oldest") } }
 }

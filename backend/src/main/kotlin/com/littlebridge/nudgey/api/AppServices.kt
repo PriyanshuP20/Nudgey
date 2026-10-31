@@ -10,7 +10,10 @@ import com.littlebridge.nudgey.api.http.apiJson
 import com.littlebridge.nudgey.api.idempotency.IdempotencyService
 import com.littlebridge.nudgey.api.lifecycle.DeletionService
 import com.littlebridge.nudgey.api.lifecycle.ExportService
+import com.littlebridge.nudgey.api.jobs.MaintenanceService
 import com.littlebridge.nudgey.api.lifecycle.SupabaseStorage
+import com.littlebridge.nudgey.api.notifications.NotificationService
+import com.littlebridge.nudgey.api.notifications.PushSender
 import com.littlebridge.nudgey.api.missions.MissionService
 import com.littlebridge.nudgey.api.progress.ProgressService
 import com.littlebridge.nudgey.api.sync.SyncService
@@ -31,6 +34,9 @@ class AppServices(val config: AppConfig) : AutoCloseable {
     val rateLimiter = RateLimiter()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val storage = SupabaseStorage(config)
+    private val pushSender = PushSender(config)
+    val notifications = NotificationService(database, pushSender, apiJson)
+    val maintenance = MaintenanceService(database, storage)
     val export = ExportService(database, config, apiJson, scope, storage = storage)
     val deletion = DeletionService(database, auth, scope, storage = storage)
 

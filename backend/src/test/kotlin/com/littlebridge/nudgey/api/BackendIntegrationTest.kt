@@ -1,6 +1,8 @@
 package com.littlebridge.nudgey.api
 
 import com.littlebridge.nudgey.api.account.AccountService
+import com.littlebridge.nudgey.api.account.DevicePatchRequest
+import com.littlebridge.nudgey.api.account.DeviceRegistrationRequest
 import com.littlebridge.nudgey.api.auth.AuthPrincipal
 import com.littlebridge.nudgey.api.config.AppConfig
 import com.littlebridge.nudgey.api.http.ApiException
@@ -46,6 +48,7 @@ class BackendIntegrationTest {
                 databaseMaxPoolSize = 4,
                 dbMigrateOnStart = true,
                 authDevMode = true,
+                internalJobsToken = "test-jobs-token",
                 publicBaseUrl = "http://localhost:8080",
             )
             services = AppServices(config)
@@ -232,5 +235,52 @@ class BackendIntegrationTest {
         val activities = client.get("/v1/content/activities")
         assertEquals(HttpStatusCode.OK, activities.status)
         assertContains(activities.bodyAsText(), "go-for-a-walk")
+
+        val notifications = client.get("/v1/notifications") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, notifications.status)
+        assertContains(notifications.bodyAsText(), "category")
+
+        val internalUnauthorized = client.post("/internal/jobs/run") {
+            header("Authorization", "Bearer wrong")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, internalUnauthorized.status)
+
+        val internal = client.post("/internal/jobs/run") {
+            header("Authorization", "Bearer test-jobs-token")
+        }
+        assertEquals(HttpStatusCode.OK, internal.status)
+        assertContains(internal.bodyAsText(), "syncOperationsPruned")
+    }
+
+    @Test
+    fun `notification center and internal jobs are wired`() {
+        val principal = AuthPrincipal("notify-user", "notify@example.com", true, null, false)
+        val user = services.account.resolveActiveUser(principal)
+
+        val page = services.notifications.list(user.id, null, 50)
+        assertTrue(page.items.isNotEmpty())
+        val first = page.items.first()
+        val read = services.notifications.markRead(user.id, first.id)
+        assertTrue(read.readAtEpochMillis > 0)
+
+        val device = services.account.registerDevice(
+            principal,
+            DeviceRegistrationRequest(
+                clientId = UUID.randomUUID().toString(),
+                platform = "android",
+                appVersion = "1.0.0",
+                locale = "en-US",
+                timezone = "UTC",
+            ),
+        )
+        val patched = services.account.patchDevice(
+            principal,
+            device.clientId,
+            DevicePatchRequest(fcmToken = "test-fcm", topics = listOf("announcements")),
+        )
+        assertEquals(device.clientId, patched.clientId)
+
+        val maintenance = services.maintenance.run()
+        assertTrue(maintenance.containsKey("syncOperationsPruned"))
     }
 }

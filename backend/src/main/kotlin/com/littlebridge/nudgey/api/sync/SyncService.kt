@@ -46,6 +46,15 @@ class SyncService(
             database.requireOperational()
             val lastSeq = syncRepository.lastFeedSeq(connection, userId)
             if (cursor > lastSeq) badRequest("cursor is ahead of the feed")
+            val oldestSeq = syncRepository.oldestFeedSeq(connection, userId)
+            if (cursor > 0 && oldestSeq != null && cursor < oldestSeq - 1) {
+                throw ApiException(
+                    io.ktor.http.HttpStatusCode.Gone,
+                    "E-SYNC-CURSOR-GONE",
+                    "Sync cursor expired",
+                    "The cursor is older than the retained feed; re-pull from the start.",
+                )
+            }
             val entries = feedRepository.read(connection, userId, cursor, limit)
             val results = mutableListOf<JsonObject>()
             val tombstones = mutableListOf<TombstoneEntry>()
