@@ -115,18 +115,20 @@ repository-root `Dockerfile` with `.dockerignore` whitelisting only the
 `backend/` subtree. Auto-deploy on `main` pushes that touch `backend/**`
 builds and deploys the real API.
 
-**R-11 — Supabase topology: region, pooler mode, dev/prod split (RULED).**
-Two free Supabase projects — dev (disposable) + prod. Use the shared pooler
-in **session mode** (Render is IPv4-only). Choose the Supabase region closest
-to the Render region at setup and record the actual region/pooler host in the
-backend README and R-13 env inventory; verify the two-running-projects
-free-tier cap at build. Recorded 2026-10-31: Supabase MCP server connected
-(config in `~/.config/opencode/opencode.jsonc`, OAuth complete) with project
-ref **`vjhqjzcjzkbmzodujrje`** pre-selected; confirm at build whether that
-is the prod or the first/dev project — region + exact pooler URL/user come
-from Supabase → Connect. Render side confirmed 2026-10-31 (R-12): service
-region **oregon**, so at build pick the Supabase region nearest us-west
-(e.g., us-west-1/us-east-1 tradeoff — check latency once both are live).
+**R-11 — Supabase topology: region, pooler mode, dev/prod split (RULED;
+bring-up recorded).**
+Current bring-up project: `vjhqjzcjzkbmzodujrje`, region **eu-central-1**,
+session-mode pooler `aws-1-eu-central-1.pooler.supabase.com:5432` (Render is
+IPv4-only). Roles are `nudgey_api` (login, DML-only, runtime) and
+`nudgey_migrator` (login, schema owner/DDL, CI); `anon`/`authenticated` have
+no schema/table grants. Flyway applied baseline 0 + V1/V2 (version 2).
+A second disposable dev project and a separate prod project remain a
+pre-launch split; one project is used for bring-up. Recorded 2026-10-31:
+Supabase MCP is connected and authenticated (config in
+`~/.config/opencode/opencode.json` and `.jsonc`), the pooler host was verified
+from the local machine, and the schema is at Flyway version 2. Render is in
+Oregon while Supabase is eu-central-1; cross-region latency is accepted for
+bring-up and can be revisited before launch.
 
 **R-12 — Render instance tier & hour budget (RULED).**
 Launch on the free tier (~750 h/mo shared across Render services), accept
@@ -249,7 +251,10 @@ revoke anon/authenticated grants on all tables and configure default
 privileges. The private `nudgey-exports` Storage bucket is the single
 server-side platform carve-out; no client access. RLS policy authoring is not
 required while only the API role talks to the DB; document this choice in the
-backend README so a future "direct-to-Supabase" experiment is caught.
+backend README so a future "direct-to-Supabase" experiment is caught. The
+Supabase security advisor still flags RLS as disabled; that is expected under
+this server-only grant model. If the Data API is ever enabled, add RLS policies
+before granting `anon`/`authenticated` access.
 
 **R-24 — Firebase token revocation posture (RULED).**
 Default verification: `checkRevoked = false` (performance; per-request cost).

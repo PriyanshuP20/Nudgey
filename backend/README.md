@@ -49,9 +49,9 @@ when `AUTH_DEV_MODE=true`; that flag must remain false in production.
 
 - Render service **Nudgey** (free, Oregon): <https://nudgey.onrender.com>
 - Auto-deploys from `main` through the repository-root `Dockerfile`.
-- Current readiness: `/v1/healthz` → 200; `/v1/readyz` → 503 until
-  `DATABASE_URL` + Firebase service-account credentials are set (Supabase
-  Storage is optional and only affects export artifact delivery).
+- Current readiness: `/v1/healthz` → 200; `/v1/readyz` → **200** with
+  Supabase Postgres + Firebase auth configured. Supabase Storage is optional
+  and only affects export artifact delivery.
 
 ## Implemented v1 surface
 
@@ -68,6 +68,12 @@ The contract is `docs/tasks/task_8/api_inventory.md` (v4). Export artifacts use
 Supabase Storage when `SUPABASE_URL` + `SUPABASE_STORAGE_KEY` are configured;
 otherwise the artifact is stored in Postgres and served through the authenticated
 download route (safe fallback for local/dev).
+
+Current Supabase project: `vjhqjzcjzkbmzodujrje` (eu-central-1), session-mode
+pooler `aws-1-eu-central-1.pooler.supabase.com:5432`. Runtime role
+`nudgey_api` is DML-only; `nudgey_migrator` owns the schema. Flyway is at
+version 2 (baseline 0 + V1/V2). `anon`/`authenticated` have no schema or table
+grants; RLS remains disabled by design while the Data API is unused.
 
 ## Environment
 
