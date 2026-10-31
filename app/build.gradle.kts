@@ -11,6 +11,12 @@ plugins {
 val telemetryMode = (providers.gradleProperty("nudgey.telemetry").orNull ?: "none").lowercase()
 val firebaseTelemetryEnabled = telemetryMode == "firebase"
 
+// Task 8 R-21: never fall back to a placeholder API host.
+val debugApiBaseUrl = providers.gradleProperty("nudgey.apiBaseUrl").orNull
+    ?: error("Missing nudgey.apiBaseUrl (set it in gradle.properties or pass -Pnudgey.apiBaseUrl=...)")
+val releaseApiBaseUrl = providers.gradleProperty("nudgey.apiBaseUrlRelease").orNull
+    ?: error("Missing nudgey.apiBaseUrlRelease (set it in gradle.properties or pass -Pnudgey.apiBaseUrlRelease=...)")
+
 if (firebaseTelemetryEnabled) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
@@ -59,14 +65,14 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${providers.gradleProperty("nudgey.apiBaseUrl").orNull ?: "https://jsonplaceholder.typicode.com"}\"",
+                "\"$debugApiBaseUrl\"",
             )
         }
         release {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${providers.gradleProperty("nudgey.apiBaseUrlRelease").orNull ?: "https://jsonplaceholder.typicode.com"}\"",
+                "\"$releaseApiBaseUrl\"",
             )
             optimization {
                 enable = true

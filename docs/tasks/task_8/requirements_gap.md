@@ -132,8 +132,7 @@ region **oregon**, so at build pick the Supabase region nearest us-west
 Launch on the free tier (~750 h/mo shared across Render services), accept
 sleep as normal traffic, and keep no keep-alive pinger (`architecture.md`
 §12 / R-30). Paid always-on is post-feedback insurance only; it must not be
-required for v1 correctness. Recorded 2026-10-31 (Render MCP, API key in
-`~/.config/opencode/opencode.jsonc`): workspace `My Workspace`
+required for v1 correctness. Recorded 2026-10-31 (Render MCP): workspace `My Workspace`
 (`tea-d1epaqffte5s73feunhg`); a **Nudgey** web service already exists —
 `srv-dbip0fks728c73ftsa60`, https://nudgey.onrender.com — docker runtime,
 starter build plan, **plan free, region oregon**, 1 instance, autoDeploy on
@@ -146,7 +145,9 @@ whitelist; commit `4f38764` → deploy `dep-dbipj2rm8hqs73f2s2f0` built and
 live in under 2 min; `GET https://nudgey.onrender.com/v1/healthz`
 returns 200 JSON (`nudgey-backend`, appEnv `dev`); `/v1/readyz` is 503 by
 design until task 9 wires the Supabase pool + Flyway validate (§12).
-`APP_ENV` is not set on the service yet — R-13 env wiring is task 9.
+`APP_ENV=dev` and `FIREBASE_PROJECT_ID=nudgey-littlebridge` are set on the
+service (2026-10-31); database and Firebase service-account secrets remain
+task 9 wiring.
 
 **R-13 — Environment variable inventory (RULED — complete list).**
 
@@ -156,7 +157,7 @@ design until task 9 wires the Supabase pool + Flyway validate (§12).
 | `DATABASE_URL` | JDBC via pooler (session mode) | SSL required |
 | `DATABASE_USER` / `DATABASE_PASSWORD` | dedicated least-priv runtime role (`nudgey_api`) | prod + dev variants |
 | `MIGRATION_DATABASE_URL` / `MIGRATION_DATABASE_USER` / `MIGRATION_DATABASE_PASSWORD` | Flyway-only DDL role (`nudgey_migrator`) | CI/pre-deploy secret, never runtime |
-| `FIREBASE_PROJECT_ID` | token audience check | `littlebridge-nudgey` |
+| `FIREBASE_PROJECT_ID` | token audience check | `nudgey-littlebridge` |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Admin SDK bootstrap | secret-file alternative allowed |
 | `INTERNAL_JOBS_TOKEN` | bearer for `POST /internal/jobs/run` (external cron caller, §22.2) | random 32+ chars, rotateable |
 | `SUPABASE_STORAGE_KEY` | service key for the private export bucket | **server-side only** allowed Storage carve-out; export artifacts |
@@ -216,12 +217,13 @@ audit trail) with redaction per ST-12. One analytics event family max for
 sync outcome (`applied_ops_count`, `failure_e_code`) — no PII.
 
 **R-21 — API base URL configuration (RULED; pinning deferred).**
-`BuildConfig.API_BASE_URL` per buildType (dev → `nudgey-api-dev` service,
-release → prod service or custom domain). The build must fail if the
-corresponding `nudgey.apiBaseUrl`/`nudgey.apiBaseUrlRelease` property is
-missing; `jsonplaceholder.typicode.com` must not remain as a default.
-No custom domain at launch. Certificate pinning: optional post-v1 hardening —
-logged as deferred candidate #7 in the contract's §10 list.
+`BuildConfig.API_BASE_URL` per buildType. Current single Render service:
+debug → `https://nudgey.onrender.com`; release uses the same URL until the
+prod service/custom domain exists (R-12). The build fails if
+`nudgey.apiBaseUrl`/`nudgey.apiBaseUrlRelease` is missing;
+`jsonplaceholder.typicode.com` is forbidden as a default. No custom domain at
+launch. Certificate pinning: optional post-v1 hardening — logged as deferred
+candidate #7 in the contract's §10 list.
 
 **R-22 — Content cache format (RULED).**
 Use SQLDelight content tables (not an opaque JSON blob): filter chips need

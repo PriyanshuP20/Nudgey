@@ -19,9 +19,10 @@ Date: 2026-10-29
 
 The app runs fully device-local today: real domain data lives in SQLDelight
 stores (`core/data`: focus sessions, missions, activities, notification
-history, user data export). There is no backend. Firebase is present for
-analytics/crashlytics and auth is landing via task 7 (`littlebridge-nudgey`,
-Spark plan, billing **disabled**).
+history, user data export). There was no backend at planning time; a
+placeholder Ktor service now exists under `backend/` (R-10 override,
+2026-10-31). Firebase is present for analytics/crashlytics and auth is
+landing via task 7 (`nudgey-littlebridge`, Spark plan, billing **disabled**).
 
 This task produces the **backend integration plan** for Nudgey: which backend,
 which services, which data syncs, how offline-first behavior stays intact,
@@ -43,7 +44,7 @@ follows in a later task number.
   `SqlDelightActivityStore`, `SqlDelightNotificationHistoryRepository`,
   `SqlDelightUserDataManager` (export/delete — privacy-critical contract).
 - `core/featureflags` exists and is the sanctioned way to stage rollout.
-- Firebase tooling: OpenCode MCP server connected to `littlebridge-nudgey`
+- Firebase tooling: OpenCode MCP server connected to `nudgey-littlebridge`
   (tasks: read env, list/create Firestore databases and indexes, app
   registration, SDK config, auth users). Console-only capabilities: enabling
   services (Functions/Storage/RTDB for this project), App Check toggling,

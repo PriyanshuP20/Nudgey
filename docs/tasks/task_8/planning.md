@@ -14,7 +14,7 @@ reflect the adopted design; review decisions are summarized in §15.
 - Network: Ktor `HttpClientFactory` expect/actual, `NetworkModule`; template
   `PostApi`/`PostRepositoryImpl` leftovers will be deleted on implementation.
 - Auth: task 7 (Firebase email + Google + anonymous, tokens via
-  `core/common/TokenProvider`), project `littlebridge-nudgey`, Spark plan
+  `core/common/TokenProvider`), project `nudgey-littlebridge`, Spark plan
   (**billing disabled**), Firebase Analytics + Crashlytics already wired.
 - Rollout gate: `core/featureflags` for flag-gated rollout.
 

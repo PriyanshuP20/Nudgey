@@ -29,6 +29,13 @@ PORT=8080 ./build/install/nudgey-backend/bin/nudgey-backend
 # → GET http://localhost:8080/v1/healthz
 ```
 
+## Deployment
+
+- Render service **Nudgey** (free, Oregon): <https://nudgey.onrender.com>
+- Auto-deploys from `main` through the repository-root `Dockerfile`.
+- Current readiness: `/v1/healthz` → 200; `/v1/readyz` → 503 until task 9
+  wires the Supabase pool + Flyway validate.
+
 ## Endpoints (placeholder scope)
 
 | Route | Status code | Meaning |
@@ -41,5 +48,5 @@ PORT=8080 ./build/install/nudgey-backend/bin/nudgey-backend
 
 - Backend architecture: `docs/tasks/task_8/architecture.md` (§5 module tree,
   §12 hosting/deployment, §23 V1 baseline DDL comes with task 9)
-- API contract: `docs/tasks/task_8/api_inventory.md` (v3)
+- API contract: `docs/tasks/task_8/api_inventory.md` (v4)
 - Env inventory: `docs/tasks/task_8/requirements_gap.md` R-13
