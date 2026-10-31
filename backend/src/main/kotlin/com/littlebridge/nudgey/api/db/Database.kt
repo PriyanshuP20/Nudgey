@@ -52,6 +52,8 @@ class Database(private val config: AppConfig) : AutoCloseable {
             val flyway = Flyway.configure()
                 .dataSource(ds)
                 .locations("classpath:db/migration")
+                .baselineOnMigrate(true)
+                .baselineVersion("0")
                 .load()
             if (config.dbMigrateOnStart) {
                 val result = flyway.migrate()
