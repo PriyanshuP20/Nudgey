@@ -106,17 +106,22 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
             )
         }
         get("/v1/readyz") {
-            val ready = services.database.ready()
+            val databaseReady = services.database.ready()
+            val authReady = services.auth.configured
+            val ready = databaseReady && authReady
             val dbState = when {
                 !services.database.configured -> "not_configured"
-                ready -> "ok"
+                databaseReady -> "ok"
                 else -> "down"
             }
             call.respond(
                 if (ready) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
                 ReadyResponse(
                     status = if (ready) "ready" else "degraded",
-                    checks = mapOf("database" to dbState, "auth" to if (services.auth.configured) "ok" else "not_configured"),
+                    checks = mapOf(
+                        "database" to dbState,
+                        "auth" to if (authReady) "ok" else "not_configured",
+                    ),
                 ),
             )
         }

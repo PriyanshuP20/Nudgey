@@ -46,7 +46,8 @@ Dev auth tokens use the form `Authorization: Bearer dev:<uid>` (optionally
 - Render service **Nudgey** (free, Oregon): <https://nudgey.onrender.com>
 - Auto-deploys from `main` through the repository-root `Dockerfile`.
 - Current readiness: `/v1/healthz` → 200; `/v1/readyz` → 503 until
-  `DATABASE_URL` + Supabase credentials are set.
+  `DATABASE_URL` + Firebase service-account credentials are set (Supabase
+  Storage is optional and only affects export artifact delivery).
 
 ## Implemented v1 surface
 
