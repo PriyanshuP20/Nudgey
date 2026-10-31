@@ -170,7 +170,7 @@ Layer rules:
 |---|---|---|
 | `app_users` | Internal UUID identity ↔ `firebase_uid` (unique), guest flag, display name, deletion state, lifecycle timestamps | Keys everything; email is read from the verified Firebase token, not duplicated |
 | `user_preferences` | The 13-field preferences set with contract §13.2 bounds | Outbox-only writes with `rowVersion` CAS; ETag for reads |
-| `user_devices` | Client-generated `clientId`, platform, appVersion, locale, **timezone** hint, lastSeen | `clientId` is canonical; per-session ops carry their own timezone |
+| `user_devices` | Client-generated `clientId`, platform, appVersion, locale, **timezone** hint, FCM token, topics, lastSeen | `clientId` is canonical; per-session ops carry their own timezone; topics allowlist is server-clamped |
 | `focus_sessions` | Completed focus records | Immutable; dedupe by id |
 | `focus_break_seconds` *(or columns)* | Aggregated break seconds per session | Breaks aren't stored completed client-side (`Breaks.sq`) — nullable on op (contract §13.4) |
 | `activity_sessions` | Completed activity records (`activityId` validated against active catalog) | **Activity domain is first-class** |
@@ -186,7 +186,8 @@ Layer rules:
 | `feedback` | Message (≤2000), category, consent flag, auto-captured version/platform/locale | v1 `POST /v1/feedback`; purged with the account |
 | `export_jobs` | Durable export packaging state + signed URL expiry | Retained after user purge so artifacts can be cleaned |
 | `account_deletion_jobs` | Dual-system deletion workflow state | Retained after user purge; `user_id` nullable, `firebase_uid` retained until terminal |
-| — *no notification-history table* | **Deliberate**: feed content never leaves the device; no notification tombstones or server rows | M-4 ruling |
+| `announcements` + `announcement_reads` | G3 server message-center announcements + per-user read state | Separate from the device-local `app_notification` history; no notification tombstones |
+| — *no notification-history table* | **Deliberate**: the local feed never leaves the device. Only G3 announcements/read state touch the server | M-4 ruling |
 
 Integrity rules (binding):
 1. UUID PKs; `firebase_uid` unique on `app_users`; **raw UID never a client

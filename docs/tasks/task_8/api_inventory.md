@@ -143,10 +143,10 @@ future FCM anchor.
 | Endpoint | Status | Purpose |
 |---|---|---|
 | `GET /v1/content/reminder-templates` (M-2) | **live contract, but depends on an unbuilt client scheduler** | server-penned reminder copy windows for when it lands |
-| (future) `PATCH /v1/devices/{clientId}` | designed — G3 | Attach/rotate FCM token; schema §13.7 |
-| (future) `POST /v1/notifications/test` | designed — G3, debug builds | Test push to caller; schema §13.7 |
-| (future) `GET /v1/notifications` | designed — G3 message center | UPDATE-category announcements; schema §13.7 |
-| (future) `POST /v1/notifications/{id}/read` | designed — G3 | Server-side read state for announcements; schema §13.7 |
+| `PATCH /v1/devices/{clientId}` | implemented — G3 | Attach/rotate FCM token + topics; schema §13.7 |
+| `POST /v1/notifications/test` | implemented — G3, dev builds | Test push; returns 503 until FCM service account is configured |
+| `GET /v1/notifications` | implemented — G3 message center | UPDATE/TIP announcements with cursor + read state |
+| `POST /v1/notifications/{id}/read` | implemented — G3 | Server-side read state for announcements |
 
 Delivery (FCM) stays SDK-direct (§9). Precondition note: **no FCM exists in
 code today**; the client-side daily-reminder scheduler (`FocusSchedule`
@@ -653,6 +653,11 @@ data: {
 **GET /v1/readyz** → `200 {"status":"ready","checks":{"database":"ok"}}` |
 `503 {"checks":{"database":"down"}}` (rate-limited).
 
+**POST /internal/jobs/run** — token-guarded maintenance (not part of the public
+OpenAPI, never called by the app). Bearer `INTERNAL_JOBS_TOKEN`; runs the
+prune/expiry jobs and resumes durable export/deletion jobs. Response is a
+per-job summary JSON.
+
 ### 13.6 Schema-evolution rule for this section
 
 Payload field lists above are **schemaVersion 1**. Additive fields = new
@@ -661,17 +666,18 @@ optional members, `schemaVersion` stays; a breaking change = `schemaVersion`
 `E-UNSUPPORTED-SCHEMA` op rejection for v1 senders past the window (forces app
 update via §7 — which is why the gate and the schema window ship together).
 
-### 13.7 G3 notification endpoints (designed, stage-deferred)
+### 13.7 G3 notification endpoints (implemented server-side)
 
-Status: **designed only** — excluded from the v1 build; recorded so the G3
-stage invents nothing. Codebase preconditions to clear first: no FCM
-integration exists in code today; Play-services availability matters
-(CASE-13 sideload caveat); the client-side daily-reminder scheduler is
-unbuilt (see §13.3 warning).
+Status: **implemented ahead of the G3 client stage.** The server routes are
+live and the announcement store/read state exists. Actual FCM delivery for
+`POST /v1/notifications/test` returns `503 E-SERVER-UNAVAILABLE` until a
+Firebase service account is configured. The Android client still has no FCM
+integration or daily-reminder scheduler (see §13.3); these endpoints are ready
+for that work.
 
 **PATCH /v1/devices/{clientId}** — request:
-`{fcmToken?: string, topics?: string[] (allowlist, server-clamped)}` — at
-least one field required.
+`{fcmToken?: string, topics?: string[] (allowlist: announcements, reminders,
+missions)}` — at least one field required. Topics are stored on the device row.
 Idempotent upsert on `(clientId)`; rotating = re-attach. Response:
 `data: {clientId: uuid, fcmUpdatedAtEpochMillis: long}`. Errors: `404 E-NOT-FOUND` if the
 device isn't the caller's, `400 E-VALIDATION` for unknown topics.
@@ -679,8 +685,9 @@ device isn't the caller's, `400 E-VALIDATION` for unknown topics.
 **POST /v1/notifications/test** — request: `{}`. Debug builds only (server
 rejects otherwise, `403 E-FORBIDDEN`). Response: `202 data: {messageId}`.
 
-**GET /v1/notifications** — server announcements (UPDATE category / message
-center). Cursor pagination (ST-07): `?cursor&limit≤50`. Response item:
+**GET /v1/notifications** — server announcements (UPDATE/TIP message center).
+Auth required; cursor pagination (`?cursor&limit≤50`, newest first). Response
+`data: {items:[…]}`; `meta.nextCursor` is opaque. Response item:
 
 ```
 id           uuid
@@ -696,9 +703,9 @@ Cached, revision-free (feed items are time-based, not catalog data) — client
 keeps `GET /v1/sync/pull`-independent fetch; `401` handling per ST-04.
 
 **POST /v1/notifications/{id}/read** — request: `{}`. Response:
-`202 data: {readAtEpochMillis: long}`. Server-side read state for announcements only —
-the **local feed** (`app_notification`) keeps per-device read state untouched
-(§M-4 ruling).
+`202 data: {readAtEpochMillis: long}`. Server-side read state for announcements
+only — the **local feed** (`app_notification`) keeps per-device read state
+untouched (§M-4 ruling).
 
 Delivery semantics: FCM carries the *tap-to-fetch* trigger; content comes
 from these endpoints; the app must render nothing privacy-sensitive in the

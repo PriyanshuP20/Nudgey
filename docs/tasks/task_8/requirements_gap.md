@@ -94,12 +94,16 @@ Settings and login/account screens. Owner action (minor, product copy): exact
 labels/confirmation dialogs — decide before Phase 7; the engineering flow is
 fixed.
 
-**R-09 — Notification feature prerequisites before G3 (RULED).**
-Logged explicitly so nobody assumes they exist: no FCM integration in code;
+**R-09 — Notification feature prerequisites before G3 (RULED; server routes
+now implemented).**
+The server-side message center is implemented (`GET /v1/notifications`,
+`POST /v1/notifications/{id}/read`, `PATCH /v1/devices/{clientId}`,
+`POST /v1/notifications/test`). The client still has no FCM integration and
 the `FocusSchedule` daily-reminder background scheduler is unbuilt (only
 in-session break reminders run, via `BreakReminderReceiver`+AlarmManager);
-UPDATE feed category has UI but no producer. G3 (`api_inventory.md §13.7`)
-requires FCM + scheduler + notification preferences UX to land first.
+the UPDATE feed category still has no producer. FCM test delivery returns
+`503` until a Firebase service account is configured. G3 client work still
+requires FCM + scheduler + notification preferences UX.
 
 ## B. Backend build & deploy requirements
 
@@ -121,7 +125,7 @@ Current bring-up project: `vjhqjzcjzkbmzodujrje`, region **eu-central-1**,
 session-mode pooler `aws-1-eu-central-1.pooler.supabase.com:5432` (Render is
 IPv4-only). Roles are `nudgey_api` (login, DML-only, runtime) and
 `nudgey_migrator` (login, schema owner/DDL, CI); `anon`/`authenticated` have
-no schema/table grants. Flyway applied baseline 0 + V1/V2 (version 2).
+no schema/table grants. Flyway applied baseline 0 + V1/V2/V3 (version 3).
 A second disposable dev project and a separate prod project remain a
 pre-launch split; one project is used for bring-up. Recorded 2026-10-31:
 Supabase MCP is connected and authenticated (config in

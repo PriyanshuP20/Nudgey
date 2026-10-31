@@ -63,6 +63,8 @@ when `AUTH_DEV_MODE=true`; that flag must remain false in production.
 | Sync | `POST /v1/sync/push`, `GET /v1/sync/pull`, `GET /v1/sync/outbox-status` (dev) |
 | Progression | `POST /v1/missions/{missionId}/claim`, `GET /v1/rewards/balance`, `GET /v1/progress` |
 | Lifecycle | `POST /v1/me/export`, `GET /v1/me/export/{jobId}`, `GET /v1/me/export/{jobId}/download`, `DELETE /v1/me`, `GET /v1/me/deletion/{jobId}` |
+| Notifications (G3) | `PATCH /v1/devices/{clientId}`, `GET /v1/notifications`, `POST /v1/notifications/{id}/read`, `POST /v1/notifications/test` |
+| Internal jobs | `POST /internal/jobs/run` (token-guarded; not public OpenAPI) |
 
 The contract is `docs/tasks/task_8/api_inventory.md` (v4). Export artifacts use
 Supabase Storage when `SUPABASE_URL` + `SUPABASE_STORAGE_KEY` are configured;
@@ -72,8 +74,10 @@ download route (safe fallback for local/dev).
 Current Supabase project: `vjhqjzcjzkbmzodujrje` (eu-central-1), session-mode
 pooler `aws-1-eu-central-1.pooler.supabase.com:5432`. Runtime role
 `nudgey_api` is DML-only; `nudgey_migrator` owns the schema. Flyway is at
-version 2 (baseline 0 + V1/V2). `anon`/`authenticated` have no schema or table
-grants; RLS remains disabled by design while the Data API is unused.
+version 3 (baseline 0 + V1/V2/V3). `anon`/`authenticated` have no schema or
+table grants; RLS remains disabled by design while the Data API is unused.
+`POST /v1/notifications/test` returns `503` until a Firebase service account
+is configured; the announcement list/read routes work without one.
 
 ## Environment
 
@@ -93,7 +97,7 @@ grants; RLS remains disabled by design while the Data API is unused.
 | `SUPABASE_STORAGE_KEY` | optional | server-side Storage service key |
 | `EXPORT_BUCKET` | no | default `nudgey-exports` |
 | `PUBLIC_BASE_URL` | no | default `https://nudgey.onrender.com` |
-| `INTERNAL_JOBS_TOKEN` | reserved | external maintenance caller |
+| `INTERNAL_JOBS_TOKEN` | required for `/internal/jobs/run` | random 32+ chars; never sent to the app |
 
 ## Tests
 
