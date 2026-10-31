@@ -29,6 +29,7 @@ class NudgeyMessagingService : FirebaseMessagingService() {
         val body = message.notification?.body ?: message.data["body"] ?: return
         val deepLink = message.data["deepLink"] ?: message.data["deeplink"]
         val id = (message.messageId ?: "${System.currentTimeMillis()}").hashCode()
+        println("NudgeyPush: received ${message.messageId} title=$title")
         runCatching { koin<NotificationService>().notify(id, title, body, deepLink) }
     }
 

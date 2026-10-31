@@ -1247,6 +1247,7 @@ The live API is now wired into the Android app as follows:
 | Device registration | ✅ | UUID client id + semver app version |
 | FCM token registration | ✅ | `PATCH /v1/devices/{clientId}` with token and topics during sync |
 | FCM receive | ✅ | `FirebaseMessagingService` handles token rotation, foreground and data messages |
+| FCM delivery | ✅ | Direct-token and `announcements` topic messages verified via Firebase MCP |
 | Push topic subscription | ✅ | `announcements`, `reminders`, `missions` |
 | Foreground/background sync | ✅ | In-process coordinator + 15-minute WorkManager worker |
 | Outbox persistence | ✅ | Survives process death; retries idempotently |
@@ -1255,4 +1256,4 @@ The live API is now wired into the Android app as follows:
 | Account-gone handling | ✅ | `410 E-ACCOUNT-GONE` clears local data, outbox and session |
 | Server + device export | ✅ | Settings export composes both JSON documents |
 | Account deletion UI | ✅ | Settings → Data & privacy → Delete account, with confirmation |
-| FCM test delivery | ❌ | Blocked on `FIREBASE_SERVICE_ACCOUNT_JSON` on Render |
+| Backend FCM test route | ❌ | `POST /v1/notifications/test` still needs `FIREBASE_SERVICE_ACCOUNT_JSON` on Render; MCP delivery works independently |
