@@ -1,0 +1,236 @@
+package com.littlebridge.nudgey.api
+
+import com.littlebridge.nudgey.api.account.AccountService
+import com.littlebridge.nudgey.api.auth.AuthPrincipal
+import com.littlebridge.nudgey.api.config.AppConfig
+import com.littlebridge.nudgey.api.http.ApiException
+import com.littlebridge.nudgey.api.http.apiJson
+import com.littlebridge.nudgey.api.sync.SyncOperation
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.testing.testApplication
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import java.util.UUID
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+class BackendIntegrationTest {
+    companion object {
+        private lateinit var postgres: EmbeddedPostgres
+        private lateinit var services: AppServices
+        private lateinit var config: AppConfig
+
+        @JvmStatic
+        @BeforeAll
+        fun setUp() {
+            postgres = EmbeddedPostgres.builder().start()
+            val base = AppConfig.fromEnv { null }
+            config = base.copy(
+                appEnv = "test",
+                databaseUrl = postgres.getJdbcUrl("postgres", "postgres"),
+                databaseUser = "postgres",
+                databasePassword = "postgres",
+                databaseMaxPoolSize = 4,
+                dbMigrateOnStart = true,
+                authDevMode = true,
+                publicBaseUrl = "http://localhost:8080",
+            )
+            services = AppServices(config)
+            services.database.initialize()
+        }
+
+        @JvmStatic
+        @AfterAll
+        fun tearDown() {
+            services.close()
+            postgres.close()
+        }
+    }
+
+    @Test
+    fun `migrations seed content and core sync flow works`() {
+        val principal = AuthPrincipal("user-1", "user1@example.com", true, null, false)
+        val user = services.account.resolveActiveUser(principal)
+
+        val preferences = services.account.preferences(principal).first
+        assertEquals(1, preferences.rowVersion)
+        assertEquals(25, preferences.preferences.defaultDurationMinutes)
+
+        val now = System.currentTimeMillis()
+        val focusPayload = buildJsonObject {
+            put("sessionId", UUID.randomUUID().toString())
+            put("startedAtEpochMillis", now - 1_500_000)
+            put("completedAtEpochMillis", now)
+            put("timezone", "UTC")
+            put("durationSeconds", 1_500)
+            put("breakSeconds", 0)
+        }
+        val focusOp = SyncOperation(
+            operationId = UUID.randomUUID().toString(),
+            type = "FOCUS_SESSION_COMPLETED",
+            occurredAtEpochMillis = now,
+            payload = focusPayload,
+        )
+        val focusResult = services.sync.push(user.id, listOf(focusOp)).single()
+        assertEquals("applied", focusResult.status)
+
+        val duplicate = services.sync.push(user.id, listOf(focusOp)).single()
+        assertEquals("duplicate", duplicate.status)
+
+        val page = services.sync.pull(user.id, 0, 50)
+        assertTrue(page.data.results.any { it.toString().contains("FOCUS_SESSION") })
+
+        val progress = services.progress.progress(user.id, "UTC")
+        assertEquals(1, progress.focus.sessionsToday)
+        assertEquals(25, progress.focus.minutesToday)
+
+        val claim = services.mission.claim(user.id, "focus_25", now, "UTC")
+        assertEquals("claimed", claim.status)
+        assertEquals(50, claim.xpDelta)
+        assertEquals(50, services.mission.balance(user.id).xpBalance)
+
+        val prefsPayload = buildJsonObject {
+            put("preferences", preferences.preferences.copy(defaultDurationMinutes = 30).toJson())
+            put("baseRowVersion", 1)
+        }
+        val prefsOp = SyncOperation(
+            operationId = UUID.randomUUID().toString(),
+            type = "PREFERENCES_UPDATED",
+            occurredAtEpochMillis = now,
+            payload = prefsPayload,
+        )
+        val prefsResult = services.sync.push(user.id, listOf(prefsOp)).single()
+        assertEquals("applied", prefsResult.status)
+        assertEquals(2, prefsResult.rowVersion)
+
+        val stalePayload = buildJsonObject {
+            put("preferences", preferences.preferences.copy(defaultDurationMinutes = 40).toJson())
+            put("baseRowVersion", 1)
+        }
+        val staleOp = SyncOperation(
+            operationId = UUID.randomUUID().toString(),
+            type = "PREFERENCES_UPDATED",
+            occurredAtEpochMillis = now,
+            payload = stalePayload,
+        )
+        val staleResult = services.sync.push(user.id, listOf(staleOp)).single()
+        assertEquals("rejected", staleResult.status)
+        assertTrue(staleResult.retryable)
+
+        val exportJob = services.export.request(user.id)
+        var exportStatus = services.export.status(user.id, exportJob)
+        var attempts = 0
+        while (exportStatus.status == "queued" && attempts < 100) {
+            Thread.sleep(50)
+            exportStatus = services.export.status(user.id, exportJob)
+            attempts++
+        }
+        assertEquals("done", exportStatus.status)
+        assertTrue(services.export.download(user.id, exportJob).contains("focusSessions"))
+    }
+
+    @Test
+    fun `account deletion purges data and closes the gate`() {
+        val principal = AuthPrincipal("delete-user", "delete@example.com", true, null, false)
+        services.account.resolveActiveUser(principal)
+
+        val jobId = services.deletion.request(principal)
+        var status = services.deletion.status(principal, jobId)
+        var attempts = 0
+        while (status.status != "done" && status.status != "failed" && attempts < 100) {
+            Thread.sleep(50)
+            status = services.deletion.status(principal, jobId)
+            attempts++
+        }
+
+        assertEquals("done", status.status)
+        try {
+            services.account.resolveActiveUser(principal)
+            fail("Deleted account should not resolve")
+        } catch (e: ApiException) {
+            assertEquals(410, e.status.value)
+        }
+    }
+
+    @Test
+    fun `content endpoints serve seeded revisions`() {
+        val bootstrap = services.content.bootstrap()
+        assertEquals(1, bootstrap.revisions.missions)
+        val (missions, _) = services.content.missions()
+        assertTrue(missions.items.any { it.toString().contains("focus_25") })
+        val (activities, _) = services.content.activities(category = "MOVE", energy = null, durationBand = null)
+        assertTrue(activities.items.isNotEmpty())
+    }
+
+    @Test
+    fun `http routes authenticate serialize and apply operations`() = testApplication {
+        application { module(config) }
+        val auth = "Bearer dev:http-user:http@example.com"
+
+        val unauthorized = client.get("/v1/me")
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
+
+        val me = client.get("/v1/me") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, me.status)
+        assertContains(me.bodyAsText(), "\"userId\"")
+
+        val prefs = client.get("/v1/me/preferences") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, prefs.status)
+        assertContains(prefs.bodyAsText(), "\"rowVersion\"")
+
+        val device = client.post("/v1/devices") {
+            header("Authorization", auth)
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"clientId":"${UUID.randomUUID()}","platform":"android","appVersion":"1.0.0","locale":"en-US","timezone":"UTC"}""",
+            )
+        }
+        assertEquals(HttpStatusCode.OK, device.status)
+
+        val now = System.currentTimeMillis()
+        val opId = UUID.randomUUID()
+        val push = client.post("/v1/sync/push") {
+            header("Authorization", auth)
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"operations":[{"operationId":"$opId","type":"FOCUS_SESSION_COMPLETED","schemaVersion":1,"occurredAtEpochMillis":$now,"payload":{"sessionId":"${UUID.randomUUID()}","startedAtEpochMillis":${now - 1_500_000},"completedAtEpochMillis":$now,"timezone":"UTC","durationSeconds":1500}}]}""",
+            )
+        }
+        assertEquals(HttpStatusCode.OK, push.status)
+        assertContains(push.bodyAsText(), "applied")
+
+        val pull = client.get("/v1/sync/pull?limit=50") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, pull.status)
+        assertContains(pull.bodyAsText(), "FOCUS_SESSION")
+
+        val claim = client.post("/v1/missions/focus_25/claim") {
+            header("Authorization", auth)
+            header("Idempotency-Key", UUID.randomUUID().toString())
+            contentType(ContentType.Application.Json)
+            setBody("""{"occurredAtEpochMillis":$now,"timezone":"UTC"}""")
+        }
+        assertEquals(HttpStatusCode.OK, claim.status)
+        assertContains(claim.bodyAsText(), "claimed")
+
+        val progress = client.get("/v1/progress?timezone=UTC") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, progress.status)
+        assertContains(progress.bodyAsText(), "\"sessionsToday\"")
+
+        val activities = client.get("/v1/content/activities")
+        assertEquals(HttpStatusCode.OK, activities.status)
+        assertContains(activities.bodyAsText(), "go-for-a-walk")
+    }
+}

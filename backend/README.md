@@ -19,34 +19,84 @@ stay out of the app's Gradle surface.
 | Ktor (server) | 3.6.0 (family-aligned with the app's Ktor client) |
 | Gradle | 9.6.0 (wrapper) |
 | JDK | 21 (Docker: `eclipse-temurin:21`) |
+| Postgres driver | 42.7.14 |
+| Flyway | 13.12.0 |
+| HikariCP | 7.1.0 |
+| Firebase Admin | 9.11.0 |
 
 ## Local run
 
 ```bash
 cd backend
 ./gradlew installDist
-PORT=8080 ./build/install/nudgey-backend/bin/nudgey-backend
-# → GET http://localhost:8080/v1/healthz
+PORT=8080 \
+AUTH_DEV_MODE=true \
+DATABASE_URL='jdbc:postgresql://localhost:5432/nudgey' \
+DATABASE_USER=postgres DATABASE_PASSWORD=postgres \
+DB_MIGRATE_ON_START=true \
+./build/install/nudgey-backend/bin/nudgey-backend
+# GET http://localhost:8080/v1/healthz
 ```
+
+Dev auth tokens use the form `Authorization: Bearer dev:<uid>` (optionally
+`dev:<uid>:<email>`). `AUTH_DEV_MODE` must remain **false** in production.
 
 ## Deployment
 
 - Render service **Nudgey** (free, Oregon): <https://nudgey.onrender.com>
 - Auto-deploys from `main` through the repository-root `Dockerfile`.
-- Current readiness: `/v1/healthz` → 200; `/v1/readyz` → 503 until task 9
-  wires the Supabase pool + Flyway validate.
+- Current readiness: `/v1/healthz` → 200; `/v1/readyz` → 503 until
+  `DATABASE_URL` + Supabase credentials are set.
 
-## Endpoints (placeholder scope)
+## Implemented v1 surface
 
-| Route | Status code | Meaning |
+| Area | Routes |
+|---|---|
+| Ops | `GET /v1`, `/v1/healthz`, `/v1/readyz` |
+| Account | `GET /v1/me`, `GET /v1/me/preferences`, `POST /v1/devices`, `PATCH /v1/devices/{clientId}`, `POST /v1/feedback` |
+| Content | `GET /v1/bootstrap`, `/v1/content/activities`, `/missions`, `/quotes`, `/reminder-templates`, `/config` |
+| Sync | `POST /v1/sync/push`, `GET /v1/sync/pull`, `GET /v1/sync/outbox-status` (dev) |
+| Progression | `POST /v1/missions/{missionId}/claim`, `GET /v1/rewards/balance`, `GET /v1/progress` |
+| Lifecycle | `POST /v1/me/export`, `GET /v1/me/export/{jobId}`, `GET /v1/me/export/{jobId}/download`, `DELETE /v1/me`, `GET /v1/me/deletion/{jobId}` |
+
+The contract is `docs/tasks/task_8/api_inventory.md` (v4). Export artifacts use
+Supabase Storage when `SUPABASE_URL` + `SUPABASE_STORAGE_KEY` are configured;
+otherwise the artifact is stored in Postgres and served through the authenticated
+download route (safe fallback for local/dev).
+
+## Environment
+
+| Variable | Required | Purpose |
 |---|---|---|
-| `GET /v1` | 200 | service info |
-| `GET /v1/healthz` | 200 | process liveness (no auth) |
-| `GET /v1/readyz` | 503 until task 9 | DB readiness — `not_configured` until task 9 wires the Supabase pool + Flyway validate (architecture.md §12) |
+| `PORT` | no | Render bind port (default 8080) |
+| `APP_ENV` | yes | `dev` / `prod` |
+| `DATABASE_URL` | yes for data routes | JDBC or `postgresql://` URL; SSL is added for non-local hosts |
+| `DATABASE_USER` / `DATABASE_PASSWORD` | yes | Runtime DB role (`nudgey_api`) |
+| `DATABASE_MAX_POOL_SIZE` | no | Pool size, default 5 |
+| `DB_MIGRATE_ON_START` | no | `true` only for bootstrap/dev; then validate-only |
+| `FIREBASE_PROJECT_ID` | yes for auth | `nudgey-littlebridge` |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | yes for auth | service-account JSON or a file path; server-side only |
+| `AUTH_DEV_MODE` | dev only | accepts `dev:` bearer tokens; never enable in prod |
+| `SUPABASE_URL` | optional | Storage API base for export artifacts |
+| `SUPABASE_STORAGE_KEY` | optional | server-side Storage service key |
+| `EXPORT_BUCKET` | no | default `nudgey-exports` |
+| `PUBLIC_BASE_URL` | no | default `https://nudgey.onrender.com` |
+| `INTERNAL_JOBS_TOKEN` | reserved | external maintenance caller |
+
+## Tests
+
+```bash
+cd backend
+./gradlew test
+```
+
+Tests start an embedded PostgreSQL instance (Zonky) and run Flyway, the account
+flow, sync push/pull, preferences CAS, claims, progress, content, export, and
+account deletion. No Docker is required.
 
 ## Runbooks & specs
 
 - Backend architecture: `docs/tasks/task_8/architecture.md` (§5 module tree,
-  §12 hosting/deployment, §23 V1 baseline DDL comes with task 9)
+  §12 hosting/deployment, §23 V1 baseline DDL)
 - API contract: `docs/tasks/task_8/api_inventory.md` (v4)
 - Env inventory: `docs/tasks/task_8/requirements_gap.md` R-13

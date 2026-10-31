@@ -1,65 +1,155 @@
 package com.littlebridge.nudgey.api
 
+import com.littlebridge.nudgey.api.account.accountRoutes
+import com.littlebridge.nudgey.api.config.AppConfig
+import com.littlebridge.nudgey.api.content.contentRoutes
+import com.littlebridge.nudgey.api.http.ApiException
+import com.littlebridge.nudgey.api.http.Problem
+import com.littlebridge.nudgey.api.http.RequestIdPlugin
+import com.littlebridge.nudgey.api.http.apiJson
+import com.littlebridge.nudgey.api.http.requestId
+import com.littlebridge.nudgey.api.lifecycle.lifecycleRoutes
+import com.littlebridge.nudgey.api.missions.missionRoutes
+import com.littlebridge.nudgey.api.sync.syncRoutes
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
+import io.ktor.server.application.log
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
-import io.ktor.server.response.respond
-import io.ktor.server.routing.get
-import io.ktor.server.routing.routing
+import io.ktor.server.plugins.ContentTransformationException
+import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.defaultheaders.DefaultHeaders
+import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.httpMethod
+import io.ktor.server.request.uri
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
+import io.ktor.server.routing.route
+import io.ktor.server.routing.routing
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.slf4j.event.Level
 
-/**
- * Nudgey API placeholder foundation (task_8 → task 9 hand-off).
- *
- * Boots the Netty engine on `0.0.0.0:$PORT` (Render Docker runtime) and
- * exposes:
- * - `/v1/healthz` — process liveness (architecture.md §12)
- * - `/v1/readyz`  — DB readiness; reports `not_configured` until task 9
- *   wires the Supabase pool + boot-time Flyway validate (§12)
- *
- * Task 9 replaces the routing/plugins here with the full §5 plugin stack
- * (Serialization, Authentication, ErrorHandling, Monitoring); the engine
- * boot and health endpoints intentionally match that target shape.
- */
 fun main() {
-    val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
-    val appEnv = System.getenv("APP_ENV") ?: "dev"
+    val config = AppConfig.fromEnv()
+    embeddedServer(Netty, port = config.port, host = "0.0.0.0") {
+        module(config)
+    }.start(wait = true)
+}
 
-    val json = Json {
-        encodeDefaults = true
-        ignoreUnknownKeys = true
+fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
+    val services = AppServices(config)
+    services.database.initialize()
+    services.resumeDurableJobs()
+    monitor.subscribe(ApplicationStopped) { services.close() }
+
+    install(RequestIdPlugin)
+    install(ContentNegotiation) { json(apiJson) }
+    install(DefaultHeaders) {
+        header("X-Content-Type-Options", "nosniff")
+    }
+    install(CallLogging) {
+        level = Level.INFO
+        format { call ->
+            val status = call.response.status()?.value ?: 0
+            "${call.request.httpMethod.value} ${call.request.uri} -> $status rid=${call.requestId()}"
+        }
+    }
+    install(StatusPages) {
+        exception<ApiException> { call, cause ->
+            call.respondProblem(cause)
+        }
+        exception<ContentTransformationException> { call, _ ->
+            call.respondProblem(
+                ApiException(HttpStatusCode.BadRequest, "E-VALIDATION", "Invalid request", "Request body is malformed."),
+            )
+        }
+        exception<Throwable> { call, cause ->
+            call.application.log.error("Unhandled request failure rid=${call.requestId()}", cause)
+            call.respondProblem(
+                ApiException(
+                    HttpStatusCode.InternalServerError,
+                    "E-INTERNAL",
+                    "Internal error",
+                    "The server could not complete the request.",
+                ),
+            )
+        }
     }
 
-    embeddedServer(Netty, port = port, host = "0.0.0.0") {
-        install(ContentNegotiation) { json(json) }
-
-        routing {
-            get("/v1") {
-                call.respond(
-                    mapOf(
-                        "service" to "nudgey-backend",
-                        "api" to "v1",
-                        "appEnv" to appEnv,
-                    )
-                )
-            }
-
-            get("/v1/healthz") {
-                call.respond(HttpStatusCode.OK, HealthResponse(appEnv = appEnv))
-            }
-
-            get("/v1/readyz") {
-                call.respond(
-                    HttpStatusCode.ServiceUnavailable,
-                    HealthResponse(appEnv = appEnv, dbState = "not_configured"),
-                )
-            }
+    routing {
+        get("/v1") {
+            call.respond(
+                buildJsonObject {
+                    put("service", "nudgey-backend")
+                    put("api", "v1")
+                    put("appEnv", config.appEnv)
+                },
+            )
         }
-    }.start(wait = true)
+        get("/v1/healthz") {
+            call.respond(
+                HealthResponse(
+                    status = "ok",
+                    app = "nudgey-backend",
+                    appEnv = config.appEnv,
+                    dbState = if (services.database.configured) "ok" else "not_configured",
+                    epochMs = System.currentTimeMillis(),
+                ),
+            )
+        }
+        get("/v1/readyz") {
+            val ready = services.database.ready()
+            val dbState = when {
+                !services.database.configured -> "not_configured"
+                ready -> "ok"
+                else -> "down"
+            }
+            call.respond(
+                if (ready) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
+                ReadyResponse(
+                    status = if (ready) "ready" else "degraded",
+                    checks = mapOf("database" to dbState, "auth" to if (services.auth.configured) "ok" else "not_configured"),
+                ),
+            )
+        }
+
+        route("/v1") {
+            intercept(io.ktor.server.application.ApplicationCallPipeline.Call) {
+                if (!services.database.operational) {
+                    com.littlebridge.nudgey.api.http.serviceUnavailable("Database is not configured or migrated")
+                }
+            }
+            accountRoutes(services)
+            contentRoutes(services)
+            syncRoutes(services)
+            missionRoutes(services)
+            lifecycleRoutes(services)
+        }
+    }
+}
+
+private suspend fun io.ktor.server.application.ApplicationCall.respondProblem(exception: ApiException) {
+    val problem = Problem(
+        type = "https://nudgey.app/errors/${exception.code.lowercase()}",
+        title = exception.message,
+        status = exception.status.value,
+        code = exception.code,
+        detail = exception.detail,
+        requestId = requestId(),
+    )
+    respondText(
+        apiJson.encodeToString(Problem.serializer(), problem),
+        ContentType("application", "problem+json"),
+        exception.status,
+    )
 }
 
 @Serializable
@@ -68,6 +158,11 @@ data class HealthResponse(
     val app: String = "nudgey-backend",
     val appEnv: String,
     val dbState: String = "ok",
-    /** ST-09: all API instants are epoch milliseconds. */
     val epochMs: Long = System.currentTimeMillis(),
+)
+
+@Serializable
+data class ReadyResponse(
+    val status: String,
+    val checks: Map<String, String>,
 )

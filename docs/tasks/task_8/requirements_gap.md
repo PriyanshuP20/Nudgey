@@ -154,13 +154,19 @@ task 9 wiring.
 | Variable | Purpose | Notes |
 |---|---|---|
 | `APP_ENV` | dev/prod | drives which Supabase DB + flag verbosity |
-| `DATABASE_URL` | JDBC via pooler (session mode) | SSL required |
+| `DATABASE_URL` | JDBC or `postgresql://` via pooler (session mode) | SSL added for non-local hosts |
 | `DATABASE_USER` / `DATABASE_PASSWORD` | dedicated least-priv runtime role (`nudgey_api`) | prod + dev variants |
+| `DATABASE_MAX_POOL_SIZE` | runtime pool size | default 5; keep under pooler limits |
+| `DB_MIGRATE_ON_START` | bootstrap migration switch | `true` only for the first dev/bring-up boot, then validate-only |
 | `MIGRATION_DATABASE_URL` / `MIGRATION_DATABASE_USER` / `MIGRATION_DATABASE_PASSWORD` | Flyway-only DDL role (`nudgey_migrator`) | CI/pre-deploy secret, never runtime |
 | `FIREBASE_PROJECT_ID` | token audience check | `nudgey-littlebridge` |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Admin SDK bootstrap | secret-file alternative allowed |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Admin SDK bootstrap | JSON value or file path; server-side only |
+| `AUTH_DEV_MODE` | dev-only `dev:` bearer tokens | **must be false in prod** |
 | `INTERNAL_JOBS_TOKEN` | bearer for `POST /internal/jobs/run` (external cron caller, §22.2) | random 32+ chars, rotateable |
+| `SUPABASE_URL` | Storage API base (server-side) | only needed for export artifacts |
 | `SUPABASE_STORAGE_KEY` | service key for the private export bucket | **server-side only** allowed Storage carve-out; export artifacts |
+| `EXPORT_BUCKET` | private export bucket name | default `nudgey-exports` |
+| `PUBLIC_BASE_URL` | public API origin for fallback download URLs | default `https://nudgey.onrender.com` |
 | `PORT` | Render bind | `0.0.0.0` |
 
 Nothing DB/Firebase-related may appear in app BuildConfig (day-one rule

@@ -19,14 +19,32 @@ dependencies {
     implementation("io.ktor:ktor-server-netty:$ktorVersion")
     implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
-    implementation("org.slf4j:slf4j-simple:2.0.17")
+    implementation("io.ktor:ktor-server-status-pages:$ktorVersion")
+    implementation("io.ktor:ktor-server-call-logging:$ktorVersion")
+    implementation("io.ktor:ktor-server-forwarded-header:$ktorVersion")
+    implementation("io.ktor:ktor-server-default-headers:$ktorVersion")
 
-    testImplementation(kotlin("test"))
+    implementation("com.zaxxer:HikariCP:7.1.0")
+    implementation("org.postgresql:postgresql:42.7.14")
+    implementation("org.flywaydb:flyway-core:13.12.0")
+    implementation("org.flywaydb:flyway-database-postgresql:13.12.0")
+
+    implementation("com.google.firebase:firebase-admin:9.11.0")
+    implementation("ch.qos.logback:logback-classic:1.6.6")
+
+    testImplementation(kotlin("test-junit5"))
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
+    testImplementation("io.zonky.test:embedded-postgres:2.2.2")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
 }
 
 kotlin {
     jvmToolchain(21)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 // Task 9 fills routes/plugins per architecture.md §5 (render-deployed, Docker runtime).
