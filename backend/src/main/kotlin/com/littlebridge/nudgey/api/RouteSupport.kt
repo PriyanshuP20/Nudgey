@@ -10,8 +10,8 @@ data class AuthenticatedUser(
     val user: UserRow,
 )
 
-suspend fun ApplicationCall.authUser(services: AppServices): AuthenticatedUser {
-    val principal = requirePrincipal(services.auth)
+suspend fun ApplicationCall.authUser(services: AppServices, checkRevoked: Boolean = false): AuthenticatedUser {
+    val principal = requirePrincipal(services.auth, checkRevoked)
     val user = services.account.resolveActiveUser(principal)
     return AuthenticatedUser(principal, user)
 }

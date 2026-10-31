@@ -55,7 +55,7 @@ fun Route.accountRoutes(services: AppServices) {
     }
 
     post("/feedback") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.enforceRate(services, authenticated.user.id.toString(), "feedback", 5, 86_400)
         when (val begin = services.idempotency.begin(
             authenticated.user.id,

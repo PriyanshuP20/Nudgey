@@ -26,7 +26,7 @@ import kotlinx.serialization.json.put
 
 fun Route.lifecycleRoutes(services: AppServices) {
     post("/me/export") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "export", 2, 86_400)
         when (val begin = services.idempotency.begin(
             authenticated.user.id,
@@ -50,13 +50,13 @@ fun Route.lifecycleRoutes(services: AppServices) {
     }
 
     get("/me/export/{jobId}") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         val jobId = Validation.uuid(call.parameters["jobId"], "jobId")
         call.respondData(services.export.status(authenticated.user.id, jobId))
     }
 
     get("/me/export/{jobId}/download") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         val jobId = Validation.uuid(call.parameters["jobId"], "jobId")
         val body = services.export.download(authenticated.user.id, jobId)
         call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"nudgey-export.json\"")
@@ -64,7 +64,7 @@ fun Route.lifecycleRoutes(services: AppServices) {
     }
 
     delete("/me") {
-        val principal = call.requirePrincipal(services.auth)
+        val principal = call.requirePrincipal(services.auth, checkRevoked = true)
         Validation.uuid(call.request.headers["Idempotency-Key"], "Idempotency-Key")
         call.enforceRate(services.rateLimiter, principal.uid, "delete", 2, 86_400)
         // The deletion job row is unique per firebase_uid, so a retry returns

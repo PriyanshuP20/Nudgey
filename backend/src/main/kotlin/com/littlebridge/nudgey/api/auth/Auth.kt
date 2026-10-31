@@ -26,7 +26,7 @@ data class AuthPrincipal(
 )
 
 interface TokenVerifier {
-    fun verify(token: String): AuthPrincipal
+    fun verify(token: String, checkRevoked: Boolean = false): AuthPrincipal
 }
 
 class AuthService(config: AppConfig) {
@@ -35,8 +35,8 @@ class AuthService(config: AppConfig) {
 
     val configured: Boolean get() = verifier != null
 
-    fun verify(token: String): AuthPrincipal =
-        verifier?.verify(token) ?: serviceUnavailable("Authentication is not configured")
+    fun verify(token: String, checkRevoked: Boolean = false): AuthPrincipal =
+        verifier?.verify(token, checkRevoked) ?: serviceUnavailable("Authentication is not configured")
 
     fun deleteAccount(uid: String) {
         when (val active = verifier) {
@@ -69,9 +69,9 @@ class AuthService(config: AppConfig) {
 class FirebaseTokenVerifier private constructor(
     private val auth: FirebaseAuth,
 ) : TokenVerifier {
-    override fun verify(token: String): AuthPrincipal {
+    override fun verify(token: String, checkRevoked: Boolean): AuthPrincipal {
         val decoded: FirebaseToken = try {
-            auth.verifyIdToken(token, false)
+            auth.verifyIdToken(token, checkRevoked)
         } catch (_: Exception) {
             unauthorized("E-INVALID-TOKEN", "The bearer token is invalid or expired")
         }
@@ -120,7 +120,7 @@ class FirebaseTokenVerifier private constructor(
 }
 
 class DevTokenVerifier : TokenVerifier {
-    override fun verify(token: String): AuthPrincipal {
+    override fun verify(token: String, checkRevoked: Boolean): AuthPrincipal {
         if (!token.startsWith("dev:")) {
             unauthorized("E-INVALID-TOKEN", "Dev tokens must start with dev:")
         }
@@ -141,7 +141,7 @@ class DevTokenVerifier : TokenVerifier {
     }
 }
 
-suspend fun ApplicationCall.requirePrincipal(auth: AuthService): AuthPrincipal {
+suspend fun ApplicationCall.requirePrincipal(auth: AuthService, checkRevoked: Boolean = false): AuthPrincipal {
     val header = request.headers[HttpHeaders.Authorization]
         ?: unauthorized("E-UNAUTHENTICATED", "Authorization header is required")
     if (!header.startsWith("Bearer ", ignoreCase = true)) {
@@ -150,7 +150,7 @@ suspend fun ApplicationCall.requirePrincipal(auth: AuthService): AuthPrincipal {
     val token = header.substringAfter(' ').trim()
     if (token.isEmpty()) unauthorized("E-UNAUTHENTICATED", "Bearer token is empty")
     return try {
-        auth.verify(token)
+        auth.verify(token, checkRevoked)
     } catch (e: ApiException) {
         throw e
     }
