@@ -111,7 +111,7 @@ class ExportService(
                         artifact_path = ?, artifact_json = ?, error = NULL
                     WHERE id = ?
                     """.trimIndent(),
-                ).bind(if (uploaded) path else null, expiresAt, body, jobId).update()
+                ).bind(expiresAt, if (uploaded) path else null, body, jobId).update()
             }
         } catch (t: Throwable) {
             log.error("Export job {} failed: {}", jobId, t.message)

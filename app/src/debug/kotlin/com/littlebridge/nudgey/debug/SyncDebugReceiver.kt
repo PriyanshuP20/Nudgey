@@ -3,6 +3,8 @@ package com.littlebridge.nudgey.debug
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.data.sync.SyncStore
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
@@ -14,10 +16,12 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.mission.MissionStore
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
+import com.littlebridge.nudgey.sync.SyncWorker
 import com.littlebridge.nudgey.core.network.api.nudgey.NudgeyApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
 
@@ -29,6 +33,7 @@ import org.koin.core.context.GlobalContext
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action progress
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action seed_activity
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action seed_bulk_focus --ei count 55
+ *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action work_now
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action sync_off
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action sync_on
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action outbox
@@ -38,6 +43,8 @@ import org.koin.core.context.GlobalContext
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action export
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action export_status --es jobId <uuid>
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action device_topics
+ *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action delete_account
+ *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action test_push
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action feedback
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action notif_read
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action balance
@@ -51,6 +58,10 @@ class SyncDebugReceiver : BroadcastReceiver() {
         val koin = GlobalContext.get()
         when (action) {
             "sync" -> koin.get<SyncCoordinator>().requestSync()
+            "work_now" -> {
+                WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<SyncWorker>().build())
+                println("NudgeyDebug: one-time sync work enqueued")
+            }
             "sync_off" -> {
                 koin.get<FeatureFlags>().setOverride(Feature.SYNC, false)
                 println("NudgeyDebug: sync disabled")
@@ -176,6 +187,34 @@ class SyncDebugReceiver : BroadcastReceiver() {
                         }.onSuccess { println("NudgeyDebug: device topics $it") }
                             .onFailure { println("NudgeyDebug: device topics failed $it") }
                     }
+                }
+            }
+            "delete_account" -> {
+                val api = koin.get<NudgeyApi>()
+                val coordinator = koin.get<SyncCoordinator>()
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    runCatching { api.deleteAccount("automated lifecycle test") }
+                        .onSuccess { result ->
+                            println("NudgeyDebug: deletion job ${result.jobId}")
+                            repeat(30) {
+                                val status = runCatching { api.deletionStatus(result.jobId) }.getOrNull()
+                                println("NudgeyDebug: deletion status ${status?.status}")
+                                if (status?.status == "done" || status?.status == "failed") {
+                                    coordinator.requestSync()
+                                    return@launch
+                                }
+                                delay(2_000)
+                            }
+                        }
+                        .onFailure { println("NudgeyDebug: delete failed $it") }
+                }
+            }
+            "test_push" -> {
+                val api = koin.get<NudgeyApi>()
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    runCatching { api.sendTestNotification() }
+                        .onSuccess { println("NudgeyDebug: test push $it") }
+                        .onFailure { println("NudgeyDebug: test push failed $it") }
                 }
             }
             "feedback" -> {

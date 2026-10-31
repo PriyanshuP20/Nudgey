@@ -102,6 +102,7 @@ class FocusViewModelTest {
     private class FakePreferences : FocusPreferencesRepository {
         override suspend fun load() = FocusPreferences(defaultDurationMinutes = 25, autoStartBreak = false)
         override suspend fun save(preferences: FocusPreferences) = Unit
+        override suspend fun applyRemote(preferences: FocusPreferences) = Unit
         override suspend fun setDefaultDurationMinutes(minutes: Int) = Unit
         override suspend fun setKeepMeInFocus(enabled: Boolean) = Unit
     }

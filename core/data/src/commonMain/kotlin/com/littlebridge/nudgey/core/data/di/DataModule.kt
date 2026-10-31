@@ -28,19 +28,19 @@ import org.koin.dsl.module
 val dataModule: Module = module {
     single { Json { ignoreUnknownKeys = true; isLenient = true } }
     single { SyncStore(get(), get(), get(), get()) }
-    single { SyncCoordinator(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { SyncCoordinator(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single<SyncScheduler> { get<SyncCoordinator>() }
 
     single<PostRemoteDataSource> { PostRemoteDataSourceImpl(get(), get()) }
     single<PostLocalDataSource> { PostLocalDataSourceImpl(get(), get()) }
     single<PostRepository> { PostRepositoryImpl(get(), get()) }
-    single { FocusRepositoryImpl(get(), get(), get(), get(), get()) }
+    single { FocusRepositoryImpl(get(), get(), get(), { get() }, get()) }
     single<FocusRepository> { get<FocusRepositoryImpl>() }
     single<FocusPreferencesRepository> { get<FocusRepositoryImpl>() }
     single<BreakRepository> { get<FocusRepositoryImpl>() }
-    single { SqlDelightMissionStore(get(), get(), get(), get(), get()) }
+    single { SqlDelightMissionStore(get(), get(), get(), { get() }, get()) }
     single<MissionStore> { get<SqlDelightMissionStore>() }
-    single { SqlDelightActivityStore(get(), get(), get(), get(), get()) }
+    single { SqlDelightActivityStore(get(), get(), get(), { get() }, get()) }
     single<ActivityStore> { get<SqlDelightActivityStore>() }
     single { SqlDelightNotificationHistoryRepository(get(), get()) }
     single<NotificationHistoryRepository> { get<SqlDelightNotificationHistoryRepository>() }

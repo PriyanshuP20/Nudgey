@@ -142,10 +142,12 @@ dependencies {
     implementation(libs.compose.material.icons.core)
     implementation(libs.compose.material.icons.extended)
     implementation(libs.compose.ui)
+    implementation(libs.androidx.work.runtime)
 
     if (firebaseEnabled) {
         implementation(platform(libs.firebase.bom))
         implementation(libs.firebase.auth)
+        implementation(libs.firebase.messaging)
         implementation(libs.kotlinx.coroutines.play.services)
     }
 

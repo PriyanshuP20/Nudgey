@@ -146,6 +146,12 @@ class SyncStore(
         queries.upsertSyncState(key, value)
     }
 
+    /** Removes all queued operations and sync metadata (account deletion). */
+    suspend fun clear() = withContext(dispatchers.io) {
+        queries.deleteAllOutboxOperations()
+        queries.deleteAllSyncState()
+    }
+
     fun parsePayload(raw: String): JsonObject = json.parseToJsonElement(raw).jsonObject
 
     private fun insert(type: String, occurredAt: Long, payload: JsonObject) {
@@ -183,6 +189,7 @@ class SyncStore(
         const val KEY_PREFERENCES_ROW_VERSION = "preferences_row_version"
         const val KEY_DEVICE_VERSION = "device_version"
         const val KEY_BACKFILL_DONE = "backfill_done"
+        const val KEY_FCM_TOKEN = "fcm_token"
 
         fun randomUuid(): String {
             val hex = "0123456789abcdef"

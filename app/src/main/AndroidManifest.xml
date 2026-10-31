@@ -50,6 +50,14 @@
                 android:value="focus_session_timer" />
         </service>
 
+        <service
+            android:name=".push.NudgeyMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".focus.notification.FocusNotificationActionReceiver"
             android:exported="false" />

@@ -12,7 +12,7 @@ class SqlDelightMissionStore(
     private val database: FocusDatabase,
     private val dispatchers: AppDispatchers,
     private val syncStore: SyncStore? = null,
-    private val syncScheduler: SyncScheduler? = null,
+    private val syncScheduler: (() -> SyncScheduler)? = null,
     private val clock: ActivityClock? = null,
 ) : MissionStore {
     override suspend fun read(key: String): String? = withContext(dispatchers.io) {
@@ -28,7 +28,7 @@ class SqlDelightMissionStore(
                 occurredAtEpochMillis = clock?.epochMillis() ?: 0L,
                 timezone = clock?.timeZoneId() ?: "UTC",
             )
-            syncScheduler?.requestSync()
+            syncScheduler?.invoke()?.requestSync()
         }
     }
 

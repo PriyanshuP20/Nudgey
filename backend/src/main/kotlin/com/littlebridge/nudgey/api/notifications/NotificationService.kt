@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.api.notifications
 import com.littlebridge.nudgey.api.db.Database
 import com.littlebridge.nudgey.api.http.badRequest
 import com.littlebridge.nudgey.api.http.notFound
+import com.littlebridge.nudgey.api.http.serviceUnavailable
 import com.littlebridge.nudgey.api.util.Validation
 import kotlinx.serialization.json.Json
 import java.util.UUID
@@ -30,6 +31,9 @@ class NotificationService(
 
     fun sendTest(userId: UUID): TestNotificationResponse {
         database.requireOperational()
+        if (!pushSender.enabled) {
+            serviceUnavailable("FCM delivery is not configured (service account required)")
+        }
         val token = database.withConnection { connection -> repository.latestFcmToken(connection, userId) }
             ?: badRequest("register a device with an FCM token first")
         val messageId = pushSender.send(

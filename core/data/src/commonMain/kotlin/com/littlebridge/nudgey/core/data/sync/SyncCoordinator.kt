@@ -2,11 +2,17 @@ package com.littlebridge.nudgey.core.data.sync
 
 import com.littlebridge.nudgey.core.common.AppDispatchers
 import com.littlebridge.nudgey.core.common.DeviceInfoProvider
+import com.littlebridge.nudgey.core.common.PushTokenProvider
 import com.littlebridge.nudgey.core.common.TokenProvider
 import com.littlebridge.nudgey.core.database.focus.FocusDatabase
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
+import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusSchedule
+import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
@@ -14,8 +20,10 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepos
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.network.api.nudgey.ApiException
+import com.littlebridge.nudgey.core.network.api.nudgey.DevicePatchDto
 import com.littlebridge.nudgey.core.network.api.nudgey.DeviceRegistrationDto
 import com.littlebridge.nudgey.core.network.api.nudgey.NudgeyApi
+import com.littlebridge.nudgey.core.network.api.nudgey.PreferencesDto
 import com.littlebridge.nudgey.core.network.api.nudgey.SyncOperationDto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -53,6 +62,9 @@ class SyncCoordinator(
     private val clock: ActivityClock,
     private val featureFlags: FeatureFlags,
     private val notifications: NotificationHistoryRepository,
+    private val pushTokens: PushTokenProvider?,
+    private val preferences: FocusPreferencesRepository,
+    private val userData: UserDataManager,
     private val dispatchers: AppDispatchers,
     private val json: Json,
 ) : SyncScheduler {
@@ -81,15 +93,15 @@ class SyncCoordinator(
         scope.cancel()
     }
 
-    suspend fun syncNow() {
-        if (!featureFlags.isEnabled(Feature.BACKEND) || !featureFlags.isEnabled(Feature.SYNC)) return
-        mutex.withLock {
+    suspend fun syncNow(): Boolean {
+        if (!featureFlags.isEnabled(Feature.BACKEND) || !featureFlags.isEnabled(Feature.SYNC)) return true
+        return mutex.withLock {
             _status.update { it.copy(running = true, lastError = null) }
             try {
                 val token = tokenProvider.refreshAccessToken() ?: tokenProvider.accessToken()
                 if (token.isNullOrBlank()) {
                     _status.update { it.copy(running = false, lastError = "Not authenticated") }
-                    return
+                    return@withLock false
                 }
                 withContext(dispatchers.io) {
                     ensureDevice()
@@ -108,15 +120,28 @@ class SyncCoordinator(
                     )
                 }
                 println("NudgeySync: success pending=$pending")
+                true
             } catch (e: ApiException) {
                 if (e.status == 401) {
                     tokenProvider.onAuthenticationLost()
                 }
+                if (e.status == 410 && e.code == "E-ACCOUNT-GONE") {
+                    clearLocalAccount()
+                }
                 fail("${e.status} ${e.code}${e.detail?.let { ": $it" } ?: ""}")
+                false
             } catch (t: Throwable) {
                 fail(t.message ?: t::class.simpleName ?: "sync failed")
+                false
             }
         }
+    }
+
+    private suspend fun clearLocalAccount() {
+        runCatching { userData.deleteAll() }
+        runCatching { store.clear() }
+        tokenProvider.onAuthenticationLost()
+        println("NudgeySync: account gone; local data cleared")
     }
 
     private suspend fun fail(reason: String) {
@@ -145,7 +170,27 @@ class SyncCoordinator(
             )
             store.putState(SyncStore.KEY_DEVICE_VERSION, deviceInfo.appVersion)
         }
+        syncPushToken(clientId)
         println("NudgeySync: device ready $clientId version=${deviceInfo.appVersion}")
+    }
+
+    private suspend fun syncPushToken(clientId: String) {
+        val provider = pushTokens ?: return
+        val token = withTimeoutOrNull(10_000) { provider.token() } ?: return
+        if (store.state(SyncStore.KEY_FCM_TOKEN) == token) return
+        runCatching {
+            api.patchDevice(
+                clientId,
+                DevicePatchDto(fcmToken = token, topics = PUSH_TOPICS),
+            )
+            provider.subscribe(PUSH_TOPICS)
+        }.onSuccess {
+            store.putState(SyncStore.KEY_FCM_TOKEN, token)
+            println("NudgeySync: push token registered")
+        }.onFailure { error ->
+            if (error is ApiException && error.status == 401) throw error
+            println("NudgeySync: push token registration failed ${error.message}")
+        }
     }
 
     /**
@@ -303,8 +348,19 @@ class SyncCoordinator(
                 )
             }
             "PREFERENCES" -> {
-                entry.long("rowVersion")?.let {
-                    store.putState(SyncStore.KEY_PREFERENCES_ROW_VERSION, it.toString())
+                val hasPendingLocal = store.pending(100).any { it.type == "PREFERENCES_UPDATED" }
+                val remote = entry["preferences"]?.jsonObject
+                if (!hasPendingLocal && remote != null) {
+                    runCatching {
+                        preferences.applyRemote(
+                            json.decodeFromJsonElement(PreferencesDto.serializer(), remote).toDomain(),
+                        )
+                    }
+                }
+                if (!hasPendingLocal) {
+                    entry.long("rowVersion")?.let {
+                        store.putState(SyncStore.KEY_PREFERENCES_ROW_VERSION, it.toString())
+                    }
                 }
             }
         }
@@ -339,7 +395,7 @@ class SyncCoordinator(
                         title = title,
                         description = body,
                         createdAtEpochMillis = item.publishedAtEpochMillis,
-                        createdEpochDay = clock.localEpochDay(),
+                        createdEpochDay = clock.localEpochDayAt(item.publishedAtEpochMillis),
                         read = false,
                         action = action,
                     ),
@@ -354,10 +410,29 @@ class SyncCoordinator(
         println("NudgeySync: notifications $total")
     }
 
+    private fun PreferencesDto.toDomain(): FocusPreferences = FocusPreferences(
+        defaultDurationMinutes = defaultDurationMinutes,
+        keepMeInFocus = keepMeInFocus,
+        shortBreakMinutes = shortBreakMinutes,
+        longBreakIntervalSessions = longBreakIntervalSessions,
+        autoStartBreak = autoStartBreak,
+        focusSound = FocusSound.entries.firstOrNull { it.name == focusSound } ?: FocusSound.FOREST,
+        showMotivationalQuotes = showMotivationalQuotes,
+        ambientAnimation = ambientAnimation,
+        screenStayAwake = screenStayAwake,
+        autoStartScheduledSession = autoStartScheduledSession,
+        schedule = FocusSchedule.entries.firstOrNull { it.name == schedule } ?: FocusSchedule.OFF,
+        endSessionOnAppExit = endSessionOnAppExit,
+        dailyGoalSessions = dailyGoalSessions,
+    )
+
     private fun JsonObject.string(key: String): String? =
         this[key]?.jsonPrimitive?.contentOrNull
 
     private fun JsonObject.long(key: String): Long? =
         this[key]?.jsonPrimitive?.longOrNull
 
+    private companion object {
+        val PUSH_TOPICS = listOf("announcements", "reminders", "missions")
+    }
 }

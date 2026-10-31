@@ -28,7 +28,7 @@ class FocusRepositoryImpl(
     private val database: FocusDatabase,
     private val dispatchers: AppDispatchers,
     private val syncStore: SyncStore? = null,
-    private val syncScheduler: SyncScheduler? = null,
+    private val syncScheduler: (() -> SyncScheduler)? = null,
     private val clock: ActivityClock? = null,
 ): FocusRepository, FocusPreferencesRepository, BreakRepository {
 
@@ -96,7 +96,7 @@ class FocusRepositoryImpl(
                 database.focusQueries.deleteActiveSession(session.id)
             }
             syncStore?.enqueueFocus(session, clock?.timeZoneId() ?: "UTC")
-            syncScheduler?.requestSync()
+            syncScheduler?.invoke()?.requestSync()
             statsFor(session.completedEpochDay)
         }
 
@@ -211,6 +211,19 @@ class FocusRepositoryImpl(
     }
 
     override suspend fun save(preferences: FocusPreferences): Unit = withContext(dispatchers.io) {
+        persistPreferences(preferences)
+        syncStore?.let { store ->
+            val base = store.state(SyncStore.KEY_PREFERENCES_ROW_VERSION)?.toLongOrNull()
+            store.enqueuePreferences(preferences, clock?.epochMillis() ?: 0L, base)
+            syncScheduler?.invoke()?.requestSync()
+        }
+    }
+
+    override suspend fun applyRemote(preferences: FocusPreferences): Unit = withContext(dispatchers.io) {
+        persistPreferences(preferences)
+    }
+
+    private fun persistPreferences(preferences: FocusPreferences) {
         val values = listOf(
             KEY_DURATION_MINUTES to preferences.defaultDurationMinutes
                 .coerceIn(FocusPreferences.MIN_DURATION_MINUTES, FocusPreferences.MAX_DURATION_MINUTES)
@@ -238,11 +251,6 @@ class FocusRepositoryImpl(
             values.forEach { (key, value) ->
                 database.focusQueries.upsertPreference(key, value)
             }
-        }
-        syncStore?.let { store ->
-            val base = store.state(SyncStore.KEY_PREFERENCES_ROW_VERSION)?.toLongOrNull()
-            store.enqueuePreferences(preferences, clock?.epochMillis() ?: 0L, base)
-            syncScheduler?.requestSync()
         }
     }
 

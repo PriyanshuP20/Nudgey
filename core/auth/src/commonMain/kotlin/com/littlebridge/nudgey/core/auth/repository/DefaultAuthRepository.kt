@@ -13,6 +13,8 @@ import com.littlebridge.nudgey.core.common.asSuccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -28,12 +30,15 @@ class DefaultAuthRepository(
 
     private val _authState = MutableStateFlow<AuthState>(AuthState.Unknown)
     override val authState: StateFlow<AuthState> = _authState.asStateFlow()
+    private val restoreMutex = Mutex()
 
-    override suspend fun restore() {
+    override suspend fun restore() = restoreMutex.withLock {
+        // Application startup and the first composition can both call this.
+        if (_authState.value is AuthState.Authenticated) return@withLock
         val session = withContext(dispatchers.io) { runCatching { sessionStore.load() }.getOrNull() }
         if (session != null) {
             _authState.value = AuthState.Authenticated(session)
-            return
+            return@withLock
         }
         // Product rule: first launch is a silent guest; providers that support
         // anonymous accounts can establish that identity immediately.

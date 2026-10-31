@@ -24,6 +24,9 @@ interface BreakRepository {
 interface FocusPreferencesRepository {
     suspend fun load(): FocusPreferences
     suspend fun save(preferences: FocusPreferences)
+
+    /** Applies a server-authoritative snapshot without enqueueing it back. */
+    suspend fun applyRemote(preferences: FocusPreferences)
     suspend fun setDefaultDurationMinutes(minutes: Int)
     suspend fun setKeepMeInFocus(enabled: Boolean)
 }

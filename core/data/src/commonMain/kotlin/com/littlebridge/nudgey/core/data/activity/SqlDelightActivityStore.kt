@@ -20,7 +20,7 @@ class SqlDelightActivityStore(
     private val database: FocusDatabase,
     private val dispatchers: AppDispatchers,
     private val syncStore: SyncStore? = null,
-    private val syncScheduler: SyncScheduler? = null,
+    private val syncScheduler: (() -> SyncScheduler)? = null,
     private val clock: ActivityClock? = null,
 ) : ActivityStore {
 
@@ -111,7 +111,7 @@ class SqlDelightActivityStore(
             queries.deleteActiveActivitySession(session.id)
         }
         syncStore?.enqueueActivity(session, clock?.timeZoneId() ?: "UTC")
-        syncScheduler?.requestSync()
+        syncScheduler?.invoke()?.requestSync()
         Unit
     }
 

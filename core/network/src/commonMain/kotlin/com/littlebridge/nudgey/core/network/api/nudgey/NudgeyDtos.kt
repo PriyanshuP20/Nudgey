@@ -200,6 +200,12 @@ data class ProgressDto(
 )
 
 @Serializable
+data class ContentConfigDto(
+    val revision: Int = 0,
+    val flags: Map<String, Boolean> = emptyMap(),
+)
+
+@Serializable
 data class BootstrapDto(
     val revisions: Map<String, Int> = emptyMap(),
     val serverTimeEpochMillis: Long = 0,

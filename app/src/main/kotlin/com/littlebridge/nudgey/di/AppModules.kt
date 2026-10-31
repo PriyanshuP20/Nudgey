@@ -26,6 +26,7 @@ import com.littlebridge.nudgey.core.common.AppDispatchers
 import com.littlebridge.nudgey.core.common.AppEnvironment
 import com.littlebridge.nudgey.core.common.DeviceInfoProvider
 import com.littlebridge.nudgey.core.common.NetworkConfig
+import com.littlebridge.nudgey.core.common.PushTokenProvider
 import com.littlebridge.nudgey.core.data.di.dataModule
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
@@ -37,7 +38,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeStore
 import com.littlebridge.nudgey.core.designsystem.theme.di.themeModule
 import com.littlebridge.nudgey.core.featureflags.FeatureFlagLocalStore
 import com.littlebridge.nudgey.core.featureflags.FeatureFlagProvider
-import com.littlebridge.nudgey.core.featureflags.InMemoryFeatureFlagProvider
+import com.littlebridge.nudgey.config.ApiFeatureFlagProvider
 import com.littlebridge.nudgey.core.featureflags.SharedPreferencesFeatureFlagStore
 import com.littlebridge.nudgey.core.featureflags.di.featureFlagsModule
 import com.littlebridge.nudgey.core.localization.AndroidLocaleProvider
@@ -56,6 +57,7 @@ import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.device.AndroidDeviceInfoProvider
 import com.littlebridge.nudgey.deeplink.DeepLinkController
 import com.littlebridge.nudgey.focus.AndroidFocusClock
+import com.littlebridge.nudgey.push.FirebasePushTokenProvider
 import com.littlebridge.nudgey.focus.AndroidFocusSystemController
 import com.littlebridge.nudgey.feature.activities.di.activitiesModule
 import com.littlebridge.nudgey.feature.auth.di.authFeatureModule
@@ -100,7 +102,7 @@ private val platformModule: Module = module {
     // --- Feature flags ---------------------------------------------------------
     // Provider seam: swap InMemoryFeatureFlagProvider for Firebase Remote Config,
     // LaunchDarkly, Unleash or an HTTP provider. Rules are cached locally.
-    single<FeatureFlagProvider> { InMemoryFeatureFlagProvider() }
+    single<FeatureFlagProvider> { ApiFeatureFlagProvider(get()) }
     single<FeatureFlagLocalStore> { SharedPreferencesFeatureFlagStore(androidContext()) }
     // --------------------------------------------------------------------------
 
@@ -156,6 +158,7 @@ private val platformModule: Module = module {
     single<CurrentDayProvider> { AndroidFocusClock() }
     single<ActivityClock> { AndroidFocusClock() }
     single<DeviceInfoProvider> { AndroidDeviceInfoProvider() }
+    single<PushTokenProvider> { FirebasePushTokenProvider() }
     single<FocusSystemController> { AndroidFocusSystemController(androidContext()) }
     // --------------------------------------------------------------------------
 

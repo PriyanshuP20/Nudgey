@@ -92,6 +92,8 @@ class NudgeyApi(
             client.get("$root/progress") { parameter("timezone", timezone) }
         }
 
+    suspend fun config(): ContentConfigDto = data { client.get("$root/content/config") }
+
     suspend fun notifications(cursor: String? = null): Pair<NotificationListDto, String?> {
         val envelope = envelope<NotificationListDto> {
             client.get("$root/notifications") {
