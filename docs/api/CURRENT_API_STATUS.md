@@ -13,7 +13,7 @@ Companion Postman files:
 
 All IDs and request IDs below are from disposable test accounts. Bearer tokens and refresh tokens are redacted.
 
-**Result:** 27 routes working, 1 blocked (`POST /v1/notifications/test`), and 1 restricted (`POST /internal/jobs/run`).
+**Result:** 28 routes working and 1 restricted (`POST /internal/jobs/run`).
 
 ---
 
@@ -43,7 +43,7 @@ All IDs and request IDs below are from disposable test accounts. Bearer tokens a
 | `GET` | `/v1/progress` | Bearer | ✅ Working | Timezone-aware progress |
 | `GET` | `/v1/notifications` | Bearer | ✅ Working | Announcements feed |
 | `POST` | `/v1/notifications/{id}/read` | Bearer | ✅ Working | Server read timestamp |
-| `POST` | `/v1/notifications/test` | Bearer | ❌ **Not working** | 503 until Firebase service account is configured |
+| `POST` | `/v1/notifications/test` | Bearer | ✅ Working | Sends a test FCM push; returns 202 + messageId |
 | `POST` | `/v1/me/export` | Bearer | ✅ Working | Durable export job |
 | `GET` | `/v1/me/export/{jobId}` | Bearer | ✅ Working | Poll job status |
 | `GET` | `/v1/me/export/{jobId}/download` | Bearer | ✅ Working | JSON export document |
@@ -951,26 +951,29 @@ curl -sS -X POST "$BASE/v1/notifications/00000000-0000-4000-8000-000000000002/re
 
 Server read state is for announcements only; the app's local notification feed keeps per-device read state.
 
-### `POST /v1/notifications/test` — ❌ not working
+### `POST /v1/notifications/test`
 
-Current response (service account missing):
+Sends a test push to the caller's most recently seen device. The device must have an FCM token registered via `PATCH /v1/devices/{clientId}`.
+
+```bash
+curl -sS -X POST "$BASE/v1/notifications/test" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{}'
+```
 
 ```json
 {
-  "type": "https://nudgey.app/errors/e-server-unavailable",
-  "title": "Unavailable",
-  "status": 503,
-  "code": "E-SERVER-UNAVAILABLE",
-  "detail": "FCM delivery is not configured (service account required)",
-  "requestId": "6bd30a0c-4f58-4186-80d3-a06154c118d1"
+  "data": {
+    "messageId": "projects/nudgey-littlebridge/messages/0:1793456527127819%4e0d35a04e0d35a0"
+  },
+  "meta": {
+    "requestId": "04adabc0-b9fb-4032-9328-e1e2bb5b0726"
+  }
 }
 ```
 
-The route now checks FCM configuration before looking for a device token, so this `503` is returned even on a fresh account with no registered device. Once `FIREBASE_SERVICE_ACCOUNT_JSON` is configured, a user with no FCM token will get `400 E-VALIDATION` ("register a device with an FCM token first") instead.
-
-**Cause:** `FIREBASE_SERVICE_ACCOUNT_JSON` is not configured on the Render service.  
-**Impact:** FCM test delivery only. Announcement listing, read state, user device topics and token registration work.  
-**To unblock:** add a Firebase service account JSON to the Render environment and redeploy.
+Verified end-to-end on the LG Wing: the backend returned `202` and the device received the push on the app's `sample_general` notification channel. A user with no registered FCM token gets `400 E-VALIDATION` ("register a device with an FCM token first").
 
 ---
 
@@ -1208,13 +1211,9 @@ Rate limit responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `
 
 ## 10. Non-working APIs
 
-Only one route is currently non-functional:
+No v1 API is currently non-functional.
 
-| Route | Status | Reason | Fix |
-|---|---|---|---|
-| `POST /v1/notifications/test` | ❌ 503 | `FIREBASE_SERVICE_ACCOUNT_JSON` is not set on Render, so Firebase Admin cannot send FCM messages. The route checks this before device-token presence and returns 503. | Add a Firebase service account JSON to the Render environment and redeploy. |
-
-No other v1 route returned an unexpected failure during this verification. `POST /internal/jobs/run` is working but restricted; it is not a mobile API.
+`POST /v1/notifications/test` was unblocked by configuring `FIREBASE_SERVICE_ACCOUNT_JSON` on Render with the `nudgey-littlebridge` service-account key. `POST /internal/jobs/run` is working but restricted; it is not a mobile API.
 
 ---
 
@@ -1256,4 +1255,4 @@ The live API is now wired into the Android app as follows:
 | Account-gone handling | ✅ | `410 E-ACCOUNT-GONE` clears local data, outbox and session |
 | Server + device export | ✅ | Settings export composes both JSON documents |
 | Account deletion UI | ✅ | Settings → Data & privacy → Delete account, with confirmation |
-| Backend FCM test route | ❌ | `POST /v1/notifications/test` still needs `FIREBASE_SERVICE_ACCOUNT_JSON` on Render; MCP delivery works independently |
+| Backend FCM test route | ✅ | `POST /v1/notifications/test` returns 202 and delivers a push using `FIREBASE_SERVICE_ACCOUNT_JSON` |

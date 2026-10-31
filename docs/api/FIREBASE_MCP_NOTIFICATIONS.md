@@ -53,8 +53,10 @@ Both paths were verified on the LG Wing (`192.168.1.16:5555`):
 - After adding the default channel metadata, the notification used the app's
   `sample_general` channel instead of FCM's fallback channel.
 
-## Backend caveat
+## Backend test route
 
-`POST /v1/notifications/test` still returns `503 E-SERVER-UNAVAILABLE` until
-`FIREBASE_SERVICE_ACCOUNT_JSON` is configured on Render. The MCP tool uses the
-MCP server's Firebase credentials and cannot supply credentials to the backend.
+`POST /v1/notifications/test` is also working now: `FIREBASE_SERVICE_ACCOUNT_JSON`
+is configured on Render with the `nudgey-littlebridge` service-account key.
+The route returns `202` with a `messageId` and delivers the push to the caller's
+most recently seen device. The MCP path remains useful for sending one-off test
+messages without going through the backend.

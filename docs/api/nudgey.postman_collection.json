@@ -79,6 +79,10 @@
     {
       "key": "uid",
       "value": ""
+    },
+    {
+      "key": "messageId",
+      "value": ""
     }
   ],
   "item": [
@@ -1030,7 +1034,7 @@
                 "test"
               ]
             },
-            "description": "Returns 503 while FIREBASE_SERVICE_ACCOUNT_JSON is missing. If FCM is configured but no device has an FCM token, returns 400.",
+            "description": "Sends a test push to the caller's most recently seen device. Returns 202 with a messageId. The device must have an FCM token registered.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -1048,7 +1052,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Blocked until FCM is configured\", () => pm.expect(pm.response.code).to.be.oneOf([400, 503]));"
+                  "pm.test(\"202 Accepted\", () => pm.response.to.have.status(202));",
+                  "const d = pm.response.json().data;",
+                  "if (d.messageId) pm.collectionVariables.set(\"messageId\", d.messageId);"
                 ]
               }
             }
