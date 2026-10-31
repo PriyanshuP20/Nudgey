@@ -23,6 +23,9 @@ interface AuthProvider {
 
     suspend fun signUp(displayName: String, email: String, password: String): AuthSession
 
+    /** Optional silent guest sign-in for providers that support anonymous accounts. */
+    suspend fun signInAnonymously(): AuthSession? = null
+
     /** Refreshes/validates a session. May be a no-op for providers without refresh. */
     suspend fun refresh(session: AuthSession): AuthSession
 

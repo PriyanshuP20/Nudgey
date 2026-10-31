@@ -1,5 +1,11 @@
 {
   "analytics": {
     "enabled": true
+  },
+  "auth": {
+    "providers": {
+      "anonymous": true,
+      "emailPassword": true
+    }
   }
 }

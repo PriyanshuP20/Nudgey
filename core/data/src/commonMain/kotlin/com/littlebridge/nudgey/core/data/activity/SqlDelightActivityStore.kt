@@ -4,9 +4,12 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.littlebridge.nudgey.core.common.AppDispatchers
+import com.littlebridge.nudgey.core.data.sync.SyncScheduler
+import com.littlebridge.nudgey.core.data.sync.SyncStore
 import com.littlebridge.nudgey.core.database.focus.FocusDatabase
 import com.littlebridge.nudgey.core.domain.activity.ActiveActivitySession
 import com.littlebridge.nudgey.core.domain.activity.ActivitySessionStatus
+import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.activity.ActivityStore
 import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +19,9 @@ import kotlinx.coroutines.withContext
 class SqlDelightActivityStore(
     private val database: FocusDatabase,
     private val dispatchers: AppDispatchers,
+    private val syncStore: SyncStore? = null,
+    private val syncScheduler: SyncScheduler? = null,
+    private val clock: ActivityClock? = null,
 ) : ActivityStore {
 
     private val queries get() = database.activitiesQueries
@@ -92,7 +98,7 @@ class SqlDelightActivityStore(
         queries.deleteAllActiveActivitySessions()
     }
 
-    override suspend fun completeSession(session: CompletedActivitySession) = withContext(dispatchers.io) {
+    override suspend fun completeSession(session: CompletedActivitySession): Unit = withContext(dispatchers.io) {
         database.transaction {
             queries.insertCompletedActivitySession(
                 id = session.id,
@@ -104,6 +110,9 @@ class SqlDelightActivityStore(
             )
             queries.deleteActiveActivitySession(session.id)
         }
+        syncStore?.enqueueActivity(session, clock?.timeZoneId() ?: "UTC")
+        syncScheduler?.requestSync()
+        Unit
     }
 
     override suspend fun getCompletedSession(id: String): CompletedActivitySession? =

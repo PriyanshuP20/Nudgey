@@ -4,6 +4,7 @@ import com.littlebridge.nudgey.AppConfig
 import com.littlebridge.nudgey.BuildConfig
 import com.littlebridge.nudgey.R
 import com.littlebridge.nudgey.SystemBarsAppearance
+import com.littlebridge.nudgey.auth.FirebaseAuthProvider
 import com.littlebridge.nudgey.auth.StubAuthProvider
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
@@ -23,6 +24,7 @@ import com.littlebridge.nudgey.core.auth.session.SharedPreferencesSessionStore
 import com.littlebridge.nudgey.core.common.AndroidAppDispatchers
 import com.littlebridge.nudgey.core.common.AppDispatchers
 import com.littlebridge.nudgey.core.common.AppEnvironment
+import com.littlebridge.nudgey.core.common.DeviceInfoProvider
 import com.littlebridge.nudgey.core.common.NetworkConfig
 import com.littlebridge.nudgey.core.data.di.dataModule
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
@@ -51,6 +53,7 @@ import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionCo
 import com.littlebridge.nudgey.core.notification.AndroidNotificationService
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationService
+import com.littlebridge.nudgey.device.AndroidDeviceInfoProvider
 import com.littlebridge.nudgey.deeplink.DeepLinkController
 import com.littlebridge.nudgey.focus.AndroidFocusClock
 import com.littlebridge.nudgey.focus.AndroidFocusSystemController
@@ -140,8 +143,8 @@ private val platformModule: Module = module {
         when (AppConfig.authMode) {
             // On-device (offline) auth.
             AuthMode.ON_DEVICE -> LocalAuthProvider(get())
-            // Remote provider — swap StubAuthProvider for your adapter.
-            AuthMode.PROVIDER -> StubAuthProvider()
+            // Remote Firebase Auth adapter.
+            AuthMode.PROVIDER -> FirebaseAuthProvider()
             // Not used in OPEN mode; harmless fallback.
             AuthMode.OPEN -> StubAuthProvider()
         }
@@ -152,6 +155,7 @@ private val platformModule: Module = module {
     single<FocusSessionClock> { AndroidFocusClock() }
     single<CurrentDayProvider> { AndroidFocusClock() }
     single<ActivityClock> { AndroidFocusClock() }
+    single<DeviceInfoProvider> { AndroidDeviceInfoProvider() }
     single<FocusSystemController> { AndroidFocusSystemController(androidContext()) }
     // --------------------------------------------------------------------------
 

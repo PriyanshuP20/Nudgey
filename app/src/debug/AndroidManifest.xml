@@ -4,5 +4,13 @@
         <receiver
             android:name=".focus.notification.FocusNotificationPreviewReceiver"
             android:exported="true" />
+        <receiver
+            android:name=".debug.SyncDebugReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.littlebridge.nudgey.DEBUG_SYNC" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

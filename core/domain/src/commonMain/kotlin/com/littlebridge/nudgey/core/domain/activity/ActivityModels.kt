@@ -63,4 +63,5 @@ interface ActivityClock {
     fun elapsedRealtimeMillis(): Long
     fun epochMillis(): Long
     fun localEpochDay(): Long
+    fun timeZoneId(): String = "UTC"
 }

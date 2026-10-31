@@ -66,3 +66,6 @@ SELECT * FROM activity_completed_session ORDER BY completed_at_epoch_ms DESC;
 
 selectCompletedActivityDays:
 SELECT DISTINCT completed_epoch_day FROM activity_completed_session ORDER BY completed_epoch_day DESC;
+
+deleteCompletedActivitySessionById:
+DELETE FROM activity_completed_session WHERE id = ?;

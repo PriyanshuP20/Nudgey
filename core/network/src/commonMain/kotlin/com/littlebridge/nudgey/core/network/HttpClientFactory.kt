@@ -40,6 +40,7 @@ fun createHttpClient(
             Json {
                 ignoreUnknownKeys = true
                 isLenient = true
+                encodeDefaults = true
             },
         )
     }

@@ -31,7 +31,19 @@ class DefaultAuthRepository(
 
     override suspend fun restore() {
         val session = withContext(dispatchers.io) { runCatching { sessionStore.load() }.getOrNull() }
-        _authState.value = session?.let(AuthState::Authenticated) ?: AuthState.Unauthenticated
+        if (session != null) {
+            _authState.value = AuthState.Authenticated(session)
+            return
+        }
+        // Product rule: first launch is a silent guest; providers that support
+        // anonymous accounts can establish that identity immediately.
+        val anonymous = runCatching { provider.signInAnonymously() }.getOrNull()
+        if (anonymous != null) {
+            runCatching { sessionStore.save(anonymous) }
+            _authState.value = AuthState.Authenticated(anonymous)
+        } else {
+            _authState.value = AuthState.Unauthenticated
+        }
     }
 
     override suspend fun signIn(email: String, password: String): ApiState<AuthSession> =

@@ -4,6 +4,8 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.littlebridge.nudgey.core.common.AppDispatchers
+import com.littlebridge.nudgey.core.data.sync.SyncScheduler
+import com.littlebridge.nudgey.core.data.sync.SyncStore
 import com.littlebridge.nudgey.core.database.focus.FocusDatabase
 import com.littlebridge.nudgey.core.domain.focus.ActiveBreakSession
 import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
@@ -13,6 +15,7 @@ import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.focus.FocusSchedule
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusSound
@@ -24,6 +27,9 @@ import kotlinx.coroutines.withContext
 class FocusRepositoryImpl(
     private val database: FocusDatabase,
     private val dispatchers: AppDispatchers,
+    private val syncStore: SyncStore? = null,
+    private val syncScheduler: SyncScheduler? = null,
+    private val clock: ActivityClock? = null,
 ): FocusRepository, FocusPreferencesRepository, BreakRepository {
 
     override suspend fun getActiveSession(): ActiveFocusSession? = withContext(dispatchers.io) {
@@ -89,6 +95,8 @@ class FocusRepositoryImpl(
                 )
                 database.focusQueries.deleteActiveSession(session.id)
             }
+            syncStore?.enqueueFocus(session, clock?.timeZoneId() ?: "UTC")
+            syncScheduler?.requestSync()
             statsFor(session.completedEpochDay)
         }
 
@@ -230,6 +238,11 @@ class FocusRepositoryImpl(
             values.forEach { (key, value) ->
                 database.focusQueries.upsertPreference(key, value)
             }
+        }
+        syncStore?.let { store ->
+            val base = store.state(SyncStore.KEY_PREFERENCES_ROW_VERSION)?.toLongOrNull()
+            store.enqueuePreferences(preferences, clock?.epochMillis() ?: 0L, base)
+            syncScheduler?.requestSync()
         }
     }
 

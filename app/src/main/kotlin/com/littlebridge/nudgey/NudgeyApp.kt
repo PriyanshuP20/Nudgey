@@ -70,6 +70,7 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
+import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
@@ -117,6 +118,7 @@ fun NudgeyApp() {
     val featureFlags = koinInject<FeatureFlags>()
     val analytics = koinInject<AnalyticsService>()
     val crashReporter = koinInject<CrashReporter>()
+    val syncCoordinator = koinInject<SyncCoordinator>()
     val authState by authRepository.authState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
@@ -129,6 +131,9 @@ fun NudgeyApp() {
         val userId = (authState as? AuthState.Authenticated)?.session?.user?.id
         analytics.setUserId(userId)
         crashReporter.setUserId(userId)
+        if (authState is AuthState.Authenticated) {
+            syncCoordinator.start()
+        }
     }
 
     when (authState) {

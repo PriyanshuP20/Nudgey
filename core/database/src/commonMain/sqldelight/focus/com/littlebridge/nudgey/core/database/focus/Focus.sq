@@ -78,3 +78,6 @@ INSERT OR REPLACE INTO focus_preference(key, value) VALUES (?, ?);
 
 selectPreferencesByPrefix:
 SELECT key, value FROM focus_preference WHERE key LIKE :prefix || '%';
+
+deleteCompletedSessionById:
+DELETE FROM focus_completed_session WHERE id = ?;

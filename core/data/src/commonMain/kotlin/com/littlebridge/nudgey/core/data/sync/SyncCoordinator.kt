@@ -1,0 +1,309 @@
+package com.littlebridge.nudgey.core.data.sync
+
+import com.littlebridge.nudgey.core.common.AppDispatchers
+import com.littlebridge.nudgey.core.common.DeviceInfoProvider
+import com.littlebridge.nudgey.core.common.TokenProvider
+import com.littlebridge.nudgey.core.database.focus.FocusDatabase
+import com.littlebridge.nudgey.core.domain.activity.ActivityClock
+import com.littlebridge.nudgey.core.domain.notification.AppNotification
+import com.littlebridge.nudgey.core.domain.notification.NotificationAction
+import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
+import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
+import com.littlebridge.nudgey.core.featureflags.Feature
+import com.littlebridge.nudgey.core.featureflags.FeatureFlags
+import com.littlebridge.nudgey.core.network.api.nudgey.ApiException
+import com.littlebridge.nudgey.core.network.api.nudgey.DeviceRegistrationDto
+import com.littlebridge.nudgey.core.network.api.nudgey.NudgeyApi
+import com.littlebridge.nudgey.core.network.api.nudgey.SyncOperationDto
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+
+data class SyncStatus(
+    val running: Boolean = false,
+    val pendingOperations: Int = 0,
+    val lastSuccessEpochMillis: Long? = null,
+    val lastError: String? = null,
+)
+
+class SyncCoordinator(
+    private val api: NudgeyApi,
+    private val store: SyncStore,
+    private val database: FocusDatabase,
+    private val tokenProvider: TokenProvider,
+    private val deviceInfo: DeviceInfoProvider,
+    private val clock: ActivityClock,
+    private val featureFlags: FeatureFlags,
+    private val notifications: NotificationHistoryRepository,
+    private val dispatchers: AppDispatchers,
+    private val json: Json,
+) : SyncScheduler {
+    private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
+    private val mutex = Mutex()
+    private val started = MutableStateFlow(false)
+    private val _status = MutableStateFlow(SyncStatus())
+    val status: StateFlow<SyncStatus> = _status.asStateFlow()
+
+    fun start() {
+        if (!started.compareAndSet(false, true)) return
+        scope.launch {
+            syncNow()
+            while (isActive) {
+                delay(15 * 60 * 1000L)
+                syncNow()
+            }
+        }
+    }
+
+    override fun requestSync() {
+        scope.launch { syncNow() }
+    }
+
+    fun close() {
+        scope.cancel()
+    }
+
+    suspend fun syncNow() {
+        if (!featureFlags.isEnabled(Feature.BACKEND) || !featureFlags.isEnabled(Feature.SYNC)) return
+        mutex.withLock {
+            _status.update { it.copy(running = true, lastError = null) }
+            try {
+                val token = tokenProvider.refreshAccessToken() ?: tokenProvider.accessToken()
+                if (token.isNullOrBlank()) {
+                    _status.update { it.copy(running = false, lastError = "Not authenticated") }
+                    return
+                }
+                withContext(dispatchers.io) {
+                    ensureDevice()
+                    pushOutbox()
+                    pullFeed()
+                    syncAnnouncements()
+                }
+                val pending = store.pendingCount()
+                _status.update {
+                    it.copy(
+                        running = false,
+                        pendingOperations = pending,
+                        lastSuccessEpochMillis = clock.epochMillis(),
+                        lastError = null,
+                    )
+                }
+                println("NudgeySync: success pending=$pending")
+            } catch (e: ApiException) {
+                if (e.status == 401) {
+                    tokenProvider.onAuthenticationLost()
+                }
+                fail("${e.status} ${e.code}${e.detail?.let { ": $it" } ?: ""}")
+            } catch (t: Throwable) {
+                fail(t.message ?: t::class.simpleName ?: "sync failed")
+            }
+        }
+    }
+
+    private suspend fun fail(reason: String) {
+        val pending = runCatching { store.pendingCount() }.getOrDefault(0)
+        _status.update { it.copy(running = false, pendingOperations = pending, lastError = reason) }
+        println("NudgeySync: failed $reason")
+    }
+
+    private suspend fun ensureDevice() {
+        val clientId = store.state(SyncStore.KEY_CLIENT_ID)
+            ?: SyncStore.randomUuid().also { store.putState(SyncStore.KEY_CLIENT_ID, it) }
+        if (store.state(SyncStore.KEY_USER_ID) == null) {
+            val me = api.me()
+            store.putState(SyncStore.KEY_USER_ID, me.userId)
+        }
+        if (store.state(SyncStore.KEY_DEVICE_VERSION) != deviceInfo.appVersion) {
+            api.registerDevice(
+                DeviceRegistrationDto(
+                    clientId = clientId,
+                    platform = deviceInfo.platform,
+                    appVersion = deviceInfo.appVersion,
+                    locale = deviceInfo.locale,
+                    timezone = clock.timeZoneId(),
+                    deviceModel = deviceInfo.deviceModel,
+                ),
+            )
+            store.putState(SyncStore.KEY_DEVICE_VERSION, deviceInfo.appVersion)
+        }
+        println("NudgeySync: device ready $clientId version=${deviceInfo.appVersion}")
+    }
+
+    private suspend fun pushOutbox() {
+        repeat(5) {
+            val ops = store.pending(100)
+            if (ops.isEmpty()) return
+            println("NudgeySync: push ${ops.size} operation(s)")
+            val response = api.push(
+                ops.map { op ->
+                    SyncOperationDto(
+                        operationId = op.operationId,
+                        type = op.type,
+                        schemaVersion = op.schemaVersion,
+                        occurredAtEpochMillis = op.occurredAtEpochMillis,
+                        payload = json.parseToJsonElement(op.payload).jsonObject,
+                    )
+                },
+            )
+            val byId = response.results.associateBy { it.operationId }
+            for (op in ops) {
+                val result = byId[op.operationId] ?: continue
+                when (result.status) {
+                    "applied", "duplicate" -> {
+                        store.delete(op.operationId)
+                        if (op.type == "PREFERENCES_UPDATED" && result.rowVersion != null) {
+                            store.putState(SyncStore.KEY_PREFERENCES_ROW_VERSION, result.rowVersion.toString())
+                        }
+                    }
+                    "rejected" -> {
+                        if (result.retryable) {
+                            val reason = result.reason ?: "retryable rejection"
+                            if (reason == "E-PREFERENCE-VERSION" && op.type == "PREFERENCES_UPDATED") {
+                                retryPreferences(op, reason)
+                            } else {
+                                store.recordFailure(
+                                    op.operationId,
+                                    reason,
+                                    clock.epochMillis(),
+                                )
+                            }
+                        } else {
+                            store.markDead(op.operationId, result.reason ?: "terminal rejection")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun retryPreferences(op: OutboxOperation, reason: String) {
+        val payload = json.parseToJsonElement(op.payload).jsonObject
+        val preferences = payload["preferences"]?.jsonObject ?: return
+        val server = api.preferences()
+        store.putState(SyncStore.KEY_PREFERENCES_ROW_VERSION, server.rowVersion.toString())
+        store.delete(op.operationId)
+        store.enqueuePreferencesJson(preferences, clock.epochMillis(), server.rowVersion)
+        println("NudgeySync: rebased preferences after $reason")
+    }
+
+    private suspend fun pullFeed() {
+        var cursor = store.state(SyncStore.KEY_CURSOR)
+        repeat(10) {
+            val page = api.pull(cursor)
+            println("NudgeySync: pull ${page.response.results.size} entry(ies)")
+            page.response.results.forEach { applyEntry(it) }
+            page.response.tombstones.forEach { tombstone ->
+                when (tombstone.kind) {
+                    "focus_session" -> database.focusQueries.deleteCompletedSessionById(tombstone.targetId)
+                    "activity_session" -> database.activitiesQueries.deleteCompletedActivitySessionById(tombstone.targetId)
+                }
+            }
+            val next = page.nextCursor
+            if (next.isNullOrBlank() || next == cursor) {
+                if (next != null) store.putState(SyncStore.KEY_CURSOR, next)
+                return
+            }
+            cursor = next
+            store.putState(SyncStore.KEY_CURSOR, next)
+        }
+    }
+
+    private suspend fun applyEntry(entry: JsonObject) {
+        when (entry.string("type")) {
+            "FOCUS_SESSION" -> {
+                val session = entry["session"]?.jsonObject ?: return
+                val id = session.string("sessionId") ?: return
+                val completed = session.long("completedAtEpochMillis") ?: return
+                val started = session.long("startedAtEpochMillis") ?: return
+                val durationSeconds = session.long("durationSeconds") ?: 0
+                val day = session.long("completedEpochDay") ?: clock.localEpochDay()
+                database.focusQueries.insertCompletedSession(
+                    id = id,
+                    duration_ms = durationSeconds * 1000,
+                    started_at_epoch_ms = started,
+                    completed_at_epoch_ms = completed,
+                    completed_epoch_day = day,
+                )
+            }
+            "ACTIVITY_SESSION" -> {
+                val session = entry["session"]?.jsonObject ?: return
+                val id = session.string("sessionId") ?: return
+                val activityId = session.string("activityId") ?: return
+                val completed = session.long("completedAtEpochMillis") ?: return
+                val started = session.long("startedAtEpochMillis") ?: return
+                val durationSeconds = session.long("durationSeconds") ?: 0
+                val day = session.long("completedEpochDay") ?: clock.localEpochDay()
+                database.activitiesQueries.insertCompletedActivitySession(
+                    id = id,
+                    activity_id = activityId,
+                    duration_ms = durationSeconds * 1000,
+                    started_at_epoch_ms = started,
+                    completed_at_epoch_ms = completed,
+                    completed_epoch_day = day,
+                )
+            }
+            "PREFERENCES" -> {
+                entry.long("rowVersion")?.let {
+                    store.putState(SyncStore.KEY_PREFERENCES_ROW_VERSION, it.toString())
+                }
+            }
+        }
+    }
+
+    private suspend fun syncAnnouncements() {
+        if (!featureFlags.isEnabled(Feature.NOTIFICATIONS)) return
+        val (page, _) = api.notifications()
+        println("NudgeySync: notifications ${page.items.size}")
+        page.items.forEach { item ->
+            val copy = item.copy["en"]?.jsonObject ?: return@forEach
+            val title = copy.string("title") ?: return@forEach
+            val body = copy.string("body") ?: return@forEach
+            val action = when (item.action.string("type")) {
+                "focus" -> NotificationAction.OpenFocus
+                "progress" -> NotificationAction.OpenProgress
+                "activity_landing" -> NotificationAction.OpenActivityLanding
+                "activity" -> item.action.string("id")?.let(NotificationAction::OpenActivity)
+                    ?: NotificationAction.None
+                else -> NotificationAction.None
+            }
+            notifications.add(
+                AppNotification(
+                    id = item.id,
+                    category = when (item.category) {
+                        "TIP" -> NotificationCategory.TIP
+                        else -> NotificationCategory.UPDATE
+                    },
+                    title = title,
+                    description = body,
+                    createdAtEpochMillis = item.publishedAtEpochMillis,
+                    createdEpochDay = clock.localEpochDay(),
+                    read = false,
+                    action = action,
+                ),
+            )
+        }
+    }
+
+    private fun JsonObject.string(key: String): String? =
+        this[key]?.jsonPrimitive?.contentOrNull
+
+    private fun JsonObject.long(key: String): Long? =
+        this[key]?.jsonPrimitive?.longOrNull
+
+}

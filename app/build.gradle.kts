@@ -10,6 +10,9 @@ plugins {
 
 val telemetryMode = (providers.gradleProperty("nudgey.telemetry").orNull ?: "none").lowercase()
 val firebaseTelemetryEnabled = telemetryMode == "firebase"
+val authMode = (providers.gradleProperty("nudgey.authMode").orNull ?: "open").lowercase()
+val firebaseAuthEnabled = authMode == "provider"
+val firebaseEnabled = firebaseTelemetryEnabled || firebaseAuthEnabled
 
 // Task 8 R-21: never fall back to a placeholder API host.
 val debugApiBaseUrl = providers.gradleProperty("nudgey.apiBaseUrl").orNull
@@ -17,8 +20,10 @@ val debugApiBaseUrl = providers.gradleProperty("nudgey.apiBaseUrl").orNull
 val releaseApiBaseUrl = providers.gradleProperty("nudgey.apiBaseUrlRelease").orNull
     ?: error("Missing nudgey.apiBaseUrlRelease (set it in gradle.properties or pass -Pnudgey.apiBaseUrlRelease=...)")
 
-if (firebaseTelemetryEnabled) {
+if (firebaseEnabled) {
     apply(plugin = "com.google.gms.google-services")
+    // Crashlytics is on the classpath via :core:analytics-firebase, so the
+    // plugin must generate its build ID whenever Firebase initializes.
     apply(plugin = "com.google.firebase.crashlytics")
 }
 
@@ -138,8 +143,13 @@ dependencies {
     implementation(libs.compose.material.icons.extended)
     implementation(libs.compose.ui)
 
-    if (firebaseTelemetryEnabled) {
+    if (firebaseEnabled) {
         implementation(platform(libs.firebase.bom))
+        implementation(libs.firebase.auth)
+        implementation(libs.kotlinx.coroutines.play.services)
+    }
+
+    if (firebaseTelemetryEnabled) {
         implementation(libs.firebase.analytics)
         implementation(libs.firebase.crashlytics)
     }

@@ -13,6 +13,7 @@ class AndroidFocusClock : FocusSessionClock, CurrentDayProvider, ActivityClock {
     override fun epochMillis(): Long = System.currentTimeMillis()
     override fun localEpochDay(): Long = LocalDate.now().toEpochDay()
     override fun currentEpochDay(): Long = LocalDate.now().toEpochDay()
+    override fun timeZoneId(): String = ZoneId.systemDefault().id
 
     override fun localHourOfDay(epochMillis: Long): Int =
         Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).hour

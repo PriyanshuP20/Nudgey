@@ -21,6 +21,8 @@ enum class Feature(
     NOTIFICATIONS("feature.notifications", true, "Local notifications"),
     DEEP_LINKS("feature.deeplinks", true, "Incoming deep links"),
     TELEMETRY("feature.telemetry", true, "Analytics and crash reporting"),
+    BACKEND("feature.backend", true, "Remote backend and account sync"),
+    SYNC("feature.sync", true, "Background push/pull synchronization"),
     ;
 
     companion object {
