@@ -140,7 +140,13 @@ starter build plan, **plan free, region oregon**, 1 instance, autoDeploy on
 commit to `main` of `PriyanshuP20/Nudgey`, Dockerfile path `./Dockerfile`
 (created 2026-10-31). Workspace also holds a legacy unrelated service
 (`zenzoneBe`); no Render Postgres or Key Value instances (by design —
-Supabase is the store, R-11).
+Supabase is the store, R-11). **Pipeline verified live 2026-10-31:**
+repository-root `Dockerfile` (multi-stage temurin:21) + `.dockerignore`
+whitelist; commit `4f38764` → deploy `dep-dbipj2rm8hqs73f2s2f0` built and
+live in under 2 min; `GET https://nudgey.onrender.com/v1/healthz`
+returns 200 JSON (`nudgey-backend`, appEnv `dev`); `/v1/readyz` is 503 by
+design until task 9 wires the Supabase pool + Flyway validate (§12).
+`APP_ENV` is not set on the service yet — R-13 env wiring is task 9.
 
 **R-13 — Environment variable inventory (RULED — complete list).**
 
