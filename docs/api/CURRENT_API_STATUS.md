@@ -1243,6 +1243,7 @@ The live API is now wired into the Android app as follows:
 | Capability | Status | Details |
 |---|---|---|
 | Firebase anonymous + email auth | ✅ | Auth is restored at Application startup; guest sign-in is the first-launch path |
+| Google sign-in | ✅ | Credential Manager → Firebase Google credential; verified on device |
 | Device registration | ✅ | UUID client id + semver app version |
 | FCM token registration | ✅ | `PATCH /v1/devices/{clientId}` with token and topics during sync |
 | FCM receive | ✅ | `FirebaseMessagingService` handles token rotation, foreground and data messages |

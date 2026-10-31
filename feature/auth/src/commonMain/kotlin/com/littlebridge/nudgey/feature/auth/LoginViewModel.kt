@@ -13,15 +13,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class LoginAction { EMAIL, GOOGLE, GUEST }
+
 data class LoginUiState(
     val email: String = "",
     val password: String = "",
-    val displayName: String = "",
-    val isSignUp: Boolean = false,
-    val isLoading: Boolean = false,
+    val action: LoginAction? = null,
     val error: AppError? = null,
     val onDevice: Boolean = false,
-)
+) {
+    val isLoading: Boolean get() = action != null
+}
 
 class LoginViewModel(
     private val authRepository: AuthRepository,
@@ -35,12 +37,6 @@ class LoginViewModel(
 
     fun onPasswordChange(value: String) = _uiState.update { it.copy(password = value, error = null) }
 
-    fun onDisplayNameChange(value: String) = _uiState.update { it.copy(displayName = value, error = null) }
-
-    fun toggleMode() = _uiState.update {
-        it.copy(isSignUp = !it.isSignUp, error = null)
-    }
-
     fun submit() {
         val state = _uiState.value
         if (state.isLoading) return
@@ -48,20 +44,56 @@ class LoginViewModel(
             _uiState.update { it.copy(error = AuthError.Validation) }
             return
         }
-
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
-            val result = if (state.isSignUp) {
-                authRepository.signUp(state.displayName, state.email, state.password)
-            } else {
-                authRepository.signIn(state.email, state.password)
-            }
-            _uiState.update {
-                when (result) {
-                    is ApiState.Success -> it.copy(isLoading = false)
-                    is ApiState.Error -> it.copy(isLoading = false, error = result.error)
-                    ApiState.Idle, ApiState.Loading -> it.copy(isLoading = true)
+            _uiState.update { it.copy(action = LoginAction.EMAIL, error = null) }
+            var result = authRepository.signIn(state.email.trim(), state.password)
+            // The design's "Continue" both signs in and creates the account.
+            // Firebase may report a missing account as InvalidCredentials when
+            // email-enumeration protection is enabled, so try creating the
+            // account and treat an existing-email collision as a wrong password.
+            if (
+                result is ApiState.Error &&
+                (result.error == AuthError.UserNotFound || result.error == AuthError.InvalidCredentials)
+            ) {
+                result = when (val signUp = authRepository.signUp("", state.email.trim(), state.password)) {
+                    is ApiState.Error -> if (signUp.error == AuthError.EmailInUse) {
+                        ApiState.Error(AuthError.InvalidCredentials)
+                    } else {
+                        signUp
+                    }
+                    else -> signUp
                 }
+            }
+            finish(result)
+        }
+    }
+
+    fun continueAsGuest() {
+        if (_uiState.value.isLoading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(action = LoginAction.GUEST, error = null) }
+            finish(authRepository.signInAsGuest())
+        }
+    }
+
+    fun signInWithGoogle(idToken: String) {
+        if (_uiState.value.isLoading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(action = LoginAction.GOOGLE, error = null) }
+            finish(authRepository.signInWithGoogle(idToken))
+        }
+    }
+
+    fun onGoogleError() {
+        _uiState.update { it.copy(error = AuthError.Unknown()) }
+    }
+
+    private fun finish(result: ApiState<*>) {
+        _uiState.update {
+            when (result) {
+                is ApiState.Success -> it.copy(action = null, error = null)
+                is ApiState.Error -> it.copy(action = null, error = result.error)
+                ApiState.Idle, ApiState.Loading -> it
             }
         }
     }

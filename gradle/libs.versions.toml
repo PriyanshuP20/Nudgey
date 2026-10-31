@@ -12,6 +12,8 @@ ktor = "3.6.0"
 koin = "4.2.2"
 androidxLifecycle = "2.11.0"
 androidxWork = "2.10.5"
+androidxCredentials = "1.5.0"
+googleId = "1.1.1"
 navigationCompose = "2.10.0"
 sqldelight = "2.4.1"
 okio = "3.18.2"
@@ -26,6 +28,9 @@ chucker = "4.3.1"
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidxCoreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "androidxActivityCompose" }
 androidx-work-runtime = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "androidxWork" }
+androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "androidxCredentials" }
+androidx-credentials-play-services-auth = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "androidxCredentials" }
+googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleId" }
 
 # --- Testing ---
 junit = { group = "junit", name = "junit", version.ref = "junit" }

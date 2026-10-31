@@ -903,4 +903,26 @@
     <string name="settings_export_failed">Could not export your data.</string>
     <string name="settings_data_deleted">Local Nudgey data deleted.</string>
     <string name="settings_export_share_title">Nudgey data</string>
+
+    <!-- Login / sign-up -->
+    <string name="auth_stay_mindful">Stay mindful.</string>
+    <string name="auth_screen_subtitle">Build a healthier screen routine.</string>
+    <string name="auth_continue">Continue</string>
+    <string name="auth_auto_account">We’ll sign you in or create an account automatically.</string>
+    <string name="auth_or">OR</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_continue_guest">Continue as Guest</string>
+    <string name="auth_progress_synced">Progress synced</string>
+    <string name="auth_across_devices">Use across your devices</string>
+    <string name="auth_legal_prefix">By continuing, you agree to our</string>
+    <string name="auth_terms">Terms of Service</string>
+    <string name="auth_privacy">Privacy Policy</string>
+    <string name="auth_terms_title">Terms of Service</string>
+    <string name="auth_terms_body">By using Nudgey, you agree to use the app responsibly, keep your account information accurate, and respect applicable laws. Nudgey is provided as-is for personal wellbeing support and is not a substitute for medical advice.</string>
+    <string name="auth_privacy_title">Privacy Policy</string>
+    <string name="auth_privacy_body">Focus sessions and preferences stay on this device. Synced account data is stored securely, is never sold, and can be exported or deleted from Settings at any time.</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="auth_google_unavailable">Google sign-in is unavailable on this device.</string>
+    <string name="auth_close">Close</string>
 </resources>

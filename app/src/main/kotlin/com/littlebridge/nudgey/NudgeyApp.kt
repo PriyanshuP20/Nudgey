@@ -69,6 +69,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.auth.model.AuthState
+import com.littlebridge.nudgey.auth.GoogleSignInClient
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
@@ -121,6 +122,9 @@ fun NudgeyApp() {
     val analytics = koinInject<AnalyticsService>()
     val crashReporter = koinInject<CrashReporter>()
     val syncCoordinator = koinInject<SyncCoordinator>()
+    val systemBarsAppearance = koinInject<SystemBarsAppearance>()
+    val context = LocalContext.current
+    val googleSignInClient = remember(context) { GoogleSignInClient(context) }
     val authState by authRepository.authState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
@@ -135,12 +139,16 @@ fun NudgeyApp() {
         crashReporter.setUserId(userId)
         if (authState is AuthState.Authenticated) {
             syncCoordinator.start()
+        } else if (authState is AuthState.Unauthenticated) {
+            systemBarsAppearance.setDarkSurface(true)
         }
     }
 
     when (authState) {
         AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)
-        AuthState.Unauthenticated -> LoginScreen()
+        AuthState.Unauthenticated -> LoginScreen(
+            onRequestGoogleIdToken = { googleSignInClient.idToken() },
+        )
         is AuthState.Authenticated -> MainScaffold()
     }
 }

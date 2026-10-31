@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
@@ -35,6 +36,7 @@ import org.koin.core.context.GlobalContext
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action progress
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action seed_activity
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action seed_bulk_focus --ei count 55
+ *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action sign_out
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action work_now
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action sync_off
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action sync_on
@@ -62,6 +64,12 @@ class SyncDebugReceiver : BroadcastReceiver() {
         val koin = GlobalContext.get()
         when (action) {
             "sync" -> koin.get<SyncCoordinator>().requestSync()
+            "sign_out" -> {
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    koin.get<AuthRepository>().signOut()
+                    println("NudgeyDebug: signed out")
+                }
+            }
             "work_now" -> {
                 WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<SyncWorker>().build())
                 println("NudgeyDebug: one-time sync work enqueued")

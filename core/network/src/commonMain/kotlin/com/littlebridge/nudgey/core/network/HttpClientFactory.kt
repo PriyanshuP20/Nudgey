@@ -7,12 +7,14 @@ import io.ktor.client.engine.HttpClientEngineConfig
 import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.auth.Auth
-import io.ktor.client.plugins.auth.providers.BearerTokens
-import io.ktor.client.plugins.auth.providers.bearer
+import io.ktor.client.plugins.HttpSend
+import io.ktor.client.plugins.plugin
+import io.ktor.client.request.header
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
@@ -38,57 +40,65 @@ fun <TEngineConfig : HttpClientEngineConfig> createHttpClient(
     tokenProvider: TokenProvider?,
     enableLogging: Boolean,
     engineConfig: HttpClientConfig<TEngineConfig>.() -> Unit = {},
-): HttpClient = HttpClient(engine) {
-    expectSuccess = true
+): HttpClient {
+    val client = HttpClient(engine) {
+        expectSuccess = true
 
-    engineConfig()
+        engineConfig()
 
-    install(ContentNegotiation) {
-        json(
-            Json {
-                ignoreUnknownKeys = true
-                isLenient = true
-                encodeDefaults = true
-            },
-        )
-    }
+        install(ContentNegotiation) {
+            json(
+                Json {
+                    ignoreUnknownKeys = true
+                    isLenient = true
+                    encodeDefaults = true
+                },
+            )
+        }
 
-    install(HttpTimeout) {
-        requestTimeoutMillis = 30_000
-        connectTimeoutMillis = 15_000
-    }
+        install(HttpTimeout) {
+            requestTimeoutMillis = 30_000
+            connectTimeoutMillis = 15_000
+        }
 
-    install(HttpRequestRetry) {
-        retryOnServerErrors(maxRetries = 3)
-        exponentialDelay()
-        retryOnExceptionIf { _, cause -> cause is IOException }
-    }
+        install(HttpRequestRetry) {
+            retryOnServerErrors(maxRetries = 3)
+            exponentialDelay()
+            retryOnExceptionIf { _, cause -> cause is IOException }
+        }
 
-    if (enableLogging) {
-        install(Logging) {
-            level = LogLevel.INFO
+        if (enableLogging) {
+            install(Logging) {
+                level = LogLevel.INFO
+            }
         }
     }
 
     if (tokenProvider != null) {
-        install(Auth) {
-            bearer {
-                loadTokens {
-                    tokenProvider.accessToken()?.let { BearerTokens(it, "") }
-                }
-                refreshTokens {
-                    // Only tear down auth when a session actually existed. A
-                    // request made before session restore must not delete it.
-                    val hadSession = tokenProvider.accessToken() != null
-                    val newToken = tokenProvider.refreshAccessToken()
-                    if (newToken == null) {
-                        if (hadSession) tokenProvider.onAuthenticationLost()
-                        null
-                    } else {
-                        BearerTokens(newToken, "")
-                    }
+        // Read the token per request instead of using Ktor's bearer cache: a
+        // cache survives an account switch and would keep sending the previous
+        // user's token until a 401, causing cross-account reads/writes.
+        client.plugin(HttpSend).intercept { request ->
+            request.headers.remove(HttpHeaders.Authorization)
+            tokenProvider.accessToken()
+                ?.takeIf { it.isNotBlank() }
+                ?.let { request.header(HttpHeaders.Authorization, "Bearer $it") }
+
+            var call = execute(request)
+            if (call.response.status == HttpStatusCode.Unauthorized) {
+                val hadSession = tokenProvider.accessToken() != null
+                val newToken = tokenProvider.refreshAccessToken()
+                if (newToken != null) {
+                    request.headers.remove(HttpHeaders.Authorization)
+                    request.header(HttpHeaders.Authorization, "Bearer $newToken")
+                    call = execute(request)
+                } else if (hadSession) {
+                    tokenProvider.onAuthenticationLost()
                 }
             }
+            call
         }
     }
+
+    return client
 }

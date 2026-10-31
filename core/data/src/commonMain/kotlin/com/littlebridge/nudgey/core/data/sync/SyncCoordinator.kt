@@ -75,9 +75,11 @@ class SyncCoordinator(
     val status: StateFlow<SyncStatus> = _status.asStateFlow()
 
     fun start() {
+        // Every auth change should flush the new user's outbox immediately;
+        // only the periodic loop itself needs to be single-instance.
+        requestSync()
         if (!started.compareAndSet(false, true)) return
         scope.launch {
-            syncNow()
             while (isActive) {
                 delay(15 * 60 * 1000L)
                 syncNow()

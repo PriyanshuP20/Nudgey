@@ -8,6 +8,7 @@ import com.littlebridge.nudgey.core.auth.provider.AuthProviderException
 import com.littlebridge.nudgey.core.auth.session.SessionStore
 import com.littlebridge.nudgey.core.common.ApiState
 import com.littlebridge.nudgey.core.common.AppDispatchers
+import com.littlebridge.nudgey.core.common.SessionDataCleaner
 import com.littlebridge.nudgey.core.common.asError
 import com.littlebridge.nudgey.core.common.asSuccess
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ class DefaultAuthRepository(
     private val provider: AuthProvider,
     private val sessionStore: SessionStore,
     private val dispatchers: AppDispatchers,
+    private val sessionDataCleaner: SessionDataCleaner? = null,
 ) : AuthRepository {
 
     private val _authState = MutableStateFlow<AuthState>(AuthState.Unknown)
@@ -37,6 +39,7 @@ class DefaultAuthRepository(
         if (_authState.value is AuthState.Authenticated) return@withLock
         val session = withContext(dispatchers.io) { runCatching { sessionStore.load() }.getOrNull() }
         if (session != null) {
+            runCatching { sessionDataCleaner?.onAuthenticated(session.user.id) }
             _authState.value = AuthState.Authenticated(session)
             return@withLock
         }
@@ -45,6 +48,7 @@ class DefaultAuthRepository(
         val anonymous = runCatching { provider.signInAnonymously() }.getOrNull()
         if (anonymous != null) {
             runCatching { sessionStore.save(anonymous) }
+            runCatching { sessionDataCleaner?.onAuthenticated(anonymous.user.id) }
             _authState.value = AuthState.Authenticated(anonymous)
         } else {
             _authState.value = AuthState.Unauthenticated
@@ -56,6 +60,12 @@ class DefaultAuthRepository(
 
     override suspend fun signUp(displayName: String, email: String, password: String): ApiState<AuthSession> =
         authenticate { provider.signUp(displayName.trim(), email.trim(), password) }
+
+    override suspend fun signInAsGuest(): ApiState<AuthSession> =
+        authenticate { provider.signInAnonymously() ?: error("Guest sign-in is unavailable") }
+
+    override suspend fun signInWithGoogle(idToken: String): ApiState<AuthSession> =
+        authenticate { provider.signInWithGoogle(idToken) ?: error("Google sign-in is unavailable") }
 
     override suspend fun signOut() {
         val current = (_authState.value as? AuthState.Authenticated)?.session
@@ -90,6 +100,7 @@ class DefaultAuthRepository(
             try {
                 val session = block()
                 runCatching { sessionStore.save(session) }
+                runCatching { sessionDataCleaner?.onAuthenticated(session.user.id) }
                 _authState.value = AuthState.Authenticated(session)
                 session.asSuccess()
             } catch (e: AuthProviderException) {

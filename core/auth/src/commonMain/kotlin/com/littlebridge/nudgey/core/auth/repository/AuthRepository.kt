@@ -21,5 +21,9 @@ interface AuthRepository : TokenProvider {
 
     suspend fun signUp(displayName: String, email: String, password: String): ApiState<AuthSession>
 
+    suspend fun signInAsGuest(): ApiState<AuthSession>
+
+    suspend fun signInWithGoogle(idToken: String): ApiState<AuthSession>
+
     suspend fun signOut()
 }
