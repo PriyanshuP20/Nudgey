@@ -13,6 +13,8 @@ Companion Postman files:
 
 All IDs and request IDs below are from disposable test accounts. Bearer tokens and refresh tokens are redacted.
 
+**Result:** 27 routes working, 1 blocked (`POST /v1/notifications/test`), and 1 restricted (`POST /internal/jobs/run`).
+
 ---
 
 ## Status at a glance
@@ -213,8 +215,15 @@ Response (truncated — 10 items returned):
             "title": "Go for a walk",
             "shortDescription": "...",
             "whyItHelps": "...",
-            "steps": [ "..." ],
-            "tips": [ "..." ]
+            "steps": [
+              {
+                "title": "Put on comfortable shoes",
+                "body": "Step outside and get ready."
+              }
+            ],
+            "tips": [
+              "Try leaving your phone behind."
+            ]
           }
         },
         "energy": "LOW",
