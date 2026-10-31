@@ -1,0 +1,11 @@
+# Backend deploys build only the `backend/` subtree — Dockerfile at repo root
+# (see docs/tasks/task_8/architecture.md §12). Deny-all + whitelist keeps the
+# Docker context to Gradle sources only.
+*
+!backend/gradlew
+!backend/gradle/
+!backend/gradle/**
+!backend/settings.gradle.kts
+!backend/build.gradle.kts
+!backend/src/
+!backend/src/**

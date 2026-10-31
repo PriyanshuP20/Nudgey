@@ -282,8 +282,11 @@ purge.
 — that ledger is binding for the implementation task.** The decisions that
 were previously open are now fixed:
 
-- Backend repo: separate `nudgey-backend` repository (deploy/migrations/tests
-  outside the app Gradle surface).
+- Backend placement: **colocated `backend/` directory in the Nudgey repo**
+  (override of "separate `nudgey-backend` repository", 2026-10-31 — the
+  existing Render service binds this repo). Still outside the app Gradle
+  surface: standalone Gradle root, not included by the root
+  `settings.gradle.kts`; builds/deploy via a repository-root `Dockerfile`.
 - Supabase: two free projects (dev/prod), shared pooler **session mode**;
   choose the region nearest Render and record the actual host/region.
 - Render: free tier at launch; sleep accepted; no keep-alive pinger; paid

@@ -44,6 +44,16 @@ android {
         )
     }
 
+    signingConfigs {
+        // Project-local debug keystore: the machine-wide debug cert is bound to
+        // an OAuth client on the legacy Firebase project (littlebridge-nudgey),
+        // which blocks registering the same (package, cert) pair on
+        // nudgey-littlebridge. Release signing is configured separately.
+        getByName("debug") {
+            storeFile = rootProject.file("keystores/debug.keystore")
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField(

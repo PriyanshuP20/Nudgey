@@ -1,7 +1,7 @@
 # Nudgey — Firebase Authentication (Email + Google + Guest)
 
 Wire the app's existing vendor-neutral auth seam in `core/auth` to Firebase
-Authentication, backed by the Firebase project `littlebridge-nudgey`. The
+Authentication, backed by the Firebase project `nudgey-littlebridge`. The
 architecture already anticipates this (`AuthProvider` seam, `AuthMode.PROVIDER`,
 `StubAuthProvider` placeholder) — this task supplies the real Firebase adapter
 plus the Google/guest flows and the build plumbing.
@@ -23,18 +23,44 @@ Date: 2026-10-29
 
 ## Current state (pre-verified, do not redo)
 
-- Firebase project `littlebridge-nudgey` (number `1050204676395`), account
-  `littlebridge.team@gmail.com` signed in; the OpenCode Firebase MCP server is
-  connected and has tools available.
-- Sign-in providers **enabled in console**: Email/Password, Google, Anonymous.
-- Debug keystore fingerprints **registered** on app
-  `1:1050204676395:android:43256e57dff0719c4c656e` (SHA-1
-  `bf67fbc0…5c08`, SHA-256 `5ceaa0f3…5cb6`).
-- `app/google-services.json` is current: `oauth_client` contains the Android
-  client bound to the debug SHA and the **web client**
-  `1050204676395-ksoct1utosj6fjsou6g6jui5l2inbpl9.apps.googleusercontent.com`
-  (generates the `default_web_client_id` resource; verified via
-  `:app:processDebugGoogleServices`).
+> **Project/account switch (2026-10-31, product decision):** Firebase moved
+> from `littlebridge-nudgey` (team account) to **`nudgey-littlebridge`**
+> (number `418159175369`, user's own account — priyanshupatel007). Config
+> file swapped (`app/google-services.json`; old one kept as
+> `google-services.json.littlebridge-team.bak`); `.firebaserc` + minimal
+> `firebase.json` recreated with `default: nudgey-littlebridge`;
+> `:app:processDebugGoogleServices -Pnudgey.telemetry=firebase` green against
+> the new file.
+
+- **MCP auth state (2026-10-31):** Firebase MCP completed the login flow for
+  **priyanshupatel007@gmail.com** (CLI store replaced the team account);
+  `firebase_update_environment` set project dir + active project
+  `nudgey-littlebridge` (alias `default`), GSoS accepted, billing off.
+- **SHA registration — conflict + resolution (2026-10-31):** registering the
+  machine-wide debug cert on `nudgey-littlebridge` returned HTTP 409 —
+  *"Oauth client already exists in a different project"* — because Google
+  allows one (package, cert) OAuth client, and `com.littlebridge.nudgey` +
+  the old debug cert was already bound on the team project. **Resolved with
+  a project-local debug keystore:** `keystores/debug.keystore`
+  (alias `androiddebugkey`, pass `android`, validity 10,000 days;
+  SHA-1 `eb60efd6…392ed`, SHA-256 `88a1df93…ff28`), committed for reuse
+  across machines; `app/build.gradle.kts` overrides
+  `signingConfigs.getByName("debug").storeFile` to it (verified via
+  `:app:signingReport` — debug + debugAndroidTest both point to the
+  project keystore). Both SHAs are **registered on the new project's
+  Android app** via MCP. NOTE: pre-existing debug installs on devices were
+  signed with the old cert — uninstall once before reinstalling.
+- **`app/google-services.json` is now MCP-fetched and complete** (no manual
+  re-download needed): contains the **SHA-bound Android OAuth client**
+  (`418159175369-2nugfgov2…`, client_type 1, cert hash `eb60efd6…`) +
+  **web client** (`418159175369-gvc0rs5sb38evl…`, client_type 3 →
+  `default_web_client_id` for Credential Manager). Plugin verified green
+  against it. MCP `firebase_get_sdk_config` (app_id android) returns the
+  config content — reuse it instead of console downloads.
+- **Remaining console check (user):** verify sign-in providers are enabled —
+  Google is implied by the web client's existence; confirm **Email/Password**
+  and **Anonymous** (task 7's silent-guest path depends on Anonymous). No MCP
+  tool exposes provider config — user-console work only.
 - Existing auth stack (do not redesign): `core/auth` —
   `AuthRepository`/`DefaultAuthRepository`/`NoAuthRepository` (Koin
   `authModule(mode)`), `AuthProvider` seam + `LocalAuthProvider` +
@@ -169,7 +195,7 @@ Also add the Credential Manager piece inside the same module (`androidMain`):
    airplane-mode sign-in attempt → revoke from console then restart.
 3. MCP cross-check: after a live sign-up/sign-in, use the connected Firebase MCP
    `auth_get_users` to confirm the user landed in Authentication for
-   `littlebridge-nudgey`.
+   `nudgey-littlebridge`.
 4. Config integrity: `./gradlew :app:processDebugGoogleServices` stays green with
    both `-Pnudgey.auth=firebase -Pnudgey.telemetry=none` and the all-Firebase
    combo. A `telemetry=none, auth=none` build must produce no Firebase-dependent

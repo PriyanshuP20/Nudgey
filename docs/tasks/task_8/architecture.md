@@ -543,8 +543,8 @@ The pieces needed for a *properly operating* backend beyond code and docs.
 | L4 | Enable **`pg_cron`** extension | Database → Extensions |
 | L5 | Create private storage bucket `nudgey-exports`; server-side service key only; configure bucket lifecycle for 24 h artifacts | Storage; the single server-side carve-out (§12/§15); nothing app-side |
 | L6 | Register `pg_cron` schedules from §22.2 | SQL editor |
-| L7 | Render web service from `nudgey-backend` repo: Docker runtime, `PORT` bind, env vars (R-13 incl. `INTERNAL_JOBS_TOKEN`) | Render dashboard |
-| L8 | Firebase: create service account (Admin SDK private key) → store as Render secret; set `FIREBASE_PROJECT_ID=littlebridge-nudgey` | Firebase console |
+| L7 | Render web service bound to **this repo's `backend/` subtree** (root `Dockerfile`, R-10 override): Docker runtime, `PORT` bind, env vars (R-13 incl. `INTERNAL_JOBS_TOKEN`) | Render dashboard |
+| L8 | Firebase: create service account (Admin SDK private key) → store as Render secret; set `FIREBASE_PROJECT_ID=nudgey-littlebridge` | Firebase console |
 | L9 | Smoke: `/v1/healthz` + `/v1/readyz` green; push a test session through sync; take baseline backup | curl + pg_dump (R-28) |
 | L10 | Calendar: monthly quota review + first restore drill slot | owner calendar (R-29) |
 

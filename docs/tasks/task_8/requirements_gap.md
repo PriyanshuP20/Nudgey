@@ -103,23 +103,44 @@ requires FCM + scheduler + notification preferences UX to land first.
 
 ## B. Backend build & deploy requirements
 
-**R-10 — Backend repo placement (RULED).**
-Separate `nudgey-backend` repository. Deployment, migrations, and backend
-tests stay out of the app's Gradle surface; the backend consumes the shared
-API contract/OpenAPI artifact rather than app modules.
+**R-10 — Backend repo placement (RULED, OVERRIDDEN → colocated 2026-10-31).**
+The original ruling was a separate `nudgey-backend` repository. Overridden
+the same day: the backend lives **colocated as `backend/` in this repo**,
+because the already-created Render web service (R-12) is bound to
+`PriyanshuP20/Nudgey` and Render MCP cannot re-point a service's repo.
+The R-10 *intent* still holds intact: `backend/` is a standalone Gradle
+project (own `settings.gradle.kts`/wrapper), never included in the app's
+root Gradle build, and deployment builds exclusively through the
+repository-root `Dockerfile` with `.dockerignore` whitelisting only the
+`backend/` subtree. Auto-deploy on `main` pushes that touch `backend/**`
+builds and deploys the real API.
 
 **R-11 — Supabase topology: region, pooler mode, dev/prod split (RULED).**
 Two free Supabase projects — dev (disposable) + prod. Use the shared pooler
 in **session mode** (Render is IPv4-only). Choose the Supabase region closest
 to the Render region at setup and record the actual region/pooler host in the
 backend README and R-13 env inventory; verify the two-running-projects
-free-tier cap at build.
+free-tier cap at build. Recorded 2026-10-31: Supabase MCP server connected
+(config in `~/.config/opencode/opencode.jsonc`, OAuth complete) with project
+ref **`vjhqjzcjzkbmzodujrje`** pre-selected; confirm at build whether that
+is the prod or the first/dev project — region + exact pooler URL/user come
+from Supabase → Connect. Render side confirmed 2026-10-31 (R-12): service
+region **oregon**, so at build pick the Supabase region nearest us-west
+(e.g., us-west-1/us-east-1 tradeoff — check latency once both are live).
 
 **R-12 — Render instance tier & hour budget (RULED).**
 Launch on the free tier (~750 h/mo shared across Render services), accept
 sleep as normal traffic, and keep no keep-alive pinger (`architecture.md`
 §12 / R-30). Paid always-on is post-feedback insurance only; it must not be
-required for v1 correctness.
+required for v1 correctness. Recorded 2026-10-31 (Render MCP, API key in
+`~/.config/opencode/opencode.jsonc`): workspace `My Workspace`
+(`tea-d1epaqffte5s73feunhg`); a **Nudgey** web service already exists —
+`srv-dbip0fks728c73ftsa60`, https://nudgey.onrender.com — docker runtime,
+starter build plan, **plan free, region oregon**, 1 instance, autoDeploy on
+commit to `main` of `PriyanshuP20/Nudgey`, Dockerfile path `./Dockerfile`
+(created 2026-10-31). Workspace also holds a legacy unrelated service
+(`zenzoneBe`); no Render Postgres or Key Value instances (by design —
+Supabase is the store, R-11).
 
 **R-13 — Environment variable inventory (RULED — complete list).**
 
