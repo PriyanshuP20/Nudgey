@@ -15,6 +15,11 @@ interface SessionStore {
     suspend fun load(): AuthSession?
     suspend fun save(session: AuthSession)
     suspend fun clear()
+
+    /** Marks an explicit logout so app restart does not silently create a guest. */
+    suspend fun markSignedOut() = Unit
+
+    suspend fun isSignedOut(): Boolean = false
 }
 
 /** Serializes [AuthSession] to/from JSON so platform stores only deal with strings. */

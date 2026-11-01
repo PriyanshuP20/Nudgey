@@ -109,9 +109,19 @@ class DefaultAuthRepositoryTest {
 
     private class InMemorySessionStore : SessionStore {
         var stored: AuthSession? = null
+        var signedOut = false
+
         override suspend fun load(): AuthSession? = stored
-        override suspend fun save(session: AuthSession) { stored = session }
+        override suspend fun save(session: AuthSession) {
+            stored = session
+            signedOut = false
+        }
         override suspend fun clear() { stored = null }
+        override suspend fun markSignedOut() {
+            stored = null
+            signedOut = true
+        }
+        override suspend fun isSignedOut(): Boolean = signedOut
     }
 
     private class TestDispatchers : AppDispatchers {

@@ -19,15 +19,25 @@ class SharedPreferencesSessionStore(
         prefs.getString(KEY_SESSION, null)?.let(AuthSessionCodec::decode)
 
     override suspend fun save(session: AuthSession) {
-        prefs.edit().putString(KEY_SESSION, AuthSessionCodec.encode(session)).apply()
+        prefs.edit()
+            .putString(KEY_SESSION, AuthSessionCodec.encode(session))
+            .remove(KEY_SIGNED_OUT)
+            .apply()
     }
 
     override suspend fun clear() {
         prefs.edit().remove(KEY_SESSION).apply()
     }
 
+    override suspend fun markSignedOut() {
+        prefs.edit().putBoolean(KEY_SIGNED_OUT, true).remove(KEY_SESSION).apply()
+    }
+
+    override suspend fun isSignedOut(): Boolean = prefs.getBoolean(KEY_SIGNED_OUT, false)
+
     private companion object {
         const val PREFS_NAME = "nudgey_auth"
         const val KEY_SESSION = "session"
+        const val KEY_SIGNED_OUT = "signed_out"
     }
 }

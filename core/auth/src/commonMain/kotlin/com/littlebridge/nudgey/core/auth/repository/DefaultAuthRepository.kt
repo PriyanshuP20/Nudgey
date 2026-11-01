@@ -38,9 +38,16 @@ class DefaultAuthRepository(
         // Application startup and the first composition can both call this.
         if (_authState.value is AuthState.Authenticated) return@withLock
         val session = withContext(dispatchers.io) { runCatching { sessionStore.load() }.getOrNull() }
+        val explicitlySignedOut = withContext(dispatchers.io) {
+            runCatching { sessionStore.isSignedOut() }.getOrDefault(false)
+        }
         if (session != null) {
             runCatching { sessionDataCleaner?.onAuthenticated(session.user.id) }
             _authState.value = AuthState.Authenticated(session)
+            return@withLock
+        }
+        if (explicitlySignedOut) {
+            _authState.value = AuthState.Unauthenticated
             return@withLock
         }
         // Product rule: first launch is a silent guest; providers that support
@@ -71,7 +78,7 @@ class DefaultAuthRepository(
         val current = (_authState.value as? AuthState.Authenticated)?.session
         withContext(dispatchers.io) {
             runCatching { provider.signOut(current) }
-            runCatching { sessionStore.clear() }
+            runCatching { sessionStore.markSignedOut() }
         }
         _authState.value = AuthState.Unauthenticated
     }

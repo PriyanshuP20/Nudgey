@@ -1256,4 +1256,5 @@ The live API is now wired into the Android app as follows:
 | Account-gone handling | ✅ | `410 E-ACCOUNT-GONE` clears local data, outbox and session |
 | Server + device export | ✅ | Settings export composes both JSON documents |
 | Account deletion UI | ✅ | Settings → Data & privacy → Delete account, with confirmation |
+| Logout | ✅ | Settings → Account → Log out, confirmation, best-effort final sync, persisted signed-out state |
 | Backend FCM test route | ✅ | `POST /v1/notifications/test` returns 202 and delivers a push using `FIREBASE_SERVICE_ACCOUNT_JSON` |

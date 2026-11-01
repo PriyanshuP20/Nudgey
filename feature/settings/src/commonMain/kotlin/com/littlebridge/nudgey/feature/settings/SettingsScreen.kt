@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
@@ -134,6 +135,7 @@ private fun SettingsContent(
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
     var showDeleteDataDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var showLogOutDialog by remember { mutableStateOf(false) }
     val demoName = stringResource(Res.string.settings_demo_profile_name)
     val accountName = if (state.authEnabled) state.accountName ?: demoName else demoName
 
@@ -149,6 +151,21 @@ private fun SettingsContent(
                     name = accountName,
                     onClick = onProfileClick,
                 )
+                if (state.authEnabled) {
+                    SettingsDivider()
+                    SettingsRow(
+                        title = stringResource(Res.string.settings_log_out),
+                        subtitle = stringResource(Res.string.settings_log_out_desc),
+                        onClick = { showLogOutDialog = true },
+                        leading = {
+                            SettingsIconTile(
+                                icon = Icons.Outlined.Logout,
+                                tint = SettingsColors.Coral,
+                                container = Color(0xFF3C241D),
+                            )
+                        },
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -414,6 +431,32 @@ private fun SettingsContent(
         }
     }
 
+    if (showLogOutDialog) {
+        NudgeySettingsDialog(
+            title = stringResource(Res.string.settings_log_out_title),
+            onDismiss = { showLogOutDialog = false },
+        ) {
+            SettingsDialogBody(stringResource(Res.string.settings_log_out_body))
+            Spacer(modifier = Modifier.height(20.dp))
+            SettingsDialogAction(
+                label = stringResource(Res.string.settings_log_out_confirm),
+                onClick = {
+                    showLogOutDialog = false
+                    onSignOut()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                primary = true,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            SettingsDialogAction(
+                label = stringResource(Res.string.settings_cancel),
+                onClick = { showLogOutDialog = false },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+        }
+    }
+
     if (showDeleteAccountDialog) {
         NudgeySettingsDialog(
             title = stringResource(Res.string.settings_delete_account_title),
@@ -511,10 +554,6 @@ private fun SettingsContent(
         SettingsDialog.About -> SettingsAboutDialog(
             state = state,
             onDismiss = { dialog = null },
-            onSignOut = {
-                onSignOut()
-                dialog = null
-            },
         )
         SettingsDialog.Developer -> SettingsDeveloperDialog(
             state = state,
@@ -907,7 +946,6 @@ private fun SettingsLanguageDialog(
 private fun SettingsAboutDialog(
     state: SettingsUiState,
     onDismiss: () -> Unit,
-    onSignOut: () -> Unit,
 ) {
     NudgeySettingsDialog(title = stringResource(Res.string.settings_about_dialog_title), onDismiss = onDismiss) {
         SettingsDialogBody(stringResource(Res.string.settings_about_dialog_body))
@@ -915,15 +953,6 @@ private fun SettingsAboutDialog(
         AboutLine(stringResource(Res.string.settings_about_auth), state.authModeName)
         AboutLine(stringResource(Res.string.settings_about_telemetry), state.telemetryModeName)
         AboutLine(stringResource(Res.string.settings_about_api), state.apiBaseUrl)
-        if (state.authEnabled) {
-            Spacer(modifier = Modifier.height(16.dp))
-            SettingsDialogAction(
-                label = stringResource(Res.string.settings_sign_out),
-                onClick = onSignOut,
-                modifier = Modifier.fillMaxWidth(),
-                primary = false,
-            )
-        }
         Spacer(modifier = Modifier.height(18.dp))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_close),

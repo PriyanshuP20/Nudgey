@@ -10,6 +10,7 @@ import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.AppEnvironment
 import com.littlebridge.nudgey.core.common.NetworkConfig
+import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
 
 /** A single flag row for the debug UI. */
@@ -56,6 +58,7 @@ data class SettingsUiState(
 class SettingsViewModel(
     private val notificationService: NotificationService,
     private val authRepository: AuthRepository,
+    private val syncCoordinator: SyncCoordinator,
     private val analytics: AnalyticsService,
     private val crashReporter: CrashReporter,
     private val featureFlags: FeatureFlags,
@@ -146,7 +149,11 @@ class SettingsViewModel(
     }
 
     fun signOut() {
-        viewModelScope.launch { authRepository.signOut() }
+        viewModelScope.launch {
+            // Best-effort final flush so unsynced local sessions are not lost.
+            runCatching { withTimeoutOrNull(5_000) { syncCoordinator.syncNow() } }
+            authRepository.signOut()
+        }
     }
 
     fun logTestEvent() {
