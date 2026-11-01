@@ -90,6 +90,7 @@ import com.littlebridge.nudgey.feature.activities.ActivityLandingScreen
 import com.littlebridge.nudgey.feature.activities.ActivitySessionScreen
 import com.littlebridge.nudgey.feature.activities.ActivitySessionViewModel
 import com.littlebridge.nudgey.feature.activities.AllActivitiesScreen
+import com.littlebridge.nudgey.feature.auth.GuestUpgradeScreen
 import com.littlebridge.nudgey.feature.auth.LoginScreen
 import com.littlebridge.nudgey.feature.focus.FocusRoute
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
@@ -167,7 +168,6 @@ private fun MainScaffold() {
 
     val deepLinkController = koinInject<DeepLinkController>()
     val deepLinkTarget by deepLinkController.pending.collectAsStateWithLifecycle()
-
     val featureFlags = koinInject<FeatureFlags>()
     val flagSnapshot by featureFlags.snapshot.collectAsStateWithLifecycle()
     val homeEnabled = flagSnapshot.isEnabled(Feature.HOME)
@@ -210,6 +210,7 @@ private fun MainScaffold() {
     val accountDeleteFailedMessage = stringResource(Res.string.settings_account_delete_failed)
     val exportShareTitle = stringResource(Res.string.settings_export_share_title)
     val context = LocalContext.current
+    val googleSignInClient = remember(context) { GoogleSignInClient(context) }
     val shareActivity: (String, String) -> Unit = { title, text ->
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -271,6 +272,7 @@ private fun MainScaffold() {
         systemBarsAppearance.setDarkSurface(
             currentRoute == AppRoute.Home.route ||
                 currentRoute == AppRoute.Settings.route ||
+                currentRoute == AppRoute.GuestUpgrade.route ||
                 currentRoute == AppRoute.FocusSettings.route ||
                 currentRoute == AppRoute.Focus.route ||
                 currentRoute == AppRoute.Profile.route ||
@@ -291,6 +293,7 @@ private fun MainScaffold() {
             else -> when (currentRoute) {
                 AppRoute.Home.route -> homeEnabled
                 AppRoute.Settings.route -> settingsEnabled
+                AppRoute.GuestUpgrade.route -> settingsEnabled
                 AppRoute.Focus.route -> focusEnabled
                 AppRoute.FocusSettings.route -> settingsEnabled && focusEnabled
                 AppRoute.Profile.route -> settingsEnabled
@@ -483,6 +486,27 @@ private fun MainScaffold() {
                         },
                     )
                 }
+                composable(AppRoute.GuestUpgrade.route) {
+                    FocusSystemBars()
+                    BackHandler {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
+                        }
+                    }
+                    GuestUpgradeScreen(
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
+                            }
+                        },
+                        onUpgraded = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
+                            }
+                        },
+                        onRequestGoogleIdToken = { googleSignInClient.idToken() },
+                    )
+                }
                 composable(AppRoute.Settings.route) {
                     FocusSystemBars()
                     SettingsScreen(
@@ -524,6 +548,11 @@ private fun MainScaffold() {
                                 accountLifecycle.deleteAccount("Deleted from Settings")
                                     .onSuccess { snackbarHostState.showSnackbar(accountDeletedMessage) }
                                     .onFailure { snackbarHostState.showSnackbar(accountDeleteFailedMessage) }
+                            }
+                        },
+                        onUpgradeGuest = {
+                            navController.navigate(AppRoute.GuestUpgrade.route) {
+                                launchSingleTop = true
                             }
                         },
                         onSimulateDeepLink = deepLinkController::handle,
@@ -777,7 +806,8 @@ private fun MainScaffold() {
                 currentRoute != AppRoute.Profile.route &&
                 currentRoute?.startsWith("mission/") != true &&
                 currentRoute?.startsWith("activities") != true &&
-                currentRoute != AppRoute.Notifications.route
+                currentRoute != AppRoute.Notifications.route &&
+                currentRoute != AppRoute.GuestUpgrade.route
             ) {
                 NudgeyBottomNavigationBar(
                     modifier = Modifier.align(Alignment.BottomCenter),

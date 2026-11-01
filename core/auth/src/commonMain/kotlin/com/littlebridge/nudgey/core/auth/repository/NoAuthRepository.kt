@@ -40,6 +40,12 @@ class NoAuthRepository : AuthRepository {
     override suspend fun signInWithGoogle(idToken: String): ApiState<AuthSession> =
         AuthError.Unknown().asError()
 
+    override suspend fun linkWithEmail(email: String, password: String): ApiState<AuthSession> =
+        AuthError.Unknown().asError()
+
+    override suspend fun linkWithGoogle(idToken: String): ApiState<AuthSession> =
+        AuthError.Unknown().asError()
+
     override suspend fun signOut() = Unit
 
     // Open mode: do not attach an Authorization header.

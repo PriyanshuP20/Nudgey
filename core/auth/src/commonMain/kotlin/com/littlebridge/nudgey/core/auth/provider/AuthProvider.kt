@@ -29,6 +29,12 @@ interface AuthProvider {
     /** Optional federated sign-in using a Google ID token. */
     suspend fun signInWithGoogle(idToken: String): AuthSession? = null
 
+    /** Links an email/password credential to the current guest account. */
+    suspend fun linkWithEmail(email: String, password: String): AuthSession? = null
+
+    /** Links a Google credential to the current guest account. */
+    suspend fun linkWithGoogle(idToken: String): AuthSession? = null
+
     /** Refreshes/validates a session. May be a no-op for providers without refresh. */
     suspend fun refresh(session: AuthSession): AuthSession
 

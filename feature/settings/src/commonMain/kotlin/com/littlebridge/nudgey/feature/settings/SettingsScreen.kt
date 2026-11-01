@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
@@ -81,6 +82,7 @@ fun SettingsScreen(
     onExportData: () -> Unit = {},
     onDeleteData: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
+    onUpgradeGuest: () -> Unit = {},
     onSimulateDeepLink: (String) -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
@@ -95,6 +97,7 @@ fun SettingsScreen(
         onExportData = onExportData,
         onDeleteData = onDeleteData,
         onDeleteAccount = onDeleteAccount,
+        onUpgradeGuest = onUpgradeGuest,
         onSendTestNotification = viewModel::sendTestNotification,
         onSignOut = viewModel::signOut,
         onLogTestEvent = viewModel::logTestEvent,
@@ -120,6 +123,7 @@ private fun SettingsContent(
     onExportData: () -> Unit,
     onDeleteData: () -> Unit,
     onDeleteAccount: () -> Unit,
+    onUpgradeGuest: () -> Unit,
     onSendTestNotification: () -> Unit,
     onSignOut: () -> Unit,
     onLogTestEvent: () -> Unit,
@@ -151,6 +155,21 @@ private fun SettingsContent(
                     name = accountName,
                     onClick = onProfileClick,
                 )
+                if (state.authEnabled && state.isGuest) {
+                    SettingsDivider()
+                    SettingsRow(
+                        title = stringResource(Res.string.settings_sign_in),
+                        subtitle = stringResource(Res.string.settings_sign_in_desc),
+                        onClick = onUpgradeGuest,
+                        leading = {
+                            SettingsIconTile(
+                                icon = Icons.Outlined.Login,
+                                tint = SettingsColors.Lime,
+                                container = Color(0xFF183D26),
+                            )
+                        },
+                    )
+                }
                 if (state.authEnabled) {
                     SettingsDivider()
                     SettingsRow(
@@ -433,20 +452,56 @@ private fun SettingsContent(
 
     if (showLogOutDialog) {
         NudgeySettingsDialog(
-            title = stringResource(Res.string.settings_log_out_title),
+            title = stringResource(
+                if (state.isGuest) {
+                    Res.string.settings_guest_logout_title
+                } else {
+                    Res.string.settings_log_out_title
+                },
+            ),
             onDismiss = { showLogOutDialog = false },
         ) {
-            SettingsDialogBody(stringResource(Res.string.settings_log_out_body))
-            Spacer(modifier = Modifier.height(20.dp))
-            SettingsDialogAction(
-                label = stringResource(Res.string.settings_log_out_confirm),
-                onClick = {
-                    showLogOutDialog = false
-                    onSignOut()
-                },
-                modifier = Modifier.fillMaxWidth(),
-                primary = true,
+            SettingsDialogBody(
+                stringResource(
+                    if (state.isGuest) {
+                        Res.string.settings_guest_logout_body
+                    } else {
+                        Res.string.settings_log_out_body
+                    },
+                ),
             )
+            Spacer(modifier = Modifier.height(20.dp))
+            if (state.isGuest) {
+                SettingsDialogAction(
+                    label = stringResource(Res.string.settings_guest_logout_create),
+                    onClick = {
+                        showLogOutDialog = false
+                        onUpgradeGuest()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    primary = true,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                SettingsDialogAction(
+                    label = stringResource(Res.string.settings_guest_logout_confirm),
+                    onClick = {
+                        showLogOutDialog = false
+                        onSignOut()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    primary = false,
+                )
+            } else {
+                SettingsDialogAction(
+                    label = stringResource(Res.string.settings_log_out_confirm),
+                    onClick = {
+                        showLogOutDialog = false
+                        onSignOut()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    primary = true,
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_cancel),

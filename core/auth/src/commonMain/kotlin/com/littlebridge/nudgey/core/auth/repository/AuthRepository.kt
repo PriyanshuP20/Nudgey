@@ -25,5 +25,11 @@ interface AuthRepository : TokenProvider {
 
     suspend fun signInWithGoogle(idToken: String): ApiState<AuthSession>
 
+    /** Upgrades the current guest by linking a new email/password credential. */
+    suspend fun linkWithEmail(email: String, password: String): ApiState<AuthSession>
+
+    /** Upgrades the current guest by linking a new Google credential. */
+    suspend fun linkWithGoogle(idToken: String): ApiState<AuthSession>
+
     suspend fun signOut()
 }

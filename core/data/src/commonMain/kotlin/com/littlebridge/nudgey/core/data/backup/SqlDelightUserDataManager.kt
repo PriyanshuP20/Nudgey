@@ -97,6 +97,8 @@ class SqlDelightUserDataManager(
             database.activitiesQueries.deleteAllCompletedActivitySessions()
             database.activitiesQueries.deleteAllFavorites()
             database.notificationsQueries.deleteAllAppNotifications()
+            database.syncQueries.deleteAllOutboxOperations()
+            database.syncQueries.deleteAllSyncState()
         }
     }
 

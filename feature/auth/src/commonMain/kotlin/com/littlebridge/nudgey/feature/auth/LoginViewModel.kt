@@ -21,6 +21,8 @@ data class LoginUiState(
     val action: LoginAction? = null,
     val error: AppError? = null,
     val onDevice: Boolean = false,
+    val completed: Boolean = false,
+    val linkCollision: Boolean = false,
 ) {
     val isLoading: Boolean get() = action != null
 }
@@ -33,17 +35,17 @@ class LoginViewModel(
     private val _uiState = MutableStateFlow(LoginUiState(onDevice = authMode == AuthMode.ON_DEVICE))
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
-    fun onEmailChange(value: String) = _uiState.update { it.copy(email = value, error = null) }
+    fun onEmailChange(value: String) = _uiState.update {
+        it.copy(email = value, error = null, linkCollision = false)
+    }
 
-    fun onPasswordChange(value: String) = _uiState.update { it.copy(password = value, error = null) }
+    fun onPasswordChange(value: String) = _uiState.update {
+        it.copy(password = value, error = null, linkCollision = false)
+    }
 
     fun submit() {
         val state = _uiState.value
-        if (state.isLoading) return
-        if (state.email.isBlank() || state.password.isBlank()) {
-            _uiState.update { it.copy(error = AuthError.Validation) }
-            return
-        }
+        if (!validate(state)) return
         viewModelScope.launch {
             _uiState.update { it.copy(action = LoginAction.EMAIL, error = null) }
             var result = authRepository.signIn(state.email.trim(), state.password)
@@ -68,6 +70,42 @@ class LoginViewModel(
         }
     }
 
+    /** Guest upgrade: link a new email credential without changing the UID. */
+    fun createLinkedAccount() {
+        val state = _uiState.value
+        if (!validate(state)) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(action = LoginAction.EMAIL, error = null, linkCollision = false) }
+            finish(
+                authRepository.linkWithEmail(state.email.trim(), state.password),
+                collisionOnEmailInUse = true,
+            )
+        }
+    }
+
+    /** Guest upgrade: explicitly sign in to an existing account (guest data is lost). */
+    fun signInExisting() {
+        val state = _uiState.value
+        if (!validate(state)) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(action = LoginAction.EMAIL, error = null, linkCollision = false) }
+            finish(authRepository.signIn(state.email.trim(), state.password))
+        }
+    }
+
+    fun linkWithGoogle(idToken: String) {
+        if (_uiState.value.isLoading) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(action = LoginAction.GOOGLE, error = null, linkCollision = false)
+            }
+            finish(
+                authRepository.linkWithGoogle(idToken),
+                collisionOnEmailInUse = true,
+            )
+        }
+    }
+
     fun continueAsGuest() {
         if (_uiState.value.isLoading) return
         viewModelScope.launch {
@@ -88,11 +126,41 @@ class LoginViewModel(
         _uiState.update { it.copy(error = AuthError.Unknown()) }
     }
 
-    private fun finish(result: ApiState<*>) {
+    fun clearLinkCollision() {
+        _uiState.update { it.copy(linkCollision = false) }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
+    }
+
+    fun resetCompletion() {
+        _uiState.update { it.copy(completed = false, linkCollision = false) }
+    }
+
+    private fun validate(state: LoginUiState): Boolean {
+        if (state.isLoading) return false
+        if (state.email.isBlank() || state.password.isBlank()) {
+            _uiState.update { it.copy(error = AuthError.Validation) }
+            return false
+        }
+        return true
+    }
+
+    private fun finish(result: ApiState<*>, collisionOnEmailInUse: Boolean = false) {
         _uiState.update {
             when (result) {
-                is ApiState.Success -> it.copy(action = null, error = null)
-                is ApiState.Error -> it.copy(action = null, error = result.error)
+                is ApiState.Success -> it.copy(
+                    action = null,
+                    error = null,
+                    completed = true,
+                    linkCollision = false,
+                )
+                is ApiState.Error -> it.copy(
+                    action = null,
+                    error = result.error,
+                    linkCollision = collisionOnEmailInUse && result.error == AuthError.EmailInUse,
+                )
                 ApiState.Idle, ApiState.Loading -> it
             }
         }

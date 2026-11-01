@@ -8,6 +8,7 @@ package com.littlebridge.nudgey.core.navigation
 sealed class AppRoute(val route: String) {
     data object Home : AppRoute("home")
     data object Settings : AppRoute("settings")
+    data object GuestUpgrade : AppRoute("guest-upgrade")
     data object Focus : AppRoute("focus")
     data object FocusSettings : AppRoute("focus-settings")
     data object Profile : AppRoute("profile")

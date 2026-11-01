@@ -11,6 +11,7 @@ import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.AppEnvironment
 import com.littlebridge.nudgey.core.common.NetworkConfig
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
+import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -25,6 +26,7 @@ import com.littlebridge.nudgey.localization.notification_title
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -42,6 +44,7 @@ data class SettingsUiState(
     val notificationPermissionGranted: Boolean = false,
     val accountName: String? = null,
     val accountEmail: String? = null,
+    val isGuest: Boolean = false,
     val authEnabled: Boolean = true,
     val debugTools: Boolean = false,
     val notificationsFeatureEnabled: Boolean = true,
@@ -59,6 +62,7 @@ class SettingsViewModel(
     private val notificationService: NotificationService,
     private val authRepository: AuthRepository,
     private val syncCoordinator: SyncCoordinator,
+    private val userDataManager: UserDataManager,
     private val analytics: AnalyticsService,
     private val crashReporter: CrashReporter,
     private val featureFlags: FeatureFlags,
@@ -76,6 +80,8 @@ class SettingsViewModel(
             accountName = (authRepository.authState.value as? AuthState.Authenticated)
                 ?.session?.user?.displayName,
             accountEmail = (authRepository.authState.value as? AuthState.Authenticated)?.session?.user?.email,
+            isGuest = (authRepository.authState.value as? AuthState.Authenticated)
+                ?.session?.user?.isGuest == true,
             authEnabled = authMode != AuthMode.OPEN,
             debugTools = environment.debug,
             notificationsFeatureEnabled = featureFlags.isEnabled(Feature.NOTIFICATIONS),
@@ -90,6 +96,21 @@ class SettingsViewModel(
         ),
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            authRepository.authState.collect { state ->
+                val user = (state as? AuthState.Authenticated)?.session?.user
+                _uiState.update {
+                    it.copy(
+                        accountName = user?.displayName,
+                        accountEmail = user?.email,
+                        isGuest = user?.isGuest == true,
+                    )
+                }
+            }
+        }
+    }
 
     init {
         viewModelScope.launch {
@@ -150,8 +171,14 @@ class SettingsViewModel(
 
     fun signOut() {
         viewModelScope.launch {
-            // Best-effort final flush so unsynced local sessions are not lost.
-            runCatching { withTimeoutOrNull(5_000) { syncCoordinator.syncNow() } }
+            if (_uiState.value.isGuest) {
+                // A guest identity cannot be recovered after logout, so remove
+                // the local progress the confirmation dialog warns about.
+                runCatching { userDataManager.deleteAll() }
+            } else {
+                // Best-effort final flush so unsynced local sessions are not lost.
+                runCatching { withTimeoutOrNull(5_000) { syncCoordinator.syncNow() } }
+            }
             authRepository.signOut()
         }
     }

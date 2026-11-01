@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.CloudQueue
 import androidx.compose.material.icons.outlined.Lock
@@ -47,6 +48,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -180,6 +183,7 @@ fun LoginScreen(
             OrDivider()
             Spacer(Modifier.height(16.dp))
             GoogleButton(
+                label = stringResource(Res.string.auth_continue_google),
                 loading = uiState.action == LoginAction.GOOGLE,
                 enabled = !uiState.isLoading,
                 onClick = {
@@ -346,6 +350,7 @@ private fun AuthCard(
 
         Spacer(Modifier.height(16.dp))
         ContinueButton(
+            label = stringResource(Res.string.auth_continue),
             loading = state.action == LoginAction.EMAIL,
             enabled = !state.isLoading,
             onClick = submit,
@@ -419,6 +424,7 @@ private fun AuthField(
 
 @Composable
 private fun ContinueButton(
+    label: String,
     loading: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -449,7 +455,7 @@ private fun ContinueButton(
                 )
             } else {
                 Text(
-                    text = stringResource(Res.string.auth_continue),
+                    text = label,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.align(Alignment.Center),
@@ -468,6 +474,7 @@ private fun ContinueButton(
 
 @Composable
 private fun GoogleButton(
+    label: String,
     loading: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -503,7 +510,7 @@ private fun GoogleButton(
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = stringResource(Res.string.auth_continue_google),
+                text = label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -732,4 +739,463 @@ private fun authErrorText(error: AppError): String = when (error) {
     is AppError.Storage -> stringResource(Res.string.error_storage)
     is AppError.Serialization -> stringResource(Res.string.error_serialization)
     else -> stringResource(Res.string.error_generic)
+}
+
+
+@Composable
+fun GuestUpgradeScreen(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit,
+    onUpgraded: () -> Unit,
+    onRequestGoogleIdToken: suspend () -> String? = { null },
+    viewModel: LoginViewModel = koinViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var signInMode by remember { mutableStateOf(false) }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
+    var showEmailWarning by remember { mutableStateOf(false) }
+    var showGoogleWarning by remember { mutableStateOf(false) }
+    var showCollision by remember { mutableStateOf(false) }
+    var pendingGoogleToken by remember { mutableStateOf<String?>(null) }
+
+    var readyForCompletion by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        viewModel.resetCompletion()
+        readyForCompletion = true
+        println("NudgeyAuth: guest upgrade opened")
+    }
+    LaunchedEffect(uiState.completed, readyForCompletion) {
+        if (readyForCompletion && uiState.completed) {
+            println("NudgeyAuth: guest upgrade completed")
+            onUpgraded()
+        }
+    }
+    LaunchedEffect(uiState.linkCollision) {
+        if (uiState.linkCollision) showCollision = true
+    }
+
+    fun requestGoogle(signIn: Boolean) {
+        if (uiState.isLoading) return
+        scope.launch {
+            val token = try {
+                onRequestGoogleIdToken()
+            } catch (_: Throwable) {
+                viewModel.onGoogleError()
+                null
+            }
+            if (token != null) {
+                pendingGoogleToken = token
+                if (signIn) {
+                    showGoogleWarning = true
+                } else {
+                    viewModel.linkWithGoogle(token)
+                }
+            }
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(AuthRes.drawable.auth_background),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0x8A04150F), Color(0xB304150F), Color(0xE605130E)),
+                    ),
+                ),
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+                        .clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = stringResource(Res.string.auth_back),
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            NudgeyLogo(
+                size = 64.dp,
+                modifier = Modifier
+                    .shadow(
+                        elevation = 16.dp,
+                        shape = RoundedCornerShape(18.dp),
+                        ambientColor = ElectricLime.copy(alpha = 0.28f),
+                        spotColor = ElectricLime.copy(alpha = 0.16f),
+                    )
+                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(18.dp)),
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(Res.string.brand_name),
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+            )
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = stringResource(Res.string.auth_guest_upgrade_title),
+                style = MaterialTheme.typography.displayMedium,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(Res.string.auth_guest_upgrade_subtitle),
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color.White.copy(alpha = 0.70f),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(18.dp))
+
+            if (signInMode) {
+                Text(
+                    text = stringResource(Res.string.auth_guest_signin_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SoftCoral,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 430.dp)
+                        .nudgeyStaticGlass(
+                            shape = RoundedCornerShape(16.dp),
+                            tintTop = SoftCoral.copy(alpha = 0.14f),
+                            tintBottom = SoftCoral.copy(alpha = 0.05f),
+                            sheenAlpha = 0.02f,
+                            shadowRadius = 4.dp,
+                        )
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 430.dp)
+                    .nudgeyStaticGlass(
+                        shape = CardShape,
+                        tintTop = Color(0xE60A2419),
+                        tintBottom = Color(0xF0051A12),
+                        borderBrush = Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.04f)),
+                        ),
+                        borderWidth = 1.dp,
+                        shadowRadius = 24.dp,
+                        shadowColor = Color.Black.copy(alpha = 0.45f),
+                        sheenAlpha = 0.10f,
+                    )
+                    .padding(16.dp),
+            ) {
+                val focusManager = LocalFocusManager.current
+                val submit = {
+                    focusManager.clearFocus()
+                    pendingGoogleToken = null
+                    if (signInMode) {
+                        if (uiState.email.isBlank() || uiState.password.isBlank()) {
+                            viewModel.signInExisting()
+                        } else {
+                            showEmailWarning = true
+                        }
+                    } else {
+                        viewModel.createLinkedAccount()
+                    }
+                }
+                AuthField(
+                    value = uiState.email,
+                    onValueChange = viewModel::onEmailChange,
+                    placeholder = stringResource(Res.string.auth_email),
+                    leading = {
+                        Icon(
+                            imageVector = Icons.Outlined.MailOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                    ),
+                    enabled = !uiState.isLoading,
+                )
+                Spacer(Modifier.height(10.dp))
+                AuthField(
+                    value = uiState.password,
+                    onValueChange = viewModel::onPasswordChange,
+                    placeholder = stringResource(Res.string.auth_password),
+                    leading = {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    trailing = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }, enabled = !uiState.isLoading) {
+                            Icon(
+                                imageVector = if (passwordVisible) {
+                                    Icons.Outlined.Visibility
+                                } else {
+                                    Icons.Outlined.VisibilityOff
+                                },
+                                contentDescription = stringResource(
+                                    if (passwordVisible) Res.string.auth_hide_password else Res.string.auth_show_password,
+                                ),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    visualTransformation = if (passwordVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    enabled = !uiState.isLoading,
+                )
+
+                uiState.error?.let { error ->
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = authErrorText(error),
+                        color = SoftCoral,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .nudgeyStaticGlass(
+                                shape = RoundedCornerShape(12.dp),
+                                tintTop = SoftCoral.copy(alpha = 0.13f),
+                                tintBottom = SoftCoral.copy(alpha = 0.05f),
+                                sheenAlpha = 0.02f,
+                                shadowRadius = 2.dp,
+                            )
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+                ContinueButton(
+                    label = stringResource(
+                        if (signInMode) Res.string.auth_sign_in else Res.string.auth_create_account,
+                    ),
+                    loading = uiState.action == LoginAction.EMAIL,
+                    enabled = !uiState.isLoading,
+                    onClick = submit,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(
+                        if (signInMode) {
+                            Res.string.auth_guest_signin_caption
+                        } else {
+                            Res.string.auth_guest_create_caption
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.58f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            TextButton(
+                onClick = {
+                    signInMode = !signInMode
+                    pendingGoogleToken = null
+                    viewModel.clearError()
+                    viewModel.clearLinkCollision()
+                },
+                enabled = !uiState.isLoading,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (signInMode) Res.string.auth_create_new_instead else Res.string.auth_sign_in_existing,
+                    ),
+                    color = ElectricLime,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+
+            Spacer(Modifier.height(4.dp))
+            OrDivider()
+            Spacer(Modifier.height(16.dp))
+            GoogleButton(
+                label = stringResource(
+                    if (signInMode) Res.string.auth_guest_google_signin else Res.string.auth_continue_google,
+                ),
+                loading = uiState.action == LoginAction.GOOGLE,
+                enabled = !uiState.isLoading,
+                onClick = { requestGoogle(signInMode) },
+            )
+            Spacer(Modifier.height(24.dp))
+            FeatureRow()
+            Spacer(Modifier.height(18.dp))
+            LegalFooter(
+                onTerms = { legalDocument = LegalDocument.Terms },
+                onPrivacy = { legalDocument = LegalDocument.Privacy },
+            )
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+
+    if (showEmailWarning) {
+        GuestConfirmDialog(
+            title = stringResource(Res.string.auth_guest_signin_confirm_title),
+            body = stringResource(Res.string.auth_guest_signin_confirm_body),
+            confirmLabel = stringResource(Res.string.auth_guest_signin_confirm),
+            destructive = true,
+            onConfirm = {
+                showEmailWarning = false
+                viewModel.signInExisting()
+            },
+            onCancel = { showEmailWarning = false },
+        )
+    }
+
+    if (showGoogleWarning) {
+        GuestConfirmDialog(
+            title = stringResource(Res.string.auth_guest_signin_confirm_title),
+            body = stringResource(Res.string.auth_guest_signin_confirm_body),
+            confirmLabel = stringResource(Res.string.auth_guest_signin_confirm),
+            destructive = true,
+            onConfirm = {
+                showGoogleWarning = false
+                pendingGoogleToken?.let(viewModel::signInWithGoogle)
+            },
+            onCancel = {
+                showGoogleWarning = false
+                pendingGoogleToken = null
+            },
+        )
+    }
+
+    if (showCollision) {
+        GuestConfirmDialog(
+            title = stringResource(Res.string.auth_guest_collision_title),
+            body = stringResource(Res.string.auth_guest_collision_body),
+            confirmLabel = stringResource(Res.string.auth_guest_collision_action),
+            destructive = false,
+            onConfirm = {
+                showCollision = false
+                viewModel.clearLinkCollision()
+                if (pendingGoogleToken != null) {
+                    showGoogleWarning = true
+                } else {
+                    signInMode = true
+                }
+            },
+            onCancel = {
+                showCollision = false
+                pendingGoogleToken = null
+                viewModel.clearLinkCollision()
+            },
+        )
+    }
+
+    legalDocument?.let { document ->
+        val title = when (document) {
+            LegalDocument.Terms -> stringResource(Res.string.auth_terms_title)
+            LegalDocument.Privacy -> stringResource(Res.string.auth_privacy_title)
+        }
+        val body = when (document) {
+            LegalDocument.Terms -> stringResource(Res.string.auth_terms_body)
+            LegalDocument.Privacy -> stringResource(Res.string.auth_privacy_body)
+        }
+        LegalDialog(title = title, body = body, onDismiss = { legalDocument = null })
+    }
+}
+
+@Composable
+private fun GuestConfirmDialog(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    destructive: Boolean,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Dialog(onDismissRequest = onCancel) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+                .nudgeyStaticGlass(
+                    shape = RoundedCornerShape(24.dp),
+                    tintTop = Color(0xF20A2419),
+                    tintBottom = Color(0xF2051A12),
+                    borderBrush = Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f)),
+                    ),
+                    shadowRadius = 20.dp,
+                    sheenAlpha = 0.08f,
+                )
+                .padding(20.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.75f),
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onConfirm,
+                shape = PillShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (destructive) SoftCoral else ElectricLime,
+                    contentColor = ForestNight,
+                ),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Text(confirmLabel, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = onCancel,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.75f)),
+            ) {
+                Text(stringResource(Res.string.auth_cancel))
+            }
+        }
+    }
 }

@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.auth
 
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
@@ -53,6 +54,20 @@ class FirebaseAuthProvider : AuthProvider {
         requireUser(result.user).toSession()
     }
 
+    override suspend fun linkWithEmail(email: String, password: String): AuthSession? = mapped {
+        val user = auth.currentUser ?: throw AuthProviderException(AuthError.SessionExpired)
+        val credential = EmailAuthProvider.getCredential(email.trim(), password)
+        val result = user.linkWithCredential(credential).await()
+        requireUser(result.user).toSession()
+    }
+
+    override suspend fun linkWithGoogle(idToken: String): AuthSession? = mapped {
+        val user = auth.currentUser ?: throw AuthProviderException(AuthError.SessionExpired)
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        val result = user.linkWithCredential(credential).await()
+        requireUser(result.user).toSession()
+    }
+
     override suspend fun refresh(session: AuthSession): AuthSession = mapped {
         val user = auth.currentUser ?: throw AuthProviderException(AuthError.SessionExpired)
         val token = user.getIdToken(false).await()
@@ -94,6 +109,7 @@ class FirebaseAuthProvider : AuthProvider {
             id = uid,
             email = email.orEmpty(),
             displayName = displayName,
+            isGuest = isAnonymous,
         )
 
     private fun FirebaseException.toAuthError(): AuthError = when (this) {

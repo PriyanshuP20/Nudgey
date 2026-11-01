@@ -42,8 +42,11 @@ class DefaultAuthRepository(
             runCatching { sessionStore.isSignedOut() }.getOrDefault(false)
         }
         if (session != null) {
-            runCatching { sessionDataCleaner?.onAuthenticated(session.user.id) }
-            _authState.value = AuthState.Authenticated(session)
+            // Refresh at startup so anonymous/guest state and tokens are current.
+            val normalized = runCatching { provider.refresh(session) }.getOrDefault(session)
+            runCatching { sessionStore.save(normalized) }
+            runCatching { sessionDataCleaner?.onAuthenticated(normalized.user.id) }
+            _authState.value = AuthState.Authenticated(normalized)
             return@withLock
         }
         if (explicitlySignedOut) {
@@ -73,6 +76,12 @@ class DefaultAuthRepository(
 
     override suspend fun signInWithGoogle(idToken: String): ApiState<AuthSession> =
         authenticate { provider.signInWithGoogle(idToken) ?: error("Google sign-in is unavailable") }
+
+    override suspend fun linkWithEmail(email: String, password: String): ApiState<AuthSession> =
+        authenticate { provider.linkWithEmail(email.trim(), password) ?: error("Account linking is unavailable") }
+
+    override suspend fun linkWithGoogle(idToken: String): ApiState<AuthSession> =
+        authenticate { provider.linkWithGoogle(idToken) ?: error("Google linking is unavailable") }
 
     override suspend fun signOut() {
         val current = (_authState.value as? AuthState.Authenticated)?.session

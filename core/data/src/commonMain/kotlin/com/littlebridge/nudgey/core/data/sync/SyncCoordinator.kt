@@ -155,10 +155,10 @@ class SyncCoordinator(
     private suspend fun ensureDevice() {
         val clientId = store.state(SyncStore.KEY_CLIENT_ID)
             ?: SyncStore.randomUuid().also { store.putState(SyncStore.KEY_CLIENT_ID, it) }
-        if (store.state(SyncStore.KEY_USER_ID) == null) {
-            val me = api.me()
-            store.putState(SyncStore.KEY_USER_ID, me.userId)
-        }
+        // Refresh the profile on every sync so backend guest/registration
+        // changes after an account link are reflected promptly.
+        val me = api.me()
+        store.putState(SyncStore.KEY_USER_ID, me.userId)
         if (store.state(SyncStore.KEY_DEVICE_VERSION) != deviceInfo.appVersion) {
             api.registerDevice(
                 DeviceRegistrationDto(

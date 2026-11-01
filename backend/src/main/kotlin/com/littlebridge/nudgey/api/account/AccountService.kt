@@ -36,8 +36,14 @@ class AccountService(
                     )
                 }
             }
-            val user = repository.findByFirebaseUid(connection, principal.uid)
-                ?: repository.upsertUser(connection, principal.uid, principal.isAnonymous, principal.displayName)
+            // Upsert on every request so linking an anonymous account to an
+            // email/Google credential flips is_guest and keeps the same row.
+            val user = repository.upsertUser(
+                connection,
+                principal.uid,
+                principal.isAnonymous,
+                principal.displayName,
+            )
             if (user.deletionRequestedAt != null) {
                 throw ApiException(
                     HttpStatusCode.Forbidden,
