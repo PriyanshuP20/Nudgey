@@ -13,6 +13,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:common"))
             implementation(project(":core:auth"))
+            implementation(project(":core:domain"))
             implementation(project(":core:designsystem"))
             implementation(project(":core:localization"))
             implementation(libs.compose.runtime)

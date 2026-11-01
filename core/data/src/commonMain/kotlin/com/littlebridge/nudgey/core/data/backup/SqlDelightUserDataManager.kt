@@ -3,7 +3,10 @@ package com.littlebridge.nudgey.core.data.backup
 import com.littlebridge.nudgey.core.common.AppDispatchers
 import com.littlebridge.nudgey.core.database.focus.FocusDatabase
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
+import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import kotlinx.coroutines.withContext
 
 class SqlDelightUserDataManager(
@@ -100,6 +103,28 @@ class SqlDelightUserDataManager(
             database.syncQueries.deleteAllOutboxOperations()
             database.syncQueries.deleteAllSyncState()
         }
+    }
+
+    override suspend fun progressSummary(): LocalProgressSummary = withContext(dispatchers.io) {
+        val focusRows = database.focusQueries.selectCompletedSessions().executeAsList()
+        val activityRows = database.activitiesQueries.selectCompletedActivitySessions().executeAsList()
+        val focusSessions = focusRows.map { row ->
+            CompletedFocusSession(
+                id = row.id,
+                durationMillis = row.duration_ms,
+                startedAtEpochMillis = row.started_at_epoch_ms,
+                completedAtEpochMillis = row.completed_at_epoch_ms,
+                completedEpochDay = row.completed_epoch_day,
+            )
+        }
+        LocalProgressSummary(
+            focusSessions = focusSessions.size,
+            focusMinutes = (focusSessions.sumOf { it.durationMillis } / 60_000L).toInt(),
+            currentStreakDays = FocusStatsCalculator
+                .calculate(focusSessions, clock.localEpochDay())
+                .streakDays,
+            activities = activityRows.size,
+        )
     }
 
     private fun String.json(): String = buildString {

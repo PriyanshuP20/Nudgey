@@ -49,11 +49,19 @@
     <string name="auth_guest_signin_caption">You'll choose whether to bring your guest progress.</string>
     <string name="auth_guest_signin_warning">Signing in to an existing account may replace your guest progress. You'll choose what to keep next.</string>
     <string name="auth_guest_signin_confirm_title">Keep which progress?</string>
-    <string name="auth_guest_signin_confirm_body">Signing in switches this device to that account. Choose what happens to the guest progress on this device. Your account's existing progress is never deleted.</string>
+    <string name="auth_guest_signin_confirm_body">Choose what happens to your guest progress.</string>
+    <string name="auth_guest_progress_guest_label">Your guest progress</string>
+    <string name="auth_guest_progress_empty">No completed sessions yet</string>
+    <string name="auth_guest_progress_account_label">Existing account</string>
+    <string name="auth_guest_progress_account_safe">Account progress is kept</string>
+    <plurals name="auth_guest_progress_sessions">
+        <item quantity="one">%1$d focus session</item>
+        <item quantity="other">%1$d focus sessions</item>
+    </plurals>
     <string name="auth_guest_choice_bring">Bring guest progress</string>
-    <string name="auth_guest_choice_bring_desc">Add your guest sessions to this account. Its existing progress is kept too.</string>
+    <string name="auth_guest_choice_bring_desc">Add the guest progress above to this account.</string>
     <string name="auth_guest_choice_keep">Keep account progress</string>
-    <string name="auth_guest_choice_keep_desc">Remove guest sessions from this device and use the account's progress.</string>
+    <string name="auth_guest_choice_keep_desc">Remove the guest progress above from this device.</string>
     <string name="auth_guest_collision_title">Account already exists</string>
     <string name="auth_guest_collision_body">This account already exists. Sign in to choose whether to bring your guest progress with you.</string>
     <string name="auth_guest_collision_action">Sign in and choose</string>

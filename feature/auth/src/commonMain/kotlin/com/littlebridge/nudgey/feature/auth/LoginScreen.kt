@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CloudQueue
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
@@ -70,6 +71,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -82,12 +84,14 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.SoftCoral
+import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.auth.resources.Res as AuthRes
 import com.littlebridge.nudgey.feature.auth.resources.auth_background
 import com.littlebridge.nudgey.feature.auth.resources.google_g
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -1075,6 +1079,8 @@ fun GuestUpgradeScreen(
 
     if (showEmailChoice) {
         GuestProgressChoiceDialog(
+            guestProgress = uiState.guestProgress,
+            accountEmail = uiState.email.trim(),
             onBringGuestProgress = {
                 showEmailChoice = false
                 viewModel.signInExisting(GuestProgressPolicy.MERGE)
@@ -1089,6 +1095,8 @@ fun GuestUpgradeScreen(
 
     if (showGoogleChoice) {
         GuestProgressChoiceDialog(
+            guestProgress = uiState.guestProgress,
+            accountEmail = "",
             onBringGuestProgress = {
                 showGoogleChoice = false
                 pendingGoogleToken?.let {
@@ -1147,6 +1155,8 @@ fun GuestUpgradeScreen(
 
 @Composable
 private fun GuestProgressChoiceDialog(
+    guestProgress: LocalProgressSummary?,
+    accountEmail: String,
     onBringGuestProgress: () -> Unit,
     onKeepAccountProgress: () -> Unit,
     onCancel: () -> Unit,
@@ -1166,7 +1176,8 @@ private fun GuestProgressChoiceDialog(
                     shadowRadius = 20.dp,
                     sheenAlpha = 0.08f,
                 )
-                .padding(20.dp),
+                .padding(20.dp)
+                .verticalScroll(rememberScrollState()),
         ) {
             Text(
                 text = stringResource(Res.string.auth_guest_signin_confirm_title),
@@ -1179,7 +1190,12 @@ private fun GuestProgressChoiceDialog(
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.75f),
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(14.dp))
+            GuestProgressGist(
+                summary = guestProgress,
+                accountEmail = accountEmail,
+            )
+            Spacer(Modifier.height(16.dp))
             GuestProgressOption(
                 title = stringResource(Res.string.auth_guest_choice_bring),
                 description = stringResource(Res.string.auth_guest_choice_bring_desc),
@@ -1200,6 +1216,103 @@ private fun GuestProgressChoiceDialog(
                 colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.75f)),
             ) {
                 Text(stringResource(Res.string.auth_cancel))
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuestProgressGist(
+    summary: LocalProgressSummary?,
+    accountEmail: String,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Outlined.BarChart,
+                contentDescription = null,
+                tint = ElectricLime,
+                modifier = Modifier.size(17.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(Res.string.auth_guest_progress_guest_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = ElectricLime,
+            )
+        }
+        Spacer(Modifier.height(5.dp))
+        if (summary == null || (summary.focusSessions == 0 && summary.activities == 0)) {
+            Text(
+                text = stringResource(Res.string.auth_guest_progress_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.65f),
+            )
+        } else {
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.auth_guest_progress_sessions,
+                    summary.focusSessions,
+                    summary.focusSessions,
+                ) + " · " + stringResource(Res.string.focus_minutes_value, summary.focusMinutes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.focus_streak_value,
+                    summary.currentStreakDays,
+                    summary.currentStreakDays,
+                ) + " streak · " + pluralStringResource(
+                    Res.plurals.activity_result_count,
+                    summary.activities,
+                    summary.activities,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.62f),
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+        Spacer(Modifier.height(12.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Outlined.Lock,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.55f),
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.auth_guest_progress_account_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.62f),
+                )
+                if (accountEmail.isNotBlank()) {
+                    Text(
+                        text = accountEmail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.82f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = stringResource(Res.string.auth_guest_progress_account_safe),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.62f),
+                )
             }
         }
     }

@@ -8,6 +8,8 @@ import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.ApiState
 import com.littlebridge.nudgey.core.common.AppError
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
+import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
+import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,17 +26,29 @@ data class LoginUiState(
     val onDevice: Boolean = false,
     val completed: Boolean = false,
     val linkCollision: Boolean = false,
+    val guestProgress: LocalProgressSummary? = null,
 ) {
     val isLoading: Boolean get() = action != null
 }
 
 class LoginViewModel(
     private val authRepository: AuthRepository,
+    private val userDataManager: UserDataManager,
     authMode: AuthMode,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState(onDevice = authMode == AuthMode.ON_DEVICE))
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            runCatching { userDataManager.progressSummary() }
+                .getOrNull()
+                ?.let { summary ->
+                    _uiState.update { it.copy(guestProgress = summary) }
+                }
+        }
+    }
 
     fun onEmailChange(value: String) = _uiState.update {
         it.copy(email = value, error = null, linkCollision = false)
