@@ -5,110 +5,331 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nudgey — Terms of Service</title>
   <meta name="description" content="Terms of Service for the Nudgey focus and wellbeing app.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305130D'/%3E%3Cpath d='M9 23V9l14 14V9' stroke='%23CCFF4D' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" href="assets/logo.png">
   <style>
     :root { color-scheme: dark; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
-      background: #05130D; color: #DCE9DF;
-      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #04150F; color: #DCE9DF;
+      font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
     }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 0 22px 56px; }
-    .brand {
-      display: flex; align-items: center; gap: 12px;
-      padding: 26px 0 18px; border-bottom: 1px solid rgba(255,255,255,.08);
+    ::selection { background: rgba(163,247,90,.85); color: #071A16; }
+
+    /* Real auth-screen background + the exact overlay from LoginScreen */
+    .bg {
+      position: fixed; inset: 0; z-index: -2;
+      background: url("assets/bg.jpg") center 30% / cover no-repeat #04150F;
     }
-    .logo {
-      width: 40px; height: 40px; border-radius: 11px; background: #0A2419;
-      border: 1px solid rgba(255,255,255,.14); display: grid; place-items: center;
+    .bg::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(180deg,
+        rgba(4,21,15,.54) 0%, rgba(4,21,15,.70) 55%, rgba(5,19,14,.90) 100%);
     }
-    .brandname { font-size: 21px; font-weight: 700; color: #F1F7F2; letter-spacing: .2px; }
-    h1 { font-size: 27px; line-height: 1.25; color: #F1F7F2; margin: 30px 0 6px; }
-    .updated { color: #9DB5A6; font-size: 14px; margin-bottom: 26px; }
+
+    /* Aurora glow blobs (CSS-only, reduced-motion aware) */
+    .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .aurora i { position: absolute; border-radius: 50%; }
+    .aurora .a1 {
+      width: 62vmax; height: 62vmax; top: -18vmax; left: -14vmax;
+      background: radial-gradient(closest-side, rgba(163,247,90,.16), transparent 70%);
+      animation: drift1 26s ease-in-out infinite alternate;
+    }
+    .aurora .a2 {
+      width: 55vmax; height: 55vmax; bottom: -20vmax; right: -12vmax;
+      background: radial-gradient(closest-side, rgba(35,132,102,.20), transparent 70%);
+      animation: drift2 34s ease-in-out infinite alternate;
+    }
+    .aurora .a3 {
+      width: 34vmax; height: 34vmax; top: 38%; right: -14vmax;
+      background: radial-gradient(closest-side, rgba(163,247,90,.10), transparent 70%);
+      animation: drift2 44s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes drift1 { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
+    @keyframes drift2 { to { transform: translate(-5vmax, -5vmax) scale(1.08); } }
+    @media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } }
+
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 60px; position: relative; }
+
+    /* Sticky glass navbar */
+    .top {
+      position: sticky; top: 14px; z-index: 50;
+      border-radius: 999px; padding: 1px;
+      background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.05));
+      box-shadow: 0 18px 40px -10px rgba(0,0,0,.45), 0 6px 16px rgba(0,0,0,.30);
+      margin-top: 20px;
+    }
+    .top .in {
+      display: flex; align-items: center; gap: 11px; padding: 9px 12px 9px 10px;
+      border-radius: 998px;
+      background: linear-gradient(180deg, rgba(10,36,25,.78), rgba(5,26,18,.78));
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      backdrop-filter: blur(18px) saturate(150%);
+      position: relative; overflow: hidden;
+    }
+    .top .in::before {
+      content: ""; position: absolute; inset: 0; border-radius: 998px; pointer-events: none;
+      background: radial-gradient(340px at 0 0, rgba(255,255,255,.09), transparent 70%);
+    }
+    .top img.logo {
+      width: 34px; height: 34px; border-radius: 11px; display: block;
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: 0 4px 14px rgba(0,0,0,.4);
+    }
+    .brand { font-size: 18px; font-weight: 700; color: #F1F7F2; letter-spacing: .2px; }
+    .docbadge {
+      font-size: 12px; color: #A9C0B2; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12); background: rgba(6,19,15,.55);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pill {
+      display: inline-block; padding: 8px 14px; border-radius: 999px; text-decoration: none;
+      font-size: 13.5px; font-weight: 600; line-height: 1.2; transition: filter .18s ease, transform .18s ease;
+    }
+    .pill:hover { filter: brightness(1.08); }
+    .pill:active { transform: scale(.97); }
+    .pill.ghost {
+      color: #DCE9DF; border: 1px solid rgba(255,255,255,.16);
+      background: rgba(163,247,90,.07); margin-left: auto; white-space: nowrap;
+    }
+    .pill.strong {
+      color: #071A16; background: linear-gradient(180deg, #B8FA6F, #93EC44);
+      box-shadow: 0 10px 26px rgba(163,247,90,.28), inset 0 1px 0 rgba(255,255,255,.4);
+      font-weight: 700;
+    }
+
+    /* Hero */
+    .hero { text-align: center; padding: 42px 0 8px; }
+    .hero .docpill {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12.5px; color: #C9DCCF; padding: 6px 13px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, rgba(10,36,25,.72), rgba(5,26,18,.72));
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    }
+    .hero .docpill i {
+      width: 7px; height: 7px; border-radius: 50%; background: #A3F75A;
+      box-shadow: 0 0 10px rgba(163,247,90,.6);
+    }
+    .hero h1 {
+      font-size: clamp(28px, 6vw, 40px); line-height: 1.18; color: #F1F7F2;
+      letter-spacing: -.4px; margin: 16px 0 10px;
+    }
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(180deg, #C7FA7E, #A3F75A 55%, #8FE43F);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero .lede {
+      color: #A9C0B2; font-size: 15px; max-width: 480px; margin: 0 auto 22px;
+    }
+    .hero .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    /* Glass panels (nudgeyStaticGlass: gradient tint + top-left sheen + gradient border + soft shadow) */
+    .glass {
+      border-radius: 24px; padding: 1px; margin-top: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.05));
+      box-shadow: 0 20px 44px -10px rgba(0,0,0,.42), 0 6px 18px rgba(0,0,0,.28);
+    }
+    .glass .in {
+      border-radius: 23px; padding: 24px 24px 22px;
+      background: linear-gradient(180deg, rgba(10,36,25,.80), rgba(5,26,18,.80));
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      backdrop-filter: blur(18px) saturate(140%);
+      position: relative; overflow: hidden;
+    }
+    .glass .in::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(560px at 0 0, rgba(255,255,255,.08), transparent 70%);
+    }
+    section.glass .in { scroll-margin-top: 96px; }
+
     h2 {
-      font-size: 18px; color: #F1F7F2; margin: 30px 0 10px;
-      padding-top: 4px;
+      display: flex; align-items: center; gap: 11px;
+      font-size: 18px; font-weight: 700; color: #F1F7F2; margin: 0 0 12px;
     }
-    p, li { color: #C4D5C8; margin: 0 0 12px; }
-    li { margin: 0 0 7px 5px; }
-    ul { margin: 12px 0 14px 20px; }
-    a { color: #CCFF4D; text-decoration: underline; text-underline-offset: 2px; }
-    a:hover { color: #E2FF85; }
-    footer {
-      margin-top: 44px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.08);
-      color: #9DB5A6; font-size: 14px;
+    h2 .num {
+      flex: none; width: 28px; height: 28px; display: grid; place-items: center;
+      font-size: 13px; font-weight: 700; color: #A3F75A; border-radius: 10px;
+      border: 1px solid rgba(163,247,90,.35);
+      background: linear-gradient(180deg, rgba(163,247,90,.18), rgba(163,247,90,.05));
+      box-shadow: 0 4px 12px rgba(0,0,0,.3);
     }
-    footer a { color: #CCFF4D; }
+    h2 a { color: inherit; text-decoration: none; }
+    h3 {
+      font-size: 15.5px; color: #ECF3EC; margin: 18px 0 8px; font-weight: 600;
+    }
+    p { color: #C4D5C8; margin: 0 0 12px; }
+    .in ul { list-style: none; margin: 4px 0 10px; }
+    .in li { position: relative; color: #C4D5C8; padding-left: 20px; margin: 0 0 8px; }
+    .in li::before {
+      content: ""; position: absolute; left: 2px; top: .62em;
+      width: 7px; height: 7px; border-radius: 50%; background: #A3F75A;
+      box-shadow: 0 0 9px rgba(163,247,90,.55);
+    }
+    a { color: #A3F75A; text-decoration: none; border-bottom: 1px solid rgba(163,247,90,.35); }
+    a:hover { color: #C7FA7E; border-bottom-color: rgba(163,247,90,.7); }
     strong { color: #F1F7F2; }
+    .fine { font-size: 13.5px; color: #9DB5A6; }
+
+    /* Table of contents chips */
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .toc a {
+      font-size: 13px; color: #C4D5C8; text-decoration: none; border: 0;
+      padding: 7px 12px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: linear-gradient(180deg, rgba(6,19,15,.66), rgba(6,19,15,.42));
+      transition: color .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .toc a b { color: #A3F75A; font-weight: 600; margin-right: 5px; }
+    .toc a:hover { color: #F1F7F2; border-color: rgba(163,247,90,.5); transform: translateY(-1px); }
+
+    footer {
+      text-align: center; padding: 22px 20px 26px; color: #9DB5A6; font-size: 13.5px;
+    }
+    footer a { color: #A3F75A; }
+
+    @media (max-width: 560px) {
+      .top { top: 10px; }
+      .docbadge { display: none; }
+      .glass .in { padding: 20px 18px 18px; }
+      .pill.ghost { padding: 8px 11px; font-size: 12.5px; }
+    }
   </style>
 </head>
 <body>
+  <div class="bg"></div>
+  <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+
   <div class="wrap">
-    <div class="brand">
-      <div class="logo">
-        <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 23V9l14 14V9" stroke="#CCFF4D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <header class="top">
+      <div class="in">
+        <img class="logo" src="assets/logo.png" alt="Nudgey logo">
+        <span class="brand">Nudgey</span>
+        <span class="docbadge">Terms of Service</span>
+        <a class="pill ghost" href="https://nudgey-littlebridge-privacy.web.app">Privacy Policy</a>
       </div>
-      <div class="brandname">Nudgey</div>
-      <div style="margin-left:auto; font-size:14px;"><a href="https://nudgey-littlebridge-privacy.web.app">Privacy Policy</a></div>
+    </header>
+
+    <div class="hero">
+      <span class="docpill"><i></i>Effective November 1, 2026</span>
+      <h1>Terms of <em>Service</em></h1>
+      <p class="lede">The ground rules for using Nudgey — kept plain, short, and readable.</p>
+      <div class="row">
+        <a class="pill strong" href="mailto:littlebridge.team@gmail.com">Questions? Contact&nbsp;us</a>
+        <a class="pill ghost" href="https://nudgey-littlebridge-privacy.web.app">Read the Privacy&nbsp;Policy</a>
+      </div>
     </div>
 
-    <h1>Terms of Service</h1>
-    <p class="updated">Last updated: November 1, 2026</p>
+    <div class="glass">
+      <div class="in">
+        <h2><span class="num">§</span><a href="#acceptance">Contents</a></h2>
+        <div class="toc">
+          <a href="#s1"><b>1</b>Acceptance</a>
+          <a href="#s2"><b>2</b>About Nudgey</a>
+          <a href="#s3"><b>3</b>Eligibility and accounts</a>
+          <a href="#s4"><b>4</b>Guest mode and local data</a>
+          <a href="#s5"><b>5</b>License to use</a>
+          <a href="#s6"><b>6</b>Acceptable use</a>
+          <a href="#s7"><b>7</b>Updates and required versions</a>
+          <a href="#s8"><b>8</b>Third-party services</a>
+          <a href="#s9"><b>9</b>Availability and changes</a>
+          <a href="#s10"><b>10</b>Intellectual property</a>
+          <a href="#s11"><b>11</b>Suspending and ending accounts</a>
+          <a href="#s12"><b>12</b>Disclaimers</a>
+          <a href="#s13"><b>13</b>Limitation of liability</a>
+          <a href="#s14"><b>14</b>Governing law</a>
+          <a href="#s15"><b>15</b>Contact</a>
+        </div>
+      </div>
+    </div>
 
-    <h2>1. Acceptance</h2>
-    <p>By downloading, installing, or using Nudgey, or by creating or using an account, you agree to these Terms of Service. If you do not agree, do not use the app.</p>
+    <section class="glass"><div class="in" id="s1">
+      <h2><span class="num">1</span><a href="#s1">Acceptance</a></h2>
+      <p>By downloading, installing, or using Nudgey, or by creating or using an account, you agree to these Terms of Service. If you do not agree, do not use the app.</p>
+    </div></section>
 
-    <h2>2. About Nudgey</h2>
-    <p>Nudgey is a personal focus and wellbeing tool. It helps you run distraction-free focus sessions, track streaks and activities, and build healthy routines. It is a productivity aid only: it is <strong>not a medical or mental-health service</strong>, not clinical advice, and not a substitute for professional care.</p>
+    <section class="glass"><div class="in" id="s2">
+      <h2><span class="num">2</span><a href="#s2">About Nudgey</a></h2>
+      <p>Nudgey is a personal focus and wellbeing tool. It helps you run distraction-free focus sessions, track streaks and activities, and build healthy routines. It is a productivity aid only: it is <strong>not a medical or mental-health service</strong>, not clinical advice, and not a substitute for professional care.</p>
+    </div></section>
 
-    <h2>3. Eligibility and accounts</h2>
-    <p>You must be at least 13 years old to create an account. You may sign in with an email address, a Google account, or use Nudgey as a guest. Accounts are personal: do not share your credentials, and notify us if you believe your account has been accessed without your permission.</p>
+    <section class="glass"><div class="in" id="s3">
+      <h2><span class="num">3</span><a href="#s3">Eligibility and accounts</a></h2>
+      <p>You must be at least 13 years old to create an account. You may sign in with an email address, a Google account, or use Nudgey as a guest. Accounts are personal: do not share your credentials, and notify us if you believe your account has been accessed without your permission.</p>
+    </div></section>
 
-    <h2>4. Guest mode and local data</h2>
-    <p>In guest mode, your progress (focus sessions, activities, streaks, reminders, and preferences) stays on your device. Guest progress is not backed up by us, and uninstalling the app or clearing its data deletes it permanently. Creating an account lets you save your progress so it can be restored when you sign in on the same or another device.</p>
+    <section class="glass"><div class="in" id="s4">
+      <h2><span class="num">4</span><a href="#s4">Guest mode and local data</a></h2>
+      <p>In guest mode, your progress (focus sessions, activities, streaks, reminders, and preferences) stays on your device. Guest progress is not backed up by us, and uninstalling the app or clearing its data deletes it permanently. Creating an account lets you save your progress so it can be restored when you sign in on the same or another device.</p>
+    </div></section>
 
-    <h2>5. License to use</h2>
-    <p>We grant you a personal, non-exclusive, revocable, non-transferable license to install and use Nudgey on devices you own or control, for personal, non-commercial use. The app, its design, branding, and code remain ours. You may not copy, resell, or sublicense Nudgey, or use it to build a competing product.</p>
+    <section class="glass"><div class="in" id="s5">
+      <h2><span class="num">5</span><a href="#s5">License to use</a></h2>
+      <p>We grant you a personal, non-exclusive, revocable, non-transferable license to install and use Nudgey on devices you own or control, for personal, non-commercial use. The app, its design, branding, and code remain ours. You may not copy, resell, or sublicense Nudgey, or use it to build a competing product.</p>
+    </div></section>
 
-    <h2>6. Acceptable use</h2>
-    <p>When using Nudgey and our related services, you agree:</p>
-    <ul>
-      <li>To use the app only for lawful purposes and in respect of the rights of others.</li>
-      <li>Not to interfere with, overload, or attempt to disrupt the app or the services it connects to.</li>
-      <li>Not to access or misuse our servers or accounts of other users.</li>
-      <li>Not to reverse engineer the app except as allowed by applicable law.</li>
-    </ul>
+    <section class="glass"><div class="in" id="s6">
+      <h2><span class="num">6</span><a href="#s6">Acceptable use</a></h2>
+      <p>When using Nudgey and our related services, you agree:</p>
+      <ul>
+        <li>To use the app only for lawful purposes and in respect of the rights of others.</li>
+        <li>Not to interfere with, overload, or attempt to disrupt the app or the services it connects to.</li>
+        <li>Not to access or misuse our servers or accounts of other users.</li>
+        <li>Not to reverse engineer the app except as allowed by applicable law.</li>
+      </ul>
+    </div></section>
 
-    <h2>7. Updates and required versions</h2>
-    <p>We regularly improve Nudgey and may provide updates for security, bug fixes, or new features. Some updates may be <strong>required</strong> for continued use of accounts and syncing when an installed version is incompatible with our services or creates a security risk. You may always choose to keep an older version, but some features may stop working.</p>
+    <section class="glass"><div class="in" id="s7">
+      <h2><span class="num">7</span><a href="#s7">Updates and required versions</a></h2>
+      <p>We regularly improve Nudgey and may provide updates for security, bug fixes, or new features. Some updates may be <strong>required</strong> for continued use of accounts and syncing when an installed version is incompatible with our services or creates a security risk. You may always choose to keep an older version, but some features may stop working.</p>
+    </div></section>
 
-    <h2>8. Third-party services</h2>
-    <p>Nudgey works with trusted providers to run: Google&nbsp;Firebase for sign-in, notifications, and parts of our infrastructure; and third-party hosting for our backend and database (see the <a href="https://nudgey-littlebridge-privacy.web.app">Privacy Policy</a> for details). Your use of those third-party sign-in services is also subject to the providers' own terms.</p>
+    <section class="glass"><div class="in" id="s8">
+      <h2><span class="num">8</span><a href="#s8">Third-party services</a></h2>
+      <p>Nudgey works with trusted providers to run: Google&nbsp;Firebase for sign-in, notifications, and parts of our infrastructure; and third-party hosting for our backend and database (see the <a href="https://nudgey-littlebridge-privacy.web.app">Privacy Policy</a> for details). Your use of those third-party sign-in services is also subject to the providers' own terms.</p>
+    </div></section>
 
-    <h2>9. Availability and changes</h2>
-    <p>We aim to keep Nudgey available and working well, but we may add, change, or remove features, or suspend the service, at any time. The app is provided "as is" (see Disclaimers below).</p>
+    <section class="glass"><div class="in" id="s9">
+      <h2><span class="num">9</span><a href="#s9">Availability and changes</a></h2>
+      <p>We aim to keep Nudgey available and working well, but we may add, change, or remove features, or suspend the service, at any time. The app is provided "as is" (see Disclaimers below).</p>
+    </div></section>
 
-    <h2>10. Intellectual property</h2>
-    <p>All intellectual property in Nudgey — including its name, design, code, and audio/assets — belongs to the operator or its licensors. Your content that you create in the app (your activities, session history, and settings) belongs to you.</p>
+    <section class="glass"><div class="in" id="s10">
+      <h2><span class="num">10</span><a href="#s10">Intellectual property</a></h2>
+      <p>All intellectual property in Nudgey — including its name, design, code, and audio/assets — belongs to the operator or its licensors. Your content that you create in the app (your activities, session history, and settings) belongs to you.</p>
+    </div></section>
 
-    <h2>11. Suspending and ending accounts</h2>
-    <p>You can stop using Nudgey at any time and delete your account from the app's Settings. We may suspend or terminate access if you materially breach these Terms or if required by law, in which case we will tell you where reasonable.</p>
+    <section class="glass"><div class="in" id="s11">
+      <h2><span class="num">11</span><a href="#s11">Suspending and ending accounts</a></h2>
+      <p>You can stop using Nudgey at any time and delete your account from the app's Settings. We may suspend or terminate access if you materially breach these Terms or if required by law, in which case we will tell you where reasonable.</p>
+    </div></section>
 
-    <h2>12. Disclaimers</h2>
-    <p>Nudgey is provided "as is" and "as available", without warranties of any kind, express or implied, including merchantability, fitness for a particular purpose, and non-infringement. We do not warrant that the app will be uninterrupted, error-free, or that data will never be lost, particularly for guest (local-only) progress.</p>
+    <section class="glass"><div class="in" id="s12">
+      <h2><span class="num">12</span><a href="#s12">Disclaimers</a></h2>
+      <p>Nudgey is provided "as is" and "as available", without warranties of any kind, express or implied, including merchantability, fitness for a particular purpose, and non-infringement. We do not warrant that the app will be uninterrupted, error-free, or that data will never be lost, particularly for guest (local-only) progress.</p>
+    </div></section>
 
-    <h2>13. Limitation of liability</h2>
-    <p>To the maximum extent permitted by law, the operator will not be liable for indirect, incidental, special, consequential, or punitive damages, or for any loss of data, profits, or wellbeing outcomes arising from your use of Nudgey. Where liability cannot be excluded, it is limited to the amount you paid to use Nudgey (typically zero).</p>
+    <section class="glass"><div class="in" id="s13">
+      <h2><span class="num">13</span><a href="#s13">Limitation of liability</a></h2>
+      <p>To the maximum extent permitted by law, the operator will not be liable for indirect, incidental, special, consequential, or punitive damages, or for any loss of data, profits, or wellbeing outcomes arising from your use of Nudgey. Where liability cannot be excluded, it is limited to the amount you paid to use Nudgey (typically zero).</p>
+    </div></section>
 
-    <h2>14. Governing law</h2>
-    <p>These Terms are governed by the laws of the jurisdiction in which the operator of Nudgey is established, without regard to conflict-of-law rules. Where local mandatory consumer laws give you additional protections, those protections still apply.</p>
+    <section class="glass"><div class="in" id="s14">
+      <h2><span class="num">14</span><a href="#s14">Governing law</a></h2>
+      <p>These Terms are governed by the laws of the jurisdiction in which the operator of Nudgey is established, without regard to conflict-of-law rules. Where local mandatory consumer laws give you additional protections, those protections still apply.</p>
+    </div></section>
 
-    <h2>15. Contact</h2>
-    <p>Questions about these Terms? <a href="mailto:littlebridge.team@gmail.com">littlebridge.team@gmail.com</a></p>
+    <section class="glass"><div class="in" id="s15">
+      <h2><span class="num">15</span><a href="#s15">Contact</a></h2>
+      <p>Questions about these Terms? Email us at <a href="mailto:littlebridge.team@gmail.com">littlebridge.team@gmail.com</a> — we usually respond within a few days.</p>
+    </div></section>
 
     <footer>
       © 2026 Nudgey · <a href="https://nudgey-littlebridge-terms.web.app">Terms of Service</a> · <a href="https://nudgey-littlebridge-privacy.web.app">Privacy Policy</a>
+      <br><span class="fine">A personal focus &amp; wellbeing app by the LittleBridge Team.</span>
     </footer>
   </div>
 </body>

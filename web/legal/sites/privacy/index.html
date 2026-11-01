@@ -5,131 +5,367 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nudgey — Privacy Policy</title>
   <meta name="description" content="Privacy Policy for the Nudgey focus and wellbeing app.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305130D'/%3E%3Cpath d='M9 23V9l14 14V9' stroke='%23CCFF4D' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" href="assets/logo.png">
   <style>
     :root { color-scheme: dark; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
-      background: #05130D; color: #DCE9DF;
-      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #04150F; color: #DCE9DF;
+      font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
     }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 0 22px 56px; }
-    .brand {
-      display: flex; align-items: center; gap: 12px;
-      padding: 26px 0 18px; border-bottom: 1px solid rgba(255,255,255,.08);
+    ::selection { background: rgba(163,247,90,.85); color: #071A16; }
+
+    /* Real auth-screen background + the exact overlay from LoginScreen */
+    .bg {
+      position: fixed; inset: 0; z-index: -2;
+      background: url("assets/bg.jpg") center 30% / cover no-repeat #04150F;
     }
-    .logo {
-      width: 40px; height: 40px; border-radius: 11px; background: #0A2419;
-      border: 1px solid rgba(255,255,255,.14); display: grid; place-items: center;
+    .bg::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(180deg,
+        rgba(4,21,15,.54) 0%, rgba(4,21,15,.70) 55%, rgba(5,19,14,.90) 100%);
     }
-    .brandname { font-size: 21px; font-weight: 700; color: #F1F7F2; letter-spacing: .2px; }
-    h1 { font-size: 27px; line-height: 1.25; color: #F1F7F2; margin: 30px 0 6px; }
-    .updated { color: #9DB5A6; font-size: 14px; margin-bottom: 26px; }
-    h2 { font-size: 18px; color: #F1F7F2; margin: 30px 0 10px; }
-    p, li { color: #C4D5C8; margin: 0 0 12px; }
-    li { margin: 0 0 7px 5px; }
-    ul { margin: 12px 0 14px 20px; }
-    table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 14.5px; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,.09); vertical-align: top; }
-    th { color: #F1F7F2; font-weight: 600; }
-    th:first-child, td:first-child { width: 130px; }
-    a { color: #CCFF4D; text-decoration: underline; text-underline-offset: 2px; }
-    a:hover { color: #E2FF85; }
-    footer {
-      margin-top: 44px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.08);
-      color: #9DB5A6; font-size: 14px;
+
+    /* Aurora glow blobs (CSS-only, reduced-motion aware) */
+    .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .aurora i { position: absolute; border-radius: 50%; }
+    .aurora .a1 {
+      width: 62vmax; height: 62vmax; top: -18vmax; left: -14vmax;
+      background: radial-gradient(closest-side, rgba(163,247,90,.16), transparent 70%);
+      animation: drift1 26s ease-in-out infinite alternate;
     }
-    footer a { color: #CCFF4D; }
+    .aurora .a2 {
+      width: 55vmax; height: 55vmax; bottom: -20vmax; right: -12vmax;
+      background: radial-gradient(closest-side, rgba(35,132,102,.20), transparent 70%);
+      animation: drift2 34s ease-in-out infinite alternate;
+    }
+    .aurora .a3 {
+      width: 34vmax; height: 34vmax; top: 38%; right: -14vmax;
+      background: radial-gradient(closest-side, rgba(163,247,90,.10), transparent 70%);
+      animation: drift2 44s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes drift1 { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
+    @keyframes drift2 { to { transform: translate(-5vmax, -5vmax) scale(1.08); } }
+    @media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } }
+
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 60px; position: relative; }
+
+    /* Sticky glass navbar */
+    .top {
+      position: sticky; top: 14px; z-index: 50;
+      border-radius: 999px; padding: 1px;
+      background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.05));
+      box-shadow: 0 18px 40px -10px rgba(0,0,0,.45), 0 6px 16px rgba(0,0,0,.30);
+      margin-top: 20px;
+    }
+    .top .in {
+      display: flex; align-items: center; gap: 11px; padding: 9px 12px 9px 10px;
+      border-radius: 998px;
+      background: linear-gradient(180deg, rgba(10,36,25,.78), rgba(5,26,18,.78));
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      backdrop-filter: blur(18px) saturate(150%);
+      position: relative; overflow: hidden;
+    }
+    .top .in::before {
+      content: ""; position: absolute; inset: 0; border-radius: 998px; pointer-events: none;
+      background: radial-gradient(340px at 0 0, rgba(255,255,255,.09), transparent 70%);
+    }
+    .top img.logo {
+      width: 34px; height: 34px; border-radius: 11px; display: block;
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: 0 4px 14px rgba(0,0,0,.4);
+    }
+    .brand { font-size: 18px; font-weight: 700; color: #F1F7F2; letter-spacing: .2px; }
+    .docbadge {
+      font-size: 12px; color: #A9C0B2; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12); background: rgba(6,19,15,.55);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pill {
+      display: inline-block; padding: 8px 14px; border-radius: 999px; text-decoration: none;
+      font-size: 13.5px; font-weight: 600; line-height: 1.2; transition: filter .18s ease, transform .18s ease;
+    }
+    .pill:hover { filter: brightness(1.08); }
+    .pill:active { transform: scale(.97); }
+    .pill.ghost {
+      color: #DCE9DF; border: 1px solid rgba(255,255,255,.16);
+      background: rgba(163,247,90,.07); margin-left: auto; white-space: nowrap;
+    }
+    .pill.strong {
+      color: #071A16; background: linear-gradient(180deg, #B8FA6F, #93EC44);
+      box-shadow: 0 10px 26px rgba(163,247,90,.28), inset 0 1px 0 rgba(255,255,255,.4);
+      font-weight: 700;
+    }
+
+    /* Hero */
+    .hero { text-align: center; padding: 42px 0 8px; }
+    .hero .docpill {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12.5px; color: #C9DCCF; padding: 6px 13px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, rgba(10,36,25,.72), rgba(5,26,18,.72));
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    }
+    .hero .docpill i {
+      width: 7px; height: 7px; border-radius: 50%; background: #A3F75A;
+      box-shadow: 0 0 10px rgba(163,247,90,.6);
+    }
+    .hero h1 {
+      font-size: clamp(28px, 6vw, 40px); line-height: 1.18; color: #F1F7F2;
+      letter-spacing: -.4px; margin: 16px 0 10px;
+    }
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(180deg, #C7FA7E, #A3F75A 55%, #8FE43F);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero .lede {
+      color: #A9C0B2; font-size: 15px; max-width: 480px; margin: 0 auto 22px;
+    }
+    .hero .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    /* Glass panels (nudgeyStaticGlass: gradient tint + top-left sheen + gradient border + soft shadow) */
+    .glass {
+      border-radius: 24px; padding: 1px; margin-top: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.05));
+      box-shadow: 0 20px 44px -10px rgba(0,0,0,.42), 0 6px 18px rgba(0,0,0,.28);
+    }
+    .glass .in {
+      border-radius: 23px; padding: 24px 24px 22px;
+      background: linear-gradient(180deg, rgba(10,36,25,.80), rgba(5,26,18,.80));
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      backdrop-filter: blur(18px) saturate(140%);
+      position: relative; overflow: hidden;
+    }
+    .glass .in::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(560px at 0 0, rgba(255,255,255,.08), transparent 70%);
+    }
+    section.glass .in { scroll-margin-top: 96px; }
+
+    h2 {
+      display: flex; align-items: center; gap: 11px;
+      font-size: 18px; font-weight: 700; color: #F1F7F2; margin: 0 0 12px;
+    }
+    h2 .num {
+      flex: none; width: 28px; height: 28px; display: grid; place-items: center;
+      font-size: 13px; font-weight: 700; color: #A3F75A; border-radius: 10px;
+      border: 1px solid rgba(163,247,90,.35);
+      background: linear-gradient(180deg, rgba(163,247,90,.18), rgba(163,247,90,.05));
+      box-shadow: 0 4px 12px rgba(0,0,0,.3);
+    }
+    h2 a { color: inherit; text-decoration: none; }
+    h3 { font-size: 15.5px; color: #ECF3EC; margin: 18px 0 8px; font-weight: 600; }
+    h3 span.q { color: #9DB5A6; font-weight: 400; font-size: 13.5px; }
+    p { color: #C4D5C8; margin: 0 0 12px; }
+    .in ul { list-style: none; margin: 4px 0 10px; }
+    .in li { position: relative; color: #C4D5C8; padding-left: 20px; margin: 0 0 8px; }
+    .in li::before {
+      content: ""; position: absolute; left: 2px; top: .62em;
+      width: 7px; height: 7px; border-radius: 50%; background: #A3F75A;
+      box-shadow: 0 0 9px rgba(163,247,90,.55);
+    }
+    a { color: #A3F75A; text-decoration: none; border-bottom: 1px solid rgba(163,247,90,.35); }
+    a:hover { color: #C7FA7E; border-bottom-color: rgba(163,247,90,.7); }
     strong { color: #F1F7F2; }
+    .fine { font-size: 13.5px; color: #9DB5A6; }
+
+    /* Table of contents chips */
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .toc a {
+      font-size: 13px; color: #C4D5C8; text-decoration: none;
+      padding: 7px 12px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: linear-gradient(180deg, rgba(6,19,15,.66), rgba(6,19,15,.42));
+      transition: color .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .toc a b { color: #A3F75A; font-weight: 600; margin-right: 5px; }
+    .toc a:hover { color: #F1F7F2; border-color: rgba(163,247,90,.5); transform: translateY(-1px); }
+
+    /* Provider mini-cards (section 6) */
+    .prov {
+      border-radius: 16px; padding: 14px 16px; margin: 10px 0;
+      border: 1px solid rgba(255,255,255,.09);
+      background: linear-gradient(180deg, rgba(6,19,15,.62), rgba(6,19,15,.40));
+      box-shadow: 0 8px 20px rgba(0,0,0,.25);
+    }
+    .prov .provname {
+      color: #A3F75A; font-weight: 700; font-size: 14.5px; margin-bottom: 4px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .prov .provname i {
+      width: 7px; height: 7px; border-radius: 50%; background: #A3F75A;
+      box-shadow: 0 0 9px rgba(163,247,90,.55); flex: none;
+    }
+    .prov .provdesc { color: #C4D5C8; font-size: 14.5px; line-height: 1.6; }
+
+    footer {
+      text-align: center; padding: 22px 20px 26px; color: #9DB5A6; font-size: 13.5px;
+    }
+    footer a { color: #A3F75A; }
+
+    @media (max-width: 560px) {
+      .top { top: 10px; }
+      .docbadge { display: none; }
+      .glass .in { padding: 20px 18px 18px; }
+      .pill.ghost { padding: 8px 11px; font-size: 12.5px; }
+    }
   </style>
 </head>
 <body>
+  <div class="bg"></div>
+  <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+
   <div class="wrap">
-    <div class="brand">
-      <div class="logo">
-        <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 23V9l14 14V9" stroke="#CCFF4D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <header class="top">
+      <div class="in">
+        <img class="logo" src="assets/logo.png" alt="Nudgey logo">
+        <span class="brand">Nudgey</span>
+        <span class="docbadge">Privacy Policy</span>
+        <a class="pill ghost" href="https://nudgey-littlebridge-terms.web.app">Terms of Service</a>
       </div>
-      <div class="brandname">Nudgey</div>
-      <div style="margin-left:auto; font-size:14px;"><a href="https://nudgey-littlebridge-terms.web.app">Terms of Service</a></div>
+    </header>
+
+    <div class="hero">
+      <span class="docpill"><i></i>Last updated November 1, 2026</span>
+      <h1>Privacy <em>Policy</em></h1>
+      <p class="lede">What Nudgey collects, why, where it lives, and how to take it back — in plain language.</p>
+      <div class="row">
+        <a class="pill strong" href="mailto:littlebridge.team@gmail.com">Privacy&nbsp;requests</a>
+        <a class="pill ghost" href="https://nudgey-littlebridge-terms.web.app">Read the Terms of&nbsp;Service</a>
+      </div>
     </div>
 
-    <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: November 1, 2026</p>
+    <div class="glass">
+      <div class="in">
+        <h2><span class="num">§</span><a href="#s1">Contents</a></h2>
+        <div class="toc">
+          <a href="#s1"><b>1</b>In short</a>
+          <a href="#s2"><b>2</b>Information we collect</a>
+          <a href="#s3"><b>3</b>Where your data lives</a>
+          <a href="#s4"><b>4</b>How we use information</a>
+          <a href="#s5"><b>5</b>What we never do</a>
+          <a href="#s6"><b>6</b>Who we share with</a>
+          <a href="#s7"><b>7</b>Retention and deletion</a>
+          <a href="#s8"><b>8</b>Security</a>
+          <a href="#s9"><b>9</b>Your rights</a>
+          <a href="#s10"><b>10</b>Children's privacy</a>
+          <a href="#s11"><b>11</b>International transfers</a>
+          <a href="#s12"><b>12</b>Changes to this policy</a>
+          <a href="#s13"><b>13</b>Contact</a>
+        </div>
+      </div>
+    </div>
 
-    <h2>1. In short</h2>
-    <ul>
-      <li>Nudgey is <strong>offline-first</strong>: your focus sessions, activities, streaks, and settings live on your device.</li>
-      <li>If you create an account, we store your identity and (where you enable syncing) your progress so it follows you across devices.</li>
-      <li>We <strong>never sell your data</strong> and do not show advertising.</li>
-      <li>We use only the trusted infrastructure needed to run the app: Google&nbsp;Firebase (accounts, notifications), and database/API hosting for account data.</li>
-    </ul>
+    <section class="glass"><div class="in" id="s1">
+      <h2><span class="num">1</span><a href="#s1">In short</a></h2>
+      <ul>
+        <li>Nudgey is <strong>offline-first</strong>: your focus sessions, activities, streaks, and settings live on your device.</li>
+        <li>If you create an account, we store your identity and (where you enable syncing) your progress so it follows you across devices.</li>
+        <li>We <strong>never sell your data</strong> and do not show advertising.</li>
+        <li>We use only the trusted infrastructure needed to run the app: Google&nbsp;Firebase (accounts, notifications), and database/API hosting for account data.</li>
+      </ul>
+    </div></section>
 
-    <h2>2. Information we collect</h2>
-    <h2 style="font-size:15.5px; opacity: .9;">Account identity <span style="font-weight:400">(only when you create an account)</span></h2>
-    <p>Your email address and display name (and, if you choose Google sign-in, your Google-issued name and profile photo). If you use guest mode, an anonymous provider account is created with no personal information in it.</p>
-    <h2 style="font-size:15.5px; opacity: .9;">App content you create</h2>
-    <p>Focus sessions and durations, activities and missions, streaks, reminders, preferences, and similar progress data. This is created by you using the app.</p>
-    <h2 style="font-size:15.5px; opacity: .9;">Technical information</h2>
-    <p>Needed to run core features: a push-notification token (so reminders can reach your device) and your language preference.</p>
-    <h2 style="font-size:15.5px; opacity: .9;">Optional diagnostics</h2>
-    <p>If enabled, crash reports (e.g., via Firebase Crashlytics) and usage analytics may be collected to fix bugs and improve the app. These diagnostics are optional and disabled when the app is built without them; where the build includes them you can opt out in your device or app settings.</p>
+    <section class="glass"><div class="in" id="s2">
+      <h2><span class="num">2</span><a href="#s2">Information we collect</a></h2>
+      <h3>Account identity <span class="q">(only when you create an account)</span></h3>
+      <p>Your email address and display name (and, if you choose Google sign-in, your Google-issued name and profile photo). If you use guest mode, an anonymous provider account is created with no personal information in it.</p>
+      <h3>App content you create</h3>
+      <p>Focus sessions and durations, activities and missions, streaks, reminders, preferences, and similar progress data. This is created by you using the app.</p>
+      <h3>Technical information</h3>
+      <p>Needed to run core features: a push-notification token (so reminders can reach your device) and your language preference.</p>
+      <h3>Optional diagnostics</h3>
+      <p>If enabled, crash reports (e.g., via Firebase Crashlytics) and usage analytics may be collected to fix bugs and improve the app. These diagnostics are optional and disabled when the app is built without them; where the build includes them you can opt out in your device or app settings.</p>
+    </div></section>
 
-    <h2>3. Where your data lives</h2>
-    <p>Your progress is stored in the app's local database on your device. When you sign in and syncing is on, a mirror of relevant progress data is sent over encrypted connections to our backend and stored in a PostgreSQL database for account-based access. These public legal pages are served by Firebase Hosting.</p>
+    <section class="glass"><div class="in" id="s3">
+      <h2><span class="num">3</span><a href="#s3">Where your data lives</a></h2>
+      <p>Your progress is stored in the app's local database on your device. When you sign in and syncing is on, a mirror of relevant progress data is sent over encrypted connections to our backend and stored in a PostgreSQL database for account-based access. These public legal pages are served by Firebase Hosting.</p>
+    </div></section>
 
-    <h2>4. How we use information</h2>
-    <ul>
-      <li>To provide the app: storing your progress, syncing it to your account when you choose to sign in.</li>
-      <li>To deliver notifications you set up (focus reminders and nudges) using your push token.</li>
-      <li>To keep accounts secure and prevent abuse.</li>
-      <li>To fix crashes and improve the app (only via optional diagnostics).</li>
-      <li>To respond to support requests you send us.</li>
-    </ul>
+    <section class="glass"><div class="in" id="s4">
+      <h2><span class="num">4</span><a href="#s4">How we use information</a></h2>
+      <ul>
+        <li>To provide the app: storing your progress, syncing it to your account when you choose to sign in.</li>
+        <li>To deliver notifications you set up (focus reminders and nudges) using your push token.</li>
+        <li>To keep accounts secure and prevent abuse.</li>
+        <li>To fix crashes and improve the app (only via optional diagnostics).</li>
+        <li>To respond to support requests you send us.</li>
+      </ul>
+    </div></section>
 
-    <h2>5. What we never do</h2>
-    <ul>
-      <li>We do not sell or rent your data.</li>
-      <li>We do not use your data for advertising, and we do not share it with data brokers.</li>
-      <li>We do not co-mingle your data with other services or access your data except to operate Nudgey (e.g., to help you troubleshoot with your permission).</li>
-    </ul>
+    <section class="glass"><div class="in" id="s5">
+      <h2><span class="num">5</span><a href="#s5">What we never do</a></h2>
+      <ul>
+        <li>We do not sell or rent your data.</li>
+        <li>We do not use your data for advertising, and we do not share it with data brokers.</li>
+        <li>We do not co-mingle your data with other services or access your data except to operate Nudgey (e.g., to help you troubleshoot with your permission).</li>
+      </ul>
+    </div></section>
 
-    <h2>6. Who we share with</h2>
-    <table>
-      <tr><th>Provider</th><th>What they process</th></tr>
-      <tr><td>Google (Firebase)</td><td>Account sign-in (Authentication), push notification delivery (Cloud Messaging), serving these pages (Hosting), and — only when diagnostics are enabled — crash reports and analytics.</td></tr>
-      <tr><td>Supabase</td><td>Storage of synced account progress data in a PostgreSQL database that powers Nudgey when you use your account.</td></tr>
-      <tr><td>Render</td><td>Hosts the Nudgey backend API your signed-in app talks to.</td></tr>
-    </table>
-    <p>These providers process data only to operate their services for us. We may also disclose information if required by law or to protect rights and safety, and in connection with a merger or acquisition of the app (with notice where required).</p>
+    <section class="glass"><div class="in" id="s6">
+      <h2><span class="num">6</span><a href="#s6">Who we share with</a></h2>
+      <div class="prov">
+        <div class="provname"><i></i>Google (Firebase)</div>
+        <div class="provdesc">Account sign-in (Authentication), push notification delivery (Cloud Messaging), serving these pages (Hosting), and — only when diagnostics are enabled — crash reports and analytics.</div>
+      </div>
+      <div class="prov">
+        <div class="provname"><i></i>Supabase</div>
+        <div class="provdesc">Storage of synced account progress data in a PostgreSQL database that powers Nudgey when you use your account.</div>
+      </div>
+      <div class="prov">
+        <div class="provname"><i></i>Render</div>
+        <div class="provdesc">Hosts the Nudgey backend API your signed-in app talks to.</div>
+      </div>
+      <p>These providers process data only to operate their services for us. We may also disclose information if required by law or to protect rights and safety, and in connection with a merger or acquisition of the app (with notice where required).</p>
+    </div></section>
 
-    <h2>7. Retention and deletion</h2>
-    <ul>
-      <li><strong>Local data</strong>: stored on your device until you uninstall the app or delete app data.</li>
-      <li><strong>Account deletion</strong>: you can delete or leave your account; on request we remove associated server-side data within 30 days.</li>
-      <li><strong>Requests</strong>: you can ask us to access, correct, export, or delete your data any time at the email below; we will verify your identity and honor the request.</li>
-    </ul>
+    <section class="glass"><div class="in" id="s7">
+      <h2><span class="num">7</span><a href="#s7">Retention and deletion</a></h2>
+      <ul>
+        <li><strong>Local data</strong>: stored on your device until you uninstall the app or delete app data.</li>
+        <li><strong>Account deletion</strong>: you can delete or leave your account; on request we remove associated server-side data within 30 days.</li>
+        <li><strong>Requests</strong>: you can ask us to access, correct, export, or delete your data any time at the email below; we will verify your identity and honor the request.</li>
+      </ul>
+    </div></section>
 
-    <h2>8. Security</h2>
-    <p>Data in transit between the app and our services travels over TLS encryption. Local data stays on your device. Access to server-side data is limited to what is needed to operate the service.</p>
+    <section class="glass"><div class="in" id="s8">
+      <h2><span class="num">8</span><a href="#s8">Security</a></h2>
+      <p>Data in transit between the app and our services travels over TLS encryption. Local data stays on your device. Access to server-side data is limited to what is needed to operate the service.</p>
+    </div></section>
 
-    <h2>9. Your rights</h2>
-    <p>Depending on where you live (e.g., GDPR for the EEA/UK), you have rights to access, correct, delete, export, and object to processing of your personal data. You can exercise many of these yourself (sign out, delete your account, export from Settings) or by emailing us. You may also complain to your local data-protection authority.</p>
+    <section class="glass"><div class="in" id="s9">
+      <h2><span class="num">9</span><a href="#s9">Your rights</a></h2>
+      <p>Depending on where you live (e.g., GDPR for the EEA/UK), you have rights to access, correct, delete, export, and object to processing of your personal data. You can exercise many of these yourself (sign out, delete your account, export from Settings) or by emailing us. You may also complain to your local data-protection authority.</p>
+    </div></section>
 
-    <h2>10. Children's privacy</h2>
-    <p>Nudgey is not directed at children under 13, and we do not knowingly collect personal information from children. If you believe a child has provided personal information, contact us and we will delete it.</p>
+    <section class="glass"><div class="in" id="s10">
+      <h2><span class="num">10</span><a href="#s10">Children's privacy</a></h2>
+      <p>Nudgey is not directed at children under 13, and we do not knowingly collect personal information from children. If you believe a child has provided personal information, contact us and we will delete it.</p>
+    </div></section>
 
-    <h2>11. International transfers</h2>
-    <p>Our providers (Google, Supabase, Render) process data in data centers around the world, including in the United States. When data is transferred internationally, we rely on the providers' infrastructure (including standard contractual clauses where applicable) to protect it.</p>
+    <section class="glass"><div class="in" id="s11">
+      <h2><span class="num">11</span><a href="#s11">International transfers</a></h2>
+      <p>Our providers (Google, Supabase, Render) process data in data centers around the world, including in the United States. When data is transferred internationally, we rely on the providers' infrastructure (including standard contractual clauses where applicable) to protect it.</p>
+    </div></section>
 
-    <h2>12. Changes to this policy</h2>
-    <p>As Nudgey grows, this policy may be updated. The "Last updated" date above will change, and material changes will also be highlighted in the app. Continued use after an update means you accept the revised policy.</p>
+    <section class="glass"><div class="in" id="s12">
+      <h2><span class="num">12</span><a href="#s12">Changes to this policy</a></h2>
+      <p>As Nudgey grows, this policy may be updated. The "Last updated" date above will change, and material changes will also be highlighted in the app. Continued use after an update means you accept the revised policy.</p>
+    </div></section>
 
-    <h2>13. Contact</h2>
-    <p>Privacy questions or requests? <a href="mailto:littlebridge.team@gmail.com">littlebridge.team@gmail.com</a></p>
+    <section class="glass"><div class="in" id="s13">
+      <h2><span class="num">13</span><a href="#s13">Contact</a></h2>
+      <p>Privacy questions or requests? Email us at <a href="mailto:littlebridge.team@gmail.com">littlebridge.team@gmail.com</a> — we usually respond within a few days.</p>
+    </div></section>
 
     <footer>
       © 2026 Nudgey · <a href="https://nudgey-littlebridge-terms.web.app">Terms of Service</a> · <a href="https://nudgey-littlebridge-privacy.web.app">Privacy Policy</a>
+      <br><span class="fine">A personal focus &amp; wellbeing app by the LittleBridge Team.</span>
     </footer>
   </div>
 </body>
