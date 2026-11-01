@@ -3,12 +3,32 @@
     {
       "site": "nudgey-littlebridge-terms",
       "public": "sites/terms",
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "headers": [
+        {
+          "source": "**",
+          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        },
+        {
+          "source": "**/*.@(jpg|jpeg|png|webp|svg|ico)",
+          "headers": [{ "key": "Cache-Control", "value": "max-age=86400" }]
+        }
+      ]
     },
     {
       "site": "nudgey-littlebridge-privacy",
       "public": "sites/privacy",
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "headers": [
+        {
+          "source": "**",
+          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        },
+        {
+          "source": "**/*.@(jpg|jpeg|png|webp|svg|ico)",
+          "headers": [{ "key": "Cache-Control", "value": "max-age=86400" }]
+        }
+      ]
     }
   ]
 }
