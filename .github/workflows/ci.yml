@@ -1,9 +1,14 @@
 name: CI
 
+# DISABLED for now (2026-11-01): every push to main was launching a full
+# Gradle assemble on GitHub-hosted runners — expensive on free Actions
+# minutes during infra churn. Re-enable the push/PR triggers when CI budget
+# matters less. `workflow_dispatch` keeps manual runs possible.
 on:
-  push:
-    branches: [ main ]
-  pull_request:
+  workflow_dispatch:
+  # push:
+  #   branches: [ main ]
+  # pull_request:
 
 concurrency:
   group: ci-${{ github.ref }}
