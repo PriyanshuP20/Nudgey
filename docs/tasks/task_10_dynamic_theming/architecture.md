@@ -284,7 +284,7 @@ Rule: **semantic token > M3 scheme > (rare) literal inside the bundle only.**
 | App | `NudgeySplashScreen.kt` (bundle-drawn), `SystemBarsAppearance` consumers | rewire |
 | Designsystem | `NudgeyBottomNavigationBar` (NavColors→palette), `GlassDialog`, `GlassSnackbar`, `StateViews`, `GlassSurface` defaults, `loader/NudgeyLoader.kt` (new family) | consume palette |
 | Feature sweeps | auth (login/guest/logout), home, missions, settings, profile, progress, focus, notifications, activities, app-level `ValuePropositionScreen` | literal removal + slot resolution |
-| Notifications | `FocusNotificationFactory.kt` (+ factory in app) reads persisted theme for drawable selection | rewire |
+| Notifications | `FocusNotificationFactory.kt` (+ `NudgeyMessagingService` path via `NotificationService.notify`) resolves the **current** theme at *build* time (alarm/tick/FCM); per-notification `setColor`; on theme change an optional immediate silent re-post of posted app IDs; channels keep one-time brand color | rewire |
 | Settings | `SettingsScreen` + `AppearanceSection.kt` (flag-gated), `SettingsViewModel` | picker |
 | Debug | `ThemeGalleryScreen` (debug route, switch bundle in place) | add |
 | CI | `scripts/check_ui_colors.py` + ci.yml step | add |

@@ -56,8 +56,10 @@ hardcoded colors and forest PNGs on top of it. Theming therefore never really
   transitions all palette-driven (backgrounds, glass, buttons, glows)
 - Settings → Appearance picker (preview cards), flag-gated rollout
 - System-status-bar + system-navigation-bar styling per theme
-- Notification adaptability: colors always per theme; nodpi art selected
-  **at schedule time** by current theme (no live-restyle limitation)
+- Notification theming: resolved **when each notification is built** (alarm
+  fire / session tick / FCM arrival — all build on-device); live theme switch
+  silently relabels the posted ones (same ID, `setOnlyAlertOnce`); nothing
+  dismissed; channel color is the one-time brand constant
 - `ThemeGallery` debug screen (story-book) for QA matrix
 
 **Out (v1, non-goals)**
@@ -123,9 +125,14 @@ hardcoded colors and forest PNGs on top of it. Theming therefore never really
 - **D-14 Auth/flow theming (new)** — Login/Sign-up, Guest upgrade, logout and
   account-switch transitions consume the bundle (backdrops, glass cards,
   button chemistry, glows). Guest account data note unchanged (local-only).
-- **D-15 Notification art (new)** — notification drawables become
-  theme-selected **at schedule time** (factory reads persisted choice);
-  colors always current-theme. Posted notifications live with their theme.
+- **D-15 Notification theming (new, refined)** — resolved **when each
+  notification is built** (alarm/tick/FCM render through
+  `FocusNotificationFactory` on-device). On a live theme switch the currently
+  posted ones (active focus/break) relabel silently — same ID, existing
+  `setOnlyAlertOnce` tick re-post (optional immediate re-post for instantly).
+  **Never dismiss all** on theme change: users depend on live session
+  indicators. Channel colors = one-time brand constant; per-notification
+  `setColor(palette.accent)` is what varies (channels can't re-theme).
 - **D-16 Music (future) provisioning (new)** — registry reserves
   `RECO_MUSIC`, `GENRE_*`, `PLAYER_*` slots; when the music feature lands,
   artists ship per-theme sets straight into Tier B — manager untouched.
@@ -157,8 +164,8 @@ checklists live in the P4 exit criteria.)*
 3. Picker art: 3 mini preview cards **drawn from each bundle** (no new PNGs).
 4. Splash: brand-logo system flash window is acceptable on Android 12+;
    in-app splash continuity fully themed (D-13).
-5. Notification theme = theme at the moment the notification was scheduled
-   (acceptable for v1; live restyle is out).
+5. ✓ **Resolved** — notifications: build-time theme resolution + silent
+   re-post of currently visible ones (`D-15`); no dismiss-all.
 
 ## 7. Phase plan (solo-dev, order matters)
 
@@ -184,7 +191,7 @@ Total ≈ **8 days** focused. Flag OFF at any time keeps Forest-only app.
 | Lime-on-white small text contrast | Medium | Per-theme accent text variant (`#5FA824`) for text/icons; lime only on fills |
 | Custom loader art for 3 themes | Medium | D-12: palette-drawn default Loader; art slots optional |
 | Cold-start theme flash | Low | D-13 pre-setContent windowBackground switch; verified per theme |
-| Notification theme drift (posted ≠ current) | Low | D-15 schedule-time selection documented in-app UX |
+| Notification theme drift (posted ≠ current) | Low | Build-time resolution + tick re-post auto-heals; optional immediate silent re-post via same ID (`setOnlyAlertOnce`)
 | Forest art too dark on Dark theme | Low | Backdrop is per-theme; content art audited in P4 |
 | `LocalX` misuse (components ignoring theme) | Low | CI lint also flags direct `MaterialTheme.colorScheme` bypass? (keep M3 allowed) |
 | Recomposition cost on theme switch | Low | One-time full-tree recomposition; bundles are static vals |
@@ -204,7 +211,9 @@ Total ≈ **8 days** focused. Flag OFF at any time keeps Forest-only app.
 - [ ] Bottom nav pill/badges/glow ×3 (+ 90°-rotation corners)
 - [ ] Dialogs, snackbars, empty/error states ×3
 - [ ] All loading surfaces use themed loader family (no default M3 spinner left)
-- [ ] Notifications: collapsed/expanded + per-theme schedule-time art
+- [ ] Notifications: collapsed/expanded + build-time themed art; **live theme
+      switch relabels an active session notification silently (same ID, no
+      re-alert); nothing is dismissed**
 - [ ] System bars polarity across themes (+SYSTEM follow mid-app OS toggle)
 - [ ] Picker persistence, process death, rotation, flag OFF
 - [ ] Store migration: legacy `LIGHT/DARK/SYSTEM` strings, bad string
