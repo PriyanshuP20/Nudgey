@@ -76,6 +76,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.common.AppError
+import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
@@ -755,8 +756,8 @@ fun GuestUpgradeScreen(
     var signInMode by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
     var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
-    var showEmailWarning by remember { mutableStateOf(false) }
-    var showGoogleWarning by remember { mutableStateOf(false) }
+    var showEmailChoice by remember { mutableStateOf(false) }
+    var showGoogleChoice by remember { mutableStateOf(false) }
     var showCollision by remember { mutableStateOf(false) }
     var pendingGoogleToken by remember { mutableStateOf<String?>(null) }
 
@@ -788,7 +789,7 @@ fun GuestUpgradeScreen(
             if (token != null) {
                 pendingGoogleToken = token
                 if (signIn) {
-                    showGoogleWarning = true
+                    showGoogleChoice = true
                 } else {
                     viewModel.linkWithGoogle(token)
                 }
@@ -922,7 +923,7 @@ fun GuestUpgradeScreen(
                         if (uiState.email.isBlank() || uiState.password.isBlank()) {
                             viewModel.signInExisting()
                         } else {
-                            showEmailWarning = true
+                            showEmailChoice = true
                         }
                     } else {
                         viewModel.createLinkedAccount()
@@ -1072,32 +1073,36 @@ fun GuestUpgradeScreen(
         }
     }
 
-    if (showEmailWarning) {
-        GuestConfirmDialog(
-            title = stringResource(Res.string.auth_guest_signin_confirm_title),
-            body = stringResource(Res.string.auth_guest_signin_confirm_body),
-            confirmLabel = stringResource(Res.string.auth_guest_signin_confirm),
-            destructive = true,
-            onConfirm = {
-                showEmailWarning = false
-                viewModel.signInExisting()
+    if (showEmailChoice) {
+        GuestProgressChoiceDialog(
+            onBringGuestProgress = {
+                showEmailChoice = false
+                viewModel.signInExisting(GuestProgressPolicy.MERGE)
             },
-            onCancel = { showEmailWarning = false },
+            onKeepAccountProgress = {
+                showEmailChoice = false
+                viewModel.signInExisting(GuestProgressPolicy.DISCARD)
+            },
+            onCancel = { showEmailChoice = false },
         )
     }
 
-    if (showGoogleWarning) {
-        GuestConfirmDialog(
-            title = stringResource(Res.string.auth_guest_signin_confirm_title),
-            body = stringResource(Res.string.auth_guest_signin_confirm_body),
-            confirmLabel = stringResource(Res.string.auth_guest_signin_confirm),
-            destructive = true,
-            onConfirm = {
-                showGoogleWarning = false
-                pendingGoogleToken?.let(viewModel::signInWithGoogle)
+    if (showGoogleChoice) {
+        GuestProgressChoiceDialog(
+            onBringGuestProgress = {
+                showGoogleChoice = false
+                pendingGoogleToken?.let {
+                    viewModel.signInWithGoogle(it, GuestProgressPolicy.MERGE)
+                }
+            },
+            onKeepAccountProgress = {
+                showGoogleChoice = false
+                pendingGoogleToken?.let {
+                    viewModel.signInWithGoogle(it, GuestProgressPolicy.DISCARD)
+                }
             },
             onCancel = {
-                showGoogleWarning = false
+                showGoogleChoice = false
                 pendingGoogleToken = null
             },
         )
@@ -1113,9 +1118,10 @@ fun GuestUpgradeScreen(
                 showCollision = false
                 viewModel.clearLinkCollision()
                 if (pendingGoogleToken != null) {
-                    showGoogleWarning = true
+                    showGoogleChoice = true
                 } else {
                     signInMode = true
+                    showEmailChoice = true
                 }
             },
             onCancel = {
@@ -1136,6 +1142,107 @@ fun GuestUpgradeScreen(
             LegalDocument.Privacy -> stringResource(Res.string.auth_privacy_body)
         }
         LegalDialog(title = title, body = body, onDismiss = { legalDocument = null })
+    }
+}
+
+@Composable
+private fun GuestProgressChoiceDialog(
+    onBringGuestProgress: () -> Unit,
+    onKeepAccountProgress: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Dialog(onDismissRequest = onCancel) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+                .nudgeyStaticGlass(
+                    shape = RoundedCornerShape(24.dp),
+                    tintTop = Color(0xF20A2419),
+                    tintBottom = Color(0xF2051A12),
+                    borderBrush = Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f)),
+                    ),
+                    shadowRadius = 20.dp,
+                    sheenAlpha = 0.08f,
+                )
+                .padding(20.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.auth_guest_signin_confirm_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(Res.string.auth_guest_signin_confirm_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.75f),
+            )
+            Spacer(Modifier.height(18.dp))
+            GuestProgressOption(
+                title = stringResource(Res.string.auth_guest_choice_bring),
+                description = stringResource(Res.string.auth_guest_choice_bring_desc),
+                accent = ElectricLime,
+                onClick = onBringGuestProgress,
+            )
+            Spacer(Modifier.height(10.dp))
+            GuestProgressOption(
+                title = stringResource(Res.string.auth_guest_choice_keep),
+                description = stringResource(Res.string.auth_guest_choice_keep_desc),
+                accent = SoftCoral,
+                onClick = onKeepAccountProgress,
+            )
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = onCancel,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.75f)),
+            ) {
+                Text(stringResource(Res.string.auth_cancel))
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuestProgressOption(
+    title: String,
+    description: String,
+    accent: Color,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(accent.copy(alpha = 0.10f))
+            .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.68f),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 

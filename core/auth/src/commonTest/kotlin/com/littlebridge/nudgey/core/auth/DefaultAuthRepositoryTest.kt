@@ -10,6 +10,8 @@ import com.littlebridge.nudgey.core.auth.repository.DefaultAuthRepository
 import com.littlebridge.nudgey.core.auth.session.SessionStore
 import com.littlebridge.nudgey.core.common.ApiState
 import com.littlebridge.nudgey.core.common.AppDispatchers
+import com.littlebridge.nudgey.core.common.GuestProgressPolicy
+import com.littlebridge.nudgey.core.common.SessionDataCleaner
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -55,6 +57,17 @@ class DefaultAuthRepositoryTest {
         assertEquals(AuthError.InvalidCredentials, assertIs<ApiState.Error>(result).error)
         assertEquals(AuthState.Unauthenticated, repository.authState.value)
         assertNull(store.stored)
+    }
+
+    @Test
+    fun signInForwardsGuestProgressPolicyToDataCleaner() = runTest {
+        val cleaner = RecordingSessionDataCleaner()
+        val repository = DefaultAuthRepository(provider, store, TestDispatchers(), cleaner)
+
+        repository.signIn("user@example.com", "password", GuestProgressPolicy.MERGE)
+
+        assertEquals(AuthIds.opaque("user@example.com"), cleaner.userId)
+        assertEquals(GuestProgressPolicy.MERGE, cleaner.policy)
     }
 
     @Test
@@ -122,6 +135,19 @@ class DefaultAuthRepositoryTest {
             signedOut = true
         }
         override suspend fun isSignedOut(): Boolean = signedOut
+    }
+
+    private class RecordingSessionDataCleaner : SessionDataCleaner {
+        var userId: String? = null
+        var policy: GuestProgressPolicy? = null
+
+        override suspend fun onAuthenticated(
+            userId: String,
+            guestProgressPolicy: GuestProgressPolicy,
+        ) {
+            this.userId = userId
+            this.policy = guestProgressPolicy
+        }
     }
 
     private class TestDispatchers : AppDispatchers {

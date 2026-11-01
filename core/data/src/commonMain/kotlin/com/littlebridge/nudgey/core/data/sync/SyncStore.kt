@@ -152,6 +152,15 @@ class SyncStore(
         queries.deleteAllSyncState()
     }
 
+    /**
+     * Resets account-scoped sync metadata so the next sync backfills local
+     * sessions into the newly selected account. Queued operations, user data
+     * and the device client id are kept.
+     */
+    suspend fun clearSyncState() = withContext(dispatchers.io) {
+        queries.deleteSyncStateExcept(KEY_CLIENT_ID)
+    }
+
     fun parsePayload(raw: String): JsonObject = json.parseToJsonElement(raw).jsonObject
 
     private fun insert(type: String, occurredAt: Long, payload: JsonObject) {

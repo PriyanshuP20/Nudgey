@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.auth
 
 import android.content.Context
 import com.littlebridge.nudgey.core.common.AppDispatchers
+import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.common.SessionDataCleaner
 import com.littlebridge.nudgey.core.data.sync.SyncStore
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
@@ -20,11 +21,23 @@ class SharedPreferencesSessionDataCleaner(
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    override suspend fun onAuthenticated(userId: String) = withContext(dispatchers.io) {
+    override suspend fun onAuthenticated(
+        userId: String,
+        guestProgressPolicy: GuestProgressPolicy,
+    ) = withContext(dispatchers.io) {
         val previous = prefs.getString(KEY_LAST_USER, null)
         if (previous != null && previous != userId) {
-            userData.deleteAll()
-            syncStore.clear()
+            when (guestProgressPolicy) {
+                GuestProgressPolicy.DISCARD -> {
+                    userData.deleteAll()
+                    syncStore.clear()
+                }
+                GuestProgressPolicy.MERGE -> {
+                    // Keep local sessions/outbox. Clearing sync metadata forces
+                    // the account's next sync to backfill them server-side.
+                    syncStore.clearSyncState()
+                }
+            }
         }
         prefs.edit().putString(KEY_LAST_USER, userId).apply()
     }

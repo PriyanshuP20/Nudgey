@@ -8,6 +8,7 @@ import com.littlebridge.nudgey.core.auth.provider.AuthProviderException
 import com.littlebridge.nudgey.core.auth.session.SessionStore
 import com.littlebridge.nudgey.core.common.ApiState
 import com.littlebridge.nudgey.core.common.AppDispatchers
+import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.common.SessionDataCleaner
 import com.littlebridge.nudgey.core.common.asError
 import com.littlebridge.nudgey.core.common.asSuccess
@@ -65,8 +66,12 @@ class DefaultAuthRepository(
         }
     }
 
-    override suspend fun signIn(email: String, password: String): ApiState<AuthSession> =
-        authenticate { provider.signIn(email.trim(), password) }
+    override suspend fun signIn(
+        email: String,
+        password: String,
+        guestProgressPolicy: GuestProgressPolicy,
+    ): ApiState<AuthSession> =
+        authenticate(guestProgressPolicy) { provider.signIn(email.trim(), password) }
 
     override suspend fun signUp(displayName: String, email: String, password: String): ApiState<AuthSession> =
         authenticate { provider.signUp(displayName.trim(), email.trim(), password) }
@@ -74,8 +79,13 @@ class DefaultAuthRepository(
     override suspend fun signInAsGuest(): ApiState<AuthSession> =
         authenticate { provider.signInAnonymously() ?: error("Guest sign-in is unavailable") }
 
-    override suspend fun signInWithGoogle(idToken: String): ApiState<AuthSession> =
-        authenticate { provider.signInWithGoogle(idToken) ?: error("Google sign-in is unavailable") }
+    override suspend fun signInWithGoogle(
+        idToken: String,
+        guestProgressPolicy: GuestProgressPolicy,
+    ): ApiState<AuthSession> =
+        authenticate(guestProgressPolicy) {
+            provider.signInWithGoogle(idToken) ?: error("Google sign-in is unavailable")
+        }
 
     override suspend fun linkWithEmail(email: String, password: String): ApiState<AuthSession> =
         authenticate { provider.linkWithEmail(email.trim(), password) ?: error("Account linking is unavailable") }
@@ -111,12 +121,17 @@ class DefaultAuthRepository(
         signOut()
     }
 
-    private suspend fun authenticate(block: suspend () -> AuthSession): ApiState<AuthSession> =
+    private suspend fun authenticate(
+        guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,
+        block: suspend () -> AuthSession,
+    ): ApiState<AuthSession> =
         withContext(dispatchers.io) {
             try {
                 val session = block()
                 runCatching { sessionStore.save(session) }
-                runCatching { sessionDataCleaner?.onAuthenticated(session.user.id) }
+                runCatching {
+                    sessionDataCleaner?.onAuthenticated(session.user.id, guestProgressPolicy)
+                }
                 _authState.value = AuthState.Authenticated(session)
                 session.asSuccess()
             } catch (e: AuthProviderException) {

@@ -55,3 +55,6 @@ DELETE FROM outbox_operation;
 
 deleteAllSyncState:
 DELETE FROM sync_state;
+
+deleteSyncStateExcept:
+DELETE FROM sync_state WHERE key != ?;

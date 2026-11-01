@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.core.auth.repository
 import com.littlebridge.nudgey.core.auth.model.AuthSession
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.common.ApiState
+import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.common.TokenProvider
 import kotlinx.coroutines.flow.StateFlow
 
@@ -17,13 +18,20 @@ interface AuthRepository : TokenProvider {
     /** Loads any persisted session. Call once at app start. */
     suspend fun restore()
 
-    suspend fun signIn(email: String, password: String): ApiState<AuthSession>
+    suspend fun signIn(
+        email: String,
+        password: String,
+        guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,
+    ): ApiState<AuthSession>
 
     suspend fun signUp(displayName: String, email: String, password: String): ApiState<AuthSession>
 
     suspend fun signInAsGuest(): ApiState<AuthSession>
 
-    suspend fun signInWithGoogle(idToken: String): ApiState<AuthSession>
+    suspend fun signInWithGoogle(
+        idToken: String,
+        guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,
+    ): ApiState<AuthSession>
 
     /** Upgrades the current guest by linking a new email/password credential. */
     suspend fun linkWithEmail(email: String, password: String): ApiState<AuthSession>

@@ -5,6 +5,7 @@ import com.littlebridge.nudgey.core.auth.model.AuthSession
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.model.AuthUser
 import com.littlebridge.nudgey.core.common.ApiState
+import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.common.asError
 import com.littlebridge.nudgey.core.common.asSuccess
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +30,11 @@ class NoAuthRepository : AuthRepository {
 
     override suspend fun restore() = Unit
 
-    override suspend fun signIn(email: String, password: String): ApiState<AuthSession> =
+    override suspend fun signIn(
+        email: String,
+        password: String,
+        guestProgressPolicy: GuestProgressPolicy,
+    ): ApiState<AuthSession> =
         AuthError.Unknown().asError()
 
     override suspend fun signUp(displayName: String, email: String, password: String): ApiState<AuthSession> =
@@ -37,7 +42,10 @@ class NoAuthRepository : AuthRepository {
 
     override suspend fun signInAsGuest(): ApiState<AuthSession> = guestSession.asSuccess()
 
-    override suspend fun signInWithGoogle(idToken: String): ApiState<AuthSession> =
+    override suspend fun signInWithGoogle(
+        idToken: String,
+        guestProgressPolicy: GuestProgressPolicy,
+    ): ApiState<AuthSession> =
         AuthError.Unknown().asError()
 
     override suspend fun linkWithEmail(email: String, password: String): ApiState<AuthSession> =

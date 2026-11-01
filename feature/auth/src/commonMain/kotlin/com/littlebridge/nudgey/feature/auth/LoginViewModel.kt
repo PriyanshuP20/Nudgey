@@ -7,6 +7,7 @@ import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.ApiState
 import com.littlebridge.nudgey.core.common.AppError
+import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,13 +84,19 @@ class LoginViewModel(
         }
     }
 
-    /** Guest upgrade: explicitly sign in to an existing account (guest data is lost). */
-    fun signInExisting() {
+    /** Guest upgrade: explicitly sign in to an existing account after choosing progress policy. */
+    fun signInExisting(guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD) {
         val state = _uiState.value
         if (!validate(state)) return
         viewModelScope.launch {
             _uiState.update { it.copy(action = LoginAction.EMAIL, error = null, linkCollision = false) }
-            finish(authRepository.signIn(state.email.trim(), state.password))
+            finish(
+                authRepository.signIn(
+                    state.email.trim(),
+                    state.password,
+                    guestProgressPolicy,
+                ),
+            )
         }
     }
 
@@ -114,11 +121,14 @@ class LoginViewModel(
         }
     }
 
-    fun signInWithGoogle(idToken: String) {
+    fun signInWithGoogle(
+        idToken: String,
+        guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,
+    ) {
         if (_uiState.value.isLoading) return
         viewModelScope.launch {
             _uiState.update { it.copy(action = LoginAction.GOOGLE, error = null) }
-            finish(authRepository.signInWithGoogle(idToken))
+            finish(authRepository.signInWithGoogle(idToken, guestProgressPolicy))
         }
     }
 
