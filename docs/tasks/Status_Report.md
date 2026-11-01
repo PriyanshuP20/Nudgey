@@ -1,6 +1,6 @@
 # Nudgey Status Report
 
-Last updated: 2026-10-29
+Last updated: 2026-11-01
 
 Baseline commit: `df3322e` (`Add focus break flow, privacy controls, and liquid-glass UI`)
 
@@ -38,6 +38,9 @@ Scope: `docs/tasks/task_1` through `task_6`, plus the follow-up audit in `docs/t
 | TASK-04 | Home redesign | P1 | Completed | High | Dark forest Home, atmospheric background, breathing lime glow and perimeter light, themed stats/activity cards, image-led suggestions, dark system bars; existing actions and locked nav preserved. |
 | TASK-05 | Liquid-glass bottom navigation | P1 | Completed | High | Reworked the existing bar with `KMPLiquidGlass` live backdrop blur, vibrancy, lens refraction, ambient rim, shadow, inner shadow, slow sheen, and a luminous lime selected capsule; routes, order, labels, geometry, and interaction logic preserved. |
 | TASK-06 | Liquid-glass UI expansion | P2 | Completed | High | All four phases delivered: shared glass primitives; Home, Settings/Profile/Focus Mode settings, Missions, and Progress glass; dialogs; floating controls; filter chrome; Activity/Focus detail and session surfaces; onboarding/splash polish; shared state cards and glass snackbar. |
+| TASK-07 | Auth (email/Google/guest) | P1 | Completed | High | Provider-mode auth wired to Firebase `nudgey-littlebridge` (email/password + Google + anonymous guest), guest progress merge/discard flows, collision handling, session persistence. Console check outstanding: verify providers enabled remotely. |
+| TASK-08 | Backend integration planning | P1 | Completed | High | Full backend plan + docs (Ktor/Render · Supabase Postgres · Firebase Auth, offline-first preserved); `backend/` colocated stub deployed live on Render; API/UI/SUPA/Render wiring pending in implementation task. |
+| TASK-10 | Dynamic theming plan | P2 | Pending | High | Centralised theme manager plan complete and approved (Forest/White/Dark); engine + ~237-literal sweep + icons/loaders/splash/auth/notification asset theming; implementation not yet started. |
 
 ### TASK-01 — Bottom navigation
 
@@ -82,6 +85,33 @@ Scope: `docs/tasks/task_1` through `task_6`, plus the follow-up audit in `docs/t
 - **Follow-up:** API 29/30 visual fallback still needs a physical/emulator check; Focus completion/error and Activity completion screenshots need a full timed-session capture.
 - **Reference:** full inventory, guardrails, and rollout order in [`task_6/improvements.md`](task_6/improvements.md).
 - **Known risk:** Home and the Mission/Progress shells use live backdrop sampling on repeated cards; Activities/Notifications sample a flat screen gradient for their chrome. Validate on API 29/30 or downgrade repeated cards to static glass.
+
+### TASK-07 — Auth (email / Google / guest)
+
+- **Status:** Implemented (code-complete); one console action outstanding.
+- **Delivered:** Firebase provider adapter (`FirebaseAuthProvider`) behind `nudgey.authMode=provider`; email/password, Google sign-in, anonymous guest; guest-progress merge/discard dialogs; email-in-use → different-sign-in-method guidance (2026-11-01); debug signing consolidated to repo `keystores/debug.keystore` (SHA registered via MCP on app `1:418159175369:android:fde422d6671d9232dc0f18`).
+- **Outstanding:** verify Email/Password + Anonymous enabled in the Firebase console (MCP has no provider-config tool).
+- **Docs:** `task_7/instruction.md`.
+
+### TASK-08 — Backend integration planning
+
+- **Status:** Planning complete + infrastructure live.
+- **Delivered:** decision set (Ktor REST on Render · Supabase PostgreSQL · Firebase Auth; offline-first preserved; API contract v3; two-tier cron; §23 baseline DDL); colocated standalone `backend/` Ktor project building via repo-root Dockerfile; live on Render (`https://nudgey.onrender.com/v1/healthz` → 200, service `srv-dbip0fks728c73ftsa60`, free/Oregon).
+- **Outstanding:** implementation task (real §5 stack, Supabase pool, Flyway, env vars, migrations) not started; Supabase project ref recorded in task_8 R-11 (`vjhqjzcjzkbmzodujrje`).
+- **Docs:** `task_8/` (planning, architecture, api_inventory, requirements_gap, instruction).
+
+### TASK-10 — Dynamic theming (planning)
+
+- **Status:** Planning complete — approved 2026-11-01; implementation pending.
+- **Delivered plan:** centralised theme manager; Forest/White/Dark as complete resource bundles (M3 schemes + extended palette + asset slots); engine in `core:designsystem`; Settings picker behind `Feature.THEMES`; `ThemeGallery` debug storybook; CI color lint.
+- **Coverage additions (rev 2):** themed icons (material tints + custom art slots incl. reserved future **music** slots), loader family, cold-start splash + in-app splash, auth suite, notification surfaces (build-time theme resolution; live switch = silent re-post; never dismiss).
+- **Docs:** `task_10_dynamic_theming/` (planning D-01…D-16, architecture, instruction record).
+
+## Recent infrastructure records (2026-10-31 – 2026-11-01)
+
+- **Legal websites live** (Google Play requirement): Terms of Service and Privacy Policy on two free Firebase Hosting sites — `https://nudgey-littlebridge-terms.web.app`, `https://nudgey-littlebridge-privacy.web.app` (`web/legal/` in repo; HTML no-cache, images 1-day; support mail `littlebridge.team@gmail.com`). Linked from `LegalFooter` on Login + Guest-upgrade screens via `UrlOpener` DI seam (in-app legal dialog removed).
+- **CI triggers disabled** (`.github/workflows/ci.yml` → `workflow_dispatch` only; every push to `main` was burning free minutes and failing on gitignored `google-services.json` + `nudgey.telemetry=firebase` mismatch). Re-enable checklist in the workflow header.
+- **Chucker in-app HTTP inspector** (debug-only via `library-no-op` release variant) wired through `OkHttpTooling` seam in `core:network`; okhttp pinned 5.5.0/Ktor 3.6.0.
 
 ## Follow-up fix tracker
 
@@ -156,4 +186,7 @@ Recorded verification at `df3322e` plus the 2026-10-29 Phase 1–4 glass passes:
 - [Task 4 — Home redesign](task_4/instructions.md)
 - [Task 5 — Liquid-glass navigation](task_5/instruction.md)
 - [Task 6 — Liquid-glass UI expansion](task_6/improvements.md)
+- [Task 7 — Auth](task_7/instruction.md)
+- [Task 8 — Backend integration planning](task_8/instruction.md)
+- [Task 10 — Dynamic theming plan](task_10_dynamic_theming/instruction.md)
 - [Follow-up fix plan](fixes/fixes_1.md)
