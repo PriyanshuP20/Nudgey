@@ -93,6 +93,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 private val CardShape = RoundedCornerShape(28.dp)
@@ -110,7 +111,7 @@ fun LoginScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var passwordVisible by remember { mutableStateOf(false) }
-    var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
+    val urlOpener = koinInject<UrlOpener>()
     var signUpMode by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -233,27 +234,11 @@ fun LoginScreen(
             FeatureRow()
             Spacer(Modifier.height(18.dp))
             LegalFooter(
-                onTerms = { legalDocument = LegalDocument.Terms },
-                onPrivacy = { legalDocument = LegalDocument.Privacy },
+                onTerms = { urlOpener.open(LegalUrls.TERMS) },
+                onPrivacy = { urlOpener.open(LegalUrls.PRIVACY) },
             )
             Spacer(Modifier.height(24.dp))
         }
-    }
-
-    legalDocument?.let { document ->
-        val title = when (document) {
-            LegalDocument.Terms -> stringResource(Res.string.auth_terms_title)
-            LegalDocument.Privacy -> stringResource(Res.string.auth_privacy_title)
-        }
-        val body = when (document) {
-            LegalDocument.Terms -> stringResource(Res.string.auth_terms_body)
-            LegalDocument.Privacy -> stringResource(Res.string.auth_privacy_body)
-        }
-        LegalDialog(
-            title = title,
-            body = body,
-            onDismiss = { legalDocument = null },
-        )
     }
 }
 
@@ -727,57 +712,6 @@ private fun LegalFooter(
 }
 
 @Composable
-private fun LegalDialog(
-    title: String,
-    body: String,
-    onDismiss: () -> Unit,
-) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp)
-                .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(24.dp),
-                    tintTop = Color(0xF20A2419),
-                    tintBottom = Color(0xF2051A12),
-                    borderBrush = Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.22f),
-                            Color.White.copy(alpha = 0.05f),
-                        ),
-                    ),
-                    shadowRadius = 20.dp,
-                    sheenAlpha = 0.08f,
-                )
-                .padding(20.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.75f),
-            )
-            Spacer(Modifier.height(16.dp))
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.End),
-                colors = ButtonDefaults.textButtonColors(contentColor = ElectricLime),
-            ) {
-                Text(stringResource(Res.string.auth_close))
-            }
-        }
-    }
-}
-
-private enum class LegalDocument { Terms, Privacy }
-
-@Composable
 private fun authErrorText(error: AppError): String = when (error) {
     is AuthError.Validation -> stringResource(Res.string.validation_email_password_required)
     is AuthError.InvalidCredentials -> stringResource(Res.string.error_invalid_credentials)
@@ -807,7 +741,7 @@ fun GuestUpgradeScreen(
     val scope = rememberCoroutineScope()
     var signInMode by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
-    var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
+    val urlOpener = koinInject<UrlOpener>()
     var showEmailChoice by remember { mutableStateOf(false) }
     var showGoogleChoice by remember { mutableStateOf(false) }
     var showCollision by remember { mutableStateOf(false) }
@@ -1151,8 +1085,8 @@ fun GuestUpgradeScreen(
             FeatureRow()
             Spacer(Modifier.height(18.dp))
             LegalFooter(
-                onTerms = { legalDocument = LegalDocument.Terms },
-                onPrivacy = { legalDocument = LegalDocument.Privacy },
+                onTerms = { urlOpener.open(LegalUrls.TERMS) },
+                onPrivacy = { urlOpener.open(LegalUrls.PRIVACY) },
             )
             Spacer(Modifier.height(24.dp))
         }
@@ -1233,18 +1167,6 @@ fun GuestUpgradeScreen(
                 viewModel.clearLinkCollision()
             },
         )
-    }
-
-    legalDocument?.let { document ->
-        val title = when (document) {
-            LegalDocument.Terms -> stringResource(Res.string.auth_terms_title)
-            LegalDocument.Privacy -> stringResource(Res.string.auth_privacy_title)
-        }
-        val body = when (document) {
-            LegalDocument.Terms -> stringResource(Res.string.auth_terms_body)
-            LegalDocument.Privacy -> stringResource(Res.string.auth_privacy_body)
-        }
-        LegalDialog(title = title, body = body, onDismiss = { legalDocument = null })
     }
 }
 

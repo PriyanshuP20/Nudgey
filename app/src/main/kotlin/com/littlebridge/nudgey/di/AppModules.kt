@@ -53,6 +53,8 @@ import com.littlebridge.nudgey.core.localization.di.localizationModule
 import com.littlebridge.nudgey.core.navigation.di.navigationModule
 import com.littlebridge.nudgey.core.network.AndroidHttpClientProvider
 import com.littlebridge.nudgey.core.network.OkHttpTooling
+import com.littlebridge.nudgey.web.AndroidUrlOpener
+import com.littlebridge.nudgey.feature.auth.UrlOpener
 import com.littlebridge.nudgey.tools.ChuckerNetworkTooling
 import com.littlebridge.nudgey.core.network.HttpClientProvider
 import com.littlebridge.nudgey.core.network.di.networkModule
@@ -122,6 +124,10 @@ private val platformModule: Module = module {
 
     // --- Theme -----------------------------------------------------------------
     single<ThemeStore> { SharedPreferencesThemeStore(androidContext()) }
+    // --------------------------------------------------------------------------
+
+    // --- Web content (browser links: legal docs, help) -------------------------
+    single<UrlOpener> { AndroidUrlOpener(androidContext()) }
     // --------------------------------------------------------------------------
 
     // --- Config readout for the Settings showcase ------------------------------
