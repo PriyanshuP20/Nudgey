@@ -52,6 +52,7 @@
     <string name="auth_guest_signin_confirm_body">Choose what happens to your guest progress.</string>
     <string name="auth_guest_progress_guest_label">Your guest progress</string>
     <string name="auth_guest_progress_empty">No completed sessions yet</string>
+    <string name="auth_guest_progress_loading">Checking your progress…</string>
     <string name="auth_guest_progress_account_label">Existing account</string>
     <string name="auth_guest_progress_account_safe">Account progress is kept</string>
     <plurals name="auth_guest_progress_sessions">

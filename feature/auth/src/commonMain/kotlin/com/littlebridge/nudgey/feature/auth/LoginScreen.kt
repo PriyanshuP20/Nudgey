@@ -1249,7 +1249,13 @@ private fun GuestProgressGist(
             )
         }
         Spacer(Modifier.height(5.dp))
-        if (summary == null || (summary.focusSessions == 0 && summary.activities == 0)) {
+        if (summary == null) {
+            Text(
+                text = stringResource(Res.string.auth_guest_progress_loading),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.65f),
+            )
+        } else if (summary.focusSessions == 0 && summary.activities == 0) {
             Text(
                 text = stringResource(Res.string.auth_guest_progress_empty),
                 style = MaterialTheme.typography.bodySmall,
