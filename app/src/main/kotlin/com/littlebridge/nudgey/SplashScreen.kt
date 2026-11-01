@@ -31,7 +31,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.splash_tagline
 import org.jetbrains.compose.resources.stringResource
@@ -51,24 +53,41 @@ fun NudgeySplashScreen(
         }
     }
 
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    // Forest keeps its artwork; White/Dark draw the themed gradient (D-13).
+    val usesArtwork = theme.id == ThemeId.FOREST
+    val chromeTop = if (usesArtwork) Color.White.copy(alpha = 0.16f) else palette.glassBorderTop
+    val chromeBottom = if (usesArtwork) ForestNight.copy(alpha = 0.34f) else palette.glassTintBottom
+    val chromeBorder = if (usesArtwork) Color.White.copy(alpha = 0.26f) else palette.glassBorderTop
+    val taglineColor = if (usesArtwork) WarmCanvas else palette.textHigh
+
     Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.nudgey_splash_background),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.5f to Color.Transparent,
-                        1f to ForestNight.copy(alpha = 0.55f),
+        if (usesArtwork) {
+            Image(
+                painter = painterResource(R.drawable.nudgey_splash_background),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.5f to Color.Transparent,
+                            1f to ForestNight.copy(alpha = 0.55f),
+                        ),
                     ),
-                ),
-        )
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(palette.backdropGradient)),
+            )
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -89,12 +108,12 @@ fun NudgeySplashScreen(
                     .background(
                         Brush.radialGradient(
                             listOf(
-                                Color.White.copy(alpha = 0.16f),
-                                ForestNight.copy(alpha = 0.34f),
+                                chromeTop,
+                                chromeBottom,
                             ),
                         ),
                     )
-                    .border(1.dp, Color.White.copy(alpha = 0.26f), RoundedCornerShape(44.dp)),
+                    .border(1.dp, chromeBorder, RoundedCornerShape(44.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
@@ -106,7 +125,7 @@ fun NudgeySplashScreen(
             Spacer(modifier = Modifier.height(28.dp))
             Text(
                 text = stringResource(Res.string.splash_tagline),
-                color = WarmCanvas,
+                color = taglineColor,
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
             )

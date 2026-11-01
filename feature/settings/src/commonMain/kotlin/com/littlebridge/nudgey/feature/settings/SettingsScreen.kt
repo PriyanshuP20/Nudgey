@@ -231,19 +231,21 @@ private fun SettingsContent(
             SettingsSectionLabel(stringResource(Res.string.settings_personalization))
             Spacer(modifier = Modifier.height(10.dp))
             GlassSection {
-                SettingsRow(
-                    title = stringResource(Res.string.settings_appearance),
-                    subtitle = stringResource(Res.string.settings_appearance_subtitle),
-                    onClick = { dialog = SettingsDialog.Appearance },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.Palette,
-                            tint = SettingsColors.Purple,
-                            container = Color(0xFF2E1D43),
-                        )
-                    },
-                )
-                SettingsDivider()
+                if (state.themesFeatureEnabled) {
+                    SettingsRow(
+                        title = stringResource(Res.string.settings_appearance),
+                        subtitle = stringResource(Res.string.settings_appearance_subtitle),
+                        onClick = { dialog = SettingsDialog.Appearance },
+                        leading = {
+                            SettingsIconTile(
+                                icon = Icons.Outlined.Palette,
+                                tint = SettingsColors.Purple,
+                                container = Color(0xFF2E1D43),
+                            )
+                        },
+                    )
+                    SettingsDivider()
+                }
                 SettingsRow(
                     title = stringResource(Res.string.settings_language),
                     subtitle = stringResource(Res.string.settings_language_subtitle),

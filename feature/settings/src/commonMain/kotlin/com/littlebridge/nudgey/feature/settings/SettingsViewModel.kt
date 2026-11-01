@@ -49,6 +49,7 @@ data class SettingsUiState(
     val authEnabled: Boolean = true,
     val debugTools: Boolean = false,
     val notificationsFeatureEnabled: Boolean = true,
+    val themesFeatureEnabled: Boolean = true,
     val telemetryFeatureEnabled: Boolean = true,
     val featureFlags: List<FeatureFlagRow> = emptyList(),
     val languages: List<AppLanguage> = emptyList(),
@@ -90,6 +91,7 @@ class SettingsViewModel(
             authEnabled = authMode != AuthMode.OPEN,
             debugTools = environment.debug,
             notificationsFeatureEnabled = featureFlags.isEnabled(Feature.NOTIFICATIONS),
+            themesFeatureEnabled = featureFlags.isEnabled(Feature.THEMES),
             telemetryFeatureEnabled = featureFlags.isEnabled(Feature.TELEMETRY),
             featureFlags = featureFlags.rows(),
             languages = supportedLanguages,
@@ -139,6 +141,7 @@ class SettingsViewModel(
                 _uiState.update {
                     it.copy(
                         notificationsFeatureEnabled = snapshot.isEnabled(Feature.NOTIFICATIONS),
+                        themesFeatureEnabled = snapshot.isEnabled(Feature.THEMES),
                         telemetryFeatureEnabled = snapshot.isEnabled(Feature.TELEMETRY),
                         featureFlags = Feature.entries.map { feature ->
                             FeatureFlagRow(

@@ -7,7 +7,7 @@
  * Any UI, UX, styling, animation, accessibility, or code-logic change requires explicit user
  * permission. A feature task that merely says "reuse the existing navigation" is not permission.
  * Destinations and route wiring live in NudgeyApp.kt and are locked with this component.
- * The component-local NavColors and sizing values are intentionally part of this approved contract.
+ * The component-local palette tokens (via `nudgeyTheme().palette.nav`) and sizing values are intentionally part of this approved contract.
  */
 package com.littlebridge.nudgey.core.designsystem.component
 
@@ -84,6 +84,7 @@ import com.kashif_e.backdrop.highlight.Highlight
 import com.kashif_e.backdrop.shadow.InnerShadow
 import com.kashif_e.backdrop.shadow.Shadow
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 /** A top-level destination rendered by [NudgeyBottomNavigationBar]. */
 data class NudgeyBottomNavItem(
@@ -95,25 +96,6 @@ data class NudgeyBottomNavItem(
     val badgeContentDescription: String? = null,
     val enabled: Boolean = true,
 )
-
-private object NavColors {
-    val BarTop = Color(0xD90C271D)
-    val BarBottom = Color(0xEE071A16)
-    val BarMid = Color(0xE30A211A)
-    val BarBorderTop = Color(0xCCD8FFE1)
-    val BarBorderBottom = Color(0xCC2BC46A)
-    val GlassHighlight = Color(0x55D8FFE1)
-    val GlassTint = Color(0x3323C46A)
-    val ActiveIcon = Color(0xFFB8FF65)
-    val ActiveLabel = Color(0xFFD7FF72)
-    val ActiveBorder = Color(0xFF9AF052)
-    val ActiveFillTop = Color(0xF02F7A44)
-    val ActiveFillBottom = Color(0xF5185A32)
-    val InactiveIcon = Color(0xFF9CAC9F)
-    val InactiveLabel = Color(0xFFB9C9BF)
-    val Badge = Color(0xFFFF4055)
-    val Glow = Color(0xFFA3F75A)
-}
 
 /**
  * Floating, equal-slot bottom navigation. The lime bubble is intentionally
@@ -136,6 +118,7 @@ fun NudgeyBottomNavigationBar(
     bubbleVerticalInset: Dp = 2.dp,
 ) {
     if (items.isEmpty()) return
+    val nav = nudgeyTheme().palette.nav
     val selectedIndex = items.indexOfFirst { it.enabled && it.route == selectedRoute }
     val outerShape = RoundedCornerShape(38.dp)
 
@@ -192,9 +175,9 @@ fun NudgeyBottomNavigationBar(
                         drawRect(
                             brush = Brush.verticalGradient(
                                 listOf(
-                                    NavColors.BarTop.copy(alpha = 0.22f),
-                                    NavColors.BarMid.copy(alpha = 0.28f),
-                                    NavColors.BarBottom.copy(alpha = 0.34f),
+                                    nav.barTop.copy(alpha = 0.22f),
+                                    nav.barMid.copy(alpha = 0.28f),
+                                    nav.barBottom.copy(alpha = 0.34f),
                                 ),
                             ),
                         )
@@ -205,14 +188,14 @@ fun NudgeyBottomNavigationBar(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
                         listOf(
-                            NavColors.BarBorderTop,
-                            NavColors.BarBorderBottom,
-                            NavColors.BarBorderTop.copy(alpha = 0.55f),
+                            nav.borderTop,
+                            nav.borderBottom,
+                            nav.borderTop.copy(alpha = 0.55f),
                         ),
                     ),
                     shape = outerShape,
                 )
-                .border(0.5.dp, NavColors.GlassHighlight.copy(alpha = 0.22f), outerShape),
+                .border(0.5.dp, nav.glassHighlight.copy(alpha = 0.22f), outerShape),
         ) {
             Box(
                 modifier = Modifier
@@ -223,7 +206,7 @@ fun NudgeyBottomNavigationBar(
                         Brush.horizontalGradient(
                             listOf(
                                 Color.Transparent,
-                                NavColors.GlassHighlight.copy(alpha = 0.58f),
+                                nav.glassHighlight.copy(alpha = 0.58f),
                                 Color.Transparent,
                             ),
                         ),
@@ -238,7 +221,7 @@ fun NudgeyBottomNavigationBar(
                         Brush.horizontalGradient(
                             listOf(
                                 Color.Transparent,
-                                NavColors.Glow.copy(alpha = 0.18f),
+                                nav.glow.copy(alpha = 0.18f),
                                 Color.Transparent,
                             ),
                         ),
@@ -271,7 +254,7 @@ fun NudgeyBottomNavigationBar(
                             .height(bubbleHeight)
                             .blur(radius = 10.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
                             .background(
-                                NavColors.Glow.copy(alpha = 0.14f),
+                                nav.glow.copy(alpha = 0.14f),
                                 RoundedCornerShape(30.dp),
                             ),
                     )
@@ -309,7 +292,7 @@ fun NudgeyBottomNavigationBar(
                                 shadow = {
                                     Shadow(
                                         radius = 12.dp,
-                                        color = NavColors.Glow.copy(alpha = 0.32f),
+                                        color = nav.glow.copy(alpha = 0.32f),
                                     )
                                 },
                                 innerShadow = {
@@ -322,25 +305,25 @@ fun NudgeyBottomNavigationBar(
                                     drawRect(
                                         brush = Brush.verticalGradient(
                                             listOf(
-                                                NavColors.ActiveFillTop.copy(alpha = 0.24f),
-                                                NavColors.ActiveFillBottom.copy(alpha = 0.32f),
+                                                nav.activeFillTop.copy(alpha = 0.24f),
+                                                nav.activeFillBottom.copy(alpha = 0.32f),
                                             ),
                                         ),
                                     )
-                                    drawRect(NavColors.Glow.copy(alpha = 0.08f))
+                                    drawRect(nav.glow.copy(alpha = 0.08f))
                                 },
                             )
                             .clip(RoundedCornerShape(30.dp))
                             .border(
                                 width = 1.2.dp,
                                 brush = Brush.verticalGradient(
-                                    listOf(NavColors.ActiveBorder, NavColors.BarBorderTop),
+                                    listOf(nav.activeBorder, nav.borderTop),
                                 ),
                                 shape = RoundedCornerShape(30.dp),
                             )
                             .border(
                                 0.5.dp,
-                                NavColors.GlassHighlight.copy(alpha = 0.30f),
+                                nav.glassHighlight.copy(alpha = 0.30f),
                                 RoundedCornerShape(30.dp),
                             ),
                     )
@@ -369,6 +352,7 @@ fun NudgeyBottomNavigationBar(
 
 @Composable
 private fun LiquidGlassSheen(modifier: Modifier = Modifier) {
+    val nav = nudgeyTheme().palette.nav
     val transition = rememberInfiniteTransition(label = "bottomNavLiquidGlass")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -386,8 +370,8 @@ private fun LiquidGlassSheen(modifier: Modifier = Modifier) {
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    NavColors.GlassHighlight.copy(alpha = 0.16f),
-                    NavColors.Glow.copy(alpha = 0.07f),
+                    nav.glassHighlight.copy(alpha = 0.16f),
+                    nav.glow.copy(alpha = 0.07f),
                     Color.Transparent,
                 ),
                 center = Offset(head, size.height * 0.42f),
@@ -400,7 +384,7 @@ private fun LiquidGlassSheen(modifier: Modifier = Modifier) {
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    NavColors.GlassTint.copy(alpha = 0.08f),
+                    nav.glassTint.copy(alpha = 0.08f),
                     Color.Transparent,
                 ),
                 center = Offset(tail, size.height * 0.68f),
@@ -420,6 +404,7 @@ private fun NavSlot(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val nav = nudgeyTheme().palette.nav
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && item.enabled) 0.97f else 1f,
@@ -428,18 +413,18 @@ private fun NavSlot(
     )
     val iconColor by animateColorAsState(
         targetValue = when {
-            !item.enabled -> NavColors.InactiveIcon.copy(alpha = 0.38f)
-            selected -> NavColors.ActiveIcon
-            else -> NavColors.InactiveIcon
+            !item.enabled -> nav.inactiveIcon.copy(alpha = 0.38f)
+            selected -> nav.activeIcon
+            else -> nav.inactiveIcon
         },
         animationSpec = tween(durationMillis = 180),
         label = "bottomNavIconColor",
     )
     val labelColor by animateColorAsState(
         targetValue = when {
-            !item.enabled -> NavColors.InactiveLabel.copy(alpha = 0.38f)
-            selected -> NavColors.ActiveLabel
-            else -> NavColors.InactiveLabel
+            !item.enabled -> nav.inactiveLabel.copy(alpha = 0.38f)
+            selected -> nav.activeLabel
+            else -> nav.inactiveLabel
         },
         animationSpec = tween(durationMillis = 180),
         label = "bottomNavLabelColor",
@@ -491,8 +476,8 @@ private fun NavSlot(
                             .height(15.dp)
                             .widthIn(min = 15.dp)
                             .clip(CircleShape)
-                            .background(NavColors.Badge)
-                            .border(1.dp, NavColors.BarTop, CircleShape)
+                            .background(nav.badge)
+                            .border(1.dp, nav.barTop, CircleShape)
                             .padding(horizontal = 3.dp),
                         contentAlignment = Alignment.Center,
                     ) {

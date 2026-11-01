@@ -23,6 +23,7 @@ enum class Feature(
     TELEMETRY("feature.telemetry", true, "Analytics and crash reporting"),
     BACKEND("feature.backend", true, "Remote backend and account sync"),
     SYNC("feature.sync", true, "Background push/pull synchronization"),
+    THEMES("feature.themes", true, "Dynamic theme selection (Forest / White / Dark)"),
     ;
 
     companion object {
