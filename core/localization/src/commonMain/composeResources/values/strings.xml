@@ -12,7 +12,8 @@
     <string name="error_storage">Local storage error</string>
     <string name="error_serialization">Failed to parse data</string>
     <string name="error_invalid_credentials">Invalid email or password</string>
-    <string name="error_email_in_use">An account with this email already exists</string>
+    <string name="error_email_in_use">This email is already registered. Sign in or continue with Google.</string>
+    <string name="error_different_sign_in_method">This email uses a different sign-in method. Try the other option.</string>
     <string name="error_weak_password">Password is too weak</string>
     <string name="error_user_not_found">Account not found</string>
     <string name="error_session_expired">Session expired, please sign in again</string>
@@ -68,6 +69,8 @@
     <string name="auth_guest_collision_body">This account already exists. Sign in to choose whether to bring your guest progress with you.</string>
     <string name="auth_guest_collision_action">Sign in and choose</string>
     <string name="auth_guest_google_signin">Sign in with Google</string>
+    <string name="auth_guest_google_hint">Created this account with Google? Use Sign in with Google below.</string>
+    <string name="auth_use_google">Use Google instead</string>
     <string name="auth_sign_in_existing">I already have an account</string>
     <string name="auth_create_new_instead">Create a new account instead</string>
     <string name="auth_back">Back</string>

@@ -82,14 +82,7 @@ class LoginViewModel(
                 (result.error == AuthError.UserNotFound || result.error == AuthError.InvalidCredentials)
             ) {
                 val fallbackName = state.name.trim().ifBlank { state.email.substringBefore('@') }
-                result = when (val signUp = authRepository.signUp(fallbackName, state.email.trim(), state.password)) {
-                    is ApiState.Error -> if (signUp.error == AuthError.EmailInUse) {
-                        ApiState.Error(AuthError.InvalidCredentials)
-                    } else {
-                        signUp
-                    }
-                    else -> signUp
-                }
+                result = authRepository.signUp(fallbackName, state.email.trim(), state.password)
             }
             finish(result)
         }

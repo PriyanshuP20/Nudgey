@@ -150,13 +150,21 @@ class FirebaseAuthProvider : AuthProvider {
         }.getOrNull()
     }
 
-    private fun FirebaseException.toAuthError(): AuthError = when (this) {
-        is FirebaseAuthInvalidUserException -> AuthError.UserNotFound
-        is FirebaseAuthInvalidCredentialsException -> AuthError.InvalidCredentials
-        is FirebaseAuthUserCollisionException -> AuthError.EmailInUse
-        is FirebaseAuthWeakPasswordException -> AuthError.WeakPassword
-        is FirebaseAuthRecentLoginRequiredException -> AuthError.SessionExpired
-        is FirebaseNetworkException -> AuthError.Network(this)
-        else -> AuthError.Unknown(this)
+    private fun FirebaseException.toAuthError(): AuthError {
+        val code = (this as? FirebaseAuthException)?.errorCode
+        if (code == "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ||
+            code == "ERROR_CREDENTIAL_ALREADY_IN_USE"
+        ) {
+            return AuthError.DifferentSignInMethod
+        }
+        return when (this) {
+            is FirebaseAuthInvalidUserException -> AuthError.UserNotFound
+            is FirebaseAuthInvalidCredentialsException -> AuthError.InvalidCredentials
+            is FirebaseAuthUserCollisionException -> AuthError.EmailInUse
+            is FirebaseAuthWeakPasswordException -> AuthError.WeakPassword
+            is FirebaseAuthRecentLoginRequiredException -> AuthError.SessionExpired
+            is FirebaseNetworkException -> AuthError.Network(this)
+            else -> AuthError.Unknown(this)
+        }
     }
 }

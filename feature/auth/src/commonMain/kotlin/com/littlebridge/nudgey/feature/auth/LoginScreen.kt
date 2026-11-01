@@ -782,6 +782,7 @@ private fun authErrorText(error: AppError): String = when (error) {
     is AuthError.Validation -> stringResource(Res.string.validation_email_password_required)
     is AuthError.InvalidCredentials -> stringResource(Res.string.error_invalid_credentials)
     is AuthError.EmailInUse -> stringResource(Res.string.error_email_in_use)
+    is AuthError.DifferentSignInMethod -> stringResource(Res.string.error_different_sign_in_method)
     is AuthError.WeakPassword -> stringResource(Res.string.error_weak_password)
     is AuthError.UserNotFound -> stringResource(Res.string.error_user_not_found)
     is AuthError.SessionExpired -> stringResource(Res.string.error_session_expired)
@@ -944,6 +945,16 @@ fun GuestUpgradeScreen(
                             shadowRadius = 4.dp,
                         )
                         .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(Res.string.auth_guest_google_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.60f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 430.dp)
+                        .padding(horizontal = 4.dp),
                 )
                 Spacer(Modifier.height(12.dp))
             }
@@ -1192,6 +1203,20 @@ fun GuestUpgradeScreen(
             body = stringResource(Res.string.auth_guest_collision_body),
             confirmLabel = stringResource(Res.string.auth_guest_collision_action),
             destructive = false,
+            secondaryLabel = if (pendingGoogleToken == null) {
+                stringResource(Res.string.auth_use_google)
+            } else {
+                null
+            },
+            onSecondary = if (pendingGoogleToken == null) {
+                {
+                    showCollision = false
+                    viewModel.clearLinkCollision()
+                    requestGoogle(signIn = true)
+                }
+            } else {
+                null
+            },
             onConfirm = {
                 showCollision = false
                 viewModel.clearLinkCollision()
@@ -1443,6 +1468,8 @@ private fun GuestConfirmDialog(
     destructive: Boolean,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
+    secondaryLabel: String? = null,
+    onSecondary: (() -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onCancel) {
         Column(
@@ -1485,6 +1512,16 @@ private fun GuestConfirmDialog(
                 Text(confirmLabel, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(8.dp))
+            if (secondaryLabel != null && onSecondary != null) {
+                TextButton(
+                    onClick = onSecondary,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.textButtonColors(contentColor = ElectricLime),
+                ) {
+                    Text(secondaryLabel, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.height(4.dp))
+            }
             TextButton(
                 onClick = onCancel,
                 modifier = Modifier.fillMaxWidth(),

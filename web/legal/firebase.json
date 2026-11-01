@@ -1,0 +1,14 @@
+{
+  "hosting": [
+    {
+      "site": "nudgey-littlebridge-terms",
+      "public": "sites/terms",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+    },
+    {
+      "site": "nudgey-littlebridge-privacy",
+      "public": "sites/privacy",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+    }
+  ]
+}
