@@ -33,8 +33,15 @@ interface AuthRepository : TokenProvider {
         guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,
     ): ApiState<AuthSession>
 
+    /** Updates the current account's display name. */
+    suspend fun updateDisplayName(displayName: String): ApiState<AuthSession>
+
     /** Upgrades the current guest by linking a new email/password credential. */
-    suspend fun linkWithEmail(email: String, password: String): ApiState<AuthSession>
+    suspend fun linkWithEmail(
+        displayName: String,
+        email: String,
+        password: String,
+    ): ApiState<AuthSession>
 
     /** Upgrades the current guest by linking a new Google credential. */
     suspend fun linkWithGoogle(idToken: String): ApiState<AuthSession>

@@ -49,6 +49,13 @@ class LocalAuthProvider(
 
     override suspend fun refresh(session: AuthSession): AuthSession = session
 
+    override suspend fun updateDisplayName(displayName: String): AuthSession? {
+        val credentials = store.load() ?: throw AuthProviderException(AuthError.UserNotFound)
+        val updated = credentials.copy(displayName = displayName.trim())
+        store.save(updated)
+        return sessionFor(updated)
+    }
+
     override suspend fun signOut(session: AuthSession?) = Unit
 
     private fun sessionFor(credentials: LocalCredentials) = AuthSession(

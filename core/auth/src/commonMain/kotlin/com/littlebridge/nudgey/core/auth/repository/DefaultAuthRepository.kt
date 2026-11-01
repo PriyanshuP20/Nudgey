@@ -87,8 +87,30 @@ class DefaultAuthRepository(
             provider.signInWithGoogle(idToken) ?: error("Google sign-in is unavailable")
         }
 
-    override suspend fun linkWithEmail(email: String, password: String): ApiState<AuthSession> =
-        authenticate { provider.linkWithEmail(email.trim(), password) ?: error("Account linking is unavailable") }
+    override suspend fun linkWithEmail(
+        displayName: String,
+        email: String,
+        password: String,
+    ): ApiState<AuthSession> =
+        authenticate {
+            provider.linkWithEmail(displayName.trim(), email.trim(), password)
+                ?: error("Account linking is unavailable")
+        }
+
+    override suspend fun updateDisplayName(displayName: String): ApiState<AuthSession> =
+        withContext(dispatchers.io) {
+            try {
+                val session = provider.updateDisplayName(displayName.trim())
+                    ?: error("Profile updates are unavailable")
+                runCatching { sessionStore.save(session) }
+                _authState.value = AuthState.Authenticated(session)
+                session.asSuccess()
+            } catch (e: AuthProviderException) {
+                e.error.asError()
+            } catch (t: Throwable) {
+                AuthError.Unknown(t).asError()
+            }
+        }
 
     override suspend fun linkWithGoogle(idToken: String): ApiState<AuthSession> =
         authenticate { provider.linkWithGoogle(idToken) ?: error("Google linking is unavailable") }

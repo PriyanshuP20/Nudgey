@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.auth
 
+import android.util.Base64
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.EmailAuthProvider
@@ -19,6 +20,7 @@ import com.littlebridge.nudgey.core.auth.model.AuthUser
 import com.littlebridge.nudgey.core.auth.provider.AuthProvider
 import com.littlebridge.nudgey.core.auth.provider.AuthProviderException
 import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 
 class FirebaseAuthProvider : AuthProvider {
     override val id: String = "firebase"
@@ -40,7 +42,7 @@ class FirebaseAuthProvider : AuthProvider {
                     .build(),
             ).await()
         }
-        user.toSession()
+        requireUser(auth.currentUser).toSession(forceRefresh = displayName.isNotBlank())
     }
 
     override suspend fun signInAnonymously(): AuthSession? = mapped {
@@ -54,18 +56,36 @@ class FirebaseAuthProvider : AuthProvider {
         requireUser(result.user).toSession()
     }
 
-    override suspend fun linkWithEmail(email: String, password: String): AuthSession? = mapped {
+    override suspend fun linkWithEmail(displayName: String, email: String, password: String): AuthSession? = mapped {
         val user = auth.currentUser ?: throw AuthProviderException(AuthError.SessionExpired)
         val credential = EmailAuthProvider.getCredential(email.trim(), password)
         val result = user.linkWithCredential(credential).await()
-        requireUser(result.user).toSession()
+        val linked = requireUser(result.user)
+        if (displayName.isNotBlank()) {
+            linked.updateProfile(
+                UserProfileChangeRequest.Builder()
+                    .setDisplayName(displayName.trim())
+                    .build(),
+            ).await()
+        }
+        requireUser(auth.currentUser).toSession(forceRefresh = displayName.isNotBlank())
+    }
+
+    override suspend fun updateDisplayName(displayName: String): AuthSession? = mapped {
+        val user = auth.currentUser ?: throw AuthProviderException(AuthError.SessionExpired)
+        user.updateProfile(
+            UserProfileChangeRequest.Builder()
+                .setDisplayName(displayName.trim())
+                .build(),
+        ).await()
+        requireUser(auth.currentUser).toSession(forceRefresh = true)
     }
 
     override suspend fun linkWithGoogle(idToken: String): AuthSession? = mapped {
         val user = auth.currentUser ?: throw AuthProviderException(AuthError.SessionExpired)
         val credential = GoogleAuthProvider.getCredential(idToken, null)
-        val result = user.linkWithCredential(credential).await()
-        requireUser(result.user).toSession()
+        user.linkWithCredential(credential).await()
+        requireUser(auth.currentUser).toSession(forceRefresh = true)
     }
 
     override suspend fun refresh(session: AuthSession): AuthSession = mapped {
@@ -73,7 +93,7 @@ class FirebaseAuthProvider : AuthProvider {
         val token = user.getIdToken(false).await()
         val value = token.token ?: throw AuthProviderException(AuthError.SessionExpired)
         session.copy(
-            user = user.toAuthUser(),
+            user = user.toAuthUser(value),
             accessToken = value,
             expiresAtEpochSeconds = token.expirationTimestamp / 1000,
         )
@@ -93,24 +113,42 @@ class FirebaseAuthProvider : AuthProvider {
     private fun requireUser(user: FirebaseUser?): FirebaseUser =
         user ?: throw AuthProviderException(AuthError.SessionExpired)
 
-    private suspend fun FirebaseUser.toSession(): AuthSession {
-        val token = getIdToken(false).await()
+    private suspend fun FirebaseUser.toSession(forceRefresh: Boolean = false): AuthSession {
+        val token = getIdToken(forceRefresh).await()
         val value = token.token ?: throw AuthProviderException(AuthError.SessionExpired)
         return AuthSession(
-            user = toAuthUser(),
+            user = toAuthUser(value),
             accessToken = value,
             refreshToken = null,
             expiresAtEpochSeconds = token.expirationTimestamp / 1000,
         )
     }
 
-    private fun FirebaseUser.toAuthUser(): AuthUser =
-        AuthUser(
+    private fun FirebaseUser.toAuthUser(token: String): AuthUser {
+        val claims = tokenClaims(token)
+        return AuthUser(
             id = uid,
-            email = email.orEmpty(),
-            displayName = displayName,
+            email = email.orEmpty().ifBlank {
+                claims?.optString("email").orEmpty()
+            },
+            displayName = displayName?.takeIf { it.isNotBlank() }
+                ?: claims?.optString("name")?.takeIf { it.isNotBlank() },
+            photoUrl = photoUrl?.toString()?.takeIf { it.isNotBlank() }
+                ?: claims?.optString("picture")?.takeIf { it.isNotBlank() },
             isGuest = isAnonymous,
         )
+    }
+
+    private fun tokenClaims(token: String): JSONObject? {
+        val payload = token.split('.').getOrNull(1) ?: return null
+        return runCatching {
+            val decoded = Base64.decode(
+                payload,
+                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
+            )
+            JSONObject(decoded.decodeToString())
+        }.getOrNull()
+    }
 
     private fun FirebaseException.toAuthError(): AuthError = when (this) {
         is FirebaseAuthInvalidUserException -> AuthError.UserNotFound

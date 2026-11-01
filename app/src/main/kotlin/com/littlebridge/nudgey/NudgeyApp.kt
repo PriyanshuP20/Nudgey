@@ -2,6 +2,9 @@ package com.littlebridge.nudgey
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -68,6 +71,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.auth.GoogleSignInClient
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
@@ -211,6 +215,19 @@ private fun MainScaffold() {
     val exportShareTitle = stringResource(Res.string.settings_export_share_title)
     val context = LocalContext.current
     val googleSignInClient = remember(context) { GoogleSignInClient(context) }
+    val profileAvatarStore = koinInject<ProfileAvatarStore>()
+    val authRepository = koinInject<AuthRepository>()
+    val avatarPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            val userId = (authRepository.authState.value as? AuthState.Authenticated)
+                ?.session?.user?.id
+            if (!userId.isNullOrBlank()) {
+                scope.launch { profileAvatarStore.save(userId, uri.toString()) }
+            }
+        }
+    }
     val shareActivity: (String, String) -> Unit = { title, text ->
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -544,9 +561,14 @@ private fun MainScaffold() {
                             }
                         },
                         onDeleteAccount = {
+                            val userId = (authRepository.authState.value as? AuthState.Authenticated)
+                                ?.session?.user?.id
                             scope.launch {
                                 accountLifecycle.deleteAccount("Deleted from Settings")
-                                    .onSuccess { snackbarHostState.showSnackbar(accountDeletedMessage) }
+                                    .onSuccess {
+                                        userId?.let { profileAvatarStore.clear(it) }
+                                        snackbarHostState.showSnackbar(accountDeletedMessage)
+                                    }
                                     .onFailure { snackbarHostState.showSnackbar(accountDeleteFailedMessage) }
                             }
                         },
@@ -570,6 +592,11 @@ private fun MainScaffold() {
                             if (!navController.popBackStack()) {
                                 navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
                             }
+                        },
+                        onPickAvatar = {
+                            avatarPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
                         },
                     )
                 }

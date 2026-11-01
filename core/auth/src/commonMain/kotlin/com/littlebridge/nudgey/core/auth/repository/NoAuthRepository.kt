@@ -48,7 +48,14 @@ class NoAuthRepository : AuthRepository {
     ): ApiState<AuthSession> =
         AuthError.Unknown().asError()
 
-    override suspend fun linkWithEmail(email: String, password: String): ApiState<AuthSession> =
+    override suspend fun updateDisplayName(displayName: String): ApiState<AuthSession> =
+        AuthError.Unknown().asError()
+
+    override suspend fun linkWithEmail(
+        displayName: String,
+        email: String,
+        password: String,
+    ): ApiState<AuthSession> =
         AuthError.Unknown().asError()
 
     override suspend fun linkWithGoogle(idToken: String): ApiState<AuthSession> =

@@ -80,7 +80,9 @@ import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
+import com.littlebridge.nudgey.feature.settings.resources.profile_avatar
 import com.littlebridge.nudgey.feature.settings.resources.settings_forest_bg
+import coil3.compose.AsyncImage
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -102,6 +104,36 @@ internal object SettingsColors {
     val Purple = Color(0xFFC7A2FF)
     val Blue = Color(0xFF8FC7FF)
     val Coral = Color(0xFFFF8B7B)
+}
+
+@Composable
+internal fun ProfileAvatarImage(
+    localPath: String?,
+    photoUrl: String?,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    val fallback = painterResource(SettingsRes.drawable.profile_avatar)
+    val model = localPath?.takeIf { it.isNotBlank() }?.let { "file://$it" }
+        ?: photoUrl?.takeIf { it.isNotBlank() }
+    if (model == null) {
+        Image(
+            painter = fallback,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
+    } else {
+        AsyncImage(
+            model = model,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+            placeholder = fallback,
+            error = fallback,
+            fallback = fallback,
+        )
+    }
 }
 
 internal val SettingsCardShape = RoundedCornerShape(22.dp)

@@ -4,6 +4,7 @@ import com.littlebridge.nudgey.AppConfig
 import com.littlebridge.nudgey.BuildConfig
 import com.littlebridge.nudgey.R
 import com.littlebridge.nudgey.SystemBarsAppearance
+import com.littlebridge.nudgey.auth.AndroidProfileAvatarStore
 import com.littlebridge.nudgey.auth.FirebaseAuthProvider
 import com.littlebridge.nudgey.auth.SharedPreferencesSessionDataCleaner
 import com.littlebridge.nudgey.auth.StubAuthProvider
@@ -32,6 +33,7 @@ import com.littlebridge.nudgey.core.common.SessionDataCleaner
 import com.littlebridge.nudgey.core.data.di.dataModule
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
+import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.database.AndroidDatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.DatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.di.databaseModule
@@ -150,6 +152,7 @@ private val platformModule: Module = module {
     single<SessionDataCleaner> {
         SharedPreferencesSessionDataCleaner(androidContext(), get(), get(), get())
     }
+    single<ProfileAvatarStore> { AndroidProfileAvatarStore(androidContext(), get()) }
 
     single<AuthProvider> {
         when (AppConfig.authMode) {

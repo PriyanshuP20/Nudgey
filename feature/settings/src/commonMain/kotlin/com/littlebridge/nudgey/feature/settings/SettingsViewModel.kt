@@ -12,6 +12,7 @@ import com.littlebridge.nudgey.core.common.AppEnvironment
 import com.littlebridge.nudgey.core.common.NetworkConfig
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
+import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -23,6 +24,7 @@ import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.notification_body
 import com.littlebridge.nudgey.localization.notification_title
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +46,9 @@ data class SettingsUiState(
     val notificationPermissionGranted: Boolean = false,
     val accountName: String? = null,
     val accountEmail: String? = null,
+    val accountPhotoUrl: String? = null,
+    val localAvatarPath: String? = null,
+    val accountId: String? = null,
     val isGuest: Boolean = false,
     val authEnabled: Boolean = true,
     val debugTools: Boolean = false,
@@ -63,6 +68,7 @@ class SettingsViewModel(
     private val authRepository: AuthRepository,
     private val syncCoordinator: SyncCoordinator,
     private val userDataManager: UserDataManager,
+    private val avatarStore: ProfileAvatarStore,
     private val analytics: AnalyticsService,
     private val crashReporter: CrashReporter,
     private val featureFlags: FeatureFlags,
@@ -80,6 +86,9 @@ class SettingsViewModel(
             accountName = (authRepository.authState.value as? AuthState.Authenticated)
                 ?.session?.user?.displayName,
             accountEmail = (authRepository.authState.value as? AuthState.Authenticated)?.session?.user?.email,
+            accountPhotoUrl = (authRepository.authState.value as? AuthState.Authenticated)
+                ?.session?.user?.photoUrl,
+            accountId = (authRepository.authState.value as? AuthState.Authenticated)?.session?.user?.id,
             isGuest = (authRepository.authState.value as? AuthState.Authenticated)
                 ?.session?.user?.isGuest == true,
             authEnabled = authMode != AuthMode.OPEN,
@@ -97,20 +106,8 @@ class SettingsViewModel(
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
-    init {
-        viewModelScope.launch {
-            authRepository.authState.collect { state ->
-                val user = (state as? AuthState.Authenticated)?.session?.user
-                _uiState.update {
-                    it.copy(
-                        accountName = user?.displayName,
-                        accountEmail = user?.email,
-                        isGuest = user?.isGuest == true,
-                    )
-                }
-            }
-        }
-    }
+    private var avatarJob: Job? = null
+    private var avatarUserId: String? = null
 
     init {
         viewModelScope.launch {
@@ -120,7 +117,24 @@ class SettingsViewModel(
                     it.copy(
                         accountName = user?.displayName,
                         accountEmail = user?.email,
+                        accountPhotoUrl = user?.photoUrl,
+                        accountId = user?.id,
+                        isGuest = user?.isGuest == true,
                     )
+                }
+                val userId = user?.id
+                if (userId.isNullOrBlank()) {
+                    avatarJob?.cancel()
+                    avatarUserId = null
+                    _uiState.update { it.copy(localAvatarPath = null) }
+                } else if (userId != avatarUserId) {
+                    avatarJob?.cancel()
+                    avatarUserId = userId
+                    avatarJob = viewModelScope.launch {
+                        avatarStore.observe(userId).collect { path ->
+                            _uiState.update { it.copy(localAvatarPath = path) }
+                        }
+                    }
                 }
             }
         }
@@ -173,7 +187,8 @@ class SettingsViewModel(
         viewModelScope.launch {
             if (_uiState.value.isGuest) {
                 // A guest identity cannot be recovered after logout, so remove
-                // the local progress the confirmation dialog warns about.
+                // the local progress and photo the confirmation dialog warns about.
+                _uiState.value.accountId?.let { avatarStore.clear(it) }
                 runCatching { userDataManager.deleteAll() }
             } else {
                 // Best-effort final flush so unsynced local sessions are not lost.

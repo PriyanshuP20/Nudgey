@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.History
@@ -54,6 +55,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -86,16 +93,22 @@ fun ProfileScreen(
     bottomContentPadding: Dp = 0.dp,
     onBack: () -> Unit = {},
     onSettingsClick: (() -> Unit)? = null,
+    onPickAvatar: () -> Unit = {},
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var panel by remember { mutableStateOf<ProfilePanel?>(null) }
-    val accountName = state.accountName ?: stringResource(Res.string.settings_demo_profile_name)
-    val accountEmail = state.accountEmail ?: stringResource(Res.string.settings_demo_profile_email)
+    val accountName = state.accountName?.takeIf { it.isNotBlank() }
+        ?: state.accountEmail?.substringBefore('@')?.takeIf { it.isNotBlank() }
+        ?: stringResource(Res.string.profile_guest_name)
+    val accountEmail = state.accountEmail?.takeIf { it.isNotBlank() }
 
     SettingsPage(modifier = modifier) {
         ProfileHero(
             name = accountName,
+            email = accountEmail,
+            localAvatarPath = state.localAvatarPath,
+            photoUrl = state.accountPhotoUrl,
             onBack = onBack,
             onDetails = { panel = ProfilePanel.Details },
             onSettings = onSettingsClick,
@@ -179,8 +192,13 @@ fun ProfileScreen(
         )
         ProfilePanel.Tree -> FocusTreeDialog(state, onDismiss = { panel = null })
         ProfilePanel.Details -> ProfileDetailsDialog(
+            state = state,
             name = accountName,
             email = accountEmail,
+            onPickAvatar = onPickAvatar,
+            onRemoveAvatar = viewModel::removeAvatar,
+            onSaveName = viewModel::updateDisplayName,
+            onClearError = viewModel::clearProfileError,
             onDismiss = { panel = null },
         )
         null -> Unit
@@ -190,6 +208,9 @@ fun ProfileScreen(
 @Composable
 private fun ProfileHero(
     name: String,
+    email: String?,
+    localAvatarPath: String?,
+    photoUrl: String?,
     onBack: () -> Unit,
     onDetails: () -> Unit,
     onSettings: (() -> Unit)?,
@@ -260,10 +281,9 @@ private fun ProfileHero(
                         .padding(4.dp)
                         .clip(CircleShape),
                 ) {
-                    Image(
-                        painter = painterResource(SettingsRes.drawable.profile_avatar),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                    ProfileAvatarImage(
+                        localPath = localAvatarPath,
+                        photoUrl = photoUrl,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -296,7 +316,7 @@ private fun ProfileHero(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Info,
+                        imageVector = Icons.Outlined.Edit,
                         contentDescription = null,
                         tint = ForestNight,
                         modifier = Modifier.size(17.dp),
@@ -314,10 +334,12 @@ private fun ProfileHero(
                 color = SettingsColors.Text,
             )
             Text(
-                text = stringResource(Res.string.profile_tagline),
+                text = email ?: stringResource(Res.string.profile_tagline),
                 modifier = Modifier.padding(top = 3.dp),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                 color = SettingsColors.TextMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -982,43 +1004,143 @@ private fun FocusTreeDialog(
 
 @Composable
 private fun ProfileDetailsDialog(
+    state: ProfileUiState,
     name: String,
-    email: String,
+    email: String?,
+    onPickAvatar: () -> Unit,
+    onRemoveAvatar: () -> Unit,
+    onSaveName: (String) -> Unit,
+    onClearError: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var draftName by remember(name) { mutableStateOf(state.accountName.orEmpty()) }
+    var saveRequested by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { onClearError() }
+    LaunchedEffect(state.isSavingName, state.profileUpdateFailed, saveRequested) {
+        if (saveRequested && !state.isSavingName) {
+            if (state.profileUpdateFailed) {
+                saveRequested = false
+            } else {
+                onDismiss()
+            }
+        }
+    }
+
     NudgeySettingsDialog(
         title = stringResource(Res.string.profile_details_title),
         onDismiss = onDismiss,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(62.dp).clip(CircleShape)) {
-                Image(
-                    painter = painterResource(SettingsRes.drawable.profile_avatar),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+            Box(modifier = Modifier.size(72.dp).clip(CircleShape)) {
+                ProfileAvatarImage(
+                    localPath = state.localAvatarPath,
+                    photoUrl = state.accountPhotoUrl,
+                    contentDescription = stringResource(Res.string.profile_photo_desc),
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            Column(modifier = Modifier.padding(start = 14.dp)) {
+            Column(modifier = Modifier.padding(start = 14.dp).weight(1f)) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleMedium,
                     color = SettingsColors.Text,
                 )
                 Text(
-                    text = email,
+                    text = email ?: stringResource(Res.string.profile_no_email),
                     style = MaterialTheme.typography.bodySmall,
                     color = SettingsColors.TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Spacer(modifier = Modifier.height(16.dp))
-        SettingsDialogBody(stringResource(Res.string.profile_details_body))
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsDialogAction(
+                label = stringResource(Res.string.profile_change_photo),
+                onClick = onPickAvatar,
+                modifier = Modifier.weight(1f),
+                primary = false,
+            )
+            if (state.localAvatarPath != null) {
+                SettingsDialogAction(
+                    label = stringResource(Res.string.profile_remove_photo),
+                    onClick = onRemoveAvatar,
+                    modifier = Modifier.weight(1f),
+                    primary = false,
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(18.dp))
+        Text(
+            text = stringResource(Res.string.profile_name_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = SettingsColors.TextMuted,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        OutlinedTextField(
+            value = draftName,
+            onValueChange = {
+                draftName = it
+                onClearError()
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            enabled = !state.isSavingName,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+                imeAction = ImeAction.Done,
+            ),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = SettingsColors.Text,
+                unfocusedTextColor = SettingsColors.Text,
+                disabledTextColor = SettingsColors.TextMuted,
+                cursorColor = SettingsColors.Lime,
+                focusedBorderColor = SettingsColors.Lime,
+                unfocusedBorderColor = SettingsColors.BorderSoft,
+                disabledBorderColor = SettingsColors.BorderSoft,
+                focusedContainerColor = Color.White.copy(alpha = 0.04f),
+                unfocusedContainerColor = Color.White.copy(alpha = 0.04f),
+            ),
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = stringResource(Res.string.profile_email_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = SettingsColors.TextMuted,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = email ?: stringResource(Res.string.profile_no_email),
+            style = MaterialTheme.typography.bodyMedium,
+            color = SettingsColors.Text,
+        )
+        if (state.profileUpdateFailed) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(Res.string.profile_update_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = SettingsColors.Coral,
+            )
+        }
+        Spacer(modifier = Modifier.height(20.dp))
+        SettingsDialogAction(
+            label = stringResource(Res.string.profile_save),
+            onClick = {
+                saveRequested = true
+                onSaveName(draftName)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            primary = true,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth(),
+            primary = false,
         )
     }
 }

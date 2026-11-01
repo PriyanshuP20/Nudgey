@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 enum class LoginAction { EMAIL, GOOGLE, GUEST }
 
 data class LoginUiState(
+    val name: String = "",
     val email: String = "",
     val password: String = "",
     val action: LoginAction? = null,
@@ -50,6 +51,10 @@ class LoginViewModel(
         }
     }
 
+    fun onNameChange(value: String) = _uiState.update {
+        it.copy(name = value, error = null, linkCollision = false)
+    }
+
     fun onEmailChange(value: String) = _uiState.update {
         it.copy(email = value, error = null, linkCollision = false)
     }
@@ -58,11 +63,15 @@ class LoginViewModel(
         it.copy(password = value, error = null, linkCollision = false)
     }
 
-    fun submit() {
+    fun submit(signUp: Boolean = false) {
         val state = _uiState.value
-        if (!validate(state)) return
+        if (!validate(state, requireName = signUp)) return
         viewModelScope.launch {
             _uiState.update { it.copy(action = LoginAction.EMAIL, error = null) }
+            if (signUp) {
+                finish(authRepository.signUp(state.name.trim(), state.email.trim(), state.password))
+                return@launch
+            }
             var result = authRepository.signIn(state.email.trim(), state.password)
             // The design's "Continue" both signs in and creates the account.
             // Firebase may report a missing account as InvalidCredentials when
@@ -72,7 +81,8 @@ class LoginViewModel(
                 result is ApiState.Error &&
                 (result.error == AuthError.UserNotFound || result.error == AuthError.InvalidCredentials)
             ) {
-                result = when (val signUp = authRepository.signUp("", state.email.trim(), state.password)) {
+                val fallbackName = state.name.trim().ifBlank { state.email.substringBefore('@') }
+                result = when (val signUp = authRepository.signUp(fallbackName, state.email.trim(), state.password)) {
                     is ApiState.Error -> if (signUp.error == AuthError.EmailInUse) {
                         ApiState.Error(AuthError.InvalidCredentials)
                     } else {
@@ -88,11 +98,15 @@ class LoginViewModel(
     /** Guest upgrade: link a new email credential without changing the UID. */
     fun createLinkedAccount() {
         val state = _uiState.value
-        if (!validate(state)) return
+        if (!validate(state, requireName = true)) return
         viewModelScope.launch {
             _uiState.update { it.copy(action = LoginAction.EMAIL, error = null, linkCollision = false) }
             finish(
-                authRepository.linkWithEmail(state.email.trim(), state.password),
+                authRepository.linkWithEmail(
+                    state.name.trim(),
+                    state.email.trim(),
+                    state.password,
+                ),
                 collisionOnEmailInUse = true,
             )
         }
@@ -162,9 +176,13 @@ class LoginViewModel(
         _uiState.update { it.copy(completed = false, linkCollision = false) }
     }
 
-    private fun validate(state: LoginUiState): Boolean {
+    private fun validate(state: LoginUiState, requireName: Boolean = false): Boolean {
         if (state.isLoading) return false
-        if (state.email.isBlank() || state.password.isBlank()) {
+        if (
+            (requireName && state.name.isBlank()) ||
+            state.email.isBlank() ||
+            state.password.isBlank()
+        ) {
             _uiState.update { it.copy(error = AuthError.Validation) }
             return false
         }

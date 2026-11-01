@@ -140,8 +140,9 @@ private fun SettingsContent(
     var showDeleteDataDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showLogOutDialog by remember { mutableStateOf(false) }
-    val demoName = stringResource(Res.string.settings_demo_profile_name)
-    val accountName = if (state.authEnabled) state.accountName ?: demoName else demoName
+    val accountName = state.accountName?.takeIf { it.isNotBlank() }
+        ?: state.accountEmail?.substringBefore('@')?.takeIf { it.isNotBlank() }
+        ?: stringResource(Res.string.profile_guest_name)
 
     SettingsPage(modifier = modifier, bottomContentPadding = bottomContentPadding) {
         SettingsHero(onBack = onBack)
@@ -153,6 +154,9 @@ private fun SettingsContent(
             GlassSection {
                 ProfilePreviewRow(
                     name = accountName,
+                    email = state.accountEmail?.takeIf { it.isNotBlank() },
+                    localAvatarPath = state.localAvatarPath,
+                    photoUrl = state.accountPhotoUrl,
                     onClick = onProfileClick,
                 )
                 if (state.authEnabled && state.isGuest) {
@@ -720,6 +724,9 @@ private fun SettingsHero(onBack: () -> Unit) {
 @Composable
 private fun ProfilePreviewRow(
     name: String,
+    email: String?,
+    localAvatarPath: String?,
+    photoUrl: String?,
     onClick: () -> Unit,
 ) {
     Row(
@@ -751,10 +758,9 @@ private fun ProfilePreviewRow(
                 .padding(3.dp)
                 .clip(CircleShape),
         ) {
-            Image(
-                painter = painterResource(SettingsRes.drawable.profile_avatar),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            ProfileAvatarImage(
+                localPath = localAvatarPath,
+                photoUrl = photoUrl,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -775,7 +781,7 @@ private fun ProfilePreviewRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(Res.string.profile_tagline),
+                text = email ?: stringResource(Res.string.profile_tagline),
                 modifier = Modifier.padding(top = 3.dp),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
                 color = SettingsColors.TextMuted,

@@ -111,6 +111,7 @@ fun LoginScreen(
     val scope = rememberCoroutineScope()
     var passwordVisible by remember { mutableStateOf(false) }
     var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
+    var signUpMode by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
         Image(
@@ -178,12 +179,29 @@ fun LoginScreen(
             Spacer(Modifier.height(24.dp))
             AuthCard(
                 state = uiState,
+                signUpMode = signUpMode,
                 passwordVisible = passwordVisible,
                 onTogglePassword = { passwordVisible = !passwordVisible },
+                onNameChange = viewModel::onNameChange,
                 onEmailChange = viewModel::onEmailChange,
                 onPasswordChange = viewModel::onPasswordChange,
-                onSubmit = viewModel::submit,
+                onSubmit = { viewModel.submit(signUpMode) },
             )
+            TextButton(
+                onClick = {
+                    signUpMode = !signUpMode
+                    viewModel.clearError()
+                },
+                enabled = !uiState.isLoading,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (signUpMode) Res.string.auth_toggle_sign_in else Res.string.auth_toggle_sign_up,
+                    ),
+                    color = ElectricLime,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
             Spacer(Modifier.height(20.dp))
             OrDivider()
             Spacer(Modifier.height(16.dp))
@@ -242,8 +260,10 @@ fun LoginScreen(
 @Composable
 private fun AuthCard(
     state: LoginUiState,
+    signUpMode: Boolean,
     passwordVisible: Boolean,
     onTogglePassword: () -> Unit,
+    onNameChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onSubmit: () -> Unit,
@@ -273,6 +293,29 @@ private fun AuthCard(
         val submit = {
             focusManager.clearFocus()
             onSubmit()
+        }
+        if (signUpMode) {
+            AuthField(
+                value = state.name,
+                onValueChange = onNameChange,
+                placeholder = stringResource(Res.string.auth_name),
+                leading = {
+                    Icon(
+                        imageVector = Icons.Outlined.PersonOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Next,
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                ),
+                enabled = !state.isLoading,
+            )
+            Spacer(Modifier.height(10.dp))
         }
         AuthField(
             value = state.email,
@@ -355,14 +398,18 @@ private fun AuthCard(
 
         Spacer(Modifier.height(16.dp))
         ContinueButton(
-            label = stringResource(Res.string.auth_continue),
+            label = stringResource(
+                if (signUpMode) Res.string.auth_create_account else Res.string.auth_continue,
+            ),
             loading = state.action == LoginAction.EMAIL,
             enabled = !state.isLoading,
             onClick = submit,
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = stringResource(Res.string.auth_auto_account),
+            text = stringResource(
+                if (signUpMode) Res.string.auth_signup_caption else Res.string.auth_auto_account,
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = Color.White.copy(alpha = 0.58f),
             textAlign = TextAlign.Center,
@@ -932,6 +979,29 @@ fun GuestUpgradeScreen(
                     } else {
                         viewModel.createLinkedAccount()
                     }
+                }
+                if (!signInMode) {
+                    AuthField(
+                        value = uiState.name,
+                        onValueChange = viewModel::onNameChange,
+                        placeholder = stringResource(Res.string.auth_name),
+                        leading = {
+                            Icon(
+                                imageVector = Icons.Outlined.PersonOutline,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Text,
+                            imeAction = ImeAction.Next,
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                        ),
+                        enabled = !uiState.isLoading,
+                    )
+                    Spacer(Modifier.height(10.dp))
                 }
                 AuthField(
                     value = uiState.email,

@@ -108,6 +108,19 @@ class SyncStore(
         )
     }
 
+    suspend fun enqueueProfile(
+        displayName: String,
+        occurredAtEpochMillis: Long,
+    ) = withContext(dispatchers.io) {
+        insert(
+            type = "PROFILE_UPDATED",
+            occurredAt = occurredAtEpochMillis,
+            payload = buildJsonObject {
+                put("displayName", displayName)
+            },
+        )
+    }
+
     suspend fun pending(limit: Int): List<OutboxOperation> = withContext(dispatchers.io) {
         queries.selectPendingOutbox(limit.toLong()).executeAsList().map { row ->
             OutboxOperation(
