@@ -58,6 +58,9 @@ jobs:
           sys.exit(0 if ok else 1)
           PY
 
+      - name: Check themed UI colors
+        run: python3 scripts/check_ui_colors.py
+
       - name: Check for hardcoded UI text
         run: |
           if grep -rnE 'Text\("|contentDescription = "|EmptyState\("' \

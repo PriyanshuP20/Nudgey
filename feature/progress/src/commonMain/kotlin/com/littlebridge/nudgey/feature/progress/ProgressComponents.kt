@@ -37,7 +37,6 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,10 +64,14 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_forest_bg
 import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
@@ -77,23 +80,40 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 internal object ProgressColors {
-    val Background = Color(0xFF06130F)
-    val BackgroundDeep = Color(0xFF040D0A)
-    val GlassTop = Color(0xE60B211A)
-    val GlassBottom = Color(0xD9061712)
-    val GlassSoft = Color(0xCC0B211A)
-    val Border = Color(0x4034D399)
-    val BorderSoft = Color(0x1FFFFFFF)
-    val Lime = Color(0xFFA3F75A)
-    val Green = Color(0xFF22C55E)
-    val Text = Color(0xFFF8FAF6)
-    val TextMuted = Color(0xFFB7CDBE)
-    val TextFaint = Color(0xFF82998B)
-    val Teal = Color(0xFF34D399)
-    val Gold = Color(0xFFFFD34D)
-    val Coral = Color(0xFFFF8B7B)
-    val Blue = Color(0xFF8FC7FF)
-    val Purple = Color(0xFFC7A2FF)
+    val Background: Color
+        @Composable get() = nudgeyTheme().material.background
+    val BackgroundDeep: Color
+        @Composable get() = nudgeyTheme().palette.backdropGradient.last()
+    val GlassTop: Color
+        @Composable get() = nudgeyTheme().palette.glassTintTop
+    val GlassBottom: Color
+        @Composable get() = nudgeyTheme().palette.glassTintBottom
+    val GlassSoft: Color
+        @Composable get() = nudgeyTheme().palette.glassTintTop.copy(alpha = 0.80f)
+    val Border: Color
+        @Composable get() = nudgeyTheme().palette.glassBorderTop
+    val BorderSoft: Color
+        @Composable get() = nudgeyTheme().palette.glassBorderBottom
+    val Lime: Color
+        @Composable get() = nudgeyTheme().palette.accent
+    /** Brand green — no palette token; kept for semantic identity. */
+    val Green: Color = Color(0xFF22C55E) // theme-allow: semantic hue; containers are palette-backed
+    val Text: Color
+        @Composable get() = nudgeyTheme().palette.textHigh
+    val TextMuted: Color
+        @Composable get() = nudgeyTheme().palette.textMid
+    val TextFaint: Color
+        @Composable get() = nudgeyTheme().palette.textLow
+    /** Teal accent — no palette token; kept for semantic identity. */
+    val Teal: Color = Color(0xFF34D399) // theme-allow: semantic hue; containers are palette-backed
+    /** Warm highlight — no palette token; kept for semantic identity. */
+    val Gold: Color = Color(0xFFFFD34D) // theme-allow: semantic hue; containers are palette-backed
+    val Coral: Color
+        @Composable get() = nudgeyTheme().palette.danger
+    /** Cool highlight — no palette token; kept for semantic identity. */
+    val Blue: Color = Color(0xFF8FC7FF) // theme-allow: semantic hue; containers are palette-backed
+    /** Violet highlight — no palette token; kept for semantic identity. */
+    val Purple: Color = Color(0xFFC7A2FF) // theme-allow: semantic hue; containers are palette-backed
 }
 
 internal val ProgressCardShape = RoundedCornerShape(22.dp)
@@ -108,6 +128,7 @@ internal fun ProgressPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glassBackdrop = rememberLayerBackdrop()
+    val palette = nudgeyTheme().palette
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -115,25 +136,39 @@ internal fun ProgressPage(
                 .background(ProgressColors.Background)
                 .layerBackdrop(glassBackdrop),
         ) {
-            Image(
-                painter = painterResource(ProgressRes.drawable.progress_forest_bg),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                alpha = 0.62f,
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to ProgressColors.Background.copy(alpha = 0.76f),
-                            0.28f to ProgressColors.Background.copy(alpha = 0.36f),
-                            0.70f to ProgressColors.Background.copy(alpha = 0.84f),
-                            1f to ProgressColors.BackgroundDeep.copy(alpha = 0.98f),
-                        ),
-                    ),
-            )
+            when (
+                val backdrop = themedBackdrop(
+                    BackdropSlot.PROGRESS,
+                    painterResource(ProgressRes.drawable.progress_forest_bg),
+                )
+            ) {
+                is ThemedBackdrop.Artwork -> {
+                    Image(
+                        painter = backdrop.painter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                        alpha = 0.62f,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to palette.screenOverlayTop,
+                                    0.28f to palette.screenOverlayMid,
+                                    0.70f to palette.screenOverlayBottom,
+                                    1f to palette.screenOverlayBottom,
+                                ),
+                            ),
+                    )
+                }
+                is ThemedBackdrop.Gradient -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(backdrop.colors)),
+                )
+            }
         }
         CompositionLocalProvider(LocalProgressGlassBackdrop provides glassBackdrop) {
             Box(
@@ -303,6 +338,7 @@ internal fun ProgressTabs(
     modifier: Modifier = Modifier,
 ) {
     val labels = ProgressTab.entries.map { it to progressTabLabel(it) }
+    val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
     val shape = RoundedCornerShape(20.dp)
     val track = if (backdrop != null) {
@@ -348,7 +384,7 @@ internal fun ProgressTabs(
                         fontSize = 11.5.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     ),
-                    color = if (isSelected) ForestNight else ProgressColors.TextMuted,
+                    color = if (isSelected) palette.onAccent else ProgressColors.TextMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -364,6 +400,7 @@ internal fun ProgressGlassCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = ProgressCardShape
+    val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
@@ -376,7 +413,7 @@ internal fun ProgressGlassCard(
             lensAmount = 26.dp,
             shadowRadius = 16.dp,
             shadowColor = Color.Black.copy(alpha = 0.32f),
-            sheenAlpha = 0.10f,
+            sheenAlpha = palette.glassSheen.alpha,
             veilAlpha = 0.02f,
         )
     } else {
@@ -399,7 +436,7 @@ internal fun ProgressGlassCard(
         .border(
             1.dp,
             Brush.verticalGradient(
-                listOf(ProgressColors.Teal.copy(alpha = 0.40f), ProgressColors.BorderSoft),
+                listOf(ProgressColors.Border, ProgressColors.BorderSoft),
             ),
             shape,
         )
@@ -474,6 +511,7 @@ internal fun ProgressSegmentedControl(
     onSelect: (Any) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
     val shape = RoundedCornerShape(16.dp)
     val track = if (backdrop != null) {
@@ -487,7 +525,7 @@ internal fun ProgressSegmentedControl(
     } else {
         Modifier
             .clip(shape)
-            .background(Color.Black.copy(alpha = 0.18f))
+            .background(palette.glassTintTop.copy(alpha = 0.18f))
     }
     Row(
         modifier = modifier
@@ -517,7 +555,7 @@ internal fun ProgressSegmentedControl(
                         fontSize = 10.5.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     ),
-                    color = if (isSelected) ForestNight else ProgressColors.TextMuted,
+                    color = if (isSelected) palette.onAccent else ProgressColors.TextMuted,
                     maxLines = 1,
                 )
             }
@@ -585,7 +623,7 @@ private fun ProgressMetricCard(
                     ),
                 ),
                 shadowRadius = 8.dp,
-                sheenAlpha = 0.06f,
+                sheenAlpha = nudgeyTheme().palette.glassSheen.alpha,
             )
             .padding(horizontal = 10.dp, vertical = 10.dp),
     ) {
@@ -737,7 +775,7 @@ internal fun ProgressTrackBar(
             .fillMaxWidth()
             .height(height)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.09f)),
+            .background(ProgressColors.Border.copy(alpha = 0.09f)),
     ) {
         Box(
             modifier = Modifier
@@ -770,12 +808,12 @@ internal fun ProgressInsightRow(
                         tintBottom = ProgressColors.GlassSoft.copy(alpha = 0.38f),
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                ProgressColors.Teal.copy(alpha = 0.22f),
+                                ProgressColors.Border,
                                 ProgressColors.BorderSoft,
                             ),
                         ),
                         shadowRadius = 6.dp,
-                        sheenAlpha = 0.05f,
+                        sheenAlpha = nudgeyTheme().palette.glassSheen.alpha,
                     )
                 } else {
                     Modifier
@@ -833,15 +871,16 @@ internal fun ProgressQuoteCard(
     body: String,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 108.dp)
             .clip(ProgressCardShape)
             .background(
-                Brush.horizontalGradient(listOf(Color(0xFF10291F), Color(0xFF0B2119))),
+                Brush.horizontalGradient(listOf(palette.glassTintTop, palette.glassTintBottom)),
             )
-            .border(1.dp, ProgressColors.Border.copy(alpha = 0.75f), ProgressCardShape),
+            .border(1.dp, palette.glassBorderTop, ProgressCardShape),
     ) {
         Image(
             painter = painterResource(ProgressRes.drawable.progress_sapling),
@@ -864,12 +903,12 @@ internal fun ProgressQuoteCard(
                     tintBottom = Color.Transparent,
                     borderBrush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.24f),
-                            ProgressColors.Border.copy(alpha = 0.75f),
+                            palette.glassBorderTop,
+                            palette.glassBorderTop,
                         ),
                     ),
                     shadowRadius = 0.dp,
-                    sheenAlpha = 0.10f,
+                    sheenAlpha = palette.glassSheen.alpha,
                 ),
         )
         Row(
@@ -880,8 +919,8 @@ internal fun ProgressQuoteCard(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF3B3214))
-                    .border(1.dp, ProgressColors.Gold.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
+                    .background(palette.accent.copy(alpha = 0.16f))
+                    .border(1.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -922,22 +961,27 @@ internal fun ProgressDialog(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
+    val art = themedBackdrop(
+        BackdropSlot.PROGRESS,
+        painterResource(ProgressRes.drawable.progress_forest_bg),
+    )
     NudgeyGlassDialog(
         title = title,
         onDismiss = onDismiss,
         closeContentDescription = stringResource(Res.string.settings_close),
         closeIcon = Icons.Outlined.Close,
         backdrop = LocalProgressGlassBackdrop.current,
-        texture = painterResource(ProgressRes.drawable.progress_forest_bg),
-        tintTop = Color(0xFF0D2A21).copy(alpha = 0.20f),
-        tintBottom = Color(0xFF071A14).copy(alpha = 0.28f),
-        fallbackTop = Color(0xFF0D2A21),
-        fallbackBottom = Color(0xFF071A14),
+        texture = (art as? ThemedBackdrop.Artwork)?.painter,
+        tintTop = palette.glassTintTop.copy(alpha = 0.20f),
+        tintBottom = palette.glassTintBottom.copy(alpha = 0.28f),
+        fallbackTop = palette.glassOverlaySolid,
+        fallbackBottom = palette.glassTintBottom,
         borderBrush = Brush.verticalGradient(
-            listOf(ProgressColors.Teal.copy(alpha = 0.45f), ProgressColors.BorderSoft),
+            listOf(palette.glassBorderTop, palette.glassBorderBottom),
         ),
-        titleColor = ProgressColors.Text,
-        closeTint = ProgressColors.TextMuted,
+        titleColor = palette.textHigh,
+        closeTint = palette.textMid,
         content = content,
     )
 }
@@ -958,15 +1002,21 @@ internal fun ProgressDialogAction(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = modifier
             .height(48.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(
                 if (enabled) {
-                    Brush.horizontalGradient(listOf(ProgressColors.Lime, ProgressColors.Green))
+                    Brush.horizontalGradient(listOf(palette.accent, palette.accent))
                 } else {
-                    Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.04f)))
+                    Brush.horizontalGradient(
+                        listOf(
+                            palette.glassBorderTop.copy(alpha = 0.08f),
+                            palette.glassBorderBottom.copy(alpha = 0.04f),
+                        ),
+                    )
                 },
             )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -976,7 +1026,7 @@ internal fun ProgressDialogAction(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = if (enabled) ForestNight else ProgressColors.TextFaint,
+            color = if (enabled) palette.onAccent else palette.textLow,
             maxLines = 1,
         )
     }
@@ -993,7 +1043,7 @@ internal fun ProgressOptionRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) ProgressColors.Lime.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.025f))
+            .background(if (selected) ProgressColors.Lime.copy(alpha = 0.10f) else ProgressColors.GlassSoft.copy(alpha = 0.025f))
             .border(
                 1.dp,
                 if (selected) ProgressColors.Lime.copy(alpha = 0.35f) else ProgressColors.BorderSoft,
@@ -1030,7 +1080,7 @@ internal fun ProgressLoading(bottomPadding: Dp) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = ProgressColors.Lime)
+            NudgeyCircularLoader(size = 40.dp, strokeWidth = 4.dp)
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = stringResource(Res.string.progress_loading),
@@ -1092,7 +1142,7 @@ internal fun ProgressEmptyMessage(text: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.035f))
+            .background(ProgressColors.GlassSoft.copy(alpha = 0.035f))
             .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(16.dp))
             .padding(16.dp),
     ) {

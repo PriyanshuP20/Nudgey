@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.localization.AppLanguage
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
@@ -132,6 +133,7 @@ private fun SettingsContent(
     var showDeleteDataDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showLogOutDialog by remember { mutableStateOf(false) }
+    val palette = nudgeyTheme().palette
     val accountName = state.accountName?.takeIf { it.isNotBlank() }
         ?: state.accountEmail?.substringBefore('@')?.takeIf { it.isNotBlank() }
         ?: stringResource(Res.string.profile_guest_name)
@@ -161,7 +163,7 @@ private fun SettingsContent(
                             SettingsIconTile(
                                 icon = Icons.Outlined.Login,
                                 tint = SettingsColors.Lime,
-                                container = Color(0xFF183D26),
+                                container = palette.accent.copy(alpha = 0.14f),
                             )
                         },
                     )
@@ -176,7 +178,7 @@ private fun SettingsContent(
                             SettingsIconTile(
                                 icon = Icons.Outlined.Logout,
                                 tint = SettingsColors.Coral,
-                                container = Color(0xFF3C241D),
+                                container = palette.danger.copy(alpha = 0.16f),
                             )
                         },
                     )
@@ -195,7 +197,7 @@ private fun SettingsContent(
                         SettingsIconTile(
                             icon = Icons.Outlined.Eco,
                             tint = SettingsColors.Lime,
-                            container = Color(0xFF183D26),
+                            container = palette.accent.copy(alpha = 0.14f),
                         )
                     },
                 )
@@ -208,7 +210,7 @@ private fun SettingsContent(
                         SettingsIconTile(
                             icon = Icons.Outlined.NotificationsActive,
                             tint = SettingsColors.Gold,
-                            container = Color(0xFF3A3015),
+                            container = palette.accent.copy(alpha = 0.14f),
                         )
                     },
                 )
@@ -221,7 +223,7 @@ private fun SettingsContent(
                         SettingsIconTile(
                             icon = Icons.Outlined.DarkMode,
                             tint = SettingsColors.Purple,
-                            container = Color(0xFF282146),
+                            container = palette.accent.copy(alpha = 0.14f),
                         )
                     },
                 )
@@ -240,7 +242,7 @@ private fun SettingsContent(
                             SettingsIconTile(
                                 icon = Icons.Outlined.Palette,
                                 tint = SettingsColors.Purple,
-                                container = Color(0xFF2E1D43),
+                                container = palette.accent.copy(alpha = 0.14f),
                             )
                         },
                     )
@@ -253,7 +255,7 @@ private fun SettingsContent(
                     leading = {
                         SettingsIconTileContainer(
                             tint = SettingsColors.Lime,
-                            container = Color(0xFF293E18),
+                            container = palette.accent.copy(alpha = 0.14f),
                         ) {
                             Text(
                                 text = stringResource(Res.string.settings_language_short),
@@ -279,7 +281,7 @@ private fun SettingsContent(
                         SettingsIconTile(
                             icon = Icons.Outlined.FileDownload,
                             tint = SettingsColors.Blue,
-                            container = Color(0xFF1A2D45),
+                            container = palette.accent.copy(alpha = 0.14f),
                         )
                     },
                 )
@@ -292,7 +294,7 @@ private fun SettingsContent(
                         SettingsIconTile(
                             icon = Icons.Outlined.DeleteForever,
                             tint = SettingsColors.Coral,
-                            container = Color(0xFF3C241D),
+                            container = palette.danger.copy(alpha = 0.16f),
                         )
                     },
                 )
@@ -305,7 +307,7 @@ private fun SettingsContent(
                         SettingsIconTile(
                             icon = Icons.Outlined.DeleteForever,
                             tint = SettingsColors.Coral,
-                            container = Color(0xFF3C241D),
+                            container = palette.danger.copy(alpha = 0.16f),
                         )
                     },
                 )
@@ -321,7 +323,7 @@ private fun SettingsContent(
                         SettingsIconTile(
                             icon = Icons.Outlined.Info,
                             tint = SettingsColors.Blue,
-                            container = Color(0xFF192C43),
+                            container = palette.accent.copy(alpha = 0.14f),
                         )
                     },
                 )
@@ -335,7 +337,7 @@ private fun SettingsContent(
                             SettingsIconTile(
                                 icon = Icons.Outlined.BugReport,
                                 tint = SettingsColors.Gold,
-                                container = Color(0xFF382D12),
+                                container = palette.accent.copy(alpha = 0.14f),
                             )
                         },
                     )
@@ -720,6 +722,7 @@ private fun SettingsNotificationsDialog(
     onOpenSystemSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     NudgeySettingsDialog(title = stringResource(Res.string.settings_notifications_dialog_title), onDismiss = onDismiss) {
         SettingsDialogBody(stringResource(Res.string.settings_notifications_dialog_body))
         Spacer(modifier = Modifier.height(16.dp))
@@ -728,16 +731,16 @@ private fun SettingsNotificationsDialog(
                 .fillMaxWidth()
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(14.dp),
-                    tintTop = Color.White.copy(alpha = 0.08f),
-                    tintBottom = Color.White.copy(alpha = 0.04f),
+                    tintTop = palette.glassBorderTop.copy(alpha = 0.08f),
+                    tintBottom = palette.glassBorderBottom.copy(alpha = 0.04f),
                     borderBrush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.16f),
-                            SettingsColors.BorderSoft,
+                            palette.glassBorderTop.copy(alpha = 0.16f),
+                            palette.glassBorderBottom,
                         ),
                     ),
                     shadowRadius = 6.dp,
-                    sheenAlpha = 0.06f,
+                    sheenAlpha = palette.glassSheen.alpha,
                 )
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

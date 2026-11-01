@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.core.designsystem.theme
 
+// theme-allow: the theme engine owns the raw palette values by design.
+
 import androidx.compose.ui.graphics.Color
 
 /**

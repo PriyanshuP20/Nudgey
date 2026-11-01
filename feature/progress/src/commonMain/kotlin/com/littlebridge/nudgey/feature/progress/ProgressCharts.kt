@@ -24,8 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -82,7 +80,7 @@ internal fun ProgressBarChart(
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 repeat(3) {
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.07f)))
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(ProgressColors.BorderSoft.copy(alpha = 0.07f)))
                 }
             }
             Row(
@@ -117,11 +115,7 @@ internal fun ProgressBarChart(
                                     .fillMaxWidth()
                                     .fillMaxHeight(bar.fraction.coerceIn(0f, 1f))
                                     .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(ProgressColors.Lime, ProgressColors.Green.copy(alpha = 0.55f)),
-                                        ),
-                                    ),
+                                    .background(ProgressColors.Lime),
                             )
                         }
                         Text(
@@ -165,6 +159,8 @@ internal fun ProgressBreakdownDonut(
         FocusBand.STEADY to ProgressColors.Green,
         FocusBand.SHORT to ProgressColors.Teal,
     )
+    val trackColor = ProgressColors.BorderSoft.copy(alpha = 0.07f)
+    val accentColor = ProgressColors.Lime
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -178,7 +174,7 @@ internal fun ProgressBreakdownDonut(
                 val diameter = size.minDimension - stroke
                 val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
                 drawArc(
-                    color = Color.White.copy(alpha = 0.07f),
+                    color = trackColor,
                     startAngle = -90f,
                     sweepAngle = 360f,
                     useCenter = false,
@@ -192,7 +188,7 @@ internal fun ProgressBreakdownDonut(
                         val sweep = (slice.percent / 100f) * 360f
                         if (sweep > 0f) {
                             drawArc(
-                                color = colors.firstOrNull { it.first == slice.band }?.second ?: ProgressColors.Lime,
+                                color = colors.firstOrNull { it.first == slice.band }?.second ?: accentColor,
                                 startAngle = start + 1.5f,
                                 sweepAngle = (sweep - 3f).coerceAtLeast(0.5f),
                                 useCenter = false,

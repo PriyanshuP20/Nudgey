@@ -104,7 +104,7 @@ fun Modifier.nudgeyGlassSurface(
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = sheenAlpha),
+                            Color.White.copy(alpha = sheenAlpha), // theme-allow: glass sheen highlight is white by design
                             Color.Transparent,
                         ),
                         center = Offset.Zero,
@@ -219,7 +219,7 @@ fun Modifier.nudgeyStaticGlass(
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = sheenAlpha),
+                            Color.White.copy(alpha = sheenAlpha), // theme-allow: glass sheen highlight is white by design
                             Color.Transparent,
                         ),
                         center = Offset.Zero,

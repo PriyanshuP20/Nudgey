@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
@@ -58,6 +59,7 @@ internal fun ProgressOverviewTab(
     modifier: Modifier = Modifier,
 ) {
     val overview = state.overview
+    val palette = nudgeyTheme().palette
     ProgressMetricGrid(
         metrics = listOf(
             ProgressMetricSpec(
@@ -65,7 +67,7 @@ internal fun ProgressOverviewTab(
                 value = overview.focusSessions.toString(),
                 icon = Icons.Outlined.BarChart,
                 tint = ProgressColors.Lime,
-                container = Color(0xFF183D26),
+                container = palette.accent.copy(alpha = 0.14f),
                 change = overview.sessionsChange,
             ),
             ProgressMetricSpec(
@@ -73,7 +75,7 @@ internal fun ProgressOverviewTab(
                 value = progressDuration(overview.focusMinutes),
                 icon = Icons.Outlined.Schedule,
                 tint = ProgressColors.Lime,
-                container = Color(0xFF183D26),
+                container = palette.accent.copy(alpha = 0.14f),
                 change = overview.timeChange,
             ),
             ProgressMetricSpec(
@@ -81,7 +83,7 @@ internal fun ProgressOverviewTab(
                 value = progressDayCount(overview.currentStreak),
                 icon = Icons.Outlined.LocalFireDepartment,
                 tint = ProgressColors.Coral,
-                container = Color(0xFF3C241D),
+                container = palette.danger.copy(alpha = 0.16f),
                 change = overview.streakChange,
             ),
             ProgressMetricSpec(
@@ -89,7 +91,7 @@ internal fun ProgressOverviewTab(
                 value = overview.goalDays.toString(),
                 icon = Icons.Outlined.EmojiEvents,
                 tint = ProgressColors.Gold,
-                container = Color(0xFF382D12),
+                container = palette.accent.copy(alpha = 0.14f),
                 change = overview.goalDaysChange,
             ),
         ),
@@ -120,6 +122,7 @@ private fun FocusTreeCard(
     state: OverviewData,
     onOpenProfile: (() -> Unit)?,
 ) {
+    val palette = nudgeyTheme().palette
     val fraction = if (state.treeTargetSessions <= 0) 0f else {
         state.treeSessions.toFloat() / state.treeTargetSessions
     }
@@ -129,7 +132,7 @@ private fun FocusTreeCard(
             .height(166.dp)
             .clip(ProgressCardShape)
             .background(
-                Brush.horizontalGradient(listOf(Color(0xFF0B2B20), Color(0xFF10351F), Color(0xFF0A1F16))),
+                Brush.horizontalGradient(listOf(palette.glassTintTop, palette.glassTintBottom)),
             )
             .then(
                 if (onOpenProfile != null) {
@@ -155,8 +158,8 @@ private fun FocusTreeCard(
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0f to Color(0xFF082018).copy(alpha = 0.90f),
-                        0.62f to Color(0xFF0A2A1E).copy(alpha = 0.30f),
+                        0f to palette.screenOverlayTop.copy(alpha = 0.90f),
+                        0.62f to palette.screenOverlayMid.copy(alpha = 0.30f),
                         1f to Color.Transparent,
                     ),
                 ),
@@ -170,12 +173,12 @@ private fun FocusTreeCard(
                     tintBottom = Color.Transparent,
                     borderBrush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.26f),
-                            ProgressColors.Border.copy(alpha = 0.80f),
+                            palette.glassBorderTop,
+                            palette.glassBorderTop,
                         ),
                     ),
                     shadowRadius = 0.dp,
-                    sheenAlpha = 0.10f,
+                    sheenAlpha = palette.glassSheen.alpha,
                 ),
         )
         Column(
@@ -333,6 +336,7 @@ private fun KeyInsightsCard(
     onInfo: (String, String) -> Unit,
 ) {
     val change = state.overview.timeChange
+    val palette = nudgeyTheme().palette
     val changeValue = change.percent
     val comparisonText = progressChangeText(change)
     val comparisonTitle = when {
@@ -377,7 +381,11 @@ private fun KeyInsightsCard(
                 body = comparisonBody,
                 icon = if (changeValue != null && changeValue < 0) Icons.Filled.TrendingDown else Icons.Filled.TrendingUp,
                 tint = if (changeValue != null && changeValue < 0) ProgressColors.Coral else ProgressColors.Lime,
-                container = Color(0xFF183D26),
+                container = if (changeValue != null && changeValue < 0) {
+                    palette.danger.copy(alpha = 0.16f)
+                } else {
+                    palette.accent.copy(alpha = 0.14f)
+                },
                 onClick = { onInfo(comparisonTitle, comparisonBody) },
             )
             InsightRow(
@@ -385,7 +393,7 @@ private fun KeyInsightsCard(
                 body = bestTime ?: noData,
                 icon = Icons.Outlined.WbSunny,
                 tint = ProgressColors.Gold,
-                container = Color(0xFF3A3015),
+                container = palette.accent.copy(alpha = 0.14f),
                 onClick = { onInfo(mostProductiveTitle, mostProductiveBody) },
             )
             InsightRow(
@@ -393,7 +401,7 @@ private fun KeyInsightsCard(
                 body = consistencyBody,
                 icon = Icons.Outlined.TrackChanges,
                 tint = ProgressColors.Purple,
-                container = Color(0xFF2C1D43),
+                container = palette.accent.copy(alpha = 0.14f),
                 onClick = { onInfo(consistencyTitle, consistencyBody) },
             )
         }

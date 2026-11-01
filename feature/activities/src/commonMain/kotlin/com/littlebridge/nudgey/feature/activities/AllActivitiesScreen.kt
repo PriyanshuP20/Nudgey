@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -72,6 +73,7 @@ fun AllActivitiesScreen(
     modifier: Modifier = Modifier,
     viewModel: AllActivitiesViewModel = koinViewModel(),
 ) {
+    val palette = nudgeyTheme().palette
     val state by viewModel.state.collectAsStateWithLifecycle()
     val all = rememberResolvedActivities()
     val favorites = state.favoriteIds
@@ -120,7 +122,7 @@ fun AllActivitiesScreen(
                         text = buildAnnotatedString {
                             append(stringResource(Res.string.activity_all_title_top))
                             append(" ")
-                            withStyle(SpanStyle(color = ActivityColors.Lime)) {
+                            withStyle(SpanStyle(color = palette.accentInk)) {
                                 append(stringResource(Res.string.activity_all_title_highlight))
                             }
                         },
@@ -129,13 +131,13 @@ fun AllActivitiesScreen(
                             fontSize = 36.sp,
                             lineHeight = 40.sp,
                         ),
-                        color = ActivityColors.Text,
+                        color = palette.textHigh,
                     )
                     Spacer(modifier = Modifier.height(7.dp))
                     Text(
                         text = stringResource(Res.string.activity_all_subtitle),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = ActivityColors.TextMuted,
+                        color = palette.textMid,
                     )
                     Spacer(modifier = Modifier.height(17.dp))
                     ActivitySearchField(
@@ -164,7 +166,7 @@ fun AllActivitiesScreen(
                             ),
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = ActivityColors.Text,
+                            color = palette.textHigh,
                         )
                         SortMenu(
                             selected = state.sort,
@@ -214,23 +216,23 @@ fun AllActivitiesScreen(
                     .fillMaxWidth()
                     .nudgeyStaticGlass(
                         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                        tintTop = ActivityColors.Surface.copy(alpha = 0.96f),
-                        tintBottom = ActivityColors.Background.copy(alpha = 0.98f),
+                        tintTop = palette.glassTintTop.copy(alpha = 0.96f),
+                        tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = 0.16f),
-                                ActivityColors.Border.copy(alpha = 0.55f),
+                                palette.glassBorderTop.copy(alpha = 0.16f),
+                                palette.accent.copy(alpha = 0.28f * 0.55f),
                             ),
                         ),
                         shadowRadius = 0.dp,
-                        sheenAlpha = 0.05f,
+                        sheenAlpha = palette.glassSheen.alpha,
                     )
                     .padding(horizontal = 20.dp, vertical = 8.dp),
             ) {
                 Text(
                     text = stringResource(Res.string.activity_filter_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = ActivityColors.Text,
+                    color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 DurationRail(
@@ -259,6 +261,7 @@ private fun DurationRail(
     selected: ActivityDurationFilter,
     onSelect: (ActivityDurationFilter) -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     LazyRow(
         modifier = Modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -272,26 +275,26 @@ private fun DurationRail(
                         if (!isSelected) {
                             Modifier.nudgeyStaticGlass(
                                 shape = shape,
-                                tintTop = ActivityColors.Surface.copy(alpha = 0.58f),
-                                tintBottom = ActivityColors.Background.copy(alpha = 0.48f),
+                                tintTop = palette.glassTintTop.copy(alpha = 0.58f),
+                                tintBottom = palette.glassTintBottom.copy(alpha = 0.48f),
                                 borderBrush = Brush.verticalGradient(
                                     listOf(
-                                        Color.White.copy(alpha = 0.14f),
-                                        ActivityColors.Border.copy(alpha = 0.55f),
+                                        palette.glassBorderTop.copy(alpha = 0.14f),
+                                        palette.accent.copy(alpha = 0.28f * 0.55f),
                                     ),
                                 ),
                                 shadowRadius = 6.dp,
-                                sheenAlpha = 0.05f,
+                                sheenAlpha = palette.glassSheen.alpha,
                             )
                         } else {
                             Modifier
                         },
                     )
                     .clip(shape)
-                    .background(if (isSelected) ActivityColors.Lime else Color.Transparent)
+                    .background(if (isSelected) palette.accent else Color.Transparent)
                     .border(
                         1.dp,
-                        if (isSelected) ActivityColors.Lime else ActivityColors.Border.copy(alpha = 0.55f),
+                        if (isSelected) palette.accent else palette.accent.copy(alpha = 0.28f * 0.55f),
                         shape,
                     )
                     .heightIn(min = 48.dp)
@@ -304,7 +307,7 @@ private fun DurationRail(
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     ),
-                    color = if (isSelected) ActivityColors.Background else ActivityColors.TextMuted,
+                    color = if (isSelected) palette.onAccent else palette.textMid,
                 )
             }
         }
@@ -316,6 +319,7 @@ private fun SortMenu(
     selected: ActivitySortOrder,
     onSelect: (ActivitySortOrder) -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     var expanded by remember { mutableStateOf(false) }
     Box {
         Row(
@@ -329,13 +333,13 @@ private fun SortMenu(
             Text(
                 text = stringResource(selected.label),
                 style = MaterialTheme.typography.labelMedium,
-                color = ActivityColors.Lime,
+                color = palette.accentInk,
             )
             Spacer(modifier = Modifier.width(2.dp))
             androidx.compose.material3.Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
                 contentDescription = stringResource(Res.string.activity_sort),
-                tint = ActivityColors.Lime,
+                tint = palette.accentInk,
                 modifier = Modifier.height(20.dp),
             )
         }
@@ -344,16 +348,16 @@ private fun SortMenu(
             onDismissRequest = { expanded = false },
             modifier = Modifier.nudgeyStaticGlass(
                 shape = RoundedCornerShape(18.dp),
-                tintTop = ActivityColors.SurfaceElevated.copy(alpha = 0.96f),
-                tintBottom = ActivityColors.Background.copy(alpha = 0.98f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.96f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.18f),
-                        ActivityColors.Border.copy(alpha = 0.55f),
+                        palette.glassBorderTop.copy(alpha = 0.18f),
+                        palette.accent.copy(alpha = 0.28f * 0.55f),
                     ),
                 ),
                 shadowRadius = 18.dp,
-                sheenAlpha = 0.05f,
+                sheenAlpha = palette.glassSheen.alpha,
             ),
         ) {
             ActivitySortOrder.entries.forEach { order ->
@@ -361,7 +365,7 @@ private fun SortMenu(
                     text = {
                         Text(
                             text = stringResource(order.label),
-                            color = if (order == selected) ActivityColors.Lime else ActivityColors.Text,
+                            color = if (order == selected) palette.accentInk else palette.textHigh,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -375,7 +379,7 @@ private fun SortMenu(
                             androidx.compose.material3.Icon(
                                 imageVector = Icons.Default.KeyboardArrowDown,
                                 contentDescription = null,
-                                tint = ActivityColors.Lime,
+                                tint = palette.accentInk,
                             )
                         }
                     } else {

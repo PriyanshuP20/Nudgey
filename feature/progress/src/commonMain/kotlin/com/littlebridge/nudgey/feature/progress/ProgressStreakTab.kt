@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -46,6 +47,7 @@ internal fun ProgressStreakTab(
     modifier: Modifier = Modifier,
 ) {
     val streak = state.streak
+    val palette = nudgeyTheme().palette
     val fullBestDay = streak.bestDayMondayIndex?.let { progressWeekdayFull(it) }
     val commonTime = progressTimeRange(streak.mostCommonStartHour, streak.mostCommonEndHour)
     val noData = stringResource(Res.string.progress_insight_no_data)
@@ -80,7 +82,7 @@ internal fun ProgressStreakTab(
                 value = progressDayCount(streak.currentStreak),
                 icon = Icons.Outlined.LocalFireDepartment,
                 tint = ProgressColors.Coral,
-                container = Color(0xFF3C241D),
+                container = palette.danger.copy(alpha = 0.16f),
                 change = streak.currentStreakChange,
             ),
             ProgressMetricSpec(
@@ -88,7 +90,7 @@ internal fun ProgressStreakTab(
                 value = progressDayCount(streak.longestStreak),
                 icon = Icons.Outlined.WorkspacePremium,
                 tint = ProgressColors.Gold,
-                container = Color(0xFF382D12),
+                container = palette.accent.copy(alpha = 0.14f),
                 change = null,
                 footnote = stringResource(Res.string.progress_all_time),
             ),
@@ -97,7 +99,7 @@ internal fun ProgressStreakTab(
                 value = progressPercent(streak.consistencyPercent),
                 icon = Icons.Outlined.CalendarMonth,
                 tint = ProgressColors.Lime,
-                container = Color(0xFF183D26),
+                container = palette.accent.copy(alpha = 0.14f),
                 change = streak.consistencyChange,
             ),
             ProgressMetricSpec(
@@ -105,7 +107,7 @@ internal fun ProgressStreakTab(
                 value = streak.totalStreaks.toString(),
                 icon = Icons.Outlined.EmojiEvents,
                 tint = ProgressColors.Purple,
-                container = Color(0xFF2C1D43),
+                container = palette.accent.copy(alpha = 0.14f),
                 change = null,
                 footnote = stringResource(Res.string.progress_all_time),
             ),
@@ -154,6 +156,7 @@ private fun StreakInsightsCard(
     onSeeAll: () -> Unit,
     onInfo: (String, String) -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     val noData = stringResource(Res.string.progress_insight_no_data)
     val bestDayTitle = stringResource(Res.string.progress_best_day)
     val bestDayBody = if (bestDay != null) {
@@ -188,7 +191,7 @@ private fun StreakInsightsCard(
                     description = stringResource(Res.string.progress_best_day_desc),
                     icon = Icons.Outlined.LocalFireDepartment,
                     tint = ProgressColors.Coral,
-                    container = Color(0xFF3C241D),
+                    container = palette.danger.copy(alpha = 0.16f),
                     onClick = { onInfo(bestDayTitle, bestDayBody) },
                     modifier = Modifier.weight(1f),
                 )
@@ -199,7 +202,7 @@ private fun StreakInsightsCard(
                     description = stringResource(Res.string.progress_common_time_desc),
                     icon = Icons.Outlined.Schedule,
                     tint = ProgressColors.Gold,
-                    container = Color(0xFF3A3015),
+                    container = palette.accent.copy(alpha = 0.14f),
                     onClick = { onInfo(commonTimeTitle, commonTimeBody) },
                     modifier = Modifier.weight(1f),
                 )
@@ -210,7 +213,7 @@ private fun StreakInsightsCard(
                     description = activeDaysBody,
                     icon = Icons.Outlined.CalendarMonth,
                     tint = ProgressColors.Purple,
-                    container = Color(0xFF2C1D43),
+                    container = palette.accent.copy(alpha = 0.14f),
                     onClick = { onInfo(activeDaysTitle, activeDaysBody) },
                     modifier = Modifier.weight(1f),
                 )
@@ -230,12 +233,13 @@ private fun StreakInsightTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = modifier
             .height(126.dp)
             .padding(horizontal = 1.dp)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.035f))
+            .background(palette.glassBorderTop.copy(alpha = 0.035f))
             .border(1.dp, ProgressColors.BorderSoft, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(8.dp),

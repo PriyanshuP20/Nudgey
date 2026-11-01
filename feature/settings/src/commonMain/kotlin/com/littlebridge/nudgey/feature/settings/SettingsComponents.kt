@@ -74,10 +74,10 @@ import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
-import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
-import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
+import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.profile_avatar
@@ -87,23 +87,40 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 internal object SettingsColors {
-    val Background = Color(0xFF06130F)
-    val BackgroundDeep = Color(0xFF040D0A)
-    val GlassTop = Color(0xE60B211A)
-    val GlassBottom = Color(0xD9061712)
-    val GlassSoft = Color(0xCC0B211A)
-    val Border = Color(0x4034D399)
-    val BorderSoft = Color(0x1FFFFFFF)
-    val Lime = ElectricLime
-    val Green = GrowthGreen
-    val Text = WarmCanvas
-    val TextMuted = Color(0xFFB7CDBE)
-    val TextFaint = Color(0xFF82998B)
-    val Teal = Color(0xFF34D399)
-    val Gold = Color(0xFFFFD34D)
-    val Purple = Color(0xFFC7A2FF)
-    val Blue = Color(0xFF8FC7FF)
-    val Coral = Color(0xFFFF8B7B)
+    val Background: Color
+        @Composable get() = nudgeyTheme().material.background
+    val BackgroundDeep: Color
+        @Composable get() = nudgeyTheme().palette.backdropGradient.last()
+    val GlassTop: Color
+        @Composable get() = nudgeyTheme().palette.glassTintTop
+    val GlassBottom: Color
+        @Composable get() = nudgeyTheme().palette.glassTintBottom
+    val GlassSoft: Color
+        @Composable get() = nudgeyTheme().palette.glassTintTop.copy(alpha = 0.80f)
+    val Border: Color
+        @Composable get() = nudgeyTheme().palette.glassBorderTop
+    val BorderSoft: Color
+        @Composable get() = nudgeyTheme().palette.glassBorderBottom
+    val Lime: Color
+        @Composable get() = nudgeyTheme().palette.accent
+    /** Brand green — no palette token; kept for semantic identity. */
+    val Green: Color = Color(0xFF22C55E) // theme-allow: semantic hue; containers are palette-backed
+    val Text: Color
+        @Composable get() = nudgeyTheme().palette.textHigh
+    val TextMuted: Color
+        @Composable get() = nudgeyTheme().palette.textMid
+    val TextFaint: Color
+        @Composable get() = nudgeyTheme().palette.textLow
+    /** Teal accent — no palette token; kept for semantic identity. */
+    val Teal: Color = Color(0xFF34D399) // theme-allow: semantic hue; containers are palette-backed
+    /** Warm highlight — no palette token; kept for semantic identity. */
+    val Gold: Color = Color(0xFFFFD34D) // theme-allow: semantic hue; containers are palette-backed
+    /** Violet highlight — no palette token; kept for semantic identity. */
+    val Purple: Color = Color(0xFFC7A2FF) // theme-allow: semantic hue; containers are palette-backed
+    /** Cool highlight — no palette token; kept for semantic identity. */
+    val Blue: Color = Color(0xFF8FC7FF) // theme-allow: semantic hue; containers are palette-backed
+    val Coral: Color
+        @Composable get() = nudgeyTheme().palette.danger
 }
 
 @Composable
@@ -142,6 +159,7 @@ internal val SettingsPillShape = RoundedCornerShape(16.dp)
 
 internal val LocalSettingsGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
+@Composable
 internal fun Modifier.settingsGlassSurface(
     backdrop: Backdrop,
     shape: Shape,
@@ -164,10 +182,11 @@ internal fun Modifier.settingsGlassSurface(
     shadowRadius = shadowRadius,
     shadowColor = shadowColor,
     highlightAlpha = highlightAlpha,
-    sheenAlpha = 0.10f,
+    sheenAlpha = nudgeyTheme().palette.glassSheen.alpha,
     veilAlpha = 0.02f,
 )
 
+@Composable
 internal fun Modifier.settingsGlassCircle(
     backdrop: Backdrop,
     tintTop: Color = SettingsColors.GlassSoft.copy(alpha = 0.30f),
@@ -184,6 +203,7 @@ internal fun Modifier.settingsGlassCircle(
     shadowColor = Color.Black.copy(alpha = 0.30f),
 )
 
+@Composable
 internal fun Modifier.settingsGlassPill(
     backdrop: Backdrop,
     tintTop: Color,
@@ -208,26 +228,41 @@ internal fun Modifier.settingsGlassPill(
 
 @Composable
 internal fun SettingsBackdrop(modifier: Modifier = Modifier) {
+    val palette = nudgeyTheme().palette
     Box(modifier = modifier.fillMaxSize().background(SettingsColors.Background)) {
-        Image(
-            painter = painterResource(SettingsRes.drawable.settings_forest_bg),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-            alpha = 0.58f,
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to SettingsColors.Background.copy(alpha = 0.78f),
-                        0.28f to SettingsColors.Background.copy(alpha = 0.46f),
-                        0.72f to SettingsColors.Background.copy(alpha = 0.82f),
-                        1f to SettingsColors.BackgroundDeep.copy(alpha = 0.98f),
-                    ),
-                ),
-        )
+        when (
+            val backdrop = themedBackdrop(
+                BackdropSlot.SETTINGS,
+                painterResource(SettingsRes.drawable.settings_forest_bg),
+            )
+        ) {
+            is ThemedBackdrop.Artwork -> {
+                Image(
+                    painter = backdrop.painter,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    alpha = 0.58f,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to palette.screenOverlayTop,
+                                0.28f to palette.screenOverlayMid,
+                                0.72f to palette.screenOverlayBottom,
+                                1f to palette.screenOverlayBottom,
+                            ),
+                        ),
+                )
+            }
+            is ThemedBackdrop.Gradient -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(backdrop.colors)),
+            )
+        }
     }
 }
 
@@ -355,7 +390,7 @@ internal fun GlassSection(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     listOf(
-                        SettingsColors.Teal.copy(alpha = 0.50f),
+                        SettingsColors.Border,
                         SettingsColors.BorderSoft,
                     ),
                 ),
@@ -367,12 +402,13 @@ internal fun GlassSection(
 
 @Composable
 internal fun SettingsDivider(startPadding: Dp = 74.dp) {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = startPadding)
             .height(1.dp)
-            .background(Color.White.copy(alpha = 0.075f)),
+            .background(palette.glassBorderBottom),
     )
 }
 
@@ -565,13 +601,14 @@ internal fun SettingsSwitchIndicator(
     checked: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     val track by animateColorAsState(
-        targetValue = if (checked) SettingsColors.Lime else Color(0xFF2A3C34),
+        targetValue = if (checked) palette.accent else palette.glassTintBottom,
         animationSpec = tween(200),
         label = "settingsSwitchTrack",
     )
     val border by animateColorAsState(
-        targetValue = if (checked) SettingsColors.Lime.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.10f),
+        targetValue = if (checked) palette.accent.copy(alpha = 0.75f) else palette.glassBorderTop,
         animationSpec = tween(200),
         label = "settingsSwitchBorder",
     )
@@ -599,7 +636,7 @@ internal fun SettingsSwitchIndicator(
                     spotColor = SettingsColors.Lime.copy(alpha = 0.35f),
                 )
                 .clip(CircleShape)
-                .background(if (checked) SettingsColors.Text else Color(0xFFE7EFE9)),
+                .background(palette.textHigh),
         )
     }
 }
@@ -613,36 +650,37 @@ internal fun SelectionPill(
     modifier: Modifier = Modifier,
 ) {
     val shape = SettingsPillShape
+    val palette = nudgeyTheme().palette
     val backdrop = LocalSettingsGlassBackdrop.current
     val background by animateColorAsState(
         targetValue = if (selected) {
-            SettingsColors.Lime.copy(alpha = 0.10f)
+            palette.accent.copy(alpha = 0.10f)
         } else {
-            Color.White.copy(alpha = 0.035f)
+            palette.glassBorderTop.copy(alpha = 0.035f)
         },
         animationSpec = tween(180),
         label = "pillBackground",
     )
     val glassTop by animateColorAsState(
         targetValue = if (selected) {
-            SettingsColors.Lime.copy(alpha = 0.18f)
+            palette.accent.copy(alpha = 0.18f)
         } else {
-            Color.White.copy(alpha = 0.05f)
+            palette.glassBorderTop.copy(alpha = 0.05f)
         },
         animationSpec = tween(180),
         label = "pillGlassTop",
     )
     val glassBottom by animateColorAsState(
         targetValue = if (selected) {
-            SettingsColors.Lime.copy(alpha = 0.10f)
+            palette.accent.copy(alpha = 0.10f)
         } else {
-            Color.White.copy(alpha = 0.025f)
+            palette.glassBorderBottom.copy(alpha = 0.025f)
         },
         animationSpec = tween(180),
         label = "pillGlassBottom",
     )
     val border by animateColorAsState(
-        targetValue = if (selected) SettingsColors.Lime.copy(alpha = 0.92f) else SettingsColors.Teal.copy(alpha = 0.24f),
+        targetValue = if (selected) palette.accent.copy(alpha = 0.92f) else palette.glassBorderTop.copy(alpha = 0.24f),
         animationSpec = tween(180),
         label = "pillBorder",
     )
@@ -730,14 +768,15 @@ internal fun NudgeySettingsDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val closeLabel = stringResource(Res.string.settings_close)
+    val palette = nudgeyTheme().palette
     val backdrop = LocalSettingsGlassBackdrop.current
     val shape = RoundedCornerShape(26.dp)
     val surfaceModifier = if (backdrop != null) {
         Modifier.settingsGlassSurface(
             backdrop = backdrop,
             shape = shape,
-            tintTop = Color(0xFF0D2A21).copy(alpha = 0.20f),
-            tintBottom = Color(0xFF071A14).copy(alpha = 0.28f),
+            tintTop = palette.glassTintTop.copy(alpha = 0.20f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.28f),
             blurRadius = 14.dp,
             lensHeight = 20.dp,
             lensAmount = 28.dp,
@@ -750,20 +789,20 @@ internal fun NudgeySettingsDialog(
             .clip(shape)
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF0D2A21), Color(0xFF071A14)),
+                    listOf(palette.glassOverlaySolid, palette.glassTintBottom),
                 ),
             )
     }
     val closeSurfaceModifier = if (backdrop != null) {
         Modifier.settingsGlassCircle(
             backdrop = backdrop,
-            tintTop = Color.White.copy(alpha = 0.10f),
-            tintBottom = Color.White.copy(alpha = 0.04f),
+            tintTop = palette.textHigh.copy(alpha = 0.10f),
+            tintBottom = palette.textHigh.copy(alpha = 0.04f),
         )
     } else {
         Modifier
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(palette.glassBorderTop.copy(alpha = 0.06f))
     }
     Dialog(
         onDismissRequest = onDismiss,
@@ -778,46 +817,60 @@ internal fun NudgeySettingsDialog(
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
-                        listOf(SettingsColors.Teal.copy(alpha = 0.50f), SettingsColors.BorderSoft),
+                        listOf(palette.glassBorderTop, palette.glassBorderBottom),
                     ),
                     shape = shape,
                 ),
         ) {
-            Image(
-                painter = painterResource(SettingsRes.drawable.settings_forest_bg),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alpha = 0.46f,
-                modifier = Modifier
-                    .matchParentSize()
-                    .blur(radius = 18.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color(0x660D2A21),
-                                Color(0x80071A14),
+            when (
+                val art = themedBackdrop(
+                    BackdropSlot.SETTINGS,
+                    painterResource(SettingsRes.drawable.settings_forest_bg),
+                )
+            ) {
+                is ThemedBackdrop.Artwork -> {
+                    Image(
+                        painter = art.painter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        alpha = 0.46f,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .blur(radius = 18.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        palette.glassTintTop.copy(alpha = 0.40f),
+                                        palette.glassTintBottom.copy(alpha = 0.50f),
+                                    ),
+                                ),
                             ),
-                        ),
-                    ),
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.14f),
-                                Color.Transparent,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        palette.glassSheen,
+                                        Color.Transparent,
+                                    ),
+                                    center = Offset.Zero,
+                                    radius = 500f,
+                                ),
                             ),
-                            center = Offset.Zero,
-                            radius = 500f,
-                        ),
-                    ),
-            )
+                    )
+                }
+                is ThemedBackdrop.Gradient -> Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(palette.glassOverlaySolid),
+                )
+            }
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
@@ -877,13 +930,14 @@ internal fun SettingsDialogAction(
     primary: Boolean = true,
 ) {
     val shape = RoundedCornerShape(16.dp)
+    val palette = nudgeyTheme().palette
     val backdrop = LocalSettingsGlassBackdrop.current
     val surfaceModifier = if (!primary && backdrop != null) {
         Modifier.settingsGlassSurface(
             backdrop = backdrop,
             shape = shape,
-            tintTop = Color.White.copy(alpha = 0.08f),
-            tintBottom = Color.White.copy(alpha = 0.04f),
+            tintTop = palette.glassBorderTop.copy(alpha = 0.08f),
+            tintBottom = palette.glassBorderBottom.copy(alpha = 0.04f),
             blurRadius = 8.dp,
             lensHeight = 10.dp,
             lensAmount = 14.dp,
@@ -896,10 +950,13 @@ internal fun SettingsDialogAction(
             .clip(shape)
             .background(
                 if (primary) {
-                    Brush.horizontalGradient(listOf(SettingsColors.Lime, SettingsColors.Green))
+                    Brush.horizontalGradient(listOf(palette.accent, palette.accent))
                 } else {
                     Brush.horizontalGradient(
-                        listOf(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.03f)),
+                        listOf(
+                            palette.glassBorderTop.copy(alpha = 0.06f),
+                            palette.glassBorderBottom.copy(alpha = 0.03f),
+                        ),
                     )
                 },
             )
@@ -910,7 +967,7 @@ internal fun SettingsDialogAction(
             .then(surfaceModifier)
             .border(
                 1.dp,
-                if (primary) Color.Transparent else SettingsColors.BorderSoft,
+                if (primary) Color.Transparent else palette.glassBorderBottom,
                 shape,
             )
             .clickable(role = Role.Button, onClick = onClick)
@@ -920,7 +977,7 @@ internal fun SettingsDialogAction(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = if (primary) ForestNight else SettingsColors.Text,
+            color = if (primary) palette.onAccent else palette.textHigh,
             maxLines = 1,
         )
     }
@@ -935,6 +992,7 @@ internal fun SettingsChoiceRow(
     supportingText: String? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -942,16 +1000,16 @@ internal fun SettingsChoiceRow(
                 if (selected) {
                     Modifier.nudgeyStaticGlass(
                         shape = RoundedCornerShape(14.dp),
-                        tintTop = SettingsColors.Lime.copy(alpha = 0.10f),
-                        tintBottom = SettingsColors.Lime.copy(alpha = 0.05f),
+                        tintTop = palette.accent.copy(alpha = 0.10f),
+                        tintBottom = palette.accent.copy(alpha = 0.05f),
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                SettingsColors.Lime.copy(alpha = 0.32f),
-                                SettingsColors.BorderSoft,
+                                palette.accent.copy(alpha = 0.32f),
+                                palette.glassBorderBottom,
                             ),
                         ),
                         shadowRadius = 6.dp,
-                        sheenAlpha = 0.06f,
+                        sheenAlpha = palette.glassSheen.alpha,
                     )
                 } else {
                     Modifier
@@ -987,13 +1045,13 @@ internal fun SettingsChoiceRow(
                 modifier = Modifier
                     .size(26.dp)
                     .clip(CircleShape)
-                    .background(SettingsColors.Lime),
+                    .background(palette.accent),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = null,
-                    tint = ForestNight,
+                    tint = palette.onAccent,
                     modifier = Modifier.size(16.dp),
                 )
             }

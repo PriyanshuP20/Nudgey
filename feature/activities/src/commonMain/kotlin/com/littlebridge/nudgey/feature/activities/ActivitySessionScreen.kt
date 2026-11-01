@@ -48,6 +48,8 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
 import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
@@ -64,6 +66,7 @@ fun ActivitySessionScreen(
     modifier: Modifier = Modifier,
     viewModel: ActivitySessionViewModel,
 ) {
+    val palette = nudgeyTheme().palette
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val errorMessage = stringResource(Res.string.activity_error_body)
@@ -121,7 +124,7 @@ fun ActivitySessionScreen(
                         letterSpacing = 1.4.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = ActivityColors.Lime,
+                    color = palette.accentInk,
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Spacer(modifier = Modifier.size(48.dp))
@@ -137,8 +140,8 @@ fun ActivitySessionScreen(
                         .background(
                             Brush.radialGradient(
                                 listOf(
-                                    ActivityColors.Lime.copy(alpha = 0.16f),
-                                    ActivityColors.Surface.copy(alpha = 0.62f),
+                                    palette.accent.copy(alpha = 0.16f),
+                                    palette.glassTintTop.copy(alpha = 0.62f),
                                     Color.Transparent,
                                 ),
                             ),
@@ -154,12 +157,12 @@ fun ActivitySessionScreen(
                                 tintBottom = Color.Transparent,
                                 borderBrush = Brush.verticalGradient(
                                     listOf(
-                                        Color.White.copy(alpha = 0.22f),
-                                        ActivityColors.Lime.copy(alpha = 0.30f),
+                                        palette.glassBorderTop.copy(alpha = 0.22f),
+                                        palette.accent.copy(alpha = 0.30f),
                                     ),
                                 ),
                                 shadowRadius = 0.dp,
-                                sheenAlpha = 0.10f,
+                                sheenAlpha = palette.glassSheen.alpha,
                             ),
                     )
                     TimerRing(
@@ -174,7 +177,7 @@ fun ActivitySessionScreen(
                                 fontSize = 54.sp,
                                 lineHeight = 60.sp,
                             ),
-                            color = ActivityColors.Text,
+                            color = palette.textHigh,
                         )
                         Text(
                             text = stringResource(
@@ -185,7 +188,7 @@ fun ActivitySessionScreen(
                                 },
                             ),
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (state.paused) ActivityColors.Lime else ActivityColors.TextMuted,
+                            color = if (state.paused) palette.accentInk else palette.textMid,
                         )
                     }
                 }
@@ -197,13 +200,13 @@ fun ActivitySessionScreen(
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                     ),
-                    color = ActivityColors.Text,
+                    color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = stringResource(activity.category.label),
                     style = MaterialTheme.typography.labelMedium,
-                    color = ActivityColors.Lime,
+                    color = palette.accentInk,
                 )
                 Spacer(modifier = Modifier.height(22.dp))
                 SessionGuidance(activity)
@@ -235,7 +238,7 @@ fun ActivitySessionScreen(
                 ) {
                     Text(
                         text = stringResource(Res.string.activity_session_end),
-                        color = ActivityColors.TextMuted,
+                        color = palette.textMid,
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
@@ -249,20 +252,23 @@ fun ActivitySessionScreen(
                 closeContentDescription = stringResource(Res.string.activity_back),
                 closeIcon = Icons.Outlined.Close,
                 backdrop = LocalActivityGlassBackdrop.current,
-                tintTop = ActivityColors.SurfaceElevated.copy(alpha = 0.97f),
-                tintBottom = ActivityColors.Background.copy(alpha = 0.99f),
-                fallbackTop = ActivityColors.SurfaceElevated,
-                fallbackBottom = ActivityColors.Background,
+                tintTop = palette.glassTintTop.copy(alpha = 0.97f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.99f),
+                fallbackTop = palette.glassOverlaySolid,
+                fallbackBottom = palette.glassTintBottom,
                 borderBrush = Brush.verticalGradient(
-                    listOf(ActivityColors.Border.copy(alpha = 0.60f), Color.White.copy(alpha = 0.16f)),
+                    listOf(
+                        palette.accent.copy(alpha = 0.28f * 0.60f),
+                        palette.glassBorderTop.copy(alpha = 0.16f),
+                    ),
                 ),
-                titleColor = ActivityColors.Text,
-                closeTint = ActivityColors.TextMuted,
+                titleColor = palette.textHigh,
+                closeTint = palette.textMid,
             ) {
                 Text(
                     text = stringResource(Res.string.activity_session_end_body),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ActivityColors.TextMuted,
+                    color = palette.textMid,
                 )
                 Spacer(modifier = Modifier.height(18.dp))
                 Row(
@@ -272,14 +278,14 @@ fun ActivitySessionScreen(
                     TextButton(onClick = viewModel::dismissEndDialog) {
                         Text(
                             text = stringResource(Res.string.activity_session_keep_going),
-                            color = ActivityColors.Lime,
+                            color = palette.accentInk,
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     TextButton(onClick = viewModel::confirmEnd) {
                         Text(
                             text = stringResource(Res.string.activity_session_end),
-                            color = ActivityColors.Error,
+                            color = palette.danger,
                         )
                     }
                 }
@@ -295,6 +301,7 @@ fun ActivitySessionScreen(
 
 @Composable
 private fun SessionGuidance(activity: Activity) {
+    val palette = nudgeyTheme().palette
     val steps = activity.steps.take(2)
     val backdrop = LocalActivityGlassBackdrop.current
     val shape = RoundedCornerShape(20.dp)
@@ -302,8 +309,8 @@ private fun SessionGuidance(activity: Activity) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
             shape = shape,
-            tintTop = ActivityColors.Surface.copy(alpha = 0.28f),
-            tintBottom = ActivityColors.Background.copy(alpha = 0.36f),
+            tintTop = palette.glassTintTop.copy(alpha = 0.28f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.36f),
             blurRadius = 10.dp,
             lensHeight = 12.dp,
             lensAmount = 18.dp,
@@ -313,7 +320,7 @@ private fun SessionGuidance(activity: Activity) {
     } else {
         Modifier
             .clip(shape)
-            .background(ActivityColors.Surface.copy(alpha = 0.7f))
+            .background(palette.glassTintTop.copy(alpha = 0.7f))
     }
     Column(
         modifier = Modifier
@@ -325,7 +332,7 @@ private fun SessionGuidance(activity: Activity) {
         Text(
             text = stringResource(Res.string.activity_session_guidance),
             style = MaterialTheme.typography.labelMedium,
-            color = ActivityColors.TextFaint,
+            color = palette.textLow,
         )
         Spacer(modifier = Modifier.height(8.dp))
         steps.forEachIndexed { index, step ->
@@ -333,13 +340,13 @@ private fun SessionGuidance(activity: Activity) {
                 Text(
                     text = "${index + 1}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = ActivityColors.Lime,
+                    color = palette.accentInk,
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
                     text = stringResource(step.title),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ActivityColors.TextMuted,
+                    color = palette.textMid,
                 )
             }
             if (index < steps.lastIndex) Spacer(modifier = Modifier.height(6.dp))
@@ -349,11 +356,12 @@ private fun SessionGuidance(activity: Activity) {
 
 @Composable
 private fun TimerRing(progress: Float, modifier: Modifier = Modifier) {
+    val palette = nudgeyTheme().palette
     Canvas(modifier = modifier) {
         val stroke = 10.dp.toPx()
         val inset = stroke / 2
         drawArc(
-            color = ActivityColors.Border.copy(alpha = 0.38f),
+            color = palette.glassBorderTop.copy(alpha = 0.38f),
             startAngle = -90f,
             sweepAngle = 360f,
             useCenter = false,
@@ -362,7 +370,7 @@ private fun TimerRing(progress: Float, modifier: Modifier = Modifier) {
             style = Stroke(width = stroke, cap = StrokeCap.Round),
         )
         drawArc(
-            brush = Brush.sweepGradient(listOf(ActivityColors.Lime, ActivityColors.LimeBright)),
+            brush = Brush.sweepGradient(listOf(palette.accent, GrowthGreen)),
             startAngle = -90f,
             sweepAngle = 360f * progress.coerceIn(0f, 1f),
             useCenter = false,

@@ -53,7 +53,6 @@ class MainActivity : ComponentActivity(), KoinComponent {
     private val themeStore: ThemeStore by inject()
     private val focusRepository: FocusRepository by inject()
     private val focusStartRequests: FocusStartRequests by inject()
-    private val systemBarsAppearance: SystemBarsAppearance by inject()
     private val actionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val notificationPermissionController: NotificationPermissionController by inject()
 
@@ -71,8 +70,8 @@ class MainActivity : ComponentActivity(), KoinComponent {
         setContent {
             val language by localeController.current.collectAsStateWithLifecycle()
             val themeChoice by themeController.choice.collectAsStateWithLifecycle()
-            val darkSurface by systemBarsAppearance.darkSurface.collectAsStateWithLifecycle()
-            val darkTheme = when (themeChoice.resolve(isSystemInDarkTheme())) {
+            val resolvedTheme = themeChoice.resolve(isSystemInDarkTheme())
+            val darkTheme = when (resolvedTheme) {
                 ThemeId.FOREST, ThemeId.DARK -> true
                 ThemeId.WHITE -> false
             }
@@ -86,12 +85,26 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 }
             }
 
-            val useDarkStatusBarIcons = !showSplash && !darkSurface && (!darkTheme || showValueProps)
-            val useDarkNavigationBarIcons = !darkTheme && !showSplash && !showValueProps && !darkSurface
+            // Bar polarity follows the resolved theme, not screen-level dark
+            // flags (those were forest-era assumptions; value props are the
+            // only light surface inside a dark theme). Splash included: the
+            // splash backdrop is themed too.
+            val useDarkStatusBarIcons = !darkTheme || showValueProps
+            val useDarkNavigationBarIcons = !darkTheme && !showValueProps
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = useDarkStatusBarIcons
                     isAppearanceLightNavigationBars = useDarkNavigationBarIcons
+                }
+                // Edge-to-edge scrim on 3-button devices ignores app themes;
+                // pin the bar to the resolved surface so it always matches.
+                window.navigationBarColor = when (resolvedTheme) {
+                    ThemeId.FOREST -> 0xFF071A16.toInt()
+                    ThemeId.WHITE -> 0xFFF8FAF6.toInt()
+                    ThemeId.DARK -> 0xFF0B0C0B.toInt()
+                }
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    window.isNavigationBarContrastEnforced = false
                 }
             }
             localeProvider.Provide(language.tag) {

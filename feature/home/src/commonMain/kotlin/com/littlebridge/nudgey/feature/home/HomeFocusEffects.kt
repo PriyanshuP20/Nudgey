@@ -29,12 +29,11 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 private val CardShape = RoundedCornerShape(30.dp)
 private val PerimeterRadius = 30.dp
-private val GlowLime = Color(0xFFA3F75A)
-private val GlowEmerald = Color(0xFF2BC46A)
 
 /**
  * Card content sits above a breathing halo. The perimeter light follows the
@@ -45,6 +44,10 @@ internal fun FocusCardSurface(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val glowLime = palette.accent
+    val glowEmerald = GrowthGreen
     val glowTransition = rememberInfiniteTransition(label = "focusCardGlow")
     val glowAlpha by glowTransition.animateFloat(
         initialValue = 0.17f,
@@ -88,9 +91,9 @@ internal fun FocusCardSurface(
                 .background(
                     brush = Brush.verticalGradient(
                         listOf(
-                            GlowLime.copy(alpha = 0.92f),
-                            GlowEmerald.copy(alpha = 0.48f),
-                            GlowLime.copy(alpha = 0.16f),
+                            glowLime.copy(alpha = 0.92f),
+                            glowEmerald.copy(alpha = 0.48f),
+                            glowLime.copy(alpha = 0.16f),
                         ),
                     ),
                     shape = CardShape,
@@ -106,7 +109,7 @@ internal fun FocusCardSurface(
                 }
                 .blur(radius = 58.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
                 .background(
-                    color = GlowEmerald.copy(alpha = 0.46f),
+                    color = glowEmerald.copy(alpha = 0.46f),
                     shape = CardShape,
                 ),
         )
@@ -122,8 +125,8 @@ internal fun FocusCardSurface(
                 .background(
                     brush = Brush.verticalGradient(
                         listOf(
-                            GlowEmerald.copy(alpha = 0.34f),
-                            GlowLime.copy(alpha = 0.10f),
+                            glowEmerald.copy(alpha = 0.34f),
+                            glowLime.copy(alpha = 0.10f),
                             Color.Transparent,
                         ),
                     ),
@@ -134,14 +137,14 @@ internal fun FocusCardSurface(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(CardShape)
-                .background(ForestNight)
+                .background(theme.material.background)
                 .border(
                     width = 1.dp,
                     brush = Brush.linearGradient(
                         listOf(
-                            GlowLime.copy(alpha = 0.72f),
-                            GlowEmerald.copy(alpha = 0.55f),
-                            GlowLime.copy(alpha = 0.28f),
+                            glowLime.copy(alpha = 0.72f),
+                            glowEmerald.copy(alpha = 0.55f),
+                            glowLime.copy(alpha = 0.28f),
                         ),
                     ),
                     shape = CardShape,
@@ -149,12 +152,16 @@ internal fun FocusCardSurface(
             content = content,
         )
         androidx.compose.foundation.Canvas(modifier = Modifier.matchParentSize()) {
-            drawPerimeterLight(orbit)
+            drawPerimeterLight(orbit, glowLime, palette.textHigh)
         }
     }
 }
 
-private fun DrawScope.drawPerimeterLight(progress: Float) {
+private fun DrawScope.drawPerimeterLight(
+    progress: Float,
+    glowLime: Color,
+    highlight: Color,
+) {
     val radius = PerimeterRadius.toPx()
     val inset = 0.5.dp.toPx()
     if (size.width <= inset * 2 || size.height <= inset * 2) return
@@ -181,7 +188,7 @@ private fun DrawScope.drawPerimeterLight(progress: Float) {
     drawCircle(
         brush = Brush.radialGradient(
             colors = listOf(
-                GlowLime.copy(alpha = 0.16f * fade),
+                glowLime.copy(alpha = 0.16f * fade),
                 Color.Transparent,
             ),
             center = head,
@@ -193,8 +200,8 @@ private fun DrawScope.drawPerimeterLight(progress: Float) {
     drawCircle(
         brush = Brush.radialGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.82f * fade),
-                GlowLime.copy(alpha = 0.42f * fade),
+                highlight.copy(alpha = 0.82f * fade),
+                glowLime.copy(alpha = 0.42f * fade),
                 Color.Transparent,
             ),
             center = head,
@@ -204,7 +211,7 @@ private fun DrawScope.drawPerimeterLight(progress: Float) {
         center = head,
     )
     drawCircle(
-        color = Color.White.copy(alpha = 0.92f * fade),
+        color = highlight.copy(alpha = 0.92f * fade),
         radius = 3.6.dp.toPx(),
         center = head,
     )
@@ -214,7 +221,7 @@ private fun DrawScope.drawPerimeterLight(progress: Float) {
         val point: Offset = measure.getPosition(distance)
         val strength = (1f - index / 42f) * fade
         drawCircle(
-            color = GlowLime.copy(alpha = 0.22f * strength),
+            color = glowLime.copy(alpha = 0.22f * strength),
             radius = (8.5f - index * 0.18f).coerceAtLeast(1.0f).dp.toPx(),
             center = point,
         )

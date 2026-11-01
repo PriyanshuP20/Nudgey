@@ -81,10 +81,12 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
-import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
+import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
 import com.littlebridge.nudgey.feature.home.resources.home_activity_music
 import com.littlebridge.nudgey.feature.home.resources.home_activity_read
@@ -97,15 +99,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-private val HomeBackground = Color(0xFF03130F)
-private val HomeSurface = Color(0xFF081F16)
-private val HomeSurfaceRaised = Color(0xFF0B291E)
-private val HomeBorder = Color(0xFF1A5B3E)
-private val HomeText = Color(0xFFF4F8F4)
-private val HomeMuted = Color(0xFFAEC5B6)
-private val HomeFaint = Color(0xFF789888)
-private val HomeLime = Color(0xFFA3F75A)
 
 private data class HomeActivity(
     val id: String,
@@ -130,13 +123,15 @@ fun HomeScreen(
     onSeeAllActivities: () -> Unit = {},
     onActivityClick: (String) -> Unit = {},
 ) {
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     val activities = listOf(
         HomeActivity(
             id = "walk",
             title = stringResource(Res.string.home_activity_walk),
             duration = stringResource(Res.string.home_activity_walk_duration),
             icon = Icons.Outlined.DirectionsWalk,
-            tint = HomeLime,
+            tint = palette.accent,
             image = HomeRes.drawable.home_activity_walk,
         ),
         HomeActivity(
@@ -144,7 +139,7 @@ fun HomeScreen(
             title = stringResource(Res.string.home_activity_read),
             duration = stringResource(Res.string.home_activity_read_duration),
             icon = Icons.Outlined.MenuBook,
-            tint = Color(0xFFFFC15E),
+            tint = WarmAmber,
             image = HomeRes.drawable.home_activity_read,
         ),
         HomeActivity(
@@ -152,7 +147,7 @@ fun HomeScreen(
             title = stringResource(Res.string.home_activity_music),
             duration = stringResource(Res.string.home_activity_music_duration),
             icon = Icons.Outlined.MusicNote,
-            tint = Color(0xFFB8A2FF),
+            tint = palette.accent,
             image = HomeRes.drawable.home_activity_music,
         ),
         HomeActivity(
@@ -160,14 +155,14 @@ fun HomeScreen(
             title = stringResource(Res.string.home_activity_stretch),
             duration = stringResource(Res.string.home_activity_stretch_duration),
             icon = Icons.Outlined.SelfImprovement,
-            tint = Color(0xFFFF8FA3),
+            tint = palette.danger,
             image = HomeRes.drawable.home_activity_stretch,
         ),
     )
 
     val homeBackdrop = rememberLayerBackdrop()
 
-    Box(modifier = modifier.fillMaxSize().background(HomeBackground)) {
+    Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         HomeBackdrop(modifier = Modifier.layerBackdrop(homeBackdrop))
 
         Column(
@@ -192,25 +187,25 @@ fun HomeScreen(
             Text(
                 text = dateLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = HomeMuted,
+                color = palette.textMid,
                 letterSpacing = 1.2.sp,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(Res.string.home_headline_top),
                 style = MaterialTheme.typography.displayMedium,
-                color = HomeText,
+                color = palette.textHigh,
             )
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = stringResource(Res.string.home_headline_for) + " ",
                     style = MaterialTheme.typography.displayMedium,
-                    color = HomeText,
+                    color = palette.textHigh,
                 )
                 Text(
                     text = stringResource(Res.string.home_headline_life),
                     style = MaterialTheme.typography.displayMedium,
-                    color = HomeLime,
+                    color = palette.accent,
                 )
                 LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             }
@@ -218,7 +213,7 @@ fun HomeScreen(
             Text(
                 text = stringResource(Res.string.home_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
-                color = HomeMuted,
+                color = palette.textMid,
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -235,8 +230,8 @@ fun HomeScreen(
                 StatCard(
                     backdrop = homeBackdrop,
                     icon = Icons.Outlined.Schedule,
-                    tint = HomeLime,
-                    container = Color(0xFF123A29),
+                    tint = palette.accent,
+                    container = palette.accentInk.copy(alpha = 0.16f),
                     value = stringResource(Res.string.home_minutes_value, focusMinutesToday),
                     label = stringResource(Res.string.home_focus_time_today),
                     modifier = Modifier.weight(1f),
@@ -245,7 +240,7 @@ fun HomeScreen(
                     backdrop = homeBackdrop,
                     icon = Icons.Outlined.LocalFireDepartment,
                     tint = WarmAmber,
-                    container = Color(0xFF3A2B16),
+                    container = WarmAmber.copy(alpha = 0.18f),
                     value = pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays),
                     label = stringResource(Res.string.home_current_streak),
                     modifier = Modifier.weight(1f),
@@ -261,7 +256,7 @@ fun HomeScreen(
                     text = stringResource(Res.string.home_try_instead),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = HomeText,
+                    color = palette.textHigh,
                 )
                 Row(
                     modifier = Modifier
@@ -274,12 +269,12 @@ fun HomeScreen(
                     Text(
                         text = stringResource(Res.string.home_see_all),
                         style = MaterialTheme.typography.labelMedium,
-                        color = HomeLime,
+                        color = palette.accentInk,
                     )
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = HomeLime,
+                        tint = palette.accentInk,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -302,39 +297,53 @@ fun HomeScreen(
 
 @Composable
 private fun HomeBackdrop(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize().background(HomeBackground)) {
-        Image(
-            painter = painterResource(HomeRes.drawable.home_forest_bg),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.TopCenter,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to HomeBackground.copy(alpha = 0.30f),
-                        0.34f to HomeBackground.copy(alpha = 0.44f),
-                        0.68f to HomeBackground.copy(alpha = 0.78f),
-                        1f to HomeBackground.copy(alpha = 0.97f),
-                    ),
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            HomeBackground.copy(alpha = 0.46f),
-                            Color.Transparent,
-                            HomeBackground.copy(alpha = 0.30f),
+    val palette = nudgeyTheme().palette
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        when (
+            val backdrop = themedBackdrop(
+                BackdropSlot.HOME,
+                painterResource(HomeRes.drawable.home_forest_bg),
+            )
+        ) {
+            is ThemedBackdrop.Artwork -> {
+                Image(
+                    painter = backdrop.painter,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to palette.screenOverlayTop,
+                                0.5f to palette.screenOverlayMid,
+                                1f to palette.screenOverlayBottom,
+                            ),
                         ),
-                    ),
-                ),
-        )
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    palette.screenOverlayTop,
+                                    Color.Transparent,
+                                    palette.screenOverlayTop,
+                                ),
+                            ),
+                        ),
+                )
+            }
+            is ThemedBackdrop.Gradient -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(backdrop.colors)),
+            )
+        }
     }
 }
 
@@ -344,6 +353,7 @@ private fun HomeHeader(
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -354,12 +364,12 @@ private fun HomeHeader(
             Text(
                 text = stringResource(Res.string.brand_name),
                 style = MaterialTheme.typography.titleLarge,
-                color = HomeText,
+                color = palette.textHigh,
             )
             Text(
                 text = stringResource(Res.string.home_brand_tagline),
                 style = MaterialTheme.typography.bodySmall,
-                color = HomeMuted,
+                color = palette.textMid,
             )
         }
         Box {
@@ -367,14 +377,18 @@ private fun HomeHeader(
                 onClick = onNotificationsClick,
                 modifier = Modifier
                     .size(48.dp)
-                    .homeGlassCircle(backdrop)
+                    .homeGlassCircle(
+                        backdrop = backdrop,
+                        tintTop = palette.glassTintTop.copy(alpha = 0.34f),
+                        tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
+                    )
                     .clip(CircleShape)
-                    .border(1.dp, HomeBorder.copy(alpha = 0.8f), CircleShape),
+                    .border(1.dp, palette.glassBorderTop, CircleShape),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = stringResource(Res.string.home_notifications),
-                    tint = HomeText,
+                    tint = palette.textHigh,
                     modifier = Modifier.size(23.dp),
                 )
             }
@@ -383,23 +397,27 @@ private fun HomeHeader(
                     .align(Alignment.TopEnd)
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFFF6B6B)),
+                    .background(palette.danger),
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .homeGlassCircle(backdrop)
+                .homeGlassCircle(
+                    backdrop = backdrop,
+                    tintTop = palette.glassTintTop.copy(alpha = 0.34f),
+                    tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
+                )
                 .clip(CircleShape)
-                .border(1.dp, Color(0xFF8A9A90).copy(alpha = 0.8f), CircleShape)
+                .border(1.dp, palette.glassBorderTop, CircleShape)
                 .clickable(onClick = onProfileClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.Person,
                 contentDescription = stringResource(Res.string.home_profile),
-                tint = Color(0xFFE1E9E3),
+                tint = palette.textHigh,
                 modifier = Modifier.size(26.dp),
             )
         }
@@ -411,6 +429,8 @@ private fun FocusCard(
     onStartFocus: () -> Unit,
     focusDurationMinutes: Int,
 ) {
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     FocusCardSurface(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Image(
@@ -425,9 +445,9 @@ private fun FocusCard(
                     .matchParentSize()
                     .background(
                         Brush.horizontalGradient(
-                            0f to ForestNight,
-                            0.42f to ForestNight.copy(alpha = 0.94f),
-                            0.72f to ForestNight.copy(alpha = 0.56f),
+                            0f to theme.material.background,
+                            0.42f to theme.material.background.copy(alpha = 0.94f),
+                            0.72f to theme.material.background.copy(alpha = 0.56f),
                             1f to Color.Transparent,
                         ),
                     ),
@@ -438,8 +458,8 @@ private fun FocusCard(
                     .background(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
-                            0.72f to ForestNight.copy(alpha = 0.32f),
-                            1f to ForestNight.copy(alpha = 0.72f),
+                            0.72f to theme.material.background.copy(alpha = 0.32f),
+                            1f to theme.material.background.copy(alpha = 0.72f),
                         ),
                     ),
             )
@@ -452,19 +472,19 @@ private fun FocusCard(
                         tintBottom = Color.Transparent,
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = 0.32f),
-                                HomeBorder.copy(alpha = 0.55f),
+                                palette.glassBorderTop,
+                                palette.glassBorderBottom,
                             ),
                         ),
                         shadowRadius = 0.dp,
-                        sheenAlpha = 0.10f,
+                        sheenAlpha = palette.glassSheen.alpha,
                     ),
             )
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
                     text = stringResource(Res.string.home_start_break),
                     style = MaterialTheme.typography.labelMedium,
-                    color = HomeLime,
+                    color = palette.accentInk,
                     letterSpacing = 1.4.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -473,14 +493,14 @@ private fun FocusCard(
                     text = stringResource(Res.string.home_hero_title, focusDurationMinutes),
                     modifier = Modifier.widthIn(max = 255.dp),
                     style = MaterialTheme.typography.headlineLarge,
-                    color = HomeText,
+                    color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(Res.string.home_hero_body),
                     modifier = Modifier.widthIn(max = 265.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
-                    color = HomeText.copy(alpha = 0.86f),
+                    color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 StartFocusButton(onClick = onStartFocus)
@@ -511,6 +531,7 @@ private fun FocusCard(
 
 @Composable
 private fun StartFocusButton(onClick: () -> Unit) {
+    val palette = nudgeyTheme().palette
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -532,7 +553,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
             }
             .shadow(elevation = elevation, shape = RoundedCornerShape(50), clip = false)
             .clip(RoundedCornerShape(50))
-            .background(Brush.horizontalGradient(listOf(ElectricLime, GrowthGreen)))
+            .background(Brush.horizontalGradient(listOf(palette.accent, GrowthGreen)))
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -548,13 +569,13 @@ private fun StartFocusButton(onClick: () -> Unit) {
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(ForestNight),
+                    .background(palette.onAccent),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = null,
-                    tint = ElectricLime,
+                    tint = palette.accent,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -563,12 +584,12 @@ private fun StartFocusButton(onClick: () -> Unit) {
                 text = stringResource(Res.string.home_start_focus),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = ForestNight,
+                color = palette.onAccent,
             )
             Icon(
                 imageVector = Icons.Default.KeyboardArrowRight,
                 contentDescription = null,
-                tint = ForestNight,
+                tint = palette.onAccent,
             )
             Spacer(modifier = Modifier.width(4.dp))
         }
@@ -577,21 +598,22 @@ private fun StartFocusButton(onClick: () -> Unit) {
 
 @Composable
 private fun HeroChip(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = modifier
             .heightIn(min = 36.dp)
             .nudgeyStaticGlass(
                 shape = RoundedCornerShape(50),
-                tintTop = ForestNight.copy(alpha = 0.58f),
-                tintBottom = ForestNight.copy(alpha = 0.42f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.58f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.24f),
-                        HomeBorder.copy(alpha = 0.65f),
+                        palette.glassBorderTop,
+                        palette.glassBorderBottom,
                     ),
                 ),
                 shadowRadius = 6.dp,
-                sheenAlpha = 0.08f,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .padding(horizontal = 9.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -599,14 +621,14 @@ private fun HeroChip(icon: ImageVector, text: String, modifier: Modifier = Modif
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = HomeText.copy(alpha = 0.78f),
+            tint = palette.textHigh,
             modifier = Modifier.size(13.dp),
         )
         Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = HomeText.copy(alpha = 0.86f),
+            color = palette.textHigh,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -623,26 +645,28 @@ private fun StatCard(
     label: String,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = modifier
             .heightIn(min = 82.dp)
             .homeGlassCard(
                 backdrop = backdrop,
                 shape = RoundedCornerShape(20.dp),
-                tintTop = HomeSurfaceRaised.copy(alpha = 0.22f),
-                tintBottom = HomeSurface.copy(alpha = 0.30f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.22f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.30f),
                 blurRadius = 10.dp,
                 lensHeight = 18.dp,
                 lensAmount = 24.dp,
                 shadowRadius = 10.dp,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .clip(RoundedCornerShape(20.dp))
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     listOf(
-                        Color(0xFFD8FFE1).copy(alpha = 0.55f),
-                        HomeBorder.copy(alpha = 0.72f),
+                        palette.glassBorderTop,
+                        palette.glassBorderBottom,
                     ),
                 ),
                 shape = RoundedCornerShape(20.dp),
@@ -669,13 +693,13 @@ private fun StatCard(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = HomeText,
+                color = palette.textHigh,
                 maxLines = 1,
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = HomeMuted,
+                color = palette.textMid,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -690,26 +714,28 @@ private fun ActivityCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = modifier
             .width(84.dp)
             .homeGlassCard(
                 backdrop = backdrop,
                 shape = RoundedCornerShape(18.dp),
-                tintTop = HomeSurface.copy(alpha = 0.14f),
-                tintBottom = HomeSurface.copy(alpha = 0.26f),
+                tintTop = palette.glassTintBottom.copy(alpha = 0.14f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.26f),
                 blurRadius = 8.dp,
                 lensHeight = 12.dp,
                 lensAmount = 18.dp,
                 shadowRadius = 8.dp,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .clip(RoundedCornerShape(18.dp))
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     listOf(
-                        Color(0xFFD8FFE1).copy(alpha = 0.52f),
-                        HomeBorder.copy(alpha = 0.68f),
+                        palette.glassBorderTop,
+                        palette.glassBorderBottom,
                     ),
                 ),
                 shape = RoundedCornerShape(18.dp),
@@ -729,8 +755,8 @@ private fun ActivityCard(
                     .background(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
-                            0.55f to HomeSurface.copy(alpha = 0.16f),
-                            1f to HomeSurface.copy(alpha = 0.92f),
+                            0.55f to palette.glassTintBottom.copy(alpha = 0.16f),
+                            1f to palette.glassTintBottom.copy(alpha = 0.92f),
                         ),
                     ),
             )
@@ -740,7 +766,7 @@ private fun ActivityCard(
                     .padding(8.dp)
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(HomeSurface.copy(alpha = 0.9f))
+                    .background(palette.glassTintBottom.copy(alpha = 0.9f))
                     .border(1.dp, activity.tint.copy(alpha = 0.8f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -760,7 +786,7 @@ private fun ActivityCard(
                     Brush.horizontalGradient(
                         listOf(
                             Color.Transparent,
-                            Color.White.copy(alpha = 0.28f),
+                            palette.glassBorderTop,
                             Color.Transparent,
                         ),
                     ),
@@ -771,7 +797,7 @@ private fun ActivityCard(
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.05f),
+                        0f to palette.glassSheen,
                         0.35f to Color.Transparent,
                     ),
                 )
@@ -783,7 +809,7 @@ private fun ActivityCard(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = HomeText,
+                color = palette.textHigh,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.heightIn(min = 30.dp),
@@ -792,18 +818,22 @@ private fun ActivityCard(
             Text(
                 text = activity.duration,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                color = HomeFaint,
+                color = palette.textFaint,
                 maxLines = 1,
             )
         }
     }
 }
 
-private fun Modifier.homeGlassCircle(backdrop: Backdrop): Modifier = nudgeyGlassSurface(
+private fun Modifier.homeGlassCircle(
+    backdrop: Backdrop,
+    tintTop: Color,
+    tintBottom: Color,
+): Modifier = nudgeyGlassSurface(
     backdrop = backdrop,
     shape = CircleShape,
-    tintTop = HomeSurfaceRaised.copy(alpha = 0.34f),
-    tintBottom = HomeSurface.copy(alpha = 0.42f),
+    tintTop = tintTop,
+    tintBottom = tintBottom,
     blurRadius = 8.dp,
     lensHeight = 10.dp,
     lensAmount = 14.dp,
@@ -827,6 +857,7 @@ private fun Modifier.homeGlassCard(
     lensHeight: Dp,
     lensAmount: Dp,
     shadowRadius: Dp,
+    sheenAlpha: Float,
 ): Modifier = nudgeyGlassSurface(
     backdrop = backdrop,
     shape = shape,
@@ -840,22 +871,23 @@ private fun Modifier.homeGlassCard(
     innerShadowRadius = shadowRadius,
     innerShadowColor = Color.Black.copy(alpha = 0.16f),
     highlightAlpha = 0.92f,
-    sheenAlpha = 0.11f,
+    sheenAlpha = sheenAlpha,
     veilAlpha = 0.025f,
 )
 
 @Composable
 private fun LeafAccent(modifier: Modifier = Modifier) {
+    val palette = nudgeyTheme().palette
     Canvas(modifier = modifier.size(28.dp)) {
         rotate(degrees = -28f) {
             drawOval(
-                color = HomeLime,
+                color = palette.accent,
                 topLeft = Offset(size.width * 0.18f, size.height * 0.05f),
                 size = Size(size.width * 0.5f, size.height * 0.72f),
             )
         }
         drawCircle(
-            color = Color(0xFFFFC64D),
+            color = WarmAmber,
             radius = size.width * 0.065f,
             center = Offset(size.width * 0.9f, size.height * 0.88f),
         )

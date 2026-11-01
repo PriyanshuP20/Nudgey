@@ -90,14 +90,13 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.theme.DeepSurface
-import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
-import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
-import com.littlebridge.nudgey.core.designsystem.theme.SoftCoral
+import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
-import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.focus.resources.Res as FocusRes
 import com.littlebridge.nudgey.feature.focus.resources.focus_forest_bg
 import com.littlebridge.nudgey.feature.focus.resources.focus_sapling
@@ -105,11 +104,6 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-private val FocusSecondary = Color(0xFFC5D6CD)
-private val FocusPanel = Color(0xFF102A22)
-private val FocusTrack = Color(0xFF14382A)
-private val FocusRingInner = Color(0xFF2A5A43)
 
 @Composable
 fun FocusRoute(
@@ -172,27 +166,42 @@ fun FocusScreen(
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
 ) {
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     val glassBackdrop = rememberLayerBackdrop()
-    Box(modifier = modifier.fillMaxSize().background(ForestNight)) {
+    Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         Box(modifier = Modifier.fillMaxSize().layerBackdrop(glassBackdrop)) {
-            Image(
-                painter = painterResource(FocusRes.drawable.focus_forest_bg),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to ForestNight.copy(alpha = 0.50f),
-                            0.32f to ForestNight.copy(alpha = 0.30f),
-                            0.68f to ForestNight.copy(alpha = 0.62f),
-                            1f to ForestNight.copy(alpha = 0.94f),
-                        ),
-                    ),
-            )
+            when (
+                val backdrop = themedBackdrop(
+                    BackdropSlot.FOCUS,
+                    painterResource(FocusRes.drawable.focus_forest_bg),
+                )
+            ) {
+                is ThemedBackdrop.Artwork -> {
+                    Image(
+                        painter = backdrop.painter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to palette.screenOverlayTop,
+                                    0.5f to palette.screenOverlayMid,
+                                    1f to palette.screenOverlayBottom,
+                                ),
+                            ),
+                    )
+                }
+                is ThemedBackdrop.Gradient -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(backdrop.colors)),
+                )
+            }
         }
         FocusAmbientLayer(active = state.ambientAnimation)
 
@@ -208,7 +217,7 @@ fun FocusScreen(
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                ElectricLime.copy(alpha = 0.30f * glow),
+                                palette.accent.copy(alpha = 0.30f * glow),
                                 GrowthGreen.copy(alpha = 0.12f * glow),
                                 Color.Transparent,
                             ),
@@ -320,6 +329,7 @@ fun FocusScreen(
 @Composable
 private fun FocusAmbientLayer(active: Boolean) {
     if (!active) return
+    val palette = nudgeyTheme().palette
     val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "focusAmbient")
     val alpha by transition.animateFloat(
         initialValue = 0.04f,
@@ -340,7 +350,7 @@ private fun FocusAmbientLayer(active: Boolean) {
             .background(
                 Brush.radialGradient(
                     colors = listOf(
-                        ElectricLime.copy(alpha = 0.22f),
+                        palette.accent.copy(alpha = 0.22f),
                         GrowthGreen.copy(alpha = 0.06f),
                         Color.Transparent,
                     ),
@@ -360,6 +370,7 @@ private fun FocusInProgressContent(
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
         val ringSize = (maxWidth - 40.dp)
@@ -403,7 +414,7 @@ private fun FocusInProgressContent(
                 text = stringResource(Res.string.focus_controls_note),
                 modifier = Modifier.padding(horizontal = 6.dp),
                 style = MaterialTheme.typography.labelSmall,
-                color = FocusSecondary.copy(alpha = 0.78f),
+                color = palette.textMid.copy(alpha = 0.78f),
                 textAlign = TextAlign.Center,
             )
             if (state.showMotivationalQuotes) {
@@ -421,11 +432,12 @@ private fun FocusHeader(
     compact: Boolean,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     val closeGlass = if (backdrop != null) {
         Modifier.nudgeyGlassCircle(
             backdrop = backdrop,
-            tintTop = Color.White.copy(alpha = 0.10f),
-            tintBottom = Color.White.copy(alpha = 0.04f),
+            tintTop = palette.textHigh.copy(alpha = 0.10f),
+            tintBottom = palette.textHigh.copy(alpha = 0.04f),
         )
     } else {
         Modifier
@@ -450,7 +462,7 @@ private fun FocusHeader(
                 Icon(
                     imageVector = Icons.Outlined.Close,
                     contentDescription = stringResource(Res.string.focus_close),
-                    tint = WarmCanvas,
+                    tint = palette.textHigh,
                     modifier = Modifier.size(28.dp),
                 )
             }
@@ -461,7 +473,7 @@ private fun FocusHeader(
                 letterSpacing = 2.4.sp,
                 fontWeight = FontWeight.SemiBold,
             ),
-            color = ElectricLime,
+            color = palette.accentInk,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
@@ -472,14 +484,14 @@ private fun FocusHeader(
             } else {
                 MaterialTheme.typography.displaySmall
             },
-            color = WarmCanvas,
+            color = palette.textHigh,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(if (compact) 2.dp else 6.dp))
         Text(
             text = stringResource(Res.string.focus_subtitle),
             style = MaterialTheme.typography.bodyLarge,
-            color = FocusSecondary,
+            color = palette.textMid,
             textAlign = TextAlign.Center,
         )
     }
@@ -495,6 +507,7 @@ private fun FocusTimerRing(
     ringSize: Dp,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = tween(durationMillis = 700, easing = LinearOutSlowInEasing),
@@ -514,8 +527,8 @@ private fun FocusTimerRing(
                     .size(ringSize * 0.84f)
                     .nudgeyGlassCircle(
                         backdrop = backdrop,
-                        tintTop = FocusPanel.copy(alpha = 0.20f),
-                        tintBottom = ForestNight.copy(alpha = 0.34f),
+                        tintTop = palette.glassTintTop.copy(alpha = 0.20f),
+                        tintBottom = MaterialTheme.colorScheme.background.copy(alpha = 0.34f),
                         blurRadius = 16.dp,
                         lensHeight = 18.dp,
                         lensAmount = 24.dp,
@@ -528,26 +541,26 @@ private fun FocusTimerRing(
             val stroke = size.minDimension * 0.047f
             val radius = (size.minDimension - stroke) / 2f
             drawCircle(
-                color = FocusTrack.copy(alpha = 0.94f),
+                color = palette.glassTintTop.copy(alpha = 0.94f),
                 radius = radius,
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
             drawCircle(
-                color = FocusRingInner.copy(alpha = 0.55f),
+                color = palette.glassBorderTop.copy(alpha = 0.55f),
                 radius = radius - stroke * 1.55f,
                 style = Stroke(width = 1.2.dp.toPx()),
             )
             if (animatedProgress > 0f) {
                 val sweep = 360f * animatedProgress
                 val gradient = Brush.sweepGradient(
-                    0.01f to Color(0xFFD9FF70),
-                    0.42f to ElectricLime,
-                    0.74f to Color(0xFF22E66B),
+                    0.01f to palette.accent,
+                    0.42f to palette.accent,
+                    0.74f to GrowthGreen,
                     0.99f to NudgeyEmerald,
                 )
                 rotate(degrees = -90f) {
                     drawArc(
-                        color = ElectricLime.copy(alpha = 0.15f),
+                        color = palette.accent.copy(alpha = 0.15f),
                         startAngle = 0f,
                         sweepAngle = sweep,
                         useCenter = false,
@@ -579,7 +592,7 @@ private fun FocusTimerRing(
                     lineHeight = if (ringSize < 260.dp) 60.sp else 74.sp,
                     fontWeight = FontWeight.ExtraBold,
                 ),
-                color = WarmCanvas,
+                color = palette.textHigh,
                 textAlign = TextAlign.Center,
             )
             Text(
@@ -589,7 +602,7 @@ private fun FocusTimerRing(
                     letterSpacing = 2.2.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = if (paused) ElectricLime else FocusSecondary,
+                color = if (paused) palette.accentInk else palette.textMid,
             )
         }
     }
@@ -603,6 +616,7 @@ private fun FocusControlPanel(
     onToggleKeepMeInFocus: () -> Unit,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     val centralActionLabel = when {
         state.phase == FocusPhase.READY -> stringResource(Res.string.focus_start)
         state.isPaused -> stringResource(Res.string.focus_resume)
@@ -615,8 +629,8 @@ private fun FocusControlPanel(
             .nudgeyGlassSurface(
                 backdrop = backdrop,
                 shape = shape,
-                tintTop = FocusPanel.copy(alpha = 0.34f),
-                tintBottom = ForestNight.copy(alpha = 0.46f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.34f),
+                tintBottom = MaterialTheme.colorScheme.background.copy(alpha = 0.46f),
                 blurRadius = 12.dp,
                 lensHeight = 16.dp,
                 lensAmount = 22.dp,
@@ -627,8 +641,8 @@ private fun FocusControlPanel(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(FocusPanel.copy(alpha = 0.66f))
-            .border(1.dp, Color.White.copy(alpha = 0.13f), shape)
+            .background(palette.glassTintTop.copy(alpha = 0.66f))
+            .border(1.dp, palette.textHigh.copy(alpha = 0.13f), shape)
     }
     Box(modifier = panel) {
         Row(
@@ -659,8 +673,8 @@ private fun FocusControlPanel(
                         tintBottom = Color.Transparent,
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = 0.38f),
-                                ElectricLime.copy(alpha = 0.30f),
+                                palette.textHigh.copy(alpha = 0.38f),
+                                palette.accent.copy(alpha = 0.30f),
                             ),
                         ),
                         shadowRadius = 10.dp,
@@ -674,7 +688,7 @@ private fun FocusControlPanel(
                         .clip(CircleShape)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(Color(0xFFD9FF70), ElectricLime, GrowthGreen),
+                                colors = listOf(palette.accent, palette.accent, GrowthGreen),
                             ),
                         )
                         .clickable(
@@ -694,7 +708,7 @@ private fun FocusControlPanel(
                         Icon(
                             imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
                             contentDescription = centralActionLabel,
-                            tint = ForestNight,
+                            tint = palette.onAccent,
                             modifier = Modifier.size(if (paused) 42.dp else 46.dp),
                         )
                     }
@@ -720,6 +734,7 @@ private fun FocusControlItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     val active = toggle == FocusToggleState.ON
     val permission = toggle == FocusToggleState.PERMISSION_REQUIRED
     val status = when (toggle) {
@@ -729,9 +744,9 @@ private fun FocusControlItem(
         FocusToggleState.ENABLING -> stringResource(Res.string.focus_state_enabling)
     }
     val tint = when {
-        active -> ElectricLime
+        active -> palette.accent
         permission -> WarmAmber
-        else -> FocusSecondary
+        else -> palette.textMid
     }
     Column(
         modifier = modifier
@@ -749,12 +764,12 @@ private fun FocusControlItem(
                 .size(54.dp)
                 .nudgeyStaticGlass(
                     shape = CircleShape,
-                    tintTop = if (active) ElectricLime.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.09f),
-                    tintBottom = if (active) ElectricLime.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.04f),
+                    tintTop = if (active) palette.accent.copy(alpha = 0.20f) else palette.textHigh.copy(alpha = 0.09f),
+                    tintBottom = if (active) palette.accent.copy(alpha = 0.08f) else palette.textHigh.copy(alpha = 0.04f),
                     borderBrush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.18f),
-                            if (active) ElectricLime.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.08f),
+                            palette.textHigh.copy(alpha = 0.18f),
+                            if (active) palette.accent.copy(alpha = 0.55f) else palette.textHigh.copy(alpha = 0.08f),
                         ),
                     ),
                     shadowRadius = 6.dp,
@@ -773,7 +788,7 @@ private fun FocusControlItem(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-            color = WarmCanvas.copy(alpha = 0.92f),
+            color = palette.textHigh,
             textAlign = TextAlign.Center,
             maxLines = 2,
         )
@@ -790,6 +805,7 @@ private fun FocusControlItem(
 
 @Composable
 private fun FocusQuoteCard(backdrop: Backdrop?) {
+    val palette = nudgeyTheme().palette
     val shape = RoundedCornerShape(24.dp)
     val surface = if (backdrop != null) {
         Modifier
@@ -797,8 +813,8 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
             .nudgeyGlassSurface(
                 backdrop = backdrop,
                 shape = shape,
-                tintTop = FocusPanel.copy(alpha = 0.30f),
-                tintBottom = ForestNight.copy(alpha = 0.40f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.30f),
+                tintBottom = MaterialTheme.colorScheme.background.copy(alpha = 0.40f),
                 blurRadius = 10.dp,
                 lensHeight = 12.dp,
                 lensAmount = 18.dp,
@@ -809,8 +825,8 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(FocusPanel.copy(alpha = 0.54f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+            .background(palette.glassTintTop.copy(alpha = 0.54f))
+            .border(1.dp, palette.textHigh.copy(alpha = 0.10f), shape)
     }
     Box(modifier = surface) {
         Row(
@@ -821,13 +837,13 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(ElectricLime.copy(alpha = 0.13f)),
+                    .background(palette.accent.copy(alpha = 0.13f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Eco,
                     contentDescription = null,
-                    tint = ElectricLime,
+                    tint = palette.accent,
                     modifier = Modifier.size(28.dp),
                 )
             }
@@ -838,7 +854,7 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
                     fontWeight = FontWeight.Medium,
                     lineHeight = 25.sp,
                 ),
-                color = WarmCanvas,
+                color = palette.textHigh,
             )
         }
     }
@@ -853,11 +869,12 @@ private fun FocusBreakContent(
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     val closeGlass = if (backdrop != null) {
         Modifier.nudgeyGlassCircle(
             backdrop = backdrop,
-            tintTop = Color.White.copy(alpha = 0.10f),
-            tintBottom = Color.White.copy(alpha = 0.04f),
+            tintTop = palette.textHigh.copy(alpha = 0.10f),
+            tintBottom = palette.textHigh.copy(alpha = 0.04f),
         )
     } else {
         Modifier
@@ -891,7 +908,7 @@ private fun FocusBreakContent(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.focus_close),
-                        tint = WarmCanvas,
+                        tint = palette.textHigh,
                         modifier = Modifier.size(28.dp),
                     )
                 }
@@ -902,7 +919,7 @@ private fun FocusBreakContent(
                     letterSpacing = 2.4.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = ElectricLime,
+                color = palette.accentInk,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
@@ -919,14 +936,14 @@ private fun FocusBreakContent(
                 } else {
                     MaterialTheme.typography.displaySmall
                 },
-                color = WarmCanvas,
+                color = palette.textHigh,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(if (compact) 2.dp else 6.dp))
             Text(
                 text = stringResource(Res.string.focus_break_body),
                 style = MaterialTheme.typography.bodyLarge,
-                color = FocusSecondary,
+                color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(if (compact) 18.dp else 28.dp))
@@ -947,7 +964,7 @@ private fun FocusBreakContent(
                     .clip(RoundedCornerShape(50))
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(Color(0xFFD9FF70), ElectricLime, GrowthGreen),
+                            colors = listOf(palette.accent, palette.accent, GrowthGreen),
                         ),
                     )
                     .clickable(onClick = onPauseResume),
@@ -962,8 +979,8 @@ private fun FocusBreakContent(
                             tintBottom = Color.Transparent,
                             borderBrush = Brush.verticalGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.40f),
-                                    ElectricLime.copy(alpha = 0.30f),
+                                    palette.textHigh.copy(alpha = 0.40f),
+                                    palette.accent.copy(alpha = 0.30f),
                                 ),
                             ),
                             shadowRadius = 0.dp,
@@ -978,7 +995,7 @@ private fun FocusBreakContent(
                     Icon(
                         imageVector = if (state.breakPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
                         contentDescription = null,
-                        tint = ForestNight,
+                        tint = palette.onAccent,
                         modifier = Modifier.size(22.dp),
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -987,14 +1004,14 @@ private fun FocusBreakContent(
                             if (state.breakPaused) Res.string.focus_break_resume else Res.string.focus_break_pause,
                         ),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = ForestNight,
+                        color = palette.onAccent,
                     )
                 }
             }
             TextButton(onClick = onSkipBreak) {
                 Text(
                     text = stringResource(Res.string.focus_break_skip),
-                    color = FocusSecondary,
+                    color = palette.textMid,
                 )
             }
             Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
@@ -1010,11 +1027,12 @@ private fun FocusCompletedContent(
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     val closeGlass = if (backdrop != null) {
         Modifier.nudgeyGlassCircle(
             backdrop = backdrop,
-            tintTop = Color.White.copy(alpha = 0.10f),
-            tintBottom = Color.White.copy(alpha = 0.04f),
+            tintTop = palette.textHigh.copy(alpha = 0.10f),
+            tintBottom = palette.textHigh.copy(alpha = 0.04f),
         )
     } else {
         Modifier
@@ -1050,7 +1068,7 @@ private fun FocusCompletedContent(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.focus_close),
-                        tint = WarmCanvas,
+                        tint = palette.textHigh,
                         modifier = Modifier.size(28.dp),
                     )
                 }
@@ -1067,7 +1085,7 @@ private fun FocusCompletedContent(
                         .background(
                             Brush.radialGradient(
                                 colors = listOf(
-                                    ElectricLime.copy(alpha = 0.20f),
+                                    palette.accent.copy(alpha = 0.20f),
                                     Color.Transparent,
                                 ),
                             ),
@@ -1088,8 +1106,8 @@ private fun FocusCompletedContent(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    ForestNight.copy(alpha = 0.55f),
-                                    ForestNight.copy(alpha = 0.96f),
+                                    MaterialTheme.colorScheme.background.copy(alpha = 0.55f),
+                                    MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
                                 ),
                             ),
                         ),
@@ -1104,14 +1122,14 @@ private fun FocusCompletedContent(
                 } else {
                     MaterialTheme.typography.displayMedium
                 },
-                color = WarmCanvas,
+                color = palette.textHigh,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(Res.string.focus_completed_body, durationMinutes),
                 style = MaterialTheme.typography.bodyLarge,
-                color = FocusSecondary,
+                color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(if (compact) 16.dp else 24.dp))
@@ -1129,7 +1147,7 @@ private fun FocusCompletedContent(
                     .clip(RoundedCornerShape(50))
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(Color(0xFFD9FF70), ElectricLime, GrowthGreen),
+                            colors = listOf(palette.accent, palette.accent, GrowthGreen),
                         ),
                     )
                     .clickable(onClick = onContinue),
@@ -1144,8 +1162,8 @@ private fun FocusCompletedContent(
                             tintBottom = Color.Transparent,
                             borderBrush = Brush.verticalGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.40f),
-                                    ElectricLime.copy(alpha = 0.30f),
+                                    palette.textHigh.copy(alpha = 0.40f),
+                                    palette.accent.copy(alpha = 0.30f),
                                 ),
                             ),
                             shadowRadius = 0.dp,
@@ -1164,13 +1182,13 @@ private fun FocusCompletedContent(
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
                         ),
-                        color = ForestNight,
+                        color = palette.onAccent,
                         textAlign = TextAlign.Center,
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = ForestNight,
+                        tint = palette.onAccent,
                         modifier = Modifier.size(24.dp),
                     )
                 }
@@ -1187,6 +1205,7 @@ private fun CompletionStatsCard(
     streakDays: Int,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     val shape = RoundedCornerShape(24.dp)
     val surface = if (backdrop != null) {
         Modifier
@@ -1194,8 +1213,8 @@ private fun CompletionStatsCard(
             .nudgeyGlassSurface(
                 backdrop = backdrop,
                 shape = shape,
-                tintTop = FocusPanel.copy(alpha = 0.34f),
-                tintBottom = ForestNight.copy(alpha = 0.44f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.34f),
+                tintBottom = MaterialTheme.colorScheme.background.copy(alpha = 0.44f),
                 blurRadius = 10.dp,
                 lensHeight = 12.dp,
                 lensAmount = 18.dp,
@@ -1206,8 +1225,8 @@ private fun CompletionStatsCard(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(FocusPanel.copy(alpha = 0.70f))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+            .background(palette.glassTintTop.copy(alpha = 0.70f))
+            .border(1.dp, palette.textHigh.copy(alpha = 0.12f), shape)
     }
     Box(modifier = surface) {
         Row(
@@ -1216,7 +1235,7 @@ private fun CompletionStatsCard(
         ) {
             CompletionStat(
                 icon = Icons.Outlined.Schedule,
-                tint = ElectricLime,
+                tint = palette.accent,
                 value = stringResource(Res.string.focus_minutes_value, durationMinutes),
                 label = stringResource(Res.string.focus_stat_focus_time),
                 modifier = Modifier.weight(1f),
@@ -1224,7 +1243,7 @@ private fun CompletionStatsCard(
             CompletionDivider()
             CompletionStat(
                 icon = Icons.Outlined.BarChart,
-                tint = Color(0xFF7FE39A),
+                tint = GrowthGreen,
                 value = sessionsToday.toString(),
                 label = stringResource(Res.string.focus_stat_total_today),
                 modifier = Modifier.weight(1f),
@@ -1232,7 +1251,7 @@ private fun CompletionStatsCard(
             CompletionDivider()
             CompletionStat(
                 icon = Icons.Outlined.LocalFireDepartment,
-                tint = Color(0xFFFFB84D),
+                tint = WarmAmber,
                 value = pluralStringResource(Res.plurals.focus_streak_value, streakDays, streakDays),
                 label = stringResource(Res.string.focus_stat_streak),
                 modifier = Modifier.weight(1f),
@@ -1249,6 +1268,7 @@ private fun CompletionStat(
     label: String,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1257,7 +1277,7 @@ private fun CompletionStat(
             modifier = Modifier
                 .size(42.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.06f)),
+                .background(palette.textHigh.copy(alpha = 0.06f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -1271,13 +1291,13 @@ private fun CompletionStat(
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall,
-            color = WarmCanvas,
+            color = palette.textHigh,
             maxLines = 1,
         )
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = FocusSecondary,
+            color = palette.textMid,
             maxLines = 1,
         )
     }
@@ -1285,11 +1305,12 @@ private fun CompletionStat(
 
 @Composable
 private fun CompletionDivider() {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
             .width(1.dp)
             .height(52.dp)
-            .background(Color.White.copy(alpha = 0.12f)),
+            .background(palette.textHigh.copy(alpha = 0.12f)),
     )
 }
 
@@ -1300,13 +1321,14 @@ private fun FocusErrorContent(
     onRetry: () -> Unit,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     val shape = RoundedCornerShape(24.dp)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
             shape = shape,
-            tintTop = FocusPanel.copy(alpha = 0.38f),
-            tintBottom = ForestNight.copy(alpha = 0.50f),
+            tintTop = palette.glassTintTop.copy(alpha = 0.38f),
+            tintBottom = MaterialTheme.colorScheme.background.copy(alpha = 0.50f),
             blurRadius = 12.dp,
             lensHeight = 14.dp,
             lensAmount = 20.dp,
@@ -1316,8 +1338,8 @@ private fun FocusErrorContent(
     } else {
         Modifier
             .clip(shape)
-            .background(FocusPanel.copy(alpha = 0.55f))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+            .background(palette.glassTintTop.copy(alpha = 0.55f))
+            .border(1.dp, palette.textHigh.copy(alpha = 0.12f), shape)
     }
     Column(
         modifier = Modifier
@@ -1339,13 +1361,13 @@ private fun FocusErrorContent(
             modifier = Modifier
                 .size(88.dp)
                 .clip(CircleShape)
-                .background(ElectricLime.copy(alpha = 0.12f)),
+                .background(palette.accent.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.Schedule,
                 contentDescription = null,
-                tint = ElectricLime,
+                tint = palette.accent,
                 modifier = Modifier.size(42.dp),
             )
         }
@@ -1353,14 +1375,14 @@ private fun FocusErrorContent(
         Text(
             text = stringResource(Res.string.focus_error_title),
             style = MaterialTheme.typography.headlineSmall,
-            color = WarmCanvas,
+            color = palette.textHigh,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(state.error?.messageRes() ?: Res.string.focus_error_start),
             style = MaterialTheme.typography.bodyLarge,
-            color = FocusSecondary,
+            color = palette.textMid,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(24.dp))
@@ -1370,19 +1392,19 @@ private fun FocusErrorContent(
                 .fillMaxWidth()
                 .height(52.dp)
                 .clip(RoundedCornerShape(50))
-                .background(Brush.horizontalGradient(listOf(ElectricLime, GrowthGreen)))
+                .background(Brush.horizontalGradient(listOf(palette.accent, GrowthGreen)))
                 .clickable(onClick = onRetry),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = stringResource(Res.string.focus_try_again),
                 style = MaterialTheme.typography.labelLarge,
-                color = ForestNight,
+                color = palette.onAccent,
             )
         }
         Spacer(modifier = Modifier.height(10.dp))
         TextButton(onClick = onClose) {
-            Text(stringResource(Res.string.focus_close), color = FocusSecondary)
+            Text(stringResource(Res.string.focus_close), color = palette.textMid)
         }
         }
     }
@@ -1398,27 +1420,32 @@ private fun FocusDialog(
     onDismiss: () -> Unit,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
+    val dialogBackdrop = themedBackdrop(
+        BackdropSlot.FOCUS,
+        painterResource(FocusRes.drawable.focus_forest_bg),
+    )
     NudgeyGlassDialog(
         title = title,
         onDismiss = onDismiss,
         closeContentDescription = stringResource(Res.string.focus_close),
         closeIcon = Icons.Outlined.Close,
         backdrop = backdrop,
-        texture = painterResource(FocusRes.drawable.focus_forest_bg),
-        tintTop = Color(0xFF0D2A21).copy(alpha = 0.20f),
-        tintBottom = Color(0xFF071A14).copy(alpha = 0.28f),
-        fallbackTop = DeepSurface,
-        fallbackBottom = ForestNight,
+        texture = (dialogBackdrop as? ThemedBackdrop.Artwork)?.painter,
+        tintTop = palette.glassTintTop.copy(alpha = 0.20f),
+        tintBottom = palette.glassTintBottom.copy(alpha = 0.28f),
+        fallbackTop = palette.glassOverlaySolid,
+        fallbackBottom = MaterialTheme.colorScheme.background,
         borderBrush = Brush.verticalGradient(
-            listOf(ElectricLime.copy(alpha = 0.35f), Color.White.copy(alpha = 0.10f)),
+            listOf(palette.accent.copy(alpha = 0.35f), palette.textHigh.copy(alpha = 0.10f)),
         ),
-        titleColor = WarmCanvas,
-        closeTint = FocusSecondary,
+        titleColor = palette.textHigh,
+        closeTint = palette.textMid,
     ) {
         Text(
             text = body,
             style = MaterialTheme.typography.bodyMedium,
-            color = FocusSecondary,
+            color = palette.textMid,
         )
         Spacer(modifier = Modifier.height(18.dp))
         Row(
@@ -1426,11 +1453,11 @@ private fun FocusDialog(
             horizontalArrangement = Arrangement.End,
         ) {
             TextButton(onClick = onDismiss) {
-                Text(dismissLabel, color = ElectricLime)
+                Text(dismissLabel, color = palette.accentInk)
             }
             Spacer(modifier = Modifier.width(8.dp))
             TextButton(onClick = onConfirm) {
-                Text(confirmLabel, color = SoftCoral)
+                Text(confirmLabel, color = palette.danger)
             }
         }
     }

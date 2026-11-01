@@ -11,6 +11,8 @@ import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -36,42 +38,46 @@ internal data class MissionVisual(
 internal fun missionIdFromValue(value: String?): MissionId? =
     MissionId.entries.firstOrNull { it.name == value }
 
-internal fun missionVisual(id: MissionId): MissionVisual = when (id) {
-    MissionId.FOCUS_25 -> MissionVisual(
-        icon = Icons.Outlined.Eco,
-        tint = MissionColors.Lime,
-        container = Color(0xFF183D26),
-    )
-    MissionId.SHORT_BREAK -> MissionVisual(
-        icon = Icons.Outlined.Spa,
-        tint = MissionColors.Gold,
-        container = Color(0xFF3A3015),
-    )
-    MissionId.SOCIAL_FREE -> MissionVisual(
-        icon = Icons.Outlined.MenuBook,
-        tint = MissionColors.Blue,
-        container = Color(0xFF1A2D45),
-    )
-    MissionId.WEEKLY_SESSIONS -> MissionVisual(
-        icon = Icons.Outlined.TrackChanges,
-        tint = MissionColors.Purple,
-        container = Color(0xFF2C1D43),
-    )
-    MissionId.WEEKLY_STREAK -> MissionVisual(
-        icon = Icons.Outlined.LocalFireDepartment,
-        tint = MissionColors.Coral,
-        container = Color(0xFF3C241D),
-    )
-    MissionId.WEEKLY_FOCUS_TIME -> MissionVisual(
-        icon = Icons.Outlined.HourglassBottom,
-        tint = MissionColors.Blue,
-        container = Color(0xFF1A2D45),
-    )
-    MissionId.SEVEN_DAY_CHALLENGE -> MissionVisual(
-        icon = Icons.Outlined.Star,
-        tint = MissionColors.Gold,
-        container = Color(0xFF382D12),
-    )
+@Composable
+internal fun missionVisual(id: MissionId): MissionVisual {
+    val palette = nudgeyTheme().palette
+    return when (id) {
+        MissionId.FOCUS_25 -> MissionVisual(
+            icon = Icons.Outlined.Eco,
+            tint = palette.accentInk,
+            container = palette.accentInk.copy(alpha = 0.16f),
+        )
+        MissionId.SHORT_BREAK -> MissionVisual(
+            icon = Icons.Outlined.Spa,
+            tint = WarmAmber,
+            container = WarmAmber.copy(alpha = 0.18f),
+        )
+        MissionId.SOCIAL_FREE -> MissionVisual(
+            icon = Icons.Outlined.MenuBook,
+            tint = palette.accentInk,
+            container = palette.accentInk.copy(alpha = 0.16f),
+        )
+        MissionId.WEEKLY_SESSIONS -> MissionVisual(
+            icon = Icons.Outlined.TrackChanges,
+            tint = palette.accentInk,
+            container = palette.accentInk.copy(alpha = 0.16f),
+        )
+        MissionId.WEEKLY_STREAK -> MissionVisual(
+            icon = Icons.Outlined.LocalFireDepartment,
+            tint = palette.danger,
+            container = palette.danger.copy(alpha = 0.16f),
+        )
+        MissionId.WEEKLY_FOCUS_TIME -> MissionVisual(
+            icon = Icons.Outlined.HourglassBottom,
+            tint = palette.accentInk,
+            container = palette.accentInk.copy(alpha = 0.16f),
+        )
+        MissionId.SEVEN_DAY_CHALLENGE -> MissionVisual(
+            icon = Icons.Outlined.Star,
+            tint = WarmAmber,
+            container = WarmAmber.copy(alpha = 0.18f),
+        )
+    }
 }
 
 @Composable

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
@@ -40,6 +41,7 @@ internal fun ProgressFocusTab(
     modifier: Modifier = Modifier,
 ) {
     val focus = state.focus
+    val palette = nudgeyTheme().palette
     val noData = stringResource(Res.string.progress_insight_no_data)
     val bestFocusTitle = stringResource(Res.string.progress_best_focus_time)
     val bestFocusBody = if (focus.bestFocusStartHour != null) {
@@ -60,7 +62,7 @@ internal fun ProgressFocusTab(
                 value = progressDuration(focus.totalMinutes),
                 icon = Icons.Outlined.Schedule,
                 tint = ProgressColors.Lime,
-                container = Color(0xFF183D26),
+                container = palette.accent.copy(alpha = 0.14f),
                 change = focus.minutesChange,
             ),
             ProgressMetricSpec(
@@ -68,7 +70,7 @@ internal fun ProgressFocusTab(
                 value = focus.sessions.toString(),
                 icon = Icons.Outlined.BarChart,
                 tint = ProgressColors.Lime,
-                container = Color(0xFF183D26),
+                container = palette.accent.copy(alpha = 0.14f),
                 change = focus.sessionsChange,
             ),
             ProgressMetricSpec(
@@ -76,7 +78,7 @@ internal fun ProgressFocusTab(
                 value = progressDuration(focus.averageSessionMinutes),
                 icon = Icons.Outlined.Timer,
                 tint = ProgressColors.Blue,
-                container = Color(0xFF1A2D45),
+                container = palette.accent.copy(alpha = 0.14f),
                 change = focus.averageChange,
             ),
             ProgressMetricSpec(
@@ -84,7 +86,7 @@ internal fun ProgressFocusTab(
                 value = progressDuration(focus.dailyAverageMinutes),
                 icon = Icons.Outlined.WbSunny,
                 tint = ProgressColors.Lime,
-                container = Color(0xFF183D26),
+                container = palette.accent.copy(alpha = 0.14f),
                 change = focus.dailyAverageChange,
             ),
         ),
@@ -113,7 +115,7 @@ internal fun ProgressFocusTab(
             description = stringResource(Res.string.progress_best_focus_time_desc),
             icon = Icons.Outlined.WbSunny,
             tint = ProgressColors.Gold,
-            container = Color(0xFF3A3015),
+            container = palette.accent.copy(alpha = 0.14f),
             onClick = { onInfo(bestFocusTitle, bestFocusBody) },
             modifier = Modifier.weight(1f),
         )
@@ -128,7 +130,7 @@ internal fun ProgressFocusTab(
             description = stringResource(Res.string.progress_longest_session_desc),
             icon = Icons.Outlined.EmojiEvents,
             tint = ProgressColors.Gold,
-            container = Color(0xFF382D12),
+            container = palette.accent.copy(alpha = 0.14f),
             onClick = { onInfo(longestTitle, longestBody) },
             modifier = Modifier.weight(1f),
         )

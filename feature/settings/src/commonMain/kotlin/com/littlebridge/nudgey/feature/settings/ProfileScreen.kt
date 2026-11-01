@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -72,6 +72,7 @@ fun ProfileScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDetails by remember { mutableStateOf(false) }
+    val palette = nudgeyTheme().palette
     val accountName = state.accountName?.takeIf { it.isNotBlank() }
         ?: state.accountEmail?.substringBefore('@')?.takeIf { it.isNotBlank() }
         ?: stringResource(Res.string.profile_guest_name)
@@ -101,7 +102,7 @@ fun ProfileScreen(
                         SettingsIconTile(
                             icon = Icons.Outlined.PersonOutline,
                             tint = SettingsColors.Lime,
-                            container = Color(0xFF183D26),
+                            container = palette.accent.copy(alpha = 0.14f),
                         )
                     },
                 )
@@ -145,6 +146,7 @@ private fun ProfileHero(
     onBack: () -> Unit,
     onSettings: (() -> Unit)?,
 ) {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -225,12 +227,12 @@ private fun ProfileHero(
                             tintBottom = Color.Transparent,
                             borderBrush = Brush.verticalGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.38f),
-                                    SettingsColors.Lime.copy(alpha = 0.28f),
+                                    palette.textHigh.copy(alpha = 0.38f),
+                                    palette.accent.copy(alpha = 0.28f),
                                 ),
                             ),
                             shadowRadius = 0.dp,
-                            sheenAlpha = 0.10f,
+                            sheenAlpha = palette.glassSheen.alpha,
                         ),
                 )
             }
@@ -370,11 +372,12 @@ private fun ProfileStat(
 
 @Composable
 private fun StatDivider() {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
             .width(1.dp)
             .height(48.dp)
-            .background(Color.White.copy(alpha = 0.08f)),
+            .background(palette.glassBorderBottom),
     )
 }
 
@@ -392,6 +395,7 @@ private fun ProfileDetailsDialog(
 ) {
     var draftName by remember(name) { mutableStateOf(state.accountName.orEmpty()) }
     var saveRequested by remember { mutableStateOf(false) }
+    val palette = nudgeyTheme().palette
 
     LaunchedEffect(Unit) { onClearError() }
     LaunchedEffect(state.isSavingName, state.profileUpdateFailed, saveRequested) {
@@ -485,8 +489,8 @@ private fun ProfileDetailsDialog(
                 focusedBorderColor = SettingsColors.Lime,
                 unfocusedBorderColor = SettingsColors.BorderSoft,
                 disabledBorderColor = SettingsColors.BorderSoft,
-                focusedContainerColor = Color.White.copy(alpha = 0.04f),
-                unfocusedContainerColor = Color.White.copy(alpha = 0.04f),
+                focusedContainerColor = palette.glassBorderTop.copy(alpha = 0.04f),
+                unfocusedContainerColor = palette.glassBorderTop.copy(alpha = 0.04f),
             ),
         )
         Spacer(modifier = Modifier.height(14.dp))

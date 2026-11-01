@@ -71,38 +71,23 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-internal object ActivityColors {
-    val Background = Color(0xFF03130F)
-    val Surface = Color(0xFF071D16)
-    val SurfaceElevated = Color(0xFF0B291E)
-    val Border = Color(0xFF126B43)
-    val Lime = Color(0xFFA3F75A)
-    val LimeBright = Color(0xFFC5FF70)
-    val Text = Color(0xFFF4F8F4)
-    val TextMuted = Color(0xFFB8C7BD)
-    val TextFaint = Color(0xFF84978C)
-    val Error = Color(0xFFFF6B75)
-}
-
 internal val LocalActivityGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
 @Composable
 internal fun ActivityPage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val palette = nudgeyTheme().palette
     val glassBackdrop = rememberLayerBackdrop()
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(ActivityColors.Background, Color(0xFF061A14), ActivityColors.Background),
-                    ),
-                )
+                .background(Brush.verticalGradient(palette.backdropGradient))
                 .layerBackdrop(glassBackdrop),
         )
         CompositionLocalProvider(LocalActivityGlassBackdrop provides glassBackdrop) {
@@ -119,35 +104,43 @@ internal fun ActivityCircleButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = ActivityColors.Text,
-    container: Color = Color(0xD90A211A),
-    border: Color = ActivityColors.Border.copy(alpha = 0.8f),
+    tint: Color = Color.Unspecified,
+    container: Color = Color.Unspecified,
+    border: Color = Color.Unspecified,
 ) {
+    val palette = nudgeyTheme().palette
+    val resolvedTint = if (tint == Color.Unspecified) palette.textHigh else tint
+    val resolvedContainer = if (container == Color.Unspecified) palette.glassTintTop else container
+    val resolvedBorder = if (border == Color.Unspecified) {
+        palette.accent.copy(alpha = 0.28f * 0.8f)
+    } else {
+        border
+    }
     val backdrop = LocalActivityGlassBackdrop.current
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassCircle(
             backdrop = backdrop,
-            tintTop = container.copy(alpha = 0.30f),
-            tintBottom = ActivityColors.Background.copy(alpha = 0.38f),
+            tintTop = resolvedContainer.copy(alpha = 0.30f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
         )
     } else {
         Modifier
             .clip(CircleShape)
-            .background(container)
+            .background(resolvedContainer)
     }
     Box(
         modifier = modifier
             .size(48.dp)
             .then(surface)
             .clip(CircleShape)
-            .border(1.dp, border, CircleShape)
+            .border(1.dp, resolvedBorder, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = tint,
+            tint = resolvedTint,
             modifier = Modifier.size(23.dp),
         )
     }
@@ -161,7 +154,8 @@ internal fun ActivityFavoriteButton(
     onImage: Boolean = false,
     contentDescription: String? = null,
 ) {
-    val tint = if (selected) ActivityColors.Lime else ActivityColors.Text
+    val palette = nudgeyTheme().palette
+    val tint = if (selected) palette.accentInk else palette.textHigh
     val description = contentDescription ?: stringResource(
         if (selected) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
     )
@@ -171,8 +165,8 @@ internal fun ActivityFavoriteButton(
         onClick = onClick,
         modifier = modifier,
         tint = tint,
-        container = if (onImage) Color(0x99071310) else Color(0xD90A211A),
-        border = if (selected) ActivityColors.Lime.copy(alpha = 0.7f) else ActivityColors.Border.copy(alpha = 0.8f),
+        container = if (onImage) palette.glassOverlaySolid.copy(alpha = 0.60f) else palette.glassTintTop,
+        border = if (selected) palette.accent.copy(alpha = 0.7f) else palette.accent.copy(alpha = 0.28f * 0.8f),
     )
 }
 
@@ -186,6 +180,7 @@ internal fun ActivityTopBar(
     onShareClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -203,7 +198,7 @@ internal fun ActivityTopBar(
                 text = title,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
-                color = ActivityColors.Text,
+                color = palette.textHigh,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -234,20 +229,21 @@ internal fun ActivitySearchField(
     modifier: Modifier = Modifier,
     onFilterClick: (() -> Unit)? = null,
 ) {
+    val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
     val shape = RoundedCornerShape(50)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
             shape = shape,
-            tintTop = ActivityColors.Surface.copy(alpha = 0.30f),
-            tintBottom = ActivityColors.Background.copy(alpha = 0.38f),
+            tintTop = palette.glassTintTop.copy(alpha = 0.30f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
             shadowRadius = 10.dp,
         )
     } else {
         Modifier
             .clip(shape)
-            .background(ActivityColors.Surface.copy(alpha = 0.92f))
+            .background(palette.glassTintTop.copy(alpha = 0.92f))
     }
     Row(
         modifier = modifier
@@ -255,14 +251,14 @@ internal fun ActivitySearchField(
             .height(56.dp)
             .then(surface)
             .clip(shape)
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.65f), shape)
+            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.65f), shape)
             .padding(start = 18.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = Icons.Outlined.Search,
             contentDescription = null,
-            tint = ActivityColors.TextMuted,
+            tint = palette.textMid,
             modifier = Modifier.size(23.dp),
         )
         Spacer(modifier = Modifier.width(12.dp))
@@ -271,7 +267,7 @@ internal fun ActivitySearchField(
                 Text(
                     text = stringResource(Res.string.activity_search_placeholder),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = ActivityColors.TextFaint,
+                    color = palette.textLow,
                     maxLines = 1,
                 )
             }
@@ -279,9 +275,9 @@ internal fun ActivitySearchField(
                 value = query,
                 onValueChange = onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = ActivityColors.Text),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.textHigh),
                 singleLine = true,
-                cursorBrush = SolidColor(ActivityColors.Lime),
+                cursorBrush = SolidColor(palette.accent),
             )
         }
         if (query.isNotEmpty()) {
@@ -289,7 +285,7 @@ internal fun ActivitySearchField(
                 Icon(
                     imageVector = Icons.Outlined.Close,
                     contentDescription = stringResource(Res.string.activity_search_clear),
-                    tint = ActivityColors.TextMuted,
+                    tint = palette.textMid,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -299,7 +295,7 @@ internal fun ActivitySearchField(
                 Icon(
                     imageVector = Icons.Outlined.Tune,
                     contentDescription = stringResource(Res.string.activity_filter),
-                    tint = ActivityColors.TextMuted,
+                    tint = palette.textMid,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -349,13 +345,14 @@ private fun CategoryTile(
     compact: Boolean,
     onClick: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     val container by animateColorAsState(
-        targetValue = if (selected) ActivityColors.Lime else ActivityColors.Surface.copy(alpha = 0.9f),
+        targetValue = if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.9f),
         animationSpec = tween(180),
         label = "categoryFill",
     )
     val content by animateColorAsState(
-        targetValue = if (selected) ActivityColors.Background else ActivityColors.TextMuted,
+        targetValue = if (selected) palette.onAccent else palette.textMid,
         animationSpec = tween(180),
         label = "categoryContent",
     )
@@ -370,16 +367,16 @@ private fun CategoryTile(
                 if (!selected) {
                     Modifier.nudgeyStaticGlass(
                         shape = shape,
-                        tintTop = ActivityColors.Surface.copy(alpha = 0.55f),
-                        tintBottom = ActivityColors.Background.copy(alpha = 0.45f),
+                        tintTop = palette.glassTintTop.copy(alpha = 0.55f),
+                        tintBottom = palette.glassTintBottom.copy(alpha = 0.45f),
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = 0.14f),
-                                ActivityColors.Border.copy(alpha = 0.60f),
+                                palette.glassBorderTop.copy(alpha = 0.14f),
+                                palette.accent.copy(alpha = 0.28f * 0.60f),
                             ),
                         ),
                         shadowRadius = 8.dp,
-                        sheenAlpha = 0.06f,
+                        sheenAlpha = palette.glassSheen.alpha,
                     )
                 } else {
                     Modifier
@@ -389,7 +386,7 @@ private fun CategoryTile(
             .background(if (selected) container else Color.Transparent)
             .border(
                 1.dp,
-                if (selected) ActivityColors.Lime else ActivityColors.Border.copy(alpha = 0.6f),
+                if (selected) palette.accent else palette.accent.copy(alpha = 0.28f * 0.6f),
                 shape,
             )
             .selectable(selected = selected, onClick = onClick, role = Role.Tab)
@@ -421,26 +418,27 @@ internal fun ActivityPill(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
 ) {
+    val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
     val shape = RoundedCornerShape(50)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
             shape = shape,
-            tintTop = ActivityColors.Surface.copy(alpha = 0.34f),
-            tintBottom = ActivityColors.Background.copy(alpha = 0.40f),
+            tintTop = palette.glassTintTop.copy(alpha = 0.34f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.40f),
             shadowRadius = 6.dp,
         )
     } else {
         Modifier
             .clip(shape)
-            .background(Color(0xCC07130F))
+            .background(palette.glassOverlaySolid.copy(alpha = 0.80f))
     }
     Row(
         modifier = modifier
             .then(surface)
             .clip(shape)
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.55f), shape)
+            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.55f), shape)
             .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -448,7 +446,7 @@ internal fun ActivityPill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = ActivityColors.Text,
+                tint = palette.textHigh,
                 modifier = Modifier.size(14.dp),
             )
             Spacer(modifier = Modifier.width(5.dp))
@@ -456,7 +454,7 @@ internal fun ActivityPill(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = ActivityColors.Text,
+            color = palette.textHigh,
             maxLines = 1,
         )
     }
@@ -468,6 +466,7 @@ internal fun ActivityImage(
     modifier: Modifier = Modifier,
     overlay: Boolean = true,
 ) {
+    val palette = nudgeyTheme().palette
     Box(modifier = modifier) {
         Image(
             painter = painterResource(resource),
@@ -482,8 +481,8 @@ internal fun ActivityImage(
                     .background(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
-                            0.45f to ActivityColors.Surface.copy(alpha = 0.18f),
-                            1f to ActivityColors.Surface.copy(alpha = 0.96f),
+                            0.45f to palette.glassTintTop.copy(alpha = 0.18f),
+                            1f to palette.glassTintBottom.copy(alpha = 0.96f),
                         ),
                     ),
             )
@@ -498,6 +497,7 @@ internal fun ActivitySectionHeader(
     subtitle: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
@@ -509,14 +509,14 @@ internal fun ActivitySectionHeader(
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
                 ),
-                color = ActivityColors.Text,
+                color = palette.textHigh,
             )
             if (subtitle != null) {
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = ActivityColors.TextMuted,
+                    color = palette.textMid,
                 )
             }
         }
@@ -532,12 +532,12 @@ internal fun ActivitySectionHeader(
                 Text(
                     text = stringResource(Res.string.activity_see_all),
                     style = MaterialTheme.typography.labelMedium,
-                    color = ActivityColors.Lime,
+                    color = palette.accentInk,
                 )
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = ActivityColors.Lime,
+                    tint = palette.accentInk,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -551,21 +551,22 @@ internal fun FeaturedActivityCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = modifier
             .fillMaxWidth()
             .nudgeyStaticGlass(
                 shape = RoundedCornerShape(24.dp),
-                tintTop = ActivityColors.Surface.copy(alpha = 0.86f),
-                tintBottom = ActivityColors.Background.copy(alpha = 0.92f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.86f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.92f),
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.22f),
-                        ActivityColors.Border.copy(alpha = 0.70f),
+                        palette.glassBorderTop,
+                        palette.accent.copy(alpha = 0.28f * 0.70f),
                     ),
                 ),
                 shadowRadius = 14.dp,
-                sheenAlpha = 0.05f,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .clickable(onClick = onClick),
     ) {
@@ -582,13 +583,13 @@ internal fun FeaturedActivityCard(
                     .padding(14.dp)
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(ActivityColors.Lime),
+                    .background(palette.accent),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = activity.activityIcon,
                     contentDescription = null,
-                    tint = ActivityColors.Background,
+                    tint = palette.onAccent,
                     modifier = Modifier.size(25.dp),
                 )
             }
@@ -604,13 +605,13 @@ internal fun FeaturedActivityCard(
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = ActivityColors.Text,
+                    color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = activity.shortDescription,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ActivityColors.TextMuted,
+                    color = palette.textMid,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -623,9 +624,9 @@ internal fun FeaturedActivityCard(
                     .padding(start = 10.dp)
                     .size(48.dp)
                     .then(Modifier),
-                tint = ActivityColors.Background,
-                container = ActivityColors.Lime,
-                border = ActivityColors.Lime,
+                tint = palette.onAccent,
+                container = palette.accent,
+                border = palette.accent,
             )
         }
     }
@@ -639,21 +640,22 @@ internal fun QuickPickCard(
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = modifier
             .width(156.dp)
             .nudgeyStaticGlass(
                 shape = RoundedCornerShape(20.dp),
-                tintTop = ActivityColors.Surface.copy(alpha = 0.82f),
-                tintBottom = ActivityColors.Background.copy(alpha = 0.88f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.82f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.88f),
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.20f),
-                        ActivityColors.Border.copy(alpha = 0.60f),
+                        palette.glassBorderTop.copy(alpha = 0.20f),
+                        palette.accent.copy(alpha = 0.28f * 0.60f),
                     ),
                 ),
                 shadowRadius = 10.dp,
-                sheenAlpha = 0.05f,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .clickable(onClick = onClick),
     ) {
@@ -670,14 +672,14 @@ internal fun QuickPickCard(
                     .padding(9.dp)
                     .size(35.dp)
                     .clip(CircleShape)
-                    .background(ActivityColors.Surface.copy(alpha = 0.9f))
-                    .border(1.dp, ActivityColors.Lime.copy(alpha = 0.6f), CircleShape),
+                    .background(palette.glassTintTop.copy(alpha = 0.9f))
+                    .border(1.dp, palette.accent.copy(alpha = 0.6f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = activity.activityIcon,
                     contentDescription = null,
-                    tint = ActivityColors.Lime,
+                    tint = palette.accentInk,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -693,7 +695,7 @@ internal fun QuickPickCard(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = ActivityColors.Text,
+                    color = palette.textHigh,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -701,7 +703,7 @@ internal fun QuickPickCard(
                 Text(
                     text = activity.shortDescription,
                     style = MaterialTheme.typography.bodySmall,
-                    color = ActivityColors.TextMuted,
+                    color = palette.textMid,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -715,7 +717,7 @@ internal fun QuickPickCard(
                     contentDescription = stringResource(
                         if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
                     ),
-                    tint = if (favorite) ActivityColors.Lime else ActivityColors.Text,
+                    tint = if (favorite) palette.accentInk else palette.textHigh,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -731,13 +733,14 @@ internal fun GridActivityCard(
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 268.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(ActivityColors.Surface)
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+            .background(palette.glassTintTop)
+            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.6f), RoundedCornerShape(20.dp))
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(132.dp)) {
@@ -753,14 +756,14 @@ internal fun GridActivityCard(
                     .padding(9.dp)
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(ActivityColors.Surface.copy(alpha = 0.92f))
-                    .border(1.dp, ActivityColors.Lime.copy(alpha = 0.55f), CircleShape),
+                    .background(palette.glassTintTop.copy(alpha = 0.92f))
+                    .border(1.dp, palette.accent.copy(alpha = 0.55f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = activity.activityIcon,
                     contentDescription = null,
-                    tint = ActivityColors.Lime,
+                    tint = palette.accentInk,
                     modifier = Modifier.size(19.dp),
                 )
             }
@@ -769,7 +772,7 @@ internal fun GridActivityCard(
             Text(
                 text = activity.categoryLabel,
                 style = MaterialTheme.typography.labelSmall,
-                color = ActivityColors.TextFaint,
+                color = palette.textLow,
                 maxLines = 1,
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -781,7 +784,7 @@ internal fun GridActivityCard(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = ActivityColors.Text,
+                    color = palette.textHigh,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -794,7 +797,7 @@ internal fun GridActivityCard(
                         contentDescription = stringResource(
                             if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
                         ),
-                        tint = if (favorite) ActivityColors.Lime else ActivityColors.TextMuted,
+                        tint = if (favorite) palette.accentInk else palette.textMid,
                         modifier = Modifier.size(19.dp),
                     )
                 }
@@ -803,7 +806,7 @@ internal fun GridActivityCard(
             Text(
                 text = activity.shortDescription,
                 style = MaterialTheme.typography.bodySmall,
-                color = ActivityColors.TextMuted,
+                color = palette.textMid,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -819,12 +822,13 @@ internal fun ActivityPrimaryButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (enabled) ActivityColors.Lime else ActivityColors.Border)
+            .background(if (enabled) palette.accent else palette.accent.copy(alpha = 0.28f))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 22.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -834,7 +838,7 @@ internal fun ActivityPrimaryButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = ActivityColors.Background,
+                tint = palette.onAccent,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(modifier = Modifier.width(10.dp))
@@ -845,7 +849,7 @@ internal fun ActivityPrimaryButton(
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
             ),
-            color = ActivityColors.Background,
+            color = palette.onAccent,
         )
     }
 }
@@ -856,21 +860,22 @@ internal fun ActivityEmptyState(
     body: String,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = modifier
             .fillMaxWidth()
             .nudgeyStaticGlass(
                 shape = RoundedCornerShape(24.dp),
-                tintTop = ActivityColors.Surface.copy(alpha = 0.78f),
-                tintBottom = ActivityColors.Background.copy(alpha = 0.84f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.78f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.84f),
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.18f),
-                        ActivityColors.Border.copy(alpha = 0.45f),
+                        palette.glassBorderTop.copy(alpha = 0.18f),
+                        palette.accent.copy(alpha = 0.28f * 0.45f),
                     ),
                 ),
                 shadowRadius = 12.dp,
-                sheenAlpha = 0.05f,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -878,20 +883,20 @@ internal fun ActivityEmptyState(
         Icon(
             imageVector = Icons.Outlined.Star,
             contentDescription = null,
-            tint = ActivityColors.Lime,
+            tint = palette.accentInk,
             modifier = Modifier.size(28.dp),
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = ActivityColors.Text,
+            color = palette.textHigh,
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = body,
             style = MaterialTheme.typography.bodyMedium,
-            color = ActivityColors.TextMuted,
+            color = palette.textMid,
         )
     }
 }

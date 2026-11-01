@@ -53,7 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.focus_settings_hero_leaves
@@ -70,6 +70,7 @@ fun FocusModeSettingsScreen(
     viewModel: FocusSettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val palette = nudgeyTheme().palette
     val minutesUnit = stringResource(Res.string.focus_settings_min)
     val sessionSingular = pluralStringResource(Res.plurals.focus_settings_sessions_label, 1)
     val sessionPlural = pluralStringResource(Res.plurals.focus_settings_sessions_label, 2)
@@ -156,7 +157,7 @@ fun FocusModeSettingsScreen(
                         SettingsIconTile(
                             icon = Icons.Outlined.LocalCafe,
                             tint = SettingsColors.Lime,
-                            container = Color(0xFF203A1A),
+                            container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
                             iconSize = 20.dp,
                         )
@@ -172,7 +173,7 @@ fun FocusModeSettingsScreen(
                         SettingsIconTile(
                             icon = Icons.Outlined.FormatQuote,
                             tint = SettingsColors.Gold,
-                            container = Color(0xFF3B3114),
+                            container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
                             iconSize = 20.dp,
                         )
@@ -188,7 +189,7 @@ fun FocusModeSettingsScreen(
                         SettingsIconTile(
                             icon = Icons.Outlined.Eco,
                             tint = SettingsColors.Lime,
-                            container = Color(0xFF1D3B22),
+                            container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
                             iconSize = 20.dp,
                         )
@@ -204,7 +205,7 @@ fun FocusModeSettingsScreen(
                         SettingsIconTile(
                             icon = Icons.Outlined.WbSunny,
                             tint = SettingsColors.Gold,
-                            container = Color(0xFF3A3215),
+                            container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
                             iconSize = 20.dp,
                         )
@@ -376,19 +377,20 @@ private fun CustomPill(
     onClick: () -> Unit,
 ) {
     val shape = SettingsPillShape
+    val palette = nudgeyTheme().palette
     val backdrop = LocalSettingsGlassBackdrop.current
     val surfaceModifier = if (backdrop != null) {
         Modifier.settingsGlassPill(
             backdrop = backdrop,
             tintTop = if (selected) {
-                SettingsColors.Lime.copy(alpha = 0.18f)
+                palette.accent.copy(alpha = 0.18f)
             } else {
-                Color.White.copy(alpha = 0.05f)
+                palette.glassBorderTop.copy(alpha = 0.05f)
             },
             tintBottom = if (selected) {
-                SettingsColors.Lime.copy(alpha = 0.10f)
+                palette.accent.copy(alpha = 0.10f)
             } else {
-                Color.White.copy(alpha = 0.025f)
+                palette.glassBorderBottom.copy(alpha = 0.025f)
             },
             selected = selected,
         )
@@ -396,7 +398,7 @@ private fun CustomPill(
         Modifier
             .clip(shape)
             .background(
-                if (selected) SettingsColors.Lime.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.035f),
+                if (selected) palette.accent.copy(alpha = 0.10f) else palette.glassBorderTop.copy(alpha = 0.035f),
             )
     }
     Row(
@@ -444,6 +446,7 @@ private fun Modifier.selectablePill(selected: Boolean, onClick: () -> Unit): Mod
 
 @Composable
 private fun FocusAboutCard() {
+    val palette = nudgeyTheme().palette
     GlassSection {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -453,7 +456,7 @@ private fun FocusAboutCard() {
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF1B3049)),
+                    .background(palette.accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -553,16 +556,17 @@ private fun StepperButton(
     onClick: () -> Unit,
 ) {
     val backdrop = LocalSettingsGlassBackdrop.current
+    val palette = nudgeyTheme().palette
     val surfaceModifier = if (backdrop != null) {
         Modifier.settingsGlassCircle(
             backdrop = backdrop,
-            tintTop = Color.White.copy(alpha = if (enabled) 0.09f else 0.035f),
-            tintBottom = Color.White.copy(alpha = if (enabled) 0.045f else 0.02f),
+            tintTop = palette.glassBorderTop.copy(alpha = if (enabled) 0.09f else 0.035f),
+            tintBottom = palette.glassBorderBottom.copy(alpha = if (enabled) 0.045f else 0.02f),
         )
     } else {
         Modifier
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = if (enabled) 0.065f else 0.025f))
+            .background(palette.glassBorderTop.copy(alpha = if (enabled) 0.065f else 0.025f))
     }
     Box(
         modifier = Modifier

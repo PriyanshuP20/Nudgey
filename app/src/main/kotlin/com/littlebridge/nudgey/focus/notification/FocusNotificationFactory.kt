@@ -265,7 +265,7 @@ class FocusNotificationFactory(private val context: Context) {
             .setPriority(content.priority)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setColorized(false)
-            .setColor(COLOR_FOREST_NIGHT)
+            .setColor(currentNotificationAccent(context))
             .setOnlyAlertOnce(true)
             .setOngoing(content.ongoing)
             .setAutoCancel(!content.ongoing)
@@ -472,8 +472,6 @@ class FocusNotificationFactory(private val context: Context) {
     )
 
     private companion object {
-        const val COLOR_FOREST_NIGHT = 0xFF071A16.toInt()
-
         const val REQUEST_PAUSE = 3110
         const val REQUEST_RESUME = 3111
         const val REQUEST_END = 3112

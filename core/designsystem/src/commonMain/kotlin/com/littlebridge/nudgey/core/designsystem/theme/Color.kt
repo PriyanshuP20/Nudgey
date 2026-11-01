@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.core.designsystem.theme
 
+// theme-allow: the theme engine owns the Material color schemes by design.
+
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color

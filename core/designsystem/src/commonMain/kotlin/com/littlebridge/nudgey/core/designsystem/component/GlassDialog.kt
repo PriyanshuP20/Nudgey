@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -62,26 +63,36 @@ fun NudgeyGlassDialog(
     backdrop: Backdrop? = null,
     texture: Painter? = null,
     shape: Shape = RoundedCornerShape(26.dp),
-    tintTop: Color = Color(0xFF0D2A21).copy(alpha = 0.20f),
-    tintBottom: Color = Color(0xFF071A14).copy(alpha = 0.28f),
-    fallbackTop: Color = Color(0xFF0D2A21),
-    fallbackBottom: Color = Color(0xFF071A14),
-    borderBrush: Brush = Brush.verticalGradient(
-        listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f)),
-    ),
-    titleColor: Color = Color(0xFFF8FAF6),
-    closeTint: Color = Color(0xFFB7CDBE),
-    closeTintTop: Color = Color.White.copy(alpha = 0.10f),
-    closeTintBottom: Color = Color.White.copy(alpha = 0.04f),
+    tintTop: Color = Color.Unspecified,
+    tintBottom: Color = Color.Unspecified,
+    fallbackTop: Color = Color.Unspecified,
+    fallbackBottom: Color = Color.Unspecified,
+    borderBrush: Brush? = null,
+    titleColor: Color = Color.Unspecified,
+    closeTint: Color = Color.Unspecified,
+    closeTintTop: Color = Color.Unspecified,
+    closeTintBottom: Color = Color.Unspecified,
     textureAlpha: Float = 0.46f,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
+    val resolvedTintTop = if (tintTop == Color.Unspecified) palette.glassTintTop else tintTop
+    val resolvedTintBottom = if (tintBottom == Color.Unspecified) palette.glassTintBottom else tintBottom
+    val resolvedFallbackTop = if (fallbackTop == Color.Unspecified) palette.glassOverlaySolid else fallbackTop
+    val resolvedFallbackBottom = if (fallbackBottom == Color.Unspecified) palette.glassTintBottom else fallbackBottom
+    val resolvedBorderBrush = borderBrush ?: Brush.verticalGradient(
+        listOf(palette.glassBorderTop, palette.glassBorderBottom),
+    )
+    val resolvedTitleColor = if (titleColor == Color.Unspecified) palette.textHigh else titleColor
+    val resolvedCloseTint = if (closeTint == Color.Unspecified) palette.textMid else closeTint
+    val resolvedCloseTintTop = if (closeTintTop == Color.Unspecified) palette.textHigh.copy(alpha = 0.10f) else closeTintTop
+    val resolvedCloseTintBottom = if (closeTintBottom == Color.Unspecified) palette.textHigh.copy(alpha = 0.04f) else closeTintBottom
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
             shape = shape,
-            tintTop = tintTop,
-            tintBottom = tintBottom,
+            tintTop = resolvedTintTop,
+            tintBottom = resolvedTintBottom,
             blurRadius = 14.dp,
             lensHeight = 20.dp,
             lensAmount = 28.dp,
@@ -93,19 +104,19 @@ fun NudgeyGlassDialog(
         Modifier
             .clip(shape)
             .background(
-                Brush.verticalGradient(listOf(fallbackTop, fallbackBottom)),
+                Brush.verticalGradient(listOf(resolvedFallbackTop, resolvedFallbackBottom)),
             )
     }
     val closeSurface = if (backdrop != null) {
         Modifier.nudgeyGlassCircle(
             backdrop = backdrop,
-            tintTop = closeTintTop,
-            tintBottom = closeTintBottom,
+            tintTop = resolvedCloseTintTop,
+            tintBottom = resolvedCloseTintBottom,
         )
     } else {
         Modifier
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(resolvedCloseTintTop)
     }
     Dialog(
         onDismissRequest = onDismiss,
@@ -119,7 +130,7 @@ fun NudgeyGlassDialog(
                 .clip(shape)
                 .border(
                     width = 1.dp,
-                    brush = borderBrush,
+                    brush = resolvedBorderBrush,
                     shape = shape,
                 ),
         ) {
@@ -139,8 +150,8 @@ fun NudgeyGlassDialog(
                         .background(
                             Brush.verticalGradient(
                                 listOf(
-                                    fallbackTop.copy(alpha = 0.40f),
-                                    fallbackBottom.copy(alpha = 0.50f),
+                                    resolvedFallbackTop.copy(alpha = 0.40f),
+                                    resolvedFallbackBottom.copy(alpha = 0.50f),
                                 ),
                             ),
                         ),
@@ -152,7 +163,7 @@ fun NudgeyGlassDialog(
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.14f),
+                                Color.White.copy(alpha = 0.14f), // theme-allow: glass sheen highlight is white by design
                                 Color.Transparent,
                             ),
                             center = Offset.Zero,
@@ -176,7 +187,7 @@ fun NudgeyGlassDialog(
                             fontWeight = FontWeight.Bold,
                             fontSize = 21.sp,
                         ),
-                        color = titleColor,
+                        color = resolvedTitleColor,
                     )
                     Box(
                         modifier = Modifier
@@ -190,7 +201,7 @@ fun NudgeyGlassDialog(
                         Icon(
                             imageVector = closeIcon,
                             contentDescription = null,
-                            tint = closeTint,
+                            tint = resolvedCloseTint,
                             modifier = Modifier.size(18.dp),
                         )
                     }

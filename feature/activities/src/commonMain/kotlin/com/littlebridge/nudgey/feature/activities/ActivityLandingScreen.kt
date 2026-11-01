@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
 import com.littlebridge.nudgey.feature.activities.resources.activity_leaves
@@ -57,6 +58,7 @@ fun ActivityLandingScreen(
     modifier: Modifier = Modifier,
     viewModel: ActivityLandingViewModel = koinViewModel(),
 ) {
+    val palette = nudgeyTheme().palette
     val state by viewModel.state.collectAsStateWithLifecycle()
     val all = rememberResolvedActivities()
     val favorites = state.favoriteIds
@@ -121,7 +123,7 @@ fun ActivityLandingScreen(
                             fontSize = 36.sp,
                             lineHeight = 40.sp,
                         ),
-                        color = ActivityColors.Text,
+                        color = palette.textHigh,
                     )
                     Text(
                         text = stringResource(Res.string.activity_landing_title_highlight),
@@ -130,13 +132,13 @@ fun ActivityLandingScreen(
                             fontSize = 36.sp,
                             lineHeight = 40.sp,
                         ),
-                        color = ActivityColors.Lime,
+                        color = palette.accentInk,
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = stringResource(Res.string.activity_landing_subtitle),
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 23.sp),
-                        color = ActivityColors.TextMuted,
+                        color = palette.textMid,
                         modifier = Modifier.fillMaxWidth(0.78f),
                     )
                     Spacer(modifier = Modifier.height(18.dp))
@@ -222,23 +224,23 @@ fun ActivityLandingScreen(
                     .fillMaxWidth()
                     .nudgeyStaticGlass(
                         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                        tintTop = ActivityColors.Surface.copy(alpha = 0.96f),
-                        tintBottom = ActivityColors.Background.copy(alpha = 0.98f),
+                        tintTop = palette.glassTintTop.copy(alpha = 0.96f),
+                        tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = 0.16f),
-                                ActivityColors.Border.copy(alpha = 0.55f),
+                                palette.glassBorderTop.copy(alpha = 0.16f),
+                                palette.accent.copy(alpha = 0.28f * 0.55f),
                             ),
                         ),
                         shadowRadius = 0.dp,
-                        sheenAlpha = 0.05f,
+                        sheenAlpha = palette.glassSheen.alpha,
                     )
                     .padding(horizontal = 20.dp, vertical = 8.dp),
             ) {
                 Text(
                     text = stringResource(Res.string.activity_filter_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = ActivityColors.Text,
+                    color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(18.dp))
                 ActivityCategoryRail(

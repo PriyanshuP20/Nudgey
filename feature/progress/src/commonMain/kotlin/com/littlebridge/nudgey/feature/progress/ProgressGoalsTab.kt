@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -49,6 +50,7 @@ internal fun ProgressGoalsTab(
     modifier: Modifier = Modifier,
 ) {
     val goals = state.goals
+    val palette = nudgeyTheme().palette
     ProgressMetricGrid(
         metrics = listOf(
             ProgressMetricSpec(
@@ -56,7 +58,7 @@ internal fun ProgressGoalsTab(
                 value = progressFraction(goals.dailyCurrent, goals.dailyTarget),
                 icon = Icons.Outlined.TrackChanges,
                 tint = ProgressColors.Lime,
-                container = Color(0xFF183D26),
+                container = palette.accent.copy(alpha = 0.14f),
                 accentText = progressPercent(percent(goals.dailyCurrent, goals.dailyTarget)),
             ),
             ProgressMetricSpec(
@@ -64,7 +66,7 @@ internal fun ProgressGoalsTab(
                 value = progressFraction(goals.weeklyCurrent, goals.weeklyTarget),
                 icon = Icons.Outlined.CalendarMonth,
                 tint = ProgressColors.Purple,
-                container = Color(0xFF2C1D43),
+                container = palette.accent.copy(alpha = 0.14f),
                 accentText = progressPercent(percent(goals.weeklyCurrent, goals.weeklyTarget)),
             ),
             ProgressMetricSpec(
@@ -72,7 +74,7 @@ internal fun ProgressGoalsTab(
                 value = progressFraction(goals.monthlyCurrent, goals.monthlyTarget),
                 icon = Icons.Outlined.EmojiEvents,
                 tint = ProgressColors.Gold,
-                container = Color(0xFF382D12),
+                container = palette.accent.copy(alpha = 0.14f),
                 accentText = progressPercent(percent(goals.monthlyCurrent, goals.monthlyTarget)),
             ),
             ProgressMetricSpec(
@@ -80,7 +82,7 @@ internal fun ProgressGoalsTab(
                 value = progressFraction(goals.habitDays, goals.habitRangeDays),
                 icon = Icons.Outlined.Eco,
                 tint = ProgressColors.Lime,
-                container = Color(0xFF183D26),
+                container = palette.accent.copy(alpha = 0.14f),
                 accentText = progressPercent(percent(goals.habitDays, goals.habitRangeDays)),
             ),
         ),
@@ -161,22 +163,23 @@ private fun GoalRow(
     onClick: () -> Unit,
 ) {
     val visual = goalVisual(item.kind)
+    val palette = nudgeyTheme().palette
     val fraction = if (item.target <= 0) 0f else item.current.toFloat() / item.target
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .nudgeyStaticGlass(
                 shape = RoundedCornerShape(16.dp),
-                tintTop = Color.White.copy(alpha = 0.055f),
-                tintBottom = Color.White.copy(alpha = 0.025f),
+                tintTop = palette.glassBorderTop.copy(alpha = 0.055f),
+                tintBottom = palette.glassBorderBottom.copy(alpha = 0.025f),
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.12f),
-                        ProgressColors.BorderSoft,
+                        palette.glassBorderTop.copy(alpha = 0.12f),
+                        palette.glassBorderBottom,
                     ),
                 ),
                 shadowRadius = 5.dp,
-                sheenAlpha = 0.05f,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 9.dp),
@@ -273,10 +276,11 @@ private fun GoalCategoryTile(
     modifier: Modifier = Modifier,
 ) {
     val visual = goalCategoryVisual(category.kind)
+    val palette = nudgeyTheme().palette
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.028f))
+            .background(palette.glassBorderTop.copy(alpha = 0.028f))
             .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(16.dp))
             .padding(10.dp),
     ) {
@@ -342,18 +346,52 @@ private data class GoalVisual(
     val container: Color,
 )
 
+@Composable
 private fun goalVisual(kind: GoalItemKind): GoalVisual = when (kind) {
-    GoalItemKind.SESSIONS -> GoalVisual(Icons.Outlined.TrackChanges, ProgressColors.Purple, Color(0xFF2C1D43))
-    GoalItemKind.GOAL_DAYS -> GoalVisual(Icons.Outlined.CalendarMonth, ProgressColors.Lime, Color(0xFF183D26))
-    GoalItemKind.MINUTES -> GoalVisual(Icons.Outlined.Schedule, ProgressColors.Blue, Color(0xFF1A2D45))
-    GoalItemKind.STREAK -> GoalVisual(Icons.Outlined.LocalFireDepartment, ProgressColors.Coral, Color(0xFF3C241D))
+    GoalItemKind.SESSIONS -> GoalVisual(
+        Icons.Outlined.TrackChanges,
+        ProgressColors.Purple,
+        ProgressColors.Purple.copy(alpha = 0.14f),
+    )
+    GoalItemKind.GOAL_DAYS -> GoalVisual(
+        Icons.Outlined.CalendarMonth,
+        ProgressColors.Lime,
+        ProgressColors.Lime.copy(alpha = 0.14f),
+    )
+    GoalItemKind.MINUTES -> GoalVisual(
+        Icons.Outlined.Schedule,
+        ProgressColors.Blue,
+        ProgressColors.Blue.copy(alpha = 0.14f),
+    )
+    GoalItemKind.STREAK -> GoalVisual(
+        Icons.Outlined.LocalFireDepartment,
+        ProgressColors.Coral,
+        ProgressColors.Coral.copy(alpha = 0.16f),
+    )
 }
 
+@Composable
 private fun goalCategoryVisual(kind: GoalCategoryKind): GoalVisual = when (kind) {
-    GoalCategoryKind.FOCUS -> GoalVisual(Icons.Outlined.Eco, ProgressColors.Lime, Color(0xFF183D26))
-    GoalCategoryKind.CONSISTENCY -> GoalVisual(Icons.Outlined.CalendarMonth, ProgressColors.Purple, Color(0xFF2C1D43))
-    GoalCategoryKind.FOCUS_TIME -> GoalVisual(Icons.Outlined.Schedule, ProgressColors.Blue, Color(0xFF1A2D45))
-    GoalCategoryKind.STREAK -> GoalVisual(Icons.Outlined.LocalFireDepartment, ProgressColors.Coral, Color(0xFF3C241D))
+    GoalCategoryKind.FOCUS -> GoalVisual(
+        Icons.Outlined.Eco,
+        ProgressColors.Lime,
+        ProgressColors.Lime.copy(alpha = 0.14f),
+    )
+    GoalCategoryKind.CONSISTENCY -> GoalVisual(
+        Icons.Outlined.CalendarMonth,
+        ProgressColors.Purple,
+        ProgressColors.Purple.copy(alpha = 0.14f),
+    )
+    GoalCategoryKind.FOCUS_TIME -> GoalVisual(
+        Icons.Outlined.Schedule,
+        ProgressColors.Blue,
+        ProgressColors.Blue.copy(alpha = 0.14f),
+    )
+    GoalCategoryKind.STREAK -> GoalVisual(
+        Icons.Outlined.LocalFireDepartment,
+        ProgressColors.Coral,
+        ProgressColors.Coral.copy(alpha = 0.16f),
+    )
 }
 
 private fun percent(current: Int, target: Int): Int {

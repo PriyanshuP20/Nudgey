@@ -80,10 +80,12 @@ import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.common.AppError
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
+import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
-import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
-import com.littlebridge.nudgey.core.designsystem.theme.SoftCoral
+import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.auth.resources.Res as AuthRes
@@ -99,8 +101,8 @@ import org.koin.compose.viewmodel.koinViewModel
 private val CardShape = RoundedCornerShape(28.dp)
 private val FieldShape = RoundedCornerShape(17.dp)
 private val PillShape = RoundedCornerShape(50)
-private val GoogleWhite = Color(0xFFF2F4F1)
-private val CardInk = Color(0xFF081A10)
+private val GoogleWhite = Color(0xFFF2F4F1) // theme-allow: Google-branded button surface
+private val GoogleInk = Color(0xFF111A14) // theme-allow: Google-branded button ink
 
 @Composable
 fun LoginScreen(
@@ -108,6 +110,7 @@ fun LoginScreen(
     onRequestGoogleIdToken: suspend () -> String? = { null },
     viewModel: LoginViewModel = koinViewModel(),
 ) {
+    val palette = nudgeyTheme().palette
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var passwordVisible by remember { mutableStateOf(false) }
@@ -115,25 +118,42 @@ fun LoginScreen(
     var signUpMode by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(AuthRes.drawable.auth_background),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0x8A04150F),
-                            Color(0xB304150F),
-                            Color(0xE605130E),
+        when (
+            val backdrop = themedBackdrop(
+                BackdropSlot.LOGIN,
+                painterResource(AuthRes.drawable.auth_background),
+            )
+        ) {
+            is ThemedBackdrop.Artwork -> {
+                Image(
+                    painter = backdrop.painter,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    palette.screenOverlayTop,
+                                    palette.screenOverlayMid,
+                                    palette.screenOverlayBottom,
+                                ),
+                            ),
                         ),
-                    ),
-                ),
-        )
+                )
+            }
+
+            is ThemedBackdrop.Gradient -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(backdrop.colors)),
+                )
+            }
+        }
 
         Column(
             modifier = Modifier
@@ -152,29 +172,29 @@ fun LoginScreen(
                     .shadow(
                         elevation = 18.dp,
                         shape = RoundedCornerShape(20.dp),
-                        ambientColor = ElectricLime.copy(alpha = 0.30f),
-                        spotColor = ElectricLime.copy(alpha = 0.18f),
+                        ambientColor = palette.accent.copy(alpha = 0.30f),
+                        spotColor = palette.accent.copy(alpha = 0.18f),
                     )
-                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(20.dp)),
+                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(20.dp)),
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(Res.string.brand_name),
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
+                color = palette.textHigh,
             )
             Spacer(Modifier.height(22.dp))
             Text(
                 text = stringResource(Res.string.auth_stay_mindful),
                 style = MaterialTheme.typography.displayMedium,
-                color = Color.White,
+                color = palette.textHigh,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(Res.string.auth_screen_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.70f),
+                color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
@@ -199,7 +219,7 @@ fun LoginScreen(
                     text = stringResource(
                         if (signUpMode) Res.string.auth_toggle_sign_in else Res.string.auth_toggle_sign_up,
                     ),
-                    color = ElectricLime,
+                    color = palette.accent,
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -253,24 +273,25 @@ private fun AuthCard(
     onPasswordChange: (String) -> Unit,
     onSubmit: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 430.dp)
             .nudgeyStaticGlass(
                 shape = CardShape,
-                tintTop = Color(0xE60A2419),
-                tintBottom = Color(0xF0051A12),
+                tintTop = palette.glassTintTop,
+                tintBottom = palette.glassTintBottom,
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.24f),
-                        Color.White.copy(alpha = 0.04f),
+                        palette.glassBorderTop,
+                        palette.glassBorderBottom,
                     ),
                 ),
                 borderWidth = 1.dp,
                 shadowRadius = 24.dp,
                 shadowColor = Color.Black.copy(alpha = 0.45f),
-                sheenAlpha = 0.10f,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .padding(16.dp),
     ) {
@@ -366,15 +387,15 @@ private fun AuthCard(
             Spacer(Modifier.height(10.dp))
             Text(
                 text = authErrorText(error),
-                color = SoftCoral,
+                color = palette.danger,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
                     .fillMaxWidth()
                     .nudgeyStaticGlass(
                         shape = RoundedCornerShape(12.dp),
-                        tintTop = SoftCoral.copy(alpha = 0.13f),
-                        tintBottom = SoftCoral.copy(alpha = 0.05f),
-                        sheenAlpha = 0.02f,
+                        tintTop = palette.danger.copy(alpha = 0.13f),
+                        tintBottom = palette.danger.copy(alpha = 0.05f),
+                        sheenAlpha = palette.glassSheen.alpha,
                         shadowRadius = 2.dp,
                     )
                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -396,7 +417,7 @@ private fun AuthCard(
                 if (signUpMode) Res.string.auth_signup_caption else Res.string.auth_auto_account,
             ),
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.58f),
+            color = palette.textLow,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -416,6 +437,7 @@ private fun AuthField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     enabled: Boolean = true,
 ) {
+    val palette = nudgeyTheme().palette
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -425,36 +447,36 @@ private fun AuthField(
             Text(
                 text = placeholder,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.48f),
+                color = palette.textFaint,
             )
         },
         leadingIcon = leading,
         trailingIcon = trailing,
         singleLine = true,
         shape = FieldShape,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.textHigh),
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-            disabledTextColor = Color.White.copy(alpha = 0.7f),
-            focusedContainerColor = Color(0x33133728),
-            unfocusedContainerColor = Color(0x24133728),
-            disabledContainerColor = Color(0x1A133728),
-            cursorColor = ElectricLime,
-            focusedBorderColor = ElectricLime.copy(alpha = 0.55f),
-            unfocusedBorderColor = Color.White.copy(alpha = 0.16f),
-            disabledBorderColor = Color.White.copy(alpha = 0.10f),
-            focusedLeadingIconColor = Color.White.copy(alpha = 0.82f),
-            unfocusedLeadingIconColor = Color.White.copy(alpha = 0.58f),
-            disabledLeadingIconColor = Color.White.copy(alpha = 0.4f),
-            focusedTrailingIconColor = Color.White.copy(alpha = 0.82f),
-            unfocusedTrailingIconColor = Color.White.copy(alpha = 0.58f),
-            disabledTrailingIconColor = Color.White.copy(alpha = 0.4f),
-            focusedPlaceholderColor = Color.White.copy(alpha = 0.52f),
-            unfocusedPlaceholderColor = Color.White.copy(alpha = 0.48f),
+            focusedTextColor = palette.textHigh,
+            unfocusedTextColor = palette.textHigh,
+            disabledTextColor = palette.textMid,
+            focusedContainerColor = palette.glassTintTop.copy(alpha = 0.20f),
+            unfocusedContainerColor = palette.glassTintTop.copy(alpha = 0.14f),
+            disabledContainerColor = palette.glassTintTop.copy(alpha = 0.10f),
+            cursorColor = palette.accent,
+            focusedBorderColor = palette.accent.copy(alpha = 0.55f),
+            unfocusedBorderColor = palette.glassBorderTop,
+            disabledBorderColor = palette.glassBorderBottom,
+            focusedLeadingIconColor = palette.textHigh,
+            unfocusedLeadingIconColor = palette.textLow,
+            disabledLeadingIconColor = palette.textFaint,
+            focusedTrailingIconColor = palette.textHigh,
+            unfocusedTrailingIconColor = palette.textLow,
+            disabledTrailingIconColor = palette.textFaint,
+            focusedPlaceholderColor = palette.textLow,
+            unfocusedPlaceholderColor = palette.textFaint,
         ),
     )
 }
@@ -466,15 +488,16 @@ private fun ContinueButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = PillShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = ElectricLime,
-            contentColor = CardInk,
-            disabledContainerColor = ElectricLime.copy(alpha = 0.55f),
-            disabledContentColor = CardInk.copy(alpha = 0.65f),
+            containerColor = palette.accent,
+            contentColor = palette.onAccent,
+            disabledContainerColor = palette.accent.copy(alpha = 0.55f),
+            disabledContentColor = palette.onAccent.copy(alpha = 0.65f),
         ),
         contentPadding = PaddingValues(horizontal = 20.dp),
         modifier = Modifier
@@ -487,7 +510,7 @@ private fun ContinueButton(
                     modifier = Modifier
                         .align(Alignment.Center)
                         .size(22.dp),
-                    color = CardInk,
+                    color = palette.onAccent,
                     strokeWidth = 2.dp,
                 )
             } else {
@@ -516,17 +539,18 @@ private fun GoogleButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = PillShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = GoogleWhite,
-            contentColor = Color(0xFF111A14),
+            contentColor = GoogleInk,
             disabledContainerColor = GoogleWhite.copy(alpha = 0.65f),
-            disabledContentColor = Color(0xFF111A14).copy(alpha = 0.6f),
+            disabledContentColor = GoogleInk.copy(alpha = 0.6f),
         ),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.65f)),
+        border = BorderStroke(1.dp, GoogleWhite.copy(alpha = 0.65f)),
         contentPadding = PaddingValues(horizontal = 20.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -536,7 +560,7 @@ private fun GoogleButton(
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = Color(0xFF111A14),
+                color = GoogleInk,
                 strokeWidth = 2.dp,
             )
         } else {
@@ -561,17 +585,18 @@ private fun GuestButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = PillShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.White.copy(alpha = 0.055f),
-            contentColor = Color.White,
-            disabledContainerColor = Color.White.copy(alpha = 0.035f),
-            disabledContentColor = Color.White.copy(alpha = 0.55f),
+            containerColor = palette.glassBorderBottom.copy(alpha = 0.055f),
+            contentColor = palette.textHigh,
+            disabledContainerColor = palette.glassBorderBottom.copy(alpha = 0.035f),
+            disabledContentColor = palette.textLow,
         ),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)),
+        border = BorderStroke(1.dp, palette.glassBorderTop),
         contentPadding = PaddingValues(horizontal = 20.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -579,16 +604,15 @@ private fun GuestButton(
             .height(56.dp),
     ) {
         if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                color = ElectricLime,
+            NudgeyCircularLoader(
+                size = 20.dp,
                 strokeWidth = 2.dp,
             )
         } else {
             Icon(
                 imageVector = Icons.Outlined.PersonOutline,
                 contentDescription = null,
-                tint = ElectricLime,
+                tint = palette.accent,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.width(10.dp))
@@ -603,6 +627,7 @@ private fun GuestButton(
 
 @Composable
 private fun OrDivider() {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -611,23 +636,24 @@ private fun OrDivider() {
     ) {
         HorizontalDivider(
             modifier = Modifier.weight(1f),
-            color = Color.White.copy(alpha = 0.15f),
+            color = palette.glassBorderTop,
         )
         Text(
             text = stringResource(Res.string.auth_or),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-            color = Color.White.copy(alpha = 0.55f),
+            color = palette.textLow,
             modifier = Modifier.padding(horizontal = 14.dp),
         )
         HorizontalDivider(
             modifier = Modifier.weight(1f),
-            color = Color.White.copy(alpha = 0.15f),
+            color = palette.glassBorderTop,
         )
     }
 }
 
 @Composable
 private fun FeatureRow() {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier.fillMaxWidth().widthIn(max = 430.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -641,7 +667,7 @@ private fun FeatureRow() {
             modifier = Modifier
                 .width(1.dp)
                 .height(32.dp)
-                .background(Color.White.copy(alpha = 0.14f)),
+                .background(palette.glassBorderTop),
         )
         FeatureItem(
             icon = Icons.Outlined.PhoneAndroid,
@@ -655,6 +681,7 @@ private fun FeatureItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
 ) {
+    val palette = nudgeyTheme().palette
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(horizontal = 10.dp),
@@ -662,14 +689,14 @@ private fun FeatureItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = ElectricLime,
+            tint = palette.accent,
             modifier = Modifier.size(24.dp),
         )
         Spacer(Modifier.width(10.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp),
-            color = Color.White.copy(alpha = 0.82f),
+            color = palette.textHigh,
             modifier = Modifier.widthIn(max = 120.dp),
         )
     }
@@ -680,30 +707,31 @@ private fun LegalFooter(
     onTerms: () -> Unit,
     onPrivacy: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = stringResource(Res.string.auth_legal_prefix),
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.55f),
+            color = palette.textLow,
             textAlign = TextAlign.Center,
         )
         Row(horizontalArrangement = Arrangement.Center) {
             Text(
                 text = stringResource(Res.string.auth_terms),
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.82f),
+                color = palette.textHigh,
                 textDecoration = TextDecoration.Underline,
                 modifier = Modifier.clickable(onClick = onTerms),
             )
             Text(
                 text = " and ",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.55f),
+                color = palette.textLow,
             )
             Text(
                 text = stringResource(Res.string.auth_privacy) + ".",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.82f),
+                color = palette.textHigh,
                 textDecoration = TextDecoration.Underline,
                 modifier = Modifier.clickable(onClick = onPrivacy),
             )
@@ -737,6 +765,7 @@ fun GuestUpgradeScreen(
     onRequestGoogleIdToken: suspend () -> String? = { null },
     viewModel: LoginViewModel = koinViewModel(),
 ) {
+    val palette = nudgeyTheme().palette
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var signInMode by remember { mutableStateOf(false) }
@@ -784,21 +813,42 @@ fun GuestUpgradeScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(AuthRes.drawable.auth_background),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0x8A04150F), Color(0xB304150F), Color(0xE605130E)),
-                    ),
-                ),
-        )
+        when (
+            val backdrop = themedBackdrop(
+                BackdropSlot.LOGIN,
+                painterResource(AuthRes.drawable.auth_background),
+            )
+        ) {
+            is ThemedBackdrop.Artwork -> {
+                Image(
+                    painter = backdrop.painter,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    palette.screenOverlayTop,
+                                    palette.screenOverlayMid,
+                                    palette.screenOverlayBottom,
+                                ),
+                            ),
+                        ),
+                )
+            }
+
+            is ThemedBackdrop.Gradient -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(backdrop.colors)),
+                )
+            }
+        }
 
         Column(
             modifier = Modifier
@@ -816,15 +866,15 @@ fun GuestUpgradeScreen(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+                        .background(palette.glassSheen)
+                        .border(1.dp, palette.glassBorderTop, RoundedCornerShape(50))
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = stringResource(Res.string.auth_back),
-                        tint = Color.White,
+                        tint = palette.textHigh,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -836,29 +886,29 @@ fun GuestUpgradeScreen(
                     .shadow(
                         elevation = 16.dp,
                         shape = RoundedCornerShape(18.dp),
-                        ambientColor = ElectricLime.copy(alpha = 0.28f),
-                        spotColor = ElectricLime.copy(alpha = 0.16f),
+                        ambientColor = palette.accent.copy(alpha = 0.28f),
+                        spotColor = palette.accent.copy(alpha = 0.16f),
                     )
-                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(18.dp)),
+                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(18.dp)),
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(Res.string.brand_name),
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
+                color = palette.textHigh,
             )
             Spacer(Modifier.height(18.dp))
             Text(
                 text = stringResource(Res.string.auth_guest_upgrade_title),
                 style = MaterialTheme.typography.displayMedium,
-                color = Color.White,
+                color = palette.textHigh,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(Res.string.auth_guest_upgrade_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.70f),
+                color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(18.dp))
@@ -867,15 +917,15 @@ fun GuestUpgradeScreen(
                 Text(
                     text = stringResource(Res.string.auth_guest_signin_warning),
                     style = MaterialTheme.typography.bodySmall,
-                    color = SoftCoral,
+                    color = palette.danger,
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 430.dp)
                         .nudgeyStaticGlass(
                             shape = RoundedCornerShape(16.dp),
-                            tintTop = SoftCoral.copy(alpha = 0.14f),
-                            tintBottom = SoftCoral.copy(alpha = 0.05f),
-                            sheenAlpha = 0.02f,
+                            tintTop = palette.danger.copy(alpha = 0.14f),
+                            tintBottom = palette.danger.copy(alpha = 0.05f),
+                            sheenAlpha = palette.glassSheen.alpha,
                             shadowRadius = 4.dp,
                         )
                         .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -884,7 +934,7 @@ fun GuestUpgradeScreen(
                 Text(
                     text = stringResource(Res.string.auth_guest_google_hint),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.60f),
+                    color = palette.textLow,
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 430.dp)
@@ -899,15 +949,15 @@ fun GuestUpgradeScreen(
                     .widthIn(max = 430.dp)
                     .nudgeyStaticGlass(
                         shape = CardShape,
-                        tintTop = Color(0xE60A2419),
-                        tintBottom = Color(0xF0051A12),
+                        tintTop = palette.glassTintTop,
+                        tintBottom = palette.glassTintBottom,
                         borderBrush = Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.04f)),
+                            listOf(palette.glassBorderTop, palette.glassBorderBottom),
                         ),
                         borderWidth = 1.dp,
                         shadowRadius = 24.dp,
                         shadowColor = Color.Black.copy(alpha = 0.45f),
-                        sheenAlpha = 0.10f,
+                        sheenAlpha = palette.glassSheen.alpha,
                     )
                     .padding(16.dp),
             ) {
@@ -1012,15 +1062,15 @@ fun GuestUpgradeScreen(
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = authErrorText(error),
-                        color = SoftCoral,
+                        color = palette.danger,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier
                             .fillMaxWidth()
                             .nudgeyStaticGlass(
                                 shape = RoundedCornerShape(12.dp),
-                                tintTop = SoftCoral.copy(alpha = 0.13f),
-                                tintBottom = SoftCoral.copy(alpha = 0.05f),
-                                sheenAlpha = 0.02f,
+                                tintTop = palette.danger.copy(alpha = 0.13f),
+                                tintBottom = palette.danger.copy(alpha = 0.05f),
+                                sheenAlpha = palette.glassSheen.alpha,
                                 shadowRadius = 2.dp,
                             )
                             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1046,7 +1096,7 @@ fun GuestUpgradeScreen(
                         },
                     ),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.58f),
+                    color = palette.textLow,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -1065,7 +1115,7 @@ fun GuestUpgradeScreen(
                     text = stringResource(
                         if (signInMode) Res.string.auth_create_new_instead else Res.string.auth_sign_in_existing,
                     ),
-                    color = ElectricLime,
+                    color = palette.accent,
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -1178,6 +1228,7 @@ private fun GuestProgressChoiceDialog(
     onKeepAccountProgress: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Dialog(onDismissRequest = onCancel) {
         Column(
             modifier = Modifier
@@ -1185,13 +1236,13 @@ private fun GuestProgressChoiceDialog(
                 .padding(20.dp)
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(24.dp),
-                    tintTop = Color(0xF20A2419),
-                    tintBottom = Color(0xF2051A12),
+                    tintTop = palette.glassTintTop,
+                    tintBottom = palette.glassTintBottom,
                     borderBrush = Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f)),
+                        listOf(palette.glassBorderTop, palette.glassBorderBottom),
                     ),
                     shadowRadius = 20.dp,
-                    sheenAlpha = 0.08f,
+                    sheenAlpha = palette.glassSheen.alpha,
                 )
                 .padding(20.dp)
                 .verticalScroll(rememberScrollState()),
@@ -1199,13 +1250,13 @@ private fun GuestProgressChoiceDialog(
             Text(
                 text = stringResource(Res.string.auth_guest_signin_confirm_title),
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
+                color = palette.textHigh,
             )
             Spacer(Modifier.height(10.dp))
             Text(
                 text = stringResource(Res.string.auth_guest_signin_confirm_body),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.75f),
+                color = palette.textMid,
             )
             Spacer(Modifier.height(14.dp))
             GuestProgressGist(
@@ -1216,21 +1267,21 @@ private fun GuestProgressChoiceDialog(
             GuestProgressOption(
                 title = stringResource(Res.string.auth_guest_choice_bring),
                 description = stringResource(Res.string.auth_guest_choice_bring_desc),
-                accent = ElectricLime,
+                accent = palette.accent,
                 onClick = onBringGuestProgress,
             )
             Spacer(Modifier.height(10.dp))
             GuestProgressOption(
                 title = stringResource(Res.string.auth_guest_choice_keep),
                 description = stringResource(Res.string.auth_guest_choice_keep_desc),
-                accent = SoftCoral,
+                accent = palette.danger,
                 onClick = onKeepAccountProgress,
             )
             Spacer(Modifier.height(8.dp))
             TextButton(
                 onClick = onCancel,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.75f)),
+                colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
             ) {
                 Text(stringResource(Res.string.auth_cancel))
             }
@@ -1243,26 +1294,27 @@ private fun GuestProgressGist(
     summary: LocalProgressSummary?,
     accountEmail: String,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White.copy(alpha = 0.05f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+            .background(palette.glassBorderBottom)
+            .border(1.dp, palette.glassBorderBottom.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = Icons.Outlined.BarChart,
                 contentDescription = null,
-                tint = ElectricLime,
+                tint = palette.accent,
                 modifier = Modifier.size(17.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(Res.string.auth_guest_progress_guest_label),
                 style = MaterialTheme.typography.labelMedium,
-                color = ElectricLime,
+                color = palette.accent,
             )
         }
         Spacer(Modifier.height(5.dp))
@@ -1270,13 +1322,13 @@ private fun GuestProgressGist(
             Text(
                 text = stringResource(Res.string.auth_guest_progress_loading),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.65f),
+                color = palette.textLow,
             )
         } else if (summary.focusSessions == 0 && summary.activities == 0) {
             Text(
                 text = stringResource(Res.string.auth_guest_progress_empty),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.65f),
+                color = palette.textLow,
             )
         } else {
             Text(
@@ -1286,7 +1338,7 @@ private fun GuestProgressGist(
                     summary.focusSessions,
                 ) + " · " + stringResource(Res.string.focus_minutes_value, summary.focusMinutes),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White,
+                color = palette.textHigh,
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -1300,19 +1352,19 @@ private fun GuestProgressGist(
                     summary.activities,
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.62f),
+                color = palette.textLow,
             )
         }
 
         Spacer(Modifier.height(12.dp))
-        HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+        HorizontalDivider(color = palette.glassBorderBottom.copy(alpha = 0.10f))
         Spacer(Modifier.height(12.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = Icons.Outlined.Lock,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.55f),
+                tint = palette.textLow,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(8.dp))
@@ -1320,13 +1372,13 @@ private fun GuestProgressGist(
                 Text(
                     text = stringResource(Res.string.auth_guest_progress_account_label),
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.62f),
+                    color = palette.textLow,
                 )
                 if (accountEmail.isNotBlank()) {
                     Text(
                         text = accountEmail,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.82f),
+                        color = palette.textHigh,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1334,7 +1386,7 @@ private fun GuestProgressGist(
                 Text(
                     text = stringResource(Res.string.auth_guest_progress_account_safe),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.62f),
+                    color = palette.textLow,
                 )
             }
         }
@@ -1348,6 +1400,7 @@ private fun GuestProgressOption(
     accent: Color,
     onClick: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1362,14 +1415,14 @@ private fun GuestProgressOption(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                color = Color.White,
+                color = palette.textHigh,
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.68f),
+                color = palette.textMid,
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -1393,6 +1446,7 @@ private fun GuestConfirmDialog(
     secondaryLabel: String? = null,
     onSecondary: (() -> Unit)? = null,
 ) {
+    val palette = nudgeyTheme().palette
     Dialog(onDismissRequest = onCancel) {
         Column(
             modifier = Modifier
@@ -1400,34 +1454,34 @@ private fun GuestConfirmDialog(
                 .padding(20.dp)
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(24.dp),
-                    tintTop = Color(0xF20A2419),
-                    tintBottom = Color(0xF2051A12),
+                    tintTop = palette.glassTintTop,
+                    tintBottom = palette.glassTintBottom,
                     borderBrush = Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f)),
+                        listOf(palette.glassBorderTop, palette.glassBorderBottom),
                     ),
                     shadowRadius = 20.dp,
-                    sheenAlpha = 0.08f,
+                    sheenAlpha = palette.glassSheen.alpha,
                 )
                 .padding(20.dp),
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
+                color = palette.textHigh,
             )
             Spacer(Modifier.height(12.dp))
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.75f),
+                color = palette.textMid,
             )
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = onConfirm,
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (destructive) SoftCoral else ElectricLime,
-                    contentColor = ForestNight,
+                    containerColor = if (destructive) palette.danger else palette.accent,
+                    contentColor = if (destructive) palette.onDanger else palette.onAccent,
                 ),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
@@ -1438,7 +1492,7 @@ private fun GuestConfirmDialog(
                 TextButton(
                     onClick = onSecondary,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColors(contentColor = ElectricLime),
+                    colors = ButtonDefaults.textButtonColors(contentColor = palette.accent),
                 ) {
                     Text(secondaryLabel, fontWeight = FontWeight.SemiBold)
                 }
@@ -1447,7 +1501,7 @@ private fun GuestConfirmDialog(
             TextButton(
                 onClick = onCancel,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.75f)),
+                colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
             ) {
                 Text(stringResource(Res.string.auth_cancel))
             }

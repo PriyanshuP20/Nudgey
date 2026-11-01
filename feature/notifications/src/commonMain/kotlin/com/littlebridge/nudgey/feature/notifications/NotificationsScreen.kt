@@ -48,7 +48,6 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -87,6 +86,10 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
+import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
+import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
@@ -99,18 +102,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private object NotificationColors {
-    val Background = Color(0xFF03130F)
-    val Surface = Color(0xFF071D16)
-    val Elevated = Color(0xFF0B291E)
-    val Border = Color(0xFF126B43)
-    val Lime = Color(0xFFA3F75A)
-    val Text = Color(0xFFF4F8F4)
-    val Muted = Color(0xFFB8C7BD)
-    val Faint = Color(0xFF84978C)
-    val Error = Color(0xFFFF6B75)
-}
-
 @Composable
 fun NotificationsScreen(
     onBack: () -> Unit,
@@ -119,6 +110,7 @@ fun NotificationsScreen(
     modifier: Modifier = Modifier,
     viewModel: NotificationsViewModel = koinViewModel(),
 ) {
+    val palette = nudgeyTheme().palette
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
@@ -134,11 +126,7 @@ fun NotificationsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(NotificationColors.Background, Color(0xFF071B14), NotificationColors.Background),
-                    ),
-                )
+                .background(Brush.verticalGradient(palette.backdropGradient))
                 .layerBackdrop(glassBackdrop),
         )
         Column(
@@ -233,23 +221,23 @@ fun NotificationsScreen(
             closeContentDescription = stringResource(Res.string.notifications_cancel),
             closeIcon = Icons.Outlined.Close,
             backdrop = glassBackdrop,
-            tintTop = NotificationColors.Elevated.copy(alpha = 0.97f),
-            tintBottom = NotificationColors.Background.copy(alpha = 0.99f),
-            fallbackTop = NotificationColors.Elevated,
-            fallbackBottom = NotificationColors.Background,
+            tintTop = palette.glassTintTop.copy(alpha = 0.97f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.99f),
+            fallbackTop = palette.glassOverlaySolid,
+            fallbackBottom = palette.glassTintBottom,
             borderBrush = Brush.verticalGradient(
                 listOf(
-                    NotificationColors.Lime.copy(alpha = 0.35f),
-                    NotificationColors.Border.copy(alpha = 0.50f),
+                    palette.accent.copy(alpha = 0.35f),
+                    palette.accent.copy(alpha = 0.28f * 0.50f),
                 ),
             ),
-            titleColor = NotificationColors.Text,
-            closeTint = NotificationColors.Muted,
+            titleColor = palette.textHigh,
+            closeTint = palette.textMid,
         ) {
             Text(
                 text = stringResource(Res.string.notifications_clear_all_body),
                 style = MaterialTheme.typography.bodyMedium,
-                color = NotificationColors.Muted,
+                color = palette.textMid,
             )
             Spacer(modifier = Modifier.height(18.dp))
             Row(
@@ -259,14 +247,14 @@ fun NotificationsScreen(
                 TextButton(onClick = viewModel::dismissClearAll) {
                     Text(
                         text = stringResource(Res.string.notifications_cancel),
-                        color = NotificationColors.Lime,
+                        color = palette.accentInk,
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 TextButton(onClick = viewModel::confirmClearAll) {
                     Text(
                         text = stringResource(Res.string.notifications_clear),
-                        color = NotificationColors.Error,
+                        color = palette.danger,
                     )
                 }
             }
@@ -282,17 +270,18 @@ private fun NotificationTopBar(
     onClearAll: () -> Unit,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     var menuExpanded by remember { mutableStateOf(false) }
     val backSurface = if (backdrop != null) {
         Modifier.nudgeyGlassCircle(
             backdrop = backdrop,
-            tintTop = NotificationColors.Surface.copy(alpha = 0.30f),
-            tintBottom = NotificationColors.Background.copy(alpha = 0.38f),
+            tintTop = palette.glassTintTop.copy(alpha = 0.30f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
         )
     } else {
         Modifier
             .clip(CircleShape)
-            .background(NotificationColors.Surface.copy(alpha = 0.9f))
+            .background(palette.glassTintTop.copy(alpha = 0.9f))
     }
     Row(
         modifier = Modifier
@@ -305,14 +294,14 @@ private fun NotificationTopBar(
                 .size(48.dp)
                 .then(backSurface)
                 .clip(CircleShape)
-                .border(1.dp, NotificationColors.Border.copy(alpha = 0.75f), CircleShape)
+                .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.75f), CircleShape)
                 .clickable(onClick = onBack),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.ArrowBack,
                 contentDescription = stringResource(Res.string.notifications_back),
-                tint = NotificationColors.Text,
+                tint = palette.textHigh,
                 modifier = Modifier.size(23.dp),
             )
         }
@@ -321,7 +310,7 @@ private fun NotificationTopBar(
             text = stringResource(Res.string.notifications_title),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = NotificationColors.Text,
+            color = palette.textHigh,
         )
         if (showOverflow) {
             Box {
@@ -331,16 +320,16 @@ private fun NotificationTopBar(
                         .size(48.dp)
                         .nudgeyStaticGlass(
                             shape = CircleShape,
-                            tintTop = NotificationColors.Surface.copy(alpha = 0.22f),
-                            tintBottom = NotificationColors.Background.copy(alpha = 0.30f),
+                            tintTop = palette.glassTintTop.copy(alpha = 0.22f),
+                            tintBottom = palette.glassTintBottom.copy(alpha = 0.30f),
                             shadowRadius = 4.dp,
-                            sheenAlpha = 0.04f,
+                            sheenAlpha = palette.glassSheen.alpha,
                         ),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.MoreVert,
                         contentDescription = stringResource(Res.string.notifications_options),
-                        tint = NotificationColors.Text,
+                        tint = palette.textHigh,
                     )
                 }
                 DropdownMenu(
@@ -348,27 +337,27 @@ private fun NotificationTopBar(
                     onDismissRequest = { menuExpanded = false },
                     modifier = Modifier.nudgeyStaticGlass(
                         shape = RoundedCornerShape(18.dp),
-                        tintTop = NotificationColors.Elevated.copy(alpha = 0.96f),
-                        tintBottom = NotificationColors.Background.copy(alpha = 0.98f),
+                        tintTop = palette.glassTintTop.copy(alpha = 0.96f),
+                        tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = 0.16f),
-                                NotificationColors.Border.copy(alpha = 0.50f),
+                                palette.glassBorderTop.copy(alpha = 0.16f),
+                                palette.accent.copy(alpha = 0.28f * 0.50f),
                             ),
                         ),
                         shadowRadius = 18.dp,
-                        sheenAlpha = 0.05f,
+                        sheenAlpha = palette.glassSheen.alpha,
                     ),
                 ) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.notifications_mark_all_read), color = NotificationColors.Text) },
+                        text = { Text(stringResource(Res.string.notifications_mark_all_read), color = palette.textHigh) },
                         onClick = {
                             onMarkAllRead()
                             menuExpanded = false
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.notifications_clear_all), color = NotificationColors.Error) },
+                        text = { Text(stringResource(Res.string.notifications_clear_all), color = palette.danger) },
                         onClick = {
                             onClearAll()
                             menuExpanded = false
@@ -386,6 +375,7 @@ private fun NotificationFilters(
     onSelect: (NotificationCategory?) -> Unit,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     val filters = listOf<Pair<NotificationCategory?, StringResource>>(
         null to Res.string.notifications_filter_all,
         NotificationCategory.REMINDER to Res.string.notifications_filter_reminders,
@@ -403,12 +393,12 @@ private fun NotificationFilters(
         filters.forEach { (category, label) ->
             val isSelected = selected == category
             val container by animateColorAsState(
-                targetValue = if (isSelected) NotificationColors.Lime else NotificationColors.Surface,
+                targetValue = if (isSelected) palette.accent else palette.glassTintTop,
                 animationSpec = tween(180),
                 label = "notificationFilterFill",
             )
             val content by animateColorAsState(
-                targetValue = if (isSelected) NotificationColors.Background else NotificationColors.Muted,
+                targetValue = if (isSelected) palette.onAccent else palette.textMid,
                 animationSpec = tween(180),
                 label = "notificationFilterContent",
             )
@@ -417,8 +407,8 @@ private fun NotificationFilters(
                 Modifier.nudgeyGlassPill(
                     backdrop = backdrop,
                     shape = shape,
-                    tintTop = NotificationColors.Surface.copy(alpha = 0.30f),
-                    tintBottom = NotificationColors.Background.copy(alpha = 0.38f),
+                    tintTop = palette.glassTintTop.copy(alpha = 0.30f),
+                    tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
                     shadowRadius = 6.dp,
                 )
             } else {
@@ -431,7 +421,7 @@ private fun NotificationFilters(
                     .clip(shape)
                     .border(
                         1.dp,
-                        if (isSelected) NotificationColors.Lime else NotificationColors.Border.copy(alpha = 0.55f),
+                        if (isSelected) palette.accent else palette.accent.copy(alpha = 0.28f * 0.55f),
                         shape,
                     )
                     .selectable(selected = isSelected, role = Role.Tab) { onSelect(category) }
@@ -521,13 +511,14 @@ private fun PermissionBanner(
     onDismiss: () -> Unit,
     backdrop: Backdrop?,
 ) {
+    val palette = nudgeyTheme().palette
     val shape = RoundedCornerShape(20.dp)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
             shape = shape,
-            tintTop = NotificationColors.Elevated.copy(alpha = 0.30f),
-            tintBottom = NotificationColors.Surface.copy(alpha = 0.38f),
+            tintTop = palette.glassTintTop.copy(alpha = 0.30f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
             blurRadius = 10.dp,
             lensHeight = 12.dp,
             lensAmount = 18.dp,
@@ -539,7 +530,7 @@ private fun PermissionBanner(
             .clip(shape)
             .background(
                 Brush.horizontalGradient(
-                    listOf(NotificationColors.Elevated, NotificationColors.Surface),
+                    listOf(palette.glassTintTop, palette.glassTintBottom),
                 ),
             )
     }
@@ -549,7 +540,7 @@ private fun PermissionBanner(
             .padding(horizontal = 18.dp, vertical = 8.dp)
             .then(surface)
             .clip(shape)
-            .border(1.dp, NotificationColors.Lime.copy(alpha = 0.35f), shape)
+            .border(1.dp, palette.accent.copy(alpha = 0.35f), shape)
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -557,13 +548,13 @@ private fun PermissionBanner(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(NotificationColors.Lime.copy(alpha = 0.12f)),
+                    .background(palette.accent.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.NotificationsActive,
                     contentDescription = null,
-                    tint = NotificationColors.Lime,
+                    tint = palette.accentInk,
                     modifier = Modifier.size(23.dp),
                 )
             }
@@ -572,7 +563,7 @@ private fun PermissionBanner(
                 Text(
                     text = stringResource(Res.string.notifications_permission_title),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = NotificationColors.Text,
+                    color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
@@ -581,7 +572,7 @@ private fun PermissionBanner(
                         else Res.string.notifications_permission_blocked,
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = NotificationColors.Muted,
+                    color = palette.textMid,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 NotificationActionButton(
@@ -595,7 +586,7 @@ private fun PermissionBanner(
                 Icon(
                     imageVector = Icons.Outlined.Close,
                     contentDescription = stringResource(Res.string.notifications_dismiss),
-                    tint = NotificationColors.Muted,
+                    tint = palette.textMid,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -639,6 +630,7 @@ private fun NotificationFeed(
 
 @Composable
 private fun GroupHeader(group: NotificationGroup) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -649,13 +641,13 @@ private fun GroupHeader(group: NotificationGroup) {
             modifier = Modifier
                 .size(7.dp)
                 .clip(CircleShape)
-                .background(NotificationColors.Lime),
+                .background(palette.accent),
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = stringResource(group.label),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = NotificationColors.Text,
+            color = palette.textHigh,
         )
     }
 }
@@ -670,6 +662,7 @@ private fun NotificationCard(
     onSetRead: (Boolean) -> Unit,
     onDelete: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     var menuExpanded by remember { mutableStateOf(false) }
     val actionLabel = notification.action.actionLabel()
     val unreadDescription = stringResource(Res.string.notifications_unread)
@@ -682,20 +675,20 @@ private fun NotificationCard(
                 if (notification.read) {
                     Brush.verticalGradient(
                         listOf(
-                            NotificationColors.Surface.copy(alpha = 0.70f),
-                            NotificationColors.Surface.copy(alpha = 0.70f),
+                            palette.glassTintTop.copy(alpha = 0.70f),
+                            palette.glassTintBottom.copy(alpha = 0.70f),
                         ),
                     )
                 } else {
                     Brush.verticalGradient(
-                        listOf(Color(0xFF113326), NotificationColors.Elevated),
+                        listOf(palette.glassTintTop, palette.glassTintBottom),
                     )
                 },
             )
             .border(
                 1.dp,
-                if (notification.read) NotificationColors.Border.copy(alpha = 0.4f)
-                else NotificationColors.Lime.copy(alpha = 0.40f),
+                if (notification.read) palette.accent.copy(alpha = 0.28f * 0.4f)
+                else palette.accent.copy(alpha = 0.40f),
                 RoundedCornerShape(20.dp),
             )
             .clickable(onClick = onOpen)
@@ -706,7 +699,7 @@ private fun NotificationCard(
                 modifier = Modifier
                     .size(43.dp)
                     .clip(CircleShape)
-                    .background(NotificationColors.Lime.copy(alpha = 0.12f)),
+                    .background(palette.accent.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -729,7 +722,7 @@ private fun NotificationCard(
                         Text(
                             text = notification.title,
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = NotificationColors.Text,
+                            color = palette.textHigh,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -738,7 +731,7 @@ private fun NotificationCard(
                     Text(
                         text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
                         style = MaterialTheme.typography.labelSmall,
-                        color = NotificationColors.Faint,
+                        color = palette.textLow,
                     )
                     if (!notification.read) {
                         Box(
@@ -746,7 +739,7 @@ private fun NotificationCard(
                                 .padding(start = 6.dp, top = 3.dp)
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(NotificationColors.Lime)
+                                .background(palette.accent)
                                 .semantics { contentDescription = unreadDescription },
                         )
                     }
@@ -758,7 +751,7 @@ private fun NotificationCard(
                             Icon(
                                 imageVector = Icons.Outlined.MoreVert,
                                 contentDescription = stringResource(Res.string.notifications_options),
-                                tint = NotificationColors.Faint,
+                                tint = palette.textLow,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -767,16 +760,16 @@ private fun NotificationCard(
                             onDismissRequest = { menuExpanded = false },
                             modifier = Modifier.nudgeyStaticGlass(
                         shape = RoundedCornerShape(18.dp),
-                        tintTop = NotificationColors.Elevated.copy(alpha = 0.96f),
-                        tintBottom = NotificationColors.Background.copy(alpha = 0.98f),
+                        tintTop = palette.glassTintTop.copy(alpha = 0.96f),
+                        tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = 0.16f),
-                                NotificationColors.Border.copy(alpha = 0.50f),
+                                palette.glassBorderTop.copy(alpha = 0.16f),
+                                palette.accent.copy(alpha = 0.28f * 0.50f),
                             ),
                         ),
                         shadowRadius = 18.dp,
-                        sheenAlpha = 0.05f,
+                        sheenAlpha = palette.glassSheen.alpha,
                     ),
                         ) {
                             DropdownMenuItem(
@@ -786,7 +779,7 @@ private fun NotificationCard(
                                             if (notification.read) Res.string.notifications_mark_unread
                                             else Res.string.notifications_mark_read,
                                         ),
-                                        color = NotificationColors.Text,
+                                        color = palette.textHigh,
                                     )
                                 },
                                 onClick = {
@@ -795,7 +788,7 @@ private fun NotificationCard(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.notifications_delete), color = NotificationColors.Error) },
+                                text = { Text(stringResource(Res.string.notifications_delete), color = palette.danger) },
                                 onClick = {
                                     onDelete()
                                     menuExpanded = false
@@ -808,7 +801,7 @@ private fun NotificationCard(
                 Text(
                     text = notification.description,
                     style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                    color = NotificationColors.Muted,
+                    color = palette.textMid,
                 )
                 if (actionLabel != null) {
                     Spacer(modifier = Modifier.height(9.dp))
@@ -827,7 +820,7 @@ private fun NotificationCard(
                             Text(
                                 text = stringResource(Res.string.notifications_not_now),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NotificationColors.Muted,
+                                color = palette.textMid,
                             )
                         }
                     }
@@ -839,11 +832,12 @@ private fun NotificationCard(
 
 @Composable
 private fun NotificationActionButton(label: String, onClick: () -> Unit) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
             .heightIn(min = 38.dp)
             .clip(RoundedCornerShape(50))
-            .background(NotificationColors.Lime)
+            .background(palette.accent)
             .clickable(onClick = onClick)
             .padding(horizontal = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -851,7 +845,7 @@ private fun NotificationActionButton(label: String, onClick: () -> Unit) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = NotificationColors.Background,
+            color = palette.onAccent,
         )
     }
 }
@@ -863,6 +857,7 @@ private fun PermissionEmptyState(
     onOpenSettings: () -> Unit,
     onMaybeLater: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -879,7 +874,7 @@ private fun PermissionEmptyState(
         Text(
             text = stringResource(Res.string.notifications_stay_loop_title),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = NotificationColors.Text,
+            color = palette.textHigh,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -889,7 +884,7 @@ private fun PermissionEmptyState(
                 else Res.string.notifications_permission_blocked,
             ),
             style = MaterialTheme.typography.bodyMedium,
-            color = NotificationColors.Muted,
+            color = palette.textMid,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(20.dp))
@@ -905,7 +900,7 @@ private fun PermissionEmptyState(
         TextButton(onClick = onMaybeLater) {
             Text(
                 text = stringResource(Res.string.notifications_maybe_later),
-                color = NotificationColors.Muted,
+                color = palette.textMid,
             )
         }
         Spacer(modifier = Modifier.height(20.dp))
@@ -914,21 +909,22 @@ private fun PermissionEmptyState(
 
 @Composable
 private fun BenefitCard() {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .nudgeyStaticGlass(
                 shape = RoundedCornerShape(20.dp),
-                tintTop = NotificationColors.Surface.copy(alpha = 0.84f),
-                tintBottom = NotificationColors.Background.copy(alpha = 0.76f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.84f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.76f),
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.16f),
-                        NotificationColors.Border.copy(alpha = 0.55f),
+                        palette.glassBorderTop.copy(alpha = 0.16f),
+                        palette.accent.copy(alpha = 0.28f * 0.55f),
                     ),
                 ),
                 shadowRadius = 10.dp,
-                sheenAlpha = 0.05f,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .padding(16.dp),
     ) {
@@ -954,18 +950,19 @@ private fun BenefitCard() {
 
 @Composable
 private fun BenefitRow(icon: ImageVector, title: String, body: String) {
+    val palette = nudgeyTheme().palette
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(38.dp)
                 .clip(CircleShape)
-                .background(NotificationColors.Lime.copy(alpha = 0.12f)),
+                .background(palette.accent.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = NotificationColors.Lime,
+                tint = palette.accentInk,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -974,12 +971,12 @@ private fun BenefitRow(icon: ImageVector, title: String, body: String) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = NotificationColors.Text,
+                color = palette.textHigh,
             )
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodySmall,
-                color = NotificationColors.Muted,
+                color = palette.textMid,
             )
         }
     }
@@ -987,6 +984,7 @@ private fun BenefitRow(icon: ImageVector, title: String, body: String) {
 
 @Composable
 private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1005,14 +1003,14 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
         Text(
             text = stringResource(Res.string.notifications_all_caught_up_title),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = NotificationColors.Text,
+            color = palette.textHigh,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(Res.string.notifications_all_caught_up_body),
             style = MaterialTheme.typography.bodyMedium,
-            color = NotificationColors.Muted,
+            color = palette.textMid,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(20.dp))
@@ -1021,16 +1019,16 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
                 .fillMaxWidth()
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(20.dp),
-                    tintTop = NotificationColors.Surface.copy(alpha = 0.84f),
-                    tintBottom = NotificationColors.Background.copy(alpha = 0.76f),
+                    tintTop = palette.glassTintTop.copy(alpha = 0.84f),
+                    tintBottom = palette.glassTintBottom.copy(alpha = 0.76f),
                     borderBrush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.16f),
-                            NotificationColors.Border.copy(alpha = 0.55f),
+                            palette.glassBorderTop.copy(alpha = 0.16f),
+                            palette.accent.copy(alpha = 0.28f * 0.55f),
                         ),
                     ),
                     shadowRadius = 10.dp,
-                    sheenAlpha = 0.05f,
+                    sheenAlpha = palette.glassSheen.alpha,
                 )
                 .padding(15.dp),
         ) {
@@ -1039,19 +1037,19 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
                     text = stringResource(Res.string.notifications_explore_title),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = NotificationColors.Text,
+                    color = palette.textHigh,
                 )
                 Icon(
                     imageVector = Icons.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = NotificationColors.Lime,
+                    tint = palette.accentInk,
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(Res.string.notifications_explore_body),
                 style = MaterialTheme.typography.bodySmall,
-                color = NotificationColors.Muted,
+                color = palette.textMid,
             )
             Spacer(modifier = Modifier.height(12.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1072,21 +1070,22 @@ private fun RecommendationCard(
     recommendation: NotificationRecommendation,
     onClick: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = Modifier
             .width(122.dp)
             .nudgeyStaticGlass(
                 shape = RoundedCornerShape(16.dp),
-                tintTop = NotificationColors.Elevated.copy(alpha = 0.92f),
-                tintBottom = NotificationColors.Background.copy(alpha = 0.94f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.92f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.94f),
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.18f),
-                        NotificationColors.Border.copy(alpha = 0.50f),
+                        palette.glassBorderTop.copy(alpha = 0.18f),
+                        palette.accent.copy(alpha = 0.28f * 0.50f),
                     ),
                 ),
                 shadowRadius = 8.dp,
-                sheenAlpha = 0.05f,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .clickable(onClick = onClick),
     ) {
@@ -1100,7 +1099,7 @@ private fun RecommendationCard(
             Text(
                 text = stringResource(recommendation.title),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = NotificationColors.Text,
+                color = palette.textHigh,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1108,7 +1107,7 @@ private fun RecommendationCard(
             Text(
                 text = stringResource(Res.string.activity_minutes, recommendation.durationMinutes),
                 style = MaterialTheme.typography.labelSmall,
-                color = NotificationColors.Lime,
+                color = palette.accentInk,
             )
         }
     }
@@ -1120,6 +1119,7 @@ private fun NotificationsOffState(
     onEnable: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1132,16 +1132,16 @@ private fun NotificationsOffState(
                 .fillMaxWidth()
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(24.dp),
-                    tintTop = NotificationColors.Surface.copy(alpha = 0.84f),
-                    tintBottom = NotificationColors.Background.copy(alpha = 0.78f),
+                    tintTop = palette.glassTintTop.copy(alpha = 0.84f),
+                    tintBottom = palette.glassTintBottom.copy(alpha = 0.78f),
                     borderBrush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.16f),
-                            NotificationColors.Border.copy(alpha = 0.50f),
+                            palette.glassBorderTop.copy(alpha = 0.16f),
+                            palette.accent.copy(alpha = 0.28f * 0.50f),
                         ),
                     ),
                     shadowRadius = 12.dp,
-                    sheenAlpha = 0.05f,
+                    sheenAlpha = palette.glassSheen.alpha,
                 )
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1149,21 +1149,21 @@ private fun NotificationsOffState(
             Icon(
             imageVector = Icons.Outlined.NotificationsOff,
             contentDescription = null,
-            tint = NotificationColors.Lime,
+            tint = palette.accentInk,
             modifier = Modifier.size(56.dp),
         )
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = stringResource(Res.string.notifications_off_title),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = NotificationColors.Text,
+            color = palette.textHigh,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(Res.string.notifications_off_body),
             style = MaterialTheme.typography.bodyMedium,
-            color = NotificationColors.Muted,
+            color = palette.textMid,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(18.dp))
@@ -1180,22 +1180,23 @@ private fun NotificationsOffState(
 
 @Composable
 private fun CategoryEmptyState(category: NotificationCategory?, onViewAll: () -> Unit) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 20.dp)
             .nudgeyStaticGlass(
                 shape = RoundedCornerShape(20.dp),
-                tintTop = NotificationColors.Surface.copy(alpha = 0.82f),
-                tintBottom = NotificationColors.Background.copy(alpha = 0.78f),
+                tintTop = palette.glassTintTop.copy(alpha = 0.82f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.78f),
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.14f),
-                        NotificationColors.Border.copy(alpha = 0.50f),
+                        palette.glassBorderTop.copy(alpha = 0.14f),
+                        palette.accent.copy(alpha = 0.28f * 0.50f),
                     ),
                 ),
                 shadowRadius = 10.dp,
-                sheenAlpha = 0.05f,
+                sheenAlpha = palette.glassSheen.alpha,
             )
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1203,7 +1204,7 @@ private fun CategoryEmptyState(category: NotificationCategory?, onViewAll: () ->
         Icon(
             imageVector = Icons.Outlined.NotificationsOff,
             contentDescription = null,
-            tint = NotificationColors.Lime,
+            tint = palette.accentInk,
             modifier = Modifier.size(30.dp),
         )
         Spacer(modifier = Modifier.height(10.dp))
@@ -1213,20 +1214,20 @@ private fun CategoryEmptyState(category: NotificationCategory?, onViewAll: () ->
                 category?.let { stringResource(it.label()) } ?: "",
             ),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = NotificationColors.Text,
+            color = palette.textHigh,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(5.dp))
         Text(
             text = stringResource(Res.string.notifications_empty_category_body),
             style = MaterialTheme.typography.bodySmall,
-            color = NotificationColors.Muted,
+            color = palette.textMid,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         TextButton(onClick = onViewAll) {
             Text(
                 text = stringResource(Res.string.notifications_view_all),
-                color = NotificationColors.Lime,
+                color = palette.accentInk,
             )
         }
     }
@@ -1235,12 +1236,13 @@ private fun CategoryEmptyState(category: NotificationCategory?, onViewAll: () ->
 @Composable
 private fun NotificationsLoading() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = NotificationColors.Lime)
+        NudgeyCircularLoader(size = 40.dp)
     }
 }
 
 @Composable
 private fun NotificationsError(onRetry: () -> Unit) {
+    val palette = nudgeyTheme().palette
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1249,37 +1251,38 @@ private fun NotificationsError(onRetry: () -> Unit) {
         Icon(
             imageVector = Icons.Outlined.NotificationsOff,
             contentDescription = null,
-            tint = NotificationColors.Error,
+            tint = palette.danger,
             modifier = Modifier.size(40.dp),
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(Res.string.notifications_error_title),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = NotificationColors.Text,
+            color = palette.textHigh,
         )
         Spacer(modifier = Modifier.height(5.dp))
         Text(
             text = stringResource(Res.string.notifications_error_body),
             style = MaterialTheme.typography.bodyMedium,
-            color = NotificationColors.Muted,
+            color = palette.textMid,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(14.dp))
         TextButton(onClick = onRetry) {
-            Text(stringResource(Res.string.retry), color = NotificationColors.Lime)
+            Text(stringResource(Res.string.retry), color = palette.accentInk)
         }
     }
 }
 
 @Composable
 private fun NotificationPrimaryButton(label: String, onClick: () -> Unit) {
+    val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
             .clip(RoundedCornerShape(50))
-            .background(NotificationColors.Lime)
+            .background(palette.accent)
             .clickable(onClick = onClick)
             .padding(horizontal = 22.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.Center,
@@ -1288,7 +1291,7 @@ private fun NotificationPrimaryButton(label: String, onClick: () -> Unit) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = NotificationColors.Background,
+            color = palette.onAccent,
         )
     }
 }
@@ -1332,10 +1335,14 @@ private fun NotificationCategory.icon(): ImageVector = when (this) {
     NotificationCategory.TIP -> Icons.Outlined.Lightbulb
 }
 
-private fun categoryAccent(category: NotificationCategory): Color = when (category) {
-    NotificationCategory.REMINDER -> NotificationColors.Lime
-    NotificationCategory.UPDATE -> Color(0xFFFFC15E)
-    NotificationCategory.TIP -> Color(0xFF8BE0B0)
+@Composable
+private fun categoryAccent(category: NotificationCategory): Color {
+    val palette = nudgeyTheme().palette
+    return when (category) {
+        NotificationCategory.REMINDER -> palette.accentInk
+        NotificationCategory.UPDATE -> WarmAmber
+        NotificationCategory.TIP -> GrowthGreen
+    }
 }
 
 private fun NotificationAction.actionLabel(): StringResource? = when (this) {

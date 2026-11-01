@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
@@ -241,21 +241,22 @@ private fun GoalStepperButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
             .size(44.dp)
             .nudgeyStaticGlass(
                 shape = CircleShape,
-                tintTop = if (enabled) ProgressColors.Lime.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f),
-                tintBottom = if (enabled) ProgressColors.Lime.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.02f),
+                tintTop = if (enabled) palette.accent.copy(alpha = 0.18f) else palette.glassBorderTop.copy(alpha = 0.04f),
+                tintBottom = if (enabled) palette.accent.copy(alpha = 0.08f) else palette.glassBorderBottom.copy(alpha = 0.02f),
                 borderBrush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (enabled) 0.22f else 0.08f),
-                        if (enabled) ProgressColors.Lime.copy(alpha = 0.40f) else ProgressColors.BorderSoft,
+                        palette.glassBorderTop.copy(alpha = if (enabled) 1f else 0.08f),
+                        if (enabled) palette.accent.copy(alpha = 0.40f) else palette.glassBorderBottom,
                     ),
                 ),
                 shadowRadius = if (enabled) 6.dp else 0.dp,
-                sheenAlpha = if (enabled) 0.08f else 0f,
+                sheenAlpha = if (enabled) palette.glassSheen.alpha else 0f,
             )
             .clickable(enabled = enabled, onClick = onClick)
             .semantics { contentDescription = contentLabel },
@@ -284,7 +285,7 @@ private fun MilestonesDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.025f))
+                    .background(if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.08f) else ProgressColors.GlassSoft.copy(alpha = 0.025f))
                     .border(
                         1.dp,
                         if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.24f) else ProgressColors.BorderSoft,
@@ -297,7 +298,7 @@ private fun MilestonesDialog(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.04f)),
+                        .background(if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.15f) else ProgressColors.GlassSoft.copy(alpha = 0.04f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

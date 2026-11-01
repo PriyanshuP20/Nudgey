@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -68,6 +69,7 @@ fun ActivityCompletionScreen(
     modifier: Modifier = Modifier,
     viewModel: ActivityCompletionViewModel = koinViewModel(),
 ) {
+    val palette = nudgeyTheme().palette
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val favoriteError = stringResource(Res.string.activity_favorite_error)
@@ -117,8 +119,8 @@ fun ActivityCompletionScreen(
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            ActivityColors.Lime.copy(alpha = 0.19f),
-                            ActivityColors.Lime.copy(alpha = 0.04f),
+                            palette.accent.copy(alpha = 0.19f),
+                            palette.accent.copy(alpha = 0.04f),
                             Color.Transparent,
                         ),
                     ),
@@ -153,11 +155,11 @@ fun ActivityCompletionScreen(
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircle(
-                        color = ActivityColors.Lime.copy(alpha = 0.14f),
+                        color = palette.accent.copy(alpha = 0.14f),
                         radius = size.minDimension * 0.52f,
                     )
                     drawCircle(
-                        color = ActivityColors.Lime,
+                        color = palette.accent,
                         radius = size.minDimension * 0.46f,
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
                     )
@@ -171,18 +173,18 @@ fun ActivityCompletionScreen(
                             tintBottom = Color.Transparent,
                             borderBrush = Brush.verticalGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.30f),
-                                    ActivityColors.Lime.copy(alpha = 0.35f),
+                                    palette.glassBorderTop.copy(alpha = 0.30f),
+                                    palette.accent.copy(alpha = 0.35f),
                                 ),
                             ),
                             shadowRadius = 0.dp,
-                            sheenAlpha = 0.12f,
+                            sheenAlpha = palette.glassSheen.alpha,
                         ),
                 )
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = null,
-                    tint = ActivityColors.Lime,
+                    tint = palette.accentInk,
                     modifier = Modifier.size(72.dp),
                 )
             }
@@ -194,7 +196,7 @@ fun ActivityCompletionScreen(
                     fontSize = 42.sp,
                     lineHeight = 46.sp,
                 ),
-                color = ActivityColors.Text,
+                color = palette.textHigh,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -204,7 +206,7 @@ fun ActivityCompletionScreen(
                     fontWeight = FontWeight.Bold,
                     fontSize = 24.sp,
                 ),
-                color = ActivityColors.Lime,
+                color = palette.accentInk,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -212,7 +214,7 @@ fun ActivityCompletionScreen(
                 text = stringResource(Res.string.activity_completed_body),
                 modifier = Modifier.padding(horizontal = 20.dp),
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
-                color = ActivityColors.TextMuted,
+                color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
 
@@ -236,24 +238,24 @@ fun ActivityCompletionScreen(
                         .heightIn(min = 56.dp)
                         .nudgeyStaticGlass(
                             shape = RoundedCornerShape(50),
-                            tintTop = Color.White.copy(alpha = 0.08f),
-                            tintBottom = Color.White.copy(alpha = 0.04f),
+                            tintTop = palette.glassTintTop.copy(alpha = 0.08f),
+                            tintBottom = palette.glassTintBottom.copy(alpha = 0.04f),
                             borderBrush = Brush.verticalGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.18f),
-                                    ActivityColors.Border.copy(alpha = 0.80f),
+                                    palette.glassBorderTop.copy(alpha = 0.18f),
+                                    palette.accent.copy(alpha = 0.28f * 0.80f),
                                 ),
                             ),
                             shadowRadius = 6.dp,
-                            sheenAlpha = 0.04f,
+                            sheenAlpha = palette.glassSheen.alpha,
                         )
                         .clip(RoundedCornerShape(50))
-                        .border(1.dp, ActivityColors.Border.copy(alpha = 0.8f), RoundedCornerShape(50)),
+                        .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.8f), RoundedCornerShape(50)),
                 ) {
                     Text(
                         text = stringResource(Res.string.activity_done),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = ActivityColors.Text,
+                        color = palette.textHigh,
                     )
                 }
                 Box(modifier = Modifier.weight(1.55f)) {
@@ -287,14 +289,15 @@ fun ActivityCompletionScreen(
 
 @Composable
 private fun CompletionMetrics(durationMinutes: Int, streakDays: Int) {
+    val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
     val shape = RoundedCornerShape(22.dp)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
             shape = shape,
-            tintTop = ActivityColors.Surface.copy(alpha = 0.30f),
-            tintBottom = ActivityColors.Background.copy(alpha = 0.38f),
+            tintTop = palette.glassTintTop.copy(alpha = 0.30f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
             blurRadius = 10.dp,
             lensHeight = 12.dp,
             lensAmount = 18.dp,
@@ -304,14 +307,14 @@ private fun CompletionMetrics(durationMinutes: Int, streakDays: Int) {
     } else {
         Modifier
             .clip(shape)
-            .background(ActivityColors.Surface.copy(alpha = 0.9f))
+            .background(palette.glassTintTop.copy(alpha = 0.9f))
     }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(surface)
             .clip(shape)
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.55f), shape)
+            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.55f), shape)
             .padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
@@ -342,33 +345,35 @@ private fun CompletionMetric(
     value: String,
     label: String,
 ) {
+    val palette = nudgeyTheme().palette
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = ActivityColors.Lime,
+            tint = palette.accentInk,
             modifier = Modifier.size(23.dp),
         )
         Spacer(modifier = Modifier.height(5.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = ActivityColors.Text,
+            color = palette.textHigh,
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = ActivityColors.TextFaint,
+            color = palette.textLow,
         )
     }
 }
 
 @Composable
 private fun CompletionDivider() {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
             .width(1.dp)
             .height(48.dp)
-            .background(ActivityColors.Border.copy(alpha = 0.45f)),
+            .background(palette.accent.copy(alpha = 0.28f * 0.45f)),
     )
 }

@@ -83,7 +83,6 @@ import com.kashif_e.backdrop.effects.vibrancy
 import com.kashif_e.backdrop.highlight.Highlight
 import com.kashif_e.backdrop.shadow.InnerShadow
 import com.kashif_e.backdrop.shadow.Shadow
-import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 /** A top-level destination rendered by [NudgeyBottomNavigationBar]. */
@@ -488,7 +487,7 @@ private fun NavSlot(
                                 lineHeight = 9.sp,
                                 fontWeight = FontWeight.Bold,
                             ),
-                            color = Color.White,
+                            color = Color.White, // theme-allow: badge text on the solid coral badge
                             maxLines = 1,
                         )
                     }

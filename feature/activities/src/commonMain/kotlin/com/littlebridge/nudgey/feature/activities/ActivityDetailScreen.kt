@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -65,6 +66,7 @@ fun ActivityDetailScreen(
     modifier: Modifier = Modifier,
     viewModel: ActivityDetailViewModel = koinViewModel(),
 ) {
+    val palette = nudgeyTheme().palette
     val activity = ActivityCatalog.find(activityId)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -112,12 +114,12 @@ fun ActivityDetailScreen(
             }
         }
         val topBarColor by animateColorAsState(
-            targetValue = if (scrolled) ActivityColors.Background else Color.Transparent,
+            targetValue = if (scrolled) MaterialTheme.colorScheme.background else Color.Transparent,
             label = "detailTopBar",
         )
         val detailBackdrop = LocalActivityGlassBackdrop.current
         val topBarBacking = if (scrolled) {
-            Modifier.background(ActivityColors.Background.copy(alpha = 0.98f))
+            Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.98f))
         } else {
             Modifier
         }
@@ -125,14 +127,14 @@ fun ActivityDetailScreen(
             Modifier.nudgeyGlassSurface(
                 backdrop = detailBackdrop,
                 shape = RoundedCornerShape(0.dp),
-                tintTop = ActivityColors.Background.copy(alpha = 0.96f),
-                tintBottom = ActivityColors.Background.copy(alpha = 1f),
+                tintTop = MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
+                tintBottom = MaterialTheme.colorScheme.background.copy(alpha = 1f),
                 blurRadius = 12.dp,
                 lensHeight = 12.dp,
                 lensAmount = 16.dp,
                 shadowRadius = 10.dp,
                 shadowColor = Color.Black.copy(alpha = 0.28f),
-                sheenAlpha = 0.06f,
+                sheenAlpha = palette.glassSheen.alpha,
                 veilAlpha = 0f,
             )
         } else {
@@ -158,10 +160,10 @@ fun ActivityDetailScreen(
                             .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
-                                    0f to Color(0x6603130F),
+                                    0f to MaterialTheme.colorScheme.background.copy(alpha = 0.40f),
                                     0.46f to Color.Transparent,
-                                    0.78f to ActivityColors.Background.copy(alpha = 0.74f),
-                                    1f to ActivityColors.Background,
+                                    0.78f to MaterialTheme.colorScheme.background.copy(alpha = 0.74f),
+                                    1f to MaterialTheme.colorScheme.background,
                                 ),
                             ),
                     )
@@ -176,13 +178,13 @@ fun ActivityDetailScreen(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(CircleShape)
-                                .background(ActivityColors.Lime),
+                                .background(palette.accent),
                             contentAlignment = Alignment.Center,
                         ) {
                             androidx.compose.material3.Icon(
                                 imageVector = activity.icon,
                                 contentDescription = null,
-                                tint = ActivityColors.Background,
+                                tint = palette.onAccent,
                                 modifier = Modifier.size(25.dp),
                             )
                         }
@@ -202,13 +204,13 @@ fun ActivityDetailScreen(
                             fontSize = 38.sp,
                             lineHeight = 42.sp,
                         ),
-                        color = ActivityColors.Text,
+                        color = palette.textHigh,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = shortDescription,
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
-                        color = ActivityColors.TextMuted,
+                        color = palette.textMid,
                     )
                     Spacer(modifier = Modifier.height(18.dp))
                     ActivityMetrics(
@@ -223,13 +225,13 @@ fun ActivityDetailScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 22.sp,
                         ),
-                        color = ActivityColors.Text,
+                        color = palette.textHigh,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = stringResource(activity.whyItHelps),
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
-                        color = ActivityColors.TextMuted,
+                        color = palette.textMid,
                     )
                     Spacer(modifier = Modifier.height(26.dp))
                     Text(
@@ -238,7 +240,7 @@ fun ActivityDetailScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 22.sp,
                         ),
-                        color = ActivityColors.Text,
+                        color = palette.textHigh,
                     )
                     Spacer(modifier = Modifier.height(15.dp))
                 }
@@ -259,7 +261,7 @@ fun ActivityDetailScreen(
                         androidx.compose.material3.Icon(
                             imageVector = Icons.Outlined.Lightbulb,
                             contentDescription = null,
-                            tint = ActivityColors.Lime,
+                            tint = palette.accentInk,
                             modifier = Modifier.size(22.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -269,7 +271,7 @@ fun ActivityDetailScreen(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 21.sp,
                             ),
-                            color = ActivityColors.Text,
+                            color = palette.textHigh,
                         )
                     }
                     Spacer(modifier = Modifier.height(10.dp))
@@ -281,13 +283,13 @@ fun ActivityDetailScreen(
                             Text(
                                 text = stringResource(Res.string.activity_tip_bullet),
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = ActivityColors.Lime,
+                                color = palette.accentInk,
                             )
                             Spacer(modifier = Modifier.width(9.dp))
                             Text(
                                 text = stringResource(tip),
                                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 23.sp),
-                                color = ActivityColors.TextMuted,
+                                color = palette.textMid,
                             )
                         }
                     }
@@ -320,20 +322,20 @@ fun ActivityDetailScreen(
             Modifier.nudgeyGlassSurface(
                 backdrop = dockBackdrop,
                 shape = dockShape,
-                tintTop = ActivityColors.Background.copy(alpha = 0.52f),
-                tintBottom = ActivityColors.Background.copy(alpha = 0.78f),
+                tintTop = MaterialTheme.colorScheme.background.copy(alpha = 0.52f),
+                tintBottom = MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
                 blurRadius = 14.dp,
                 lensHeight = 16.dp,
                 lensAmount = 20.dp,
                 shadowRadius = 14.dp,
                 shadowColor = Color.Black.copy(alpha = 0.32f),
-                sheenAlpha = 0.06f,
+                sheenAlpha = palette.glassSheen.alpha,
                 veilAlpha = 0f,
             )
         } else {
             Modifier.background(
                 Brush.verticalGradient(
-                    listOf(Color.Transparent, ActivityColors.Background.copy(alpha = 0.96f), ActivityColors.Background),
+                    listOf(Color.Transparent, MaterialTheme.colorScheme.background.copy(alpha = 0.96f), MaterialTheme.colorScheme.background),
                 ),
             )
         }
@@ -371,14 +373,15 @@ private fun ActivityMetrics(
     energy: String,
     bestTime: String,
 ) {
+    val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
     val shape = RoundedCornerShape(22.dp)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
             shape = shape,
-            tintTop = ActivityColors.Surface.copy(alpha = 0.30f),
-            tintBottom = ActivityColors.Background.copy(alpha = 0.38f),
+            tintTop = palette.glassTintTop.copy(alpha = 0.30f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
             blurRadius = 10.dp,
             lensHeight = 12.dp,
             lensAmount = 18.dp,
@@ -388,14 +391,14 @@ private fun ActivityMetrics(
     } else {
         Modifier
             .clip(shape)
-            .background(ActivityColors.Surface.copy(alpha = 0.9f))
+            .background(palette.glassTintTop.copy(alpha = 0.9f))
     }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(surface)
             .clip(shape)
-            .border(1.dp, ActivityColors.Border.copy(alpha = 0.55f), shape)
+            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.55f), shape)
             .padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
@@ -409,34 +412,36 @@ private fun ActivityMetrics(
 
 @Composable
 private fun Metric(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, label: String) {
+    val palette = nudgeyTheme().palette
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.material3.Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = ActivityColors.Lime,
+            tint = palette.accentInk,
             modifier = Modifier.size(23.dp),
         )
         Spacer(modifier = Modifier.height(5.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = ActivityColors.Text,
+            color = palette.textHigh,
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = ActivityColors.TextFaint,
+            color = palette.textLow,
         )
     }
 }
 
 @Composable
 private fun Divider() {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
             .width(1.dp)
             .height(48.dp)
-            .background(ActivityColors.Border.copy(alpha = 0.45f)),
+            .background(palette.accent.copy(alpha = 0.28f * 0.45f)),
     )
 }
 
@@ -448,6 +453,7 @@ private fun ActivityStepRow(
     isLast: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     Row(modifier = modifier.fillMaxWidth()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
@@ -455,23 +461,23 @@ private fun ActivityStepRow(
                     .size(37.dp)
                     .nudgeyStaticGlass(
                         shape = CircleShape,
-                        tintTop = if (isLast) ActivityColors.LimeBright.copy(alpha = 0.92f) else ActivityColors.Lime.copy(alpha = 0.92f),
-                        tintBottom = ActivityColors.Lime.copy(alpha = 0.78f),
+                        tintTop = palette.accent.copy(alpha = 0.92f),
+                        tintBottom = palette.accent.copy(alpha = 0.78f),
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = 0.34f),
-                                ActivityColors.Lime.copy(alpha = 0.55f),
+                                palette.glassBorderTop.copy(alpha = 0.34f),
+                                palette.accent.copy(alpha = 0.55f),
                             ),
                         ),
                         shadowRadius = 6.dp,
-                        sheenAlpha = 0.12f,
+                        sheenAlpha = palette.glassSheen.alpha,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = number.toString(),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = ActivityColors.Background,
+                    color = palette.onAccent,
                 )
             }
             if (!isLast) {
@@ -479,7 +485,7 @@ private fun ActivityStepRow(
                     modifier = Modifier
                         .width(2.dp)
                         .height(58.dp)
-                        .background(ActivityColors.Border.copy(alpha = 0.75f)),
+                        .background(palette.accent.copy(alpha = 0.28f * 0.75f)),
                 )
             }
         }
@@ -491,13 +497,13 @@ private fun ActivityStepRow(
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
                 ),
-                color = ActivityColors.Text,
+                color = palette.textHigh,
             )
             Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
-                color = ActivityColors.TextMuted,
+                color = palette.textMid,
             )
         }
     }

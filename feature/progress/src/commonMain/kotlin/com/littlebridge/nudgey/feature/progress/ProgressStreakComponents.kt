@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
@@ -56,6 +57,7 @@ internal fun ProgressStreakCalendarCard(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     ProgressGlassCard(modifier = modifier) {
         Column(modifier = Modifier.padding(15.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -78,7 +80,7 @@ internal fun ProgressStreakCalendarCard(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.035f))
+                        .background(palette.glassBorderTop.copy(alpha = 0.035f))
                         .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(14.dp))
                         .padding(horizontal = 5.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -226,12 +228,13 @@ private fun CalendarDayCell(
     day: CalendarDayData,
     modifier: Modifier = Modifier,
 ) {
+    val palette = nudgeyTheme().palette
     val dateLabel = progressDateShort(day.epochDay)
     val background = when {
         day.isToday && day.focused -> ProgressColors.Lime.copy(alpha = 0.22f)
         day.isToday -> ProgressColors.Lime.copy(alpha = 0.06f)
         day.focused -> ProgressColors.Lime.copy(alpha = 0.13f)
-        else -> Color.White.copy(alpha = 0.02f)
+        else -> palette.glassBorderTop.copy(alpha = 0.02f)
     }
     val border = when {
         day.isToday -> ProgressColors.Lime.copy(alpha = 0.80f)
@@ -296,7 +299,7 @@ internal fun ProgressMilestoneCard(
                         .height(1.dp)
                         .align(Alignment.Center)
                         .padding(horizontal = 20.dp)
-                        .background(ProgressColors.Teal.copy(alpha = 0.32f)),
+                        .background(ProgressColors.Lime.copy(alpha = 0.32f)),
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),

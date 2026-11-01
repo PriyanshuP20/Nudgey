@@ -15,10 +15,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import com.littlebridge.nudgey.core.designsystem.theme.DeepSurface
-import com.littlebridge.nudgey.core.designsystem.theme.ElectricLime
-import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
-import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 /** Shared glass snackbar host used above the floating navigation bar. */
 @Composable
@@ -27,6 +24,7 @@ fun NudgeyGlassSnackbarHost(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(18.dp),
 ) {
+    val palette = nudgeyTheme().palette
     SnackbarHost(
         hostState = hostState,
         modifier = modifier,
@@ -45,17 +43,17 @@ fun NudgeyGlassSnackbarHost(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            DeepSurface.copy(alpha = 0.92f),
-                            ForestNight.copy(alpha = 0.96f),
+                            palette.glassTintTop,
+                            palette.glassTintBottom,
                         ),
                     ),
                 )
-                .border(1.dp, Color.White.copy(alpha = 0.16f), shape),
+                .border(1.dp, palette.glassBorderTop, shape),
             shape = shape,
             containerColor = Color.Transparent,
-            contentColor = WarmCanvas,
-            actionColor = ElectricLime,
-            dismissActionContentColor = WarmCanvas.copy(alpha = 0.72f),
+            contentColor = palette.textHigh,
+            actionColor = palette.accent,
+            dismissActionContentColor = palette.textMid,
         )
     }
 }

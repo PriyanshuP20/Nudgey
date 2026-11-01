@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.value_prop_cta
 import com.littlebridge.nudgey.localization.value_prop_page_1_description
@@ -86,6 +87,7 @@ fun ValuePropositionScreen(
     val pagerState = rememberPagerState(pageCount = { valuePropositions.size })
     val scope = rememberCoroutineScope()
     var hintsVisible by rememberSaveable { mutableStateOf(true) }
+    val palette = nudgeyTheme().palette
 
     LaunchedEffect(Unit) {
         delay(5_000)
@@ -98,7 +100,7 @@ fun ValuePropositionScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(WarmCanvas)) {
+    Box(modifier = modifier.fillMaxSize().background(WarmCanvas)) { // theme-allow: onboarding art is brand-light on every theme
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
@@ -139,7 +141,7 @@ fun ValuePropositionScreen(
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        1f to ForestNight.copy(alpha = 0.55f),
+                        1f to ForestNight.copy(alpha = 0.55f), // theme-allow: brand scrim under the value-prop CTA
                     ),
                 ),
         )
@@ -180,11 +182,11 @@ fun ValuePropositionScreen(
                     .shadow(
                         elevation = 14.dp,
                         shape = RoundedCornerShape(50),
-                        ambientColor = ForestNight.copy(alpha = 0.26f),
-                        spotColor = ForestNight.copy(alpha = 0.18f),
+                        ambientColor = Color.Black.copy(alpha = 0.26f),
+                        spotColor = Color.Black.copy(alpha = 0.18f),
                     )
                     .clip(RoundedCornerShape(50))
-                    .background(
+                    .background( // theme-allow: indicator pill floats on brand-light onboarding imagery
                         Brush.verticalGradient(
                             listOf(
                                 Color.White.copy(alpha = 0.58f),
@@ -192,7 +194,7 @@ fun ValuePropositionScreen(
                             ),
                         ),
                     )
-                    .border(1.dp, Color.White.copy(alpha = 0.62f), RoundedCornerShape(50))
+                    .border(1.dp, Color.White.copy(alpha = 0.62f), RoundedCornerShape(50)) // theme-allow: light pill rim
                     .padding(horizontal = 12.dp, vertical = 9.dp)
                     .semantics { contentDescription = indicatorDescription },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -204,7 +206,7 @@ fun ValuePropositionScreen(
                         modifier = Modifier
                             .size(if (active) 10.dp else 8.dp)
                             .clip(CircleShape)
-                            .background(if (active) NudgeyEmerald else ForestNight.copy(alpha = 0.22f)),
+                            .background(if (active) NudgeyEmerald else ForestNight.copy(alpha = 0.22f)), // theme-allow: dots sit on the light onboarding pill
                     )
                 }
             }
@@ -213,10 +215,10 @@ fun ValuePropositionScreen(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.34f)),
+                border = BorderStroke(1.dp, palette.glassBorderTop.copy(alpha = 0.34f)),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = NudgeyEmerald,
-                    contentColor = ForestNight,
+                    containerColor = palette.accent,
+                    contentColor = palette.onAccent,
                 ),
             ) {
                 Text(
@@ -230,31 +232,32 @@ fun ValuePropositionScreen(
 
 @Composable
 private fun PagerArrow(pointsLeft: Boolean) {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
             .size(44.dp)
             .shadow(
                 elevation = 12.dp,
                 shape = CircleShape,
-                ambientColor = ForestNight.copy(alpha = 0.30f),
-                spotColor = ForestNight.copy(alpha = 0.22f),
+                ambientColor = Color.Black.copy(alpha = 0.30f),
+                spotColor = Color.Black.copy(alpha = 0.22f),
             )
             .clip(CircleShape)
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.16f),
-                        ForestNight.copy(alpha = 0.42f),
+                        palette.glassBorderTop.copy(alpha = 0.16f),
+                        palette.glassOverlaySolid.copy(alpha = 0.42f),
                     ),
                 ),
             )
-            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape),
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.28f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = if (pointsLeft) Icons.Default.KeyboardArrowLeft else Icons.Default.KeyboardArrowRight,
             contentDescription = null,
-            tint = WarmCanvas.copy(alpha = 0.9f),
+            tint = palette.textHigh,
             modifier = Modifier.size(28.dp),
         )
     }

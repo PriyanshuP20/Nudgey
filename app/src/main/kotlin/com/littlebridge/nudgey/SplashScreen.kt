@@ -57,10 +57,10 @@ fun NudgeySplashScreen(
     val palette = theme.palette
     // Forest keeps its artwork; White/Dark draw the themed gradient (D-13).
     val usesArtwork = theme.id == ThemeId.FOREST
-    val chromeTop = if (usesArtwork) Color.White.copy(alpha = 0.16f) else palette.glassBorderTop
-    val chromeBottom = if (usesArtwork) ForestNight.copy(alpha = 0.34f) else palette.glassTintBottom
-    val chromeBorder = if (usesArtwork) Color.White.copy(alpha = 0.26f) else palette.glassBorderTop
-    val taglineColor = if (usesArtwork) WarmCanvas else palette.textHigh
+    val chromeTop = if (usesArtwork) Color.White.copy(alpha = 0.16f) else palette.glassBorderTop // theme-allow: forest artwork chrome, byte-identical
+    val chromeBottom = if (usesArtwork) ForestNight.copy(alpha = 0.34f) else palette.glassTintBottom // theme-allow: forest artwork chrome, byte-identical
+    val chromeBorder = if (usesArtwork) Color.White.copy(alpha = 0.26f) else palette.glassBorderTop // theme-allow: forest artwork chrome, byte-identical
+    val taglineColor = if (usesArtwork) WarmCanvas else palette.textHigh // theme-allow: forest artwork chrome, byte-identical
 
     Box(modifier = modifier.fillMaxSize()) {
         if (usesArtwork) {
@@ -77,7 +77,7 @@ fun NudgeySplashScreen(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
                             0.5f to Color.Transparent,
-                            1f to ForestNight.copy(alpha = 0.55f),
+                            1f to ForestNight.copy(alpha = 0.55f), // theme-allow: forest artwork scrim, byte-identical
                         ),
                     ),
             )

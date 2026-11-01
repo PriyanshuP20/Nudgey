@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
 import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.*
@@ -49,6 +51,7 @@ fun MissionsScreen(
     onMissionClick: (MissionId) -> Unit = {},
     viewModel: MissionsViewModel = koinViewModel(),
 ) {
+    val palette = nudgeyTheme().palette
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableStateOf(MissionTab.DAILY) }
     var showHelp by remember { mutableStateOf(false) }
@@ -125,13 +128,13 @@ fun MissionsScreen(
                     missionLevelStageLabel(state.levelStage),
                 ),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MissionColors.Text,
+                color = palette.textHigh,
             )
             Text(
                 text = stringResource(Res.string.missions_xp_format, state.totalXp, state.nextLevelXp),
                 modifier = Modifier.padding(top = 4.dp),
                 style = MaterialTheme.typography.bodySmall,
-                color = MissionColors.TextMuted,
+                color = palette.textMid,
             )
             Spacer(modifier = Modifier.height(10.dp))
             MissionProgressBar(fraction = state.experienceProgress)
@@ -139,7 +142,7 @@ fun MissionsScreen(
                 text = stringResource(Res.string.missions_level_next, state.nextLevelXp),
                 modifier = Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.labelSmall,
-                color = MissionColors.TextFaint,
+                color = palette.textLow,
             )
             Spacer(modifier = Modifier.height(14.dp))
             MissionDialogBody(stringResource(Res.string.missions_level_dialog_body))
@@ -158,6 +161,7 @@ private fun MissionsHero(
     onBack: () -> Unit,
     onHelp: () -> Unit,
 ) {
+    val palette = nudgeyTheme().palette
     Box(modifier = Modifier.fillMaxWidth().height(304.dp)) {
         Box(
             modifier = Modifier
@@ -167,8 +171,8 @@ private fun MissionsHero(
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            MissionColors.Lime.copy(alpha = 0.20f),
-                            MissionColors.Green.copy(alpha = 0.05f),
+                            palette.accent.copy(alpha = 0.20f),
+                            GrowthGreen.copy(alpha = 0.05f),
                             Color.Transparent,
                         ),
                     ),
@@ -189,8 +193,8 @@ private fun MissionsHero(
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0f to MissionColors.Background.copy(alpha = 0.82f),
-                        0.56f to MissionColors.Background.copy(alpha = 0.22f),
+                        0f to MaterialTheme.colorScheme.background.copy(alpha = 0.82f),
+                        0.56f to MaterialTheme.colorScheme.background.copy(alpha = 0.22f),
                         1f to Color.Transparent,
                     ),
                 ),
@@ -202,7 +206,7 @@ private fun MissionsHero(
                 .align(Alignment.BottomStart)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, MissionColors.Background.copy(alpha = 0.94f)),
+                        listOf(Color.Transparent, MaterialTheme.colorScheme.background.copy(alpha = 0.94f)),
                     ),
                 ),
         )
@@ -232,13 +236,13 @@ private fun MissionsHero(
                     fontSize = 36.sp,
                     lineHeight = 42.sp,
                 ),
-                color = MissionColors.Text,
+                color = palette.textHigh,
             )
             Text(
                 text = stringResource(Res.string.missions_subtitle),
                 modifier = Modifier.padding(top = 5.dp),
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                color = MissionColors.TextMuted,
+                color = palette.textMid,
             )
         }
     }
@@ -370,18 +374,19 @@ private fun HistoryRow(entry: MissionHistoryEntry) {
 
 @Composable
 private fun EmptyMissionMessage(text: String) {
+    val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White.copy(alpha = 0.035f))
-            .border(1.dp, MissionColors.BorderSoft, RoundedCornerShape(18.dp))
+            .background(palette.glassTintTop.copy(alpha = 0.035f))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
             .padding(16.dp),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodySmall,
-            color = MissionColors.TextMuted,
+            color = palette.textMid,
         )
     }
 }
