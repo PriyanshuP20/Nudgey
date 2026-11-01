@@ -6,4 +6,18 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+
+    <!-- Per-theme window backgrounds for cold starts (task_10 D-13).
+         Applied from MainActivity.onCreate before the first frame. -->
+    <style name="Theme.Nudgey.WindowBg.Forest" parent="Theme.Nudgey">
+        <item name="android:windowBackground">@color/nudgey_window_background</item>
+    </style>
+
+    <style name="Theme.Nudgey.WindowBg.White" parent="Theme.Nudgey">
+        <item name="android:windowBackground">@color/nudgey_window_background_white</item>
+    </style>
+
+    <style name="Theme.Nudgey.WindowBg.Dark" parent="Theme.Nudgey">
+        <item name="android:windowBackground">@color/nudgey_window_background_dark</item>
+    </style>
 </resources>

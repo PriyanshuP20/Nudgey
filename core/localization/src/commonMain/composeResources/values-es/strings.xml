@@ -67,6 +67,8 @@
     <!-- Settings showcase -->
     <string name="settings_appearance">Apariencia</string>
     <string name="theme_system">Sistema</string>
+    <string name="theme_forest">Bosque</string>
+    <string name="theme_white">Blanco</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
     <string name="settings_about">Acerca de esta muestra</string>

@@ -13,8 +13,8 @@ import com.littlebridge.nudgey.core.common.NetworkConfig
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.localization.AppLanguage
@@ -53,7 +53,7 @@ data class SettingsUiState(
     val featureFlags: List<FeatureFlagRow> = emptyList(),
     val languages: List<AppLanguage> = emptyList(),
     val selectedLanguageTag: String? = null,
-    val themeMode: ThemeMode = ThemeMode.LIGHT,
+    val themeChoice: ThemeChoice = ThemeChoice.FOREST,
     val authModeName: String = "",
     val telemetryModeName: String = "",
     val apiBaseUrl: String = "",
@@ -94,7 +94,7 @@ class SettingsViewModel(
             featureFlags = featureFlags.rows(),
             languages = supportedLanguages,
             selectedLanguageTag = localeController.current.value.tag,
-            themeMode = themeController.mode.value,
+            themeChoice = themeController.choice.value,
             authModeName = authMode.name,
             telemetryModeName = telemetryMode.name,
             apiBaseUrl = networkConfig.baseUrl,
@@ -157,8 +157,8 @@ class SettingsViewModel(
             }
         }
         viewModelScope.launch {
-            themeController.mode.collect { mode ->
-                _uiState.update { it.copy(themeMode = mode) }
+            themeController.choice.collect { choice ->
+                _uiState.update { it.copy(themeChoice = choice) }
             }
         }
     }
@@ -201,8 +201,8 @@ class SettingsViewModel(
         localeController.setLanguage(language)
     }
 
-    fun setThemeMode(mode: ThemeMode) {
-        themeController.setMode(mode)
+    fun setThemeChoice(choice: ThemeChoice) {
+        themeController.setChoice(choice)
     }
 }
 

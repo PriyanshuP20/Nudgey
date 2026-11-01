@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.localization.AppLanguage
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
@@ -98,7 +98,7 @@ fun SettingsScreen(
         onSetFeatureFlag = viewModel::setFeatureFlag,
         onClearFeatureOverrides = viewModel::clearFeatureOverrides,
         onSelectLanguage = viewModel::setLanguage,
-        onSelectTheme = viewModel::setThemeMode,
+        onSelectTheme = viewModel::setThemeChoice,
         onSimulateDeepLink = onSimulateDeepLink,
         bottomContentPadding = bottomContentPadding,
         modifier = modifier,
@@ -123,7 +123,7 @@ private fun SettingsContent(
     onSetFeatureFlag: (Feature, Boolean) -> Unit,
     onClearFeatureOverrides: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
-    onSelectTheme: (ThemeMode) -> Unit,
+    onSelectTheme: (ThemeChoice) -> Unit,
     onSimulateDeepLink: (String) -> Unit,
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
@@ -484,7 +484,7 @@ private fun SettingsContent(
             onDismiss = { dialog = null },
         )
         SettingsDialog.Appearance -> SettingsThemeDialog(
-            selected = state.themeMode,
+            selected = state.themeChoice,
             onSelect = {
                 onSelectTheme(it)
                 dialog = null
@@ -775,20 +775,21 @@ private fun SettingsNotificationsDialog(
 
 @Composable
 private fun SettingsThemeDialog(
-    selected: ThemeMode,
-    onSelect: (ThemeMode) -> Unit,
+    selected: ThemeChoice,
+    onSelect: (ThemeChoice) -> Unit,
     onDismiss: () -> Unit,
 ) {
     NudgeySettingsDialog(title = stringResource(Res.string.settings_theme_dialog_title), onDismiss = onDismiss) {
-        ThemeMode.entries.forEach { mode ->
+        ThemeChoice.entries.forEach { choice ->
             SettingsChoiceRow(
-                label = when (mode) {
-                    ThemeMode.SYSTEM -> stringResource(Res.string.theme_system)
-                    ThemeMode.LIGHT -> stringResource(Res.string.theme_light)
-                    ThemeMode.DARK -> stringResource(Res.string.theme_dark)
+                label = when (choice) {
+                    ThemeChoice.SYSTEM -> stringResource(Res.string.theme_system)
+                    ThemeChoice.FOREST -> stringResource(Res.string.theme_forest)
+                    ThemeChoice.WHITE -> stringResource(Res.string.theme_white)
+                    ThemeChoice.DARK -> stringResource(Res.string.theme_dark)
                 },
-                selected = selected == mode,
-                onClick = { onSelect(mode) },
+                selected = selected == choice,
+                onClick = { onSelect(choice) },
             )
         }
     }

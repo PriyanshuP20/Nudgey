@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,8 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeStore
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
@@ -47,6 +50,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
     private val localeController: LocaleController by inject()
     private val localeProvider: LocaleProvider by inject()
     private val themeController: ThemeController by inject()
+    private val themeStore: ThemeStore by inject()
     private val focusRepository: FocusRepository by inject()
     private val focusStartRequests: FocusStartRequests by inject()
     private val systemBarsAppearance: SystemBarsAppearance by inject()
@@ -54,6 +58,9 @@ class MainActivity : ComponentActivity(), KoinComponent {
     private val notificationPermissionController: NotificationPermissionController by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Apply the persisted theme's window background before the first frame
+        // so cold starts never flash the wrong identity (task_10 D-13).
+        applyPersistedThemeToWindow()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val showSplashOnStart = savedInstanceState == null
@@ -63,12 +70,11 @@ class MainActivity : ComponentActivity(), KoinComponent {
         handleDeepLink(intent)
         setContent {
             val language by localeController.current.collectAsStateWithLifecycle()
-            val themeMode by themeController.mode.collectAsStateWithLifecycle()
+            val themeChoice by themeController.choice.collectAsStateWithLifecycle()
             val darkSurface by systemBarsAppearance.darkSurface.collectAsStateWithLifecycle()
-            val darkTheme = when (themeMode) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
+            val darkTheme = when (themeChoice.resolve(isSystemInDarkTheme())) {
+                ThemeId.FOREST, ThemeId.DARK -> true
+                ThemeId.WHITE -> false
             }
             var showSplash by rememberSaveable { mutableStateOf(showSplashOnStart) }
             var showValueProps by rememberSaveable { mutableStateOf(!hasSeenValueProps) }
@@ -89,7 +95,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 }
             }
             localeProvider.Provide(language.tag) {
-                AppTheme(darkTheme = darkTheme) {
+                AppTheme(choice = themeChoice) {
                     when {
                         showSplash -> NudgeySplashScreen()
                         showValueProps -> ValuePropositionScreen(
@@ -107,6 +113,27 @@ class MainActivity : ComponentActivity(), KoinComponent {
             }
         }
     }
+
+    /**
+     * Resolves the persisted theme choice synchronously (pre-composition) and
+     * applies a matching window-background overlay style, so the cold-start
+     * frame already wears the right identity (task_10 D-13).
+     */
+    private fun applyPersistedThemeToWindow() {
+        val choice = ThemeChoice.fromStored(themeStore.load())
+        val resolved = choice.resolve(isSystemDarkMode())
+        setTheme(
+            when (resolved) {
+                ThemeId.FOREST -> R.style.Theme_Nudgey_WindowBg_Forest
+                ThemeId.WHITE -> R.style.Theme_Nudgey_WindowBg_White
+                ThemeId.DARK -> R.style.Theme_Nudgey_WindowBg_Dark
+            },
+        )
+    }
+
+    private fun isSystemDarkMode(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
 
     override fun onResume() {
         super.onResume()

@@ -110,6 +110,8 @@
     <!-- Settings showcase -->
     <string name="settings_appearance">Appearance</string>
     <string name="theme_system">System</string>
+    <string name="theme_forest">Forest</string>
+    <string name="theme_white">White</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="settings_about">About this sample</string>

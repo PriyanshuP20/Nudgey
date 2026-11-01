@@ -107,3 +107,47 @@ val DarkColorScheme = darkColorScheme(
     outlineVariant = DarkHairline,
     scrim = Color.Black,
 )
+
+/**
+ * Neutral charcoal dark scheme for the "Dark" theme (no forest hue — it must
+ * read as a different identity from Forest). Lime stays the accent family.
+ * Introduced by task_10/task_11 (dynamic theming).
+ */
+val NeutralDarkColorScheme = darkColorScheme(
+    primary = ElectricLime,
+    onPrimary = Color(0xFF0E0F0E),
+    primaryContainer = Color(0xFF2C332C),
+    onPrimaryContainer = Color(0xFFE8F0E6),
+    secondary = Color(0xFF8FA091),
+    onSecondary = Color(0xFF0E0F0E),
+    secondaryContainer = Color(0xFF222622),
+    onSecondaryContainer = Color(0xFFDDE4DC),
+    tertiary = ElectricLime,
+    onTertiary = Color(0xFF0E0F0E),
+    tertiaryContainer = LimeContainer,
+    onTertiaryContainer = Color(0xFFDDF5C9),
+    background = Color(0xFF0B0C0B),
+    onBackground = Color(0xFFF2F3F2),
+    surface = Color(0xFF141614),
+    onSurface = Color(0xFFF2F3F2),
+    surfaceVariant = Color(0xFF1E201E),
+    onSurfaceVariant = Color(0xFFB7BCB6),
+    surfaceTint = ElectricLime,
+    surfaceDim = Color(0xFF0B0C0B),
+    surfaceBright = Color(0xFF262926),
+    surfaceContainerLowest = Color(0xFF080908),
+    surfaceContainerLow = Color(0xFF101210),
+    surfaceContainer = Color(0xFF141614),
+    surfaceContainerHigh = Color(0xFF1A1C1A),
+    surfaceContainerHighest = Color(0xFF202320),
+    inverseSurface = Color(0xFFF2F3F2),
+    inverseOnSurface = Color(0xFF141614),
+    inversePrimary = Color(0xFF5FA824),
+    error = SoftCoral,
+    onError = Color(0xFF0E0F0E),
+    errorContainer = DarkCoralContainer,
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF3A3F3A),
+    outlineVariant = Color(0xFF262926),
+    scrim = Color.Black,
+)

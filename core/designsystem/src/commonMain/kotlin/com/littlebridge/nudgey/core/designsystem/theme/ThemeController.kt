@@ -4,40 +4,32 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class ThemeMode {
-    SYSTEM,
-    LIGHT,
-    DARK,
-}
-
-/** Persists the selected theme mode. */
+/** Persists the selected theme choice as a raw string. */
 interface ThemeStore {
     fun load(): String?
     fun save(mode: String?)
 }
 
 /**
- * Owns the in-app theme mode. The app observes [mode] and passes the resolved
- * boolean to `AppTheme`; selection persists via [ThemeStore].
+ * Owns the in-app theme choice. The app observes [choice], resolves SYSTEM
+ * against the OS and passes it to [AppTheme]; selection persists via
+ * [ThemeStore]. Legacy v1 values (`LIGHT`/`DARK`/`SYSTEM`) migrate in
+ * [ThemeChoice.fromStored] (task_10 D-03).
  */
 interface ThemeController {
-    val mode: StateFlow<ThemeMode>
-    fun setMode(mode: ThemeMode)
+    val choice: StateFlow<ThemeChoice>
+    fun setChoice(choice: ThemeChoice)
 }
 
 class DefaultThemeController(
     private val store: ThemeStore,
 ) : ThemeController {
 
-    private val _mode = MutableStateFlow(
-        store.load()
-            ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
-            ?: ThemeMode.LIGHT,
-    )
-    override val mode: StateFlow<ThemeMode> = _mode.asStateFlow()
+    private val _choice = MutableStateFlow(ThemeChoice.fromStored(store.load()))
+    override val choice: StateFlow<ThemeChoice> = _choice.asStateFlow()
 
-    override fun setMode(mode: ThemeMode) {
-        store.save(mode.name)
-        _mode.value = mode
+    override fun setChoice(choice: ThemeChoice) {
+        store.save(choice.name)
+        _choice.value = choice
     }
 }

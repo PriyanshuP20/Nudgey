@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="nudgey_window_background">#071A16</color>
+    <color name="nudgey_window_background_white">#F8FAF6</color>
+    <color name="nudgey_window_background_dark">#0B0C0B</color>
 </resources>
