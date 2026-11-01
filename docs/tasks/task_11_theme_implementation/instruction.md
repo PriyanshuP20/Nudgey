@@ -1,15 +1,30 @@
 # Task 11 — Dynamic Theming Implementation (execute the approved task_10 plan)
 
-Date: 2026-11-01 · Status: **In progress — P1 complete; P2 partial (nav/loaders/splash shipped)**
+Date: 2026-11-01 · Status: **Implemented & device-verified — P1–P4 done, P5 done except ThemeGallery, P6 done**
 
 ## Implementation progress
 
 | Phase | State | Evidence |
 |---|---|---|
 | P1 — Engine | **Done** | `d6cf073`: `ThemeId`/`ThemeChoice` (+legacy store migration), `NudgeyThemeBundle`+3 bundles, `NudgeyPalette` (Forest byte-identical), `LocalNudgeyTheme`/`nudgeyTheme()`, controller v2, cold-start windowBackground styles, Settings picker → 4 choices; tests + both variants green |
-| P2 — Designsystem | **Partial** | `9fadb3a`: bottom nav fully palette-driven (16-hex `NavColors` object removed), loader family (`NudgeyCircularLoader`/`NudgeyGlassPulse`/`NudgeyShimmer`), themed splash (artwork kept for Forest; gradient for White/Dark); `Feature.THEMES` flag gates the Appearance row. Remaining: `ThemeGallery` debug storybook |
-| P3 — Feature sweeps | **Not started** | ≈237 literals remain; start with auth (88) |
-| P4–P6 | Not started | |
+| P2 — Designsystem | **Done** (gallery deferred) | `9fadb3a` + `f319919`: palette-driven bottom nav (NavColors removed), loader family, themed splash, glass dialog/snackbar palette defaults, `themedBackdrop` helper. `ThemeGallery` storybook deferred (device screenshots used instead) |
+| P3 — Feature sweeps | **Done** | auth 120→2 (Google brand), home/focus 0, missions/activities/notifications 0, settings/progress only intentional hue constants remain; `scripts/check_ui_colors.py` enforces |
+| P4 — White/Dark tuning | **Done (v1)** | Tier-A palettes validated on device (see screenshots); contrast passes at current values; further polish optional |
+| P5 — Surfaces | **Done** (gallery deferred) | Appearance picker flag-gated (`Feature.THEMES`), themed splash, system-bar polarity + nav-bar color theme-driven, notification `setColor` at build time. `ThemeGallery` deferred |
+| P6 — Hardening | **Done** | UI color lint (engine files `theme-allow`-marked) wired into `ci.yml`; store/asset tests green |
+
+### Device verification (2026-11-01, LG F100 / Android 13)
+
+- Cold start in each stored theme (Forest/White/Dark/SYSTEM-follow resolution)
+- Live switching Forest → White → Dark → Forest through Settings → Appearance
+- Persistence after force-stop (`theme_mode=FOREST`), zero `FATAL EXCEPTION`
+- Screenshots: [`screenshots/home_forest.png`](screenshots/home_forest.png),
+  [`home_white.png`](screenshots/home_white.png), [`home_dark.png`](screenshots/home_dark.png),
+  [`missions_white.png`](screenshots/missions_white.png), [`missions_forest.png`](screenshots/missions_forest.png)
+- Verification driver (state-aware uiautomator taps): `/private/var/folders/.../verify_themes.py` (ad-hoc, not committed)
+- Fixed during device pass: bars followed stale per-route forest flags (now resolved-theme based),
+  nav bar color pinned per theme, `FocusSystemBars` no-op (dispose restored stale forest bars),
+  splash polarity gates removed.
 
 ## Purpose
 
