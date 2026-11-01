@@ -1,7 +1,15 @@
 # Task 11 — Dynamic Theming Implementation (execute the approved task_10 plan)
 
-Date: 2026-11-01 · Status: **Ready to implement** · Owner: Priyanshu Patel
-Approved-plan: `../task_10_dynamic_theming/` (planning.md · architecture.md · instruction.md)
+Date: 2026-11-01 · Status: **In progress — P1 complete; P2 partial (nav/loaders/splash shipped)**
+
+## Implementation progress
+
+| Phase | State | Evidence |
+|---|---|---|
+| P1 — Engine | **Done** | `d6cf073`: `ThemeId`/`ThemeChoice` (+legacy store migration), `NudgeyThemeBundle`+3 bundles, `NudgeyPalette` (Forest byte-identical), `LocalNudgeyTheme`/`nudgeyTheme()`, controller v2, cold-start windowBackground styles, Settings picker → 4 choices; tests + both variants green |
+| P2 — Designsystem | **Partial** | `9fadb3a`: bottom nav fully palette-driven (16-hex `NavColors` object removed), loader family (`NudgeyCircularLoader`/`NudgeyGlassPulse`/`NudgeyShimmer`), themed splash (artwork kept for Forest; gradient for White/Dark); `Feature.THEMES` flag gates the Appearance row. Remaining: `ThemeGallery` debug storybook |
+| P3 — Feature sweeps | **Not started** | ≈237 literals remain; start with auth (88) |
+| P4–P6 | Not started | |
 
 ## Purpose
 
@@ -15,8 +23,8 @@ doc adds the execution checklist, contracts, and acceptance criteria per phase.
 
 | Fact | Consequence |
 |---|---|
-| `ThemeController`/`ThemeStore`/platform stores/tests exist; `MainActivity` resolves `ThemeMode{SYSTEM,LIGHT,DARK}` → `AppTheme(darkTheme)` → M3 schemes; system-bar polarity already adapts | Engine *seam* exists — replace semantics (v2), keep `ThemeStore` interface |
-| `DefaultThemeController` default = **LIGHT**, shipped identity = forest dark | v2 default = **FOREST** + legacy-string migration (`LIGHT→WHITE`, `DARK→DARK`, `SYSTEM→SYSTEM`, null→FOREST, bad→FOREST+log) |
+| Theme engine | **v2 landed** (`ThemeChoice`/`NudgeyThemeBundle`); `ThemeMode`/`DefaultThemeController` removed; legacy `LIGHT/DARK/SYSTEM` store strings migration covered by tests | No more boolean collapse — bundles resolve SYSTEM internally |
+| Default identity | Default = **FOREST** (fixes accidental LIGHT default) — screens still hardcode forest until P3 sweeps | Byte-identity audit needed per sweep batch |
 | ≈237 hardcoded color literals across 22 files (worst: auth 88, missions 38, settings 33, focus 33, progress 28, home 23) + `NavColors` (16 hexes) | The sweep *is* the project; follow architecture.md §7 mapping table verbatim |
 | Per-theme PNGs impossible via resources (KMP, no `-night` qualifiers) | Assets resolve via compile-time `when(theme)` maps to static `Res.drawable.*` refs; one `ThemedResources.kt` owns all slots |
 | Loaders are bare M3 spinners + hand-rolled focus glows | Loader family replaces them; CI lint then forbids bare `CircularProgressIndicator` |

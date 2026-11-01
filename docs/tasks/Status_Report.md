@@ -41,7 +41,7 @@ Scope: `docs/tasks/task_1` through `task_6`, plus the follow-up audit in `docs/t
 | TASK-07 | Auth (email/Google/guest) | P1 | Completed | High | Provider-mode auth wired to Firebase `nudgey-littlebridge` (email/password + Google + anonymous guest), guest progress merge/discard flows, collision handling, session persistence. Console check outstanding: verify providers enabled remotely. |
 | TASK-08 | Backend integration planning | P1 | Completed | High | Full backend plan + docs (Ktor/Render · Supabase Postgres · Firebase Auth, offline-first preserved); `backend/` colocated stub deployed live on Render; API/UI/SUPA/Render wiring pending in implementation task. |
 | TASK-10 | Dynamic theming plan | P2 | Pending | High | Centralised theme manager plan complete and approved (Forest/White/Dark); engine + ~237-literal sweep + icons/loaders/splash/auth/notification asset theming; implementation not yet started. |
-| TASK-11 | Theming implementation | P2 | Pending | High | Execution kickoff doc ready (`task_11_theme_implementation/instruction.md`): P0–P6 acceptance checklists, sweep order, byte-identity contract, CI plans; starts with token freeze. |
+| TASK-11 | Theming implementation | P2 | In progress | High | P1 engine done (`d6cf073`): bundles/palette/controller v2/splash hooks/picker. P2 partial (`9fadb3a`): palette nav, loader family, themed splash, `Feature.THEMES` gate. Next: ThemeGallery + P3 feature sweeps (auth first). |
 
 ### TASK-01 — Bottom navigation
 
