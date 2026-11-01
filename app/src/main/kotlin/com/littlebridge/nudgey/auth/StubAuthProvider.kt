@@ -48,7 +48,12 @@ class StubAuthProvider : AuthProvider {
     override suspend fun signOut(session: AuthSession?) = Unit
 
     private fun userFor(email: String, name: String) =
-        AuthUser(id = AuthIds.opaque(email), email = email, displayName = name)
+        AuthUser(
+            id = AuthIds.opaque(email),
+            email = email,
+            displayName = name,
+            providerIds = listOf("demo"),
+        )
 
     private fun sessionFor(user: AuthUser) = AuthSession(
         user = user,

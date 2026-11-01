@@ -9,5 +9,6 @@ data class AuthUser(
     val email: String,
     val displayName: String? = null,
     val photoUrl: String? = null,
+    val providerIds: List<String> = emptyList(),
     val isGuest: Boolean = false,
 )

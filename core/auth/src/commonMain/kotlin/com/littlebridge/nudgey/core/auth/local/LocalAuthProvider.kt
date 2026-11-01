@@ -63,6 +63,7 @@ class LocalAuthProvider(
             id = AuthIds.opaque(credentials.email),
             email = credentials.email,
             displayName = credentials.displayName,
+            providerIds = listOf("on_device"),
         ),
         accessToken = "local-access-${credentials.email}",
         refreshToken = null,

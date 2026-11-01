@@ -135,6 +135,7 @@ class FirebaseAuthProvider : AuthProvider {
                 ?: claims?.optString("name")?.takeIf { it.isNotBlank() },
             photoUrl = photoUrl?.toString()?.takeIf { it.isNotBlank() }
                 ?: claims?.optString("picture")?.takeIf { it.isNotBlank() },
+            providerIds = providerData.mapNotNull { it.providerId }.distinct(),
             isGuest = isAnonymous,
         )
     }

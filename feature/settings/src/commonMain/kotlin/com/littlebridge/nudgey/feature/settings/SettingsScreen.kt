@@ -22,11 +22,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Eco
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
@@ -34,8 +31,6 @@ import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,7 +58,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeMode
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.localization.AppLanguage
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
-import com.littlebridge.nudgey.feature.settings.resources.profile_avatar
 import com.littlebridge.nudgey.feature.settings.resources.settings_hero_bell
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
@@ -98,7 +92,6 @@ fun SettingsScreen(
         onDeleteData = onDeleteData,
         onDeleteAccount = onDeleteAccount,
         onUpgradeGuest = onUpgradeGuest,
-        onSendTestNotification = viewModel::sendTestNotification,
         onSignOut = viewModel::signOut,
         onLogTestEvent = viewModel::logTestEvent,
         onRecordNonFatalError = viewModel::recordNonFatalError,
@@ -124,7 +117,6 @@ private fun SettingsContent(
     onDeleteData: () -> Unit,
     onDeleteAccount: () -> Unit,
     onUpgradeGuest: () -> Unit,
-    onSendTestNotification: () -> Unit,
     onSignOut: () -> Unit,
     onLogTestEvent: () -> Unit,
     onRecordNonFatalError: () -> Unit,
@@ -230,76 +222,6 @@ private fun SettingsContent(
                             icon = Icons.Outlined.DarkMode,
                             tint = SettingsColors.Purple,
                             container = Color(0xFF282146),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_keep_focus_title),
-                    subtitle = stringResource(Res.string.settings_keep_focus_subtitle),
-                    onClick = { dialog = SettingsDialog.KeepFocus },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.PhoneAndroid,
-                            tint = SettingsColors.Green,
-                            container = Color(0xFF123B2B),
-                        )
-                    },
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            SettingsSectionLabel(stringResource(Res.string.settings_your_journey))
-            Spacer(modifier = Modifier.height(10.dp))
-            GlassSection {
-                SettingsRow(
-                    title = stringResource(Res.string.profile_achievements),
-                    subtitle = stringResource(Res.string.profile_achievements_desc),
-                    onClick = onProfileClick,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.EmojiEvents,
-                            tint = SettingsColors.Gold,
-                            container = Color(0xFF382D12),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.profile_statistics),
-                    subtitle = stringResource(Res.string.profile_statistics_desc),
-                    onClick = onProfileClick,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.BarChart,
-                            tint = SettingsColors.Lime,
-                            container = Color(0xFF183D26),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.profile_history),
-                    subtitle = stringResource(Res.string.profile_history_desc),
-                    onClick = onProfileClick,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.History,
-                            tint = SettingsColors.Blue,
-                            container = Color(0xFF1A2D45),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.profile_goals),
-                    subtitle = stringResource(Res.string.profile_goals_desc),
-                    onClick = onProfileClick,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.TrackChanges,
-                            tint = SettingsColors.Purple,
-                            container = Color(0xFF2C1D43),
                         )
                     },
                 )
@@ -543,10 +465,8 @@ private fun SettingsContent(
     }
 
     when (dialog) {
-        SettingsDialog.Premium -> SettingsPremiumDialog(onDismiss = { dialog = null })
         SettingsDialog.Notifications -> SettingsNotificationsDialog(
             granted = state.notificationPermissionGranted,
-            onSendTest = onSendTestNotification,
             onOpenSystemSettings = {
                 onOpenSystemNotificationSettings()
                 dialog = null
@@ -559,16 +479,6 @@ private fun SettingsContent(
             actionLabel = stringResource(Res.string.settings_dnd_open),
             onAction = {
                 onOpenDndSettings()
-                dialog = null
-            },
-            onDismiss = { dialog = null },
-        )
-        SettingsDialog.KeepFocus -> SettingsActionInfoDialog(
-            title = stringResource(Res.string.settings_keep_dialog_title),
-            body = stringResource(Res.string.settings_keep_dialog_body),
-            actionLabel = stringResource(Res.string.settings_focus_mode),
-            onAction = {
-                onFocusModeClick()
                 dialog = null
             },
             onDismiss = { dialog = null },
@@ -590,28 +500,7 @@ private fun SettingsContent(
             },
             onDismiss = { dialog = null },
         )
-        SettingsDialog.Backgrounds -> SettingsInfoDialog(
-            title = stringResource(Res.string.settings_backgrounds_dialog_title),
-            body = stringResource(Res.string.settings_backgrounds_dialog_body),
-            onDismiss = { dialog = null },
-        )
-        SettingsDialog.Widgets -> SettingsInfoDialog(
-            title = stringResource(Res.string.settings_widgets_dialog_title),
-            body = stringResource(Res.string.settings_widgets_dialog_body),
-            onDismiss = { dialog = null },
-        )
-        SettingsDialog.Privacy -> SettingsInfoDialog(
-            title = stringResource(Res.string.settings_privacy_dialog_title),
-            body = stringResource(Res.string.settings_privacy_dialog_body),
-            onDismiss = { dialog = null },
-        )
-        SettingsDialog.Backup -> SettingsInfoDialog(
-            title = stringResource(Res.string.settings_backup_dialog_title),
-            body = stringResource(Res.string.settings_backup_dialog_body),
-            onDismiss = { dialog = null },
-        )
         SettingsDialog.About -> SettingsAboutDialog(
-            state = state,
             onDismiss = { dialog = null },
         )
         SettingsDialog.Developer -> SettingsDeveloperDialog(
@@ -628,16 +517,10 @@ private fun SettingsContent(
 }
 
 private enum class SettingsDialog {
-    Premium,
     Notifications,
     Dnd,
-    KeepFocus,
     Appearance,
     Language,
-    Backgrounds,
-    Widgets,
-    Privacy,
-    Backup,
     About,
     Developer,
 }
@@ -803,23 +686,6 @@ private fun ProfilePreviewRow(
 }
 
 @Composable
-private fun SettingsInfoDialog(
-    title: String,
-    body: String,
-    onDismiss: () -> Unit,
-) {
-    NudgeySettingsDialog(title = title, onDismiss = onDismiss) {
-        SettingsDialogBody(body)
-        Spacer(modifier = Modifier.height(20.dp))
-        SettingsDialogAction(
-            label = stringResource(Res.string.settings_close),
-            onClick = onDismiss,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
 private fun SettingsActionInfoDialog(
     title: String,
     body: String,
@@ -847,54 +713,8 @@ private fun SettingsActionInfoDialog(
 
 
 @Composable
-private fun SettingsPremiumDialog(onDismiss: () -> Unit) {
-    NudgeySettingsDialog(title = stringResource(Res.string.settings_premium_title), onDismiss = onDismiss) {
-        SettingsDialogBody(stringResource(Res.string.settings_premium_dialog_body))
-        Spacer(modifier = Modifier.height(16.dp))
-        listOf(
-            Res.string.settings_premium_benefit_1,
-            Res.string.settings_premium_benefit_2,
-            Res.string.settings_premium_benefit_3,
-        ).forEach { res ->
-            Row(
-                modifier = Modifier.padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .background(SettingsColors.Lime.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = SettingsColors.Lime,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-                Text(
-                    text = stringResource(res),
-                    modifier = Modifier.padding(start = 10.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SettingsColors.Text,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(18.dp))
-        SettingsDialogAction(
-            label = stringResource(Res.string.settings_close),
-            onClick = onDismiss,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
 private fun SettingsNotificationsDialog(
     granted: Boolean,
-    onSendTest: () -> Unit,
     onOpenSystemSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -938,16 +758,10 @@ private fun SettingsNotificationsDialog(
         }
         Spacer(modifier = Modifier.height(18.dp))
         SettingsDialogAction(
-            label = stringResource(Res.string.settings_send_test_notification),
-            onClick = onSendTest,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        SettingsDialogAction(
             label = stringResource(Res.string.settings_open_system_settings),
             onClick = onOpenSystemSettings,
             modifier = Modifier.fillMaxWidth(),
-            primary = false,
+            primary = true,
         )
         Spacer(modifier = Modifier.height(8.dp))
         SettingsDialogAction(
@@ -1005,15 +819,10 @@ private fun SettingsLanguageDialog(
 
 @Composable
 private fun SettingsAboutDialog(
-    state: SettingsUiState,
     onDismiss: () -> Unit,
 ) {
     NudgeySettingsDialog(title = stringResource(Res.string.settings_about_dialog_title), onDismiss = onDismiss) {
         SettingsDialogBody(stringResource(Res.string.settings_about_dialog_body))
-        Spacer(modifier = Modifier.height(16.dp))
-        AboutLine(stringResource(Res.string.settings_about_auth), state.authModeName)
-        AboutLine(stringResource(Res.string.settings_about_telemetry), state.telemetryModeName)
-        AboutLine(stringResource(Res.string.settings_about_api), state.apiBaseUrl)
         Spacer(modifier = Modifier.height(18.dp))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_close),
@@ -1122,6 +931,16 @@ private fun SettingsDeveloperDialog(
             modifier = Modifier.fillMaxWidth(),
             primary = false,
         )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = stringResource(Res.string.settings_developer_config),
+            style = MaterialTheme.typography.labelMedium,
+            color = SettingsColors.TextFaint,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        AboutLine(stringResource(Res.string.settings_about_auth), state.authModeName)
+        AboutLine(stringResource(Res.string.settings_about_telemetry), state.telemetryModeName)
+        AboutLine(stringResource(Res.string.settings_about_api), state.apiBaseUrl)
         Spacer(modifier = Modifier.height(18.dp))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_close),

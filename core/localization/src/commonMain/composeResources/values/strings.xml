@@ -248,6 +248,7 @@
     <string name="settings_about_subtitle">App details and configuration</string>
     <string name="settings_developer_subtitle">Feature flags and diagnostics</string>
     <string name="settings_developer">Developer tools</string>
+    <string name="settings_developer_config">Configuration</string>
     <string name="settings_developer_dialog_title">Developer tools</string>
     <string name="settings_profile_dialog_title">Your profile</string>
     <string name="settings_profile_dialog_body">Your focus journey is stored securely on this device.</string>
@@ -404,6 +405,15 @@
     <string name="profile_photo_desc">Profile photo</string>
     <string name="profile_name_label">Name</string>
     <string name="profile_email_label">Email</string>
+    <string name="profile_login_label">Sign-in method</string>
+    <string name="profile_login_guest">Guest session</string>
+    <string name="profile_login_google">Google account</string>
+    <string name="profile_login_email">Email account</string>
+    <string name="profile_login_linked">Google + email</string>
+    <string name="profile_login_on_device">On-device account</string>
+    <string name="profile_login_account">Account</string>
+    <string name="profile_edit_row">Edit profile</string>
+    <string name="profile_edit_row_desc">Name, photo, and account details</string>
     <string name="profile_change_photo">Change photo</string>
     <string name="profile_remove_photo">Remove photo</string>
     <string name="profile_save">Save</string>

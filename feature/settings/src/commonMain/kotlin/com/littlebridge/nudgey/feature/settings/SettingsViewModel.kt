@@ -21,9 +21,6 @@ import com.littlebridge.nudgey.core.localization.AppLanguage
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.localization.supportedLanguages
 import com.littlebridge.nudgey.core.notification.NotificationService
-import com.littlebridge.nudgey.localization.Res
-import com.littlebridge.nudgey.localization.notification_body
-import com.littlebridge.nudgey.localization.notification_title
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +29,6 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.jetbrains.compose.resources.getString
 
 /** A single flag row for the debug UI. */
 data class FeatureFlagRow(
@@ -167,22 +163,6 @@ class SettingsViewModel(
         }
     }
 
-    /** Sends a notification whose tap deep-links to Settings through the gated navigator. */
-    fun sendTestNotification() {
-        if (!featureFlags.isEnabled(Feature.NOTIFICATIONS)) return
-        viewModelScope.launch {
-            notificationService.notify(
-                id = TEST_NOTIFICATION_ID,
-                title = getString(Res.string.notification_title),
-                body = getString(Res.string.notification_body),
-                deepLink = "nudgey://settings",
-            )
-            _uiState.update {
-                it.copy(notificationPermissionGranted = notificationService.areNotificationsEnabled())
-            }
-        }
-    }
-
     fun signOut() {
         viewModelScope.launch {
             if (_uiState.value.isGuest) {
@@ -223,10 +203,6 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) {
         themeController.setMode(mode)
-    }
-
-    private companion object {
-        const val TEST_NOTIFICATION_ID = 1001
     }
 }
 
