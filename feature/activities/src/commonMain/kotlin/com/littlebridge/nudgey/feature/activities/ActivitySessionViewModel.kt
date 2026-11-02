@@ -2,11 +2,13 @@ package com.littlebridge.nudgey.feature.activities
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.activity.ActivitySessionStatus
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
+import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.feature.activities.session.ActivitySessionManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -46,6 +48,8 @@ sealed interface ActivitySessionEvent {
 class ActivitySessionViewModel(
     private val manager: ActivitySessionManager,
     private val notificationHistory: NotificationHistoryRepository,
+    private val contentRepository: ActivityContentRepository,
+    private val localeController: LocaleController,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ActivitySessionUiState())
@@ -57,11 +61,17 @@ class ActivitySessionViewModel(
     private var started = false
     private var tickerJob: Job? = null
 
+    private fun findActivity(id: String?): Activity? = ActivityContentAssembler.find(
+        contentRepository.snapshot.value,
+        id,
+        localeController.current.value.tag,
+    )
+
     fun start(activityId: String) {
         if (started) return
         started = true
         viewModelScope.launch {
-            val activity = ActivityCatalog.find(activityId)
+            val activity = findActivity(activityId)
             if (activity == null) {
                 _state.update { it.copy(loaded = true, error = ActivitySessionError.MISSING_ACTIVITY) }
                 return@launch
@@ -69,7 +79,7 @@ class ActivitySessionViewModel(
             runCatching {
                 val active = manager.restore()
                     ?: manager.start(activityId, activity.durationMinutes)
-                val resolvedActivity = ActivityCatalog.find(active.activityId) ?: activity
+                val resolvedActivity = findActivity(active.activityId) ?: activity
                 applyActive(active.status == ActivitySessionStatus.PAUSED, resolvedActivity)
                 if (manager.remainingMillis() <= 0L && active.status == ActivitySessionStatus.RUNNING) {
                     completeIfDue()
@@ -167,7 +177,7 @@ class ActivitySessionViewModel(
             null
         } ?: return
         runCatching {
-            val activity = ActivityCatalog.find(completed.activityId)
+            val activity = findActivity(completed.activityId)
             notificationHistory.add(
                 AppNotification(
                     id = "activity-${completed.id}",
@@ -175,7 +185,7 @@ class ActivitySessionViewModel(
                     title = getString(Res.string.notifications_activity_title),
                     description = getString(
                         Res.string.notifications_activity_body,
-                        activity?.let { getString(it.title) } ?: "",
+                        activity?.title?.resolveText() ?: "",
                     ),
                     createdAtEpochMillis = completed.completedAtEpochMillis,
                     createdEpochDay = completed.completedEpochDay,

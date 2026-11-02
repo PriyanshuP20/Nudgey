@@ -3,10 +3,12 @@ package com.littlebridge.nudgey.feature.activities
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
+import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.activity.ActivityStats
 import com.littlebridge.nudgey.core.domain.activity.ActivityStatsCalculator
 import com.littlebridge.nudgey.core.domain.activity.ActivityStore
 import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
+import com.littlebridge.nudgey.core.localization.LocaleController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +29,8 @@ data class ActivityCompletionUiState(
 class ActivityCompletionViewModel(
     private val store: ActivityStore,
     private val clock: ActivityClock,
+    private val contentRepository: ActivityContentRepository,
+    private val localeController: LocaleController,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ActivityCompletionUiState())
@@ -44,7 +48,11 @@ class ActivityCompletionViewModel(
         if (_state.value.loaded) return
         viewModelScope.launch {
             val session = runCatching { store.getCompletedSession(sessionId) }.getOrNull()
-            val activity = ActivityCatalog.find(session?.activityId ?: activityId)
+            val activity = ActivityContentAssembler.find(
+                contentRepository.snapshot.value,
+                session?.activityId ?: activityId,
+                localeController.current.value.tag,
+            )
             val stats = runCatching {
                 val today = clock.localEpochDay()
                 ActivityStatsCalculator.calculate(store.observeCompletedSessions().first(), today)

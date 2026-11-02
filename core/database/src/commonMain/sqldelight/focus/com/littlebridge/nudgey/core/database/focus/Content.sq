@@ -1,0 +1,14 @@
+-- Server-driven content cache (task_12). One row per content kind.
+CREATE TABLE content_cache (
+    kind TEXT NOT NULL PRIMARY KEY,
+    revision INTEGER NOT NULL,
+    etag TEXT,
+    payload TEXT NOT NULL
+);
+
+getContent:
+SELECT * FROM content_cache WHERE kind = ?;
+
+upsertContent:
+INSERT OR REPLACE INTO content_cache(kind, revision, etag, payload)
+VALUES (?, ?, ?, ?);

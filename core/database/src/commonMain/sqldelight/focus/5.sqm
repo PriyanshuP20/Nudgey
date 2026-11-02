@@ -1,0 +1,6 @@
+CREATE TABLE content_cache (
+    kind TEXT NOT NULL PRIMARY KEY,
+    revision INTEGER NOT NULL,
+    etag TEXT,
+    payload TEXT NOT NULL
+);

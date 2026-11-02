@@ -24,6 +24,7 @@ enum class Feature(
     BACKEND("feature.backend", true, "Remote backend and account sync"),
     SYNC("feature.sync", true, "Background push/pull synchronization"),
     THEMES("feature.themes", true, "Dynamic theme selection (Forest / White / Dark)"),
+    CONTENT_REMOTE("feature.content.remote", true, "Server-driven activity content"),
     ;
 
     companion object {

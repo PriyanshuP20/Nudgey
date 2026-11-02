@@ -50,15 +50,15 @@ enum class ActivityBestTime(val label: StringResource) {
 }
 
 data class ActivityStep(
-    val title: StringResource,
-    val body: StringResource,
+    val title: ActivityText,
+    val body: ActivityText,
 )
 
 data class Activity(
     val id: String,
-    val title: StringResource,
-    val shortDescription: StringResource,
-    val whyItHelps: StringResource,
+    val title: ActivityText,
+    val shortDescription: ActivityText,
+    val whyItHelps: ActivityText,
     val category: ActivityCategory,
     val durationMinutes: Int,
     val energy: ActivityEnergy,
@@ -66,7 +66,7 @@ data class Activity(
     val image: DrawableResource,
     val icon: ImageVector,
     val steps: List<ActivityStep>,
-    val tips: List<StringResource>,
+    val tips: List<ActivityText>,
     val popularity: Int,
     val addedOrder: Int,
 )
@@ -78,68 +78,68 @@ data class Activity(
 object ActivityCatalog {
 
     private val walkSteps = listOf(
-        ActivityStep(Res.string.activity_walk_step_1_title, Res.string.activity_walk_step_1_body),
-        ActivityStep(Res.string.activity_walk_step_2_title, Res.string.activity_walk_step_2_body),
-        ActivityStep(Res.string.activity_walk_step_3_title, Res.string.activity_walk_step_3_body),
-        ActivityStep(Res.string.activity_walk_step_4_title, Res.string.activity_walk_step_4_body),
-        ActivityStep(Res.string.activity_walk_step_5_title, Res.string.activity_walk_step_5_body),
+        ActivityStep(ActivityText.Bundled(Res.string.activity_walk_step_1_title), ActivityText.Bundled(Res.string.activity_walk_step_1_body)),
+        ActivityStep(ActivityText.Bundled(Res.string.activity_walk_step_2_title), ActivityText.Bundled(Res.string.activity_walk_step_2_body)),
+        ActivityStep(ActivityText.Bundled(Res.string.activity_walk_step_3_title), ActivityText.Bundled(Res.string.activity_walk_step_3_body)),
+        ActivityStep(ActivityText.Bundled(Res.string.activity_walk_step_4_title), ActivityText.Bundled(Res.string.activity_walk_step_4_body)),
+        ActivityStep(ActivityText.Bundled(Res.string.activity_walk_step_5_title), ActivityText.Bundled(Res.string.activity_walk_step_5_body)),
     )
 
     private val walkTips = listOf(
-        Res.string.activity_walk_tip_1,
-        Res.string.activity_walk_tip_2,
-        Res.string.activity_walk_tip_3,
-        Res.string.activity_walk_tip_4,
+        ActivityText.Bundled(Res.string.activity_walk_tip_1),
+        ActivityText.Bundled(Res.string.activity_walk_tip_2),
+        ActivityText.Bundled(Res.string.activity_walk_tip_3),
+        ActivityText.Bundled(Res.string.activity_walk_tip_4),
     )
 
     private val categoryGuides = mapOf(
         ActivityCategory.MOVE to CategoryGuide(
             steps = listOf(
-                ActivityStep(Res.string.activity_move_step_1_title, Res.string.activity_move_step_1_body),
-                ActivityStep(Res.string.activity_move_step_2_title, Res.string.activity_move_step_2_body),
-                ActivityStep(Res.string.activity_move_step_3_title, Res.string.activity_move_step_3_body),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_move_step_1_title), ActivityText.Bundled(Res.string.activity_move_step_1_body)),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_move_step_2_title), ActivityText.Bundled(Res.string.activity_move_step_2_body)),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_move_step_3_title), ActivityText.Bundled(Res.string.activity_move_step_3_body)),
             ),
-            tips = listOf(Res.string.activity_move_tip_1, Res.string.activity_move_tip_2),
+            tips = listOf(ActivityText.Bundled(Res.string.activity_move_tip_1), ActivityText.Bundled(Res.string.activity_move_tip_2)),
         ),
         ActivityCategory.CREATE to CategoryGuide(
             steps = listOf(
-                ActivityStep(Res.string.activity_create_step_1_title, Res.string.activity_create_step_1_body),
-                ActivityStep(Res.string.activity_create_step_2_title, Res.string.activity_create_step_2_body),
-                ActivityStep(Res.string.activity_create_step_3_title, Res.string.activity_create_step_3_body),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_create_step_1_title), ActivityText.Bundled(Res.string.activity_create_step_1_body)),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_create_step_2_title), ActivityText.Bundled(Res.string.activity_create_step_2_body)),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_create_step_3_title), ActivityText.Bundled(Res.string.activity_create_step_3_body)),
             ),
-            tips = listOf(Res.string.activity_create_tip_1, Res.string.activity_create_tip_2),
+            tips = listOf(ActivityText.Bundled(Res.string.activity_create_tip_1), ActivityText.Bundled(Res.string.activity_create_tip_2)),
         ),
         ActivityCategory.UNWIND to CategoryGuide(
             steps = listOf(
-                ActivityStep(Res.string.activity_unwind_step_1_title, Res.string.activity_unwind_step_1_body),
-                ActivityStep(Res.string.activity_unwind_step_2_title, Res.string.activity_unwind_step_2_body),
-                ActivityStep(Res.string.activity_unwind_step_3_title, Res.string.activity_unwind_step_3_body),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_unwind_step_1_title), ActivityText.Bundled(Res.string.activity_unwind_step_1_body)),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_unwind_step_2_title), ActivityText.Bundled(Res.string.activity_unwind_step_2_body)),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_unwind_step_3_title), ActivityText.Bundled(Res.string.activity_unwind_step_3_body)),
             ),
-            tips = listOf(Res.string.activity_unwind_tip_1, Res.string.activity_unwind_tip_2),
+            tips = listOf(ActivityText.Bundled(Res.string.activity_unwind_tip_1), ActivityText.Bundled(Res.string.activity_unwind_tip_2)),
         ),
         ActivityCategory.LEARN to CategoryGuide(
             steps = listOf(
-                ActivityStep(Res.string.activity_learn_step_1_title, Res.string.activity_learn_step_1_body),
-                ActivityStep(Res.string.activity_learn_step_2_title, Res.string.activity_learn_step_2_body),
-                ActivityStep(Res.string.activity_learn_step_3_title, Res.string.activity_learn_step_3_body),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_learn_step_1_title), ActivityText.Bundled(Res.string.activity_learn_step_1_body)),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_learn_step_2_title), ActivityText.Bundled(Res.string.activity_learn_step_2_body)),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_learn_step_3_title), ActivityText.Bundled(Res.string.activity_learn_step_3_body)),
             ),
-            tips = listOf(Res.string.activity_learn_tip_1, Res.string.activity_learn_tip_2),
+            tips = listOf(ActivityText.Bundled(Res.string.activity_learn_tip_1), ActivityText.Bundled(Res.string.activity_learn_tip_2)),
         ),
         ActivityCategory.CONNECT to CategoryGuide(
             steps = listOf(
-                ActivityStep(Res.string.activity_connect_step_1_title, Res.string.activity_connect_step_1_body),
-                ActivityStep(Res.string.activity_connect_step_2_title, Res.string.activity_connect_step_2_body),
-                ActivityStep(Res.string.activity_connect_step_3_title, Res.string.activity_connect_step_3_body),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_connect_step_1_title), ActivityText.Bundled(Res.string.activity_connect_step_1_body)),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_connect_step_2_title), ActivityText.Bundled(Res.string.activity_connect_step_2_body)),
+                ActivityStep(ActivityText.Bundled(Res.string.activity_connect_step_3_title), ActivityText.Bundled(Res.string.activity_connect_step_3_body)),
             ),
-            tips = listOf(Res.string.activity_connect_tip_1, Res.string.activity_connect_tip_2),
+            tips = listOf(ActivityText.Bundled(Res.string.activity_connect_tip_1), ActivityText.Bundled(Res.string.activity_connect_tip_2)),
         ),
     )
 
     private fun activity(
         id: String,
-        title: StringResource,
-        shortDescription: StringResource,
-        whyItHelps: StringResource,
+        title: ActivityText,
+        shortDescription: ActivityText,
+        whyItHelps: ActivityText,
         category: ActivityCategory,
         durationMinutes: Int,
         energy: ActivityEnergy,
@@ -149,7 +149,7 @@ object ActivityCatalog {
         popularity: Int,
         addedOrder: Int,
         steps: List<ActivityStep>? = null,
-        tips: List<StringResource>? = null,
+        tips: List<ActivityText>? = null,
     ): Activity {
         val guide = categoryGuides.getValue(category)
         return Activity(
@@ -173,9 +173,9 @@ object ActivityCatalog {
     val activities: List<Activity> = listOf(
         activity(
             id = "go-for-a-walk",
-            title = Res.string.activity_walk_title,
-            shortDescription = Res.string.activity_walk_short,
-            whyItHelps = Res.string.activity_walk_why,
+            title = ActivityText.Bundled(Res.string.activity_walk_title),
+            shortDescription = ActivityText.Bundled(Res.string.activity_walk_short),
+            whyItHelps = ActivityText.Bundled(Res.string.activity_walk_why),
             category = ActivityCategory.MOVE,
             durationMinutes = 5,
             energy = ActivityEnergy.LOW,
@@ -189,9 +189,9 @@ object ActivityCatalog {
         ),
         activity(
             id = "listen-to-music",
-            title = Res.string.activity_music_title,
-            shortDescription = Res.string.activity_music_short,
-            whyItHelps = Res.string.activity_music_why,
+            title = ActivityText.Bundled(Res.string.activity_music_title),
+            shortDescription = ActivityText.Bundled(Res.string.activity_music_short),
+            whyItHelps = ActivityText.Bundled(Res.string.activity_music_why),
             category = ActivityCategory.CREATE,
             durationMinutes = 10,
             energy = ActivityEnergy.LOW,
@@ -203,9 +203,9 @@ object ActivityCatalog {
         ),
         activity(
             id = "stretch",
-            title = Res.string.activity_stretch_title,
-            shortDescription = Res.string.activity_stretch_short,
-            whyItHelps = Res.string.activity_stretch_why,
+            title = ActivityText.Bundled(Res.string.activity_stretch_title),
+            shortDescription = ActivityText.Bundled(Res.string.activity_stretch_short),
+            whyItHelps = ActivityText.Bundled(Res.string.activity_stretch_why),
             category = ActivityCategory.UNWIND,
             durationMinutes = 5,
             energy = ActivityEnergy.LOW,
@@ -217,9 +217,9 @@ object ActivityCatalog {
         ),
         activity(
             id = "journal",
-            title = Res.string.activity_journal_title,
-            shortDescription = Res.string.activity_journal_short,
-            whyItHelps = Res.string.activity_journal_why,
+            title = ActivityText.Bundled(Res.string.activity_journal_title),
+            shortDescription = ActivityText.Bundled(Res.string.activity_journal_short),
+            whyItHelps = ActivityText.Bundled(Res.string.activity_journal_why),
             category = ActivityCategory.CREATE,
             durationMinutes = 10,
             energy = ActivityEnergy.LOW,
@@ -231,9 +231,9 @@ object ActivityCatalog {
         ),
         activity(
             id = "read-a-book",
-            title = Res.string.activity_read_title,
-            shortDescription = Res.string.activity_read_short,
-            whyItHelps = Res.string.activity_read_why,
+            title = ActivityText.Bundled(Res.string.activity_read_title),
+            shortDescription = ActivityText.Bundled(Res.string.activity_read_short),
+            whyItHelps = ActivityText.Bundled(Res.string.activity_read_why),
             category = ActivityCategory.LEARN,
             durationMinutes = 15,
             energy = ActivityEnergy.MEDIUM,
@@ -245,9 +245,9 @@ object ActivityCatalog {
         ),
         activity(
             id = "cook-something-simple",
-            title = Res.string.activity_cook_title,
-            shortDescription = Res.string.activity_cook_short,
-            whyItHelps = Res.string.activity_cook_why,
+            title = ActivityText.Bundled(Res.string.activity_cook_title),
+            shortDescription = ActivityText.Bundled(Res.string.activity_cook_short),
+            whyItHelps = ActivityText.Bundled(Res.string.activity_cook_why),
             category = ActivityCategory.CREATE,
             durationMinutes = 15,
             energy = ActivityEnergy.MEDIUM,
@@ -259,9 +259,9 @@ object ActivityCatalog {
         ),
         activity(
             id = "tidy-your-space",
-            title = Res.string.activity_tidy_title,
-            shortDescription = Res.string.activity_tidy_short,
-            whyItHelps = Res.string.activity_tidy_why,
+            title = ActivityText.Bundled(Res.string.activity_tidy_title),
+            shortDescription = ActivityText.Bundled(Res.string.activity_tidy_short),
+            whyItHelps = ActivityText.Bundled(Res.string.activity_tidy_why),
             category = ActivityCategory.MOVE,
             durationMinutes = 10,
             energy = ActivityEnergy.MEDIUM,
@@ -273,9 +273,9 @@ object ActivityCatalog {
         ),
         activity(
             id = "do-something-creative",
-            title = Res.string.activity_creative_title,
-            shortDescription = Res.string.activity_creative_short,
-            whyItHelps = Res.string.activity_creative_why,
+            title = ActivityText.Bundled(Res.string.activity_creative_title),
+            shortDescription = ActivityText.Bundled(Res.string.activity_creative_short),
+            whyItHelps = ActivityText.Bundled(Res.string.activity_creative_why),
             category = ActivityCategory.CREATE,
             durationMinutes = 15,
             energy = ActivityEnergy.MEDIUM,
@@ -287,9 +287,9 @@ object ActivityCatalog {
         ),
         activity(
             id = "call-someone",
-            title = Res.string.activity_connect_title,
-            shortDescription = Res.string.activity_connect_short,
-            whyItHelps = Res.string.activity_connect_why,
+            title = ActivityText.Bundled(Res.string.activity_connect_title),
+            shortDescription = ActivityText.Bundled(Res.string.activity_connect_short),
+            whyItHelps = ActivityText.Bundled(Res.string.activity_connect_why),
             category = ActivityCategory.CONNECT,
             durationMinutes = 10,
             energy = ActivityEnergy.LOW,
@@ -301,9 +301,9 @@ object ActivityCatalog {
         ),
         activity(
             id = "longer-walk",
-            title = Res.string.activity_long_walk_title,
-            shortDescription = Res.string.activity_long_walk_short,
-            whyItHelps = Res.string.activity_long_walk_why,
+            title = ActivityText.Bundled(Res.string.activity_long_walk_title),
+            shortDescription = ActivityText.Bundled(Res.string.activity_long_walk_short),
+            whyItHelps = ActivityText.Bundled(Res.string.activity_long_walk_why),
             category = ActivityCategory.MOVE,
             durationMinutes = 30,
             energy = ActivityEnergy.MEDIUM,
@@ -323,6 +323,6 @@ object ActivityCatalog {
 
     private data class CategoryGuide(
         val steps: List<ActivityStep>,
-        val tips: List<StringResource>,
+        val tips: List<ActivityText>,
     )
 }

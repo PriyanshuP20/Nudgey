@@ -89,12 +89,12 @@ fun ActivityCompletionScreen(
 
     val activity = state.activity
     val session = state.session
-    val title = activity?.let { stringResource(it.title) } ?: stringResource(Res.string.activity_completed_title)
+    val title = activity?.let { it.title.resolve() } ?: stringResource(Res.string.activity_completed_title)
     val shareText = if (activity != null) {
         stringResource(
             Res.string.activity_share_message,
             title,
-            stringResource(activity.shortDescription),
+            activity.shortDescription.resolve(),
         )
     } else {
         title

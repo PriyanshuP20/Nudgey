@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.core.data.di
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.activity.SqlDelightActivityStore
+import com.littlebridge.nudgey.core.data.content.SqlDelightActivityContentRepository
 import com.littlebridge.nudgey.core.data.backup.SqlDelightUserDataManager
 import com.littlebridge.nudgey.core.data.focus.FocusRepositoryImpl
 import com.littlebridge.nudgey.core.data.mission.SqlDelightMissionStore
@@ -15,6 +16,7 @@ import com.littlebridge.nudgey.core.data.source.PostRemoteDataSourceImpl
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.data.sync.SyncScheduler
 import com.littlebridge.nudgey.core.data.sync.SyncStore
+import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.activity.ActivityStore
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.focus.BreakRepository
@@ -36,6 +38,7 @@ val dataModule: Module = module {
     single<SyncScheduler> { get<SyncCoordinator>() }
 
     single<PostRemoteDataSource> { PostRemoteDataSourceImpl(get(), get()) }
+    single<ActivityContentRepository> { SqlDelightActivityContentRepository(get(), get(), get()) }
     single<PostLocalDataSource> { PostLocalDataSourceImpl(get(), get()) }
     single<PostRepository> { PostRepositoryImpl(get(), get()) }
     single { FocusRepositoryImpl(get(), get(), get(), { get() }, get()) }

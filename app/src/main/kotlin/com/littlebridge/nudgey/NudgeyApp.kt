@@ -66,7 +66,9 @@ import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
+import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
@@ -88,7 +90,6 @@ import com.littlebridge.nudgey.core.navigation.AppRoute
 import com.littlebridge.nudgey.deeplink.DeepLinkController
 import com.littlebridge.nudgey.feature.activities.ActivityCompletionScreen
 import com.littlebridge.nudgey.feature.activities.ActivityCompletionViewModel
-import com.littlebridge.nudgey.feature.activities.ActivityCatalog
 import com.littlebridge.nudgey.feature.activities.ActivityDetailScreen
 import com.littlebridge.nudgey.feature.activities.ActivityLandingScreen
 import com.littlebridge.nudgey.feature.activities.ActivitySessionScreen
@@ -115,6 +116,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 private val FloatingNavContentPadding = 92.dp
@@ -128,6 +130,7 @@ fun NudgeyApp() {
     val crashReporter = koinInject<CrashReporter>()
     val syncCoordinator = koinInject<SyncCoordinator>()
     val systemBarsAppearance = koinInject<SystemBarsAppearance>()
+    val contentRepository = koinInject<ActivityContentRepository>()
     val context = LocalContext.current
     val googleSignInClient = remember(context) { GoogleSignInClient(context) }
     val authState by authRepository.authState.collectAsStateWithLifecycle()
@@ -136,6 +139,8 @@ fun NudgeyApp() {
         authRepository.restore()
         featureFlags.refresh()
         analytics.logEvent("app_open")
+        // Server-driven activity content: cached snapshot first, then refresh.
+        contentRepository.refresh()
     }
 
     LaunchedEffect(authState) {
@@ -189,6 +194,7 @@ private fun MainScaffold() {
     val focusClock = koinInject<FocusSessionClock>()
     val focusSystemController = koinInject<FocusSystemController>()
     val systemBarsAppearance = koinInject<SystemBarsAppearance>()
+    val contentRepository = koinInject<ActivityContentRepository>()
     val completedFocusSessions by remember(focusRepository) {
         focusRepository.observeCompletedSessions()
     }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -196,11 +202,15 @@ private fun MainScaffold() {
     val focusStats = remember(completedFocusSessions, focusTodayEpochDay) {
         FocusStatsCalculator.calculate(completedFocusSessions, focusTodayEpochDay)
     }
-    var focusDefaultDuration by remember { mutableIntStateOf(25) }
+    var focusDefaultDuration by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DURATION_MINUTES) }
+    var focusDailyGoal by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS) }
     LaunchedEffect(currentRoute) {
         if (currentRoute == AppRoute.Home.route) {
-            focusDefaultDuration = runCatching { focusPreferences.load().defaultDurationMinutes }
-                .getOrDefault(25)
+            val preferences = runCatching { focusPreferences.load() }.getOrNull()
+            focusDefaultDuration = preferences?.defaultDurationMinutes
+                ?: FocusPreferences.DEFAULT_DURATION_MINUTES
+            focusDailyGoal = preferences?.dailyGoalSessions
+                ?: FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS
         }
     }
 
@@ -244,6 +254,13 @@ private fun MainScaffold() {
             .format(DateTimeFormatter.ofPattern("EEEE, MMM d", dateLocale))
             .uppercase(dateLocale)
     }
+    val greeting = stringResource(
+        when (LocalTime.now().hour) {
+            in 5..11 -> Res.string.home_greeting_morning
+            in 12..16 -> Res.string.home_greeting_afternoon
+            else -> Res.string.home_greeting_evening
+        },
+    )
 
     val enabledRoutes = buildList {
         if (homeEnabled) add(AppRoute.Home.route)
@@ -399,6 +416,9 @@ private fun MainScaffold() {
                     FocusSystemBars()
                     HomeScreen(
                         dateLabel = dateLabel,
+                        greeting = greeting,
+                        sessionsToday = focusStats.sessionsToday,
+                        dailyGoalSessions = focusDailyGoal,
                         focusMinutesToday = focusStats.minutesToday,
                         streakDays = focusStats.streakDays,
                         focusDurationMinutes = focusDefaultDuration,
@@ -460,7 +480,7 @@ private fun MainScaffold() {
                         onAction = { action ->
                             when (action) {
                                 is NotificationAction.OpenActivity -> {
-                                    if (activitiesEnabled && ActivityCatalog.find(action.activityId) != null) {
+                                    if (activitiesEnabled) {
                                         navController.navigate(
                                             AppRoute.ActivityDetail.path(action.activityId),
                                         ) {
@@ -495,7 +515,7 @@ private fun MainScaffold() {
                             }
                         },
                         onOpenRecommendation = { activityId ->
-                            if (activitiesEnabled && ActivityCatalog.find(activityId) != null) {
+                            if (activitiesEnabled) {
                                 navController.navigate(AppRoute.ActivityDetail.path(activityId)) {
                                     launchSingleTop = true
                                 }

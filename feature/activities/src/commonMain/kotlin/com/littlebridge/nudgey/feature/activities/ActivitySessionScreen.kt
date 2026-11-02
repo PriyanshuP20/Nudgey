@@ -195,7 +195,7 @@ fun ActivitySessionScreen(
 
                 Spacer(modifier = Modifier.height(22.dp))
                 Text(
-                    text = stringResource(activity.title),
+                    text = activity.title.resolve(),
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -344,7 +344,7 @@ private fun SessionGuidance(activity: Activity) {
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
-                    text = stringResource(step.title),
+                    text = step.title.resolve(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.textMid,
                 )

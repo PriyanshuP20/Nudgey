@@ -6,6 +6,7 @@ import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -30,6 +31,15 @@ class NudgeyApi(
     private val root = baseUrl.trimEnd('/') + "/v1"
 
     suspend fun me(): MeDto = data { client.get("$root/me") }
+
+    suspend fun contentActivities(category: String? = null, energy: String? = null, durationBand: String? = null): ContentActivitiesDto =
+        data {
+            client.get("$root/content/activities") {
+                category?.let { parameter("category", it) }
+                energy?.let { parameter("energy", it) }
+                durationBand?.let { parameter("durationBand", it) }
+            }
+        }
 
     suspend fun preferences(): PreferencesResponseDto = data { client.get("$root/me/preferences") }
 

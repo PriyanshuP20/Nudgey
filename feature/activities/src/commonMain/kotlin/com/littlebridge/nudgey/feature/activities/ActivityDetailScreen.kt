@@ -67,7 +67,7 @@ fun ActivityDetailScreen(
     viewModel: ActivityDetailViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
-    val activity = ActivityCatalog.find(activityId)
+    val activity = rememberActivityById(activityId)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val favoriteError = stringResource(Res.string.activity_favorite_error)
@@ -97,8 +97,8 @@ fun ActivityDetailScreen(
             return@ActivityPage
         }
 
-        val title = stringResource(activity.title)
-        val shortDescription = stringResource(activity.shortDescription)
+        val title = activity.title.resolve()
+        val shortDescription = activity.shortDescription.resolve()
         val duration = stringResource(Res.string.activity_minutes, activity.durationMinutes)
         val shareText = stringResource(
             Res.string.activity_share_message,
@@ -229,7 +229,7 @@ fun ActivityDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = stringResource(activity.whyItHelps),
+                        text = activity.whyItHelps.resolve(),
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
                         color = palette.textMid,
                     )
@@ -248,8 +248,8 @@ fun ActivityDetailScreen(
             itemsIndexed(activity.steps) { index, step ->
                 ActivityStepRow(
                     number = index + 1,
-                    title = stringResource(step.title),
-                    body = stringResource(step.body),
+                    title = step.title.resolve(),
+                    body = step.body.resolve(),
                     isLast = index == activity.steps.lastIndex,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
@@ -287,7 +287,7 @@ fun ActivityDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(9.dp))
                             Text(
-                                text = stringResource(tip),
+                                text = tip.resolve(),
                                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 23.sp),
                                 color = palette.textMid,
                             )

@@ -257,3 +257,42 @@ data class DeletionStatusDto(
     val completedAtEpochMillis: Long? = null,
     val error: String? = null,
 )
+
+// --- Server-driven content (task_12) --------------------------------------
+
+@Serializable
+data class ContentActivitiesDto(
+    val revision: Int,
+    val items: List<ActivityContentDto> = emptyList(),
+)
+
+@Serializable
+data class ActivityContentDto(
+    val id: String,
+    val category: String,
+    val energy: String,
+    val bestTime: String,
+    val durationMinutes: Int,
+    val popularity: Int = 0,
+    val addedOrder: Int = 0,
+    val art: ActivityArtRefDto? = null,
+    val copy: Map<String, ActivityCopyDto> = emptyMap(),
+)
+
+@Serializable
+data class ActivityArtRefDto(val ref: String? = null)
+
+@Serializable
+data class ActivityCopyDto(
+    val title: String,
+    val shortDescription: String,
+    val whyItHelps: String,
+    val steps: List<ActivityStepCopyDto> = emptyList(),
+    val tips: List<String> = emptyList(),
+)
+
+@Serializable
+data class ActivityStepCopyDto(
+    val title: String,
+    val body: String,
+)

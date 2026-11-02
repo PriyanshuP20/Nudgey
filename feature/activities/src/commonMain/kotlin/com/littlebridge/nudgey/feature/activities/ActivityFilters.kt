@@ -39,11 +39,11 @@ data class ResolvedActivity(
 
 @Composable
 fun rememberResolvedActivities(): List<ResolvedActivity> =
-    ActivityCatalog.activities.map { activity ->
+    rememberActivityCatalog().map { activity ->
         ResolvedActivity(
             activity = activity,
-            title = stringResource(activity.title),
-            shortDescription = stringResource(activity.shortDescription),
+            title = activity.title.resolve(),
+            shortDescription = activity.shortDescription.resolve(),
             categoryLabel = stringResource(activity.category.label),
             categoryIcon = activity.category.icon,
             activityIcon = activity.icon,

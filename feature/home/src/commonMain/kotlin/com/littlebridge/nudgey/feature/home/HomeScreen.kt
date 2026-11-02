@@ -65,6 +65,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -78,7 +80,6 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
@@ -100,18 +101,12 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private data class HomeActivity(
-    val id: String,
-    val title: String,
-    val duration: String,
-    val icon: ImageVector,
-    val tint: Color,
-    val image: DrawableResource,
-)
-
 @Composable
 fun HomeScreen(
     dateLabel: String,
+    greeting: String,
+    sessionsToday: Int = 0,
+    dailyGoalSessions: Int = 4,
     focusMinutesToday: Int = 0,
     streakDays: Int = 0,
     focusDurationMinutes: Int = 25,
@@ -125,40 +120,7 @@ fun HomeScreen(
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
-    val activities = listOf(
-        HomeActivity(
-            id = "walk",
-            title = stringResource(Res.string.home_activity_walk),
-            duration = stringResource(Res.string.home_activity_walk_duration),
-            icon = Icons.Outlined.DirectionsWalk,
-            tint = palette.accent,
-            image = HomeRes.drawable.home_activity_walk,
-        ),
-        HomeActivity(
-            id = "read",
-            title = stringResource(Res.string.home_activity_read),
-            duration = stringResource(Res.string.home_activity_read_duration),
-            icon = Icons.Outlined.MenuBook,
-            tint = WarmAmber,
-            image = HomeRes.drawable.home_activity_read,
-        ),
-        HomeActivity(
-            id = "music",
-            title = stringResource(Res.string.home_activity_music),
-            duration = stringResource(Res.string.home_activity_music_duration),
-            icon = Icons.Outlined.MusicNote,
-            tint = palette.accent,
-            image = HomeRes.drawable.home_activity_music,
-        ),
-        HomeActivity(
-            id = "stretch",
-            title = stringResource(Res.string.home_activity_stretch),
-            duration = stringResource(Res.string.home_activity_stretch_duration),
-            icon = Icons.Outlined.SelfImprovement,
-            tint = palette.danger,
-            image = HomeRes.drawable.home_activity_stretch,
-        ),
-    )
+    val activities = rememberFeaturedActivities()
 
     val homeBackdrop = rememberLayerBackdrop()
 
@@ -178,6 +140,9 @@ fun HomeScreen(
                 .padding(top = 8.dp, bottom = 24.dp + bottomContentPadding),
         ) {
             HomeHeader(
+                greeting = greeting,
+                sessionsToday = sessionsToday,
+                dailyGoalSessions = dailyGoalSessions,
                 backdrop = homeBackdrop,
                 onNotificationsClick = onNotificationsClick,
                 onProfileClick = onProfileClick,
@@ -348,7 +313,76 @@ private fun HomeBackdrop(modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun DailyGoalHeader(
+    greeting: String,
+    sessionsToday: Int,
+    dailyGoalSessions: Int,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val goal = dailyGoalSessions.coerceAtLeast(1)
+    val progress by animateFloatAsState(
+        targetValue = (sessionsToday.toFloat() / goal).coerceIn(0f, 1f),
+        label = "dailyGoalProgress",
+    )
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(52.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val strokeWidth = 4.dp.toPx()
+                val inset = strokeWidth / 2f
+                val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+                drawArc(
+                    color = palette.glassBorderTop.copy(alpha = 0.45f),
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth),
+                )
+                drawArc(
+                    color = palette.accentInk,
+                    startAngle = -90f,
+                    sweepAngle = 360f * progress,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+            }
+            Text(
+                text = stringResource(Res.string.progress_goal_fraction, sessionsToday, goal),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = palette.textHigh,
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column {
+            Text(
+                text = greeting,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = palette.textHigh,
+            )
+            Text(
+                text = stringResource(Res.string.profile_goal_title),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textMid,
+            )
+        }
+    }
+}
+
+@Composable
 private fun HomeHeader(
+    greeting: String,
+    sessionsToday: Int,
+    dailyGoalSessions: Int,
     backdrop: Backdrop,
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -358,20 +392,12 @@ private fun HomeHeader(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NudgeyLogo(size = 56.dp)
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(Res.string.brand_name),
-                style = MaterialTheme.typography.titleLarge,
-                color = palette.textHigh,
-            )
-            Text(
-                text = stringResource(Res.string.home_brand_tagline),
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textMid,
-            )
-        }
+        DailyGoalHeader(
+            greeting = greeting,
+            sessionsToday = sessionsToday,
+            dailyGoalSessions = dailyGoalSessions,
+            modifier = Modifier.weight(1f),
+        )
         Box {
             IconButton(
                 onClick = onNotificationsClick,
@@ -710,7 +736,7 @@ private fun StatCard(
 @Composable
 private fun ActivityCard(
     backdrop: Backdrop,
-    activity: HomeActivity,
+    activity: FeaturedActivity,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
