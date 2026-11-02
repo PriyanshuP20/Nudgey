@@ -715,7 +715,7 @@ private fun LegalFooter(
             color = palette.textLow,
             textAlign = TextAlign.Center,
         )
-        Row(horizontalArrangement = Arrangement.Center) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
             Text(
                 text = stringResource(Res.string.auth_terms),
                 style = MaterialTheme.typography.labelSmall,
@@ -724,7 +724,7 @@ private fun LegalFooter(
                 modifier = Modifier.clickable(onClick = onTerms),
             )
             Text(
-                text = " and ",
+                text = stringResource(Res.string.auth_legal_and),
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textLow,
             )

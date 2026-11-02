@@ -898,4 +898,96 @@
     <string name="settings_export_failed">आपका डेटा निर्यात नहीं हो सका।</string>
     <string name="settings_data_deleted">स्थानीय Nudgey डेटा हटा दिया गया।</string>
     <string name="settings_export_share_title">Nudgey डेटा</string>
+
+    <!-- Authentication, guest progress, and account -->
+    <string name="error_different_sign_in_method">यह ईमेल किसी दूसरे साइन-इन तरीके का उपयोग करता है। दूसरा विकल्प आज़माएँ।</string>
+    <string name="auth_name">आपका नाम</string>
+    <string name="settings_sign_in">साइन इन करें</string>
+    <string name="settings_sign_in_desc">अपनी अतिथि प्रगति सहेजें</string>
+    <string name="settings_guest_logout_title">अतिथि से लॉग आउट करें?</string>
+    <string name="settings_guest_logout_body">लॉग आउट करने पर इस डिवाइस से आपकी अतिथि प्रगति हट जाएगी। इसे बनाए रखने के लिए खाता बनाएँ।</string>
+    <string name="settings_guest_logout_create">खाता बनाएँ</string>
+    <string name="settings_guest_logout_confirm">फिर भी लॉग आउट करें</string>
+    <string name="auth_guest_upgrade_title">अपनी प्रगति बनाए रखें।</string>
+    <string name="auth_guest_upgrade_subtitle">खाता बनाएँ ताकि आपके अतिथि सत्र आपके साथ रहें।</string>
+    <string name="auth_guest_create_caption">आपके अतिथि सत्र और प्रगति आपके साथ रहते हैं।</string>
+    <string name="auth_guest_signin_caption">आप चुनेंगे कि अतिथि प्रगति को साथ लाना है या नहीं।</string>
+    <string name="auth_guest_signin_warning">मौजूदा खाते में साइन इन करने पर आपकी अतिथि प्रगति बदल सकती है। आगे आप चुनेंगे कि क्या रखना है।</string>
+    <string name="auth_guest_signin_confirm_title">कौन-सी प्रगति रखें?</string>
+    <string name="auth_guest_signin_confirm_body">चुनें कि आपकी अतिथि प्रगति का क्या होगा।</string>
+    <string name="auth_guest_progress_guest_label">आपकी अतिथि प्रगति</string>
+    <string name="auth_guest_progress_empty">अभी तक कोई सत्र पूरा नहीं हुआ</string>
+    <string name="auth_guest_progress_loading">आपकी प्रगति जाँची जा रही है…</string>
+    <string name="auth_guest_progress_account_label">मौजूदा खाता</string>
+    <string name="auth_guest_progress_account_safe">खाते की प्रगति सुरक्षित रहती है</string>
+    <plurals name="auth_guest_progress_sessions">
+        <item quantity="one">%1$d फ़ोकस सत्र</item>
+        <item quantity="other">%1$d फ़ोकस सत्र</item>
+    </plurals>
+    <string name="auth_guest_choice_bring">अतिथि प्रगति साथ लाएँ</string>
+    <string name="auth_guest_choice_bring_desc">ऊपर दी गई अतिथि प्रगति को इस खाते में जोड़ें।</string>
+    <string name="auth_guest_choice_keep">खाते की प्रगति रखें</string>
+    <string name="auth_guest_choice_keep_desc">ऊपर दी गई अतिथि प्रगति को इस डिवाइस से हटाएँ।</string>
+    <string name="auth_guest_collision_title">खाता पहले से मौजूद है</string>
+    <string name="auth_guest_collision_body">यह खाता पहले से मौजूद है। यह चुनने के लिए साइन इन करें कि अतिथि प्रगति साथ लानी है या नहीं।</string>
+    <string name="auth_guest_collision_action">साइन इन करें और चुनें</string>
+    <string name="auth_guest_google_signin">Google से साइन इन करें</string>
+    <string name="auth_guest_google_hint">यह खाता Google से बनाया था? नीचे Google से साइन इन करें का उपयोग करें।</string>
+    <string name="auth_use_google">इसके बजाय Google का उपयोग करें</string>
+    <string name="auth_sign_in_existing">मेरे पास पहले से खाता है</string>
+    <string name="auth_create_new_instead">इसके बजाय नया खाता बनाएँ</string>
+    <string name="auth_back">वापस</string>
+    <string name="auth_cancel">रद्द करें</string>
+    <string name="settings_log_out">लॉग आउट करें</string>
+    <string name="settings_log_out_desc">इस डिवाइस से साइन आउट करें</string>
+    <string name="settings_log_out_title">लॉग आउट करें?</string>
+    <string name="settings_log_out_body">आपको फिर से साइन इन करना होगा। आपकी सिंक हुई प्रगति आपके खाते में रहेगी।</string>
+    <string name="settings_log_out_confirm">लॉग आउट करें</string>
+    <string name="settings_developer_config">कॉन्फ़िगरेशन</string>
+
+    <!-- Profile details and account deletion -->
+    <string name="profile_guest_name">अतिथि</string>
+    <string name="profile_no_email">कोई ईमेल नहीं</string>
+    <string name="profile_photo_desc">प्रोफ़ाइल फ़ोटो</string>
+    <string name="profile_name_label">नाम</string>
+    <string name="profile_email_label">ईमेल</string>
+    <string name="profile_login_label">साइन-इन तरीका</string>
+    <string name="profile_login_guest">अतिथि सत्र</string>
+    <string name="profile_login_google">Google खाता</string>
+    <string name="profile_login_email">ईमेल खाता</string>
+    <string name="profile_login_linked">Google + ईमेल</string>
+    <string name="profile_login_on_device">डिवाइस पर खाता</string>
+    <string name="profile_login_account">खाता</string>
+    <string name="profile_edit_row">प्रोफ़ाइल संपादित करें</string>
+    <string name="profile_edit_row_desc">नाम, फ़ोटो और खाते का विवरण</string>
+    <string name="profile_change_photo">फ़ोटो बदलें</string>
+    <string name="profile_remove_photo">फ़ोटो हटाएँ</string>
+    <string name="profile_save">सहेजें</string>
+    <string name="profile_update_failed">आपकी प्रोफ़ाइल अपडेट नहीं हो सकी। कृपया फिर से प्रयास करें।</string>
+    <string name="settings_delete_account">खाता हटाएँ</string>
+    <string name="settings_delete_account_desc">अपना Nudgey खाता और सिंक किया गया डेटा स्थायी रूप से हटाएँ।</string>
+    <string name="settings_delete_account_title">अपना खाता हटाएँ?</string>
+    <string name="settings_delete_account_body">इससे आपका Nudgey खाता, सिंक किया गया डेटा और साइन-इन स्थायी रूप से हट जाएँगे। इसे पूर्ववत नहीं किया जा सकता।</string>
+    <string name="settings_delete_account_confirm">खाता हटाएँ</string>
+    <string name="settings_account_deleted">आपका Nudgey खाता हटा दिया गया।</string>
+    <string name="settings_account_delete_failed">आपका खाता हटाया नहीं जा सका।</string>
+
+    <!-- Auth screen copy -->
+    <string name="auth_stay_mindful">सचेत रहें।</string>
+    <string name="auth_screen_subtitle">स्क्रीन की एक बेहतर दिनचर्या बनाएँ।</string>
+    <string name="auth_continue">जारी रखें</string>
+    <string name="auth_auto_account">हम आपको अपने आप साइन इन करेंगे या खाता बनाएँगे।</string>
+    <string name="auth_signup_caption">आपका नाम और ईमेल आपकी प्रोफ़ाइल पर दिखाई देंगे।</string>
+    <string name="auth_or">या</string>
+    <string name="auth_continue_google">Google के साथ जारी रखें</string>
+    <string name="auth_continue_guest">अतिथि के रूप में जारी रखें</string>
+    <string name="auth_progress_synced">प्रगति सिंक हुई</string>
+    <string name="auth_across_devices">अपने सभी डिवाइस पर उपयोग करें</string>
+    <string name="auth_legal_prefix">जारी रखकर, आप हमारी</string>
+    <string name="auth_legal_and">और</string>
+    <string name="auth_terms">सेवा की शर्तें</string>
+    <string name="auth_privacy">गोपनीयता नीति</string>
+    <string name="auth_show_password">पासवर्ड दिखाएँ</string>
+    <string name="auth_hide_password">पासवर्ड छिपाएँ</string>
+    <string name="auth_google_unavailable">इस डिवाइस पर Google साइन-इन उपलब्ध नहीं है।</string>
 </resources>

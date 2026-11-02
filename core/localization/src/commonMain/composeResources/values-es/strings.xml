@@ -898,4 +898,96 @@
     <string name="settings_export_failed">No se pudieron exportar tus datos.</string>
     <string name="settings_data_deleted">Datos locales de Nudgey eliminados.</string>
     <string name="settings_export_share_title">Datos de Nudgey</string>
+
+    <!-- Authentication, guest progress, and account -->
+    <string name="error_different_sign_in_method">Este correo usa otro método de inicio de sesión. Prueba la otra opción.</string>
+    <string name="auth_name">Tu nombre</string>
+    <string name="settings_sign_in">Iniciar sesión</string>
+    <string name="settings_sign_in_desc">Guarda tu progreso de invitado</string>
+    <string name="settings_guest_logout_title">¿Cerrar sesión de invitado?</string>
+    <string name="settings_guest_logout_body">Al cerrar sesión se borrará tu progreso de invitado de este dispositivo. Crea una cuenta para conservarlo.</string>
+    <string name="settings_guest_logout_create">Crear cuenta</string>
+    <string name="settings_guest_logout_confirm">Cerrar sesión igualmente</string>
+    <string name="auth_guest_upgrade_title">Conserva tu progreso.</string>
+    <string name="auth_guest_upgrade_subtitle">Crea una cuenta para que tus sesiones de invitado te acompañen.</string>
+    <string name="auth_guest_create_caption">Tus sesiones y tu progreso de invitado se conservan.</string>
+    <string name="auth_guest_signin_caption">Tú decides si quieres conservar tu progreso de invitado.</string>
+    <string name="auth_guest_signin_warning">Iniciar sesión en una cuenta existente puede reemplazar tu progreso de invitado. Después elegirás qué conservar.</string>
+    <string name="auth_guest_signin_confirm_title">¿Qué progreso quieres conservar?</string>
+    <string name="auth_guest_signin_confirm_body">Elige qué pasa con tu progreso de invitado.</string>
+    <string name="auth_guest_progress_guest_label">Tu progreso de invitado</string>
+    <string name="auth_guest_progress_empty">Aún no hay sesiones completadas</string>
+    <string name="auth_guest_progress_loading">Comprobando tu progreso…</string>
+    <string name="auth_guest_progress_account_label">Cuenta existente</string>
+    <string name="auth_guest_progress_account_safe">El progreso de la cuenta se conserva</string>
+    <plurals name="auth_guest_progress_sessions">
+        <item quantity="one">%1$d sesión de enfoque</item>
+        <item quantity="other">%1$d sesiones de enfoque</item>
+    </plurals>
+    <string name="auth_guest_choice_bring">Conservar progreso de invitado</string>
+    <string name="auth_guest_choice_bring_desc">Añadir el progreso de invitado anterior a esta cuenta.</string>
+    <string name="auth_guest_choice_keep">Conservar progreso de la cuenta</string>
+    <string name="auth_guest_choice_keep_desc">Quitar de este dispositivo el progreso de invitado anterior.</string>
+    <string name="auth_guest_collision_title">La cuenta ya existe</string>
+    <string name="auth_guest_collision_body">Esta cuenta ya existe. Inicia sesión para elegir si quieres conservar tu progreso de invitado.</string>
+    <string name="auth_guest_collision_action">Iniciar sesión y elegir</string>
+    <string name="auth_guest_google_signin">Iniciar sesión con Google</string>
+    <string name="auth_guest_google_hint">¿Creaste esta cuenta con Google? Usa Iniciar sesión con Google abajo.</string>
+    <string name="auth_use_google">Usar Google en su lugar</string>
+    <string name="auth_sign_in_existing">Ya tengo una cuenta</string>
+    <string name="auth_create_new_instead">Crear una cuenta nueva</string>
+    <string name="auth_back">Atrás</string>
+    <string name="auth_cancel">Cancelar</string>
+    <string name="settings_log_out">Cerrar sesión</string>
+    <string name="settings_log_out_desc">Cerrar sesión en este dispositivo</string>
+    <string name="settings_log_out_title">¿Cerrar sesión?</string>
+    <string name="settings_log_out_body">Tendrás que iniciar sesión de nuevo. Tu progreso sincronizado se queda en tu cuenta.</string>
+    <string name="settings_log_out_confirm">Cerrar sesión</string>
+    <string name="settings_developer_config">Configuración</string>
+
+    <!-- Profile details and account deletion -->
+    <string name="profile_guest_name">Invitado</string>
+    <string name="profile_no_email">Sin correo</string>
+    <string name="profile_photo_desc">Foto de perfil</string>
+    <string name="profile_name_label">Nombre</string>
+    <string name="profile_email_label">Correo electrónico</string>
+    <string name="profile_login_label">Método de inicio de sesión</string>
+    <string name="profile_login_guest">Sesión de invitado</string>
+    <string name="profile_login_google">Cuenta de Google</string>
+    <string name="profile_login_email">Cuenta de correo</string>
+    <string name="profile_login_linked">Google + correo</string>
+    <string name="profile_login_on_device">Cuenta en el dispositivo</string>
+    <string name="profile_login_account">Cuenta</string>
+    <string name="profile_edit_row">Editar perfil</string>
+    <string name="profile_edit_row_desc">Nombre, foto y datos de la cuenta</string>
+    <string name="profile_change_photo">Cambiar foto</string>
+    <string name="profile_remove_photo">Quitar foto</string>
+    <string name="profile_save">Guardar</string>
+    <string name="profile_update_failed">No se pudo actualizar tu perfil. Inténtalo de nuevo.</string>
+    <string name="settings_delete_account">Eliminar cuenta</string>
+    <string name="settings_delete_account_desc">Elimina permanentemente tu cuenta de Nudgey y tus datos sincronizados.</string>
+    <string name="settings_delete_account_title">¿Eliminar tu cuenta?</string>
+    <string name="settings_delete_account_body">Esto elimina permanentemente tu cuenta de Nudgey, tus datos sincronizados y tu inicio de sesión. No se puede deshacer.</string>
+    <string name="settings_delete_account_confirm">Eliminar cuenta</string>
+    <string name="settings_account_deleted">Tu cuenta de Nudgey se eliminó.</string>
+    <string name="settings_account_delete_failed">No se pudo eliminar tu cuenta.</string>
+
+    <!-- Auth screen copy -->
+    <string name="auth_stay_mindful">Mantente presente.</string>
+    <string name="auth_screen_subtitle">Crea una rutina de pantalla más saludable.</string>
+    <string name="auth_continue">Continuar</string>
+    <string name="auth_auto_account">Iniciaremos sesión o crearemos una cuenta automáticamente.</string>
+    <string name="auth_signup_caption">Tu nombre y correo aparecerán en tu perfil.</string>
+    <string name="auth_or">O</string>
+    <string name="auth_continue_google">Continuar con Google</string>
+    <string name="auth_continue_guest">Continuar como invitado</string>
+    <string name="auth_progress_synced">Progreso sincronizado</string>
+    <string name="auth_across_devices">Úsalo en todos tus dispositivos</string>
+    <string name="auth_legal_prefix">Al continuar, aceptas nuestros</string>
+    <string name="auth_legal_and">y</string>
+    <string name="auth_terms">Términos del servicio</string>
+    <string name="auth_privacy">Política de privacidad</string>
+    <string name="auth_show_password">Mostrar contraseña</string>
+    <string name="auth_hide_password">Ocultar contraseña</string>
+    <string name="auth_google_unavailable">El inicio de sesión con Google no está disponible en este dispositivo.</string>
 </resources>

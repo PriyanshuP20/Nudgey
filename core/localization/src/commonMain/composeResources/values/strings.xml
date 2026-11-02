@@ -980,6 +980,7 @@
     <string name="auth_progress_synced">Progress synced</string>
     <string name="auth_across_devices">Use across your devices</string>
     <string name="auth_legal_prefix">By continuing, you agree to our</string>
+    <string name="auth_legal_and">and</string>
     <string name="auth_terms">Terms of Service</string>
     <string name="auth_privacy">Privacy Policy</string>
     <string name="auth_show_password">Show password</string>

@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.core.localization
 
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
@@ -20,7 +21,11 @@ class AndroidLocaleProvider : LocaleProvider {
     @Composable
     override fun Provide(languageTag: String?, content: @Composable () -> Unit) {
         val context = LocalContext.current
-        val configuration = LocalConfiguration.current
+        // Copy instead of mutating the current configuration in place. Compose
+        // only invalidates LocalConfiguration readers when the provided value
+        // changes identity; mutating it leaves the previous language cached in
+        // already-composed parts of the UI (for example the bottom nav labels).
+        val configuration = Configuration(LocalConfiguration.current)
         val locale = languageTag?.let { Locale.forLanguageTag(it) } ?: systemLocale
 
         Locale.setDefault(locale)
