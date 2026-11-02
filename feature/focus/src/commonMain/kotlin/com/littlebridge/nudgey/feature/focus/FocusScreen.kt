@@ -57,6 +57,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -96,14 +98,19 @@ import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.domain.content.RemoteQuote
+import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
+import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.focus.resources.Res as FocusRes
 import com.littlebridge.nudgey.feature.focus.resources.focus_forest_bg
 import com.littlebridge.nudgey.feature.focus.resources.focus_sapling
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 fun FocusRoute(
@@ -806,6 +813,23 @@ private fun FocusControlItem(
 @Composable
 private fun FocusQuoteCard(backdrop: Backdrop?) {
     val palette = nudgeyTheme().palette
+    val contentRepository = koinInject<StaticContentRepository>()
+    val content by contentRepository.snapshot.collectAsState()
+    val language by koinInject<LocaleController>().current.collectAsState()
+    val clock = koinInject<FocusSessionClock>()
+    val remoteQuote: Pair<RemoteQuote, String>? = remember(content.quotes, language.tag) {
+        if (content.quotes.isEmpty()) null else {
+            val ordered = content.quotes.sortedBy { it.weight }
+            val day = clock.localEpochDay()
+            val quote = ordered[((day % ordered.size) + ordered.size).toInt() % ordered.size]
+            val tag = language.tag?.substringBefore('-')?.lowercase()
+            val text = tag?.let { quote.copy[it] } ?: quote.copy["en"] ?: quote.copy.values.firstOrNull()
+            if (text.isNullOrBlank()) null else quote to text
+        }
+    }
+    val fallbackQuote = stringResource(Res.string.focus_quote)
+    val quoteText = remoteQuote?.second ?: fallbackQuote
+    val quoteAuthor = remoteQuote?.first?.author
     val shape = RoundedCornerShape(24.dp)
     val surface = if (backdrop != null) {
         Modifier
@@ -848,14 +872,24 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
                 )
             }
             Spacer(modifier = Modifier.width(14.dp))
-            Text(
-                text = stringResource(Res.string.focus_quote),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.Medium,
-                    lineHeight = 25.sp,
-                ),
-                color = palette.textHigh,
-            )
+            Column {
+                Text(
+                    text = quoteText,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Medium,
+                        lineHeight = 25.sp,
+                    ),
+                    color = palette.textHigh,
+                )
+                if (quoteAuthor != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "— $quoteAuthor",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textMid,
+                    )
+                }
+            }
         }
     }
 }

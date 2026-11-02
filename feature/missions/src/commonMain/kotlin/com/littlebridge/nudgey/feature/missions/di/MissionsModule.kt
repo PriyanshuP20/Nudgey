@@ -16,6 +16,7 @@ val missionsModule: Module = module {
             focusRepository = get(),
             store = get(),
             dayProvider = get(),
+            contentRepository = get(),
             scope = CoroutineScope(SupervisorJob() + get<AppDispatchers>().default),
         )
     }

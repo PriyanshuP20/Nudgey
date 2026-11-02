@@ -984,6 +984,7 @@ private fun BenefitRow(icon: ImageVector, title: String, body: String) {
 
 @Composable
 private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
+    val recommendations = rememberNotificationRecommendations()
     val palette = nudgeyTheme().palette
     Column(
         modifier = Modifier
@@ -1053,7 +1054,7 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
             )
             Spacer(modifier = Modifier.height(12.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(notificationRecommendations, key = { it.activityId }) { recommendation ->
+                items(recommendations, key = { it.activityId }) { recommendation ->
                     RecommendationCard(
                         recommendation = recommendation,
                         onClick = { onOpenRecommendation(recommendation.activityId) },
@@ -1097,7 +1098,7 @@ private fun RecommendationCard(
         )
         Column(modifier = Modifier.padding(9.dp)) {
             Text(
-                text = stringResource(recommendation.title),
+                text = recommendation.title,
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
                 maxLines = 2,

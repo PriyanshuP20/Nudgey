@@ -12,9 +12,14 @@ class ApiFeatureFlagProvider(
     override val id: String = "api"
     override suspend fun fetchRules(anonymousId: String): List<FeatureFlagRule> {
         val flags = api.config().flags
-        return buildList {
-            flags["sync.enable"]?.let { add(FeatureFlagRule(Feature.SYNC.key, enabled = it)) }
-            flags["backend.enable"]?.let { add(FeatureFlagRule(Feature.BACKEND.key, enabled = it)) }
+        val resolved = linkedMapOf<Feature, Boolean>()
+        // Full feature map (task_13): every flag can be managed server-side.
+        Feature.entries.forEach { feature ->
+            flags[feature.key]?.let { resolved[feature] = it }
         }
+        // Legacy aliases kept for configs written before feature.* keys existed.
+        flags["sync.enable"]?.let { if (Feature.SYNC !in resolved) resolved[Feature.SYNC] = it }
+        flags["backend.enable"]?.let { if (Feature.BACKEND !in resolved) resolved[Feature.BACKEND] = it }
+        return resolved.map { (feature, enabled) -> FeatureFlagRule(feature.key, enabled) }
     }
 }

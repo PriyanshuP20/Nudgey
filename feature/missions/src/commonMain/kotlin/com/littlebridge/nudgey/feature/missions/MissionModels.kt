@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.missions
 
+import com.littlebridge.nudgey.core.domain.content.RemoteMissionCopy
+
 enum class MissionTab {
     DAILY,
     WEEKLY,
@@ -13,6 +15,11 @@ enum class MissionPeriod {
     SPECIAL,
 }
 
+/**
+ * Built-in mission rules. The *definitions* shown in the UI come from the
+ * server (task_13); this enum only provides the known progress rules and the
+ * bundled fallback catalog. Server-only missions are supported when `manual`.
+ */
 enum class MissionId(
     val period: MissionPeriod,
     val target: Int,
@@ -28,6 +35,36 @@ enum class MissionId(
     SEVEN_DAY_CHALLENGE(MissionPeriod.SPECIAL, target = 7, rewardXp = 500),
 }
 
+/** One mission as rendered and evaluated. */
+data class MissionDefinition(
+    /** Canonical id used for claims/routes; known ids keep the legacy enum name. */
+    val id: String,
+    /** Progress rule; null for server-only missions (manual confirmation only). */
+    val rule: MissionId?,
+    val period: MissionPeriod,
+    val target: Int,
+    val rewardXp: Int,
+    val manual: Boolean,
+    val sortKey: Int,
+    /** Server copy (English-first) for ids the app does not ship. */
+    val copy: RemoteMissionCopy? = null,
+)
+
+object MissionCatalog {
+    /** Bundled fallback: the seven shipped missions in their original order. */
+    val bundled: List<MissionDefinition> = MissionId.entries.mapIndexed { index, id ->
+        MissionDefinition(
+            id = id.name,
+            rule = id,
+            period = id.period,
+            target = id.target,
+            rewardXp = id.rewardXp,
+            manual = id.manual,
+            sortKey = index + 1,
+        )
+    }
+}
+
 enum class MissionLevelStage {
     SEEDLING,
     GROWING,
@@ -37,20 +74,25 @@ enum class MissionLevelStage {
 }
 
 data class MissionProgress(
-    val id: MissionId,
+    val definition: MissionDefinition,
     val current: Int,
-    val target: Int,
     val completed: Boolean,
     val canConfirm: Boolean,
-)
+) {
+    val id: String get() = definition.id
+    val target: Int get() = definition.target
+    val rewardXp: Int get() = definition.rewardXp
+}
 
 data class MissionHistoryEntry(
-    val id: MissionId,
+    val definition: MissionDefinition,
     val completed: Boolean,
     val daysAgo: Long?,
     val isLastWeek: Boolean,
-    val xp: Int,
-)
+) {
+    val id: String get() = definition.id
+    val xp: Int get() = definition.rewardXp
+}
 
 data class MissionsUiState(
     val totalXp: Int = 0,
@@ -65,7 +107,7 @@ data class MissionsUiState(
     val sessionsToday: Int = 0,
     val loaded: Boolean = false,
 ) {
-    fun mission(id: MissionId): MissionProgress? =
+    fun mission(id: String?): MissionProgress? =
         (dailyMissions + weeklyMissions + specialMissions).firstOrNull { it.id == id }
 
     val experienceProgress: Float

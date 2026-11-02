@@ -94,6 +94,9 @@
     <string name="home_headline_top">Haz espacio</string>
     <string name="home_headline_bottom">para la vida.</string>
     <string name="home_subtitle">Pequeños pasos hoy, un mañana más brillante.</string>
+    <string name="home_greeting_morning">Buenos días</string>
+    <string name="home_greeting_afternoon">Buenas tardes</string>
+    <string name="home_greeting_evening">Buenas noches</string>
     <string name="home_start_break">COMIENZA TU DESCANSO</string>
     <string name="home_hero_title">Recupera %1$d minutos.</string>
     <string name="home_hero_body">Aléjate del feed. Haz algo que se sienta bien sin pantalla.</string>
@@ -990,4 +993,10 @@
     <string name="auth_show_password">Mostrar contraseña</string>
     <string name="auth_hide_password">Ocultar contraseña</string>
     <string name="auth_google_unavailable">El inicio de sesión con Google no está disponible en este dispositivo.</string>
+    <string name="update_required_title">Actualización necesaria</string>
+    <string name="update_required_body">Esta versión de Nudgey ya no es compatible. Actualiza para seguir usando la app.</string>
+    <string name="update_soft_title">Actualización disponible</string>
+    <string name="update_soft_body">Hay una versión más reciente de Nudgey con las últimas mejoras.</string>
+    <string name="update_now">Actualizar ahora</string>
+    <string name="update_later">Ahora no</string>
 </resources>

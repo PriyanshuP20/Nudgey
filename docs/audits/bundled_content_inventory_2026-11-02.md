@@ -212,6 +212,16 @@ Admin path: new payload revision + `content_revisions` bump (instant), or edit `
 
 ---
 
+## 7a. Update (task_13 — 2026-11-02): newly backend-driven
+
+The following items from §7 are now **REMOTE** (still with bundled fallbacks):
+missions (definitions/copy/order/targets/rewards via `/v1/content/missions`),
+quotes (5-item pool + daily rotation), notification recommendations (top-3 of the
+activity snapshot), force/soft update policy (`/content/config.updatePolicy`),
+and all 13 feature flags (`feature.*` keys in `/content/config`). Remaining
+release-bound clusters: focus/progress tuning rules, onboarding/pages, screen copy,
+themes, and reminder scheduling (templates seeded, scheduler unbuilt).
+
 ## 7. What can change without an app release **today**
 
 1. **Activity catalog** — add/remove/reorder/edit item copy, durations, tags, art ref, popularity (payload revision).

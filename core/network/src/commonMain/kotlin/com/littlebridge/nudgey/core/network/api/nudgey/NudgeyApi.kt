@@ -104,6 +104,12 @@ class NudgeyApi(
 
     suspend fun config(): ContentConfigDto = data { client.get("$root/content/config") }
 
+    suspend fun contentMissions(): ContentMissionsDto =
+        data { client.get("$root/content/missions") }
+
+    suspend fun contentQuotes(): ContentQuotesDto =
+        data { client.get("$root/content/quotes") }
+
     suspend fun notifications(cursor: String? = null): Pair<NotificationListDto, String?> {
         val envelope = envelope<NotificationListDto> {
             client.get("$root/notifications") {

@@ -48,7 +48,7 @@ fun MissionsScreen(
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
     onBack: () -> Unit = {},
-    onMissionClick: (MissionId) -> Unit = {},
+    onMissionClick: (String) -> Unit = {},
     viewModel: MissionsViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
@@ -251,7 +251,7 @@ private fun MissionsHero(
 @Composable
 private fun DailySection(
     state: MissionsUiState,
-    onMissionClick: (MissionId) -> Unit,
+    onMissionClick: (String) -> Unit,
 ) {
     MissionSectionHeader(
         title = stringResource(Res.string.missions_today_section),
@@ -267,7 +267,7 @@ private fun DailySection(
 @Composable
 private fun WeeklySection(
     state: MissionsUiState,
-    onMissionClick: (MissionId) -> Unit,
+    onMissionClick: (String) -> Unit,
 ) {
     MissionSectionHeader(
         title = stringResource(Res.string.missions_weekly_section),
@@ -283,7 +283,7 @@ private fun WeeklySection(
 @Composable
 private fun SpecialSection(
     state: MissionsUiState,
-    onMissionClick: (MissionId) -> Unit,
+    onMissionClick: (String) -> Unit,
     onViewAll: (() -> Unit)?,
 ) {
     MissionSectionHeader(
@@ -294,14 +294,14 @@ private fun SpecialSection(
     Spacer(modifier = Modifier.height(10.dp))
     state.specialMissions.forEach { mission ->
         SpecialMissionCard(
-            title = missionTitle(mission.id),
-            description = missionDescription(mission.id),
+            title = missionTitle(mission.definition),
+            description = missionDescription(mission.definition),
             progressText = stringResource(
                 Res.string.missions_progress_format,
                 mission.current,
                 mission.target,
             ),
-            rewardXp = mission.id.rewardXp,
+            rewardXp = mission.rewardXp,
             progressFraction = mission.current.toFloat() / mission.target,
             completed = mission.completed,
             onClick = { onMissionClick(mission.id) },
@@ -312,18 +312,18 @@ private fun SpecialSection(
 @Composable
 private fun MissionCardFor(
     mission: MissionProgress,
-    onMissionClick: (MissionId) -> Unit,
+    onMissionClick: (String) -> Unit,
 ) {
-    val visual = missionVisual(mission.id)
+    val visual = missionVisual(mission.definition)
     MissionCard(
-        title = missionTitle(mission.id),
-        description = missionDescription(mission.id),
+        title = missionTitle(mission.definition),
+        description = missionDescription(mission.definition),
         progressText = stringResource(
             Res.string.missions_progress_format,
             mission.current,
             mission.target,
         ),
-        rewardXp = mission.id.rewardXp,
+        rewardXp = mission.rewardXp,
         progressFraction = mission.current.toFloat() / mission.target,
         icon = visual.icon,
         tint = visual.tint,
@@ -360,9 +360,9 @@ private fun CompletedSection(state: MissionsUiState) {
 
 @Composable
 private fun HistoryRow(entry: MissionHistoryEntry) {
-    val visual = missionVisual(entry.id)
+    val visual = missionVisual(entry.definition)
     MissionHistoryCard(
-        title = missionTitle(entry.id),
+        title = missionTitle(entry.definition),
         cycleLabel = missionHistoryCycleLabel(entry),
         completed = entry.completed,
         xp = entry.xp,

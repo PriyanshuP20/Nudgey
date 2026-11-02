@@ -35,13 +35,10 @@ internal data class MissionVisual(
     val container: Color,
 )
 
-internal fun missionIdFromValue(value: String?): MissionId? =
-    MissionId.entries.firstOrNull { it.name == value }
-
 @Composable
-internal fun missionVisual(id: MissionId): MissionVisual {
+internal fun missionVisual(definition: MissionDefinition): MissionVisual {
     val palette = nudgeyTheme().palette
-    return when (id) {
+    return when (definition.rule) {
         MissionId.FOCUS_25 -> MissionVisual(
             icon = Icons.Outlined.Eco,
             tint = palette.accentInk,
@@ -77,11 +74,19 @@ internal fun missionVisual(id: MissionId): MissionVisual {
             tint = WarmAmber,
             container = WarmAmber.copy(alpha = 0.18f),
         )
+        null -> MissionVisual(
+            icon = Icons.Outlined.Eco,
+            tint = palette.accent,
+            container = palette.accent.copy(alpha = 0.16f),
+        )
     }
 }
 
 @Composable
-internal fun missionTitle(id: MissionId): String = when (id) {
+internal fun missionTitle(definition: MissionDefinition): String {
+    val rule = definition.rule
+    if (rule == null) return definition.copy?.title ?: definition.id
+    return when (rule) {
     MissionId.FOCUS_25 -> stringResource(Res.string.mission_focus_title)
     MissionId.SHORT_BREAK -> stringResource(Res.string.mission_break_title)
     MissionId.SOCIAL_FREE -> stringResource(Res.string.mission_social_title)
@@ -89,10 +94,15 @@ internal fun missionTitle(id: MissionId): String = when (id) {
     MissionId.WEEKLY_STREAK -> stringResource(Res.string.mission_weekly_streak_title)
     MissionId.WEEKLY_FOCUS_TIME -> stringResource(Res.string.mission_weekly_time_title)
     MissionId.SEVEN_DAY_CHALLENGE -> stringResource(Res.string.mission_special_title)
+    }
 }
 
+
 @Composable
-internal fun missionDescription(id: MissionId): String = when (id) {
+internal fun missionDescription(definition: MissionDefinition): String {
+    val rule = definition.rule
+    if (rule == null) return definition.copy?.description ?: definition.id
+    return when (rule) {
     MissionId.FOCUS_25 -> stringResource(Res.string.mission_focus_desc)
     MissionId.SHORT_BREAK -> stringResource(Res.string.mission_break_desc)
     MissionId.SOCIAL_FREE -> stringResource(Res.string.mission_social_desc)
@@ -100,10 +110,15 @@ internal fun missionDescription(id: MissionId): String = when (id) {
     MissionId.WEEKLY_STREAK -> stringResource(Res.string.mission_weekly_streak_desc)
     MissionId.WEEKLY_FOCUS_TIME -> stringResource(Res.string.mission_weekly_time_desc)
     MissionId.SEVEN_DAY_CHALLENGE -> stringResource(Res.string.mission_special_desc)
+    }
 }
 
+
 @Composable
-internal fun missionWhy(id: MissionId): String = when (id) {
+internal fun missionWhy(definition: MissionDefinition): String {
+    val rule = definition.rule
+    if (rule == null) return definition.copy?.description ?: definition.id
+    return when (rule) {
     MissionId.FOCUS_25 -> stringResource(Res.string.mission_focus_why)
     MissionId.SHORT_BREAK -> stringResource(Res.string.mission_break_why)
     MissionId.SOCIAL_FREE -> stringResource(Res.string.mission_social_why)
@@ -111,11 +126,14 @@ internal fun missionWhy(id: MissionId): String = when (id) {
     MissionId.WEEKLY_STREAK -> stringResource(Res.string.mission_weekly_streak_why)
     MissionId.WEEKLY_FOCUS_TIME -> stringResource(Res.string.mission_weekly_time_why)
     MissionId.SEVEN_DAY_CHALLENGE -> stringResource(Res.string.mission_special_why)
+    }
 }
 
+
 @Composable
-internal fun missionSteps(id: MissionId): List<MissionStep> {
-    if (id == MissionId.FOCUS_25) {
+internal fun missionSteps(definition: MissionDefinition): List<MissionStep> {
+    if (definition.rule == null) return emptyList()
+    if (definition.rule == MissionId.FOCUS_25) {
         return listOf(
             MissionStep(
                 icon = MissionStepIcon.START,

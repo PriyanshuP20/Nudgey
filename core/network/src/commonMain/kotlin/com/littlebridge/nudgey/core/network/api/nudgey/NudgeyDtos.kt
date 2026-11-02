@@ -203,6 +203,62 @@ data class ProgressDto(
 data class ContentConfigDto(
     val revision: Int = 0,
     val flags: Map<String, Boolean> = emptyMap(),
+    val thresholds: Map<String, Long> = emptyMap(),
+    val latestAppVersion: String? = null,
+    val updatePolicy: AppUpdatePolicyDto? = null,
+)
+
+@Serializable
+data class AppUpdatePolicyDto(
+    val android: PlatformUpdateDto? = null,
+    val ios: PlatformUpdateDto? = null,
+)
+
+@Serializable
+data class PlatformUpdateDto(
+    val minSupportedVersion: String = "0.0.0",
+    val softPromptVersion: String = "0.0.0",
+    val latestVersion: String = "0.0.0",
+    val storeUrl: String = "",
+    val releaseNotes: List<String> = emptyList(),
+)
+
+@Serializable
+data class ContentMissionsDto(
+    val revision: Int,
+    val items: List<MissionContentDto> = emptyList(),
+)
+
+@Serializable
+data class MissionContentDto(
+    val id: String,
+    val period: String,
+    val target: Int,
+    val rewardXp: Int = 0,
+    val manual: Boolean = false,
+    val sortKey: Int = 0,
+    val copy: Map<String, MissionCopyDto> = emptyMap(),
+)
+
+@Serializable
+data class MissionCopyDto(
+    val title: String,
+    val description: String,
+)
+
+@Serializable
+data class ContentQuotesDto(
+    val revision: Int,
+    val items: List<QuoteContentDto> = emptyList(),
+)
+
+@Serializable
+data class QuoteContentDto(
+    val id: String,
+    val copy: Map<String, String> = emptyMap(),
+    val author: String? = null,
+    val tone: String? = null,
+    val weight: Int = 0,
 )
 
 @Serializable

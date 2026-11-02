@@ -28,7 +28,7 @@ class MissionDetailViewModel(
         viewModelScope.launch { center.refresh() }
     }
 
-    fun confirmHabit(id: MissionId) {
-        viewModelScope.launch { center.confirmDailyHabit(id) }
+    fun confirmHabit(id: String) {
+        viewModelScope.launch { center.confirmHabit(id) }
     }
 }

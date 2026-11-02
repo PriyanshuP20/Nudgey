@@ -7,12 +7,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
@@ -20,6 +23,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeStore
+import com.littlebridge.nudgey.update.UpdateGate
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
@@ -109,18 +113,21 @@ class MainActivity : ComponentActivity(), KoinComponent {
             }
             localeProvider.Provide(language.tag) {
                 AppTheme(choice = themeChoice) {
-                    when {
-                        showSplash -> NudgeySplashScreen()
-                        showValueProps -> ValuePropositionScreen(
-                            onContinue = {
-                                getSharedPreferences(ONBOARDING_PREFS, MODE_PRIVATE)
-                                    .edit()
-                                    .putBoolean(KEY_VALUE_PROPS_SEEN, true)
-                                    .apply()
-                                showValueProps = false
-                            },
-                        )
-                        else -> NudgeyApp()
+                    Box(Modifier.fillMaxSize()) {
+                        when {
+                            showSplash -> NudgeySplashScreen()
+                            showValueProps -> ValuePropositionScreen(
+                                onContinue = {
+                                    getSharedPreferences(ONBOARDING_PREFS, MODE_PRIVATE)
+                                        .edit()
+                                        .putBoolean(KEY_VALUE_PROPS_SEEN, true)
+                                        .apply()
+                                    showValueProps = false
+                                },
+                            )
+                            else -> NudgeyApp()
+                        }
+                        UpdateGate()
                     }
                 }
             }

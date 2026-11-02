@@ -67,6 +67,8 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
 import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
+import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
+import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
@@ -131,6 +133,8 @@ fun NudgeyApp() {
     val syncCoordinator = koinInject<SyncCoordinator>()
     val systemBarsAppearance = koinInject<SystemBarsAppearance>()
     val contentRepository = koinInject<ActivityContentRepository>()
+    val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
+    val staticContentRepository = koinInject<StaticContentRepository>()
     val context = LocalContext.current
     val googleSignInClient = remember(context) { GoogleSignInClient(context) }
     val authState by authRepository.authState.collectAsStateWithLifecycle()
@@ -141,6 +145,8 @@ fun NudgeyApp() {
         analytics.logEvent("app_open")
         // Server-driven activity content: cached snapshot first, then refresh.
         contentRepository.refresh()
+        updatePolicyRepository.refresh()
+        staticContentRepository.refresh()
     }
 
     LaunchedEffect(authState) {
@@ -195,6 +201,8 @@ private fun MainScaffold() {
     val focusSystemController = koinInject<FocusSystemController>()
     val systemBarsAppearance = koinInject<SystemBarsAppearance>()
     val contentRepository = koinInject<ActivityContentRepository>()
+    val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
+    val staticContentRepository = koinInject<StaticContentRepository>()
     val completedFocusSessions by remember(focusRepository) {
         focusRepository.observeCompletedSessions()
     }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -635,7 +643,7 @@ private fun MainScaffold() {
                             }
                         },
                         onMissionClick = { missionId ->
-                            navController.navigate(AppRoute.MissionDetail.path(missionId.name)) {
+                            navController.navigate(AppRoute.MissionDetail.path(missionId)) {
                                 launchSingleTop = true
                             }
                         },

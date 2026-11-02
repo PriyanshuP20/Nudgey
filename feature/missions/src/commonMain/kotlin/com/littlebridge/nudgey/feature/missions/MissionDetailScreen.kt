@@ -61,7 +61,7 @@ fun MissionDetailScreen(
 ) {
     val palette = nudgeyTheme().palette
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val id = missionIdFromValue(missionId)
+    val id = missionId?.takeIf { it.isNotBlank() }
     val mission = id?.let(state::mission)
 
     LaunchedEffect(state.loaded, mission) {
@@ -120,9 +120,9 @@ fun MissionDetailScreen(
         }
         Column(modifier = Modifier.padding(horizontal = 18.dp)) {
             Spacer(modifier = Modifier.height(14.dp))
-            MissionPeriodPill(label = missionPeriodLabel(id.period))
+            MissionPeriodPill(label = missionPeriodLabel(mission.definition.period))
             Text(
-                text = missionTitle(id),
+                text = missionTitle(mission.definition),
                 modifier = Modifier.padding(top = 10.dp),
                 style = MaterialTheme.typography.displaySmall.copy(
                     fontWeight = FontWeight.Bold,
@@ -132,7 +132,7 @@ fun MissionDetailScreen(
                 color = palette.textHigh,
             )
             Text(
-                text = missionDescription(id),
+                text = missionDescription(mission.definition),
                 modifier = Modifier.padding(top = 5.dp),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontSize = 14.5.sp,
@@ -142,41 +142,43 @@ fun MissionDetailScreen(
             )
             Spacer(modifier = Modifier.height(12.dp))
             MissionXpPill(
-                xp = id.rewardXp,
+                xp = mission.rewardXp,
                 completed = mission.completed,
             )
             Spacer(modifier = Modifier.height(16.dp))
             MissionProgressCard(mission = mission)
             if (mission.completed) {
                 Spacer(modifier = Modifier.height(10.dp))
-                MissionCompletedCard(rewardXp = id.rewardXp)
+                MissionCompletedCard(rewardXp = mission.rewardXp)
             }
-            if (id.manual && !mission.completed) {
+            if (mission.definition.manual && !mission.completed) {
                 Spacer(modifier = Modifier.height(10.dp))
                 ManualMissionCard(
                     canConfirm = mission.canConfirm,
-                    onConfirm = { viewModel.confirmHabit(id) },
+                    onConfirm = { viewModel.confirmHabit(mission.id) },
                 )
             }
             Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = stringResource(Res.string.missions_what_to_do),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = palette.textHigh,
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            val steps = missionSteps(id)
-            steps.forEachIndexed { index, step ->
-                MissionStepRow(
-                    step = step,
-                    isLast = index == steps.lastIndex,
+            val steps = missionSteps(mission.definition)
+            if (steps.isNotEmpty()) {
+                Text(
+                    text = stringResource(Res.string.missions_what_to_do),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = palette.textHigh,
                 )
+                Spacer(modifier = Modifier.height(14.dp))
+                steps.forEachIndexed { index, step ->
+                    MissionStepRow(
+                        step = step,
+                        isLast = index == steps.lastIndex,
+                    )
+                }
+                Spacer(modifier = Modifier.height(18.dp))
             }
-            Spacer(modifier = Modifier.height(18.dp))
-            MissionWhyCard(why = missionWhy(id))
+            MissionWhyCard(why = missionWhy(mission.definition))
             Spacer(modifier = Modifier.height(24.dp))
         }
     }

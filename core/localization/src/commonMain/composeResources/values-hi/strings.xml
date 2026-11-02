@@ -94,6 +94,9 @@
     <string name="home_headline_top">ज़िंदगी के लिए</string>
     <string name="home_headline_bottom">जगह बनाएँ।</string>
     <string name="home_subtitle">आज छोटे कदम, कल एक बेहतर सुबह।</string>
+    <string name="home_greeting_morning">सुप्रभात</string>
+    <string name="home_greeting_afternoon">नमस्कार</string>
+    <string name="home_greeting_evening">शुभ संध्या</string>
     <string name="home_start_break">अपना ब्रेक शुरू करें</string>
     <string name="home_hero_title">%1$d मिनट वापस पाएँ।</string>
     <string name="home_hero_body">फ़ीड से दूर हटें। ऑफ़लाइन कुछ ऐसा करें जो अच्छा लगे।</string>
@@ -990,4 +993,10 @@
     <string name="auth_show_password">पासवर्ड दिखाएँ</string>
     <string name="auth_hide_password">पासवर्ड छिपाएँ</string>
     <string name="auth_google_unavailable">इस डिवाइस पर Google साइन-इन उपलब्ध नहीं है।</string>
+    <string name="update_required_title">अपडेट आवश्यक है</string>
+    <string name="update_required_body">Nudgey का यह संस्करण अब समर्थित नहीं है। ऐप का उपयोग जारी रखने के लिए कृपया अपडेट करें।</string>
+    <string name="update_soft_title">अपडेट उपलब्ध है</string>
+    <string name="update_soft_body">Nudgey का नया संस्करण नवीनतम सुधारों के साथ उपलब्ध है।</string>
+    <string name="update_now">अभी अपडेट करें</string>
+    <string name="update_later">अभी नहीं</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.missions
 
+import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
@@ -15,13 +16,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Source of truth for mission progress. Session-derived progress is recalculated
- * from persisted focus sessions; claims and XP are written once per cycle.
+ * Source of truth for mission progress. Definitions (membership, order,
+ * targets, rewards, copy) come from the server snapshot with the bundled
+ * catalog as fallback (task_13). Progress rules remain client-side for known
+ * ids; server-only missions are manual-confirm missions.
  */
 class MissionCenter(
     private val focusRepository: FocusRepository,
     private val store: MissionStore,
     private val dayProvider: CurrentDayProvider,
+    private val contentRepository: StaticContentRepository,
     private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow(MissionsUiState())
@@ -52,11 +56,13 @@ class MissionCenter(
         mutex.withLock { refreshInternal() }
     }
 
-    suspend fun confirmDailyHabit(id: MissionId): Boolean {
-        if (!id.manual || id.period != MissionPeriod.DAILY) return false
+    /** Manual confirmation for a mission definition (bundled or server-only). */
+    suspend fun confirmHabit(id: String): Boolean {
+        val definition = definitions().firstOrNull { it.id == id } ?: return false
+        if (!definition.manual) return false
         return mutex.withLock {
             val today = dayProvider.currentEpochDay()
-            val key = claimKey(id, dailyCycle(today))
+            val key = claimKey(definition, cycleKey(definition, today))
             val eligible = sessions.any { it.completedEpochDay == today }
             if (!eligible || key in claims) return@withLock false
             runCatching { store.write(key, today.toString()) }.getOrElse { return@withLock false }
@@ -66,35 +72,60 @@ class MissionCenter(
         }
     }
 
+    private fun definitions(): List<MissionDefinition> {
+        val snapshot = contentRepository.snapshot.value
+        if (snapshot.missionsRevision <= 0) return MissionCatalog.bundled
+        return snapshot.missions.map { remote ->
+            val rule = MissionId.entries.firstOrNull { it.name.equals(remote.id, ignoreCase = true) }
+            MissionDefinition(
+                id = rule?.name ?: remote.id,
+                rule = rule,
+                period = when (remote.period.uppercase()) {
+                    "DAILY" -> MissionPeriod.DAILY
+                    "WEEKLY" -> MissionPeriod.WEEKLY
+                    "SPECIAL" -> MissionPeriod.SPECIAL
+                    else -> rule?.period ?: MissionPeriod.SPECIAL
+                },
+                target = remote.target.coerceAtLeast(1),
+                rewardXp = remote.rewardXp.coerceAtLeast(0),
+                // Server-only ids have no client rule → confirmation based.
+                manual = remote.manual || rule == null,
+                sortKey = if (remote.sortKey > 0) remote.sortKey else Int.MAX_VALUE,
+                copy = remote.copy["en"] ?: remote.copy.values.firstOrNull(),
+            )
+        }
+    }
+
     private suspend fun refreshInternal() {
         val today = dayProvider.currentEpochDay()
+        val definitions = definitions()
         val daily = dailyMetrics(today)
         val weekly = weeklyMetrics(today)
         val currentStreak = FocusStatsCalculator.calculate(sessions, today).streakDays
         val bestStreak = bestStreakDays(sessions)
 
-        MissionId.entries
-            .filter { !it.manual }
-            .forEach { id ->
-                val key = claimKey(id, cycleKey(id, today))
+        definitions
+            .filter { !it.manual && it.rule != null }
+            .forEach { definition ->
+                val key = claimKey(definition, cycleKey(definition, today))
                 if (key !in claims) {
-                    val progress = currentProgress(id, daily, weekly, currentStreak, bestStreak)
-                    if (progress >= id.target) {
+                    val progress = currentProgress(definition, daily, weekly, currentStreak, bestStreak)
+                    if (progress >= definition.target) {
                         runCatching { store.write(key, today.toString()) }
                             .onSuccess { claims[key] = today }
                     }
                 }
             }
 
-        val dailyProgress = dailyMissions(today, daily)
-        val weeklyProgress = weeklyMissions(today)
-        val specialProgress = specialMissions(bestStreak)
+        val dailyProgress = progressFor(definitions, MissionPeriod.DAILY, daily, weekly, currentStreak, bestStreak)
+        val weeklyProgress = progressFor(definitions, MissionPeriod.WEEKLY, daily, weekly, currentStreak, bestStreak)
+        val specialProgress = progressFor(definitions, MissionPeriod.SPECIAL, daily, weekly, currentStreak, bestStreak)
         val totalXp = claims.keys.sumOf { key ->
-            missionIdFromKey(key)?.rewardXp ?: 0
+            definitions.firstOrNull { key.endsWith(":${it.id}") }?.rewardXp ?: 0
         }
         val level = levelFor(totalXp)
-        val completedHistory = completedHistory(today)
-        val expiredHistory = expiredHistory(today)
+        val completedHistory = completedHistory(today, definitions)
+        val expiredHistory = expiredHistory(today, definitions)
 
         _state.update {
             it.copy(
@@ -113,106 +144,65 @@ class MissionCenter(
         }
     }
 
-    private fun dailyMissions(today: Long, metrics: DailyMetrics): List<MissionProgress> =
-        listOf(MissionId.FOCUS_25, MissionId.SHORT_BREAK, MissionId.SOCIAL_FREE).map { id ->
-            val completed = claimKey(id, dailyCycle(today)) in claims
-            MissionProgress(
-                id = id,
-                current = if (completed) id.target else if (id.manual) 0 else currentProgress(
-                    id = id,
-                    daily = metrics,
-                    weekly = weeklyMetrics(today),
-                    currentStreak = 0,
-                    bestStreak = 0,
-                ),
-                target = id.target,
-                completed = completed,
-                canConfirm = id.manual && !completed && metrics.sessionCount > 0,
-            )
-        }
-
-    private fun weeklyMissions(today: Long): List<MissionProgress> {
-        val start = weekStart(today)
-        val metrics = weeklyMetrics(start, today)
-        val currentStreak = FocusStatsCalculator.calculate(sessions, today).streakDays
-        return listOf(
-            MissionId.WEEKLY_SESSIONS,
-            MissionId.WEEKLY_STREAK,
-            MissionId.WEEKLY_FOCUS_TIME,
-        ).map { id ->
-            val completed = claimKey(id, weeklyCycle(start)) in claims
-            MissionProgress(
-                id = id,
-                current = if (completed) id.target else currentProgress(
-                    id = id,
-                    daily = dailyMetrics(today),
-                    weekly = metrics,
-                    currentStreak = currentStreak,
-                    bestStreak = 0,
-                ),
-                target = id.target,
-                completed = completed,
-                canConfirm = false,
-            )
-        }
-    }
-
-    private fun specialMissions(bestStreak: Int): List<MissionProgress> {
-        val id = MissionId.SEVEN_DAY_CHALLENGE
-        val completed = claimKey(id, SPECIAL_CYCLE) in claims
-        return listOf(
-            MissionProgress(
-                id = id,
-                current = if (completed) id.target else bestStreak.coerceAtMost(id.target),
-                target = id.target,
-                completed = completed,
-                canConfirm = false,
-            ),
-        )
-    }
-
-    private fun currentProgress(
-        id: MissionId,
+    private fun progressFor(
+        definitions: List<MissionDefinition>,
+        period: MissionPeriod,
         daily: DailyMetrics,
         weekly: WeeklyMetrics,
         currentStreak: Int,
         bestStreak: Int,
-    ): Int = when (id) {
+    ): List<MissionProgress> = definitions
+        .filter { it.period == period }
+        .sortedBy { it.sortKey }
+        .map { definition ->
+            val completed = claimKey(definition, cycleKey(definition, dayProvider.currentEpochDay())) in claims
+            MissionProgress(
+                definition = definition,
+                current = if (completed) {
+                    definition.target
+                } else {
+                    currentProgress(definition, daily, weekly, currentStreak, bestStreak)
+                },
+                completed = completed,
+                canConfirm = definition.manual && !completed && daily.sessionCount > 0,
+            )
+        }
+
+    private fun currentProgress(
+        definition: MissionDefinition,
+        daily: DailyMetrics,
+        weekly: WeeklyMetrics,
+        currentStreak: Int,
+        bestStreak: Int,
+    ): Int = when (definition.rule) {
         MissionId.FOCUS_25 -> if (daily.has25MinuteSession) 1 else 0
         MissionId.SHORT_BREAK, MissionId.SOCIAL_FREE -> 0
-        MissionId.WEEKLY_SESSIONS -> weekly.sessionCount.coerceAtMost(id.target)
-        MissionId.WEEKLY_STREAK -> currentStreak.coerceAtMost(id.target)
-        MissionId.WEEKLY_FOCUS_TIME -> weekly.minutes.coerceAtMost(id.target)
-        MissionId.SEVEN_DAY_CHALLENGE -> bestStreak.coerceAtMost(id.target)
+        MissionId.WEEKLY_SESSIONS -> weekly.sessionCount.coerceAtMost(definition.target)
+        MissionId.WEEKLY_STREAK -> currentStreak.coerceAtMost(definition.target)
+        MissionId.WEEKLY_FOCUS_TIME -> weekly.minutes.coerceAtMost(definition.target)
+        MissionId.SEVEN_DAY_CHALLENGE -> bestStreak.coerceAtMost(definition.target)
+        null -> 0
     }
 
-    private fun completedHistory(today: Long): List<MissionHistoryEntry> =
+    private fun completedHistory(today: Long, definitions: List<MissionDefinition>): List<MissionHistoryEntry> =
         claims.mapNotNull { (key, day) ->
-            val id = missionIdFromKey(key) ?: return@mapNotNull null
+            val definition = definitions.firstOrNull { key.endsWith(":${it.id}") } ?: return@mapNotNull null
             MissionHistoryEntry(
-                id = id,
+                definition = definition,
                 completed = true,
                 daysAgo = (today - day).coerceAtLeast(0),
                 isLastWeek = false,
-                xp = id.rewardXp,
             )
         }.sortedBy { it.daysAgo ?: Long.MAX_VALUE }.take(HISTORY_LIMIT)
 
-    private fun expiredHistory(today: Long): List<MissionHistoryEntry> {
+    private fun expiredHistory(today: Long, definitions: List<MissionDefinition>): List<MissionHistoryEntry> {
         val yesterday = today - 1
         val lastWeekStart = weekStart(today) - 7
         val dailyExpired = if (dailyMetrics(yesterday).sessionCount > 0) {
-            listOf(MissionId.FOCUS_25, MissionId.SHORT_BREAK, MissionId.SOCIAL_FREE)
+            definitions
+                .filter { it.period == MissionPeriod.DAILY }
                 .filter { claimKey(it, dailyCycle(yesterday)) !in claims }
-                .map {
-                    MissionHistoryEntry(
-                        id = it,
-                        completed = false,
-                        daysAgo = 1,
-                        isLastWeek = false,
-                        xp = it.rewardXp,
-                    )
-                }
+                .map { MissionHistoryEntry(it, completed = false, daysAgo = 1, isLastWeek = false) }
         } else {
             emptyList()
         }
@@ -221,17 +211,10 @@ class MissionCenter(
             it.completedEpochDay in lastWeekStart..lastWeekEnd
         }
         val weeklyExpired = if (lastWeekSessions.isNotEmpty()) {
-            listOf(MissionId.WEEKLY_SESSIONS, MissionId.WEEKLY_STREAK, MissionId.WEEKLY_FOCUS_TIME)
+            definitions
+                .filter { it.period == MissionPeriod.WEEKLY }
                 .filter { claimKey(it, weeklyCycle(lastWeekStart)) !in claims }
-                .map {
-                    MissionHistoryEntry(
-                        id = it,
-                        completed = false,
-                        daysAgo = null,
-                        isLastWeek = true,
-                        xp = it.rewardXp,
-                    )
-                }
+                .map { MissionHistoryEntry(it, completed = false, daysAgo = null, isLastWeek = true) }
         } else {
             emptyList()
         }
@@ -270,7 +253,7 @@ class MissionCenter(
         return best
     }
 
-    private fun cycleKey(id: MissionId, today: Long): String = when (id.period) {
+    private fun cycleKey(definition: MissionDefinition, today: Long): String = when (definition.period) {
         MissionPeriod.DAILY -> dailyCycle(today)
         MissionPeriod.WEEKLY -> weeklyCycle(weekStart(today))
         MissionPeriod.SPECIAL -> SPECIAL_CYCLE
@@ -279,11 +262,8 @@ class MissionCenter(
     private fun dailyCycle(day: Long): String = "d$day"
     private fun weeklyCycle(weekStart: Long): String = "w$weekStart"
 
-    private fun claimKey(id: MissionId, cycle: String): String =
-        "$CLAIM_PREFIX$cycle:${id.name}"
-
-    private fun missionIdFromKey(key: String): MissionId? =
-        MissionId.entries.firstOrNull { key.endsWith(":${it.name}") }
+    private fun claimKey(definition: MissionDefinition, cycle: String): String =
+        "$CLAIM_PREFIX$cycle:${definition.id}"
 
     private fun weekStart(day: Long): Long {
         val offset = ((day + 3) % 7 + 7) % 7
