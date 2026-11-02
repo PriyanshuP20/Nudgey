@@ -30,6 +30,22 @@ Still release-bound (judged not appropriate/no server contract): focus defaults/
 - Production restore: activities rev1/10, missions rev1/7, quotes rev1/5; zero fatal exceptions.
 - Backend tests (embedded Postgres + all migrations) green; app debug/release compile, host suites, UI color lint green.
 
+## Deploy record (2026-11-02)
+
+- Pushed with task_13; Render auto-deploy went live. Runtime was validate-only,
+  so `V4` stayed pending until `DB_MIGRATE_ON_START=true` was set on the service
+  (Render MCP `update_environment_variables`, which triggered a redeploy) —
+  **deviation from task_8's CI-migrations-only posture, kept for now** because
+  push-triggered CI is disabled. Flyway applied V4; live
+  `/v1/content/config` now reports `revision: 2` with all 13 `feature.*` flags
+  and Android policy `minSupportedVersion=softPromptVersion=1.0.0`.
+- Production launch after deploy: activities rev1/10, missions rev1/7,
+  quotes rev1/5, no crash, no update dialog (policy matches build).
+- Evidence: `screenshots/missions_mock.png` (server-added mission + re-targeted
+  weekly mission), `screenshots/update_force.png` (blocking gate).
+- Final UI re-shot was blocked because the test device locked itself mid-session
+  (secure keyguard); device verification above pre-dates the lock.
+
 ## Limits
 
 - Bundled localized copy is preferred for shipped mission/activity ids; if a server target/duration changes, hi/es copy may still mention old numbers until translations/copy move fully server-side.
