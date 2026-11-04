@@ -103,7 +103,7 @@ Pick one per pair to avoid duplicate effort.
 
 ## Priority summary
 
-**P0 — unique work packages (10):**
+**P0 — unique work packages (9):**
 1. Auth providers verified — **H-01**
 2. Production env + secrets — **F-01 / H-04**
 3. Signed release + versioning — **F-02 / H-02**
@@ -113,7 +113,6 @@ Pick one per pair to avoid duplicate effort.
 7. Release telemetry verification — **H-07 / E-06**
 8. Security pass — **H-10**
 9. Mission XP restore (server-authoritative claims) — **B-01 / M-01 / X-04**
-10. (reserved) post-P0 clean-up: B-02/F-08, B-03/B-04/M-02, B-08/F-09
 
 **Quick wins (≤1 day, high leverage):**
 F-01, F-03, F-05, F-09, B-04, B-05/M-12, B-06, B-07, H-01, B-10.
