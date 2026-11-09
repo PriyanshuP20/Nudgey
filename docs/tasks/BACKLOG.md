@@ -1,7 +1,10 @@
 # Nudgey — Prioritized Backlog (selection list)
 
 Source: `docs/audits/feature_workflow_review_2026-11-04.md` (HEAD `433fd41`).
-Status: all items **Open**. Reply/pick by ID. Effort: XS <2 h · S ≤1 day ·
+Status: **In progress on branch `fixes/2026-11-04`** (2026-11-09).
+Done/partial: F-01/H-04 (production env) · H-03 links portion · B-03+B-06 · B-05/M-12 part
+(share link; HTTPS App Links still open) · B-08/F-09 · B-10/F-05 · B-02/F-08 · B-04.
+Device verification pending: the test device is offline (`adb` no transport). Effort: XS <2 h · S ≤1 day ·
 M 1–3 days · L 3–5 days · XL >1 week.
 
 Some IDs are the **same work package** seen from different angles (Pairs column).
