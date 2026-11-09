@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.BuildConfig
+import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
@@ -51,6 +53,13 @@ fun UpdateGate() {
     val repository = koinInject<UpdatePolicyRepository>()
     val policy by repository.policy.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    // Retry once per composition if the startup fetch failed; policies are
+    // otherwise refreshed at app start.
+    LaunchedEffect(Unit) {
+        if (policy == null) repository.refresh()
+    }
+
     val value = policy ?: return
 
     val currentVersion = BuildConfig.VERSION_NAME
@@ -68,6 +77,8 @@ fun UpdateGate() {
 
     val opener = remember(context) { AndroidUrlOpener(context) }
     val palette = nudgeyTheme().palette
+    // Never leave the blocking dialog with a dead button.
+    val storeUrl = value.storeUrl.takeIf { it.isNotBlank() } ?: AppLinks.PLAY_STORE
 
     fun dismiss() {
         prefs.edit().putString(KEY_DISMISSED_VERSION, value.softPromptVersion).apply()
@@ -116,7 +127,7 @@ fun UpdateGate() {
             )
             Spacer(Modifier.height(18.dp))
             Button(
-                onClick = { opener.open(value.storeUrl) },
+                onClick = { opener.open(storeUrl) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
@@ -142,8 +153,13 @@ fun UpdateGate() {
 
 /** Numeric dotted version comparison (`1.0` == `1.0.0`). */
 internal fun compareVersions(current: String, required: String): Int {
-    val left = current.split('.').map { it.toIntOrNull() ?: 0 }
-    val right = required.split('.').map { it.toIntOrNull() ?: 0 }
+    fun parse(value: String): List<Int> = value.trim()
+        .removePrefix("v")
+        .substringBefore('-')
+        .split('.')
+        .map { part -> part.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+    val left = parse(current)
+    val right = parse(required)
     val size = maxOf(left.size, right.size, 3)
     for (index in 0 until size) {
         val a = left.getOrElse(index) { 0 }
