@@ -753,7 +753,8 @@
     <string name="activity_start">Start activity</string>
     <string name="activity_not_found">Activity not found</string>
     <string name="activity_not_found_body">This activity is no longer available.</string>
-    <string name="activity_share_message">Try “%1$s” with Nudgey: %2$s</string>
+    <string name="activity_share_message">Try “%1$s” with Nudgey: %2$s
+%3$s</string>
     <string name="activity_session_eyebrow">MINDFUL ACTIVITY</string>
     <string name="activity_session_remaining">Remaining</string>
     <string name="activity_session_paused">Paused</string>

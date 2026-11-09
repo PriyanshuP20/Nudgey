@@ -691,7 +691,8 @@
     <string name="activity_start">गतिविधि शुरू करें</string>
     <string name="activity_not_found">गतिविधि नहीं मिली</string>
     <string name="activity_not_found_body">यह गतिविधि अब उपलब्ध नहीं है।</string>
-    <string name="activity_share_message">Nudgey के साथ “%1$s” आज़माएँ: %2$s</string>
+    <string name="activity_share_message">Nudgey के साथ “%1$s” आज़माएँ: %2$s
+%3$s</string>
     <string name="activity_session_eyebrow">माइंडफुल गतिविधि</string>
     <string name="activity_session_remaining">बाकी समय</string>
     <string name="activity_session_paused">रुका हुआ</string>

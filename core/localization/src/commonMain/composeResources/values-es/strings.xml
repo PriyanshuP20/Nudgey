@@ -691,7 +691,8 @@
     <string name="activity_start">Empezar actividad</string>
     <string name="activity_not_found">Actividad no encontrada</string>
     <string name="activity_not_found_body">Esta actividad ya no está disponible.</string>
-    <string name="activity_share_message">Prueba “%1$s” con Nudgey: %2$s</string>
+    <string name="activity_share_message">Prueba “%1$s” con Nudgey: %2$s
+%3$s</string>
     <string name="activity_session_eyebrow">ACTIVIDAD CONSCIENTE</string>
     <string name="activity_session_remaining">Restante</string>
     <string name="activity_session_paused">En pausa</string>

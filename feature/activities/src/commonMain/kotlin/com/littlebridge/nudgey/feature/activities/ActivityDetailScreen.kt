@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.activities
 
+import com.littlebridge.nudgey.core.common.AppLinks
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -104,6 +106,7 @@ fun ActivityDetailScreen(
             Res.string.activity_share_message,
             title,
             shortDescription,
+            AppLinks.PLAY_STORE,
         )
         var starting by remember(activity.id) { mutableStateOf(false) }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { starting = false }

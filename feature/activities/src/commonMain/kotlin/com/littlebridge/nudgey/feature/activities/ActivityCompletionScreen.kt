@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.activities
 
+import com.littlebridge.nudgey.core.common.AppLinks
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -95,6 +97,7 @@ fun ActivityCompletionScreen(
             Res.string.activity_share_message,
             title,
             activity.shortDescription.resolve(),
+            AppLinks.PLAY_STORE,
         )
     } else {
         title
