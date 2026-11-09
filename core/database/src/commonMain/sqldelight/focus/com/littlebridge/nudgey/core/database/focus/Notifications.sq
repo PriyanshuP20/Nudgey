@@ -30,3 +30,9 @@ DELETE FROM app_notification WHERE id = ?;
 
 deleteAllAppNotifications:
 DELETE FROM app_notification;
+
+pruneAppNotifications:
+DELETE FROM app_notification
+WHERE id NOT IN (
+    SELECT id FROM app_notification ORDER BY created_at_epoch_ms DESC LIMIT ?
+);

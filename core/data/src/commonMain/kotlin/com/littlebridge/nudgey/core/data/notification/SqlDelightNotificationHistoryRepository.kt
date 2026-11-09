@@ -48,6 +48,8 @@ class SqlDelightNotificationHistoryRepository(
             action_type = type,
             action_target = target,
         )
+        // Keep the feed bounded (B-10/F-05).
+        queries.pruneAppNotifications(NOTIFICATION_RETENTION)
     }
 
     override suspend fun setRead(id: String, read: Boolean): Unit = withContext(dispatchers.io) {
@@ -72,6 +74,10 @@ class SqlDelightNotificationHistoryRepository(
         NotificationAction.OpenProgress -> "PROGRESS" to null
         NotificationAction.OpenActivityLanding -> "ACTIVITY_LANDING" to null
         is NotificationAction.OpenActivity -> "ACTIVITY" to action.activityId
+    }
+
+    private companion object {
+        const val NOTIFICATION_RETENTION = 500L
     }
 
     private fun decodeAction(type: String, target: String?): NotificationAction = when (type) {
