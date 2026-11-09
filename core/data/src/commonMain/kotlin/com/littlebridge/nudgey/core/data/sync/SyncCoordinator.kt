@@ -19,6 +19,7 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
+import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.network.api.nudgey.ApiException
 import com.littlebridge.nudgey.core.network.api.nudgey.DevicePatchDto
 import com.littlebridge.nudgey.core.network.api.nudgey.DeviceRegistrationDto
@@ -67,6 +68,7 @@ class SyncCoordinator(
     private val userData: UserDataManager,
     private val dispatchers: AppDispatchers,
     private val json: Json,
+    private val localeController: LocaleController,
 ) : SyncScheduler {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private val mutex = Mutex()
@@ -375,8 +377,10 @@ class SyncCoordinator(
         repeat(10) {
             val (page, next) = api.notifications(cursor)
             total += page.items.size
+            val localeTag = localeController.current.value.tag?.substringBefore('-')?.lowercase()
             page.items.forEach { item ->
-                val copy = item.copy["en"]?.jsonObject ?: return@forEach
+                val copy = (localeTag?.let { item.copy[it] } ?: item.copy["en"]
+                    ?: item.copy.values.firstOrNull())?.jsonObject ?: return@forEach
                 val title = copy.string("title") ?: return@forEach
                 val body = copy.string("body") ?: return@forEach
                 val action = when (item.action.string("type")) {

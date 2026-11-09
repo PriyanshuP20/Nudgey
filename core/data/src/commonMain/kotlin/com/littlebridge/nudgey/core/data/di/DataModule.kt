@@ -38,7 +38,7 @@ val dataModule: Module = module {
     single { SyncStore(get(), get(), get(), get()) }
     single { ExportManager(get(), get(), get()) }
     single { AccountLifecycleManager(get(), get(), get(), get(), get()) }
-    single { SyncCoordinator(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { SyncCoordinator(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single<SyncScheduler> { get<SyncCoordinator>() }
 
     single<PostRemoteDataSource> { PostRemoteDataSourceImpl(get(), get()) }
