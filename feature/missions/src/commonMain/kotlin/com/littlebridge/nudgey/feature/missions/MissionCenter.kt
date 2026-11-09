@@ -63,7 +63,10 @@ class MissionCenter(
         return mutex.withLock {
             val today = dayProvider.currentEpochDay()
             val key = claimKey(definition, cycleKey(definition, today))
-            val eligible = sessions.any { it.completedEpochDay == today }
+            // Known rules (break/social-free) are confirmed after a focus
+            // session; server-only manual missions can be confirmed anytime.
+            val eligible = definition.rule == null ||
+                sessions.any { it.completedEpochDay == today }
             if (!eligible || key in claims) return@withLock false
             runCatching { store.write(key, today.toString()) }.getOrElse { return@withLock false }
             claims[key] = today
@@ -164,7 +167,8 @@ class MissionCenter(
                     currentProgress(definition, daily, weekly, currentStreak, bestStreak)
                 },
                 completed = completed,
-                canConfirm = definition.manual && !completed && daily.sessionCount > 0,
+                canConfirm = definition.manual && !completed &&
+                    (definition.rule == null || daily.sessionCount > 0),
             )
         }
 
