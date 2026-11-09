@@ -817,13 +817,22 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
     val content by contentRepository.snapshot.collectAsState()
     val language by koinInject<LocaleController>().current.collectAsState()
     val clock = koinInject<FocusSessionClock>()
-    val remoteQuote: Pair<RemoteQuote, String>? = remember(content.quotes, language.tag) {
+    // Include the local epoch day so the quote can rotate at midnight while
+    // the app stays open (B-06).
+    val epochDay = clock.localEpochDay()
+    val remoteQuote: Pair<RemoteQuote, String>? = remember(content.quotes, language.tag, epochDay) {
         if (content.quotes.isEmpty()) null else {
             val ordered = content.quotes.sortedBy { it.weight }
-            val day = clock.localEpochDay()
-            val quote = ordered[((day % ordered.size) + ordered.size).toInt() % ordered.size]
+            val quote = ordered[((epochDay % ordered.size) + ordered.size).toInt() % ordered.size]
             val tag = language.tag?.substringBefore('-')?.lowercase()
-            val text = tag?.let { quote.copy[it] } ?: quote.copy["en"] ?: quote.copy.values.firstOrNull()
+            val localized = tag?.let { quote.copy[it] }
+            val text = when {
+                localized != null -> localized
+                // Server copy is English-first; for other locales keep the
+                // bundled localized quote instead of regressing to English (B-03).
+                tag == null || tag == "en" -> quote.copy["en"] ?: quote.copy.values.firstOrNull()
+                else -> null
+            }
             if (text.isNullOrBlank()) null else quote to text
         }
     }
