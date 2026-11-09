@@ -26,7 +26,10 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -54,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.common.AppLinks
+import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -63,6 +68,7 @@ import com.littlebridge.nudgey.feature.settings.resources.settings_hero_bell
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -129,6 +135,8 @@ private fun SettingsContent(
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val urlOpener = koinInject<UrlOpener>()
+
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
     var showDeleteDataDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
@@ -322,6 +330,45 @@ private fun SettingsContent(
                     leading = {
                         SettingsIconTile(
                             icon = Icons.Outlined.Info,
+                            tint = SettingsColors.Blue,
+                            container = palette.accent.copy(alpha = 0.14f),
+                        )
+                    },
+                )
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(Res.string.settings_terms_title),
+                    subtitle = stringResource(Res.string.settings_terms_subtitle),
+                    onClick = { urlOpener.open(AppLinks.TERMS) },
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.Description,
+                            tint = SettingsColors.Green,
+                            container = palette.accent.copy(alpha = 0.14f),
+                        )
+                    },
+                )
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(Res.string.settings_legal_privacy_title),
+                    subtitle = stringResource(Res.string.settings_legal_privacy_subtitle),
+                    onClick = { urlOpener.open(AppLinks.PRIVACY) },
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.PrivacyTip,
+                            tint = SettingsColors.Teal,
+                            container = palette.accent.copy(alpha = 0.14f),
+                        )
+                    },
+                )
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(Res.string.settings_support_title),
+                    subtitle = stringResource(Res.string.settings_support_subtitle),
+                    onClick = { urlOpener.open(AppLinks.supportMailto()) },
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.MailOutline,
                             tint = SettingsColors.Blue,
                             container = palette.accent.copy(alpha = 0.14f),
                         )

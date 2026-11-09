@@ -3,7 +3,7 @@ package com.littlebridge.nudgey.web
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.littlebridge.nudgey.feature.auth.UrlOpener
+import com.littlebridge.nudgey.core.common.UrlOpener
 
 /**
  * [UrlOpener] backed by a VIEW intent to the system browser. Fails silently

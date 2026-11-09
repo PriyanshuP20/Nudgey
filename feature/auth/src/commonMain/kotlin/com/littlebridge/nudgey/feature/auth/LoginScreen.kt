@@ -78,6 +78,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.common.AppError
+import com.littlebridge.nudgey.core.common.AppLinks
+import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
@@ -254,8 +256,8 @@ fun LoginScreen(
             FeatureRow()
             Spacer(Modifier.height(18.dp))
             LegalFooter(
-                onTerms = { urlOpener.open(LegalUrls.TERMS) },
-                onPrivacy = { urlOpener.open(LegalUrls.PRIVACY) },
+                onTerms = { urlOpener.open(AppLinks.TERMS) },
+                onPrivacy = { urlOpener.open(AppLinks.PRIVACY) },
             )
             Spacer(Modifier.height(24.dp))
         }
@@ -1135,8 +1137,8 @@ fun GuestUpgradeScreen(
             FeatureRow()
             Spacer(Modifier.height(18.dp))
             LegalFooter(
-                onTerms = { urlOpener.open(LegalUrls.TERMS) },
-                onPrivacy = { urlOpener.open(LegalUrls.PRIVACY) },
+                onTerms = { urlOpener.open(AppLinks.TERMS) },
+                onPrivacy = { urlOpener.open(AppLinks.PRIVACY) },
             )
             Spacer(Modifier.height(24.dp))
         }

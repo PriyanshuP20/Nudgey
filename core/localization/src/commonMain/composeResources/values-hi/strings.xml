@@ -999,4 +999,10 @@
     <string name="update_soft_body">Nudgey का नया संस्करण नवीनतम सुधारों के साथ उपलब्ध है।</string>
     <string name="update_now">अभी अपडेट करें</string>
     <string name="update_later">अभी नहीं</string>
+    <string name="settings_terms_title">सेवा की शर्तें</string>
+    <string name="settings_terms_subtitle">Nudgey पर लागू शर्तें पढ़ें</string>
+    <string name="settings_support_title">सहायता से संपर्क करें</string>
+    <string name="settings_support_subtitle">littlebridge.team@gmail.com</string>
+    <string name="settings_legal_privacy_title">गोपनीयता नीति</string>
+    <string name="settings_legal_privacy_subtitle">आपका डेटा कैसे संग्रहीत और संभाला जाता है</string>
 </resources>

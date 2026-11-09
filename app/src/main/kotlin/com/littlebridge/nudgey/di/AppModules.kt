@@ -54,7 +54,7 @@ import com.littlebridge.nudgey.core.navigation.di.navigationModule
 import com.littlebridge.nudgey.core.network.AndroidHttpClientProvider
 import com.littlebridge.nudgey.core.network.OkHttpTooling
 import com.littlebridge.nudgey.web.AndroidUrlOpener
-import com.littlebridge.nudgey.feature.auth.UrlOpener
+import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.tools.ChuckerNetworkTooling
 import com.littlebridge.nudgey.core.network.HttpClientProvider
 import com.littlebridge.nudgey.core.network.di.networkModule

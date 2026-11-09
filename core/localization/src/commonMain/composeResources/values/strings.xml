@@ -995,4 +995,10 @@
     <string name="update_soft_body">A newer version of Nudgey is available with the latest fixes and improvements.</string>
     <string name="update_now">Update now</string>
     <string name="update_later">Not now</string>
+    <string name="settings_terms_title">Terms of Service</string>
+    <string name="settings_terms_subtitle">Read the terms that apply to Nudgey</string>
+    <string name="settings_support_title">Contact support</string>
+    <string name="settings_support_subtitle">littlebridge.team@gmail.com</string>
+    <string name="settings_legal_privacy_title">Privacy Policy</string>
+    <string name="settings_legal_privacy_subtitle">How your data is stored and handled</string>
 </resources>
