@@ -43,6 +43,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,6 +91,9 @@ import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
+import com.littlebridge.nudgey.core.common.MotionPreferences
+import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyNavigationRail
@@ -141,6 +145,9 @@ fun NudgeyApp() {
     val crashReporter = koinInject<CrashReporter>()
     val syncCoordinator = koinInject<SyncCoordinator>()
     val systemBarsAppearance = koinInject<SystemBarsAppearance>()
+    val motionPreferences = koinInject<MotionPreferences>()
+    val reduceMotion by motionPreferences.reduceMotion.collectAsStateWithLifecycle()
+    val hapticsEnabled by motionPreferences.hapticsEnabled.collectAsStateWithLifecycle()
     val contentRepository = koinInject<ActivityContentRepository>()
     val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
     val staticContentRepository = koinInject<StaticContentRepository>()
@@ -189,12 +196,17 @@ fun NudgeyApp() {
         }
     }
 
-    when (authState) {
-        AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)
-        AuthState.Unauthenticated -> LoginScreen(
-            onRequestGoogleIdToken = { googleSignInClient.idToken() },
-        )
-        is AuthState.Authenticated -> MainScaffold()
+    CompositionLocalProvider(
+        LocalReduceMotion provides reduceMotion,
+        LocalHapticsEnabled provides hapticsEnabled,
+    ) {
+        when (authState) {
+            AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)
+            AuthState.Unauthenticated -> LoginScreen(
+                onRequestGoogleIdToken = { googleSignInClient.idToken() },
+            )
+            is AuthState.Authenticated -> MainScaffold()
+        }
     }
 }
 

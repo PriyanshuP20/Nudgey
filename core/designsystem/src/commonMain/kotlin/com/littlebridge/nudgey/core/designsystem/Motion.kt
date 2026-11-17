@@ -9,6 +9,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
+/** App-level haptics gate; the platform's own haptics setting still applies. */
+val LocalHapticsEnabled = staticCompositionLocalOf { true }
+
 /** True when the platform or the app asks for reduced motion. */
 @Composable
 expect fun rememberReduceMotion(): Boolean

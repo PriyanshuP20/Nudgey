@@ -303,6 +303,11 @@
     <string name="settings_app_icon_hint">Choose the icon shown on your home screen.</string>
     <string name="settings_app_icon_classic">Classic</string>
     <string name="settings_app_icon_ocean">Ocean</string>
+    <string name="settings_accessibility">Accessibility</string>
+    <string name="settings_reduce_motion">Reduce motion</string>
+    <string name="settings_reduce_motion_desc">Limit decorative animation and motion effects.</string>
+    <string name="settings_haptics">Haptics</string>
+    <string name="settings_haptics_desc">Vibrate briefly when selecting navigation and appearance options.</string>
     <string name="settings_app_icon_updated">App icon updated. Your launcher may take a moment to refresh.</string>
     <string name="settings_app_icon_failed">Couldn't change the app icon. Try again.</string>
     <string name="progress_garden_title">Tide Garden</string>

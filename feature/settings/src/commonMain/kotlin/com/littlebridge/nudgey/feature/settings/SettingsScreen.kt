@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Eco
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +52,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +71,7 @@ import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.common.LauncherIcon
 import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.UrlOpener
+import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyThemeBundles
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -125,6 +130,8 @@ fun SettingsScreen(
         onClearFeatureOverrides = viewModel::clearFeatureOverrides,
         onSelectLanguage = viewModel::setLanguage,
         onSelectTheme = viewModel::setThemeChoice,
+        onReduceMotionChange = viewModel::setReduceMotion,
+        onHapticsChange = viewModel::setHapticsEnabled,
         onSimulateDeepLink = onSimulateDeepLink,
         onTelemetryConsentChange = viewModel::setTelemetryConsent,
         bottomContentPadding = bottomContentPadding,
@@ -152,6 +159,8 @@ private fun SettingsContent(
     onClearFeatureOverrides: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (ThemeChoice) -> Unit,
+    onReduceMotionChange: (Boolean) -> Unit,
+    onHapticsChange: (Boolean) -> Unit,
     onSimulateDeepLink: (String) -> Unit,
     onTelemetryConsentChange: (Boolean) -> Unit,
     bottomContentPadding: Dp,
@@ -204,6 +213,13 @@ private fun SettingsContent(
                             onAppearanceClick = { dialog = SettingsDialog.Appearance },
                             onLanguageClick = { dialog = SettingsDialog.Language },
                         )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        SettingsAccessibilitySection(
+                            reduceMotion = state.reduceMotion,
+                            hapticsEnabled = state.hapticsEnabled,
+                            onReduceMotionChange = onReduceMotionChange,
+                            onHapticsChange = onHapticsChange,
+                        )
                     }
                     Column(
                         modifier = Modifier
@@ -250,6 +266,13 @@ private fun SettingsContent(
                         themesFeatureEnabled = state.themesFeatureEnabled,
                         onAppearanceClick = { dialog = SettingsDialog.Appearance },
                         onLanguageClick = { dialog = SettingsDialog.Language },
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SettingsAccessibilitySection(
+                        reduceMotion = state.reduceMotion,
+                        hapticsEnabled = state.hapticsEnabled,
+                        onReduceMotionChange = onReduceMotionChange,
+                        onHapticsChange = onHapticsChange,
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     SettingsDataPrivacySection(
@@ -863,6 +886,8 @@ private fun ThemePreviewTile(
 ) {
     val preview = NudgeyThemeBundles.of(choice.resolve(isSystemInDarkTheme()))
     val palette = preview.palette
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
@@ -874,7 +899,12 @@ private fun ThemePreviewTile(
                 color = if (selected) palette.accent else palette.glassBorderTop,
                 shape = shape,
             )
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .clickable(role = Role.RadioButton) {
+                if (hapticsEnabled) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                onClick()
+            }
             .padding(6.dp),
     ) {
         Box(
@@ -965,6 +995,8 @@ private fun LauncherIconOption(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(18.dp)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -978,7 +1010,12 @@ private fun LauncherIconOption(
                 )
                 .padding(4.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .clickable(role = Role.RadioButton, onClick = onClick),
+                .clickable(role = Role.RadioButton) {
+                    if (hapticsEnabled) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    onClick()
+                },
         ) {
             Image(
                 painter = painterResource(drawable),
@@ -1321,6 +1358,51 @@ private fun SettingsPersonalizationSection(
                             color = SettingsColors.Lime,
                         )
                     }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsAccessibilitySection(
+    reduceMotion: Boolean,
+    hapticsEnabled: Boolean,
+    onReduceMotionChange: (Boolean) -> Unit,
+    onHapticsChange: (Boolean) -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SettingsSectionLabel(stringResource(Res.string.settings_accessibility))
+        Spacer(modifier = Modifier.height(10.dp))
+        GlassSection {
+            SettingsToggleRow(
+                title = stringResource(Res.string.settings_reduce_motion),
+                subtitle = stringResource(Res.string.settings_reduce_motion_desc),
+                checked = reduceMotion,
+                onCheckedChange = onReduceMotionChange,
+                modifier = Modifier.testTag("settings_reduce_motion"),
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.AccessibilityNew,
+                        tint = SettingsColors.Teal,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
+                },
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(Res.string.settings_haptics),
+                subtitle = stringResource(Res.string.settings_haptics_desc),
+                checked = hapticsEnabled,
+                onCheckedChange = onHapticsChange,
+                modifier = Modifier.testTag("settings_haptics"),
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.TouchApp,
+                        tint = SettingsColors.Gold,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
                 },
             )
         }

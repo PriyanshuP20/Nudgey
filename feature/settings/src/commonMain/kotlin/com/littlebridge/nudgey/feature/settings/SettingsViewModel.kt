@@ -10,6 +10,7 @@ import com.littlebridge.nudgey.core.auth.AuthMode
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.AppEnvironment
+import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.common.NetworkConfig
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
@@ -60,6 +61,8 @@ data class SettingsUiState(
     val authModeName: String = "",
     val telemetryModeName: String = "",
     val telemetryConsentGranted: Boolean = false,
+    val reduceMotion: Boolean = false,
+    val hapticsEnabled: Boolean = true,
     val apiBaseUrl: String = "",
 )
 
@@ -72,6 +75,7 @@ class SettingsViewModel(
     private val analytics: AnalyticsService,
     private val crashReporter: CrashReporter,
     private val telemetryConsent: TelemetryConsent,
+    private val motionPreferences: MotionPreferences,
     private val featureFlags: FeatureFlags,
     private val localeController: LocaleController,
     private val themeController: ThemeController,
@@ -105,6 +109,8 @@ class SettingsViewModel(
             authModeName = authMode.name,
             telemetryModeName = telemetryMode.name,
             telemetryConsentGranted = telemetryConsent.isGranted(),
+            reduceMotion = motionPreferences.reduceMotion.value,
+            hapticsEnabled = motionPreferences.hapticsEnabled.value,
             apiBaseUrl = networkConfig.baseUrl,
         ),
     )
@@ -170,6 +176,16 @@ class SettingsViewModel(
                 _uiState.update { it.copy(themeChoice = choice) }
             }
         }
+        viewModelScope.launch {
+            motionPreferences.reduceMotion.collect { enabled ->
+                _uiState.update { it.copy(reduceMotion = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            motionPreferences.hapticsEnabled.collect { enabled ->
+                _uiState.update { it.copy(hapticsEnabled = enabled) }
+            }
+        }
     }
 
     fun signOut() {
@@ -232,6 +248,14 @@ class SettingsViewModel(
 
     fun openNotificationSettings() {
         notificationPermissionController.openNotificationSettings()
+    }
+
+    fun setReduceMotion(enabled: Boolean) {
+        motionPreferences.setReduceMotion(enabled)
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        motionPreferences.setHapticsEnabled(enabled)
     }
 
     fun setTelemetryConsent(granted: Boolean) {

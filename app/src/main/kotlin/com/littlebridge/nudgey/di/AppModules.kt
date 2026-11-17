@@ -60,8 +60,10 @@ import com.littlebridge.nudgey.core.network.AndroidHttpClientProvider
 import com.littlebridge.nudgey.core.network.OkHttpTooling
 import com.littlebridge.nudgey.web.AndroidUrlOpener
 import com.littlebridge.nudgey.launcher.AndroidLauncherIconController
+import com.littlebridge.nudgey.motion.SharedPreferencesMotionPreferences
 import com.littlebridge.nudgey.progress.SharedPreferencesGardenCelebrationStore
 import com.littlebridge.nudgey.core.common.LauncherIconController
+import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.tools.ChuckerNetworkTooling
 import com.littlebridge.nudgey.core.network.HttpClientProvider
@@ -198,6 +200,7 @@ private val platformModule: Module = module {
     // --------------------------------------------------------------------------
 
     single<GardenCelebrationStore> { SharedPreferencesGardenCelebrationStore(androidContext()) }
+    single<MotionPreferences> { SharedPreferencesMotionPreferences(androidContext()) }
 
     single { DeepLinkController(get(), get()) }
 }

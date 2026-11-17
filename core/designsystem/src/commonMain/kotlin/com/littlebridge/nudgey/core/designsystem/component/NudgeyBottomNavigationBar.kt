@@ -64,6 +64,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -85,6 +87,7 @@ import com.kashif_e.backdrop.highlight.Highlight
 import com.kashif_e.backdrop.shadow.InnerShadow
 import com.kashif_e.backdrop.shadow.Shadow
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 /** A top-level destination rendered by [NudgeyBottomNavigationBar]. */
@@ -407,6 +410,8 @@ private fun NavSlot(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val haptic = LocalHapticFeedback.current
     val nav = nudgeyTheme().palette.nav
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -447,7 +452,12 @@ private fun NavSlot(
                 role = Role.Tab,
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = onClick,
+                onClick = {
+                    if (hapticsEnabled) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    onClick()
+                },
             )
             .semantics(mergeDescendants = true) {
                 contentDescription = accessibilityLabel

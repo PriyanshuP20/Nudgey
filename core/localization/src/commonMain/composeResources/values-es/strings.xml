@@ -259,6 +259,11 @@
     <string name="settings_app_icon_hint">Elige el icono que aparece en tu pantalla de inicio.</string>
     <string name="settings_app_icon_classic">Clásico</string>
     <string name="settings_app_icon_ocean">Océano</string>
+    <string name="settings_accessibility">Accesibilidad</string>
+    <string name="settings_reduce_motion">Reducir movimiento</string>
+    <string name="settings_reduce_motion_desc">Limita las animaciones decorativas y los efectos de movimiento.</string>
+    <string name="settings_haptics">Vibración táctil</string>
+    <string name="settings_haptics_desc">Vibra brevemente al seleccionar opciones de navegación y apariencia.</string>
     <string name="settings_app_icon_updated">Icono de la app actualizado. El lanzador puede tardar un momento en actualizarse.</string>
     <string name="settings_app_icon_failed">No se pudo cambiar el icono de la app. Inténtalo de nuevo.</string>
     <string name="progress_garden_title">Jardín de marea</string>
