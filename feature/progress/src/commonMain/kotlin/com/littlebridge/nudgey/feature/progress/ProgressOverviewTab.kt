@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
@@ -57,6 +58,7 @@ internal fun ProgressOverviewTab(
     onChartMode: (OverviewChartMode) -> Unit,
     onSelectTab: (ProgressTab) -> Unit,
     onOpenProfile: (() -> Unit)?,
+    onOpenGarden: () -> Unit,
     onInfo: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -100,7 +102,7 @@ internal fun ProgressOverviewTab(
         modifier = modifier,
     )
     Spacer(modifier = Modifier.height(14.dp))
-    FocusTreeCard(state = overview, onOpenProfile = onOpenProfile)
+    FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
     Spacer(modifier = Modifier.height(14.dp))
     OverviewChartCard(
         state = state,
@@ -123,8 +125,11 @@ internal fun ProgressOverviewTab(
 private fun FocusTreeCard(
     state: OverviewData,
     onOpenProfile: (() -> Unit)?,
+    onOpenGarden: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
+    val isOcean = nudgeyTheme().id == ThemeId.OCEAN
+    val onClick: (() -> Unit)? = if (isOcean) onOpenGarden else onOpenProfile
     val fraction = if (state.treeTargetSessions <= 0) 0f else {
         state.treeSessions.toFloat() / state.treeTargetSessions
     }
@@ -137,8 +142,8 @@ private fun FocusTreeCard(
                 Brush.horizontalGradient(listOf(palette.glassTintTop, palette.glassTintBottom)),
             )
             .then(
-                if (onOpenProfile != null) {
-                    Modifier.clickable(onClick = onOpenProfile)
+                if (onClick != null) {
+                    Modifier.clickable(onClick = onClick)
                 } else {
                     Modifier
                 },
@@ -234,7 +239,7 @@ private fun FocusTreeCard(
                     color = ProgressColors.TextMuted,
                     maxLines = 1,
                 )
-                if (onOpenProfile != null) {
+                if (onClick != null) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,

@@ -237,16 +237,21 @@ Full-screen generated concepts. These are the visual source of truth for Ocean d
 
 ## Integrated in the Ocean app
 
-The following pack assets now drive production Ocean surfaces (processed into transparent circular medallions):
+The following pack assets now drive production Ocean surfaces:
 
 | Pack asset | App surface | Result |
 |---|---|---|
-| `illustrations/marine_life/coral_cluster.png` | Progress — hero, Tide Garden card, streak | Circular coral medallion |
-| `illustrations/marine_life/sea_turtle.png` | Missions — hero/medallion | Circular turtle medallion |
+| `illustrations/marine_life/coral_cluster.png` | Progress — hero, Tide Garden card, streak, Tide Garden reef | Circular coral medallion |
+| `illustrations/marine_life/sea_turtle.png` | Missions — hero; Tide Garden final stage | Circular turtle medallion |
 | `illustrations/marine_life/dolphin.png` | Profile — hero/medallion | Circular dolphin medallion |
 | `illustrations/marine_life/pearl_oyster.png` | Notifications — all-caught-up empty state | Circular pearl-oyster medallion |
+| `illustrations/marine_life/glowing_jellyfish.png` | Tide Garden — Jellyfish Drift stage | Circular jellyfish medallion |
+| `illustrations/marine_life/manta_ray.png` | Tide Garden — Manta Passage stage | Circular manta medallion |
+| `activities/featured_and_quickpicks/go_for_a_walk_featured.png` | Activities — featured card and detail hero | Full-width 2.8:1 hero |
+| `activities/gallery_thumbnails/*.png` | Activities — quick picks (music, stretch, journal, reading, cooking, walk) | Finished card art with baked duration/icon |
+| `app_icons/set_01/wave_leaf_classic.png` | Appearance → App icon (“Ocean”) and launcher alias | Adaptive launcher icon |
 
-The Ocean gear on Settings is an app-generated asset, not from this pack.
+The Ocean gear on Settings is an app-generated asset, not from this pack. Activity cards keep the pack's baked duration/icon chrome in Ocean; Forest continues to draw its native chips over its own artwork.
 
 ## Recommended use in the current app
 

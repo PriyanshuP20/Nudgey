@@ -12,8 +12,11 @@ import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_saplin
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_sapling_glow
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_stones
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_walk
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_backdrop
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_focus_sapling
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_focus_settings_hero_leaves
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_garden_jellyfish
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_garden_manta
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_home_activity_music
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_home_activity_read
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_home_activity_stretch
@@ -66,6 +69,11 @@ enum class ThemeAssetSlot {
     RECOMMENDATION_MUSIC,
     RECOMMENDATION_JOURNAL,
     LOGO,
+    GARDEN_CORAL,
+    GARDEN_JELLYFISH,
+    GARDEN_MANTA,
+    GARDEN_TURTLE,
+    GARDEN_BACKDROP,
 }
 
 internal object OceanThemeAssets {
@@ -96,6 +104,11 @@ internal object OceanThemeAssets {
         ThemeAssetSlot.RECOMMENDATION_MUSIC to Res.drawable.ocean_recommendation_music,
         ThemeAssetSlot.RECOMMENDATION_JOURNAL to Res.drawable.ocean_recommendation_journal,
         ThemeAssetSlot.LOGO to Res.drawable.ocean_logo,
+        ThemeAssetSlot.GARDEN_CORAL to Res.drawable.ocean_progress_tide_garden,
+        ThemeAssetSlot.GARDEN_JELLYFISH to Res.drawable.ocean_garden_jellyfish,
+        ThemeAssetSlot.GARDEN_MANTA to Res.drawable.ocean_garden_manta,
+        ThemeAssetSlot.GARDEN_TURTLE to Res.drawable.ocean_missions_sapling,
+        ThemeAssetSlot.GARDEN_BACKDROP to Res.drawable.ocean_backdrop,
     )
 
     fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]

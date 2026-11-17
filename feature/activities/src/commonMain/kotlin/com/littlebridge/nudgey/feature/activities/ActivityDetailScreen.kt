@@ -152,10 +152,13 @@ fun ActivityDetailScreen(
             contentPadding = PaddingValues(bottom = 112.dp),
         ) {
             item {
+                val oceanArt = oceanActivityArt(activity.id, OceanActivityArtRole.BANNER)
+                    ?: oceanActivityArt(activity.id, OceanActivityArtRole.CARD)
                 Box(modifier = Modifier.fillMaxWidth().height(328.dp)) {
                     ActivityImage(
                         resource = activity.image,
                         slot = activity.artSlot,
+                        oceanArt = oceanArt,
                         modifier = Modifier.fillMaxSize(),
                         overlay = false,
                     )
@@ -164,9 +167,13 @@ fun ActivityDetailScreen(
                             .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
-                                    0f to MaterialTheme.colorScheme.background.copy(alpha = 0.40f),
+                                    0f to MaterialTheme.colorScheme.background.copy(
+                                        alpha = if (oceanArt != null) 0.16f else 0.40f,
+                                    ),
                                     0.46f to Color.Transparent,
-                                    0.78f to MaterialTheme.colorScheme.background.copy(alpha = 0.74f),
+                                    0.78f to MaterialTheme.colorScheme.background.copy(
+                                        alpha = if (oceanArt != null) 0.46f else 0.74f,
+                                    ),
                                     1f to MaterialTheme.colorScheme.background,
                                 ),
                             ),

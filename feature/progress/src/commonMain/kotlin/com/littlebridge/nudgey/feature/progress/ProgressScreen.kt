@@ -82,6 +82,7 @@ fun ProgressScreen(
                         onChartMode = viewModel::setOverviewChartMode,
                         onSelectTab = viewModel::selectTab,
                         onOpenProfile = onOpenProfile,
+                        onOpenGarden = { overlay = ProgressOverlay.Garden },
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
                     )
                     ProgressTab.FOCUS_TIME -> ProgressFocusTab(
@@ -138,6 +139,10 @@ fun ProgressScreen(
             item = current.item,
             onDismiss = { overlay = null },
         )
+        ProgressOverlay.Garden -> TideGardenDialog(
+            overview = state.overview,
+            onDismiss = { overlay = null },
+        )
         null -> Unit
     }
 }
@@ -146,6 +151,7 @@ private sealed interface ProgressOverlay {
     data object DateRange : ProgressOverlay
     data object ManageGoals : ProgressOverlay
     data object Milestones : ProgressOverlay
+    data object Garden : ProgressOverlay
     data class Info(val title: String, val body: String) : ProgressOverlay
     data class GoalDetails(val item: GoalItemData) : ProgressOverlay
 }

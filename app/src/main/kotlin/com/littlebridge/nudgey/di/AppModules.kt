@@ -58,6 +58,8 @@ import com.littlebridge.nudgey.core.navigation.di.navigationModule
 import com.littlebridge.nudgey.core.network.AndroidHttpClientProvider
 import com.littlebridge.nudgey.core.network.OkHttpTooling
 import com.littlebridge.nudgey.web.AndroidUrlOpener
+import com.littlebridge.nudgey.launcher.AndroidLauncherIconController
+import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.tools.ChuckerNetworkTooling
 import com.littlebridge.nudgey.core.network.HttpClientProvider
@@ -131,6 +133,7 @@ private val platformModule: Module = module {
 
     // --- Theme -----------------------------------------------------------------
     single<ThemeStore> { SharedPreferencesThemeStore(androidContext()) }
+    single<LauncherIconController> { AndroidLauncherIconController(androidContext()) }
     // --------------------------------------------------------------------------
 
     // --- Web content (browser links: legal docs, help) -------------------------

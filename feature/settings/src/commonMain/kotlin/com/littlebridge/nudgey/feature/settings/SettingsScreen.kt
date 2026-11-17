@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +60,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.common.AppLinks
+import com.littlebridge.nudgey.core.common.LauncherIcon
+import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.UrlOpener
+import com.littlebridge.nudgey.core.designsystem.theme.NudgeyThemeBundles
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
@@ -68,6 +72,8 @@ import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.localization.AppLanguage
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
+import com.littlebridge.nudgey.feature.settings.resources.app_icon_classic
+import com.littlebridge.nudgey.feature.settings.resources.app_icon_ocean
 import com.littlebridge.nudgey.feature.settings.resources.settings_hero_bell
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
@@ -901,20 +907,228 @@ private fun SettingsThemeDialog(
     onSelect: (ThemeChoice) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val iconController = koinInject<LauncherIconController>()
+    var launcherIcon by remember { mutableStateOf(iconController.current()) }
     NudgeySettingsDialog(title = stringResource(Res.string.settings_theme_dialog_title), onDismiss = onDismiss) {
-        ThemeChoice.entries.forEach { choice ->
-            SettingsChoiceRow(
-                label = when (choice) {
-                    ThemeChoice.SYSTEM -> stringResource(Res.string.theme_system)
-                    ThemeChoice.FOREST -> stringResource(Res.string.theme_forest)
-                    ThemeChoice.OCEAN -> stringResource(Res.string.theme_ocean)
-                    ThemeChoice.WHITE -> stringResource(Res.string.theme_white)
-                    ThemeChoice.DARK -> stringResource(Res.string.theme_dark)
+        ThemeChoice.entries.chunked(2).forEach { rowChoices ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                rowChoices.forEach { choice ->
+                    ThemePreviewTile(
+                        choice = choice,
+                        selected = selected == choice,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelect(choice) },
+                    )
+                }
+                if (rowChoices.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(Res.string.settings_app_icon),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = SettingsColors.Text,
+        )
+        Text(
+            text = stringResource(Res.string.settings_app_icon_hint),
+            modifier = Modifier.padding(top = 2.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = SettingsColors.TextMuted,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            LauncherIconOption(
+                label = stringResource(Res.string.settings_app_icon_classic),
+                drawable = SettingsRes.drawable.app_icon_classic,
+                selected = launcherIcon == LauncherIcon.CLASSIC,
+                onClick = {
+                    iconController.set(LauncherIcon.CLASSIC)
+                    launcherIcon = LauncherIcon.CLASSIC
                 },
-                selected = selected == choice,
-                onClick = { onSelect(choice) },
+            )
+            LauncherIconOption(
+                label = stringResource(Res.string.settings_app_icon_ocean),
+                drawable = SettingsRes.drawable.app_icon_ocean,
+                selected = launcherIcon == LauncherIcon.OCEAN,
+                onClick = {
+                    iconController.set(LauncherIcon.OCEAN)
+                    launcherIcon = LauncherIcon.OCEAN
+                },
             )
         }
+    }
+}
+
+@Composable
+private fun themeChoiceLabel(choice: ThemeChoice): String = when (choice) {
+    ThemeChoice.SYSTEM -> stringResource(Res.string.theme_system)
+    ThemeChoice.FOREST -> stringResource(Res.string.theme_forest)
+    ThemeChoice.OCEAN -> stringResource(Res.string.theme_ocean)
+    ThemeChoice.WHITE -> stringResource(Res.string.theme_white)
+    ThemeChoice.DARK -> stringResource(Res.string.theme_dark)
+}
+
+@Composable
+private fun ThemePreviewTile(
+    choice: ThemeChoice,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val preview = NudgeyThemeBundles.of(choice.resolve(isSystemInDarkTheme()))
+    val palette = preview.palette
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(palette.glassTintTop)
+            .border(
+                width = if (selected) 1.8.dp else 1.dp,
+                color = if (selected) palette.accent else palette.glassBorderTop,
+                shape = shape,
+            )
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(Brush.verticalGradient(palette.backdropGradient)),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(palette.accent.copy(alpha = 0.32f)),
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(palette.textHigh.copy(alpha = 0.45f)),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 9.dp, end = 9.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(58.dp)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(palette.textHigh.copy(alpha = 0.82f)),
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .width(42.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(palette.textMid.copy(alpha = 0.55f)),
+                )
+                Spacer(modifier = Modifier.height(7.dp))
+                Box(
+                    modifier = Modifier
+                        .width(34.dp)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(palette.accent),
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp, end = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = themeChoiceLabel(choice),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                color = palette.textHigh,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = palette.accent,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LauncherIconOption(
+    label: String,
+    drawable: org.jetbrains.compose.resources.DrawableResource,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(18.dp)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(66.dp)
+                .clip(shape)
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) palette.accent else SettingsColors.Border,
+                    shape = shape,
+                )
+                .padding(4.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(role = Role.RadioButton, onClick = onClick),
+        ) {
+            Image(
+                painter = painterResource(drawable),
+                contentDescription = label,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(palette.accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = palette.onAccent,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            text = label,
+            modifier = Modifier.padding(top = 5.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = SettingsColors.TextMuted,
+        )
     }
 }
 

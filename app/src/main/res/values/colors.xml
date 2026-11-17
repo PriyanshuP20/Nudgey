@@ -4,4 +4,6 @@
     <color name="nudgey_window_background_ocean">#02121F</color>
     <color name="nudgey_window_background_white">#F8FAF6</color>
     <color name="nudgey_window_background_dark">#0B0C0B</color>
+    <color name="nudgey_splash_background">#06131C</color>
+    <color name="ic_launcher_ocean_background">#03182B</color>
 </resources>
