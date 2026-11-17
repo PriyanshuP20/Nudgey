@@ -8,10 +8,10 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 93 | PASS |
+| Android/KMP host tests (all modules) | 96 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
-| **Total automated tests executed** | **112** | **0 failures, 0 errors, 0 skipped** |
-| Android instrumentation (`:app:connectedDebugAndroidTest`) | 19 + 3 opt-in | PASS on SM-X115 |
+| **Total automated tests executed** | **115** | **0 failures, 0 errors, 0 skipped** |
+| Android instrumentation (`:app:connectedDebugAndroidTest`) | 21 + 3 opt-in | PASS on SM-X115 (adaptive last verified earlier in the batch) |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
 | Android device smoke | 1 device | PASS (no FATAL/ANR in logcat) |
@@ -54,6 +54,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | ADAPT-01 | `AdaptiveLayoutTest` (opt-in) | landscape navigation rail, two-column Home, two-pane Focus, two-pane Settings/Progress/Missions; requires `-e adaptive true` because it overrides display size |
 | UX-03 | `NotificationsViewModelTest`, `ThemeAndIconPreferenceTest` | permission refresh reconciliation; theme selection applies; launcher icon read-back |
 | UX-04 | `NotificationFeedbackTest`, `NotificationsViewModelTest` | clear-all undo restores the snapshot on device; empty clear is a no-op |
+| UX-06 | `TideGardenCelebrationTest`, `TideGardenTest` | celebration thresholds trigger once; stage detail sheet opens on device |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).
@@ -73,7 +74,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Rate limiting | Unit tests | Window, eviction, bound |
 | Backend health semantics | Integration test | `/healthz` DB state `ok` against embedded PostgreSQL |
 | Backend auth/sync/content/deletion | Integration tests | 6 backend integration cases pass |
-| App launch/render smoke | Instrumentation on SM-X115 | 19 standard tests pass |
+| App launch/render smoke | Instrumentation on SM-X115 | 21 standard tests pass |
 | Adaptive landscape | Opt-in instrumentation on SM-X115 | 3 tests pass; display override resets to physical 800×1340 |
 | Accessibility targets | Instrumentation on SM-X115 | 48 dp bounds for Home/Focus/Settings/Missions/dialog/calendar/favorite controls |
 | Accessibility contrast | Host test | 4 palette contrast tests pass |

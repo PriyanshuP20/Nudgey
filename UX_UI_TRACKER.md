@@ -42,10 +42,10 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 20 |
-| Next | 5 |
+| Shipped | 21 |
+| Next | 4 |
 | Backlog | 32 |
-| Fixed review findings | 10 |
+| Fixed review findings | 12 |
 | Blocked | 0 |
 
 ---
@@ -74,6 +74,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-18 | Adaptive shell: landscape navigation rail, two-column Home, two-pane Focus | Adaptive | `bf99695` — 2 opt-in adaptive tests; landscape verified on SM-X115 |
 | SHIP-19 | ADAPT-01b: two-pane Settings, two-column Progress tabs, two-pane Missions | Adaptive | 3 opt-in adaptive tests; wide layouts verified on SM-X115 |
 | SHIP-20 | UX-03 + UX-04: permission reconciliation, launcher-icon feedback, notification clear undo | UX reliability | `2536f55` — 2 device tests + 3 host tests; permission and undo manually verified |
+| SHIP-21 | UX-06 + REV-04/09: Tide Garden stage detail sheet and unlock celebration, wave Home glyph, feathered Focus turtle header | Visual polish | `100fbea` — 1 device test + 3 host tests; stage sheet, celebration, wave, and feather verified on SM-X115 |
 
 ### Verified snapshot
 
@@ -129,7 +130,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | UX-03 | Permission/setup UX: benefit sheet + “Set up” actions for notifications, DND, keep-in-focus; remember “Not now” | Remove dead-ends | P1 | S | Shipped | E-09 — `2536f55` |
 | UX-04 | Feedback & undo: snackbars, undo clear notifications, icon-change confirmation, theme-change haptic | Closure for actions | P1 | S | Shipped | E-07 — `2536f55` |
 | UX-05 | Motion system: 180–240 ms transitions, shared-element activity/garden heroes, predictive back, scroll restoration | Connected navigation | P2 | M | Backlog | E-03 |
-| UX-06 | Garden stage detail sheet + full-screen unlock celebration with the new creature | A payoff for consistency | P1 | S | Next | — |
+| UX-06 | Garden stage detail sheet + full-screen unlock celebration with the new creature | A payoff for consistency | P1 | S | Shipped | — `100fbea` |
 | UX-07 | Weekly Tide Report + share card (minutes, best window, top activity, streak, reef stage) | Retention and sharing | P2 | M | Backlog | — |
 | UX-08 | Mood/energy check-in on Home; adapt suggestions and reports | Personalization | P2 | M | Next | X-03 |
 | UX-09 | Ocean soundscapes (waves, reef, rain) with volume, tied to Ambient Animation | Deeper focus experience | P2 | L | Backlog | X-02 |
@@ -179,13 +180,13 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 ## 7. Review findings still open
 
-Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`, `REV-06`, and `REV-07` are fixed in `c83ad0c`; see section 8.
+Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`, `REV-06`, and `REV-07` are fixed in `c83ad0c`; `REV-04` and `REV-09` are fixed in `100fbea`; see section 8.
 
 | ID | Finding | Severity | Effort | Status | Evidence / fix direction |
 |---|---|---|---|---|---|
-| REV-04 | Home headline accent after “life.” reads as a Wi-Fi symbol | Medium | S | Backlog | Replace two arcs + dot with a wave underline or shell mark |
+| REV-04 | Home headline accent after “life.” reads as a Wi-Fi symbol | Medium | S | Fixed | Layered wave mark in `100fbea` |
 | REV-08 | Violet/amber decorative icon tiles break the Ocean palette | Medium | M | Backlog | Map decorative tiles to Ocean tokens; amber only for warnings |
-| REV-09 | Focus Mode turtle header has a visible rectangular crop seam | Medium | S | Backlog | Use the medallion/feather treatment from other screens |
+| REV-09 | Focus Mode turtle header has a visible rectangular crop seam | Medium | S | Fixed | Radial feather mask in `100fbea` |
 | REV-10 | Medallion rings are thin/aliased; dark discs read as stickers | Low | S | Backlog | Thicker ring, outer glow, page-matched disc |
 | REV-11 | Overview chart is cut by the bottom nav on first paint; the 25 m bar looks detached | Low | S | Backlog | Extra bottom clearance or shorter header |
 | REV-12 | Login microcopy and legal footer are borderline on contrast | Low | S | Backlog | Raise to `textMid`/`textHigh` tokens |
@@ -256,4 +257,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), and permission/feedback/undo work (`SHIP-20`, `2536f55`). |
+| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), and Tide Garden/visual polish (`SHIP-21`, `100fbea`). |

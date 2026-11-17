@@ -76,6 +76,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 | UX-01 | No adaptive layout or reduced-motion verification | Medium | P2 | TEST-01 | DEFERRED | IMPLEMENTED (reduced motion) |
 | UX-03 | Notification permission state not reconciled with the platform | Medium | P1 | TEST-01 | PENDING | VERIFIED |
 | UX-04 | Launcher icon feedback missing; clear-all irreversible | Medium | P1 | TEST-01 | PENDING | VERIFIED |
+| UX-06 | Tide Garden stages had no detail or unlock payoff; Home glyph read as Wi-Fi; Focus turtle seam | Medium | P2 | TEST-01 | PENDING | VERIFIED |
 | FEAT-01 | iOS has shared targets but no runnable app | High | P1/P2 | Xcode + device | BLOCKED | BLOCKED (external) |
 | FEAT-02 | Onboarding goal selection and Today absent | Medium | P2 | Product decision | DEFERRED | DEFERRED |
 | FEAT-03 | Activity completions not integrated into progress | Medium | P2 | Product decision | DEFERRED | DEFERRED |
@@ -296,6 +297,16 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Limitations:** Runtime permission grant/revoke still terminates the app process, so automated permission-state transitions remain manual/out-of-process. The icon failure branch is implemented and read-back verified but not force-simulated on this device.
 - **Status:** VERIFIED
 - **Commit:** `2536f55`
+
+### UX-06 + REV-04/09 — Tide Garden payoff and visual seams
+
+- **Defect:** Tide Garden stage rows were inert, so locked stages had no detail or path and unlocks had no payoff. The Ocean Home headline accent used two arcs plus a dot that read as a Wi-Fi symbol, and the Focus Mode turtle header showed the rectangular bounds of its artwork against the header gradient.
+- **Fix:** every stage row is now a button that opens a detail sheet with the medallion, unlock state, progress, and stage-specific copy. Crossing 5/10/20 sessions shows a one-time full-screen celebration with the new creature; a level-scoped `GardenCelebrationStore` prevents repeat celebrations. The Home glyph is now a layered wave. The Ocean Focus header applies an offscreen radial `DstIn` feather mask so the artwork blends into the gradient. All new motion respects `rememberReduceMotion`.
+- **Tests:** `TideGardenCelebrationTest` (3 host tests: coral is not a celebration, each threshold celebrates once, jumping stages celebrates the highest); `TideGardenTest` opens the garden, taps a stage, and verifies the detail sheet.
+- **Verification:** 21 standard instrumentation tests pass on the SM-X115; 115 host/unit/backend tests pass. Device screenshots verified the wave glyph, feathered turtle header, jellyfish unlock celebration, and coral stage detail sheet.
+- **Limitations:** the final opt-in adaptive re-run after this batch was blocked when the tablet’s secure lock screen engaged during a long idle; the 3 adaptive tests passed earlier in the batch and these changes do not touch the adaptive layout paths.
+- **Status:** VERIFIED
+- **Commit:** `100fbea`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 
