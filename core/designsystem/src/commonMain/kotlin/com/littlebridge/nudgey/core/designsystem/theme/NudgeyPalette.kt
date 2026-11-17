@@ -260,9 +260,9 @@ val OCEAN_PALETTE = NudgeyPalette(
     glassSheen = Color.White.copy(alpha = 0.10f),
     glassOverlaySolid = Color(0xF3041F2E),
 
-    screenOverlayTop = Color(0x8A02121F),
-    screenOverlayMid = Color(0xB3021A28),
-    screenOverlayBottom = Color(0xE6021420),
+    screenOverlayTop = Color(0x5C02121F),
+    screenOverlayMid = Color(0x8C041B2D),
+    screenOverlayBottom = Color(0xC8021420),
 
     nav = NavPillTokens(
         barTop = Color(0xD9062A3A),
@@ -283,5 +283,5 @@ val OCEAN_PALETTE = NudgeyPalette(
         glow = Color(0xFF4FE3D0),
     ),
 
-    backdropGradient = listOf(Color(0xFF02121F), Color(0xFF041B2D), Color(0xFF06283A)),
+    backdropGradient = listOf(Color(0xFF02121F), Color(0xFF063A4F), Color(0xFF0A5A6E)),
 )

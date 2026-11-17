@@ -68,7 +68,7 @@ Android notification art and wave icons live in `app/src/main/res/drawable-nodpi
 `themedBackdrop(slot, forestPainter)` now resolves:
 
 - **Forest** → the bundled PNG passed by the feature
-- **Ocean** → `OceanBackdropPainter` (procedural waves, rays, caustics, bubbles, plankton, fish, jellyfish, sea grass)
+- **Ocean** → bundled deep-water scene (`ocean_backdrop.jpg`: surface rays + reef floor), with the glass overlays preserving text contrast
 - **White / Dark** → `palette.backdropGradient`
 
 All full-screen surfaces that already call `themedBackdrop` get Ocean automatically:

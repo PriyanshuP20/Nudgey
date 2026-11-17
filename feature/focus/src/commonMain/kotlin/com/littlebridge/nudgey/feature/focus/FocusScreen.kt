@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.LocalFireDepartment
@@ -97,6 +98,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.content.RemoteQuote
@@ -1134,12 +1136,46 @@ private fun FocusCompletedContent(
                             ),
                         ),
                 )
-                Image(
-                    painter = themePainter(ThemeAssetSlot.FOCUS_SAPLING, FocusRes.drawable.focus_sapling),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().height(artHeight),
-                )
+                if (nudgeyTheme().id == ThemeId.OCEAN) {
+                    Box(
+                        modifier = Modifier.height(artHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(artHeight * 0.48f)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            palette.accent.copy(alpha = 0.30f),
+                                            palette.glassTintTop.copy(alpha = 0.88f),
+                                        ),
+                                    ),
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = palette.accent.copy(alpha = 0.55f),
+                                    shape = CircleShape,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = null,
+                                tint = palette.accentInk,
+                                modifier = Modifier.size(artHeight * 0.22f),
+                            )
+                        }
+                    }
+                } else {
+                    Image(
+                        painter = themePainter(ThemeAssetSlot.FOCUS_SAPLING, FocusRes.drawable.focus_sapling),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().height(artHeight),
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
