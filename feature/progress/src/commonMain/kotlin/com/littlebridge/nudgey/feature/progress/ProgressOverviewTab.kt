@@ -177,6 +177,7 @@ private fun FocusTreeCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(166.dp)
+            .testTag("progress_tide_garden")
             .clip(ProgressCardShape)
             .background(
                 Brush.horizontalGradient(listOf(palette.glassTintTop, palette.glassTintBottom)),

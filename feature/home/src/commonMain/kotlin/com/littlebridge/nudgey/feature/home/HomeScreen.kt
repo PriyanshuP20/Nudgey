@@ -65,6 +65,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -995,29 +996,34 @@ private fun LeafAccent(modifier: Modifier = Modifier) {
     val palette = theme.palette
     Canvas(modifier = modifier.size(28.dp)) {
         if (theme.id == ThemeId.OCEAN) {
+            // A layered wave, not the old two arcs + dot that read as Wi-Fi.
             val stroke = 2.8.dp.toPx()
-            drawArc(
-                color = palette.accent,
-                startAngle = 200f,
-                sweepAngle = 140f,
-                useCenter = false,
-                topLeft = Offset(size.width * 0.08f, size.height * 0.18f),
-                size = Size(size.width * 0.84f, size.height * 0.58f),
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-            drawArc(
-                color = palette.accent,
-                startAngle = 200f,
-                sweepAngle = 140f,
-                useCenter = false,
-                topLeft = Offset(size.width * 0.22f, size.height * 0.42f),
-                size = Size(size.width * 0.72f, size.height * 0.42f),
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-            drawCircle(
-                color = palette.danger,
-                radius = size.width * 0.065f,
-                center = Offset(size.width * 0.88f, size.height * 0.82f),
+            val crest = Path().apply {
+                moveTo(size.width * 0.04f, size.height * 0.60f)
+                cubicTo(
+                    size.width * 0.22f, size.height * 0.22f,
+                    size.width * 0.42f, size.height * 0.24f,
+                    size.width * 0.58f, size.height * 0.52f,
+                )
+                cubicTo(
+                    size.width * 0.72f, size.height * 0.78f,
+                    size.width * 0.86f, size.height * 0.76f,
+                    size.width * 0.96f, size.height * 0.44f,
+                )
+            }
+            drawPath(crest, color = palette.accent, style = Stroke(width = stroke, cap = StrokeCap.Round))
+            val swell = Path().apply {
+                moveTo(size.width * 0.18f, size.height * 0.84f)
+                cubicTo(
+                    size.width * 0.34f, size.height * 0.62f,
+                    size.width * 0.50f, size.height * 0.64f,
+                    size.width * 0.66f, size.height * 0.84f,
+                )
+            }
+            drawPath(
+                swell,
+                color = palette.accent.copy(alpha = 0.55f),
+                style = Stroke(width = stroke * 0.72f, cap = StrokeCap.Round),
             )
         } else {
             rotate(degrees = -28f) {

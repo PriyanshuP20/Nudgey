@@ -44,8 +44,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -316,6 +321,24 @@ private data class CustomEditor(
     val onSave: (Int) -> Unit,
 )
 
+/**
+ * Softly feathers the edges of the Ocean turtle artwork so its rectangular
+ * illustration bounds never show as a seam against the header gradient.
+ */
+private fun Modifier.featheredEdges(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.Black, Color.Black, Color.Transparent),
+                center = Offset(size.width * 0.5f, size.height * 0.48f),
+                radius = maxOf(size.width, size.height) * 0.62f,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
 @Composable
 private fun FocusSettingsHero(onBack: () -> Unit) {
     val theme = nudgeyTheme()
@@ -347,7 +370,8 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .width(220.dp)
-                .height(196.dp),
+                .height(196.dp)
+                .then(if (isOcean) Modifier.featheredEdges() else Modifier),
         )
         Box(
             modifier = Modifier

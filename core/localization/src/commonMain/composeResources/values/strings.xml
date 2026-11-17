@@ -320,6 +320,14 @@
     <string name="progress_garden_stages">Stages</string>
     <string name="progress_garden_complete">Your reef is fully grown.</string>
     <string name="progress_garden_footer">Small steps. A living reef.</string>
+    <string name="progress_garden_stage_coral_desc">Your reef begins with a single coral seed.</string>
+    <string name="progress_garden_stage_jellyfish_desc">Five focused sessions bring drifting jellyfish to the reef.</string>
+    <string name="progress_garden_stage_manta_desc">Ten sessions open the passage for a gliding manta.</string>
+    <string name="progress_garden_stage_turtle_desc">Twenty sessions give the sea turtle a sanctuary.</string>
+    <string name="progress_garden_new_stage_title">New reef stage</string>
+    <string name="progress_garden_unlock_body">%1$s now lives in your Tide Garden.</string>
+    <string name="progress_garden_continue">Continue</string>
+    <string name="progress_garden_view_stage">View stage details</string>
     <string name="settings_theme_dialog_title">Appearance</string>
     <string name="settings_language_dialog_title">Language</string>
     <string name="focus_settings_title">Focus Mode</string>

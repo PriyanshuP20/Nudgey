@@ -276,6 +276,14 @@
     <string name="progress_garden_stages">Etapas</string>
     <string name="progress_garden_complete">Tu arrecife está completamente crecido.</string>
     <string name="progress_garden_footer">Pequeños pasos. Un arrecife vivo.</string>
+    <string name="progress_garden_stage_coral_desc">Tu arrecife comienza con una sola semilla de coral.</string>
+    <string name="progress_garden_stage_jellyfish_desc">Cinco sesiones de concentración traen medusas a la deriva.</string>
+    <string name="progress_garden_stage_manta_desc">Diez sesiones abren el paso a una manta planeadora.</string>
+    <string name="progress_garden_stage_turtle_desc">Veinte sesiones dan santuario a la tortuga marina.</string>
+    <string name="progress_garden_new_stage_title">Nueva etapa del arrecife</string>
+    <string name="progress_garden_unlock_body">%1$s ya vive en tu Tide Garden.</string>
+    <string name="progress_garden_continue">Continuar</string>
+    <string name="progress_garden_view_stage">Ver detalles de la etapa</string>
     <string name="settings_theme_dialog_title">Apariencia</string>
     <string name="settings_language_dialog_title">Idioma</string>
     <string name="focus_settings_title">Modo enfoque</string>

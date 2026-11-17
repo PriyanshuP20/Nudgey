@@ -38,6 +38,7 @@ import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyCache
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
+import com.littlebridge.nudgey.core.domain.progress.GardenCelebrationStore
 import com.littlebridge.nudgey.core.database.AndroidDatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.DatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.di.databaseModule
@@ -59,6 +60,7 @@ import com.littlebridge.nudgey.core.network.AndroidHttpClientProvider
 import com.littlebridge.nudgey.core.network.OkHttpTooling
 import com.littlebridge.nudgey.web.AndroidUrlOpener
 import com.littlebridge.nudgey.launcher.AndroidLauncherIconController
+import com.littlebridge.nudgey.progress.SharedPreferencesGardenCelebrationStore
 import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.tools.ChuckerNetworkTooling
@@ -194,6 +196,8 @@ private val platformModule: Module = module {
     single<PushTokenProvider> { FirebasePushTokenProvider() }
     single<FocusSystemController> { AndroidFocusSystemController(androidContext()) }
     // --------------------------------------------------------------------------
+
+    single<GardenCelebrationStore> { SharedPreferencesGardenCelebrationStore(androidContext()) }
 
     single { DeepLinkController(get(), get()) }
 }

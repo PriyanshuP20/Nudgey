@@ -276,6 +276,14 @@
     <string name="progress_garden_stages">चरण</string>
     <string name="progress_garden_complete">आपका रीफ़ पूरी तरह बढ़ चुका है।</string>
     <string name="progress_garden_footer">छोटे कदम। एक जीवंत रीफ़।</string>
+    <string name="progress_garden_stage_coral_desc">आपका रीफ़ एक छोटे कोरल बीज से शुरू होता है।</string>
+    <string name="progress_garden_stage_jellyfish_desc">पाँच फ़ोकस सत्रों से जेलीफ़िश आती हैं।</string>
+    <string name="progress_garden_stage_manta_desc">दस सत्रों से मंटा के लिए रास्ता खुलता है।</string>
+    <string name="progress_garden_stage_turtle_desc">बीस सत्रों से समुद्री कछुए को आश्रय मिलता है।</string>
+    <string name="progress_garden_new_stage_title">रीफ़ का नया चरण</string>
+    <string name="progress_garden_unlock_body">%1$s अब आपके Tide Garden में रहता है।</string>
+    <string name="progress_garden_continue">जारी रखें</string>
+    <string name="progress_garden_view_stage">चरण का विवरण देखें</string>
     <string name="settings_theme_dialog_title">रूप-रंग</string>
     <string name="settings_language_dialog_title">भाषा</string>
     <string name="focus_settings_title">फ़ोकस मोड</string>
