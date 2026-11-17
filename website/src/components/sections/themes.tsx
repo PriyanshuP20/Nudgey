@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Leaf, Monitor, Moon, Sun } from "lucide-react";
+import { Check, Leaf, Monitor, Moon, Sun, Waves } from "lucide-react";
 import {
   appThemeChoices,
   appThemeLabels,
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 const themeDescriptions: Record<AppThemeChoice, string> = {
   system: "Follows your device",
   forest: "Deep & grounded",
+  ocean: "Fluid & luminous",
   white: "Light & open",
   dark: "Quiet & minimal",
 };
@@ -22,6 +23,7 @@ const themeDescriptions: Record<AppThemeChoice, string> = {
 const themeSwatches: Record<AppThemeChoice, string> = {
   system: "bg-[linear-gradient(90deg,#F8FAF6_50%,#151817_50%)]",
   forest: "bg-[linear-gradient(135deg,#D0F477,#0B2B20)]",
+  ocean: "bg-[linear-gradient(135deg,#8BFFF2,#02121F)]",
   white: "bg-[#F8FAF6]",
   dark: "bg-[#151817]",
 };
@@ -29,6 +31,7 @@ const themeSwatches: Record<AppThemeChoice, string> = {
 const themeIcons = {
   system: Monitor,
   forest: Leaf,
+  ocean: Waves,
   white: Sun,
   dark: Moon,
 } as const;
@@ -62,18 +65,18 @@ export function Themes() {
               eyebrow="05 — Themes"
               title={
                 <>
-                  Four moods.
+                  Five moods.
                   <br className="hidden sm:block" /> One calmer you.
                 </>
               }
-              copy="Themes are not an afterthought in Nudgey. Choose how the whole experience feels — this website and every app screen follow, from your first pause to the Focus Tree you grow."
+              copy="Themes are not an afterthought in Nudgey. Choose how the whole experience feels — this website and every app screen follow, from your first pause to the world you grow."
             />
 
             <Reveal delay={0.2}>
               <div
                 role="group"
                 aria-label="Choose the Nudgey theme"
-                className="mt-9 grid grid-cols-2 gap-2.5 sm:max-w-md"
+                className="mt-9 grid grid-cols-2 gap-2.5 sm:max-w-lg sm:grid-cols-3"
               >
                 {appThemeChoices.map((option) => {
                   const Icon = themeIcons[option];

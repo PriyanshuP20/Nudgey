@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { Leaf } from "lucide-react";
+import { useAppTheme } from "@/components/app-theme";
+import { appArtSrc } from "@/lib/app-theme";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Reveal } from "@/components/ui/reveal";
 import { ActionLink } from "@/components/ui/action-link";
@@ -10,6 +12,7 @@ import { DriftingLeaves, Particles } from "@/components/ui/atmosphere";
 
 export function FinalCta() {
   const { open } = useEarlyAccess();
+  const { resolved } = useAppTheme();
 
   return (
     <section
@@ -18,7 +21,7 @@ export function FinalCta() {
     >
       <div aria-hidden="true" className="absolute inset-0">
         <Image
-          src="/images/art/forest-calm.webp"
+          src={appArtSrc("calm", resolved)}
           alt=""
           fill
           sizes="100vw"

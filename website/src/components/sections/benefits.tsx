@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
+import { useAppTheme } from "@/components/app-theme";
+import { appArtSrc } from "@/lib/app-theme";
 import {
   CalendarDays,
   Flame,
@@ -24,6 +26,7 @@ const benefitIcons = {
 
 export function Benefits() {
   const reduceMotion = useReducedMotion();
+  const { resolved } = useAppTheme();
 
   return (
     <section
@@ -32,7 +35,7 @@ export function Benefits() {
     >
       <div aria-hidden="true" className="benefits-photo-wrap absolute inset-0">
         <Image
-          src="/images/art/forest-calm.webp"
+          src={appArtSrc("calm", resolved)}
           alt=""
           fill
           sizes="100vw"
@@ -119,7 +122,7 @@ export function Benefits() {
             >
               <div className="relative h-[9.5rem] overflow-hidden bg-[radial-gradient(ellipse_at_60%_45%,rgba(208,244,119,0.2),transparent_65%)]">
                 <Image
-                  src="/images/art/sapling-glow.webp"
+                  src={appArtSrc("saplingGlow", resolved)}
                   alt=""
                   fill
                   sizes="300px"

@@ -340,6 +340,112 @@ html[data-site-theme="dark"] {
   --site-wordmark-filter: none;
 }
 
+/* Ocean — deep water, aqua light, coral warmth. */
+html[data-site-theme="ocean"] {
+  --site-canvas: #02121f;
+  --site-canvas-deep: #01101a;
+  --site-canvas-soft: #062a3a;
+  --site-canvas-mid: #041b2d;
+  --site-ink: #eafdf9;
+  --site-body: #a9c6cc;
+  --site-dim: #7898a0;
+  --site-lime: #4fe3d0;
+  --site-lime-soft: #8bfff2;
+  --site-lime-ink: #8bfff2;
+  --site-emerald: #2fe0d0;
+  --site-emerald-bright: #4fe3d0;
+  --site-emerald-ink: #4fe3d0;
+  --site-on-lime: #031a22;
+  --site-focus: #4fe3d0;
+
+  --site-hairline: rgb(255 255 255 / 0.1);
+  --site-hairline-strong: rgb(255 255 255 / 0.16);
+  --site-grid-line: rgb(255 255 255 / 0.045);
+
+  --site-glass-border: rgb(255 255 255 / 0.14);
+  --site-glass-bg: linear-gradient(145deg, rgb(255 255 255 / 0.08), rgb(79 227 208 / 0.03));
+  --site-glass-shadow:
+    0 24px 80px -30px rgb(0 0 0 / 0.9),
+    0 0 44px -26px rgb(79 227 208 / 0.32),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --site-glass-deep-border: rgb(255 255 255 / 0.12);
+  --site-glass-deep-bg: linear-gradient(150deg, rgb(6 42 58 / 0.92), rgb(2 18 31 / 0.94));
+  --site-glass-deep-shadow:
+    0 30px 90px -35px rgb(0 0 0 / 0.96),
+    0 0 60px -34px rgb(79 227 208 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+
+  --site-toolbar-bg: rgb(4 27 45 / 0.46);
+  --site-toolbar-bg-scrolled: rgb(4 27 45 / 0.7);
+  --site-toolbar-border: rgb(255 255 255 / 0.16);
+  --site-toolbar-border-scrolled: rgb(255 255 255 / 0.22);
+  --site-toolbar-shadow:
+    0 26px 70px -28px rgb(0 0 0 / 0.94),
+    0 8px 24px -18px rgb(0 0 0 / 0.84),
+    0 0 46px -24px rgb(79 227 208 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    inset 0 -1px 0 rgb(79 227 208 / 0.08),
+    inset 1px 0 0 rgb(255 255 255 / 0.06),
+    inset -1px 0 0 rgb(255 255 255 / 0.035);
+  --site-toolbar-shadow-scrolled:
+    0 30px 86px -26px rgb(0 0 0 / 0.96),
+    0 8px 24px -16px rgb(0 0 0 / 0.86),
+    0 0 48px -20px rgb(79 227 208 / 0.42),
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 -1px 0 rgb(79 227 208 / 0.05),
+    inset 1px 0 0 rgb(255 255 255 / 0.07),
+    inset -1px 0 0 rgb(255 255 255 / 0.04);
+
+  --site-hero-photo-opacity: 0.72;
+  --site-hero-photo-filter: saturate(1.02) brightness(0.78) contrast(1.04);
+  --site-hero-wash: linear-gradient(
+    90deg,
+    #02121f 0%,
+    rgb(2 18 31 / 0.96) 27%,
+    rgb(2 18 31 / 0.74) 48%,
+    rgb(2 18 31 / 0.18) 78%,
+    rgb(2 18 31 / 0.5) 100%
+  );
+  --site-hero-glow:
+    radial-gradient(ellipse at 76% 24%, rgb(79 227 208 / 0.2), transparent 46%),
+    radial-gradient(ellipse at 50% 110%, rgb(255 122 107 / 0.12), transparent 55%);
+  --site-hero-top: linear-gradient(to bottom, rgb(2 18 31 / 0.9), rgb(2 18 31 / 0.4), transparent);
+  --site-hero-bottom: linear-gradient(to top, #02121f, rgb(2 18 31 / 0.6), transparent);
+  --site-hero-phone-halo: radial-gradient(
+    ellipse at center,
+    rgb(79 227 208 / 0.28),
+    rgb(255 122 107 / 0.06) 45%,
+    transparent 70%
+  );
+
+  --site-benefits-photo-opacity: 0.24;
+  --site-benefits-photo-filter: saturate(0.95) brightness(0.8);
+  --site-benefits-scrim: linear-gradient(
+    180deg,
+    #02121f 0%,
+    rgb(2 18 31 / 0.82) 30%,
+    rgb(2 18 31 / 0.76) 65%,
+    #02121f 100%
+  );
+  --site-final-photo-opacity: 0.64;
+  --site-final-photo-filter: saturate(1.0) brightness(0.72);
+  --site-final-scrim:
+    radial-gradient(ellipse at 50% 38%, rgb(79 227 208 / 0.2), transparent 55%),
+    linear-gradient(
+      180deg,
+      #02121f 0%,
+      rgb(2 18 31 / 0.56) 30%,
+      rgb(2 18 31 / 0.72) 70%,
+      #02121f 100%
+    );
+  --site-final-glow: radial-gradient(ellipse at center, rgb(79 227 208 / 0.08), transparent 70%);
+
+  --site-stage-bg: linear-gradient(155deg, #063a4a, #01101a 74%);
+  --site-halo: radial-gradient(ellipse at center, rgb(79 227 208 / 0.26), transparent 68%);
+  --site-wordmark-opacity: 0.035;
+  --site-wordmark-filter: none;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -353,6 +459,10 @@ html[data-site-theme="dark"] {
   }
 
   html[data-site-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  html[data-site-theme="ocean"] {
     color-scheme: dark;
   }
 
@@ -909,6 +1019,11 @@ html[data-site-theme="white"] .light-shafts {
 
 html[data-site-theme="dark"] .light-shafts {
   opacity: 0.22;
+}
+
+html[data-site-theme="ocean"] .light-shafts {
+  filter: hue-rotate(115deg) saturate(0.9);
+  opacity: 0.72;
 }
 
 /* Ink-on-lime text follows the app's onAccent ink. */

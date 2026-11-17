@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
 import { site } from "@/lib/site";
+import { DEFAULT_APP_THEME, appThemeChoices } from "@/lib/app-theme";
 
 const manrope = localFont({
   src: [
@@ -103,9 +104,10 @@ const themeInitScript = `
 (function () {
   try {
     var key = "nudgey-website-app-theme";
+    var validChoices = ${JSON.stringify(appThemeChoices)};
     var choice = window.localStorage.getItem(key);
-    if (choice !== "system" && choice !== "forest" && choice !== "white" && choice !== "dark") {
-      choice = "forest";
+    if (validChoices.indexOf(choice) === -1) {
+      choice = ${JSON.stringify(DEFAULT_APP_THEME)};
     }
     var resolved = choice === "system"
       ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "white")

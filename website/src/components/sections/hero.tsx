@@ -4,6 +4,8 @@
    crop for mobile and the full landscape asset for larger screens. */
 import { useRef } from "react";
 import Image from "next/image";
+import { useAppTheme } from "@/components/app-theme";
+import { appArtSrc } from "@/lib/app-theme";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { Bell, Leaf, Play } from "lucide-react";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -15,6 +17,7 @@ import { DriftingLeaves, LightShafts, Particles } from "@/components/ui/atmosphe
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
+  const { resolved } = useAppTheme();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -39,10 +42,10 @@ export function Hero() {
         <picture>
           <source
             media="(max-width: 767px)"
-            srcSet="/images/art/forest-hero-mobile.webp"
+            srcSet={appArtSrc("heroMobile", resolved)}
           />
           <img
-            src="/images/art/forest-hero.webp"
+            src={appArtSrc("hero", resolved)}
             alt=""
             fetchPriority="high"
             decoding="async"
@@ -239,7 +242,7 @@ export function Hero() {
                 className="absolute -right-[20%] top-[27%] w-[30%] max-w-[6.5rem] select-none"
               >
                 <Image
-                  src="/images/art/sapling-glow-sm.webp"
+                  src={appArtSrc("saplingGlowSm", resolved)}
                   alt=""
                   width={900}
                   height={750}

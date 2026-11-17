@@ -111,8 +111,8 @@ use.
 Status: Accepted
 
 Ocean is a fifth theme alongside System, Forest, White, and Dark. It uses a deep-water backdrop,
-generated Ocean artwork, Tide Garden copy, and teal accents. The marketing website does not yet expose
-Ocean; that gap is tracked in the backlog.
+generated Ocean artwork, Tide Garden copy, and teal accents. **Update 2026-11-17:** the marketing
+website now exposes Ocean with supplied app screens, an Ocean art pack, and theme-aware phone chrome.
 
 Rationale: themes are a primary product differentiator and Ocean exercises the theme-bundle and asset
 slot architecture with a distinct identity.

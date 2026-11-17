@@ -21,7 +21,7 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 | Account sync | ✅ Implemented for authenticated users; guest mode remains local-only |
 | iOS | ⚠️ Shared targets exist; no runnable iOS app shell or notification bridge |
 | Release | ⚠️ Debug build installable; release-signing hooks added, but no signed AAB yet — public release remains **NO-GO** |
-| Website | ✅ Live at `https://nudgey-littlebridge.web.app`; local source upgraded to Next.js 16.4.6 (not yet deployed); exposes System/Forest/White/Dark (Ocean is app-only for now) |
+| Website | ✅ Live at `https://nudgey-littlebridge.web.app`; local source upgraded to Next.js 16.4.6 and now exposes System/Forest/Ocean/White/Dark (not yet deployed) |
 
 ---
 
@@ -47,8 +47,8 @@ Production-readiness remediation is tracked in [`../PRODUCTION_REMEDIATION_TRACK
 | **White** | Neutral light palette |
 | **Dark** | Neutral charcoal palette |
 
-The theme picker is in Settings → Personalization → Appearance. The Android app and website do not
-yet expose the same theme set: the app has Ocean, the marketing website does not.
+The theme picker is in Settings → Personalization → Appearance. The Android app and website now
+expose the same five themes; the website uses the supplied Ocean screen set and an Ocean art pack.
 
 ---
 
@@ -134,7 +134,7 @@ falls back to Postgres for export artifacts.
 ## Next priorities
 
 1. Verify Firebase Auth providers (Email/Password + Anonymous) in the console.
-2. Add Ocean to the marketing website and capture matching 1080×2400 screens.
+2. Deploy the Ocean website theme (local build ready) and re-run Lighthouse/QA.
 3. Configure release signing, Play App Signing, and a versioning policy.
 4. Decide on onboarding goal selection / Today, or remove those promises from the product pack.
 5. Add server-side FCM delivery credentials or explicitly scope production notifications to local.
