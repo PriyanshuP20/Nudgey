@@ -264,7 +264,8 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `FocusCompletionTest` (1): seeds a pending completion through the real repository, verifies the completion surface, and saves a capture for visual review.
   - `ActivityFlowTest` (3): Home quick pick → activity detail → session; pause/resume; cancel/confirm end; paused session survives recreation; rapid duplicate start creates one session.
   - `AccessibilityTargetTest` (4): real semantics bounds for Home/Focus/Settings/Missions controls, calendar/date chip, and quick-pick favorite target.
-- **Verification:** `./gradlew :app:connectedDebugAndroidTest` on the SM-X115 (192.168.1.15:5555) — **17 tests, 0 failures, 0 errors, 0 skipped**. Commits `c83ad0c`, `bbdfa51`, `d4d2312`.
+  - `AdaptiveLayoutTest` (2, opt-in): landscape navigation rail + two-column Home; two-pane Focus. Run with `-e adaptive true` because the test overrides the device display size.
+- **Verification:** standard device suite **17 tests, 0 failures, 0 errors, 0 skipped**; opt-in adaptive suite **2 tests, 0 failures** on the SM-X115. Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`.
 - **Remaining:** theme/notification-permission flows, screenshot regression, and staging sync E2E. Permission-state automation needs an out-of-process harness: granting/revoking `POST_NOTIFICATIONS` kills the instrumented app process, so it cannot be driven from the in-process test.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion covered; theme/permission flows pending)
 
@@ -293,9 +294,10 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 ### UX-01 — Adaptive layout and reduced motion
 
 - **Implementation:** added `rememberReduceMotion()` (system `LocalMotionDurationScale` plus an app override) and applied it to every infinite decorative animation: Home focus-card glow/orbit, Focus ambient layer, bottom-navigation sheen, and loader pulse/shimmer.
-- **Execution tracker:** [`UX_UI_TRACKER.md`](UX_UI_TRACKER.md) → `ADAPT-01`, `A11Y-05`.
-- **Remaining:** tablet/foldable window-size-class layouts and navigation rail are still missing.
-- **Status:** IMPLEMENTED (reduced motion; adaptive layout pending)
+- **Execution tracker:** [`UX_UI_TRACKER.md`](UX_UI_TRACKER.md) → `ADAPT-01`, `ADAPT-01b`, `A11Y-05`.
+- **Adaptive batch (`bf99695`):** added a wide navigation rail, two-column Home, and two-pane landscape Focus; 2 opt-in adaptive instrumentation tests verify the rail and side-by-side panes.
+- **Remaining:** two-pane Progress/Settings/Missions content, large-phone/foldable matrix, and split-screen production validation.
+- **Status:** IMPLEMENTED (adaptive shell/Home/Focus verified; remaining content panes pending)
 
 ### TEST-04 — Bleeding-edge AGP/compileSdk toolchain
 

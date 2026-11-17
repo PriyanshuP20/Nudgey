@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 17 |
+| Shipped | 18 |
 | Next | 7 |
 | Backlog | 32 |
 | Fixed review findings | 10 |
@@ -71,6 +71,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-15 | Critical-flow Compose instrumentation harness: onboarding, focus pause/resume/end, back, recreation, backgrounding, duplicate start, completion, and geometry regressions | QA | `c83ad0c` — 10 tests on SM-X115 |
 | SHIP-16 | Activity flow coverage and Home quick-pick navigation fix (selected activity now opens its detail) | QA | `bbdfa51` — 3 tests; 13 total on SM-X115 |
 | SHIP-17 | A11Y-03 + A11Y-02: 48 dp targets, dialog/back/calendar/heart/focus controls, focus disclaimer, login legal/placeholder contrast | Accessibility | `d4d2312` — 4 target tests + 4 palette contrast tests; 17 device tests total |
+| SHIP-18 | Adaptive shell: landscape navigation rail, two-column Home, two-pane Focus | Adaptive | `bf99695` — 2 opt-in adaptive tests; landscape verified on SM-X115 |
 
 ### Verified snapshot
 
@@ -82,6 +83,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | 18 Nov 2026 | `c83ad0c` | 10 instrumentation tests; Progress/Missions collisions, focus ring, completion scrim, streak date, chart type floor |
 | 18 Nov 2026 | `bbdfa51` | Activity flow tests; Home quick picks now open the selected activity detail |
 | 18 Nov 2026 | `d4d2312` | 48 dp target/contrast pass; 17 instrumentation tests |
+| 18 Nov 2026 | `bf99695` | Landscape navigation rail, two-column Home, two-pane Focus |
 
 ---
 
@@ -102,7 +104,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | ID | Item | Why now |
 |---|---|---|
-| ADAPT-01 | Tablet two-pane layouts and landscape support | Biggest remaining UX gap on the test device |
+| ADAPT-01b | Tablet two-pane Progress/Settings/Missions content | Remaining wide-screen panes after the adaptive shell |
 | A11Y-01 | Large-text audit at 130–200% font scale | Text expansion and card wrapping |
 
 ### Batch C — focus loop
@@ -136,7 +138,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | ID | Item | UX outcome | Priority | Effort | Status | Maps to |
 |---|---|---|---|---|---|---|
-| ADAPT-01 | Tablet two-pane Progress/Settings/Missions, landscape, navigation rail | Uses the 800 px canvas properly | P1 | L | Next | UX-01 |
+| ADAPT-01 | Adaptive shell: landscape rail, two-column Home, two-pane Focus | Uses the 800 px canvas properly | P1 | L | Shipped | UX-01 — `bf99695` |
+| ADAPT-01b | Tablet two-pane Progress/Settings/Missions content | Remaining wide-screen content panes | P1 | L | Next | UX-01 |
 | ADAPT-02 | Predictive back + shared-element transitions | Modern navigation feel | P2 | S | Backlog | — |
 | ADAPT-03 | Per-tab scroll restoration and state preservation | Returning to a tab feels continuous | P2 | S | Backlog | — |
 | PLAT-01 | App shortcuts: Start 25-min focus, Tide Garden, Streak | Habit access from the launcher | P2 | S | Backlog | X-08 |
@@ -249,4 +252,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`): 48 dp targets, readable focus/login microcopy, palette contrast tests. |
+| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`) and the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`). |
