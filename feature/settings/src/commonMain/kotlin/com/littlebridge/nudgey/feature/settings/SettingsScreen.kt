@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -259,6 +260,7 @@ private fun SettingsContent(
                         title = stringResource(Res.string.settings_appearance),
                         subtitle = stringResource(Res.string.settings_appearance_subtitle),
                         onClick = { dialog = SettingsDialog.Appearance },
+                        modifier = Modifier.testTag("settings_appearance"),
                         leading = {
                             SettingsIconTile(
                                 icon = Icons.Outlined.Palette,
@@ -986,6 +988,7 @@ private fun ThemePreviewTile(
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
+            .testTag("theme_${choice.name.lowercase()}")
             .clip(shape)
             .background(palette.glassTintTop)
             .border(

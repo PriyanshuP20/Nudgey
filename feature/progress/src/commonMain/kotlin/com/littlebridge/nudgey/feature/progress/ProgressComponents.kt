@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -225,7 +226,8 @@ internal fun ProgressHeader(
                 .statusBarsPadding()
                 .padding(top = 4.dp)
                 .width(226.dp)
-                .height(258.dp),
+                .height(258.dp)
+                .testTag("progress_medallion"),
         )
         Box(
             modifier = Modifier
@@ -254,8 +256,9 @@ internal fun ProgressHeader(
             onClick = onRangeClick,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(end = 18.dp, top = 16.dp)
-                .align(Alignment.TopEnd),
+                .padding(start = 18.dp, top = 16.dp)
+                .testTag("progress_date_chip")
+                .align(Alignment.TopStart),
         )
         Column(
             modifier = Modifier
@@ -695,7 +698,7 @@ private fun ProgressMetricCard(
             metric.footnote != null -> {
                 Text(
                     text = metric.footnote,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = ProgressColors.TextFaint,
                     maxLines = 1,
                 )
@@ -735,7 +738,7 @@ private fun ProgressTrendChip(
             text = text,
             modifier = Modifier.padding(start = 2.dp),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 8.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
             ),
             color = color,

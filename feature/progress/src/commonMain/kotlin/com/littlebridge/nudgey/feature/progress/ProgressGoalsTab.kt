@@ -223,7 +223,7 @@ private fun GoalRow(
                 Text(
                     text = progressGoalProgress(item),
                     modifier = Modifier.padding(start = 8.dp),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = if (fraction >= 1f) ProgressColors.Lime else ProgressColors.TextMuted,
                     maxLines = 1,
                 )

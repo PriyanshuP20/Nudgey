@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -201,6 +202,7 @@ fun HomeScreen(
                     container = palette.accentInk.copy(alpha = 0.16f),
                     value = stringResource(Res.string.home_minutes_value, focusMinutesToday),
                     label = stringResource(Res.string.home_focus_time_today),
+                    valueTag = "home_focus_time_value",
                     modifier = Modifier.weight(1f),
                 )
                 StatCard(
@@ -575,6 +577,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(54.dp)
+            .testTag("home_start_focus")
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -672,6 +675,7 @@ private fun StatCard(
     value: String,
     label: String,
     modifier: Modifier = Modifier,
+    valueTag: String? = null,
 ) {
     val palette = nudgeyTheme().palette
     Row(
@@ -720,6 +724,7 @@ private fun StatCard(
         Column {
             Text(
                 text = value,
+                modifier = if (valueTag != null) Modifier.testTag(valueTag) else Modifier,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
                 maxLines = 1,

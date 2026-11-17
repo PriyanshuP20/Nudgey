@@ -257,10 +257,18 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 
 ### TEST-01 — UI, instrumentation, screenshot, and E2E tests
 
-- **Implementation:** added the Android instrumentation runner and an `AppLaunchTest` that launches `MainActivity` with `ActivityScenario` and fails if the activity finishes during startup. This is the first device-level regression gate.
-- **Verification:** executed with `:app:connectedDebugAndroidTest` on the SM-X115 — BUILD SUCCESSFUL.
-- **Remaining:** Compose UI navigation/theme tests, screenshot regression, and staging sync E2E are still missing.
-- **Status:** IMPLEMENTED (launch gate verified; broader UI suite pending)
+- **Implementation:** added the Android instrumentation runner and an `AppLaunchTest` that launches `MainActivity` with `ActivityScenario` and fails if the activity finishes during startup.
+- **TEST-01a (17 Nov 2026):** added JetBrains Compose `ui-test-junit4`, the AndroidX `ui-test-manifest`, stable test tags for onboarding, Home, bottom navigation, Focus, the end-session dialog, and theme tiles, plus `CriticalFlowTest`:
+  - onboarding → Home
+  - Start Focus → pause → resume → cancel end → confirm end → Home
+  - system back → end dialog → dismiss → session still active
+  - paused session survives activity recreation
+  - running session survives background/foreground
+  - rapid duplicate Start Focus taps create only one Focus screen
+  - early end asserts Home focus time is unchanged
+- **Verification:** `./gradlew :app:connectedDebugAndroidTest` on the SM-X115 (192.168.1.15:5555) — **7 tests, 0 failures, 0 errors, 0 skipped**. `AppLaunchTest` 4.07 s; `CriticalFlowTest` 6 tests (3.75–6.80 s each).
+- **Remaining:** activity/theme/notification-permission flows, screenshot regression, and staging sync E2E.
+- **Status:** IMPLEMENTED (critical onboarding/focus flow covered; broader UI suite pending)
 
 ### TEST-02 — Coverage, performance, load, and security gates
 

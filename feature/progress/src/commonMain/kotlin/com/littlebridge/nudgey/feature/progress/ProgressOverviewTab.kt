@@ -235,7 +235,7 @@ private fun FocusTreeCard(
                         state.treeSessions,
                         state.treeTargetSessions,
                     ),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = ProgressColors.TextMuted,
                     maxLines = 1,
                 )

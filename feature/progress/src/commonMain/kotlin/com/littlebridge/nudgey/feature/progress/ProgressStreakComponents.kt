@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -116,7 +117,7 @@ internal fun ProgressStreakCalendarCard(
                             Text(
                                 text = progressWeekdayShort(index),
                                 modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = ProgressColors.TextFaint,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
@@ -249,16 +250,26 @@ private fun CalendarDayCell(
             .clip(CircleShape)
             .background(background)
             .border(if (day.isToday) 1.2.dp else 1.dp, border, CircleShape)
+            .testTag(if (day.isToday) "streak_today" else "streak_day_${day.epochDay}")
             .semantics { contentDescription = dateLabel },
         contentAlignment = Alignment.Center,
     ) {
         when {
-            day.isToday -> Icon(
-                imageVector = Icons.Outlined.Eco,
-                contentDescription = null,
-                tint = ProgressColors.Lime,
-                modifier = Modifier.size(14.dp),
-            )
+            day.isToday -> {
+                Text(
+                    text = day.day.toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = ProgressColors.Lime,
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 2.dp)
+                        .size(3.dp)
+                        .clip(CircleShape)
+                        .background(ProgressColors.Lime),
+                )
+            }
             day.focused -> Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
@@ -267,7 +278,7 @@ private fun CalendarDayCell(
             )
             else -> Text(
                 text = day.day.toString(),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = if (day.future) ProgressColors.TextFaint.copy(alpha = 0.55f) else ProgressColors.TextMuted,
             )
         }
@@ -341,7 +352,7 @@ internal fun ProgressMilestoneCard(
                                 text = progressDayCount(milestone.days),
                                 modifier = Modifier.padding(top = 5.dp),
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
                                 ),
                                 color = if (milestone.unlocked) ProgressColors.Text else ProgressColors.TextMuted,

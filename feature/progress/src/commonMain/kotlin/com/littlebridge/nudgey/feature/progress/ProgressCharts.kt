@@ -66,7 +66,7 @@ internal fun ProgressBarChart(
             axisLabels.forEach { label ->
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = ProgressColors.TextFaint,
                     maxLines = 1,
                 )
@@ -97,7 +97,7 @@ internal fun ProgressBarChart(
                     ) {
                         Text(
                             text = bar.valueLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = ProgressColors.TextMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Clip,
@@ -114,13 +114,13 @@ internal fun ProgressBarChart(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .fillMaxHeight(bar.fraction.coerceIn(0f, 1f))
-                                    .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
+                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                                     .background(ProgressColors.Lime),
                             )
                         }
                         Text(
                             text = bar.label,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = ProgressColors.TextMuted,
                             maxLines = 1,
                             modifier = Modifier.height(20.dp).padding(top = 4.dp),
@@ -212,7 +212,7 @@ internal fun ProgressBreakdownDonut(
                 )
                 Text(
                     text = stringResource(Res.string.progress_breakdown_total),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = ProgressColors.TextMuted,
                 )
             }

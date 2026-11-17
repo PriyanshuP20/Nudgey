@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -168,9 +169,9 @@ private fun MissionsHero(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 4.dp)
-                .width(230.dp)
-                .height(230.dp)
+                .padding(top = 64.dp)
+                .width(210.dp)
+                .height(210.dp)
                 .background(
                     Brush.radialGradient(
                         listOf(
@@ -189,9 +190,10 @@ private fun MissionsHero(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 4.dp)
-                .width(210.dp)
-                .height(248.dp),
+                .padding(top = 64.dp, end = 14.dp)
+                .width(190.dp)
+                .height(224.dp)
+                .testTag("missions_medallion"),
         )
         Box(
             modifier = Modifier
@@ -227,6 +229,7 @@ private fun MissionsHero(
             modifier = Modifier
                 .statusBarsPadding()
                 .padding(end = 18.dp, top = 16.dp)
+                .testTag("missions_help")
                 .align(Alignment.TopEnd),
         )
         Column(

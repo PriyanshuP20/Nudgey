@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -179,7 +180,7 @@ fun FocusScreen(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val glassBackdrop = rememberLayerBackdrop()
-    Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
+    Box(modifier = modifier.fillMaxSize().testTag("focus_screen").background(theme.material.background)) {
         Box(modifier = Modifier.fillMaxSize().layerBackdrop(glassBackdrop)) {
             when (
                 val backdrop = themedBackdrop(
@@ -465,6 +466,7 @@ private fun FocusHeader(
                     .size(48.dp)
                     .then(closeGlass)
                     .clip(CircleShape)
+                    .testTag("focus_close")
                     .clickable(
                         onClickLabel = stringResource(Res.string.focus_close),
                         onClick = onClose,
@@ -553,7 +555,7 @@ private fun FocusTimerRing(
             val stroke = size.minDimension * 0.047f
             val radius = (size.minDimension - stroke) / 2f
             drawCircle(
-                color = palette.glassTintTop.copy(alpha = 0.94f),
+                color = palette.accent.copy(alpha = 0.18f),
                 radius = radius,
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
@@ -562,7 +564,7 @@ private fun FocusTimerRing(
                 radius = radius - stroke * 1.55f,
                 style = Stroke(width = 1.2.dp.toPx()),
             )
-            if (animatedProgress > 0f) {
+            if (animatedProgress > 0.01f) {
                 val sweep = 360f * animatedProgress
                 val gradient = Brush.sweepGradient(
                     0.01f to palette.accent,
@@ -571,20 +573,22 @@ private fun FocusTimerRing(
                     0.99f to palette.accentTertiary,
                 )
                 rotate(degrees = -90f) {
-                    drawArc(
-                        color = palette.accent.copy(alpha = 0.15f),
-                        startAngle = 0f,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        style = Stroke(width = stroke * 2.15f, cap = StrokeCap.Round),
-                    )
-                    drawArc(
-                        color = palette.accentSecondary.copy(alpha = 0.10f),
-                        startAngle = 0f,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        style = Stroke(width = stroke * 3.05f, cap = StrokeCap.Round),
-                    )
+                    if (animatedProgress > 0.04f) {
+                        drawArc(
+                            color = palette.accent.copy(alpha = 0.15f),
+                            startAngle = 0f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            style = Stroke(width = stroke * 2.15f, cap = StrokeCap.Round),
+                        )
+                        drawArc(
+                            color = palette.accentSecondary.copy(alpha = 0.10f),
+                            startAngle = 0f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            style = Stroke(width = stroke * 3.05f, cap = StrokeCap.Round),
+                        )
+                    }
                     drawArc(
                         brush = gradient,
                         startAngle = 0f,
@@ -609,7 +613,7 @@ private fun FocusTimerRing(
             )
             Text(
                 text = if (paused) pausedLabel else timeLabel,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.testTag("focus_state_label").semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelMedium.copy(
                     letterSpacing = 2.2.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -703,6 +707,7 @@ private fun FocusControlPanel(
                                 colors = listOf(palette.accent, palette.accent, palette.accentSecondary),
                             ),
                         )
+                        .testTag("focus_pause_resume")
                         .clickable(
                             onClickLabel = centralActionLabel,
                             onClick = onPauseResume,
@@ -1176,26 +1181,30 @@ private fun FocusCompletedContent(
                         modifier = Modifier.fillMaxWidth().height(artHeight),
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(artHeight * 0.22f)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    MaterialTheme.colorScheme.background.copy(alpha = 0.55f),
-                                    MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
+                if (nudgeyTheme().id != ThemeId.OCEAN) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(artHeight * 0.22f)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        MaterialTheme.colorScheme.background.copy(alpha = 0.55f),
+                                        MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
+                                    ),
                                 ),
                             ),
-                        ),
-                )
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(if (compact) 2.dp else 8.dp))
             Text(
                 text = stringResource(Res.string.focus_completed_title),
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier
+                    .testTag("focus_completion")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 style = if (compact) {
                     MaterialTheme.typography.displaySmall
                 } else {
@@ -1531,11 +1540,11 @@ private fun FocusDialog(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("focus_dialog_dismiss")) {
                 Text(dismissLabel, color = palette.accentInk)
             }
             Spacer(modifier = Modifier.width(8.dp))
-            TextButton(onClick = onConfirm) {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag("focus_dialog_confirm")) {
                 Text(confirmLabel, color = palette.danger)
             }
         }

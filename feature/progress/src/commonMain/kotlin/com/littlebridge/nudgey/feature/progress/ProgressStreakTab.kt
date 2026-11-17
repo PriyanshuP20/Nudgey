@@ -254,7 +254,7 @@ private fun StreakInsightTile(
         Text(
             text = title,
             modifier = Modifier.padding(top = 5.dp),
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = ProgressColors.TextMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

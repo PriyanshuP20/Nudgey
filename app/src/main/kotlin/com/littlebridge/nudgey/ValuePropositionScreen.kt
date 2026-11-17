@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -213,7 +214,7 @@ fun ValuePropositionScreen(
             Spacer(modifier = Modifier.height(18.dp))
             Button(
                 onClick = onContinue,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp).testTag("onboarding_continue"),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, palette.glassBorderTop.copy(alpha = 0.34f)),
                 colors = ButtonDefaults.buttonColors(
