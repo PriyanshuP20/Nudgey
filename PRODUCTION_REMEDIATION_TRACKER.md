@@ -28,11 +28,11 @@ An issue is only `VERIFIED` when its acceptance criteria have been executed and 
 
 | Status | Count |
 |---|---:|
-| VERIFIED | 14 |
+| VERIFIED | 15 |
 | IMPLEMENTED / TESTING | 13 |
 | IN_PROGRESS | 0 |
 | PENDING | 0 |
-| BLOCKED | 8 |
+| BLOCKED | 7 |
 | DEFERRED | 3 |
 | **Total findings** | **38** |
 
@@ -49,7 +49,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 | WEB-01 | Next.js advisory and first-build failure | High | P1 | None | PENDING | VERIFIED |
 | WEB-02 | Website lacks CSP/HSTS | Medium | P2 | WEB-01 | PENDING | VERIFIED |
 | WEB-03 | Website exposes four themes, app five (Ocean) | Low | P3 | Ocean screenshots | DEFERRED | DEFERRED |
-| WEB-04 | Website source is not under version control | High | P1 | User decision | BLOCKED | BLOCKED (external) |
+| WEB-04 | Website source is not under version control | High | P1 | User decision | BLOCKED | VERIFIED (local commit) |
 | SEC-01 | Auth tokens in plaintext SharedPreferences | High | P1 | SEC-04 | PENDING | VERIFIED |
 | SEC-02 | Analytics without consent; ad-ID permissions | High | P1 | SEC-06 | PENDING | IMPLEMENTED |
 | SEC-03 | Production can start with dev auth enabled | High | P1 | None | PENDING | VERIFIED |
@@ -280,6 +280,12 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Verification:** full debug build, host tests, unit tests, lint, and release build executed with the stable plugin; 102 tests pass, lint 67 warnings/0 errors.
 - **Status:** VERIFIED
 
+### WEB-04 — Website source is not under version control
+
+- **Implementation:** `website/` is now tracked on `main` (101 files, excluding `node_modules`, `.next`, and `out`), committed in `5ab4867` and included in merge `c865641`.
+- **Verification:** `git ls-files website/package.json` resolves; `git status` is clean; the remote push remains a separate deployment action.
+- **Status:** VERIFIED (local repository; remote push pending)
+
 ## External blockers and deferred work
 
 The following items are marked **BLOCKED (external)**: they require credentials, infrastructure, hardware, or repository authority that is not available in this environment. They are not code-completable here.
@@ -292,7 +298,7 @@ The following items are marked **BLOCKED (external)**: they require credentials,
 | OBS-01 | **External:** monitoring provider/alert routing not provisioned (local metrics endpoint added) | Monitoring provider approved |
 | FEAT-01 | **External:** no Xcode install, Apple account, or iOS device | macOS runner + Apple account |
 | FEAT-05 | **External:** no FCM service-account secret | Service account supplied to Render |
-| WEB-04 | **External decision:** adding the untracked site to Git/remote policy | Repository owner approval |
+| WEB-04 | ~~Website version control~~ **Fixed locally** | — |
 | WEB-03 | Ocean screenshots missing | Ocean captures at 1080×2400 |
 | FEAT-02 / FEAT-03 | Product/design scope decisions | Product owner approval |
 | SEC-07 | ~~On-device auth mode inactive~~ **Fixed locally** | — |

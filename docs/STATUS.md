@@ -29,7 +29,7 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 
 Production-readiness remediation is tracked in [`../PRODUCTION_REMEDIATION_TRACKER.md`](../PRODUCTION_REMEDIATION_TRACKER.md):
 
-- **14 verified, 13 implemented, 0 pending, 8 blocked, 3 deferred** of 38 audit findings.
+- **15 verified, 13 implemented, 0 pending, 7 blocked, 3 deferred** of 38 audit findings.
 - Verified: Keystore-encrypted auth storage, consent-gated telemetry with ad-ID permissions removed, production dev-auth guard, real health checks, bounded rate limiter, cached update policy, monotonic timer recovery, debug receiver/token-inspector hardening, dead Post pipeline removal, and the Next.js 16.4.6 upgrade with CSP/HSTS headers.
 - 102 automated tests pass (4 app unit, 83 Android/KMP host, 15 backend) plus an instrumentation launch test on the SM-X115; Android lint reports 67 warnings, 0 errors.
 - Still blocking release: signed AAB/Play signing, staging separation, backup/restore and rollback, UI/E2E gates, backend monitoring, FCM credentials, and website version control.

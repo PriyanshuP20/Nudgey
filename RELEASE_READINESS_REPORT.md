@@ -22,7 +22,7 @@ The release is still blocked by external and structural gaps that code changes a
 
 A **limited internal dogfood build** can proceed only if it is clearly labelled, uses non-production data, and is not distributed through the Play Store.
 
-**Remediation status:** 14 verified, 13 implemented, 0 pending, 8 blocked, 3 deferred out of 38 audit findings.
+**Remediation status:** 15 verified, 13 implemented, 0 pending, 7 blocked, 3 deferred out of 38 audit findings.
 
 ## 2. What was verified during remediation
 
@@ -71,10 +71,11 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 | OPS-03 | **External:** No staging, backups, restore drill, rollback, or HA | Requires Render/Supabase access and a deliberate operations budget |
 | OBS-01 | **External:** No monitoring dashboards/alerting | Local `/v1/metrics` now exists; a provider, alert routing, and runbook do not |
 | FEAT-05 | **External:** FCM delivery unverified | Requires `FIREBASE_SERVICE_ACCOUNT_JSON` on Render and a real device test |
-| WEB-04 | **External decision:** Website not under version control | Committing the 4.4 MB site is a repository-layout/remote-policy decision; the work is only on disk |
+| WEB-04 | ~~Website not under version control~~ **Fixed locally** | Tracked on `main` (101 files); push/deploy still external |
 | SEC-02 | Analytics consent opt-in path not network-verified | Default-off and manifest are verified; provider-level capture after opt-in needs a production Firebase project |
 | SEC-04 | Revoked-token behaviour not integration-tested | Requires a real Firebase user/token; route policy is implemented |
 | REL-02/03/05 | Platform restriction/reboot paths not exercised on-device | Code/build/manifest verified; device-state tests remain |
+| WEB-04 | ~~Website not under version control~~ **Fixed locally** | `website/` is tracked on `main`; remote push/deploy remains a release action |
 
 ### 3.3 P2/P3 — pending or deferred by scope
 
