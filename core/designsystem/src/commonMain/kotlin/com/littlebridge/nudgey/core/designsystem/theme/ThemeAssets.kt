@@ -123,3 +123,14 @@ fun themeDrawable(slot: ThemeAssetSlot, fallback: DrawableResource): DrawableRes
 @Composable
 fun themePainter(slot: ThemeAssetSlot, fallback: DrawableResource): Painter =
     painterResource(themeDrawable(slot, fallback))
+
+/** Painter for themes that supply this slot, or null when they do not (safe for optional decoration). */
+@Composable
+fun themePainterOrNull(slot: ThemeAssetSlot): Painter? {
+    val drawable = when (nudgeyTheme().id) {
+        ThemeId.OCEAN -> OceanThemeAssets.drawable(slot)
+        ThemeId.FOREST -> ForestThemeAssets.drawable(slot)
+        else -> null
+    } ?: return null
+    return painterResource(drawable)
+}
