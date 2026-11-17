@@ -11,7 +11,7 @@
 | Android/KMP host tests (all modules) | 83 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
 | **Total automated tests executed** | **102** | **0 failures, 0 errors, 0 skipped** |
-| Android instrumentation (`:app:connectedDebugAndroidTest`) | 10 | PASS on SM-X115 |
+| Android instrumentation (`:app:connectedDebugAndroidTest`) | 13 | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
 | Android device smoke | 1 device | PASS (no FATAL/ANR in logcat) |
@@ -50,7 +50,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | SEC-01 | `EncryptedPayloadCodecTest` | encrypted round-trip, legacy plaintext migration, corrupt payload fails closed, wrong key fails closed |
 | SEC-07 | `AndroidPbkdf2PasswordHasherTest`, `LocalAuthProviderMigrationTest` | PBKDF2 round-trip, unique salts, legacy SHA verifier, upgrade-on-sign-in, no fake token |
 | OBS-01 | `MetricsRegistryTest` | route normalization, request/error/status aggregation |
-| TEST-01 | `AppLaunchTest`, `CriticalFlowTest`, `LayoutRegressionTest`, `FocusCompletionTest` | launch; onboarding; focus start/pause/resume/cancel end/confirm end; back; recreation; backgrounding; duplicate start; completion; Progress/Missions control-bound regressions |
+| TEST-01 | `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`, `LayoutRegressionTest`, `FocusCompletionTest` | launch; onboarding; focus start/pause/resume/cancel end/confirm end; back; recreation; backgrounding; duplicate start; activity detail/session/end/recreation; completion; Progress/Missions control-bound regressions |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).
 
@@ -59,6 +59,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Workflow | Coverage | Evidence |
 |---|---|---|
 | Focus start/pause/resume/complete | Host tests (`FocusSessionManagerTest`, `FocusViewModelTest`) + `CriticalFlowTest` on SM-X115 | Host + 6 device flows pass |
+| Activity discovery/session/end | `ActivityFlowTest` on SM-X115 | Home quick pick → detail → session → pause/resume → cancel/confirm end; recreation; duplicate start |
 | Focus process-death recovery | Host tests with monotonic anchor + boot id | 3 new cases pass |
 | Focus foreground service | Static build + manifest inspection | Service start guarded; lint clean |
 | Break reminder after reboot | Manifest + code inspection | `FocusBootReceiver` + `BOOT_COMPLETED` present |
@@ -68,7 +69,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Rate limiting | Unit tests | Window, eviction, bound |
 | Backend health semantics | Integration test | `/healthz` DB state `ok` against embedded PostgreSQL |
 | Backend auth/sync/content/deletion | Integration tests | 6 backend integration cases pass |
-| App launch/render smoke | Instrumentation on SM-X115 | `AppLaunchTest` + `CriticalFlowTest` pass (10 tests total) |
+| App launch/render smoke | Instrumentation on SM-X115 | `AppLaunchTest` + `CriticalFlowTest` pass (13 tests total) |
 | Backend metrics endpoint | Unit + integration | 2 metrics tests + authorized/denied route checks |
 | Reduced motion | Build + static; device animator-scale check | Infinite decorative animations snap when motion is disabled |
 | Website upgrade | Two clean builds, lint, audit | 0 advisories in production deps |
@@ -76,8 +77,8 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 
 ## 5. What is still not covered
 
-- Compose UI tests for activity flow, theme switching, notification permission, form validation, and screenshot regression.
-- Instrumentation tests for activity flow, theme switching, notification permission, foreground-service restrictions, Doze, DND, and boot behaviour.
+- Compose UI tests for theme switching, notification permission, form validation, and screenshot regression.
+- Instrumentation tests for theme switching, notification permission, foreground-service restrictions, Doze, DND, and boot behaviour.
 - Screenshot regression across Forest/Ocean/White/Dark and font scales.
 - End-to-end sync between the app and a staging backend with a real Firebase user.
 - Revoked-token behaviour on each protected route (requires a real Firebase account/token).

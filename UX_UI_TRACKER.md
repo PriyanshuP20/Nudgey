@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 15 |
+| Shipped | 16 |
 | Next | 9 |
 | Backlog | 32 |
 | Fixed review findings | 10 |
@@ -69,6 +69,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-13 | `ASSET_GUIDE.md` updated with activity, launcher, jellyfish, manta, and garden integrations | Documentation | `5517fff` |
 | SHIP-14 | Full device verification of Ocean screens and Forest regression (gear, activities, Focus Tree → Profile) | QA | Screenshots + checks, 17 Nov 2026 |
 | SHIP-15 | Critical-flow Compose instrumentation harness: onboarding, focus pause/resume/end, back, recreation, backgrounding, duplicate start, completion, and geometry regressions | QA | `c83ad0c` — 10 tests on SM-X115 |
+| SHIP-16 | Activity flow coverage and Home quick-pick navigation fix (selected activity now opens its detail) | QA | `bbdfa51` — 3 tests; 13 total on SM-X115 |
 
 ### Verified snapshot
 
@@ -78,6 +79,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | 17 Nov 2026 | `a2321b2` | Profile dolphin, Forest/Ocean settings, Focus Mode, Progress, Missions, notifications empty state |
 | 17 Nov 2026 | `51992da` | Forest gear |
 | 18 Nov 2026 | `c83ad0c` | 10 instrumentation tests; Progress/Missions collisions, focus ring, completion scrim, streak date, chart type floor |
+| 18 Nov 2026 | `bbdfa51` | Activity flow tests; Home quick picks now open the selected activity detail |
 
 ---
 
@@ -246,3 +248,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 |---|---|
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
+| 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |

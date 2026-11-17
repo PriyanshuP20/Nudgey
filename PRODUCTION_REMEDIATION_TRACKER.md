@@ -262,9 +262,18 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `CriticalFlowTest` (6): onboarding → Home; Start Focus → pause → resume → cancel end → confirm end → Home; system back → end dialog → dismiss; paused session survives activity recreation; running session survives backgrounding; rapid duplicate Start Focus taps create one screen; early end leaves Home focus time unchanged.
   - `LayoutRegressionTest` (2): Progress date chip vs coral medallion bounds; Missions help button vs turtle medallion bounds.
   - `FocusCompletionTest` (1): seeds a pending completion through the real repository, verifies the completion surface, and saves a capture for visual review.
-- **Verification:** `./gradlew :app:connectedDebugAndroidTest` on the SM-X115 (192.168.1.15:5555) — **10 tests, 0 failures, 0 errors, 0 skipped**. App launch 3.3 s; critical-flow 3.9–6.7 s; layout 4.5 s each; completion 5.2 s. Commit `c83ad0c`.
-- **Remaining:** activity/theme/notification-permission flows, screenshot regression, and staging sync E2E.
-- **Status:** IMPLEMENTED (onboarding/focus/layout/completion covered; broader UI suite pending)
+  - `ActivityFlowTest` (3): Home quick pick → activity detail → session; pause/resume; cancel/confirm end; paused session survives recreation; rapid duplicate start creates one session.
+- **Verification:** `./gradlew :app:connectedDebugAndroidTest` on the SM-X115 (192.168.1.15:5555) — **13 tests, 0 failures, 0 errors, 0 skipped**. App launch 0.8 s; critical-flow 2.5–4.8 s; layout 3.0–3.3 s; completion 3.7 s; activity 3.9–11.9 s. Commits `c83ad0c`, `bbdfa51`.
+- **Remaining:** theme/notification-permission flows, screenshot regression, and staging sync E2E.
+- **Status:** IMPLEMENTED (onboarding/focus/activity/layout/completion covered; theme/permission flows pending)
+
+### Additional verified defect — Home activity quick picks
+
+- **Root cause:** the Home `onActivityClick` callback accepted no `activityId` and always navigated to `ActivityLanding`, so tapping “Take a walk” opened the generic activity list instead of that activity.
+- **Fix:** navigate to `AppRoute.ActivityDetail.path(activityId)`.
+- **Tests:** `ActivityFlowTest` starts from a Home quick pick and asserts detail, session, pause/resume, cancel/confirm end, recreation, and duplicate-start behavior.
+- **Verification:** 13 instrumentation tests pass on the SM-X115; commit `bbdfa51`.
+- **Status:** VERIFIED
 
 ### TEST-02 — Coverage, performance, load, and security gates
 

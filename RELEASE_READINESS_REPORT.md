@@ -15,7 +15,7 @@ The release is still blocked by external and structural gaps that code changes a
 1. **No signed release artifact or Play signing path** (REL-01).
 2. **No staging backend/Firebase project; debug builds still point at production** (OPS-02).
 3. **No backup/restore, rollback, or high-availability plan** (OPS-03).
-4. **Critical-flow UI coverage is partial** — 10 instrumentation tests now cover onboarding, focus, layout, and completion; activity, theme, and notification-permission flows are still missing (TEST-01/TEST-02).
+4. **Critical-flow UI coverage is partial** — 13 instrumentation tests now cover onboarding, focus, activity, layout, and completion; theme and notification-permission flows are still missing (TEST-01/TEST-02).
 5. **No backend dashboards, trace export, or alert routing** (OBS-01); the local `/v1/metrics` foundation now exists.
 6. **Server-side FCM delivery is unverified** (FEAT-05).
 7. **The marketing website is still untracked and has not been deployed with the new headers/upgrade** (WEB-04 / WEB-01 deployment).
@@ -44,11 +44,11 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 | TEST-04 | VERIFIED | Stable AGP 9.5.1; full suite and lint pass |
 | REL-10 | IMPLEMENTED | Bounded job retries with due-time sweep; kill/restart injection not run |
 | OBS-01 | PARTIAL / EXTERNAL | `/v1/metrics` golden signals added; dashboards/alert routing need a provider |
-| TEST-01 | IMPLEMENTED | 10 instrumentation tests pass on SM-X115 (onboarding/focus/back/recreation/backgrounding/completion/layout); activity/theme/permission flows still missing |
+| TEST-01 | IMPLEMENTED | 13 instrumentation tests pass on SM-X115 (onboarding/focus/activity/back/recreation/backgrounding/completion/layout); theme/permission flows still missing |
 | TEST-02 | IMPLEMENTED | PR dependency review, k6 load smoke, backend JaCoCo gate, website audit; coverage floor/soak still missing |
 | UX-01 | IMPLEMENTED | Reduced motion honoured across all infinite decorative animations; tablet layout still missing |
 
-**Automated suite:** 102 tests, 0 failures, 0 errors, 0 skipped (4 app unit, 83 Android/KMP host, 15 backend) plus **10 instrumentation tests** on the SM-X115.
+**Automated suite:** 102 tests, 0 failures, 0 errors, 0 skipped (4 app unit, 83 Android/KMP host, 15 backend) plus **13 instrumentation tests** on the SM-X115.
 **Android lint:** 67 warnings, 0 errors (baseline 80 warnings, 0 errors).
 **Release artifact:** `app-release-unsigned.apk`, 63 MB; `apksigner verify` → `DOES NOT VERIFY`. The env-driven signing path was separately verified with a throwaway keystore (`CN=Nudgey Test`, valid V2 signer), then the throwaway key and artifact were deleted.
 **Device:** Samsung SM-X115, Android 16/API 36 — install, launch, no FATAL/ANR; encrypted session confirmed.
@@ -61,7 +61,7 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 |---|---|---|
 | REL-01 | **External:** Unsigned release / no Play signing | No production keystore or Play Console access; the env-driven signing path was verified with a throwaway key, but a Play-signed AAB was not produced |
 | OPS-02 | **External:** Debug builds use the production backend/Firebase | Requires a staging project; not created here |
-| TEST-01 | Critical-flow UI coverage partial | 10 instrumentation tests cover launch, onboarding, focus, layout, and completion; activity/theme/notification-permission flows still have no device regression suite |
+| TEST-01 | Critical-flow UI coverage partial | 13 instrumentation tests cover launch, onboarding, focus, activity, layout, and completion; theme/notification-permission flows still have no device regression suite |
 | TEST-02 | Partial coverage/perf/load/security gates | PR dependency review, k6 smoke, lint/tests exist; no coverage floor, Macrobenchmark, or backend soak |
 
 ### 3.2 P1 — required before public traffic
