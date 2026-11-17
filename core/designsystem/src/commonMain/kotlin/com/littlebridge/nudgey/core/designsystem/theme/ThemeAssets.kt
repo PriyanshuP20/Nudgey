@@ -24,7 +24,6 @@ import com.littlebridge.nudgey.core.designsystem.resources.ocean_notifications_a
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_notifications_bell
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_profile_sapling
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_progress_sapling
-import com.littlebridge.nudgey.core.designsystem.resources.ocean_progress_garden
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_journal
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_music
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_walk
@@ -86,7 +85,7 @@ internal object OceanThemeAssets {
         ThemeAssetSlot.FOCUS_SAPLING to Res.drawable.ocean_focus_sapling,
         ThemeAssetSlot.FOCUS_HERO_LEAVES to Res.drawable.ocean_focus_settings_hero_leaves,
         ThemeAssetSlot.MISSIONS_SAPLING to Res.drawable.ocean_missions_sapling,
-        ThemeAssetSlot.PROGRESS_SAPLING to Res.drawable.ocean_progress_garden,
+        ThemeAssetSlot.PROGRESS_SAPLING to Res.drawable.ocean_progress_sapling,
         ThemeAssetSlot.PROFILE_SAPLING to Res.drawable.ocean_profile_sapling,
         ThemeAssetSlot.SETTINGS_HERO_BELL to Res.drawable.ocean_settings_hero_bell,
         ThemeAssetSlot.SETTINGS_HERO_GEAR to Res.drawable.ocean_settings_hero_gear,
