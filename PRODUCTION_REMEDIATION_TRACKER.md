@@ -312,6 +312,15 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commit:** `100fbea`
 
+### A11Y-05 — In-app motion and haptics preferences
+
+- **Defect:** `LocalReduceMotion` existed in the design system but was never provided, so the app-level override was dead code, and there was no way to turn off decorative motion or haptics independently of the OS.
+- **Fix:** added `MotionPreferences` plus a persisted Android implementation, provided it at the app root, and added an Accessibility section in Settings with Reduce motion and Haptics switches. Bottom navigation, navigation rail, theme tiles, and launcher-icon options now honor the haptics gate; all existing decorative animations already honor `rememberReduceMotion`.
+- **Tests:** `AccessibilityPreferencesTest` (Settings toggles round-trip through the controller and can be restored).
+- **Verification:** compiles, host suite and lint pass. Instrumentation execution is pending because the tablet’s secure lock screen engaged during the batch.
+- **Status:** IMPLEMENTED (device verification pending)
+- **Commit:** `7de9980`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.

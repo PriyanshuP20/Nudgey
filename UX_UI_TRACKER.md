@@ -42,8 +42,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 22 |
-| Next | 3 |
+| Shipped | 23 |
+| Next | 2 |
 | Backlog | 32 |
 | Fixed review findings | 12 |
 | Blocked | 0 |
@@ -76,6 +76,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-20 | UX-03 + UX-04: permission reconciliation, launcher-icon feedback, notification clear undo | UX reliability | `2536f55` — 2 device tests + 3 host tests; permission and undo manually verified |
 | SHIP-21 | UX-06 + REV-04/09: Tide Garden stage detail sheet and unlock celebration, wave Home glyph, feathered Focus turtle header | Visual polish | `100fbea` — 1 device test + 3 host tests; stage sheet, celebration, wave, and feather verified on SM-X115 |
 | SHIP-22 | TEST-01b: theme/icon preference, notification undo/permission state, Tide Garden celebration, activity completion, and focus timer progression coverage | QA | `7e42372` — host tests for completion/progression plus device preference/undo tests; suite is 119 automated + 21 standard device tests |
+| SHIP-23 | A11Y-05: in-app Reduce Motion and Haptics preferences wired through the design system and Settings | Accessibility | `7de9980` — AppBar/nav/theme/icon haptics gated; instrumentation test added, device run pending unlock |
 
 ### Verified snapshot
 
@@ -161,7 +162,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | A11Y-02 | Contrast pass: faint labels, chart labels, disclaimers, glass-on-photo text | WCAG-minded readability | P1 | M | Shipped | E-01 — `d4d2312` |
 | A11Y-03 | Enforce 48 dp touch targets (hearts, chips, chevrons, back/help) | Touch accuracy | P1 | S | Shipped | E-01 — `d4d2312` |
 | A11Y-04 | TalkBack semantics for charts, Tide Garden stages, progress bars, live timers | Screen-reader parity | P1 | M | Backlog | E-01 |
-| A11Y-05 | In-app Reduce Motion and Haptics settings (in addition to system setting) | User control | P1 | S | Backlog | UX-01, E-03 |
+| A11Y-05 | In-app Reduce Motion and Haptics settings (in addition to system setting) | User control | P1 | S | Shipped | UX-01, E-03 — `7de9980` |
 | A11Y-06 | Color-blind-safe status: icons + labels, never colour alone | Status clarity | P2 | S | Backlog | — |
 | A11Y-07 | Localization QA and RTL layout pass; plurals | ES/HI/RTL quality | P2 | M | Backlog | E-05 |
 | A11Y-08 | Dynamic type inside charts and compact cards | Scalable data UI | P2 | S | Backlog | E-01 |
@@ -258,4 +259,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), and TEST-01b coverage (`SHIP-22`). |
+| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), and A11Y-05 motion/haptics (`SHIP-23`, `7de9980`). |

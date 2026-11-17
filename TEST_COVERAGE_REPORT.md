@@ -56,6 +56,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | UX-04 | `NotificationFeedbackTest`, `NotificationsViewModelTest` | clear-all undo restores the snapshot on device; empty clear is a no-op |
 | UX-06 | `TideGardenCelebrationTest`, `TideGardenTest` | celebration thresholds trigger once; stage detail sheet opens on device |
 | TEST-01b | `NotificationsViewModelTest`, `ActivityCompletionViewModelTest`, `FocusViewModelTest` | permission reconciliation; completion load/stats/favorite failure; timer progression without early completion |
+| A11Y-05 | `AccessibilityPreferencesTest` | reduce-motion and haptics toggles round-trip (device run pending unlock) |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).
