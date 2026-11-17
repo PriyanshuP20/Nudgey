@@ -42,8 +42,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 18 |
-| Next | 7 |
+| Shipped | 19 |
+| Next | 6 |
 | Backlog | 32 |
 | Fixed review findings | 10 |
 | Blocked | 0 |
@@ -72,6 +72,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-16 | Activity flow coverage and Home quick-pick navigation fix (selected activity now opens its detail) | QA | `bbdfa51` — 3 tests; 13 total on SM-X115 |
 | SHIP-17 | A11Y-03 + A11Y-02: 48 dp targets, dialog/back/calendar/heart/focus controls, focus disclaimer, login legal/placeholder contrast | Accessibility | `d4d2312` — 4 target tests + 4 palette contrast tests; 17 device tests total |
 | SHIP-18 | Adaptive shell: landscape navigation rail, two-column Home, two-pane Focus | Adaptive | `bf99695` — 2 opt-in adaptive tests; landscape verified on SM-X115 |
+| SHIP-19 | ADAPT-01b: two-pane Settings, two-column Progress tabs, two-pane Missions | Adaptive | 3 opt-in adaptive tests; wide layouts verified on SM-X115 |
 
 ### Verified snapshot
 
@@ -104,7 +105,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | ID | Item | Why now |
 |---|---|---|
-| ADAPT-01b | Tablet two-pane Progress/Settings/Missions content | Remaining wide-screen panes after the adaptive shell |
+| ADAPT-01b | Two-pane Settings/Progress/Missions | Delivered in `SHIP-19` |
+| ADAPT-01c | Compact/large-phone/foldable/split-screen matrix | Remaining adaptive validation matrix |
 | A11Y-01 | Large-text audit at 130–200% font scale | Text expansion and card wrapping |
 
 ### Batch C — focus loop
@@ -139,7 +141,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | ID | Item | UX outcome | Priority | Effort | Status | Maps to |
 |---|---|---|---|---|---|---|
 | ADAPT-01 | Adaptive shell: landscape rail, two-column Home, two-pane Focus | Uses the 800 px canvas properly | P1 | L | Shipped | UX-01 — `bf99695` |
-| ADAPT-01b | Tablet two-pane Progress/Settings/Missions content | Remaining wide-screen content panes | P1 | L | Next | UX-01 |
+| ADAPT-01b | Two-pane Settings/Progress/Missions content | Genuine wide-screen panes | P1 | L | Shipped | UX-01 — `SHIP-19` |
+| ADAPT-01c | Compact/large-phone/foldable/split-screen matrix | Validate every window class | P2 | M | Next | UX-01 |
 | ADAPT-02 | Predictive back + shared-element transitions | Modern navigation feel | P2 | S | Backlog | — |
 | ADAPT-03 | Per-tab scroll restoration and state preservation | Returning to a tab feels continuous | P2 | S | Backlog | — |
 | PLAT-01 | App shortcuts: Start 25-min focus, Tide Garden, Streak | Habit access from the launcher | P2 | S | Backlog | X-08 |
@@ -252,4 +255,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`) and the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`). |
+| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), and two-pane Settings/Progress/Missions (`SHIP-19`). |
