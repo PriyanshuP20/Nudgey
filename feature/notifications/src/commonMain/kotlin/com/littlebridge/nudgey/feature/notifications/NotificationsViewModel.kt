@@ -62,10 +62,17 @@ class NotificationsViewModel(
     }
 
     fun refreshPermission() {
+        val granted = permissionController.isGranted()
+        if (granted && permissionController.isPromptDismissed()) {
+            // A grant supersedes an old "Not now"; a future revocation should
+            // be allowed to surface the prompt again.
+            permissionController.setPromptDismissed(false)
+        }
         _state.update {
             it.copy(
-                permissionGranted = permissionController.isGranted(),
+                permissionGranted = granted,
                 canRequestPermission = permissionController.canRequestPermission(),
+                permissionPromptDismissed = permissionController.isPromptDismissed(),
                 nowEpochMillis = clock.epochMillis(),
                 todayEpochDay = clock.localEpochDay(),
             )
@@ -83,10 +90,12 @@ class NotificationsViewModel(
     }
 
     fun dismissPermissionBanner() {
+        permissionController.setPromptDismissed(true)
         _state.update { it.copy(permissionPromptDismissed = true) }
     }
 
     fun maybeLater() {
+        permissionController.setPromptDismissed(true)
         _state.update { it.copy(permissionPromptDismissed = true) }
     }
 

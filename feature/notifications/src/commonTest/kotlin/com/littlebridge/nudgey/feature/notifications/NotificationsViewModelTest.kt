@@ -102,6 +102,33 @@ class NotificationsViewModelTest {
         }
     }
 
+    @Test
+    fun `not now survives a permission refresh`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val permissions = FakePermissions(granted = false, requestable = true)
+            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock())
+            advanceUntilIdle()
+
+            viewModel.maybeLater()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.permissionPromptDismissed)
+            assertTrue(permissions.promptDismissedState)
+
+            viewModel.refreshPermission()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.permissionPromptDismissed)
+
+            permissions.granted = true
+            viewModel.refreshPermission()
+            advanceUntilIdle()
+            assertEquals(false, viewModel.state.value.permissionPromptDismissed)
+            assertEquals(false, permissions.promptDismissedState)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     private fun notification(id: String) = AppNotification(
         id = id,
         category = NotificationCategory.REMINDER,
@@ -152,11 +179,16 @@ class NotificationsViewModelTest {
     private class FakePermissions(
         var granted: Boolean = false,
         var requestable: Boolean = false,
+        var promptDismissedState: Boolean = false,
     ) : NotificationPermissionController {
         override fun isGranted(): Boolean = granted
         override fun canRequestPermission(): Boolean = requestable && !granted
         override fun requestPermission() = Unit
         override fun openNotificationSettings() = Unit
+        override fun isPromptDismissed(): Boolean = promptDismissedState
+        override fun setPromptDismissed(dismissed: Boolean) {
+            promptDismissedState = dismissed
+        }
     }
 
     private class FakeClock : ActivityClock {
