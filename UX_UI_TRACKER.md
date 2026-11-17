@@ -42,10 +42,10 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 14 |
-| Next | 16 |
-| Backlog | 33 |
-| Fixed review findings | 3 |
+| Shipped | 15 |
+| Next | 9 |
+| Backlog | 32 |
+| Fixed review findings | 10 |
 | Blocked | 0 |
 
 ---
@@ -68,6 +68,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-12 | New UI copy localized in English, Spanish, and Hindi (app icon, Tide Garden, stages) | Localization | `5517fff` |
 | SHIP-13 | `ASSET_GUIDE.md` updated with activity, launcher, jellyfish, manta, and garden integrations | Documentation | `5517fff` |
 | SHIP-14 | Full device verification of Ocean screens and Forest regression (gear, activities, Focus Tree → Profile) | QA | Screenshots + checks, 17 Nov 2026 |
+| SHIP-15 | Critical-flow Compose instrumentation harness: onboarding, focus pause/resume/end, back, recreation, backgrounding, duplicate start, completion, and geometry regressions | QA | `c83ad0c` — 10 tests on SM-X115 |
 
 ### Verified snapshot
 
@@ -76,24 +77,22 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | 17 Nov 2026 | `5517fff` | Activity landing/detail, theme previews, icon switch, themed splash, Tide Garden, Forest regression |
 | 17 Nov 2026 | `a2321b2` | Profile dolphin, Forest/Ocean settings, Focus Mode, Progress, Missions, notifications empty state |
 | 17 Nov 2026 | `51992da` | Forest gear |
+| 18 Nov 2026 | `c83ad0c` | 10 instrumentation tests; Progress/Missions collisions, focus ring, completion scrim, streak date, chart type floor |
 
 ---
 
 ## 2. Recommended next batches
 
-### Batch A — quick polish (small, high visibility)
+### Batch A — remaining quick wins
 
 | ID | Item | Why now |
 |---|---|---|
-| REV-01 | Move the Progress date chip out of the coral medallion | Control/decoration collision |
-| REV-02 | Move the Missions help button out of the turtle medallion | Same collision pattern |
-| REV-03 | Remove the dark rectangular scrim on focus completion | Visible hard-edged artefact |
-| REV-05 | Strengthen the focus timer ring track; stop the low-progress cap reading as a toggle | The signature timer looks unfinished |
-| REV-07 | Keep today's date number in the streak calendar and add a marker | “Today” is currently unlabelled |
-| VIS-03 | Raise chart/label type floor to 10–11 sp | Accessibility |
 | UX-03 | Permission and setup UX: actionable “Set up” instead of dead-end “Permission required” | Controls look broken in default state |
 | UX-04 | Feedback and undo layer: icon-change confirmation, notification clear undo, haptics | New actions currently give no closure |
 | UX-06 | Tide Garden stage detail sheet + unlock celebration | Locks currently have no path or payoff |
+| REV-04 | Replace the Wi-Fi-like Home headline accent | Ambiguous icon |
+| REV-09 | Feather/mask the Focus Mode turtle header | Visible rectangular crop seam |
+| REV-08 | Remove violet/amber decorative tiles from Ocean surfaces | Palette consistency |
 
 ### Batch B — adaptive + accessibility
 
@@ -162,7 +161,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 |---|---|---|---|---|---|---|
 | VIS-01 | Spacing scale (4/8/12/16/20/24) applied to cards, sections, dialogs | Predictable rhythm | P2 | M | Backlog | — |
 | VIS-02 | Radius scale (12/16/20/24/28) mapped to components | Consistent shapes | P2 | S | Backlog | — |
-| VIS-03 | Type floor: no labels below 10–11 sp; chart labels 10–11 sp | Readability | P1 | S | Next | E-01 |
+| VIS-03 | Type floor: no labels below 10–11 sp; chart labels 10–11 sp | Readability | P1 | S | Shipped | E-01 — Progress labels raised to 10 sp in `c83ad0c` |
 | VIS-04 | Palette discipline: remove violet/amber decorative tiles from Ocean; amber reserved for warnings | Cohesive theme | P1 | M | Backlog | E-03 |
 | VIS-05 | Glass hierarchy: page/card/control levels with fixed blur, tint, shadow | Depth consistency | P2 | M | Backlog | E-03 |
 | VIS-06 | Illustration/medallion size system (132/190/210/220) and ring weight | Scalable artwork | P2 | S | Backlog | — |
@@ -171,17 +170,11 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 ## 7. Review findings still open
 
-Severity comes from the on-device review; `Next` items are scheduled for Batch A.
+Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`, `REV-06`, and `REV-07` are fixed in `c83ad0c`; see section 8.
 
 | ID | Finding | Severity | Effort | Status | Evidence / fix direction |
 |---|---|---|---|---|---|
-| REV-01 | Progress “This Week” chip sits inside the coral medallion | High | S | Next | Move chip to top-start or start medallion below the control row |
-| REV-02 | Missions help “?” button sits inside the turtle medallion | High | S | Next | Reserve a top control row; start medallion below it |
-| REV-03 | Focus completion has a hard-edged dark rectangular band under the check badge | High | S | Next | Remove the material-background scrim for Ocean; use a radial fade or none |
 | REV-04 | Home headline accent after “life.” reads as a Wi-Fi symbol | Medium | S | Backlog | Replace two arcs + dot with a wave underline or shell mark |
-| REV-05 | Focus timer ring track is nearly invisible; low-progress cap reads as a toggle | High | S | Next | Raise track contrast; single-colour cap until progress is meaningful |
-| REV-06 | Chart labels are 8 sp; bars are square while cards are rounded | High | S | Backlog | 10–11 sp labels, 8 dp rounded bar tops, label only non-zero bars |
-| REV-07 | Streak calendar replaces today’s date number with a leaf | High | S | Next | Keep “17”, add a leaf/dot marker |
 | REV-08 | Violet/amber decorative icon tiles break the Ocean palette | Medium | M | Backlog | Map decorative tiles to Ocean tokens; amber only for warnings |
 | REV-09 | Focus Mode turtle header has a visible rectangular crop seam | Medium | S | Backlog | Use the medallion/feather treatment from other screens |
 | REV-10 | Medallion rings are thin/aliased; dark discs read as stickers | Low | S | Backlog | Thicker ring, outer glow, page-matched disc |
@@ -197,6 +190,13 @@ Severity comes from the on-device review; `Next` items are scheduled for Batch A
 | FIX-01 | Activity landing art collided with the subtitle/search and had a hard rectangular seam | Feathered/dimmed header art; text remains on the page background | `5517fff` |
 | FIX-02 | Activity detail hero was nearly black and the activity art was invisible | Ocean activity art with a lighter scrim | `5517fff` |
 | FIX-03 | Quick-pick favourites crowded body copy and caused truncation | Heart moved onto the artwork; text gets full card width | `5517fff` |
+| REV-01 | Progress “This Week” chip sat inside the coral medallion | Chip moved to the top-start control lane; bounds regression test added | `c83ad0c` |
+| REV-02 | Missions help “?” sat inside the turtle medallion | Medallion lowered below the control row; bounds regression test added | `c83ad0c` |
+| REV-03 | Focus completion had a hard dark rectangular scrim | Ocean completion no longer draws the scrim; completion screenshot test added | `c83ad0c` |
+| REV-05 | Focus ring track was nearly invisible; low-progress cap looked like a toggle | Visible accent track; glow/cap suppressed until progress is meaningful | `c83ad0c` |
+| REV-06 | Chart labels were 8 sp; bars looked square | 10 sp labels; 8 dp rounded bar tops | `c83ad0c` |
+| REV-07 | Streak calendar replaced today’s number with a leaf | Date number retained with a small marker | `c83ad0c` |
+| VIS-03 | Labels below 10 sp in Progress | Chart, calendar, badge, and goal labels raised to 10 sp | `c83ad0c` |
 
 **Partial:** pack-art consistency is resolved for Activities, but Focus Mode still uses a raw rectangular crop (`REV-09`).
 
@@ -244,4 +244,5 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 
 | Date | Change |
 |---|---|
-| 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened 12 next items and 31 backlog items from the UX/UI review and roadmap. |
+| 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
+| 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |

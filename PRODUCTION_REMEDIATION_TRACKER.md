@@ -258,17 +258,13 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 ### TEST-01 — UI, instrumentation, screenshot, and E2E tests
 
 - **Implementation:** added the Android instrumentation runner and an `AppLaunchTest` that launches `MainActivity` with `ActivityScenario` and fails if the activity finishes during startup.
-- **TEST-01a (17 Nov 2026):** added JetBrains Compose `ui-test-junit4`, the AndroidX `ui-test-manifest`, stable test tags for onboarding, Home, bottom navigation, Focus, the end-session dialog, and theme tiles, plus `CriticalFlowTest`:
-  - onboarding → Home
-  - Start Focus → pause → resume → cancel end → confirm end → Home
-  - system back → end dialog → dismiss → session still active
-  - paused session survives activity recreation
-  - running session survives background/foreground
-  - rapid duplicate Start Focus taps create only one Focus screen
-  - early end asserts Home focus time is unchanged
-- **Verification:** `./gradlew :app:connectedDebugAndroidTest` on the SM-X115 (192.168.1.15:5555) — **7 tests, 0 failures, 0 errors, 0 skipped**. `AppLaunchTest` 4.07 s; `CriticalFlowTest` 6 tests (3.75–6.80 s each).
+- **TEST-01a (18 Nov 2026):** added JetBrains Compose `ui-test-junit4`, the AndroidX `ui-test-manifest`, stable test tags for onboarding, Home, bottom navigation, Focus, the end-session dialog, theme tiles, Progress/Missions headers, and completion, plus:
+  - `CriticalFlowTest` (6): onboarding → Home; Start Focus → pause → resume → cancel end → confirm end → Home; system back → end dialog → dismiss; paused session survives activity recreation; running session survives backgrounding; rapid duplicate Start Focus taps create one screen; early end leaves Home focus time unchanged.
+  - `LayoutRegressionTest` (2): Progress date chip vs coral medallion bounds; Missions help button vs turtle medallion bounds.
+  - `FocusCompletionTest` (1): seeds a pending completion through the real repository, verifies the completion surface, and saves a capture for visual review.
+- **Verification:** `./gradlew :app:connectedDebugAndroidTest` on the SM-X115 (192.168.1.15:5555) — **10 tests, 0 failures, 0 errors, 0 skipped**. App launch 3.3 s; critical-flow 3.9–6.7 s; layout 4.5 s each; completion 5.2 s. Commit `c83ad0c`.
 - **Remaining:** activity/theme/notification-permission flows, screenshot regression, and staging sync E2E.
-- **Status:** IMPLEMENTED (critical onboarding/focus flow covered; broader UI suite pending)
+- **Status:** IMPLEMENTED (onboarding/focus/layout/completion covered; broader UI suite pending)
 
 ### TEST-02 — Coverage, performance, load, and security gates
 
