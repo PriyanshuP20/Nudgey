@@ -42,8 +42,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 16 |
-| Next | 9 |
+| Shipped | 17 |
+| Next | 7 |
 | Backlog | 32 |
 | Fixed review findings | 10 |
 | Blocked | 0 |
@@ -70,6 +70,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-14 | Full device verification of Ocean screens and Forest regression (gear, activities, Focus Tree → Profile) | QA | Screenshots + checks, 17 Nov 2026 |
 | SHIP-15 | Critical-flow Compose instrumentation harness: onboarding, focus pause/resume/end, back, recreation, backgrounding, duplicate start, completion, and geometry regressions | QA | `c83ad0c` — 10 tests on SM-X115 |
 | SHIP-16 | Activity flow coverage and Home quick-pick navigation fix (selected activity now opens its detail) | QA | `bbdfa51` — 3 tests; 13 total on SM-X115 |
+| SHIP-17 | A11Y-03 + A11Y-02: 48 dp targets, dialog/back/calendar/heart/focus controls, focus disclaimer, login legal/placeholder contrast | Accessibility | `d4d2312` — 4 target tests + 4 palette contrast tests; 17 device tests total |
 
 ### Verified snapshot
 
@@ -80,6 +81,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | 17 Nov 2026 | `51992da` | Forest gear |
 | 18 Nov 2026 | `c83ad0c` | 10 instrumentation tests; Progress/Missions collisions, focus ring, completion scrim, streak date, chart type floor |
 | 18 Nov 2026 | `bbdfa51` | Activity flow tests; Home quick picks now open the selected activity detail |
+| 18 Nov 2026 | `d4d2312` | 48 dp target/contrast pass; 17 instrumentation tests |
 
 ---
 
@@ -102,8 +104,6 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 |---|---|---|
 | ADAPT-01 | Tablet two-pane layouts and landscape support | Biggest remaining UX gap on the test device |
 | A11Y-01 | Large-text audit at 130–200% font scale | Text expansion and card wrapping |
-| A11Y-02 | Contrast pass on faint labels, 8 sp chart text, disclaimers, glass text | Readability |
-| A11Y-03 | Enforce 48 dp touch targets | Touch accuracy |
 
 ### Batch C — focus loop
 
@@ -149,8 +149,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | ID | Item | UX outcome | Priority | Effort | Status | Maps to |
 |---|---|---|---|---|---|---|
 | A11Y-01 | Large-text audit (130–200%) across Home, Focus, Progress, Tide Garden, Settings | No clipped or overlapping copy | P1 | M | Next | E-01 |
-| A11Y-02 | Contrast pass: faint labels, chart labels, disclaimers, glass-on-photo text | WCAG-minded readability | P1 | M | Next | E-01 |
-| A11Y-03 | Enforce 48 dp touch targets (hearts, chips, chevrons, back/help) | Touch accuracy | P1 | S | Next | E-01 |
+| A11Y-02 | Contrast pass: faint labels, chart labels, disclaimers, glass-on-photo text | WCAG-minded readability | P1 | M | Shipped | E-01 — `d4d2312` |
+| A11Y-03 | Enforce 48 dp touch targets (hearts, chips, chevrons, back/help) | Touch accuracy | P1 | S | Shipped | E-01 — `d4d2312` |
 | A11Y-04 | TalkBack semantics for charts, Tide Garden stages, progress bars, live timers | Screen-reader parity | P1 | M | Backlog | E-01 |
 | A11Y-05 | In-app Reduce Motion and Haptics settings (in addition to system setting) | User control | P1 | S | Backlog | UX-01, E-03 |
 | A11Y-06 | Color-blind-safe status: icons + labels, never colour alone | Status clarity | P2 | S | Backlog | — |
@@ -249,3 +249,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
+| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`): 48 dp targets, readable focus/login microcopy, palette contrast tests. |

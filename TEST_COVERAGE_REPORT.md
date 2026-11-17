@@ -8,10 +8,10 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 83 | PASS |
+| Android/KMP host tests (all modules) | 90 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
-| **Total automated tests executed** | **102** | **0 failures, 0 errors, 0 skipped** |
-| Android instrumentation (`:app:connectedDebugAndroidTest`) | 13 | PASS on SM-X115 |
+| **Total automated tests executed** | **109** | **0 failures, 0 errors, 0 skipped** |
+| Android instrumentation (`:app:connectedDebugAndroidTest`) | 17 | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
 | Android device smoke | 1 device | PASS (no FATAL/ANR in logcat) |
@@ -30,7 +30,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | `backend` (`BackendIntegrationTest`, `AppConfigTest`, `RateLimiterTest`, `MetricsRegistryTest`) | 15 |
 | `:core:auth` (`AuthModuleTest`, `DefaultAuthRepositoryTest`, `EncryptedPayloadCodecTest`, PBKDF2/migration) | 16 |
 | `:core:data` (`BackendUpdatePolicyRepositoryTest`; dead `PostRepositoryImplTest` removed) | 5 |
-| `:core:designsystem` | 9 |
+| `:core:designsystem` | 16 |
 | `:core:featureflags` | 8 |
 | `:core:localization` | 5 |
 | `:core:navigation` | 6 |
@@ -50,7 +50,8 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | SEC-01 | `EncryptedPayloadCodecTest` | encrypted round-trip, legacy plaintext migration, corrupt payload fails closed, wrong key fails closed |
 | SEC-07 | `AndroidPbkdf2PasswordHasherTest`, `LocalAuthProviderMigrationTest` | PBKDF2 round-trip, unique salts, legacy SHA verifier, upgrade-on-sign-in, no fake token |
 | OBS-01 | `MetricsRegistryTest` | route normalization, request/error/status aggregation |
-| TEST-01 | `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`, `LayoutRegressionTest`, `FocusCompletionTest` | launch; onboarding; focus start/pause/resume/cancel end/confirm end; back; recreation; backgrounding; duplicate start; activity detail/session/end/recreation; completion; Progress/Missions control-bound regressions |
+| TEST-01 | `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`, `AccessibilityTargetTest`, `LayoutRegressionTest`, `FocusCompletionTest` | launch; onboarding; focus start/pause/resume/cancel end/confirm end; back; recreation; backgrounding; duplicate start; activity detail/session/end/recreation; 48 dp target bounds; completion; layout regressions |
+| A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).
 
@@ -69,7 +70,9 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Rate limiting | Unit tests | Window, eviction, bound |
 | Backend health semantics | Integration test | `/healthz` DB state `ok` against embedded PostgreSQL |
 | Backend auth/sync/content/deletion | Integration tests | 6 backend integration cases pass |
-| App launch/render smoke | Instrumentation on SM-X115 | `AppLaunchTest` + `CriticalFlowTest` pass (13 tests total) |
+| App launch/render smoke | Instrumentation on SM-X115 | 17 tests pass |
+| Accessibility targets | Instrumentation on SM-X115 | 48 dp bounds for Home/Focus/Settings/Missions/dialog/calendar/favorite controls |
+| Accessibility contrast | Host test | 4 palette contrast tests pass |
 | Backend metrics endpoint | Unit + integration | 2 metrics tests + authorized/denied route checks |
 | Reduced motion | Build + static; device animator-scale check | Infinite decorative animations snap when motion is disabled |
 | Website upgrade | Two clean builds, lint, audit | 0 advisories in production deps |
@@ -77,7 +80,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 
 ## 5. What is still not covered
 
-- Compose UI tests for theme switching, notification permission, form validation, and screenshot regression.
+- Compose UI tests for theme switching, notification permission, large-font layout, form validation, and screenshot regression.
 - Instrumentation tests for theme switching, notification permission, foreground-service restrictions, Doze, DND, and boot behaviour.
 - Screenshot regression across Forest/Ocean/White/Dark and font scales.
 - End-to-end sync between the app and a staging backend with a real Firebase user.

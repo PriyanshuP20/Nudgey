@@ -263,9 +263,18 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `LayoutRegressionTest` (2): Progress date chip vs coral medallion bounds; Missions help button vs turtle medallion bounds.
   - `FocusCompletionTest` (1): seeds a pending completion through the real repository, verifies the completion surface, and saves a capture for visual review.
   - `ActivityFlowTest` (3): Home quick pick → activity detail → session; pause/resume; cancel/confirm end; paused session survives recreation; rapid duplicate start creates one session.
-- **Verification:** `./gradlew :app:connectedDebugAndroidTest` on the SM-X115 (192.168.1.15:5555) — **13 tests, 0 failures, 0 errors, 0 skipped**. App launch 0.8 s; critical-flow 2.5–4.8 s; layout 3.0–3.3 s; completion 3.7 s; activity 3.9–11.9 s. Commits `c83ad0c`, `bbdfa51`.
+  - `AccessibilityTargetTest` (4): real semantics bounds for Home/Focus/Settings/Missions controls, calendar/date chip, and quick-pick favorite target.
+- **Verification:** `./gradlew :app:connectedDebugAndroidTest` on the SM-X115 (192.168.1.15:5555) — **17 tests, 0 failures, 0 errors, 0 skipped**. Commits `c83ad0c`, `bbdfa51`, `d4d2312`.
 - **Remaining:** theme/notification-permission flows, screenshot regression, and staging sync E2E. Permission-state automation needs an out-of-process harness: granting/revoking `POST_NOTIFICATIONS` kills the instrumented app process, so it cannot be driven from the in-process test.
-- **Status:** IMPLEMENTED (onboarding/focus/activity/layout/completion covered; theme/permission flows pending)
+- **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion covered; theme/permission flows pending)
+
+### A11Y-03 + A11Y-02 — Touch targets and contrast
+
+- **Defect:** Settings/Missions back and help, dialog close, calendar arrows, goal steppers, login back, and quick-pick favorites were 34–44 dp; the focus disclaimer and login legal/placeholder text used low-opacity tokens.
+- **Fix:** expanded hit areas to 48 dp while keeping the visual circles at 34–40 dp where needed; raised focus disclaimer to 12 sp `textMid`; raised login placeholders/legal/guest microcopy; added `AccessibilityTargetTest` and `PaletteContrastTest` (WCAG contrast formula over palette surfaces).
+- **Verification:** 17 device tests + 4 palette contrast tests pass; device screenshots on Settings, Missions, Progress/Streak, Activities, Focus, and Login.
+- **Status:** VERIFIED
+- **Commit:** `d4d2312`
 
 ### Additional verified defect — Home activity quick picks
 
