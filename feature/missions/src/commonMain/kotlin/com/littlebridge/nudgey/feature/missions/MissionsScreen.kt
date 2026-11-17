@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
@@ -63,43 +64,104 @@ fun MissionsScreen(
 
     MissionsPage(modifier = modifier, bottomContentPadding = bottomContentPadding) {
         MissionsHero(onBack = onBack, onHelp = { showHelp = true })
-        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-            Spacer(modifier = Modifier.height(8.dp))
-            MissionLevelCard(
-                level = state.level,
-                stageLabel = missionLevelStageLabel(state.levelStage),
-                xp = state.totalXp,
-                nextLevelXp = state.nextLevelXp,
-                fraction = state.experienceProgress,
-                onClick = { showLevel = true },
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            MissionTabRow(
-                selected = selectedTab,
-                onSelect = { selectedTab = it },
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            when (selectedTab) {
-                MissionTab.DAILY -> {
-                    DailySection(state, onMissionClick)
-                    Spacer(modifier = Modifier.height(22.dp))
-                    WeeklySection(state, onMissionClick)
-                    Spacer(modifier = Modifier.height(22.dp))
-                    SpecialSection(
+        val wide = LocalWideContent.current
+        if (wide) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .testTag("missions_wide"),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.82f)
+                        .testTag("missions_controls_pane"),
+                ) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    MissionLevelCard(
+                        level = state.level,
+                        stageLabel = missionLevelStageLabel(state.levelStage),
+                        xp = state.totalXp,
+                        nextLevelXp = state.nextLevelXp,
+                        fraction = state.experienceProgress,
+                        onClick = { showLevel = true },
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    MissionTabRow(
+                        selected = selectedTab,
+                        onSelect = { selectedTab = it },
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1.18f)
+                        .testTag("missions_content_pane"),
+                ) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    when (selectedTab) {
+                        MissionTab.DAILY -> {
+                            DailySection(state, onMissionClick)
+                            Spacer(modifier = Modifier.height(22.dp))
+                            WeeklySection(state, onMissionClick)
+                            Spacer(modifier = Modifier.height(22.dp))
+                            SpecialSection(
+                                state = state,
+                                onMissionClick = onMissionClick,
+                                onViewAll = { selectedTab = MissionTab.SPECIAL },
+                            )
+                        }
+                        MissionTab.WEEKLY -> WeeklySection(state, onMissionClick)
+                        MissionTab.SPECIAL -> SpecialSection(
+                            state = state,
+                            onMissionClick = onMissionClick,
+                            onViewAll = null,
+                        )
+                        MissionTab.COMPLETED -> CompletedSection(state)
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+            }
+        } else {
+            Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+                Spacer(modifier = Modifier.height(8.dp))
+                MissionLevelCard(
+                    level = state.level,
+                    stageLabel = missionLevelStageLabel(state.levelStage),
+                    xp = state.totalXp,
+                    nextLevelXp = state.nextLevelXp,
+                    fraction = state.experienceProgress,
+                    onClick = { showLevel = true },
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                MissionTabRow(
+                    selected = selectedTab,
+                    onSelect = { selectedTab = it },
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                when (selectedTab) {
+                    MissionTab.DAILY -> {
+                        DailySection(state, onMissionClick)
+                        Spacer(modifier = Modifier.height(22.dp))
+                        WeeklySection(state, onMissionClick)
+                        Spacer(modifier = Modifier.height(22.dp))
+                        SpecialSection(
+                            state = state,
+                            onMissionClick = onMissionClick,
+                            onViewAll = { selectedTab = MissionTab.SPECIAL },
+                        )
+                    }
+                    MissionTab.WEEKLY -> WeeklySection(state, onMissionClick)
+                    MissionTab.SPECIAL -> SpecialSection(
                         state = state,
                         onMissionClick = onMissionClick,
-                        onViewAll = { selectedTab = MissionTab.SPECIAL },
+                        onViewAll = null,
                     )
+                    MissionTab.COMPLETED -> CompletedSection(state)
                 }
-                MissionTab.WEEKLY -> WeeklySection(state, onMissionClick)
-                MissionTab.SPECIAL -> SpecialSection(
-                    state = state,
-                    onMissionClick = onMissionClick,
-                    onViewAll = null,
-                )
-                MissionTab.COMPLETED -> CompletedSection(state)
+                Spacer(modifier = Modifier.height(24.dp))
             }
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 

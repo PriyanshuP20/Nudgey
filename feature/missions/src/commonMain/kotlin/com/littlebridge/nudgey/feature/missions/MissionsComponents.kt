@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -67,7 +68,10 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
+import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -139,14 +143,18 @@ internal fun MissionsPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glassBackdrop = rememberLayerBackdrop()
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val wide = maxWidth >= WideContentMinWidth
         MissionsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
-        CompositionLocalProvider(LocalMissionGlassBackdrop provides glassBackdrop) {
+        CompositionLocalProvider(
+            LocalMissionGlassBackdrop provides glassBackdrop,
+            LocalWideContent provides wide,
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = 660.dp)
+                    .widthIn(max = if (wide) WideContentMaxWidth else 660.dp)
                     .align(Alignment.TopCenter),
             ) {
                 Column(

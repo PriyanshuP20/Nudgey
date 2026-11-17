@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.feature.progress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ internal fun ProgressStreakTab(
     onInfo: (String, String) -> Unit,
     onMilestones: () -> Unit,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
 ) {
     val streak = state.streak
     val palette = nudgeyTheme().palette
@@ -75,75 +77,113 @@ internal fun ProgressStreakTab(
         commonTime?.let { "$commonTimeTitle: $it" },
         activeDaysBody,
     ).joinToString("\n")
-    ProgressMetricGrid(
-        metrics = listOf(
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_current_streak),
-                value = progressDayCount(streak.currentStreak),
-                icon = Icons.Outlined.LocalFireDepartment,
-                tint = ProgressColors.Coral,
-                container = palette.danger.copy(alpha = 0.16f),
-                change = streak.currentStreakChange,
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_longest_streak),
-                value = progressDayCount(streak.longestStreak),
-                icon = Icons.Outlined.WorkspacePremium,
-                tint = ProgressColors.Gold,
-                container = palette.accent.copy(alpha = 0.14f),
-                change = null,
-                footnote = stringResource(Res.string.progress_all_time),
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_consistency),
-                value = progressPercent(streak.consistencyPercent),
-                icon = Icons.Outlined.CalendarMonth,
-                tint = ProgressColors.Lime,
-                container = palette.accent.copy(alpha = 0.14f),
-                change = streak.consistencyChange,
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_total_streaks),
-                value = streak.totalStreaks.toString(),
-                icon = Icons.Outlined.EmojiEvents,
-                tint = ProgressColors.Purple,
-                container = palette.accent.copy(alpha = 0.14f),
-                change = null,
-                footnote = stringResource(Res.string.progress_all_time),
-            ),
+    val metrics = listOf(
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_current_streak),
+            value = progressDayCount(streak.currentStreak),
+            icon = Icons.Outlined.LocalFireDepartment,
+            tint = ProgressColors.Coral,
+            container = palette.danger.copy(alpha = 0.16f),
+            change = streak.currentStreakChange,
         ),
-        modifier = modifier,
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_longest_streak),
+            value = progressDayCount(streak.longestStreak),
+            icon = Icons.Outlined.WorkspacePremium,
+            tint = ProgressColors.Gold,
+            container = palette.accent.copy(alpha = 0.14f),
+            change = null,
+            footnote = stringResource(Res.string.progress_all_time),
+        ),
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_consistency),
+            value = progressPercent(streak.consistencyPercent),
+            icon = Icons.Outlined.CalendarMonth,
+            tint = ProgressColors.Lime,
+            container = palette.accent.copy(alpha = 0.14f),
+            change = streak.consistencyChange,
+        ),
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_total_streaks),
+            value = streak.totalStreaks.toString(),
+            icon = Icons.Outlined.EmojiEvents,
+            tint = ProgressColors.Purple,
+            container = palette.accent.copy(alpha = 0.14f),
+            change = null,
+            footnote = stringResource(Res.string.progress_all_time),
+        ),
     )
-    Spacer(modifier = Modifier.height(14.dp))
     val canGoNext = streak.calendar.year * 12 + streak.calendar.month <
         state.currentMonth.year * 12 + state.currentMonth.month
-    ProgressStreakCalendarCard(
-        data = streak.calendar,
-        currentStreak = streak.currentStreak,
-        canGoNext = canGoNext,
-        onPrevious = onPreviousMonth,
-        onNext = onNextMonth,
-    )
-    Spacer(modifier = Modifier.height(14.dp))
-    ProgressMilestoneCard(
-        milestones = streak.milestones,
-        onViewAll = onMilestones,
-    )
-    Spacer(modifier = Modifier.height(14.dp))
-    StreakInsightsCard(
-        bestDay = fullBestDay,
-        bestDayMinutes = streak.bestDayMinutes,
-        commonTime = commonTime,
-        activeDays = streak.activeDays,
-        rangeDays = streak.rangeDays,
-        onSeeAll = { onInfo(streakInsightsTitle, streakInsightsBody) },
-        onInfo = onInfo,
-    )
-    Spacer(modifier = Modifier.height(14.dp))
-    ProgressQuoteCard(
-        title = stringResource(Res.string.progress_quote_streak_title),
-        body = stringResource(Res.string.progress_quote_streak_body),
-    )
+    if (wide) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                ProgressMetricGrid(metrics = metrics, columns = 2)
+                Spacer(modifier = Modifier.height(14.dp))
+                ProgressStreakCalendarCard(
+                    data = streak.calendar,
+                    currentStreak = streak.currentStreak,
+                    canGoNext = canGoNext,
+                    onPrevious = onPreviousMonth,
+                    onNext = onNextMonth,
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                ProgressMilestoneCard(
+                    milestones = streak.milestones,
+                    onViewAll = onMilestones,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                StreakInsightsCard(
+                    bestDay = fullBestDay,
+                    bestDayMinutes = streak.bestDayMinutes,
+                    commonTime = commonTime,
+                    activeDays = streak.activeDays,
+                    rangeDays = streak.rangeDays,
+                    onSeeAll = { onInfo(streakInsightsTitle, streakInsightsBody) },
+                    onInfo = onInfo,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                ProgressQuoteCard(
+                    title = stringResource(Res.string.progress_quote_streak_title),
+                    body = stringResource(Res.string.progress_quote_streak_body),
+                )
+            }
+        }
+    } else {
+        ProgressMetricGrid(metrics = metrics, modifier = modifier)
+        Spacer(modifier = Modifier.height(14.dp))
+        ProgressStreakCalendarCard(
+            data = streak.calendar,
+            currentStreak = streak.currentStreak,
+            canGoNext = canGoNext,
+            onPrevious = onPreviousMonth,
+            onNext = onNextMonth,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        ProgressMilestoneCard(
+            milestones = streak.milestones,
+            onViewAll = onMilestones,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        StreakInsightsCard(
+            bestDay = fullBestDay,
+            bestDayMinutes = streak.bestDayMinutes,
+            commonTime = commonTime,
+            activeDays = streak.activeDays,
+            rangeDays = streak.rangeDays,
+            onSeeAll = { onInfo(streakInsightsTitle, streakInsightsBody) },
+            onInfo = onInfo,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        ProgressQuoteCard(
+            title = stringResource(Res.string.progress_quote_streak_title),
+            body = stringResource(Res.string.progress_quote_streak_body),
+        )
+    }
 }
 
 @Composable

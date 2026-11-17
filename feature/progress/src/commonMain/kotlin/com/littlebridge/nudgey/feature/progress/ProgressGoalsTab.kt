@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.feature.progress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,62 +49,89 @@ internal fun ProgressGoalsTab(
     onManageGoals: () -> Unit,
     onGoalClick: (GoalItemData) -> Unit,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
 ) {
     val goals = state.goals
     val palette = nudgeyTheme().palette
-    ProgressMetricGrid(
-        metrics = listOf(
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_daily_goals),
-                value = progressFraction(goals.dailyCurrent, goals.dailyTarget),
-                icon = Icons.Outlined.TrackChanges,
-                tint = ProgressColors.Lime,
-                container = palette.accent.copy(alpha = 0.14f),
-                accentText = progressPercent(percent(goals.dailyCurrent, goals.dailyTarget)),
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_weekly_goals),
-                value = progressFraction(goals.weeklyCurrent, goals.weeklyTarget),
-                icon = Icons.Outlined.CalendarMonth,
-                tint = ProgressColors.Purple,
-                container = palette.accent.copy(alpha = 0.14f),
-                accentText = progressPercent(percent(goals.weeklyCurrent, goals.weeklyTarget)),
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_monthly_goals),
-                value = progressFraction(goals.monthlyCurrent, goals.monthlyTarget),
-                icon = Icons.Outlined.EmojiEvents,
-                tint = ProgressColors.Gold,
-                container = palette.accent.copy(alpha = 0.14f),
-                accentText = progressPercent(percent(goals.monthlyCurrent, goals.monthlyTarget)),
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_habit_days),
-                value = progressFraction(goals.habitDays, goals.habitRangeDays),
-                icon = Icons.Outlined.Eco,
-                tint = ProgressColors.Lime,
-                container = palette.accent.copy(alpha = 0.14f),
-                accentText = progressPercent(percent(goals.habitDays, goals.habitRangeDays)),
-            ),
+    val metrics = listOf(
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_daily_goals),
+            value = progressFraction(goals.dailyCurrent, goals.dailyTarget),
+            icon = Icons.Outlined.TrackChanges,
+            tint = ProgressColors.Lime,
+            container = palette.accent.copy(alpha = 0.14f),
+            accentText = progressPercent(percent(goals.dailyCurrent, goals.dailyTarget)),
         ),
-        modifier = modifier,
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_weekly_goals),
+            value = progressFraction(goals.weeklyCurrent, goals.weeklyTarget),
+            icon = Icons.Outlined.CalendarMonth,
+            tint = ProgressColors.Purple,
+            container = palette.accent.copy(alpha = 0.14f),
+            accentText = progressPercent(percent(goals.weeklyCurrent, goals.weeklyTarget)),
+        ),
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_monthly_goals),
+            value = progressFraction(goals.monthlyCurrent, goals.monthlyTarget),
+            icon = Icons.Outlined.EmojiEvents,
+            tint = ProgressColors.Gold,
+            container = palette.accent.copy(alpha = 0.14f),
+            accentText = progressPercent(percent(goals.monthlyCurrent, goals.monthlyTarget)),
+        ),
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_habit_days),
+            value = progressFraction(goals.habitDays, goals.habitRangeDays),
+            icon = Icons.Outlined.Eco,
+            tint = ProgressColors.Lime,
+            container = palette.accent.copy(alpha = 0.14f),
+            accentText = progressPercent(percent(goals.habitDays, goals.habitRangeDays)),
+        ),
     )
-    Spacer(modifier = Modifier.height(14.dp))
-    GoalsListCard(
-        state = state,
-        onGoalListRange = onGoalListRange,
-        onGoalClick = onGoalClick,
-    )
-    Spacer(modifier = Modifier.height(14.dp))
-    GoalCategoriesCard(
-        categories = goals.categories,
-        onManageGoals = onManageGoals,
-    )
-    Spacer(modifier = Modifier.height(14.dp))
-    ProgressQuoteCard(
-        title = stringResource(Res.string.progress_quote_goals_title),
-        body = stringResource(Res.string.progress_quote_goals_body),
-    )
+    if (wide) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                ProgressMetricGrid(metrics = metrics, columns = 2)
+                Spacer(modifier = Modifier.height(14.dp))
+                GoalsListCard(
+                    state = state,
+                    onGoalListRange = onGoalListRange,
+                    onGoalClick = onGoalClick,
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                GoalCategoriesCard(
+                    categories = goals.categories,
+                    onManageGoals = onManageGoals,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                ProgressQuoteCard(
+                    title = stringResource(Res.string.progress_quote_goals_title),
+                    body = stringResource(Res.string.progress_quote_goals_body),
+                )
+            }
+        }
+    } else {
+        ProgressMetricGrid(metrics = metrics, modifier = modifier)
+        Spacer(modifier = Modifier.height(14.dp))
+        GoalsListCard(
+            state = state,
+            onGoalListRange = onGoalListRange,
+            onGoalClick = onGoalClick,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        GoalCategoriesCard(
+            categories = goals.categories,
+            onManageGoals = onManageGoals,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        ProgressQuoteCard(
+            title = stringResource(Res.string.progress_quote_goals_title),
+            body = stringResource(Res.string.progress_quote_goals_body),
+        )
+    }
 }
 
 @Composable

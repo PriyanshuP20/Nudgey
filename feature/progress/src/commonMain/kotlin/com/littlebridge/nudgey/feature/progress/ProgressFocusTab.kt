@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.progress
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +40,7 @@ internal fun ProgressFocusTab(
     onChartMode: (FocusChartMode) -> Unit,
     onInfo: (String, String) -> Unit,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
 ) {
     val focus = state.focus
     val palette = nudgeyTheme().palette
@@ -55,91 +57,149 @@ internal fun ProgressFocusTab(
     } else {
         noData
     }
-    ProgressMetricGrid(
-        metrics = listOf(
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_total_focus_time),
-                value = progressDuration(focus.totalMinutes),
-                icon = Icons.Outlined.Schedule,
-                tint = ProgressColors.Lime,
-                container = palette.accent.copy(alpha = 0.14f),
-                change = focus.minutesChange,
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_focus_sessions),
-                value = focus.sessions.toString(),
-                icon = Icons.Outlined.BarChart,
-                tint = ProgressColors.Lime,
-                container = palette.accent.copy(alpha = 0.14f),
-                change = focus.sessionsChange,
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_average_session),
-                value = progressDuration(focus.averageSessionMinutes),
-                icon = Icons.Outlined.Timer,
-                tint = ProgressColors.Blue,
-                container = palette.accent.copy(alpha = 0.14f),
-                change = focus.averageChange,
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_daily_average),
-                value = progressDuration(focus.dailyAverageMinutes),
-                icon = Icons.Outlined.WbSunny,
-                tint = ProgressColors.Lime,
-                container = palette.accent.copy(alpha = 0.14f),
-                change = focus.dailyAverageChange,
-            ),
+    val metrics = listOf(
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_total_focus_time),
+            value = progressDuration(focus.totalMinutes),
+            icon = Icons.Outlined.Schedule,
+            tint = ProgressColors.Lime,
+            container = palette.accent.copy(alpha = 0.14f),
+            change = focus.minutesChange,
         ),
-        modifier = modifier,
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_focus_sessions),
+            value = focus.sessions.toString(),
+            icon = Icons.Outlined.BarChart,
+            tint = ProgressColors.Lime,
+            container = palette.accent.copy(alpha = 0.14f),
+            change = focus.sessionsChange,
+        ),
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_average_session),
+            value = progressDuration(focus.averageSessionMinutes),
+            icon = Icons.Outlined.Timer,
+            tint = ProgressColors.Blue,
+            container = palette.accent.copy(alpha = 0.14f),
+            change = focus.averageChange,
+        ),
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_daily_average),
+            value = progressDuration(focus.dailyAverageMinutes),
+            icon = Icons.Outlined.WbSunny,
+            tint = ProgressColors.Lime,
+            container = palette.accent.copy(alpha = 0.14f),
+            change = focus.dailyAverageChange,
+        ),
     )
-    Spacer(modifier = Modifier.height(14.dp))
-    FocusChartCard(state = state, onChartMode = onChartMode)
-    Spacer(modifier = Modifier.height(14.dp))
-    ProgressGlassCard {
-        Column(modifier = Modifier.padding(15.dp)) {
-            ProgressSectionHeader(
-                title = stringResource(Res.string.progress_focus_breakdown),
+    if (wide) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                ProgressMetricGrid(metrics = metrics, columns = 2)
+                Spacer(modifier = Modifier.height(14.dp))
+                FocusChartCard(state = state, onChartMode = onChartMode)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                ProgressGlassCard {
+                    Column(modifier = Modifier.padding(15.dp)) {
+                        ProgressSectionHeader(
+                            title = stringResource(Res.string.progress_focus_breakdown),
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        ProgressBreakdownDonut(
+                            slices = focus.breakdown,
+                            totalMinutes = focus.totalMinutes,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    FocusDetailTile(
+                        title = bestFocusTitle,
+                        value = progressTimeRange(focus.bestFocusStartHour, focus.bestFocusEndHour) ?: noData,
+                        description = stringResource(Res.string.progress_best_focus_time_desc),
+                        icon = Icons.Outlined.WbSunny,
+                        tint = ProgressColors.Gold,
+                        container = palette.accent.copy(alpha = 0.14f),
+                        onClick = { onInfo(bestFocusTitle, bestFocusBody) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    FocusDetailTile(
+                        title = longestTitle,
+                        value = if (focus.longestSessionMinutes > 0) {
+                            progressDuration(focus.longestSessionMinutes)
+                        } else {
+                            noData
+                        },
+                        description = stringResource(Res.string.progress_longest_session_desc),
+                        icon = Icons.Outlined.EmojiEvents,
+                        tint = ProgressColors.Gold,
+                        container = palette.accent.copy(alpha = 0.14f),
+                        onClick = { onInfo(longestTitle, longestBody) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                ProgressQuoteCard(
+                    title = stringResource(Res.string.progress_quote_focus_title),
+                    body = stringResource(Res.string.progress_quote_focus_body),
+                )
+            }
+        }
+    } else {
+        ProgressMetricGrid(metrics = metrics, modifier = modifier)
+        Spacer(modifier = Modifier.height(14.dp))
+        FocusChartCard(state = state, onChartMode = onChartMode)
+        Spacer(modifier = Modifier.height(14.dp))
+        ProgressGlassCard {
+            Column(modifier = Modifier.padding(15.dp)) {
+                ProgressSectionHeader(
+                    title = stringResource(Res.string.progress_focus_breakdown),
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                ProgressBreakdownDonut(
+                    slices = focus.breakdown,
+                    totalMinutes = focus.totalMinutes,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            FocusDetailTile(
+                title = bestFocusTitle,
+                value = progressTimeRange(focus.bestFocusStartHour, focus.bestFocusEndHour) ?: noData,
+                description = stringResource(Res.string.progress_best_focus_time_desc),
+                icon = Icons.Outlined.WbSunny,
+                tint = ProgressColors.Gold,
+                container = palette.accent.copy(alpha = 0.14f),
+                onClick = { onInfo(bestFocusTitle, bestFocusBody) },
+                modifier = Modifier.weight(1f),
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            ProgressBreakdownDonut(
-                slices = focus.breakdown,
-                totalMinutes = focus.totalMinutes,
+            Spacer(modifier = Modifier.width(8.dp))
+            FocusDetailTile(
+                title = longestTitle,
+                value = if (focus.longestSessionMinutes > 0) {
+                    progressDuration(focus.longestSessionMinutes)
+                } else {
+                    noData
+                },
+                description = stringResource(Res.string.progress_longest_session_desc),
+                icon = Icons.Outlined.EmojiEvents,
+                tint = ProgressColors.Gold,
+                container = palette.accent.copy(alpha = 0.14f),
+                onClick = { onInfo(longestTitle, longestBody) },
+                modifier = Modifier.weight(1f),
             )
         }
-    }
-    Spacer(modifier = Modifier.height(14.dp))
-    Row(modifier = Modifier.fillMaxWidth()) {
-        FocusDetailTile(
-            title = bestFocusTitle,
-            value = progressTimeRange(focus.bestFocusStartHour, focus.bestFocusEndHour) ?: noData,
-            description = stringResource(Res.string.progress_best_focus_time_desc),
-            icon = Icons.Outlined.WbSunny,
-            tint = ProgressColors.Gold,
-            container = palette.accent.copy(alpha = 0.14f),
-            onClick = { onInfo(bestFocusTitle, bestFocusBody) },
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        FocusDetailTile(
-            title = longestTitle,
-            value = if (focus.longestSessionMinutes > 0) {
-                progressDuration(focus.longestSessionMinutes)
-            } else {
-                noData
-            },
-            description = stringResource(Res.string.progress_longest_session_desc),
-            icon = Icons.Outlined.EmojiEvents,
-            tint = ProgressColors.Gold,
-            container = palette.accent.copy(alpha = 0.14f),
-            onClick = { onInfo(longestTitle, longestBody) },
-            modifier = Modifier.weight(1f),
+        Spacer(modifier = Modifier.height(14.dp))
+        ProgressQuoteCard(
+            title = stringResource(Res.string.progress_quote_focus_title),
+            body = stringResource(Res.string.progress_quote_focus_body),
         )
     }
-    Spacer(modifier = Modifier.height(14.dp))
-    ProgressQuoteCard(
-        title = stringResource(Res.string.progress_quote_focus_title),
-        body = stringResource(Res.string.progress_quote_focus_body),
-    )
 }
 
 @Composable

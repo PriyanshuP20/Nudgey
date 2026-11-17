@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -73,6 +74,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
+import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
@@ -276,14 +280,18 @@ internal fun SettingsPage(
 ) {
     val glassBackdrop = rememberLayerBackdrop()
 
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val wide = maxWidth >= WideContentMinWidth
         SettingsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
-        CompositionLocalProvider(LocalSettingsGlassBackdrop provides glassBackdrop) {
+        CompositionLocalProvider(
+            LocalSettingsGlassBackdrop provides glassBackdrop,
+            LocalWideContent provides wide,
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = 660.dp)
+                    .widthIn(max = if (wide) WideContentMaxWidth else 660.dp)
                     .align(Alignment.TopCenter),
             ) {
                 Column(

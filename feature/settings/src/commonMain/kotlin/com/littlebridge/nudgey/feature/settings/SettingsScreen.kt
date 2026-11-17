@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.common.LauncherIcon
@@ -162,271 +163,106 @@ private fun SettingsContent(
 
     SettingsPage(modifier = modifier, bottomContentPadding = bottomContentPadding) {
         SettingsHero(onBack = onBack)
-        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            SettingsSectionLabel(stringResource(Res.string.settings_account))
-            Spacer(modifier = Modifier.height(10.dp))
-            GlassSection {
-                ProfilePreviewRow(
-                    name = accountName,
-                    email = state.accountEmail?.takeIf { it.isNotBlank() },
-                    localAvatarPath = state.localAvatarPath,
-                    photoUrl = state.accountPhotoUrl,
-                    onClick = onProfileClick,
-                )
-                if (state.authEnabled && state.isGuest) {
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(Res.string.settings_sign_in),
-                        subtitle = stringResource(Res.string.settings_sign_in_desc),
-                        onClick = onUpgradeGuest,
-                        leading = {
-                            SettingsIconTile(
-                                icon = Icons.Outlined.Login,
-                                tint = SettingsColors.Lime,
-                                container = palette.accent.copy(alpha = 0.14f),
-                            )
-                        },
-                    )
+        val wide = LocalWideContent.current
+        Box(modifier = Modifier.padding(horizontal = 18.dp)) {
+            if (wide) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_wide"),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("settings_left_column"),
+                    ) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        SettingsAccountSection(
+                            state = state,
+                            accountName = accountName,
+                            onProfileClick = onProfileClick,
+                            onUpgradeGuest = onUpgradeGuest,
+                            onLogOutRequest = { showLogOutDialog = true },
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        SettingsFocusExperienceSection(
+                            onFocusModeClick = onFocusModeClick,
+                            onNotificationsClick = { dialog = SettingsDialog.Notifications },
+                            onDndClick = { dialog = SettingsDialog.Dnd },
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        SettingsPersonalizationSection(
+                            themesFeatureEnabled = state.themesFeatureEnabled,
+                            onAppearanceClick = { dialog = SettingsDialog.Appearance },
+                            onLanguageClick = { dialog = SettingsDialog.Language },
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("settings_right_column"),
+                    ) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        SettingsDataPrivacySection(
+                            telemetryConsentGranted = state.telemetryConsentGranted,
+                            onTelemetryConsentChange = onTelemetryConsentChange,
+                            onExportData = onExportData,
+                            onDeleteDataRequest = { showDeleteDataDialog = true },
+                            onDeleteAccountRequest = { showDeleteAccountDialog = true },
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        SettingsAboutSection(
+                            debugTools = state.debugTools,
+                            onAboutClick = { dialog = SettingsDialog.About },
+                            onDeveloperClick = { dialog = SettingsDialog.Developer },
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                        SettingsBrandFooter()
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                 }
-                if (state.authEnabled) {
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(Res.string.settings_log_out),
-                        subtitle = stringResource(Res.string.settings_log_out_desc),
-                        onClick = { showLogOutDialog = true },
-                        leading = {
-                            SettingsIconTile(
-                                icon = Icons.Outlined.Logout,
-                                tint = SettingsColors.Coral,
-                                container = palette.danger.copy(alpha = 0.16f),
-                            )
-                        },
+            } else {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SettingsAccountSection(
+                        state = state,
+                        accountName = accountName,
+                        onProfileClick = onProfileClick,
+                        onUpgradeGuest = onUpgradeGuest,
+                        onLogOutRequest = { showLogOutDialog = true },
                     )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            SettingsSectionLabel(stringResource(Res.string.settings_focus_experience))
-            Spacer(modifier = Modifier.height(10.dp))
-            GlassSection {
-                SettingsRow(
-                    title = stringResource(Res.string.settings_focus_mode),
-                    subtitle = stringResource(Res.string.settings_focus_mode_subtitle),
-                    onClick = onFocusModeClick,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.Eco,
-                            tint = SettingsColors.Lime,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_notifications_title),
-                    subtitle = stringResource(Res.string.settings_notifications_subtitle),
-                    onClick = { dialog = SettingsDialog.Notifications },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.NotificationsActive,
-                            tint = SettingsColors.Gold,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_dnd_title),
-                    subtitle = stringResource(Res.string.settings_dnd_subtitle),
-                    onClick = { dialog = SettingsDialog.Dnd },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.DarkMode,
-                            tint = SettingsColors.Purple,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            SettingsSectionLabel(stringResource(Res.string.settings_personalization))
-            Spacer(modifier = Modifier.height(10.dp))
-            GlassSection {
-                if (state.themesFeatureEnabled) {
-                    SettingsRow(
-                        title = stringResource(Res.string.settings_appearance),
-                        subtitle = stringResource(Res.string.settings_appearance_subtitle),
-                        onClick = { dialog = SettingsDialog.Appearance },
-                        modifier = Modifier.testTag("settings_appearance"),
-                        leading = {
-                            SettingsIconTile(
-                                icon = Icons.Outlined.Palette,
-                                tint = SettingsColors.Purple,
-                                container = palette.accent.copy(alpha = 0.14f),
-                            )
-                        },
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SettingsFocusExperienceSection(
+                        onFocusModeClick = onFocusModeClick,
+                        onNotificationsClick = { dialog = SettingsDialog.Notifications },
+                        onDndClick = { dialog = SettingsDialog.Dnd },
                     )
-                    SettingsDivider()
-                }
-                SettingsRow(
-                    title = stringResource(Res.string.settings_language),
-                    subtitle = stringResource(Res.string.settings_language_subtitle),
-                    onClick = { dialog = SettingsDialog.Language },
-                    leading = {
-                        SettingsIconTileContainer(
-                            tint = SettingsColors.Lime,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.settings_language_short),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                                color = SettingsColors.Lime,
-                            )
-                        }
-                    },
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            SettingsSectionLabel(stringResource(Res.string.settings_data_privacy))
-            Spacer(modifier = Modifier.height(10.dp))
-            GlassSection {
-                SettingsToggleRow(
-                    title = stringResource(Res.string.settings_telemetry_consent),
-                    subtitle = stringResource(Res.string.settings_telemetry_consent_desc),
-                    checked = state.telemetryConsentGranted,
-                    onCheckedChange = onTelemetryConsentChange,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.Info,
-                            tint = SettingsColors.Blue,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_export_data),
-                    subtitle = stringResource(Res.string.settings_export_data_desc),
-                    onClick = onExportData,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.FileDownload,
-                            tint = SettingsColors.Blue,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_delete_data),
-                    subtitle = stringResource(Res.string.settings_delete_data_desc),
-                    onClick = { showDeleteDataDialog = true },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.DeleteForever,
-                            tint = SettingsColors.Coral,
-                            container = palette.danger.copy(alpha = 0.16f),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_delete_account),
-                    subtitle = stringResource(Res.string.settings_delete_account_desc),
-                    onClick = { showDeleteAccountDialog = true },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.DeleteForever,
-                            tint = SettingsColors.Coral,
-                            container = palette.danger.copy(alpha = 0.16f),
-                        )
-                    },
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            GlassSection {
-                SettingsRow(
-                    title = stringResource(Res.string.settings_about_row),
-                    subtitle = stringResource(Res.string.settings_about_subtitle),
-                    onClick = { dialog = SettingsDialog.About },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.Info,
-                            tint = SettingsColors.Blue,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_terms_title),
-                    subtitle = stringResource(Res.string.settings_terms_subtitle),
-                    onClick = { urlOpener.open(AppLinks.TERMS) },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.Description,
-                            tint = SettingsColors.Green,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_legal_privacy_title),
-                    subtitle = stringResource(Res.string.settings_legal_privacy_subtitle),
-                    onClick = { urlOpener.open(AppLinks.PRIVACY) },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.PrivacyTip,
-                            tint = SettingsColors.Teal,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title = stringResource(Res.string.settings_support_title),
-                    subtitle = stringResource(Res.string.settings_support_subtitle),
-                    onClick = { urlOpener.open(AppLinks.supportMailto()) },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.MailOutline,
-                            tint = SettingsColors.Blue,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-                if (state.debugTools) {
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(Res.string.settings_developer),
-                        subtitle = stringResource(Res.string.settings_developer_subtitle),
-                        onClick = { dialog = SettingsDialog.Developer },
-                        leading = {
-                            SettingsIconTile(
-                                icon = Icons.Outlined.BugReport,
-                                tint = SettingsColors.Gold,
-                                container = palette.accent.copy(alpha = 0.14f),
-                            )
-                        },
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SettingsPersonalizationSection(
+                        themesFeatureEnabled = state.themesFeatureEnabled,
+                        onAppearanceClick = { dialog = SettingsDialog.Appearance },
+                        onLanguageClick = { dialog = SettingsDialog.Language },
                     )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SettingsDataPrivacySection(
+                        telemetryConsentGranted = state.telemetryConsentGranted,
+                        onTelemetryConsentChange = onTelemetryConsentChange,
+                        onExportData = onExportData,
+                        onDeleteDataRequest = { showDeleteDataDialog = true },
+                        onDeleteAccountRequest = { showDeleteAccountDialog = true },
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SettingsAboutSection(
+                        debugTools = state.debugTools,
+                        onAboutClick = { dialog = SettingsDialog.About },
+                        onDeveloperClick = { dialog = SettingsDialog.Developer },
+                    )
+                    Spacer(modifier = Modifier.height(18.dp))
+                    SettingsBrandFooter()
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp))
-            Text(
-                text = stringResource(Res.string.brand_name),
-                modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.labelSmall,
-                color = SettingsColors.TextFaint.copy(alpha = 0.7f),
-            )
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 
@@ -1289,4 +1125,318 @@ private fun SettingsDeveloperDialog(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+@Composable
+private fun SettingsAccountSection(
+    state: SettingsUiState,
+    accountName: String,
+    onProfileClick: () -> Unit,
+    onUpgradeGuest: () -> Unit,
+    onLogOutRequest: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SettingsSectionLabel(stringResource(Res.string.settings_account))
+        Spacer(modifier = Modifier.height(10.dp))
+        GlassSection {
+            ProfilePreviewRow(
+                name = accountName,
+                email = state.accountEmail?.takeIf { it.isNotBlank() },
+                localAvatarPath = state.localAvatarPath,
+                photoUrl = state.accountPhotoUrl,
+                onClick = onProfileClick,
+            )
+            if (state.authEnabled && state.isGuest) {
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(Res.string.settings_sign_in),
+                    subtitle = stringResource(Res.string.settings_sign_in_desc),
+                    onClick = onUpgradeGuest,
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.Login,
+                            tint = SettingsColors.Lime,
+                            container = palette.accent.copy(alpha = 0.14f),
+                        )
+                    },
+                )
+            }
+            if (state.authEnabled) {
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(Res.string.settings_log_out),
+                    subtitle = stringResource(Res.string.settings_log_out_desc),
+                    onClick = onLogOutRequest,
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.Logout,
+                            tint = SettingsColors.Coral,
+                            container = palette.danger.copy(alpha = 0.16f),
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsFocusExperienceSection(
+    onFocusModeClick: () -> Unit,
+    onNotificationsClick: () -> Unit,
+    onDndClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SettingsSectionLabel(stringResource(Res.string.settings_focus_experience))
+        Spacer(modifier = Modifier.height(10.dp))
+        GlassSection {
+            SettingsRow(
+                title = stringResource(Res.string.settings_focus_mode),
+                subtitle = stringResource(Res.string.settings_focus_mode_subtitle),
+                onClick = onFocusModeClick,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.Eco,
+                        tint = SettingsColors.Lime,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
+                },
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(Res.string.settings_notifications_title),
+                subtitle = stringResource(Res.string.settings_notifications_subtitle),
+                onClick = onNotificationsClick,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.NotificationsActive,
+                        tint = SettingsColors.Gold,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
+                },
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(Res.string.settings_dnd_title),
+                subtitle = stringResource(Res.string.settings_dnd_subtitle),
+                onClick = onDndClick,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.DarkMode,
+                        tint = SettingsColors.Purple,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsPersonalizationSection(
+    themesFeatureEnabled: Boolean,
+    onAppearanceClick: () -> Unit,
+    onLanguageClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SettingsSectionLabel(stringResource(Res.string.settings_personalization))
+        Spacer(modifier = Modifier.height(10.dp))
+        GlassSection {
+            if (themesFeatureEnabled) {
+                SettingsRow(
+                    title = stringResource(Res.string.settings_appearance),
+                    subtitle = stringResource(Res.string.settings_appearance_subtitle),
+                    onClick = onAppearanceClick,
+                    modifier = Modifier.testTag("settings_appearance"),
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.Palette,
+                            tint = SettingsColors.Purple,
+                            container = palette.accent.copy(alpha = 0.14f),
+                        )
+                    },
+                )
+                SettingsDivider()
+            }
+            SettingsRow(
+                title = stringResource(Res.string.settings_language),
+                subtitle = stringResource(Res.string.settings_language_subtitle),
+                onClick = onLanguageClick,
+                leading = {
+                    SettingsIconTileContainer(
+                        tint = SettingsColors.Lime,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.settings_language_short),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            color = SettingsColors.Lime,
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsDataPrivacySection(
+    telemetryConsentGranted: Boolean,
+    onTelemetryConsentChange: (Boolean) -> Unit,
+    onExportData: () -> Unit,
+    onDeleteDataRequest: () -> Unit,
+    onDeleteAccountRequest: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SettingsSectionLabel(stringResource(Res.string.settings_data_privacy))
+        Spacer(modifier = Modifier.height(10.dp))
+        GlassSection {
+            SettingsToggleRow(
+                title = stringResource(Res.string.settings_telemetry_consent),
+                subtitle = stringResource(Res.string.settings_telemetry_consent_desc),
+                checked = telemetryConsentGranted,
+                onCheckedChange = onTelemetryConsentChange,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.Info,
+                        tint = SettingsColors.Blue,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
+                },
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(Res.string.settings_export_data),
+                subtitle = stringResource(Res.string.settings_export_data_desc),
+                onClick = onExportData,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.FileDownload,
+                        tint = SettingsColors.Blue,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
+                },
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(Res.string.settings_delete_data),
+                subtitle = stringResource(Res.string.settings_delete_data_desc),
+                onClick = onDeleteDataRequest,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.DeleteForever,
+                        tint = SettingsColors.Coral,
+                        container = palette.danger.copy(alpha = 0.16f),
+                    )
+                },
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(Res.string.settings_delete_account),
+                subtitle = stringResource(Res.string.settings_delete_account_desc),
+                onClick = onDeleteAccountRequest,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.DeleteForever,
+                        tint = SettingsColors.Coral,
+                        container = palette.danger.copy(alpha = 0.16f),
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsAboutSection(
+    debugTools: Boolean,
+    onAboutClick: () -> Unit,
+    onDeveloperClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val urlOpener = koinInject<UrlOpener>()
+    GlassSection(modifier = Modifier.fillMaxWidth()) {
+        SettingsRow(
+            title = stringResource(Res.string.settings_about_row),
+            subtitle = stringResource(Res.string.settings_about_subtitle),
+            onClick = onAboutClick,
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.Info,
+                    tint = SettingsColors.Blue,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsRow(
+            title = stringResource(Res.string.settings_terms_title),
+            subtitle = stringResource(Res.string.settings_terms_subtitle),
+            onClick = { urlOpener.open(AppLinks.TERMS) },
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.Description,
+                    tint = SettingsColors.Green,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsRow(
+            title = stringResource(Res.string.settings_legal_privacy_title),
+            subtitle = stringResource(Res.string.settings_legal_privacy_subtitle),
+            onClick = { urlOpener.open(AppLinks.PRIVACY) },
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.PrivacyTip,
+                    tint = SettingsColors.Teal,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsRow(
+            title = stringResource(Res.string.settings_support_title),
+            subtitle = stringResource(Res.string.settings_support_subtitle),
+            onClick = { urlOpener.open(AppLinks.supportMailto()) },
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.MailOutline,
+                    tint = SettingsColors.Blue,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        if (debugTools) {
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(Res.string.settings_developer),
+                subtitle = stringResource(Res.string.settings_developer_subtitle),
+                onClick = onDeveloperClick,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.BugReport,
+                        tint = SettingsColors.Gold,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsBrandFooter() {
+    Text(
+        text = stringResource(Res.string.brand_name),
+        modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.labelSmall,
+        color = SettingsColors.TextFaint.copy(alpha = 0.7f),
+    )
 }

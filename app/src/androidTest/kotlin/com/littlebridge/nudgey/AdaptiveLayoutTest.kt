@@ -82,6 +82,24 @@ class AdaptiveLayoutTest {
     }
 
     @Test
+    fun landscapeSettingsProgressAndMissionsUseTwoPanes() {
+        setDisplaySize(width = 1340, height = 800)
+        launchApp()
+
+        composeRule.onNodeWithTag("rail_settings", useUnmergedTree = true).performClick()
+        waitForTag("settings_wide")
+        assertSideBySide("settings_left_column", "settings_right_column")
+
+        composeRule.onNodeWithTag("rail_progress", useUnmergedTree = true).performClick()
+        waitForTag("progress_wide")
+        assertSideBySide("progress_left_column", "progress_right_column")
+
+        composeRule.onNodeWithTag("rail_missions", useUnmergedTree = true).performClick()
+        waitForTag("missions_wide")
+        assertSideBySide("missions_controls_pane", "missions_content_pane")
+    }
+
+    @Test
     fun landscapeFocusUsesSideBySideTimerAndControls() {
         launchApp()
         resetFocusState()
@@ -142,6 +160,19 @@ class AdaptiveLayoutTest {
     private fun assertMinTarget(tag: String) {
         val nodes = composeRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("No semantics node for $tag", nodes.isNotEmpty())
+    }
+
+    private fun assertSideBySide(leftTag: String, rightTag: String) {
+        val left = bounds(leftTag)
+        val right = bounds(rightTag)
+        assertTrue(
+            "$leftTag $left should sit left of $rightTag $right",
+            left.left < right.left && left.right <= right.left + 1f,
+        )
+        assertTrue(
+            "$leftTag should not be empty",
+            left.width > 0f && left.height > 0f,
+        )
     }
 
     private fun bounds(tag: String): Rect =

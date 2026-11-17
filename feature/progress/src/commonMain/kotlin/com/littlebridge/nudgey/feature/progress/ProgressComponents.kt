@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -64,7 +65,10 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
+import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -132,7 +136,8 @@ internal fun ProgressPage(
 ) {
     val glassBackdrop = rememberLayerBackdrop()
     val palette = nudgeyTheme().palette
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val wide = maxWidth >= WideContentMinWidth
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -173,12 +178,15 @@ internal fun ProgressPage(
                 )
             }
         }
-        CompositionLocalProvider(LocalProgressGlassBackdrop provides glassBackdrop) {
+        CompositionLocalProvider(
+            LocalProgressGlassBackdrop provides glassBackdrop,
+            LocalWideContent provides wide,
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = 660.dp)
+                    .widthIn(max = if (wide) WideContentMaxWidth else 660.dp)
                     .align(Alignment.TopCenter),
             ) {
                 Column(
@@ -587,10 +595,11 @@ internal data class ProgressMetricSpec(
 internal fun ProgressMetricGrid(
     metrics: List<ProgressMetricSpec>,
     modifier: Modifier = Modifier,
+    columns: Int? = null,
 ) {
     val fontScale = LocalDensity.current.fontScale
-    val columns = if (fontScale > 1.15f) 2 else 4
-    val rows = metrics.chunked(columns)
+    val resolvedColumns = columns ?: if (fontScale > 1.15f) 2 else 4
+    val rows = metrics.chunked(resolvedColumns)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { rowMetrics ->
             Row(
@@ -603,7 +612,7 @@ internal fun ProgressMetricGrid(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                repeat(columns - rowMetrics.size) {
+                repeat(resolvedColumns - rowMetrics.size) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }

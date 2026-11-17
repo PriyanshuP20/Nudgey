@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
@@ -67,6 +68,7 @@ fun ProgressScreen(
         )
         !state.loaded -> ProgressLoading(bottomPadding = contentBottomPadding)
         else -> ProgressPage(bottomPadding = contentBottomPadding, modifier = modifier) {
+            val wide = LocalWideContent.current
             ProgressHeader(
                 rangeLabel = progressRangeLabel(state.dateRange),
                 onRangeClick = { overlay = ProgressOverlay.DateRange },
@@ -85,11 +87,13 @@ fun ProgressScreen(
                         onOpenProfile = onOpenProfile,
                         onOpenGarden = { overlay = ProgressOverlay.Garden },
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                        wide = wide,
                     )
                     ProgressTab.FOCUS_TIME -> ProgressFocusTab(
                         state = state,
                         onChartMode = viewModel::setFocusChartMode,
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                        wide = wide,
                     )
                     ProgressTab.STREAK -> ProgressStreakTab(
                         state = state,
@@ -97,12 +101,14 @@ fun ProgressScreen(
                         onNextMonth = viewModel::nextCalendarMonth,
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
                         onMilestones = { overlay = ProgressOverlay.Milestones },
+                        wide = wide,
                     )
                     ProgressTab.GOALS -> ProgressGoalsTab(
                         state = state,
                         onGoalListRange = viewModel::setGoalListRange,
                         onManageGoals = { overlay = ProgressOverlay.ManageGoals },
                         onGoalClick = { item -> overlay = ProgressOverlay.GoalDetails(item) },
+                        wide = wide,
                     )
                 }
                 Spacer(modifier = Modifier.padding(top = 22.dp))

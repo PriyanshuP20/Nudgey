@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,64 +62,103 @@ internal fun ProgressOverviewTab(
     onOpenGarden: () -> Unit,
     onInfo: (String, String) -> Unit,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
 ) {
     val overview = state.overview
     val palette = nudgeyTheme().palette
-    ProgressMetricGrid(
-        metrics = listOf(
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_focus_sessions),
-                value = overview.focusSessions.toString(),
-                icon = Icons.Outlined.BarChart,
-                tint = ProgressColors.Lime,
-                container = palette.accent.copy(alpha = 0.14f),
-                change = overview.sessionsChange,
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_focus_time),
-                value = progressDuration(overview.focusMinutes),
-                icon = Icons.Outlined.Schedule,
-                tint = ProgressColors.Lime,
-                container = palette.accent.copy(alpha = 0.14f),
-                change = overview.timeChange,
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_current_streak),
-                value = progressDayCount(overview.currentStreak),
-                icon = Icons.Outlined.LocalFireDepartment,
-                tint = ProgressColors.Coral,
-                container = palette.danger.copy(alpha = 0.16f),
-                change = overview.streakChange,
-            ),
-            ProgressMetricSpec(
-                label = stringResource(Res.string.progress_metric_goal_days),
-                value = overview.goalDays.toString(),
-                icon = Icons.Outlined.EmojiEvents,
-                tint = ProgressColors.Gold,
-                container = palette.accent.copy(alpha = 0.14f),
-                change = overview.goalDaysChange,
-            ),
+    val metrics = listOf(
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_focus_sessions),
+            value = overview.focusSessions.toString(),
+            icon = Icons.Outlined.BarChart,
+            tint = ProgressColors.Lime,
+            container = palette.accent.copy(alpha = 0.14f),
+            change = overview.sessionsChange,
         ),
-        modifier = modifier,
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_focus_time),
+            value = progressDuration(overview.focusMinutes),
+            icon = Icons.Outlined.Schedule,
+            tint = ProgressColors.Lime,
+            container = palette.accent.copy(alpha = 0.14f),
+            change = overview.timeChange,
+        ),
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_current_streak),
+            value = progressDayCount(overview.currentStreak),
+            icon = Icons.Outlined.LocalFireDepartment,
+            tint = ProgressColors.Coral,
+            container = palette.danger.copy(alpha = 0.16f),
+            change = overview.streakChange,
+        ),
+        ProgressMetricSpec(
+            label = stringResource(Res.string.progress_metric_goal_days),
+            value = overview.goalDays.toString(),
+            icon = Icons.Outlined.EmojiEvents,
+            tint = ProgressColors.Gold,
+            container = palette.accent.copy(alpha = 0.14f),
+            change = overview.goalDaysChange,
+        ),
     )
-    Spacer(modifier = Modifier.height(14.dp))
-    FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
-    Spacer(modifier = Modifier.height(14.dp))
-    OverviewChartCard(
-        state = state,
-        onChartMode = onChartMode,
-    )
-    Spacer(modifier = Modifier.height(14.dp))
-    KeyInsightsCard(
-        state = state,
-        onSeeAll = { onSelectTab(ProgressTab.FOCUS_TIME) },
-        onInfo = onInfo,
-    )
-    Spacer(modifier = Modifier.height(14.dp))
-    ProgressQuoteCard(
-        title = stringResource(Res.string.progress_quote_overview_title),
-        body = stringResource(Res.string.progress_quote_overview_body),
-    )
+    if (wide) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .testTag("progress_wide"),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("progress_left_column"),
+            ) {
+                ProgressMetricGrid(metrics = metrics, columns = 2)
+                Spacer(modifier = Modifier.height(14.dp))
+                OverviewChartCard(
+                    state = state,
+                    onChartMode = onChartMode,
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("progress_right_column"),
+            ) {
+                FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
+                Spacer(modifier = Modifier.height(14.dp))
+                KeyInsightsCard(
+                    state = state,
+                    onSeeAll = { onSelectTab(ProgressTab.FOCUS_TIME) },
+                    onInfo = onInfo,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                ProgressQuoteCard(
+                    title = stringResource(Res.string.progress_quote_overview_title),
+                    body = stringResource(Res.string.progress_quote_overview_body),
+                )
+            }
+        }
+    } else {
+        ProgressMetricGrid(metrics = metrics, modifier = modifier)
+        Spacer(modifier = Modifier.height(14.dp))
+        FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
+        Spacer(modifier = Modifier.height(14.dp))
+        OverviewChartCard(
+            state = state,
+            onChartMode = onChartMode,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        KeyInsightsCard(
+            state = state,
+            onSeeAll = { onSelectTab(ProgressTab.FOCUS_TIME) },
+            onInfo = onInfo,
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        ProgressQuoteCard(
+            title = stringResource(Res.string.progress_quote_overview_title),
+            body = stringResource(Res.string.progress_quote_overview_body),
+        )
+    }
 }
 
 @Composable
