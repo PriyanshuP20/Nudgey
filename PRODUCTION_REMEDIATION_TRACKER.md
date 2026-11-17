@@ -321,6 +321,13 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** IMPLEMENTED (device verification pending)
 - **Commit:** `7de9980`
 
+### A11Y-01 / A11Y-04 / A11Y-08 — Large text and chart semantics
+
+- **Partial fix:** Progress metric cards now grow with font scale (154/196/236 dp at 1.0/1.3/2.0x), Progress and Mission tab strips grow above 1.15x, Settings row titles/subtitles allow extra lines at large text, and the focus-breakdown donut exposes a spoken summary of its slices.
+- **Tests:** `ProgressLayoutTest` covers the metric-card height contract. Full large-font and TalkBack audits remain device work.
+- **Status:** PARTIAL (layout math covered; end-to-end large-font/TalkBack verification pending device unlock)
+- **Commit:** `b57b236`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.
