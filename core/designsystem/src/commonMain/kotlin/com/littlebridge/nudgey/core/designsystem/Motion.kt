@@ -1,0 +1,14 @@
+package com.littlebridge.nudgey.core.designsystem
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+
+/**
+ * App-level override for reduced motion. Platform settings are also honoured by
+ * [rememberReduceMotion].
+ */
+val LocalReduceMotion = staticCompositionLocalOf { false }
+
+/** True when the platform or the app asks for reduced motion. */
+@Composable
+expect fun rememberReduceMotion(): Boolean

@@ -89,7 +89,9 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
@@ -866,7 +868,7 @@ private fun PermissionEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
-            painter = painterResource(NotificationsRes.drawable.notifications_bell),
+            painter = themePainter(ThemeAssetSlot.NOTIFICATION_BELL, NotificationsRes.drawable.notifications_bell),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.size(190.dp),
@@ -994,7 +996,7 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
-            painter = painterResource(NotificationsRes.drawable.notifications_all_caught_up),
+            painter = themePainter(ThemeAssetSlot.ALL_CAUGHT_UP, NotificationsRes.drawable.notifications_all_caught_up),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -1091,7 +1093,7 @@ private fun RecommendationCard(
             .clickable(onClick = onClick),
     ) {
         Image(
-            painter = painterResource(recommendation.image),
+            painter = themePainter(recommendation.artSlot, recommendation.image),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxWidth().height(74.dp),

@@ -92,12 +92,15 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.content.RemoteQuote
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.localization.LocaleController
@@ -337,8 +340,9 @@ fun FocusScreen(
 private fun FocusAmbientLayer(active: Boolean) {
     if (!active) return
     val palette = nudgeyTheme().palette
+    val reduceMotion = rememberReduceMotion()
     val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "focusAmbient")
-    val alpha by transition.animateFloat(
+    val animatedAlpha by transition.animateFloat(
         initialValue = 0.04f,
         targetValue = 0.12f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
@@ -350,6 +354,7 @@ private fun FocusAmbientLayer(active: Boolean) {
         ),
         label = "focusAmbientAlpha",
     )
+    val alpha = if (reduceMotion) 0.04f else animatedAlpha
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1126,7 +1131,7 @@ private fun FocusCompletedContent(
                         ),
                 )
                 Image(
-                    painter = painterResource(FocusRes.drawable.focus_sapling),
+                    painter = themePainter(ThemeAssetSlot.FOCUS_SAPLING, FocusRes.drawable.focus_sapling),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxWidth().height(artHeight),

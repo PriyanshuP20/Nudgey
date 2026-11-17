@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
@@ -46,6 +47,7 @@ internal data class FeaturedActivity(
     val icon: ImageVector,
     val tint: Color,
     val image: DrawableResource,
+    val artSlot: ThemeAssetSlot,
 )
 
 private data class FeaturedSeed(
@@ -54,6 +56,7 @@ private data class FeaturedSeed(
     val duration: StringResource,
     val icon: ImageVector,
     val image: DrawableResource,
+    val artSlot: ThemeAssetSlot,
 )
 
 /**
@@ -68,6 +71,7 @@ private val seeds = listOf(
         duration = Res.string.home_activity_walk_duration,
         icon = Icons.Outlined.DirectionsWalk,
         image = HomeRes.drawable.home_activity_walk,
+        artSlot = ThemeAssetSlot.HOME_ACTIVITY_WALK,
     ),
     FeaturedSeed(
         id = "read-a-book",
@@ -75,6 +79,7 @@ private val seeds = listOf(
         duration = Res.string.home_activity_read_duration,
         icon = Icons.Outlined.MenuBook,
         image = HomeRes.drawable.home_activity_read,
+        artSlot = ThemeAssetSlot.HOME_ACTIVITY_READ,
     ),
     FeaturedSeed(
         id = "listen-to-music",
@@ -82,6 +87,7 @@ private val seeds = listOf(
         duration = Res.string.home_activity_music_duration,
         icon = Icons.Outlined.MusicNote,
         image = HomeRes.drawable.home_activity_music,
+        artSlot = ThemeAssetSlot.HOME_ACTIVITY_MUSIC,
     ),
     FeaturedSeed(
         id = "stretch",
@@ -89,6 +95,7 @@ private val seeds = listOf(
         duration = Res.string.home_activity_stretch_duration,
         icon = Icons.Outlined.SelfImprovement,
         image = HomeRes.drawable.home_activity_stretch,
+        artSlot = ThemeAssetSlot.HOME_ACTIVITY_STRETCH,
     ),
 )
 
@@ -110,6 +117,7 @@ internal fun rememberFeaturedActivities(): List<FeaturedActivity> {
                 icon = value.icon,
                 tint = seedTint(index, palette.accent, palette.danger),
                 image = value.image,
+                artSlot = value.artSlot,
             )
         }
     }
@@ -152,6 +160,7 @@ private fun RemoteActivity.toFeatured(
         icon = bundled?.icon ?: categoryIcon(),
         tint = tint,
         image = artImage(),
+        artSlot = artSlot(),
     )
 }
 
@@ -172,4 +181,12 @@ private fun RemoteActivity.artImage(): DrawableResource = when (artRef) {
     "activity_sapling_dim" -> HomeRes.drawable.home_activity_music
     "activity_stones" -> HomeRes.drawable.home_activity_stretch
     else -> HomeRes.drawable.nudgey_home_card_bg
+}
+
+private fun RemoteActivity.artSlot(): ThemeAssetSlot = when (artRef) {
+    "activity_walk" -> ThemeAssetSlot.HOME_ACTIVITY_WALK
+    "activity_sapling_bright" -> ThemeAssetSlot.HOME_ACTIVITY_READ
+    "activity_sapling_dim" -> ThemeAssetSlot.HOME_ACTIVITY_MUSIC
+    "activity_stones" -> ThemeAssetSlot.HOME_ACTIVITY_STRETCH
+    else -> ThemeAssetSlot.HOME_CARD
 }

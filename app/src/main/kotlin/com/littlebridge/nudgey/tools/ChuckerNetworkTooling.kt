@@ -16,9 +16,9 @@ import okhttp3.Interceptor
  * exact same API with inert behavior — so this class compiles in both
  * variants and Chucker leaves zero traces in release APKs.
  *
- * Authorization headers are intentionally NOT redacted: this tooling only
- * runs attached (debug), and task 7 debugging needs to read bearer tokens.
- * Collected data is stored on-device for a week, not uploaded anywhere.
+ * Auth and cookie headers are redacted by default; inspect tokens through the
+ * backend/debug logs only when explicitly required. Collected data is stored
+ * on-device for a week, not uploaded anywhere.
  */
 class ChuckerNetworkTooling(context: Context) : OkHttpTooling {
 
@@ -32,6 +32,7 @@ class ChuckerNetworkTooling(context: Context) : OkHttpTooling {
         )
         .maxContentLength(250_000L)
         .alwaysReadResponseBody(true)
+        .redactHeaders("Authorization", "Cookie", "Set-Cookie")
         .build()
 
     override fun networkInterceptors(): List<Interceptor> = listOf(interceptor)

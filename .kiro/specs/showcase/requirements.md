@@ -8,7 +8,7 @@ showcase card that exercises the data pipeline, notifications, analytics, and na
 
 ## Goals
 
-- Theme picker with real options: **System / Light / Dark**, persisted across launches.
+- Theme picker with real options: **System / Forest / Ocean / White / Dark**, persisted across launches.
 - Settings becomes the demo hub: appearance, language, notifications, deep link, about, debug tools.
 - Home exercises the stack: API → SQLDelight → UI, plus notification, analytics, and Settings actions.
 - Everything that is configurable has at least a working demo (2–3 options where applicable).

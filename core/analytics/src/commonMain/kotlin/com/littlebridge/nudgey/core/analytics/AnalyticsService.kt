@@ -8,6 +8,9 @@ interface AnalyticsService {
     fun logEvent(name: String, params: Map<String, Any> = emptyMap())
     fun setUserId(userId: String?)
     fun setUserProperty(name: String, value: String?)
+
+    /** Enables or disables collection at the provider level (consent gate). */
+    fun setCollectionEnabled(enabled: Boolean) = Unit
 }
 
 /** No-op analytics used when telemetry is disabled. */

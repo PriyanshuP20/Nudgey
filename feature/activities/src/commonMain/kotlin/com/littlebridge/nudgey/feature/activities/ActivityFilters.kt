@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.feature.activities
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -31,6 +32,7 @@ data class ResolvedActivity(
     val categoryIcon: ImageVector,
     val activityIcon: ImageVector,
     val image: DrawableResource,
+    val artSlot: ThemeAssetSlot = ThemeAssetSlot.ACTIVITY_FOREST,
     val durationLabel: String,
 ) {
     val id: String get() = activity.id
@@ -48,6 +50,7 @@ fun rememberResolvedActivities(): List<ResolvedActivity> =
             categoryIcon = activity.category.icon,
             activityIcon = activity.icon,
             image = activity.image,
+            artSlot = activity.artSlot,
             durationLabel = stringResource(Res.string.activity_minutes, activity.durationMinutes),
         )
     }

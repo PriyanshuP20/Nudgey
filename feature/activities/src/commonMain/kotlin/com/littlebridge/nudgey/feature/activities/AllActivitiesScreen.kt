@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.activities
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,8 +31,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +64,6 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AllActivitiesScreen(
     onBack: () -> Unit,
@@ -88,7 +86,6 @@ fun AllActivitiesScreen(
         )
     }
     val snackbar = remember { SnackbarHostState() }
-    var showFilterSheet by remember { mutableStateOf(false) }
     val favoriteError = stringResource(Res.string.activity_favorite_error)
 
     LaunchedEffect(state.error) {
@@ -143,20 +140,26 @@ fun AllActivitiesScreen(
                     ActivitySearchField(
                         query = state.query,
                         onQueryChange = viewModel::setQuery,
-                        onFilterClick = { showFilterSheet = true },
+                        onFilterClick = viewModel::toggleFilters,
+                        filterExpanded = state.filtersVisible,
+                        filterActive = state.category != null || state.duration != ActivityDurationFilter.ALL,
                     )
                     Spacer(modifier = Modifier.height(14.dp))
-                    DurationRail(
-                        selected = state.duration,
-                        onSelect = viewModel::selectDuration,
-                    )
-                    Spacer(modifier = Modifier.height(13.dp))
-                    ActivityCategoryRail(
-                        selected = state.category,
-                        onSelect = viewModel::selectCategory,
-                        compact = true,
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    AnimatedVisibility(visible = state.filtersVisible) {
+                        Column {
+                            DurationRail(
+                                selected = state.duration,
+                                onSelect = viewModel::selectDuration,
+                            )
+                            Spacer(modifier = Modifier.height(13.dp))
+                            ActivityCategoryRail(
+                                selected = state.category,
+                                onSelect = viewModel::selectCategory,
+                                compact = true,
+                            )
+                            Spacer(modifier = Modifier.height(18.dp))
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = pluralStringResource(
@@ -206,54 +209,6 @@ fun AllActivitiesScreen(
         )
     }
 
-    if (showFilterSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showFilterSheet = false },
-            containerColor = Color.Transparent,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .nudgeyStaticGlass(
-                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                        tintTop = palette.glassTintTop.copy(alpha = 0.96f),
-                        tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
-                        borderBrush = Brush.verticalGradient(
-                            listOf(
-                                palette.glassBorderTop.copy(alpha = 0.16f),
-                                palette.accent.copy(alpha = 0.28f * 0.55f),
-                            ),
-                        ),
-                        shadowRadius = 0.dp,
-                        sheenAlpha = palette.glassSheen.alpha,
-                    )
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    text = stringResource(Res.string.activity_filter_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = palette.textHigh,
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                DurationRail(
-                    selected = state.duration,
-                    onSelect = viewModel::selectDuration,
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                ActivityCategoryRail(
-                    selected = state.category,
-                    onSelect = viewModel::selectCategory,
-                    compact = true,
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                ActivityPrimaryButton(
-                    label = stringResource(Res.string.activity_filter_apply),
-                    onClick = { showFilterSheet = false },
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-            }
-        }
-    }
 }
 
 @Composable

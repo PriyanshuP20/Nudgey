@@ -1,8 +1,14 @@
 # Nudgey — Prioritized Backlog (selection list)
 
-Source: `docs/audits/feature_workflow_review_2026-11-04.md` (HEAD `433fd41`).
-Status: all items **Open**. Reply/pick by ID. Effort: XS <2 h · S ≤1 day ·
-M 1–3 days · L 3–5 days · XL >1 week.
+Source: [`../archive/audits/feature_workflow_review_2026-11-04.md`](../archive/audits/feature_workflow_review_2026-11-04.md)
+(HEAD `433fd41`).
+
+Status: open backlog from the 2026-11-04 review. It has **not** been re-triaged line-by-line since
+then; verify an ID against the current code before starting. Current shipped state is
+[`../STATUS.md`](../STATUS.md). Some items are now partially or fully done — notably production
+environment/dev-auth rejection (F-01/H-04) and backend-driven content (F-07/M-03 related).
+
+Effort: XS <2 h · S ≤1 day · M 1–3 days · L 3–5 days · XL >1 week.
 
 Some IDs are the **same work package** seen from different angles (Pairs column).
 Pick one per pair to avoid duplicate effort.

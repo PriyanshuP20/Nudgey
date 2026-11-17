@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nudgey-littlebridge.web.app/sitemap.xml

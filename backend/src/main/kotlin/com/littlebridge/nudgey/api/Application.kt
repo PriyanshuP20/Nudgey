@@ -7,17 +7,21 @@ import com.littlebridge.nudgey.api.http.ApiException
 import com.littlebridge.nudgey.api.http.Problem
 import com.littlebridge.nudgey.api.http.RequestIdPlugin
 import com.littlebridge.nudgey.api.http.apiJson
+import com.littlebridge.nudgey.api.http.notFound
 import com.littlebridge.nudgey.api.http.requestId
+import com.littlebridge.nudgey.api.http.unauthorized
 import com.littlebridge.nudgey.api.jobs.internalRoutes
 import com.littlebridge.nudgey.api.lifecycle.lifecycleRoutes
 import com.littlebridge.nudgey.api.missions.missionRoutes
 import com.littlebridge.nudgey.api.notifications.notificationRoutes
 import com.littlebridge.nudgey.api.sync.syncRoutes
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
+import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.install
 import io.ktor.server.application.log
 import io.ktor.server.engine.embeddedServer
@@ -28,12 +32,14 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.defaultheaders.DefaultHeaders
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.httpMethod
+import io.ktor.server.request.path
 import io.ktor.server.request.uri
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
+import io.ktor.util.AttributeKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -64,6 +70,20 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
             "${call.request.httpMethod.value} ${call.request.uri} -> $status rid=${call.requestId()}"
         }
     }
+    install(
+        createApplicationPlugin("MetricsPlugin") {
+            onCall { call -> call.attributes.put(metricsStartKey, System.nanoTime()) }
+            onCallRespond { call, _ ->
+                val start = call.attributes.getOrNull(metricsStartKey) ?: return@onCallRespond
+                services.metrics.record(
+                    method = call.request.httpMethod.value,
+                    path = call.request.path(),
+                    status = call.response.status()?.value ?: 0,
+                    durationNanos = System.nanoTime() - start,
+                )
+            }
+        },
+    )
     install(StatusPages) {
         exception<ApiException> { call, cause ->
             call.respondProblem(cause)
@@ -97,12 +117,21 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
             )
         }
         get("/v1/healthz") {
+            // Liveness: the process answers even when dependencies are down,
+            // but dbState reports the real connection state instead of echoing
+            // configuration. Readiness (DB + auth) lives at /v1/readyz.
+            val databaseReady = services.database.ready()
+            val dbState = when {
+                !services.database.configured -> "not_configured"
+                databaseReady -> "ok"
+                else -> "down"
+            }
             call.respond(
                 HealthResponse(
                     status = "ok",
                     app = "nudgey-backend",
                     appEnv = config.appEnv,
-                    dbState = if (services.database.configured) "ok" else "not_configured",
+                    dbState = dbState,
                     epochMs = System.currentTimeMillis(),
                 ),
             )
@@ -126,6 +155,14 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
                     ),
                 ),
             )
+        }
+        get("/v1/metrics") {
+            val token = config.internalJobsToken
+            if (token.isNullOrBlank()) notFound()
+            if (call.request.headers[HttpHeaders.Authorization] != "Bearer $token") {
+                unauthorized("E-UNAUTHORIZED", "A valid internal token is required")
+            }
+            call.respond(services.metrics.snapshot())
         }
 
         internalRoutes(services)
@@ -171,3 +208,5 @@ data class ReadyResponse(
     val status: String,
     val checks: Map<String, String>,
 )
+
+private val metricsStartKey = AttributeKey<Long>("nudgey-metrics-start")

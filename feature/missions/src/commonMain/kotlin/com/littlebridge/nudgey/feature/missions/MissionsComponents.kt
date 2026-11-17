@@ -75,7 +75,9 @@ import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
 import com.littlebridge.nudgey.feature.missions.resources.missions_forest_bg
@@ -884,7 +886,7 @@ internal fun SpecialMissionCard(
             .clickable(role = Role.Button, onClick = onClick),
     ) {
         Image(
-            painter = painterResource(MissionsRes.drawable.missions_sapling),
+            painter = themePainter(ThemeAssetSlot.MISSIONS_SAPLING, MissionsRes.drawable.missions_sapling),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             alignment = Alignment.BottomEnd,

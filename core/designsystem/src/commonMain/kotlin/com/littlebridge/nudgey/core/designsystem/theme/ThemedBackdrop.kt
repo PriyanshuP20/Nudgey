@@ -18,6 +18,7 @@ enum class BackdropSlot {
     PROGRESS,
     MISSIONS,
     SETTINGS,
+    SPLASH,
 }
 
 sealed interface ThemedBackdrop {
@@ -28,9 +29,9 @@ sealed interface ThemedBackdrop {
 @Composable
 fun themedBackdrop(slot: BackdropSlot, artwork: Painter): ThemedBackdrop {
     val theme = nudgeyTheme()
-    return if (theme.id == ThemeId.FOREST) {
-        ThemedBackdrop.Artwork(artwork)
-    } else {
-        ThemedBackdrop.Gradient(theme.palette.backdropGradient)
+    return when (theme.id) {
+        ThemeId.FOREST -> ThemedBackdrop.Artwork(artwork)
+        ThemeId.OCEAN -> ThemedBackdrop.Artwork(rememberOceanBackdrop(slot))
+        ThemeId.WHITE, ThemeId.DARK -> ThemedBackdrop.Gradient(theme.palette.backdropGradient)
     }
 }

@@ -25,12 +25,12 @@ import kotlinx.serialization.json.put
 
 fun Route.accountRoutes(services: AppServices) {
     get("/me") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.respondData(services.account.profile(authenticated.principal))
     }
 
     get("/me/preferences") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         val (response, etag) = services.account.preferences(authenticated.principal)
         call.response.header(HttpHeaders.ETag, etag)
         if (services.account.etagMatches(call.request.headers[HttpHeaders.IfNoneMatch], response.rowVersion)) {
@@ -41,14 +41,14 @@ fun Route.accountRoutes(services: AppServices) {
     }
 
     post("/devices") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         val request = call.receive<DeviceRegistrationRequest>()
         call.enforceDeviceRate(services, authenticated.user.id.toString())
         call.respondData(services.account.registerDevice(authenticated.principal, request))
     }
 
     patch("/devices/{clientId}") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         val clientId = call.parameters["clientId"] ?: return@patch call.respond(HttpStatusCode.BadRequest)
         val request = call.receive<DevicePatchRequest>()
         call.respondData(services.account.patchDevice(authenticated.principal, clientId, request))

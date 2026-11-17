@@ -20,6 +20,20 @@ val debugApiBaseUrl = providers.gradleProperty("nudgey.apiBaseUrl").orNull
 val releaseApiBaseUrl = providers.gradleProperty("nudgey.apiBaseUrlRelease").orNull
     ?: error("Missing nudgey.apiBaseUrlRelease (set it in gradle.properties or pass -Pnudgey.apiBaseUrlRelease=...)")
 
+// Release signing is supplied by the protected release pipeline (env vars), never
+// committed. When absent, assembleRelease still produces an unsigned artifact so
+// local verification keeps working.
+val releaseStorePath = providers.environmentVariable("NUDGEY_RELEASE_STORE_FILE").orNull
+val releaseStorePassword = providers.environmentVariable("NUDGEY_RELEASE_STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("NUDGEY_RELEASE_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("NUDGEY_RELEASE_KEY_PASSWORD").orNull
+val releaseSigningConfigured = listOf(
+    releaseStorePath,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { !it.isNullOrBlank() }
+
 if (firebaseEnabled) {
     apply(plugin = "com.google.gms.google-services")
     // Crashlytics is on the classpath via :core:analytics-firebase, so the
@@ -37,8 +51,9 @@ android {
         applicationId = "com.littlebridge.nudgey"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = providers.gradleProperty("nudgey.versionCode").orNull?.toIntOrNull() ?: 1
+        versionName = providers.gradleProperty("nudgey.versionName").orNull ?: "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Auth mode flag: open | on_device | provider (override with -Pnudgey.authMode=...)
         buildConfigField(
@@ -63,6 +78,14 @@ android {
         getByName("debug") {
             storeFile = rootProject.file("keystores/debug.keystore")
         }
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -79,6 +102,7 @@ android {
                 "API_BASE_URL",
                 "\"$releaseApiBaseUrl\"",
             )
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -104,8 +128,13 @@ android {
     }
 }
 
-dependencies {
-    implementation(project(":core:common"))
+// Crashlytics mapping upload needs network + credentials; opt in explicitly so
+// local/offline release builds stay reproducible.
+tasks.matching { it.name.startsWith("uploadCrashlyticsMappingFile") }.configureEach {
+    enabled = providers.gradleProperty("nudgey.uploadCrashlyticsMapping").orNull == "true"
+}
+
+dependencies {    implementation(project(":core:common"))
     implementation(project(":core:domain"))
     implementation(project(":core:network"))
     implementation(project(":core:database"))
@@ -168,4 +197,8 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.tooling.preview)
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.runner)
 }

@@ -4,14 +4,20 @@ import kotlin.random.Random
 import okio.ByteString.Companion.encodeUtf8
 
 /**
- * Salted hashing for the on-device account. Common (multiplatform) via Okio.
+ * Salted hashing for the on-device account.
  *
- * Demo-grade: for production, use a slow KDF (PBKDF2/scrypt/Argon2) and store the
- * verifier in Keystore/Keychain rather than prefs.
+ * Implementations must prefer a slow KDF. [verify] and [needsUpgrade] default to
+ * plain hash equality and no migration so test doubles stay simple.
  */
 interface PasswordHasher {
     fun createSalt(): String
     fun hash(value: String, salt: String): String
+
+    fun verify(value: String, salt: String, storedHash: String): Boolean =
+        hash(value, salt) == storedHash
+
+    /** True when the stored verifier uses a legacy algorithm and should be rehashed. */
+    fun needsUpgrade(storedHash: String): Boolean = false
 }
 
 object Sha256PasswordHasher : PasswordHasher {

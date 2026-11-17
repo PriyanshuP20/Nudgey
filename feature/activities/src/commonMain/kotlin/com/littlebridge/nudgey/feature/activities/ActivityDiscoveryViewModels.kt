@@ -18,7 +18,7 @@ data class ActivityLandingUiState(
     val category: ActivityCategory? = null,
     val favoritesOnly: Boolean = false,
     val favoriteIds: Set<String> = emptySet(),
-    val filterSheetVisible: Boolean = false,
+    val filtersVisible: Boolean = false,
     val error: ActivityUiError? = null,
 )
 
@@ -52,8 +52,8 @@ class ActivityLandingViewModel(
         _state.update { it.copy(favoritesOnly = enabled) }
     }
 
-    fun showFilters(visible: Boolean) {
-        _state.update { it.copy(filterSheetVisible = visible) }
+    fun toggleFilters() {
+        _state.update { it.copy(filtersVisible = !it.filtersVisible) }
     }
 
     fun toggleFavorite(activityId: String) {
@@ -75,6 +75,7 @@ data class AllActivitiesUiState(
     val duration: ActivityDurationFilter = ActivityDurationFilter.ALL,
     val sort: ActivitySortOrder = ActivitySortOrder.POPULAR,
     val favoriteIds: Set<String> = emptySet(),
+    val filtersVisible: Boolean = false,
     val error: ActivityUiError? = null,
 )
 
@@ -110,6 +111,10 @@ class AllActivitiesViewModel(
 
     fun selectSort(sort: ActivitySortOrder) {
         _state.update { it.copy(sort = sort) }
+    }
+
+    fun toggleFilters() {
+        _state.update { it.copy(filtersVisible = !it.filtersVisible) }
     }
 
     fun toggleFavorite(activityId: String) {

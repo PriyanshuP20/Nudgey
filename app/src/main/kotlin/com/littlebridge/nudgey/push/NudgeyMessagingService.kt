@@ -5,6 +5,7 @@ import androidx.work.WorkManager
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.littlebridge.nudgey.sync.SyncWorker
+import com.littlebridge.nudgey.core.common.AppLog
 import com.littlebridge.nudgey.core.notification.NotificationService
 import org.koin.core.context.GlobalContext
 
@@ -29,7 +30,7 @@ class NudgeyMessagingService : FirebaseMessagingService() {
         val body = message.notification?.body ?: message.data["body"] ?: return
         val deepLink = message.data["deepLink"] ?: message.data["deeplink"]
         val id = (message.messageId ?: "${System.currentTimeMillis()}").hashCode()
-        println("NudgeyPush: received ${message.messageId} title=$title")
+        AppLog.debug("NudgeyPush: received ${message.messageId}")
         runCatching { koin<NotificationService>().notify(id, title, body, deepLink) }
     }
 

@@ -1,5 +1,7 @@
 # Start Here — Build Your New App On This Codebase
 
+Updated 17 November 2026.
+
 This document is for teams/developers who want to **start a brand-new Android + iOS app** from
 `Nudgey`. It highlights what you get out of the box, why the architecture is shaped this way,
 and a step-by-step path to make it *yours*.
@@ -34,13 +36,15 @@ modular by design, with Clean Architecture + MVVM already wired.
 | **Authentication** (modes: `open` / `on_device` / `provider`) | ✅ Ready | `:core:auth`, `:feature:auth` ([docs/AUTH.md](AUTH.md)) |
 | **Feature flags** (runtime, provider-agnostic, rollout, overrides, kill-switch) | ✅ Ready | `:core:featureflags` ([steering](../.kiro/steering/feature-flags.md)) |
 | **Localization + in-app language picker** (English/हिन्दी/Español, persisted, instant switch) | ✅ Ready | `:core:localization` ([steering](../.kiro/steering/localization.md)) |
-| **Theme picker** (Light default / System / Dark, persisted) | ✅ Ready | `:core:designsystem` |
-| **Nudgey Home + value propositions** | ✅ Ready | `:feature:home`, `NudgeyApp` (activity actions are placeholders) |
-| **Focus timer + completed state** | ✅ Ready | `:feature:focus`, Android foreground reminder + Do Not Disturb integration |
-| **In-app showcase** (Settings demos) | ✅ Ready | `:feature:settings` ([spec](../.kiro/specs/showcase/)) |
-| **Analytics + Crashlytics** (Firebase behind a flag; add `google-services.json`) | ✅ Ready | `:core:analytics`, `:core:analytics-firebase` ([docs/TELEMETRY.md](TELEMETRY.md)) |
+| **Theme picker** (System / Forest / Ocean / White / Dark, Forest default, persisted) | ✅ Ready | `:core:designsystem` ([docs/THEMING.md](THEMING.md)) |
+| **Nudgey Home + value propositions** | ✅ Ready | `:feature:home`, `NudgeyApp` |
+| **Focus timer + breaks + completion** | ✅ Ready | `:feature:focus`, Android foreground reminder + Do Not Disturb integration |
+| **Activities, Missions, Progress, Profile** | ✅ Ready | `:feature:activities`, `:feature:missions`, `:feature:progress`, `:feature:settings` |
+| **Remote content + feature flags** | ✅ Ready | `:core:network`, `:core:data`, `:core:featureflags`; live `/v1/content/*` + `/v1/content/config` |
+| **Backend + optional sync** | ✅ Ready | `backend/`, `:core:data` `SyncCoordinator`, WorkManager |
+| **Analytics + Crashlytics** (Firebase behind a flag; current build uses Firebase) | ✅ Ready | `:core:analytics`, `:core:analytics-firebase` ([docs/TELEMETRY.md](TELEMETRY.md)) |
 | iOS Xcode app shell (runnable iOS app) | ⚠️ Shared code only | add your `iosApp` target |
-| CI, screenshot tests, build-logic conventions | ⚠️ Add-on | recommended next steps |
+| Screenshot tests / Compose UI tests | ⚠️ Add-on | recommended next steps |
 
 ---
 
@@ -93,10 +97,10 @@ Screen ─► ViewModel (StateFlow) ─► UseCase ─► Repository(contract)
                                                └─► LocalDataSource  (SQLDelight, reactive)
 ```
 
-**Try the app:** complete the first-run value-proposition carousel, then explore the Nudgey Home
-screen and the Settings demos (Appearance, Language, Notifications, Deep links, About, Debug).
-Activity actions are placeholders until those loops are implemented. See
-[`.kiro/specs/showcase/`](../.kiro/specs/showcase/).
+**Try the app:** complete the first-run value-proposition carousel, then explore Home, Focus,
+Activities, Missions, Progress, the profile, notifications, and the Settings demos (Appearance,
+Language, Notifications, Deep links, About, Debug). The core loop is implemented; see
+[STATUS.md](STATUS.md) for current gaps such as onboarding goal selection and iOS.
 
 ---
 
@@ -237,7 +241,7 @@ adb shell am start -a android.intent.action.VIEW -d "nudgey://settings"
 | Module boundaries & dependency rules | Domain models, use cases, repository contracts |
 | Interface + DI pattern for platform services | Concrete API endpoints / DTOs / DB schema |
 | MVVM `StateFlow` screens | Screens/composables |
-| `Resource`/`AppError` error model | Error mapping to your backend |
+| `ApiState`/`AppError` error model | Error mapping to your backend |
 | Gated deep-link pipeline | Route table + gate policy |
 | Notification abstraction | Copy/targets/channel names |
 | Version catalog & gradle setup | Versions as needed |
@@ -246,13 +250,16 @@ adb shell am start -a android.intent.action.VIEW -d "nudgey://settings"
 
 ## Recommended next steps (not included)
 
-- **iOS app shell**: add an `iosApp` (Xcode) target that binds the iOS impls in Koin.
-- **Auth hardening**: attach the access token in `:core:network` (Ktor `Auth`/`defaultRequest`) and refresh on `401`. See [docs/AUTH.md](AUTH.md).
-- **Build-logic convention plugins** to de-duplicate the repeated KMP `build.gradle.kts` blocks.
-- **Testing harness**: Koin test modules, repository/ViewModel unit tests, Compose screenshot tests.
-- **Observability**: analytics + crash reporting behind interfaces (same DI pattern).
-- **CI**: Gradle cache + `assembleDebug` / unit tests / `ktlint`/`detekt`.
-- **DB migrations** (`*.sqm`) and a schema-version strategy.
+- **iOS app shell**: add an `iosApp` (Xcode) target that binds the iOS impls in Koin and implements
+  the `UNUserNotificationCenter` bridge.
+- **Firebase Auth console**: verify Email/Password and Anonymous providers; set
+  `nudgey.authMode=provider` for the Firebase adapter. See [AUTH.md](AUTH.md).
+- **Release signing**: configure a release keystore, Play App Signing, and version automation.
+- **Testing harness**: expand Compose UI/screenshot, migration, and sync tests.
+- **CI**: restore the workflow as a release gate with Gradle cache, backend tests, and lint.
+- **Server push**: configure `FIREBASE_SERVICE_ACCOUNT_JSON` on Render or scope notifications to
+  local-only.
+- **Product decisions**: onboarding goal/Today and whether activities feed focus metrics.
 
 ---
 

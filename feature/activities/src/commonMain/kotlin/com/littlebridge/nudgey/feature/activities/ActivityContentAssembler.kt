@@ -56,6 +56,7 @@ object ActivityContentAssembler {
             energy = energy.toEnergy() ?: bundled?.energy ?: ActivityEnergy.MEDIUM,
             bestTime = bestTime.toBestTime() ?: bundled?.bestTime ?: ActivityBestTime.ANY_TIME,
             image = ActivityArtRegistry.image(artRef),
+            artSlot = ActivityArtRegistry.slot(artRef),
             icon = bundled?.icon ?: resolvedCategory.icon,
             steps = bundled?.steps ?: finalCopy!!.steps.map {
                 ActivityStep(ActivityText.Remote(it.title), ActivityText.Remote(it.body))

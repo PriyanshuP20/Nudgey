@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "99ceb0ec-e905-43d7-a03b-8d529d2bb7aa",
     "name": "Nudgey API v1",
-    "description": "Live Nudgey backend API collection.\n\nBase URL: https://nudgey.onrender.com\n\n1. Set `firebaseWebApiKey` to the Firebase Web API key for project nudgey-littlebridge.\n2. Run `01 \u00b7 Auth / Firebase anonymous sign-in` to populate `idToken`.\n3. Run `02 \u00b7 Account & devices / Register device` to populate `clientId`.\n4. Sync, mission, notification and lifecycle requests capture their ids into collection variables.\n\nRequests inherit Bearer auth from the collection except where `noauth` is set.\n`POST /v1/notifications/test` is expected to fail with 503 until a Firebase service account is configured.",
+    "description": "Live Nudgey backend API collection.\n\nBase URL: https://nudgey.onrender.com\nEnvironment: production\n\n1. Set `firebaseWebApiKey` to the Firebase Web API key for project nudgey-littlebridge.\n2. Run `01 \u00b7 Auth / Firebase anonymous sign-in` to populate `idToken`.\n3. Run `02 \u00b7 Account & devices / Register device` to populate `clientId`.\n4. Sync, mission, notification and lifecycle requests capture their ids into collection variables.\n\nRequests inherit Bearer auth from the collection except where `noauth` is set.\n`POST /v1/notifications/test` is dev-only and returns 403 in production; FCM delivery requires a Firebase service account.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

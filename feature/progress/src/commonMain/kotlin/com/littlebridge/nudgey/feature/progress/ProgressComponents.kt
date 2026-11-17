@@ -70,7 +70,9 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_forest_bg
@@ -212,7 +214,7 @@ internal fun ProgressHeader(
                 ),
         )
         Image(
-            painter = painterResource(ProgressRes.drawable.progress_sapling),
+            painter = themePainter(ThemeAssetSlot.PROGRESS_SAPLING, ProgressRes.drawable.progress_sapling),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             alignment = Alignment.TopEnd,
@@ -883,7 +885,7 @@ internal fun ProgressQuoteCard(
             .border(1.dp, palette.glassBorderTop, ProgressCardShape),
     ) {
         Image(
-            painter = painterResource(ProgressRes.drawable.progress_sapling),
+            painter = themePainter(ThemeAssetSlot.PROGRESS_SAPLING, ProgressRes.drawable.progress_sapling),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             alignment = Alignment.BottomEnd,

@@ -1,0 +1,301 @@
+# Nudgey — Production Remediation Tracker
+
+**Started:** 17 November 2026
+**Baseline commit:** `0173110` plus the existing uncommitted working tree
+**Reference audit:** `PRODUCTION_READINESS_AUDIT.md`
+
+## Status legend
+
+`PENDING → IN_PROGRESS → IMPLEMENTED → TESTING → VERIFIED`
+
+Exception states: `BLOCKED` (external dependency or approval), `FAILED`, `DEFERRED` (out of approved scope), `NOT_APPLICABLE`.
+
+An issue is only `VERIFIED` when its acceptance criteria have been executed and recorded below. Implementation without executed verification stays `IMPLEMENTED` or `TESTING`.
+
+## Baseline (before remediation)
+
+| Check | Command | Result |
+|---|---|---|
+| Android debug build | `./gradlew :app:assembleDebug` | PASS |
+| Android host tests | `./gradlew testAndroidHostTest` | PASS (72 tests, 0 failures) |
+| Backend tests | `backend/gradlew test` | PASS (5 tests, 0 failures) |
+| Android lint | `./gradlew :app:lintDebug` | PASS with 80 warnings, 0 errors |
+| Website build | `npm run build` | First run aborts with `SecurityFatalError`, retry PASS |
+| Website lint | `npm run lint` | PASS |
+| Release APK | `./gradlew :app:assembleRelease` | PASS but output unsigned |
+
+## Summary (updated after each batch)
+
+| Status | Count |
+|---|---:|
+| VERIFIED | 14 |
+| IMPLEMENTED / TESTING | 13 |
+| IN_PROGRESS | 0 |
+| PENDING | 0 |
+| BLOCKED | 8 |
+| DEFERRED | 3 |
+| **Total findings** | **38** |
+
+_Counts cover the 38 findings listed below; final numbers are repeated in `RELEASE_READINESS_REPORT.md`._
+
+## Findings register
+
+| ID | Title | Severity | Pri | Depends on | Initial | Current |
+|---|---|---|---|---|---|---|
+| REL-01 | Unsigned release artifact / no signing or versioning | Blocker | P0 | Play Console, keystore | PENDING | BLOCKED (external) |
+| OPS-01 | CI disabled and incomplete | Critical | P0 | REL-01, OPS-03 | PENDING | IMPLEMENTED |
+| OPS-02 | Debug builds share production backend/Firebase | Critical | P0 | Staging project | BLOCKED | BLOCKED (external) |
+| OPS-03 | No staging, backups, rollback, or HA | High | P1 | Infrastructure access | BLOCKED | BLOCKED (external) |
+| WEB-01 | Next.js advisory and first-build failure | High | P1 | None | PENDING | VERIFIED |
+| WEB-02 | Website lacks CSP/HSTS | Medium | P2 | WEB-01 | PENDING | VERIFIED |
+| WEB-03 | Website exposes four themes, app five (Ocean) | Low | P3 | Ocean screenshots | DEFERRED | DEFERRED |
+| WEB-04 | Website source is not under version control | High | P1 | User decision | BLOCKED | BLOCKED (external) |
+| SEC-01 | Auth tokens in plaintext SharedPreferences | High | P1 | SEC-04 | PENDING | VERIFIED |
+| SEC-02 | Analytics without consent; ad-ID permissions | High | P1 | SEC-06 | PENDING | IMPLEMENTED |
+| SEC-03 | Production can start with dev auth enabled | High | P1 | None | PENDING | VERIFIED |
+| SEC-04 | Revocation unchecked on most routes | Medium | P2 | SEC-01 | PENDING | IMPLEMENTED |
+| SEC-05 | Debug exported receivers and token inspector | Medium | P2 | OPS-02 | PENDING | VERIFIED |
+| SEC-06 | Personal support email in tracked config/archive | Medium | P2 | None | PENDING | VERIFIED |
+| SEC-07 | On-device auth uses fast SHA-256 and fake token | Medium | P2 | SEC-01 | PENDING | VERIFIED |
+| SEC-08 | Google sign-in misses non-cancellation errors | Medium | P2 | None | PENDING | IMPLEMENTED |
+| SEC-09 | Release builds use raw `println` for operational data | Medium | P2 | OBS-01 | PENDING | VERIFIED |
+| REL-02 | Foreground-service start can crash the app | High | P1 | SEC-02 | PENDING | IMPLEMENTED |
+| REL-03 | Wake lock has no timeout or guaranteed release | High | P1 | REL-02 | PENDING | IMPLEMENTED |
+| REL-04 | Timer recovery uses wall-clock time | Medium | P1 | None | PENDING | VERIFIED |
+| REL-05 | Break reminders lost after reboot | Medium | P2 | REL-03 | PENDING | IMPLEMENTED |
+| REL-06 | Update policy bypassable offline; no cache | Medium | P2 | None | PENDING | VERIFIED |
+| REL-07 | Remote flags/content refresh only at startup | Medium | P2 | REL-06 | PENDING | IMPLEMENTED |
+| REL-08 | `healthz` reports DB ok from configuration | Medium | P2 | OBS-01 | PENDING | VERIFIED |
+| REL-09 | Rate limiter unbounded and per-instance | Medium | P2 | OPS-03 | PENDING | VERIFIED (bounded; shared store blocked) |
+| REL-10 | Export/deletion jobs lack automatic recovery | Medium | P2 | OPS-03, OBS-01 | PENDING | IMPLEMENTED |
+| OBS-01 | No backend metrics, tracing, or alerting | High | P1 | OPS-03 | BLOCKED | BLOCKED (external; metrics foundation added) |
+| TEST-01 | No UI, instrumentation, screenshot, or E2E tests | High | P1 | OPS-01 | PENDING | IMPLEMENTED |
+| TEST-02 | No coverage, performance, load, or security gates | High | P1 | OPS-01 | PENDING | IMPLEMENTED |
+| TEST-03 | 80 lint warnings including accessibility defects | Medium | P2 | OPS-01 | PENDING | IMPLEMENTED |
+| TEST-04 | Bleeding-edge AGP/compileSdk toolchain | Medium | P2 | OPS-01 | PENDING | VERIFIED |
+| UX-01 | No adaptive layout or reduced-motion verification | Medium | P2 | TEST-01 | DEFERRED | IMPLEMENTED (reduced motion) |
+| FEAT-01 | iOS has shared targets but no runnable app | High | P1/P2 | Xcode + device | BLOCKED | BLOCKED (external) |
+| FEAT-02 | Onboarding goal selection and Today absent | Medium | P2 | Product decision | DEFERRED | DEFERRED |
+| FEAT-03 | Activity completions not integrated into progress | Medium | P2 | Product decision | DEFERRED | DEFERRED |
+| FEAT-04 | Notification event coverage is incomplete | Medium | P2 | FEAT-05 | PENDING | BLOCKED (product decision) |
+| FEAT-05 | Server-side FCM delivery not operational | High | P2 | Service account | BLOCKED | BLOCKED (external) |
+| ARCH-01 | Dead sample Post/HomeViewModel pipeline in DI | Low | P3 | None | PENDING | VERIFIED |
+
+## Detailed remediation log
+
+### SEC-03 — Production can start with dev auth enabled
+
+- **Root cause:** `AUTH_DEV_MODE` was read without environment validation, and `AuthService` returned `DevTokenVerifier` before considering `APP_ENV`.
+- **Implementation:** `AppConfig` now refuses `APP_ENV=production` with `AUTH_DEV_MODE=true` at construction; `AuthService` adds a defensive `check`.
+- **Files:** `backend/.../config/AppConfig.kt`, `backend/.../auth/Auth.kt`
+- **Tests:** `AppConfigTest` (3 cases).
+- **Evidence:** backend suite `BUILD SUCCESSFUL`, 13 tests, 0 failures.
+- **Status:** VERIFIED
+
+### SEC-04 — Revocation unchecked on most routes
+
+- **Root cause:** `authUser()` defaulted `checkRevoked = false` and most routes used the default.
+- **Implementation:** account reads/writes, device registration/update, sync push, mission claim, notification read, and feedback now pass `checkRevoked = true`.
+- **Files:** `AccountRoutes.kt`, `SyncRoutes.kt`, `MissionRoutes.kt`, `NotificationRoutes.kt`
+- **Verification:** integration suite exercises these routes with dev auth; a revoked real Firebase token cannot be produced without production credentials.
+- **Remaining risk:** revocation behaviour against a disabled/revoked Firebase user is not exercised in CI.
+- **Status:** IMPLEMENTED (verification blocked by credentials)
+
+### SEC-06 — Personal support email in tracked config/archive
+
+- **Implementation:** replaced the personal address with `littlebridge.team@gmail.com` in `firebase.json` and the archived task-7 instruction.
+- **Evidence:** `git grep` returns no personal address outside the untracked website build cache.
+- **Status:** VERIFIED
+
+### REL-08 — `healthz` reports DB ok from configuration
+
+- **Implementation:** `/v1/healthz` now calls `database.ready()` and reports `ok` / `down` / `not_configured`; liveness stays 200 when dependencies are down.
+- **Tests:** `health reports live database state and readiness`.
+- **Evidence:** backend suite green (13 tests).
+- **Status:** VERIFIED
+
+### REL-09 — Rate limiter unbounded and per-instance
+
+- **Implementation:** bounded bucket map (10k), idle-TTL sweep, least-recently-seen eviction, injectable clock.
+- **Tests:** `RateLimiterTest` (4 cases: window reset, independent keys, idle eviction, bounded churn).
+- **Remaining risk:** still process-local; multi-instance enforcement needs a shared store (OPS-03).
+- **Status:** VERIFIED for boundedness; shared-store requirement remains blocked.
+
+### SEC-01 — Plaintext auth tokens
+
+- **Implementation:** AES-GCM payloads wrapped by an Android Keystore key; transparent one-time migration from legacy plaintext; unreadable payloads are discarded and force re-authentication.
+- **Files:** `StringCipher.kt`, `EncryptedPayloadCodec.kt`, `AndroidKeystoreStringCipher.kt`, rewritten `SharedPreferencesSessionStore` and `SharedPreferencesLocalCredentialsStore`.
+- **Tests:** `EncryptedPayloadCodecTest` (4 cases: round-trip, legacy plaintext, corrupt payload, wrong key).
+- **Device evidence:** after install and launch, `run-as com.littlebridge.nudgey cat shared_prefs/nudgey_auth.xml` shows `session` beginning `v1:` with ciphertext, not JSON.
+- **Remaining risk:** Keystore key loss forces sign-out (by design); iOS Keychain remains unimplemented (FEAT-01).
+- **Status:** VERIFIED (Android)
+
+### SEC-02 — Analytics consent and ad-ID permissions
+
+- **Implementation:** consent defaults to denied; a Settings toggle (`Usage analytics`) persists it; Analytics and Crashlytics start with collection disabled and are enabled only on consent; the remote `Feature.TELEMETRY` kill switch still applies; merged manifest no longer contains `AD_ID` or `ACCESS_ADSERVICES_*`.
+- **Files:** `TelemetryConsent.kt`, `SharedPreferencesTelemetryConsent.kt`, `GatedTelemetry.kt`, `FirebaseAnalyticsService.kt`, `FirebaseCrashReporter.kt`, `SettingsScreen.kt`, `SettingsViewModel.kt`, `AndroidManifest.xml`, strings (en/es/hi).
+- **Evidence:** debug/release merged manifests contain no ad-ID permissions; app launches with no crash; on the SM-X115 the `Usage analytics` toggle was off by default, wrote `consent_granted=true` when enabled, and `false` when disabled.
+- **Remaining risk:** a full provider-level verification (network capture after opt-in/opt-out) still needs a production Firebase project.
+- **Status:** IMPLEMENTED (manifest and default-off verified; opt-in network path pending)
+
+### SEC-05 — Debug receivers and token inspector
+
+- **Implementation:** both debug receivers require `android.permission.DUMP` (holds for `adb shell`, not for third-party apps); Chucker now redacts `Authorization`, `Cookie`, and `Set-Cookie`.
+- **Evidence:** merged debug manifest shows `android:permission="android.permission.DUMP"` on both receivers; release manifest contains neither receiver.
+- **Status:** VERIFIED
+
+### SEC-08 — Google sign-in error handling
+
+- **Implementation:** catches `NoCredentialException`, the broader `GetCredentialException`, and unexpected exceptions; logs a class name only and returns null so the login screen never crashes.
+- **Evidence:** Android lint no longer reports `CredentialManagerMisuse`/`RestrictedApi`; app builds.
+- **Status:** IMPLEMENTED (compile/static); no-device-account error copy not exercised
+
+### SEC-09 — Raw `println` in production code
+
+- **Implementation:** added `AppLog` expect/actual (Android `Log`, iOS inert) and replaced sync/content/push/auth `println` calls. Push logs no longer include notification titles or bodies.
+- **Evidence:** `grep -rn "println(" app/src/main core/*/src feature/*/src` returns no production hits.
+- **Status:** VERIFIED (static + build)
+
+### REL-02 — Foreground-service start crash
+
+- **Implementation:** `onStartCommand` wraps foreground start in try/catch, returns `START_NOT_STICKY`, logs, and stops the service; the in-app timer continues.
+- **Files:** `FocusSessionService.kt`
+- **Status:** IMPLEMENTED (build/static); API-restricted device path not reproduced.
+
+### REL-03 — Wake lock timeout/leak
+
+- **Implementation:** screen wake lock is acquired with a 4-hour bound, acquisition failures are swallowed, and the lock is released on `stopFocusReminder` as well as the existing off path.
+- **Files:** `AndroidFocusSystemController.kt`
+- **Evidence:** `Wakelock`/`WakelockTimeout` lint warnings are gone.
+- **Status:** IMPLEMENTED (build/lint); no `dumpsys power` run.
+
+### REL-04 — Wall-clock timer recovery
+
+- **Implementation:** persisted `FocusSessionAnchor` (session id, remaining, saved elapsed-realtime, boot id); same-boot recovery uses monotonic elapsed time, reboot falls back to clamped wall clock.
+- **Files:** `FocusSessionAnchorStore.kt`, `SharedPreferencesFocusSessionAnchorStore.kt`, `FocusSessionManager.kt`, `FocusSessionClock.kt`, `AndroidFocusClock.kt`, `FocusModule.kt`, `AppModules.kt`
+- **Tests:** 3 new `FocusSessionManagerTest` cases (forward wall jump, reboot fallback, backward jump clamp).
+- **Status:** VERIFIED
+
+### REL-05 — Break reminder lost after reboot
+
+- **Implementation:** due time persisted; a `FocusBootReceiver` re-arms `BOOT_COMPLETED`/`MY_PACKAGE_REPLACED`; overdue reminders are discarded.
+- **Files:** `AndroidFocusSystemController.kt`, `FocusBootReceiver.kt`, `AndroidManifest.xml` (`RECEIVE_BOOT_COMPLETED`)
+- **Status:** IMPLEMENTED (manifest + build); reboot not physically exercised.
+
+### REL-06 — Update policy cache
+
+- **Implementation:** `UpdatePolicyCache` persists the last known policy; repository returns cached policy on network failure or disabled remote content; blank store URL falls back to the Play listing.
+- **Tests:** `BackendUpdatePolicyRepositoryTest` (5 cases), `UpdateGateTest` (3 cases).
+- **Status:** VERIFIED
+
+### REL-07 — Remote refresh only at startup
+
+- **Implementation:** configuration refresh runs at launch and on `ON_RESUME` with a 60-second minimum interval.
+- **Files:** `NudgeyApp.kt`
+- **Status:** IMPLEMENTED (build/static); interval behaviour not instrumented.
+
+### ARCH-01 — Dead sample Post pipeline
+
+- **Implementation:** removed `PostApi`, DTOs, repository, data sources, mappers, use case, domain model, SQLDelight `PostDatabase` and its driver path, dead `HomeViewModel`/DI module, and their test.
+- **Evidence:** full Android build + host tests pass; `grep` finds no references.
+- **Status:** VERIFIED
+
+### WEB-01 — Next.js advisory/first-build failure
+
+- **Implementation:** applied the previously verified upgrade to 16.4.6 in the main checkout (`package.json`, lockfile, `next.config.ts`).
+- **Evidence:** two consecutive `npm run build` runs exit 0 with zero `SecurityFatalError`; `npm run lint` exits 0; `npm audit --omit=dev` reports 0 vulnerabilities.
+- **Status:** VERIFIED
+
+### WEB-02 — CSP/HSTS headers
+
+- **Implementation:** added `Strict-Transport-Security` and a baseline CSP (`self` sources, inline scripts/styles allowed for Next export/hydration, `frame-ancestors 'none'`, `object-src 'none'`).
+- **Evidence:** `website/firebase.json` parses; the Firebase Hosting emulator served the built export with both headers, and a headless Chrome pass over all themes produced no console, page, or HTTP errors.
+- **Remaining risk:** the CSP allows `'unsafe-inline'` for Next.js hydration/inline theme bootstrapping; a nonce/hash policy requires framework work. Edge behaviour of production Firebase Hosting still needs a deploy check.
+- **Status:** VERIFIED (emulator)
+
+### OPS-01 — CI disabled/incomplete
+
+- **Implementation:** restored push/PR triggers and added separate Android, backend, and website jobs; Android runs build + all host tests + lint + localization/color/hardcoded-text checks; backend runs its full suite; website runs install/lint/build/production audit.
+- **Evidence:** workflow YAML parses; all commands pass locally.
+- **Remaining risk:** GitHub Actions execution and branch protection cannot be verified from this machine.
+- **Status:** IMPLEMENTED (local parity verified)
+
+### REL-01 — Release signing/versioning
+
+- **Implementation:** env-driven release signing config (`NUDGEY_RELEASE_STORE_FILE`, `..._PASSWORD`, `..._KEY_ALIAS`, `..._KEY_PASSWORD`); versionCode/versionName overridable via `nudgey.versionCode`/`nudgey.versionName`. Without secrets the release build remains unsigned, as before.
+- **Verification:** generated a throwaway `/tmp` keystore, ran `assembleRelease` with the env vars, and `apksigner verify --print-certs` reported a valid V2 signer (`CN=Nudgey Test`). The throwaway key and test-signed artifact were deleted; the checked artifact is unsigned.
+- **Remaining risk:** no production keystore or Play Console access, so a Play-signed AAB cannot be produced/verified here.
+- **Status:** BLOCKED (external; implementation and signing path verified)
+
+### SEC-07 — On-device KDF and fake bearer token
+
+- **Implementation:** PBKDF2-HMAC-SHA256 (120k iterations, 16-byte `SecureRandom` salt, 256-bit key), constant-time comparison, legacy SHA-256 verifiers accepted once and rehashed after a successful sign-in. The synthetic `local-access-<email>` bearer token was removed; offline sessions carry an empty token so remote calls stay unauthenticated.
+- **Files:** `PasswordHasher.kt`, `AndroidPbkdf2PasswordHasher.kt`, `LocalAuthProvider.kt`, `AppModules.kt`
+- **Tests:** `AndroidPbkdf2PasswordHasherTest` (round-trip/unique salt/legacy), `LocalAuthProviderMigrationTest` (upgrade persisted, empty token).
+- **Evidence:** `:core:auth:testAndroidHostTest` passes with 16 tests.
+- **Status:** VERIFIED
+
+### REL-10 — Durable export/deletion retries
+
+- **Implementation:** retries are bounded at 5 attempts; failures store `attempts`, exponential-ish `next_retry_at`, and terminal state only when exhausted. `resumeQueued`/`resumePending` only pick due jobs, and `AppServices` sweeps due jobs every 60 seconds without an external scheduler.
+- **Files:** `ExportService.kt`, `DeletionService.kt`, `AppServices.kt`
+- **Verification:** backend suite green; failure injection/kill-and-restart test not executed.
+- **Status:** IMPLEMENTED
+
+### OBS-01 — Backend metrics, tracing, alerting
+
+- **Implementation:** process-local golden-signal registry (requests, 5xx errors, status buckets, per-route averages/max, uptime) recorded by a Ktor plugin and exposed at `GET /v1/metrics` behind the internal jobs token. Path identifiers are normalized to keep the map bounded.
+- **Tests:** `MetricsRegistryTest` (normalization/aggregation), integration auth/success check in `BackendIntegrationTest`.
+- **Remaining blocker:** dashboards, tracing, alert routing, and on-call runbooks require an external monitoring provider.
+- **Status:** BLOCKED (external) — local metrics foundation implemented and verified
+
+### TEST-03 — Lint and accessibility warnings
+
+- **Implementation:** fixed `Wakelock`/`WakelockTimeout`, `CredentialManagerMisuse`, `RestrictedApi`, `SmallSp` (notification text), `RtlSymmetry` (notification padding), `MissingQuantity` (Spanish plurals), and `ObsoleteSdkInt`.
+- **Evidence:** `:app:lintDebug` now reports **67 warnings, 0 errors** (baseline: 80 warnings, 0 errors). Remaining warnings are dependency upgrades (`NewerVersionAvailable`, `GradleDependency`), launcher-icon shape/duplicates, KTX suggestions, manifest data attributes, and one unused resource.
+- **Status:** IMPLEMENTED (high-signal defects fixed; baseline triage remains)
+
+### TEST-01 — UI, instrumentation, screenshot, and E2E tests
+
+- **Implementation:** added the Android instrumentation runner and an `AppLaunchTest` that launches `MainActivity` with `ActivityScenario` and fails if the activity finishes during startup. This is the first device-level regression gate.
+- **Verification:** executed with `:app:connectedDebugAndroidTest` on the SM-X115 — BUILD SUCCESSFUL.
+- **Remaining:** Compose UI navigation/theme tests, screenshot regression, and staging sync E2E are still missing.
+- **Status:** IMPLEMENTED (launch gate verified; broader UI suite pending)
+
+### TEST-02 — Coverage, performance, load, and security gates
+
+- **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.
+- **Remaining:** Android coverage floor (Kover), Macrobenchmark/frame budgets, backend soak test, and a security scan beyond dependency review.
+- **Status:** IMPLEMENTED (partial; backend coverage gate active)
+
+### UX-01 — Adaptive layout and reduced motion
+
+- **Implementation:** added `rememberReduceMotion()` (system `LocalMotionDurationScale` plus an app override) and applied it to every infinite decorative animation: Home focus-card glow/orbit, Focus ambient layer, bottom-navigation sheen, and loader pulse/shimmer.
+- **Remaining:** tablet/foldable window-size-class layouts and navigation rail are still missing.
+- **Status:** IMPLEMENTED (reduced motion; adaptive layout pending)
+
+### TEST-04 — Bleeding-edge AGP/compileSdk toolchain
+
+- **Implementation:** upgraded Android Gradle Plugin from `9.6.0-alpha01` to stable `9.5.1`; Gradle remains 9.6.0 and compile/target SDK 37.
+- **Verification:** full debug build, host tests, unit tests, lint, and release build executed with the stable plugin; 102 tests pass, lint 67 warnings/0 errors.
+- **Status:** VERIFIED
+
+## External blockers and deferred work
+
+The following items are marked **BLOCKED (external)**: they require credentials, infrastructure, hardware, or repository authority that is not available in this environment. They are not code-completable here.
+
+| ID | Reason | Resume condition |
+|---|---|---|
+| REL-01 | **External:** no release keystore or Play Console access | Upload key + console access |
+| OPS-02 | **External:** no staging backend or Firebase project | Staging project provisioned |
+| OPS-03 | **External:** no Render/Supabase admin access | Infrastructure access |
+| OBS-01 | **External:** monitoring provider/alert routing not provisioned (local metrics endpoint added) | Monitoring provider approved |
+| FEAT-01 | **External:** no Xcode install, Apple account, or iOS device | macOS runner + Apple account |
+| FEAT-05 | **External:** no FCM service-account secret | Service account supplied to Render |
+| WEB-04 | **External decision:** adding the untracked site to Git/remote policy | Repository owner approval |
+| WEB-03 | Ocean screenshots missing | Ocean captures at 1080×2400 |
+| FEAT-02 / FEAT-03 | Product/design scope decisions | Product owner approval |
+| SEC-07 | ~~On-device auth mode inactive~~ **Fixed locally** | — |
+| REL-10 | ~~Durable retries~~ **Fixed locally** | — |
+| TEST-01/02/04 | UI/E2E/perf gates and toolchain changes need CI device infrastructure and a deliberate upgrade | CI budget + emulator matrix |
+| FEAT-04 | Notification taxonomy is a product decision | Product approval |

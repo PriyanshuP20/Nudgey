@@ -1,0 +1,31 @@
+{
+  "name": "Nudgey — Make room for what matters.",
+  "short_name": "Nudgey",
+  "description": "A calm digital-wellbeing companion that turns autopilot scrolling into a small, intentional pause.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#061B14",
+  "theme_color": "#061B14",
+  "icons": [
+    {
+      "src": "/images/brand/nudgey-mark-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/brand/nudgey-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/brand/nudgey-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

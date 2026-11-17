@@ -11,7 +11,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.resources.Res
 import com.littlebridge.nudgey.core.designsystem.resources.nudgey_logo
-import org.jetbrains.compose.resources.painterResource
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 
 @Composable
 fun NudgeyLogo(
@@ -19,7 +20,7 @@ fun NudgeyLogo(
     size: Dp = 56.dp,
 ) {
     Image(
-        painter = painterResource(Res.drawable.nudgey_logo),
+        painter = themePainter(ThemeAssetSlot.LOGO, Res.drawable.nudgey_logo),
         contentDescription = null,
         contentScale = ContentScale.Fit,
         modifier = modifier

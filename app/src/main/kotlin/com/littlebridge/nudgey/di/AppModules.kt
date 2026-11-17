@@ -12,6 +12,7 @@ import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
 import com.littlebridge.nudgey.core.analytics.NoOpAnalyticsService
 import com.littlebridge.nudgey.core.analytics.NoOpCrashReporter
+import com.littlebridge.nudgey.core.analytics.TelemetryConsent
 import com.littlebridge.nudgey.core.analytics.TelemetryMode
 import com.littlebridge.nudgey.core.analytics.firebase.FirebaseAnalyticsService
 import com.littlebridge.nudgey.core.analytics.firebase.FirebaseCrashReporter
@@ -19,6 +20,8 @@ import com.littlebridge.nudgey.core.auth.AuthMode
 import com.littlebridge.nudgey.core.auth.di.authModule
 import com.littlebridge.nudgey.core.auth.local.LocalAuthProvider
 import com.littlebridge.nudgey.core.auth.local.LocalCredentialsStore
+import com.littlebridge.nudgey.core.auth.local.AndroidPbkdf2PasswordHasher
+import com.littlebridge.nudgey.core.auth.local.PasswordHasher
 import com.littlebridge.nudgey.core.auth.local.SharedPreferencesLocalCredentialsStore
 import com.littlebridge.nudgey.core.auth.provider.AuthProvider
 import com.littlebridge.nudgey.core.auth.session.SessionStore
@@ -32,6 +35,7 @@ import com.littlebridge.nudgey.core.common.PushTokenProvider
 import com.littlebridge.nudgey.core.common.SessionDataCleaner
 import com.littlebridge.nudgey.core.data.di.dataModule
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
+import com.littlebridge.nudgey.core.domain.content.UpdatePolicyCache
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.database.AndroidDatabaseDriverFactory
@@ -65,20 +69,23 @@ import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.device.AndroidDeviceInfoProvider
 import com.littlebridge.nudgey.deeplink.DeepLinkController
 import com.littlebridge.nudgey.focus.AndroidFocusClock
+import com.littlebridge.nudgey.focus.SharedPreferencesFocusSessionAnchorStore
 import com.littlebridge.nudgey.push.FirebasePushTokenProvider
 import com.littlebridge.nudgey.focus.AndroidFocusSystemController
 import com.littlebridge.nudgey.feature.activities.di.activitiesModule
 import com.littlebridge.nudgey.feature.auth.di.authFeatureModule
 import com.littlebridge.nudgey.feature.focus.di.focusModule
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionAnchorStore
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
-import com.littlebridge.nudgey.feature.home.di.homeModule
 import com.littlebridge.nudgey.feature.missions.di.missionsModule
 import com.littlebridge.nudgey.feature.notifications.di.notificationsModule
 import com.littlebridge.nudgey.feature.progress.di.progressModule
 import com.littlebridge.nudgey.feature.settings.di.settingsModule
 import com.littlebridge.nudgey.telemetry.GatedAnalyticsService
 import com.littlebridge.nudgey.telemetry.GatedCrashReporter
+import com.littlebridge.nudgey.telemetry.SharedPreferencesTelemetryConsent
+import com.littlebridge.nudgey.update.SharedPreferencesUpdatePolicyCache
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -128,6 +135,7 @@ private val platformModule: Module = module {
 
     // --- Web content (browser links: legal docs, help) -------------------------
     single<UrlOpener> { AndroidUrlOpener(androidContext()) }
+    single<UpdatePolicyCache> { SharedPreferencesUpdatePolicyCache(androidContext()) }
     // --------------------------------------------------------------------------
 
     // --- Config readout for the Settings showcase ------------------------------
@@ -135,19 +143,20 @@ private val platformModule: Module = module {
     // --------------------------------------------------------------------------
 
     // --- Telemetry (build-time mode + runtime Feature.TELEMETRY kill-switch) ---
+    single<TelemetryConsent> { SharedPreferencesTelemetryConsent(androidContext()) }
     single<AnalyticsService> {
         val delegate: AnalyticsService = when (AppConfig.telemetryMode) {
             TelemetryMode.NONE -> NoOpAnalyticsService
             TelemetryMode.FIREBASE -> FirebaseAnalyticsService(androidContext())
         }
-        GatedAnalyticsService(delegate, get())
+        GatedAnalyticsService(delegate, get(), get())
     }
     single<CrashReporter> {
         val delegate: CrashReporter = when (AppConfig.telemetryMode) {
             TelemetryMode.NONE -> NoOpCrashReporter
             TelemetryMode.FIREBASE -> FirebaseCrashReporter()
         }
-        GatedCrashReporter(delegate, get())
+        GatedCrashReporter(delegate, get(), get())
     }
     // --------------------------------------------------------------------------
 
@@ -155,6 +164,7 @@ private val platformModule: Module = module {
     single { AppConfig.authMode }
     single<SessionStore> { SharedPreferencesSessionStore(androidContext()) }
     single<LocalCredentialsStore> { SharedPreferencesLocalCredentialsStore(androidContext()) }
+    single<PasswordHasher> { AndroidPbkdf2PasswordHasher() }
     single<SessionDataCleaner> {
         SharedPreferencesSessionDataCleaner(androidContext(), get(), get(), get())
     }
@@ -163,7 +173,7 @@ private val platformModule: Module = module {
     single<AuthProvider> {
         when (AppConfig.authMode) {
             // On-device (offline) auth.
-            AuthMode.ON_DEVICE -> LocalAuthProvider(get())
+            AuthMode.ON_DEVICE -> LocalAuthProvider(get(), get())
             // Remote Firebase Auth adapter.
             AuthMode.PROVIDER -> FirebaseAuthProvider()
             // Not used in OPEN mode; harmless fallback.
@@ -173,9 +183,10 @@ private val platformModule: Module = module {
     // --------------------------------------------------------------------------
 
     // --- Focus mode ------------------------------------------------------------
-    single<FocusSessionClock> { AndroidFocusClock() }
-    single<CurrentDayProvider> { AndroidFocusClock() }
-    single<ActivityClock> { AndroidFocusClock() }
+    single<FocusSessionAnchorStore> { SharedPreferencesFocusSessionAnchorStore(androidContext()) }
+    single<FocusSessionClock> { AndroidFocusClock(androidContext()) }
+    single<CurrentDayProvider> { AndroidFocusClock(androidContext()) }
+    single<ActivityClock> { AndroidFocusClock(androidContext()) }
     single<DeviceInfoProvider> { AndroidDeviceInfoProvider() }
     single<PushTokenProvider> { FirebasePushTokenProvider() }
     single<FocusSystemController> { AndroidFocusSystemController(androidContext()) }
@@ -199,7 +210,6 @@ val appModules: List<Module> = listOf(
     authModule(AppConfig.authMode),
     platformModule,
     authFeatureModule,
-    homeModule,
     settingsModule,
     focusModule,
     missionsModule,

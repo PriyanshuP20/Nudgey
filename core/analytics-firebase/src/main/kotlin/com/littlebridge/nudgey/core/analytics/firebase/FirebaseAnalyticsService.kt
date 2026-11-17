@@ -14,6 +14,11 @@ class FirebaseAnalyticsService(context: Context) : AnalyticsService {
     private val analytics: FirebaseAnalytics? =
         runCatching { FirebaseAnalytics.getInstance(context.applicationContext) }.getOrNull()
 
+    init {
+        // The app enables collection only after the user opts in.
+        analytics?.setAnalyticsCollectionEnabled(false)
+    }
+
     override fun logEvent(name: String, params: Map<String, Any>) {
         analytics?.logEvent(name, params.toBundle())
     }
@@ -24,6 +29,10 @@ class FirebaseAnalyticsService(context: Context) : AnalyticsService {
 
     override fun setUserProperty(name: String, value: String?) {
         analytics?.setUserProperty(name, value)
+    }
+
+    override fun setCollectionEnabled(enabled: Boolean) {
+        analytics?.setAnalyticsCollectionEnabled(enabled)
     }
 
     private fun Map<String, Any>.toBundle(): Bundle = Bundle().apply {

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -46,10 +47,11 @@ internal fun FocusCardSurface(
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
+    val reduceMotion = rememberReduceMotion()
     val glowLime = palette.accent
     val glowEmerald = GrowthGreen
     val glowTransition = rememberInfiniteTransition(label = "focusCardGlow")
-    val glowAlpha by glowTransition.animateFloat(
+    val animatedGlowAlpha by glowTransition.animateFloat(
         initialValue = 0.17f,
         targetValue = 0.31f,
         animationSpec = infiniteRepeatable(
@@ -58,7 +60,8 @@ internal fun FocusCardSurface(
         ),
         label = "focusGlowAlpha",
     )
-    val glowScale by glowTransition.animateFloat(
+    val glowAlpha = if (reduceMotion) 0.17f else animatedGlowAlpha
+    val animatedGlowScale by glowTransition.animateFloat(
         initialValue = 1.0f,
         targetValue = 1.018f,
         animationSpec = infiniteRepeatable(
@@ -67,8 +70,9 @@ internal fun FocusCardSurface(
         ),
         label = "focusGlowScale",
     )
+    val glowScale = if (reduceMotion) 1.0f else animatedGlowScale
     val orbitTransition = rememberInfiniteTransition(label = "focusCardOrbit")
-    val orbit by orbitTransition.animateFloat(
+    val animatedOrbit by orbitTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -77,6 +81,7 @@ internal fun FocusCardSurface(
         ),
         label = "focusOrbit",
     )
+    val orbit = if (reduceMotion) 0f else animatedOrbit
 
     Box(modifier = modifier) {
         Box(

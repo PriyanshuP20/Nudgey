@@ -110,6 +110,7 @@ class AndroidFocusSystemController(
 
     override fun stopFocusReminder() {
         context.stopService(Intent(context, FocusSessionService::class.java))
+        releaseScreenWakeLock()
     }
 
     @Suppress("DEPRECATION")
@@ -121,16 +122,48 @@ class AndroidFocusSystemController(
                 "Nudgey:FocusScreen",
             ).apply { setReferenceCounted(false) }.also { screenWakeLock = it }
             if (!wakeLock.isHeld) {
-                runCatching { wakeLock.acquire() }
+                try {
+                    // Bounded so a crashed or abandoned session can never hold
+                    // the screen awake indefinitely.
+                    wakeLock.acquire(MAX_WAKE_LOCK_MILLIS)
+                } catch (_: Throwable) {
+                    screenWakeLock = null
+                }
             }
         } else {
-            screenWakeLock?.let { runCatching { if (it.isHeld) it.release() } }
-            screenWakeLock = null
+            releaseScreenWakeLock()
         }
+    }
+
+    private fun releaseScreenWakeLock() {
+        screenWakeLock?.let { runCatching { if (it.isHeld) it.release() } }
+        screenWakeLock = null
     }
 
     override fun scheduleBreakReminder(minutes: Int) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        val dueAt = System.currentTimeMillis() + minutes.coerceAtLeast(1) * 60_000L
+        prefs.edit().putLong(KEY_BREAK_DUE_AT, dueAt).apply()
+        scheduleBreakAlarm(alarmManager, dueAt)
+    }
+
+    /**
+     * Re-arms a persisted break reminder after a reboot or app update. A
+     * reminder that is already overdue is discarded rather than firing late
+     * for a session the user has long left.
+     */
+    fun restoreScheduledReminders() {
+        val dueAt = prefs.getLong(KEY_BREAK_DUE_AT, 0L)
+        if (dueAt <= 0L) return
+        if (dueAt <= System.currentTimeMillis()) {
+            prefs.edit().remove(KEY_BREAK_DUE_AT).apply()
+            return
+        }
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        scheduleBreakAlarm(alarmManager, dueAt)
+    }
+
+    private fun scheduleBreakAlarm(alarmManager: AlarmManager, dueAtEpochMillis: Long) {
         val intent = Intent(context, BreakReminderReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
@@ -140,12 +173,13 @@ class AndroidFocusSystemController(
         )
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
-            System.currentTimeMillis() + minutes.coerceAtLeast(1) * 60_000L,
+            dueAtEpochMillis,
             pendingIntent,
         )
     }
 
     override fun cancelBreakReminder() {
+        prefs.edit().remove(KEY_BREAK_DUE_AT).apply()
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val intent = Intent(context, BreakReminderReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
@@ -178,5 +212,7 @@ class AndroidFocusSystemController(
         const val KEY_ACTIVE = "silencing_active"
         const val KEY_PREVIOUS_FILTER = "previous_filter"
         const val BREAK_REMINDER_REQUEST_CODE = 4101
+        const val KEY_BREAK_DUE_AT = "break_reminder_due_at_ms"
+        const val MAX_WAKE_LOCK_MILLIS = 4L * 60L * 60L * 1_000L
     }
 }

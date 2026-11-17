@@ -76,7 +76,8 @@ reference layouts and interaction model.
 - The Start Your Break card is the focal point: scenic artwork, emerald depth, a soft lime halo,
   breathing glow, and a slow moving perimeter light.
 - The Start Focus button keeps its existing behavior and gains a restrained press response.
-- Focus-time and streak cards use dark emerald surfaces with green and warm-amber accents.
+- In Forest (the default), focus-time and streak cards use dark emerald surfaces with green and
+  warm-amber accents; other themes use their own palette.
 - Activity suggestions use image-led cards with dark lower surfaces while preserving horizontal
   discovery and existing destinations.
 - The Home bell opens Notifications; profile, See all, activity cards, and the locked bottom bar keep
@@ -130,9 +131,9 @@ Your profile turns consistency into something visible:
 
 ### Make Nudgey yours
 
-- A focused, dark forest-inspired Settings space with account, Focus Mode, journey, personalization,
-  and data sections.
-- Light, dark, or system appearance.
+- A focused Settings space that follows the active theme, with account, Focus Mode, journey,
+  personalization, and data sections.
+- System, Forest, Ocean, White, or Dark appearance.
 - English, Hindi, and Spanish, switchable instantly without restarting the app.
 - Control notification preferences, DND, session length, break behavior, and reminder options.
 - View your profile, goals, focus history, and achievements without leaving the app.
@@ -180,14 +181,16 @@ More screens and the screenshot registry live in [`docs/screenshots/`](docs/scre
 ## Privacy and accessibility
 
 - **Local-first by default.** Core focus sessions and progress are stored on the device. An account is
-  optional; the default app mode is open and does not require sign-in.
+  optional; guest mode remains available without sign-in, while the current build uses Firebase
+  provider auth for optional sync and account features.
 - **No social pressure.** There are no public leaderboards, social feeds, or shame-based streak
   penalties.
 - **Measured, not exaggerated.** Focus time comes from completed sessions; Nudgey does not claim
   invented “time saved.”
 - **Accessible interactions.** Large touch targets, readable contrast, scalable text, TalkBack labels,
   and reduced-motion support are part of the design.
-- **Theme and language choices.** Light, dark, and system appearance; English, Hindi, and Spanish.
+- **Theme and language choices.** System, Forest, Ocean, White, and Dark appearance; English, Hindi,
+  and Spanish.
 - **Your controls.** DND, ongoing focus reminders, and notification permissions stay opt-in.
 
 ## Current status
@@ -205,11 +208,14 @@ Implemented today:
 - Activity discovery, search, filtering, sorting, favorites, details, timed sessions, and completion
 - Permission-aware in-app notifications with history, filters, grouping, actions, read/delete/clear,
   and four permission/feed states
-- Settings, Focus Mode preferences, themes, and three languages
+- Settings, Focus Mode preferences, five themes, and three languages
+- Firebase auth (email/password and Google), guest mode, optional account sync
+- Server-driven activities, missions, quotes, reminder templates, update policy, and feature flags
+- Local JSON export and confirmed local-data deletion; OS backup is disabled for the focus database
 
-Unsupported Premium, Backgrounds, Widgets, and cloud-backup surfaces are hidden until those
-services exist. Data & Privacy now provides local JSON export and confirmed deletion, and OS backup
-is disabled for the focus database.
+Premium, Backgrounds, Widgets, cloud backup, onboarding goal selection/Today, iOS notification
+delivery, and server-side FCM push are not shipped yet. The Android app is the runnable target; iOS
+shared code compiles but has no app shell. Release signing and Play Store setup are also outstanding.
 
 ## Run Nudgey
 
@@ -227,12 +233,19 @@ Build the APK:
 
 ## Documentation
 
+- [Current status](docs/STATUS.md)
+- [Documentation home](docs/README.md)
 - [Product requirements](docs/Nudgey_Documentation_Pack/01_PRODUCT/PRD.md)
 - [Product brief](docs/Nudgey_Documentation_Pack/01_PRODUCT/PRODUCT_BRIEF.md)
 - [UX/UI specification](docs/Nudgey_Documentation_Pack/02_DESIGN/UX_UI_SPEC.md)
 - [Brand system](docs/Nudgey_Documentation_Pack/02_DESIGN/BRAND_SYSTEM.md)
+- [Backend/API status](docs/api/CURRENT_API_STATUS.md)
+- [Authentication](docs/AUTH.md)
+- [Telemetry](docs/TELEMETRY.md)
+- [Theming](docs/THEMING.md)
+- [Open backlog](docs/tasks/BACKLOG.md)
 - [Screenshot registry](docs/screenshots/README.md)
-- [Documentation home](docs/README.md)
+- [Archive](docs/archive/README.md)
 
 ---
 

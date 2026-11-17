@@ -20,7 +20,7 @@ import kotlinx.serialization.json.put
 
 fun Route.missionRoutes(services: AppServices) {
     post("/missions/{missionId}/claim") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "claims", 10, 3_600)
         val missionId = call.parameters["missionId"] ?: return@post call.respond(HttpStatusCode.BadRequest)
         when (val begin = services.idempotency.begin(

@@ -55,7 +55,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.localization.AppLanguage
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
@@ -79,6 +81,7 @@ fun SettingsScreen(
     onDeleteAccount: () -> Unit = {},
     onUpgradeGuest: () -> Unit = {},
     onSimulateDeepLink: (String) -> Unit = {},
+    onTelemetryConsentChange: (Boolean) -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -101,6 +104,7 @@ fun SettingsScreen(
         onSelectLanguage = viewModel::setLanguage,
         onSelectTheme = viewModel::setThemeChoice,
         onSimulateDeepLink = onSimulateDeepLink,
+        onTelemetryConsentChange = viewModel::setTelemetryConsent,
         bottomContentPadding = bottomContentPadding,
         modifier = modifier,
     )
@@ -126,6 +130,7 @@ private fun SettingsContent(
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (ThemeChoice) -> Unit,
     onSimulateDeepLink: (String) -> Unit,
+    onTelemetryConsentChange: (Boolean) -> Unit,
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -273,6 +278,20 @@ private fun SettingsContent(
             SettingsSectionLabel(stringResource(Res.string.settings_data_privacy))
             Spacer(modifier = Modifier.height(10.dp))
             GlassSection {
+                SettingsToggleRow(
+                    title = stringResource(Res.string.settings_telemetry_consent),
+                    subtitle = stringResource(Res.string.settings_telemetry_consent_desc),
+                    checked = state.telemetryConsentGranted,
+                    onCheckedChange = onTelemetryConsentChange,
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.Info,
+                            tint = SettingsColors.Blue,
+                            container = palette.accent.copy(alpha = 0.14f),
+                        )
+                    },
+                )
+                SettingsDivider()
                 SettingsRow(
                     title = stringResource(Res.string.settings_export_data),
                     subtitle = stringResource(Res.string.settings_export_data_desc),
@@ -546,7 +565,7 @@ private fun SettingsHero(onBack: () -> Unit) {
                 ),
         )
         Image(
-            painter = painterResource(SettingsRes.drawable.settings_hero_bell),
+            painter = themePainter(ThemeAssetSlot.SETTINGS_HERO_BELL, SettingsRes.drawable.settings_hero_bell),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopEnd,
@@ -790,6 +809,7 @@ private fun SettingsThemeDialog(
                 label = when (choice) {
                     ThemeChoice.SYSTEM -> stringResource(Res.string.theme_system)
                     ThemeChoice.FOREST -> stringResource(Res.string.theme_forest)
+                    ThemeChoice.OCEAN -> stringResource(Res.string.theme_ocean)
                     ThemeChoice.WHITE -> stringResource(Res.string.theme_white)
                     ThemeChoice.DARK -> stringResource(Res.string.theme_dark)
                 },

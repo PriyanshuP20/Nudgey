@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
 import com.littlebridge.nudgey.feature.activities.resources.activity_forest
@@ -69,6 +70,7 @@ data class Activity(
     val tips: List<ActivityText>,
     val popularity: Int,
     val addedOrder: Int,
+    val artSlot: ThemeAssetSlot = ThemeAssetSlot.ACTIVITY_FOREST,
 )
 
 /**
@@ -145,6 +147,7 @@ object ActivityCatalog {
         energy: ActivityEnergy,
         bestTime: ActivityBestTime,
         image: DrawableResource,
+        artSlot: ThemeAssetSlot,
         icon: ImageVector,
         popularity: Int,
         addedOrder: Int,
@@ -163,6 +166,7 @@ object ActivityCatalog {
             bestTime = bestTime,
             image = image,
             icon = icon,
+            artSlot = artSlot,
             steps = steps ?: guide.steps,
             tips = tips ?: guide.tips,
             popularity = popularity,
@@ -181,6 +185,7 @@ object ActivityCatalog {
             energy = ActivityEnergy.LOW,
             bestTime = ActivityBestTime.ANY_TIME,
             image = ActivitiesRes.drawable.activity_walk,
+            artSlot = ThemeAssetSlot.ACTIVITY_WALK,
             icon = Icons.Outlined.DirectionsWalk,
             popularity = 100,
             addedOrder = 10,
@@ -197,6 +202,7 @@ object ActivityCatalog {
             energy = ActivityEnergy.LOW,
             bestTime = ActivityBestTime.ANY_TIME,
             image = ActivitiesRes.drawable.activity_sapling_dim,
+            artSlot = ThemeAssetSlot.ACTIVITY_SAPLING_DIM,
             icon = Icons.Outlined.MusicNote,
             popularity = 94,
             addedOrder = 9,
@@ -211,6 +217,7 @@ object ActivityCatalog {
             energy = ActivityEnergy.LOW,
             bestTime = ActivityBestTime.ANY_TIME,
             image = ActivitiesRes.drawable.activity_stones,
+            artSlot = ThemeAssetSlot.ACTIVITY_STONES,
             icon = Icons.Outlined.SelfImprovement,
             popularity = 90,
             addedOrder = 8,
@@ -225,6 +232,7 @@ object ActivityCatalog {
             energy = ActivityEnergy.LOW,
             bestTime = ActivityBestTime.EVENING,
             image = ActivitiesRes.drawable.activity_leaves,
+            artSlot = ThemeAssetSlot.ACTIVITY_LEAVES,
             icon = Icons.Outlined.Edit,
             popularity = 86,
             addedOrder = 7,
@@ -239,6 +247,7 @@ object ActivityCatalog {
             energy = ActivityEnergy.MEDIUM,
             bestTime = ActivityBestTime.ANY_TIME,
             image = ActivitiesRes.drawable.activity_sapling_bright,
+            artSlot = ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT,
             icon = Icons.Outlined.MenuBook,
             popularity = 82,
             addedOrder = 6,
@@ -253,6 +262,7 @@ object ActivityCatalog {
             energy = ActivityEnergy.MEDIUM,
             bestTime = ActivityBestTime.EVENING,
             image = ActivitiesRes.drawable.activity_sapling_glow,
+            artSlot = ThemeAssetSlot.ACTIVITY_SAPLING_GLOW,
             icon = Icons.Outlined.Restaurant,
             popularity = 78,
             addedOrder = 5,
@@ -267,6 +277,7 @@ object ActivityCatalog {
             energy = ActivityEnergy.MEDIUM,
             bestTime = ActivityBestTime.MORNING,
             image = ActivitiesRes.drawable.activity_forest,
+            artSlot = ThemeAssetSlot.ACTIVITY_FOREST,
             icon = Icons.Outlined.CleaningServices,
             popularity = 74,
             addedOrder = 4,
@@ -281,6 +292,7 @@ object ActivityCatalog {
             energy = ActivityEnergy.MEDIUM,
             bestTime = ActivityBestTime.ANY_TIME,
             image = ActivitiesRes.drawable.activity_sapling,
+            artSlot = ThemeAssetSlot.ACTIVITY_SAPLING,
             icon = Icons.Outlined.Brush,
             popularity = 70,
             addedOrder = 3,
@@ -295,6 +307,7 @@ object ActivityCatalog {
             energy = ActivityEnergy.LOW,
             bestTime = ActivityBestTime.EVENING,
             image = ActivitiesRes.drawable.activity_leaves,
+            artSlot = ThemeAssetSlot.ACTIVITY_LEAVES,
             icon = Icons.Outlined.Call,
             popularity = 66,
             addedOrder = 2,
@@ -309,6 +322,7 @@ object ActivityCatalog {
             energy = ActivityEnergy.MEDIUM,
             bestTime = ActivityBestTime.MORNING,
             image = ActivitiesRes.drawable.activity_walk,
+            artSlot = ThemeAssetSlot.ACTIVITY_WALK,
             icon = Icons.Outlined.DirectionsWalk,
             popularity = 62,
             addedOrder = 1,

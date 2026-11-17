@@ -13,6 +13,7 @@ class DefaultThemeControllerTest {
     @Test
     fun restoresStoredChoice() {
         assertEquals(ThemeChoice.WHITE, DefaultThemeController(FakeStore("WHITE")).choice.value)
+        assertEquals(ThemeChoice.OCEAN, DefaultThemeController(FakeStore("OCEAN")).choice.value)
         assertEquals(ThemeChoice.DARK, DefaultThemeController(FakeStore("DARK")).choice.value)
         assertEquals(ThemeChoice.SYSTEM, DefaultThemeController(FakeStore("SYSTEM")).choice.value)
     }
@@ -48,6 +49,8 @@ class DefaultThemeControllerTest {
     fun explicitChoicesIgnoreOsDarkMode() {
         assertEquals(ThemeId.FOREST, ThemeChoice.FOREST.resolve(systemDark = false))
         assertEquals(ThemeId.FOREST, ThemeChoice.FOREST.resolve(systemDark = true))
+        assertEquals(ThemeId.OCEAN, ThemeChoice.OCEAN.resolve(systemDark = false))
+        assertEquals(ThemeId.OCEAN, ThemeChoice.OCEAN.resolve(systemDark = true))
         assertEquals(ThemeId.DARK, ThemeChoice.DARK.resolve(systemDark = false))
         assertEquals(ThemeId.WHITE, ThemeChoice.WHITE.resolve(systemDark = true))
     }
@@ -59,6 +62,7 @@ class DefaultThemeControllerTest {
             assertEquals(id, bundle.id)
         }
         assertEquals(true, NudgeyThemeBundles.of(ThemeId.FOREST).isDark)
+        assertEquals(true, NudgeyThemeBundles.of(ThemeId.OCEAN).isDark)
         assertEquals(false, NudgeyThemeBundles.of(ThemeId.WHITE).isDark)
         assertEquals(true, NudgeyThemeBundles.of(ThemeId.DARK).isDark)
     }

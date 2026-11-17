@@ -15,9 +15,10 @@ All UI is **Compose Multiplatform + Material 3**. Features must look and behave 
    `getString` outside composition). A literal is a blocking review finding; see
    [`localization.md`](localization.md).
 4. **Never create a theme inside a feature.** `AppTheme` is applied once in `MainActivity`.
-5. **Theme selection comes from `ThemeController`** (`:core:designsystem`): `SYSTEM` follows the
-   device, `LIGHT`/`DARK` are explicit, and the choice persists via `ThemeStore`. Never keep a
-   feature-local dark-mode flag or a second theme.
+5. **Theme selection comes from the shared theme controller** (`:core:designsystem`):
+   `System` follows the device (White on light OS, Dark on dark OS), and `Forest` (default), `Ocean`,
+   `White`, and `Dark` are explicit. The choice persists via `ThemeStore`. Never keep a feature-local
+   theme flag or a second theme.
 6. **Never render `error.message`.** Map typed `AppError`/`AuthError` values to localized resources at
    the UI edge (`error_generic`, `error_network`, `error_invalid_credentials`, …). `.message` exists
    only as a non-UI fallback.

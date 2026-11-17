@@ -7,6 +7,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,9 +41,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,6 +58,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -138,15 +144,35 @@ fun NudgeyApp() {
     val context = LocalContext.current
     val googleSignInClient = remember(context) { GoogleSignInClient(context) }
     val authState by authRepository.authState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val remoteRefreshScope = rememberCoroutineScope()
+    var lastRemoteRefreshAt by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(Unit) {
-        authRepository.restore()
+    suspend fun refreshRemoteState(force: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        if (!force && now - lastRemoteRefreshAt < REMOTE_REFRESH_MIN_INTERVAL_MS) return
+        lastRemoteRefreshAt = now
         featureFlags.refresh()
-        analytics.logEvent("app_open")
         // Server-driven activity content: cached snapshot first, then refresh.
         contentRepository.refresh()
         updatePolicyRepository.refresh()
         staticContentRepository.refresh()
+    }
+
+    LaunchedEffect(Unit) {
+        authRepository.restore()
+        analytics.logEvent("app_open")
+        refreshRemoteState(force = true)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                remoteRefreshScope.launch { refreshRemoteState(force = false) }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(authState) {
@@ -911,3 +937,6 @@ private fun NoFeaturesEnabled() {
         }
     }
 }
+
+/** Minimum interval between foreground configuration refreshes. */
+private const val REMOTE_REFRESH_MIN_INTERVAL_MS = 60_000L

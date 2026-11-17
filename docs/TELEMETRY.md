@@ -1,5 +1,8 @@
 # Telemetry — Firebase Analytics + Crashlytics (one flag)
 
+> **Current build:** `nudgey.telemetry=firebase`; `app/google-services.json` is present. The runtime
+> kill switch is `feature.telemetry`. Current status: [`STATUS.md`](STATUS.md).
+
 Analytics and crash reporting are behind **provider-agnostic interfaces** and a **single flag**, so
 callers never import a vendor SDK and you can switch telemetry off entirely.
 
@@ -44,10 +47,11 @@ single<AnalyticsService> {
 
 ---
 
-## Enable Firebase — only the service file remains
+## Enable Firebase in a new build
 
 Everything is already wired: BOM + `firebase-analytics` + `firebase-crashlytics` dependencies, the
-Google Services plugin, the Crashlytics Gradle plugin (mapping upload), and the client code.
+Google Services plugin, the Crashlytics Gradle plugin (mapping upload), and the client code. The
+current workspace already has the service file and Firebase enabled.
 
 1. In the [Firebase console](https://console.firebase.google.com/), create a project and add an
    **Android app** with package name `com.littlebridge.nudgey` (or your renamed id).
@@ -109,8 +113,9 @@ installs the uncaught-exception handler). Use `recordException` for non-fatals.
 
 ## Notes
 
-- **No-op by default.** `telemetry=none` binds no-ops; the Firebase SDKs are on the classpath but
-  inert (no `google-services.json`, so Firebase never initialises).
+- **No-op when disabled.** `telemetry=none` binds no-ops; the Firebase SDKs remain on the classpath but
+  are inert without `google-services.json`. The current workspace uses `telemetry=firebase` and the
+  live `feature.telemetry` flag is enabled.
 - **iOS.** The interfaces are KMP (usable on iOS). Add an iOS implementation module if you need
   Firebase on iOS; bind the platform-appropriate one in the iOS shell.
 - **Release.** The Crashlytics Gradle plugin uploads the R8 mapping automatically for deobfuscated

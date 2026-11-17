@@ -35,7 +35,7 @@ fun Route.syncRoutes(services: AppServices) {
         if (request.operations.size > 100) {
             throw ApiException(HttpStatusCode.PayloadTooLarge, "E-PAYLOAD-TOO-LARGE", "Payload too large", "At most 100 operations per batch.")
         }
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "sync-push", 6, 60)
         val results = services.sync.push(authenticated.user.id, request.operations)
         call.respondData(PushResponseData(results))

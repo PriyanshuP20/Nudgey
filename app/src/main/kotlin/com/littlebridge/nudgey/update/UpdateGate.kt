@@ -116,7 +116,7 @@ fun UpdateGate() {
             )
             Spacer(Modifier.height(18.dp))
             Button(
-                onClick = { opener.open(value.storeUrl) },
+                onClick = { opener.open(value.storeUrl.ifBlank { PLAY_STORE_FALLBACK }) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
@@ -155,3 +155,5 @@ internal fun compareVersions(current: String, required: String): Int {
 
 private const val UPDATE_PREFS = "nudgey_update"
 private const val KEY_DISMISSED_VERSION = "dismissed_soft_version"
+private const val PLAY_STORE_FALLBACK =
+    "https://play.google.com/store/apps/details?id=com.littlebridge.nudgey"

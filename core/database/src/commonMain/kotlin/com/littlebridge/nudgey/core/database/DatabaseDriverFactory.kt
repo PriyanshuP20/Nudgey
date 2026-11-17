@@ -7,6 +7,5 @@ import app.cash.sqldelight.db.SqlDriver
  * provided per platform via DI — no expect/actual.
  */
 interface DatabaseDriverFactory {
-    fun createDriver(): SqlDriver
     fun createFocusDriver(): SqlDriver
 }

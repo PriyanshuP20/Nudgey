@@ -1,7 +1,7 @@
 package com.littlebridge.nudgey.feature.activities
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,10 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,16 +29,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
-import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
 import com.littlebridge.nudgey.feature.activities.resources.activity_leaves
@@ -49,7 +45,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivityLandingScreen(
     onBack: () -> Unit,
@@ -85,7 +80,7 @@ fun ActivityLandingScreen(
 
     ActivityPage(modifier = modifier) {
         Image(
-            painter = painterResource(ActivitiesRes.drawable.activity_leaves),
+            painter = themePainter(ThemeAssetSlot.ACTIVITY_LEAVES, ActivitiesRes.drawable.activity_leaves),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -145,14 +140,20 @@ fun ActivityLandingScreen(
                     ActivitySearchField(
                         query = state.query,
                         onQueryChange = viewModel::setQuery,
-                        onFilterClick = { viewModel.showFilters(true) },
+                        onFilterClick = viewModel::toggleFilters,
+                        filterExpanded = state.filtersVisible,
+                        filterActive = state.category != null,
                     )
                     Spacer(modifier = Modifier.height(18.dp))
-                    ActivityCategoryRail(
-                        selected = state.category,
-                        onSelect = viewModel::selectCategory,
-                    )
-                    Spacer(modifier = Modifier.height(22.dp))
+                    AnimatedVisibility(visible = state.filtersVisible) {
+                        Column {
+                            ActivityCategoryRail(
+                                selected = state.category,
+                                onSelect = viewModel::selectCategory,
+                            )
+                            Spacer(modifier = Modifier.height(22.dp))
+                        }
+                    }
                     ActivitySectionHeader(
                         title = stringResource(Res.string.activity_featured),
                         onSeeAll = onOpenAll,
@@ -214,50 +215,4 @@ fun ActivityLandingScreen(
         )
     }
 
-    if (state.filterSheetVisible) {
-        ModalBottomSheet(
-            onDismissRequest = { viewModel.showFilters(false) },
-            containerColor = Color.Transparent,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .nudgeyStaticGlass(
-                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                        tintTop = palette.glassTintTop.copy(alpha = 0.96f),
-                        tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
-                        borderBrush = Brush.verticalGradient(
-                            listOf(
-                                palette.glassBorderTop.copy(alpha = 0.16f),
-                                palette.accent.copy(alpha = 0.28f * 0.55f),
-                            ),
-                        ),
-                        shadowRadius = 0.dp,
-                        sheenAlpha = palette.glassSheen.alpha,
-                    )
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    text = stringResource(Res.string.activity_filter_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = palette.textHigh,
-                )
-                Spacer(modifier = Modifier.height(18.dp))
-                ActivityCategoryRail(
-                    selected = state.category,
-                    onSelect = {
-                        viewModel.selectCategory(it)
-                        viewModel.showFilters(false)
-                    },
-                    compact = true,
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                ActivityPrimaryButton(
-                    label = stringResource(Res.string.activity_filter_apply),
-                    onClick = { viewModel.showFilters(false) },
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-            }
-        }
-    }
 }

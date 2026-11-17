@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import androidx.compose.ui.graphics.toArgb
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyThemeBundles
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeStore
 import org.koin.core.context.GlobalContext
 
@@ -17,10 +18,16 @@ import org.koin.core.context.GlobalContext
  * Falls back to the Forest default when Koin is unavailable (defensive; the
  * Application initializes Koin before any receiver/service runs).
  */
-internal fun currentNotificationAccent(context: Context): Int {
+internal fun currentNotificationThemeId(context: Context): ThemeId {
     val raw = runCatching { GlobalContext.get().get<ThemeStore>().load() }.getOrNull()
     val choice = ThemeChoice.fromStored(raw)
     val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
         Configuration.UI_MODE_NIGHT_YES
-    return NudgeyThemeBundles.of(choice.resolve(systemDark)).palette.accent.toArgb()
+    return choice.resolve(systemDark)
 }
+
+internal fun currentNotificationAccent(context: Context): Int =
+    NudgeyThemeBundles.of(currentNotificationThemeId(context)).palette.accent.toArgb()
+
+internal fun currentNotificationIsOcean(context: Context): Boolean =
+    currentNotificationThemeId(context) == ThemeId.OCEAN

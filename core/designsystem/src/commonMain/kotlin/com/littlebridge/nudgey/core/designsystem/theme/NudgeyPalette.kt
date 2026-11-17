@@ -223,3 +223,53 @@ val DARK_PALETTE = NudgeyPalette(
 
     backdropGradient = listOf(Color(0xFF101210), Color(0xFF0B0C0B), Color(0xFF0A0B0A)),
 )
+
+// ---------------------------------------------------------------------------
+// OCEAN — deep-water identity with aqua light, coral warmth, and sand accents.
+// ---------------------------------------------------------------------------
+
+val OCEAN_PALETTE = NudgeyPalette(
+    accent = Color(0xFF4FE3D0),
+    accentInk = Color(0xFF8BFFF2),
+    onAccent = Color(0xFF031A22),
+    accentGlow = Color(0xFF2FE0D0),
+    danger = Color(0xFFFF8A7A),
+    onDanger = Color(0xFF1A0A08),
+
+    textHigh = Color(0xFFEAFDF9).copy(alpha = 0.90f),
+    textMid = Color(0xFFEAFDF9).copy(alpha = 0.72f),
+    textLow = Color(0xFFEAFDF9).copy(alpha = 0.58f),
+    textFaint = Color(0xFFEAFDF9).copy(alpha = 0.42f),
+
+    glassTintTop = Color(0xF2062A3A),
+    glassTintBottom = Color(0xF3031C2A),
+    glassBorderTop = Color.White.copy(alpha = 0.20f),
+    glassBorderBottom = Color.White.copy(alpha = 0.05f),
+    glassSheen = Color.White.copy(alpha = 0.10f),
+    glassOverlaySolid = Color(0xF3041F2E),
+
+    screenOverlayTop = Color(0x8A02121F),
+    screenOverlayMid = Color(0xB3021A28),
+    screenOverlayBottom = Color(0xE6021420),
+
+    nav = NavPillTokens(
+        barTop = Color(0xD9062A3A),
+        barBottom = Color(0xEE031C2A),
+        barMid = Color(0xE3042433),
+        borderTop = Color(0xCCB8FFF4),
+        borderBottom = Color(0xCC1FC9B8),
+        glassHighlight = Color(0x557DFFF0),
+        glassTint = Color(0x3322C7B8),
+        activeIcon = Color(0xFFA8FFF1),
+        activeLabel = Color(0xFFD6FFFA),
+        activeBorder = Color(0xFF4FE3D0),
+        activeFillTop = Color(0xF0085A63),
+        activeFillBottom = Color(0xF0043D48),
+        inactiveIcon = Color(0xFF9AB7BE),
+        inactiveLabel = Color(0xFFB9D2D7),
+        badge = Color(0xFFFF7A6B),
+        glow = Color(0xFF4FE3D0),
+    ),
+
+    backdropGradient = listOf(Color(0xFF02121F), Color(0xFF041B2D), Color(0xFF06283A)),
+)

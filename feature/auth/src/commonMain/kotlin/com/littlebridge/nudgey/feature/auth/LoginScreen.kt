@@ -78,6 +78,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.common.AppError
+import com.littlebridge.nudgey.core.common.AppLog
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
@@ -780,11 +781,11 @@ fun GuestUpgradeScreen(
     LaunchedEffect(Unit) {
         viewModel.resetCompletion()
         readyForCompletion = true
-        println("NudgeyAuth: guest upgrade opened")
+        AppLog.debug("NudgeyAuth: guest upgrade opened")
     }
     LaunchedEffect(uiState.completed, readyForCompletion) {
         if (readyForCompletion && uiState.completed) {
-            println("NudgeyAuth: guest upgrade completed")
+            AppLog.debug("NudgeyAuth: guest upgrade completed")
             onUpgraded()
         }
     }

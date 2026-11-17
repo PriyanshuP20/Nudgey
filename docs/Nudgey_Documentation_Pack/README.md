@@ -1,41 +1,45 @@
 # Nudgey Documentation Pack
 
-Version 2.0 | 27 October 2026
+Version 3.0 | 17 November 2026
 
-This pack replaces the former Unscroll documentation package. It is written for the current Nudgey
-project and uses only the Nudgey brand, package, and architecture.
+This pack is the product, design, engineering, and release documentation for Nudgey. It replaces the
+former Unscroll documentation package.
 
 ## Read in this order
 
-1. [01_PRODUCT/PRODUCT_BRIEF.md](01_PRODUCT/PRODUCT_BRIEF.md) — problem, audience, value, principles
-2. [01_PRODUCT/PRD.md](01_PRODUCT/PRD.md) — requirements and implementation status
-3. [01_PRODUCT/ROADMAP.md](01_PRODUCT/ROADMAP.md) — delivery phases and next work
-4. [02_DESIGN/BRAND_SYSTEM.md](02_DESIGN/BRAND_SYSTEM.md) — colors, type, shape, motion, icon rules
-5. [02_DESIGN/UX_UI_SPEC.md](02_DESIGN/UX_UI_SPEC.md) — current and target screen contracts
-6. [03_ENGINEERING/ARCHITECTURE.md](03_ENGINEERING/ARCHITECTURE.md) — actual KMP module design
-7. [03_ENGINEERING/TECHNICAL_DESIGN.md](03_ENGINEERING/TECHNICAL_DESIGN.md) — target domain and data design
-8. [03_ENGINEERING/TEST_PLAN.md](03_ENGINEERING/TEST_PLAN.md) — current coverage and target matrix
-9. [03_ENGINEERING/RELEASE_CHECKLIST.md](03_ENGINEERING/RELEASE_CHECKLIST.md) — readiness and store gates
-10. [04_REFERENCE/DECISIONS.md](04_REFERENCE/DECISIONS.md) — architecture and product decisions
+1. [../STATUS.md](../STATUS.md) — **current** implementation, backend, test, and release status
+2. [01_PRODUCT/PRODUCT_BRIEF.md](01_PRODUCT/PRODUCT_BRIEF.md) — problem, audience, value, principles
+3. [01_PRODUCT/PRD.md](01_PRODUCT/PRD.md) — requirements and implementation status
+4. [01_PRODUCT/ROADMAP.md](01_PRODUCT/ROADMAP.md) — current baseline and next work
+5. [02_DESIGN/BRAND_SYSTEM.md](02_DESIGN/BRAND_SYSTEM.md) — colors, type, shape, motion, icon rules
+6. [02_DESIGN/UX_UI_SPEC.md](02_DESIGN/UX_UI_SPEC.md) — current screen contracts and target surfaces
+7. [03_ENGINEERING/ARCHITECTURE.md](03_ENGINEERING/ARCHITECTURE.md) — actual KMP module design
+8. [03_ENGINEERING/TECHNICAL_DESIGN.md](03_ENGINEERING/TECHNICAL_DESIGN.md) — domain and data design
+9. [03_ENGINEERING/TEST_PLAN.md](03_ENGINEERING/TEST_PLAN.md) — current coverage and target matrix
+10. [03_ENGINEERING/RELEASE_CHECKLIST.md](03_ENGINEERING/RELEASE_CHECKLIST.md) — readiness and store gates
+11. [04_REFERENCE/DECISIONS.md](04_REFERENCE/DECISIONS.md) — architecture and product decisions
+
+Supporting current docs:
+
+- [../AUTH.md](../AUTH.md), [../TELEMETRY.md](../TELEMETRY.md), [../THEMING.md](../THEMING.md)
+- [../api/CURRENT_API_STATUS.md](../api/CURRENT_API_STATUS.md)
+- [../tasks/BACKLOG.md](../tasks/BACKLOG.md)
 
 ## Status vocabulary
 
-- **Implemented** — shipped in the current repository and covered by the build.
-- **Partial** — scaffolding exists; the user-facing outcome is incomplete.
-- **Planned** — specified here but not built.
+- **Implemented** — present in the current repository and buildable.
+- **Partial** — scaffolding exists; the user-facing outcome or release step is incomplete.
+- **Planned** — specified but not built.
+- **Archived** — historical record only.
 
-## Scope boundary
+`../STATUS.md` is the authoritative current summary. Product and release documents must not describe
+Planned work as shipped; update statuses when behavior changes.
 
-This documentation is implementation-ready where marked Implemented or Partial. Planned items are
-product intent, not claims about the current binary. Release-specific values such as signing keys,
-privacy-policy URL, support email, publisher identity, and Play Console ownership must be supplied by
-the app owner.
-
-## Two sources of truth
+## Sources of truth
 
 - Product behavior and design intent: this pack.
-- Build, module, and API behavior: the codebase plus the [repository README](../../README.md) and the
-  `.kiro/steering` documents.
+- Actual build, module, API, and test behavior: the codebase, [../STATUS.md](../STATUS.md), and
+  [../api/CURRENT_API_STATUS.md](../api/CURRENT_API_STATUS.md).
 
-When those disagree, treat the code as the current behavior and update the plan rather than describing
-unbuilt features as shipped.
+When those disagree, treat the code and live checks as current behavior and update the plan rather
+than describing unbuilt features as shipped.

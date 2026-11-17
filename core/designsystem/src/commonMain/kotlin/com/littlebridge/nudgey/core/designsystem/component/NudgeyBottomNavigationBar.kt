@@ -83,6 +83,7 @@ import com.kashif_e.backdrop.effects.vibrancy
 import com.kashif_e.backdrop.highlight.Highlight
 import com.kashif_e.backdrop.shadow.InnerShadow
 import com.kashif_e.backdrop.shadow.Shadow
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 /** A top-level destination rendered by [NudgeyBottomNavigationBar]. */
@@ -352,8 +353,9 @@ fun NudgeyBottomNavigationBar(
 @Composable
 private fun LiquidGlassSheen(modifier: Modifier = Modifier) {
     val nav = nudgeyTheme().palette.nav
+    val reduceMotion = rememberReduceMotion()
     val transition = rememberInfiniteTransition(label = "bottomNavLiquidGlass")
-    val phase by transition.animateFloat(
+    val animatedPhase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -362,6 +364,7 @@ private fun LiquidGlassSheen(modifier: Modifier = Modifier) {
         ),
         label = "bottomNavSheenPhase",
     )
+    val phase = if (reduceMotion) 1f else animatedPhase
     Canvas(modifier = modifier) {
         val radius = size.height * 1.65f
         val travel = size.width + radius * 2f

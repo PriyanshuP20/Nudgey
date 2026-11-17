@@ -6,6 +6,7 @@ package com.littlebridge.nudgey.core.designsystem.theme
  */
 enum class ThemeId {
     FOREST,
+    OCEAN,
     WHITE,
     DARK,
 }
@@ -18,12 +19,14 @@ enum class ThemeId {
 enum class ThemeChoice {
     SYSTEM,
     FOREST,
+    OCEAN,
     WHITE,
     DARK;
 
     fun resolve(systemDark: Boolean): ThemeId = when (this) {
         SYSTEM -> if (systemDark) ThemeId.DARK else ThemeId.WHITE
         FOREST -> ThemeId.FOREST
+        OCEAN -> ThemeId.OCEAN
         WHITE -> ThemeId.WHITE
         DARK -> ThemeId.DARK
     }
@@ -38,6 +41,7 @@ enum class ThemeChoice {
             "DARK" -> DARK     // v1 schema: DARK meant the dark scheme
             "SYSTEM" -> SYSTEM
             "FOREST" -> FOREST
+            "OCEAN" -> OCEAN
             "WHITE" -> WHITE
             else -> FOREST
         }
