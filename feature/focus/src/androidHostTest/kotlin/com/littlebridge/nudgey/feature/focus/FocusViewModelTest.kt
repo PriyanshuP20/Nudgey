@@ -24,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -82,6 +83,41 @@ class FocusViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("session"), repository.acknowledged)
+    }
+
+    @Test
+    fun tickerAdvancesRemainingTimeWithoutCompletingEarly() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val manager = FocusSessionManager(repository, clock)
+        manager.start(25)
+        val breakManager = BreakSessionManager(repository, clock)
+        val system = FakeSystem()
+        val notificationHistory = FakeNotificationHistory()
+        val viewModel = FocusViewModel(
+            sessionManager = manager,
+            repository = repository,
+            preferences = FakePreferences(),
+            system = system,
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = notificationHistory,
+            breakManager = breakManager,
+        )
+
+        runCurrent()
+        clock.advance(elapsedMillis = 5 * 60_000L, epochMillis = 5 * 60_000L)
+        advanceTimeBy(550L)
+        runCurrent()
+
+        assertEquals(FocusPhase.RUNNING, viewModel.uiState.value.phase)
+        assertEquals(20L * 60_000L, viewModel.uiState.value.remainingMillis)
+        assertTrue(repository.completed.value.isEmpty())
+
+        viewModel.confirmEndSession()
+        advanceUntilIdle()
+        assertTrue(repository.completed.value.isEmpty())
     }
 
     private class FakeClock(
