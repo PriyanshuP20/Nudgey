@@ -29,9 +29,9 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 
 Production-readiness remediation is tracked in [`../PRODUCTION_REMEDIATION_TRACKER.md`](../PRODUCTION_REMEDIATION_TRACKER.md):
 
-- **15 verified, 13 implemented, 0 pending, 7 blocked, 3 deferred** of 38 audit findings.
+- **17 verified, 13 implemented, 0 pending, 7 blocked, 3 deferred** of 40 audit findings.
 - Verified: Keystore-encrypted auth storage, consent-gated telemetry with ad-ID permissions removed, production dev-auth guard, real health checks, bounded rate limiter, cached update policy, monotonic timer recovery, debug receiver/token-inspector hardening, dead Post pipeline removal, and the Next.js 16.4.6 upgrade with CSP/HSTS headers.
-- 109 automated tests pass (4 app unit, 90 Android/KMP host, 15 backend) plus **17 standard instrumentation tests** and **3 opt-in adaptive tests** on the SM-X115 (launch, onboarding/focus, activity, accessibility targets, layout regressions, completion, landscape rail/Home/Focus, two-pane Settings/Progress/Missions); Android lint reports 0 errors.
+- 112 automated tests pass (4 app unit, 93 Android/KMP host, 15 backend) plus **19 standard instrumentation tests** and **3 opt-in adaptive tests** on the SM-X115 (launch, onboarding/focus, activity, accessibility targets, layout regressions, completion, landscape rail/Home/Focus, two-pane Settings/Progress/Missions, theme/icon preferences, notification undo); Android lint reports 0 errors.
 - Still blocking release: signed AAB/Play signing, staging separation, backup/restore and rollback, UI/E2E gates, backend monitoring, FCM credentials, and website version control.
 - Release assessment: [`../RELEASE_READINESS_REPORT.md`](../RELEASE_READINESS_REPORT.md) — **NO-GO** for public release; internal dogfood only.
 
@@ -124,7 +124,7 @@ falls back to Postgres for export artifacts.
 | Android host tests (`testAndroidHostTest`) | **83 tests, 0 failures, 0 errors** |
 | App unit tests | **4 tests, 0 failures** |
 | Backend tests (embedded PostgreSQL) | **15 tests, 0 failures; JaCoCo 48.7% instruction (45% gate)** |
-| Android instrumentation | **17 standard + 3 opt-in adaptive tests, 0 failures on SM-X115** |
+| Android instrumentation | **19 standard + 3 opt-in adaptive tests, 0 failures on SM-X115** |
 | Adaptive layouts | Landscape navigation rail, two-column Home, two-pane Focus, two-pane Settings/Progress/Missions |
 | Android lint | **67 warnings, 0 errors** |
 | Device smoke test | Cold launch, onboarding, Home, Focus start/pause/end, Activities list/detail/session/end, Missions, all Progress tabs, Notifications, Settings/Appearance |

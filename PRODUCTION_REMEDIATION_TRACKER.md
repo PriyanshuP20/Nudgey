@@ -74,6 +74,8 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 | TEST-03 | 80 lint warnings including accessibility defects | Medium | P2 | OPS-01 | PENDING | IMPLEMENTED |
 | TEST-04 | Bleeding-edge AGP/compileSdk toolchain | Medium | P2 | OPS-01 | PENDING | VERIFIED |
 | UX-01 | No adaptive layout or reduced-motion verification | Medium | P2 | TEST-01 | DEFERRED | IMPLEMENTED (reduced motion) |
+| UX-03 | Notification permission state not reconciled with the platform | Medium | P1 | TEST-01 | PENDING | VERIFIED |
+| UX-04 | Launcher icon feedback missing; clear-all irreversible | Medium | P1 | TEST-01 | PENDING | VERIFIED |
 | FEAT-01 | iOS has shared targets but no runnable app | High | P1/P2 | Xcode + device | BLOCKED | BLOCKED (external) |
 | FEAT-02 | Onboarding goal selection and Today absent | Medium | P2 | Product decision | DEFERRED | DEFERRED |
 | FEAT-03 | Activity completions not integrated into progress | Medium | P2 | Product decision | DEFERRED | DEFERRED |
@@ -284,6 +286,16 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Tests:** `ActivityFlowTest` starts from a Home quick pick and asserts detail, session, pause/resume, cancel/confirm end, recreation, and duplicate-start behavior.
 - **Verification:** 13 instrumentation tests pass on the SM-X115; commit `bbdfa51`.
 - **Status:** VERIFIED
+
+### UX-03 + UX-04 — Permission feedback and reversible actions
+
+- **Defect:** Settings read the notification permission once when the ViewModel was created, so returning from system settings showed stale state. The dialog offered “Open system settings” even while Android could still show the runtime prompt, and requesting from the dialog briefly flipped the UI to “blocked” while the system prompt was open. Launcher icon changes were fire-and-forget, and clearing notifications used a confirmation dialog with no undo.
+- **Fix:** `SettingsViewModel` now reads granted/requestable state from `NotificationPermissionController`, refreshes on `ON_RESUME`, and the dialog selects “Enable notifications” or “Open system settings” from platform state while staying open to show the returned result. The immediate post-request refresh was removed because the rationale check is false while the system dialog is open. `LauncherIconController.set` now returns `Boolean` after reading back the alias state; Appearance shows inline success/failure copy, including the launcher-refresh caveat. Clear-all now clears immediately and shows an Undo snackbar backed by the exact cleared snapshot; the redundant confirmation dialog was removed.
+- **Tests:** `NotificationsViewModelTest` (3 host tests: undo snapshot/restore, empty clear, permission reconciliation); `NotificationFeedbackTest` (seed → clear → Undo restores both rows on device); `ThemeAndIconPreferenceTest` (theme applies through the controller; launcher icon reads back the platform alias state).
+- **Verification:** 19 standard + 3 opt-in adaptive instrumentation tests pass on the SM-X115; 112 host/unit/backend tests pass. Manual device check: revoke permission → Settings → Notifications shows “Enable notifications” → Allow updates the open dialog to granted; Ocean icon selection shows “App icon updated”; clear-all shows the Undo snackbar and restores the feed.
+- **Limitations:** Runtime permission grant/revoke still terminates the app process, so automated permission-state transitions remain manual/out-of-process. The icon failure branch is implemented and read-back verified but not force-simulated on this device.
+- **Status:** VERIFIED
+- **Commit:** `2536f55`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 

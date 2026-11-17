@@ -8,10 +8,10 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 90 | PASS |
+| Android/KMP host tests (all modules) | 93 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
-| **Total automated tests executed** | **109** | **0 failures, 0 errors, 0 skipped** |
-| Android instrumentation (`:app:connectedDebugAndroidTest`) | 17 + 3 opt-in | PASS on SM-X115 |
+| **Total automated tests executed** | **112** | **0 failures, 0 errors, 0 skipped** |
+| Android instrumentation (`:app:connectedDebugAndroidTest`) | 19 + 3 opt-in | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
 | Android device smoke | 1 device | PASS (no FATAL/ANR in logcat) |
@@ -52,6 +52,8 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | OBS-01 | `MetricsRegistryTest` | route normalization, request/error/status aggregation |
 | TEST-01 | `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`, `AccessibilityTargetTest`, `LayoutRegressionTest`, `FocusCompletionTest` | launch; onboarding; focus start/pause/resume/cancel end/confirm end; back; recreation; backgrounding; duplicate start; activity detail/session/end/recreation; 48 dp target bounds; completion; layout regressions |
 | ADAPT-01 | `AdaptiveLayoutTest` (opt-in) | landscape navigation rail, two-column Home, two-pane Focus, two-pane Settings/Progress/Missions; requires `-e adaptive true` because it overrides display size |
+| UX-03 | `NotificationsViewModelTest`, `ThemeAndIconPreferenceTest` | permission refresh reconciliation; theme selection applies; launcher icon read-back |
+| UX-04 | `NotificationFeedbackTest`, `NotificationsViewModelTest` | clear-all undo restores the snapshot on device; empty clear is a no-op |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).
@@ -71,7 +73,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Rate limiting | Unit tests | Window, eviction, bound |
 | Backend health semantics | Integration test | `/healthz` DB state `ok` against embedded PostgreSQL |
 | Backend auth/sync/content/deletion | Integration tests | 6 backend integration cases pass |
-| App launch/render smoke | Instrumentation on SM-X115 | 17 standard tests pass |
+| App launch/render smoke | Instrumentation on SM-X115 | 19 standard tests pass |
 | Adaptive landscape | Opt-in instrumentation on SM-X115 | 3 tests pass; display override resets to physical 800×1340 |
 | Accessibility targets | Instrumentation on SM-X115 | 48 dp bounds for Home/Focus/Settings/Missions/dialog/calendar/favorite controls |
 | Accessibility contrast | Host test | 4 palette contrast tests pass |
@@ -82,8 +84,8 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 
 ## 5. What is still not covered
 
-- Compose UI tests for theme switching, notification permission, large-font layout, form validation, and screenshot regression.
-- Split-screen/foldable matrix and screenshot regression.
+- Screenshot regression, split-screen/foldable matrix, and automated runtime-permission grant/revoke (requires an out-of-process harness because it kills the app process).
+- Large-font layout and form-validation UI tests.
 - Instrumentation tests for theme switching, notification permission, foreground-service restrictions, Doze, DND, and boot behaviour.
 - Screenshot regression across Forest/Ocean/White/Dark and font scales.
 - End-to-end sync between the app and a staging backend with a real Firebase user.

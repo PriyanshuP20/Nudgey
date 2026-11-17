@@ -42,8 +42,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 19 |
-| Next | 6 |
+| Shipped | 20 |
+| Next | 5 |
 | Backlog | 32 |
 | Fixed review findings | 10 |
 | Blocked | 0 |
@@ -73,6 +73,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-17 | A11Y-03 + A11Y-02: 48 dp targets, dialog/back/calendar/heart/focus controls, focus disclaimer, login legal/placeholder contrast | Accessibility | `d4d2312` — 4 target tests + 4 palette contrast tests; 17 device tests total |
 | SHIP-18 | Adaptive shell: landscape navigation rail, two-column Home, two-pane Focus | Adaptive | `bf99695` — 2 opt-in adaptive tests; landscape verified on SM-X115 |
 | SHIP-19 | ADAPT-01b: two-pane Settings, two-column Progress tabs, two-pane Missions | Adaptive | 3 opt-in adaptive tests; wide layouts verified on SM-X115 |
+| SHIP-20 | UX-03 + UX-04: permission reconciliation, launcher-icon feedback, notification clear undo | UX reliability | `2536f55` — 2 device tests + 3 host tests; permission and undo manually verified |
 
 ### Verified snapshot
 
@@ -125,8 +126,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 |---|---|---|---|---|---|---|
 | UX-01 | Pre-focus intention (“What are you focusing on?”) + energy chips; post-focus reflection | Intentional sessions, richer insights | P1 | M | Next | X-03 |
 | UX-02 | Guided breathing on Tidal Pause (ring expands/contracts, haptics, reduced-motion fallback) | A break that actively helps | P1 | S | Next | — |
-| UX-03 | Permission/setup UX: benefit sheet + “Set up” actions for notifications, DND, keep-in-focus; remember “Not now” | Remove dead-ends | P1 | S | Next | E-09 |
-| UX-04 | Feedback & undo: snackbars, undo clear notifications, icon-change confirmation, theme-change haptic | Closure for actions | P1 | S | Next | E-07 |
+| UX-03 | Permission/setup UX: benefit sheet + “Set up” actions for notifications, DND, keep-in-focus; remember “Not now” | Remove dead-ends | P1 | S | Shipped | E-09 — `2536f55` |
+| UX-04 | Feedback & undo: snackbars, undo clear notifications, icon-change confirmation, theme-change haptic | Closure for actions | P1 | S | Shipped | E-07 — `2536f55` |
 | UX-05 | Motion system: 180–240 ms transitions, shared-element activity/garden heroes, predictive back, scroll restoration | Connected navigation | P2 | M | Backlog | E-03 |
 | UX-06 | Garden stage detail sheet + full-screen unlock celebration with the new creature | A payoff for consistency | P1 | S | Next | — |
 | UX-07 | Weekly Tide Report + share card (minutes, best window, top activity, streak, reef stage) | Retention and sharing | P2 | M | Backlog | — |
@@ -214,7 +215,7 @@ Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`
 
 - **Baked English chips in activity art** — the pack’s gallery cards include “5 min / 10 min” pills. Spanish and Hindi users see English units. Tracked as `VIS-08`.
 - **Fixed-duration art** — if an activity duration changes, the baked chip will be wrong. Prefer native overlays in the next art pass.
-- **Launcher icon refresh** — some launchers may need a moment or a restart before the new alias icon appears. Add a confirmation message in `UX-04`.
+- **Launcher icon refresh** — some launchers may need a moment or a restart before the new alias icon appears. Appearance now confirms the change and warns about the refresh (`UX-04`, `2536f55`).
 - **Native splash is intentionally neutral** — the system starting window shows a dark frame, then the themed Compose splash. Do not “fix” this by hardcoding the Ocean icon; Forest would flash blue.
 - **Medallion artwork is raster** — 600 px sources are adequate at current sizes; larger tablet layouts need higher-resolution exports.
 - **Reduced motion** is honoured by infinite animations, but focus/activity hero transitions are not yet motion-audited.
@@ -255,4 +256,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), and two-pane Settings/Progress/Missions (`SHIP-19`). |
+| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), and permission/feedback/undo work (`SHIP-20`, `2536f55`). |
