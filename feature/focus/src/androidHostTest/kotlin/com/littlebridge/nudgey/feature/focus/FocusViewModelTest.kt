@@ -216,6 +216,6 @@ class FocusViewModelTest {
         override suspend fun setRead(id: String, read: Boolean) = Unit
         override suspend fun markAllRead() = Unit
         override suspend fun delete(id: String) = Unit
-        override suspend fun clear() = Unit
+        override suspend fun clear(): List<AppNotification> = emptyList()
     }
 }

@@ -156,7 +156,8 @@ internal class ProgressViewModel(
         val currentStreak = stats.streakDays
         val previousStreak = streakEndingAt(completedDays, resolved.previous.end)
         val longestStreak = longestStreak(completedDays)
-        val treeLevel = totalSessions / SESSIONS_PER_TREE_LEVEL + 1
+        val garden = gardenProgressFor(totalSessions)
+        val treeLevel = garden.level
         val bestFocus = bestFocusWindow(currentSessions)
         val calendar = buildCalendar(state.calendarMonth, completedDays, today)
         val goalPeriod = goalPeriod(state.goalListRange, today)
@@ -177,7 +178,7 @@ internal class ProgressViewModel(
                     goalDaysChange = MetricChange(deltaDays = currentGoalDays - previousGoalDays),
                     treeLevel = treeLevel,
                     treeStage = treeStage(treeLevel),
-                    treeSessions = totalSessions % SESSIONS_PER_TREE_LEVEL,
+                    treeSessions = garden.sessions,
                     treeTargetSessions = SESSIONS_PER_TREE_LEVEL,
                     chart = overviewChart(resolved),
                     chartRange = resolved.display,
@@ -658,4 +659,21 @@ internal class ProgressViewModel(
         val minutes: Int,
         val goalDays: Int,
     )
+}
+
+/**
+ * Tide Garden level and in-level session count. A level completes at 20
+ * sessions and remains on screen at 20/20 until the next session starts, so
+ * the final Turtle stage can actually be unlocked and celebrated.
+ */
+internal data class GardenProgress(val level: Int, val sessions: Int)
+
+internal fun gardenProgressFor(totalSessions: Int): GardenProgress {
+    val completedLevels = totalSessions / SESSIONS_PER_TREE_LEVEL
+    val remainder = totalSessions % SESSIONS_PER_TREE_LEVEL
+    return if (totalSessions > 0 && remainder == 0) {
+        GardenProgress(level = completedLevels, sessions = SESSIONS_PER_TREE_LEVEL)
+    } else {
+        GardenProgress(level = completedLevels + 1, sessions = remainder)
+    }
 }

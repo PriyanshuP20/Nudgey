@@ -19,21 +19,31 @@ class SqlDelightNotificationHistoryRepository(
     private val queries get() = database.notificationsQueries
 
     override fun observeAll(): Flow<List<AppNotification>> =
-        queries.selectAppNotifications { id, category, title, description, createdAt, createdDay, read, actionType, actionTarget ->
-            AppNotification(
-                id = id,
-                category = NotificationCategory.entries.firstOrNull { it.name == category }
-                    ?: NotificationCategory.UPDATE,
-                title = title,
-                description = description,
-                createdAtEpochMillis = createdAt,
-                createdEpochDay = createdDay,
-                read = read != 0L,
-                action = decodeAction(actionType, actionTarget),
-            )
-        }
+        queries.selectAppNotifications(::mapNotification)
             .asFlow()
             .mapToList(dispatchers.io)
+
+    private fun mapNotification(
+        id: String,
+        category: String,
+        title: String,
+        description: String,
+        createdAt: Long,
+        createdDay: Long,
+        read: Long,
+        actionType: String,
+        actionTarget: String?,
+    ): AppNotification = AppNotification(
+        id = id,
+        category = NotificationCategory.entries.firstOrNull { it.name == category }
+            ?: NotificationCategory.UPDATE,
+        title = title,
+        description = description,
+        createdAtEpochMillis = createdAt,
+        createdEpochDay = createdDay,
+        read = read != 0L,
+        action = decodeAction(actionType, actionTarget),
+    )
 
     override suspend fun add(notification: AppNotification): Unit = withContext(dispatchers.io) {
         val (type, target) = encodeAction(notification.action)
@@ -64,8 +74,10 @@ class SqlDelightNotificationHistoryRepository(
         queries.deleteAppNotification(id)
     }
 
-    override suspend fun clear(): Unit = withContext(dispatchers.io) {
+    override suspend fun clear(): List<AppNotification> = withContext(dispatchers.io) {
+        val removed = queries.selectAppNotifications(::mapNotification).executeAsList()
         queries.deleteAllAppNotifications()
+        removed
     }
 
     private fun encodeAction(action: NotificationAction): Pair<String, String?> = when (action) {

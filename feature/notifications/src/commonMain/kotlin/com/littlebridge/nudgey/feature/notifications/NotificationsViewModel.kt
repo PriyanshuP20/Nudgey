@@ -135,11 +135,12 @@ class NotificationsViewModel(
      * needed because the action can be undone in one tap.
      */
     fun requestClearAll() {
-        val snapshot = _state.value.notifications
-        if (snapshot.isEmpty()) return
+        if (_state.value.notifications.isEmpty()) return
         viewModelScope.launch {
             runCatching { history.clear() }
-                .onSuccess { _undoEvents.emit(snapshot) }
+                .onSuccess { removed ->
+                    if (removed.isNotEmpty()) _undoEvents.emit(removed)
+                }
                 .onFailure { _state.update { it.copy(failed = true) } }
         }
     }

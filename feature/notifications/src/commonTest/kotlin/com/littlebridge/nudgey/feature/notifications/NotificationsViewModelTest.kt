@@ -142,8 +142,10 @@ class NotificationsViewModelTest {
             items.update { current -> current.filterNot { it.id == id } }
         }
 
-        override suspend fun clear() {
+        override suspend fun clear(): List<AppNotification> {
+            val removed = items.value
             items.value = emptyList()
+            return removed
         }
     }
 

@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -164,7 +165,7 @@ private fun TideGardenContent(
     )
     val bobPhase = if (reduceMotion) 0.25f else drift
     val celebrationStore = koinInject<GardenCelebrationStore>()
-    var selectedStage by remember { mutableStateOf<GardenStage?>(null) }
+    var selectedStageThreshold by rememberSaveable { mutableStateOf<Int?>(null) }
     var celebrationStage by remember { mutableStateOf<GardenStage?>(null) }
 
     LaunchedEffect(sessions, overview.treeLevel) {
@@ -174,7 +175,6 @@ private fun TideGardenContent(
         )
         if (threshold != null) {
             celebrationStage = gardenStages.first { it.threshold == threshold }
-            celebrationStore.setLastCelebratedThreshold(overview.treeLevel, threshold)
         }
     }
 
@@ -289,7 +289,7 @@ private fun TideGardenContent(
                         unlocked = unlocked,
                         remaining = (stage.threshold - sessions).coerceAtLeast(0),
                         isNext = isNext,
-                        onClick = { selectedStage = stage },
+                        onClick = { selectedStageThreshold = stage.threshold },
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -306,20 +306,25 @@ private fun TideGardenContent(
         }
     }
 
-    selectedStage?.let { stage ->
+    gardenStages.firstOrNull { it.threshold == selectedStageThreshold }?.let { stage ->
         GardenStageDetailDialog(
             stage = stage,
             unlocked = sessions >= stage.threshold,
             remaining = (stage.threshold - sessions).coerceAtLeast(0),
             sessions = sessions,
             target = target,
-            onDismiss = { selectedStage = null },
+            onDismiss = { selectedStageThreshold = null },
         )
     }
     celebrationStage?.let { stage ->
         GardenUnlockCelebration(
             stage = stage,
-            onDismiss = { celebrationStage = null },
+            onDismiss = {
+                // Mark as seen only after the user closes the celebration, so a
+                // rotation or process death cannot swallow the unlock moment.
+                celebrationStore.setLastCelebratedThreshold(overview.treeLevel, stage.threshold)
+                celebrationStage = null
+            },
         )
     }
 }
