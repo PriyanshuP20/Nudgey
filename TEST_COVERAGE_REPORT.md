@@ -8,9 +8,9 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 104 | PASS |
+| Android/KMP host tests (all modules) | 105 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
-| **Total automated tests executed** | **123** | **0 failures, 0 errors, 0 skipped** |
+| **Total automated tests executed** | **124** | **0 failures, 0 errors, 0 skipped** |
 | Android instrumentation (`:app:connectedDebugAndroidTest`) | 21 + 3 opt-in | PASS on SM-X115 (adaptive last verified earlier in the batch) |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
@@ -55,7 +55,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | UX-03 | `NotificationsViewModelTest`, `ThemeAndIconPreferenceTest` | permission refresh reconciliation; theme selection applies; launcher icon read-back |
 | UX-04 | `NotificationFeedbackTest`, `NotificationsViewModelTest` | clear-all undo restores the snapshot on device; empty clear is a no-op |
 | UX-06 | `TideGardenCelebrationTest`, `TideGardenTest` | celebration thresholds trigger once; stage detail sheet opens on device |
-| TEST-01b | `NotificationsViewModelTest`, `ActivityCompletionViewModelTest`, `FocusViewModelTest` | permission reconciliation; completion load/stats/favorite failure; timer progression without early completion |
+| TEST-01b | `NotificationsViewModelTest`, `ActivityCompletionViewModelTest`, `FocusViewModelTest` | permission reconciliation and persisted “Not now”; completion load/stats/favorite failure; timer progression without early completion |
 | A11Y-05 | `AccessibilityPreferencesTest` | reduce-motion and haptics toggles round-trip (device run pending unlock) |
 | A11Y-01 | `ProgressLayoutTest` | metric cards scale to 130–200% text; repeated no-prior notes collapse |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
