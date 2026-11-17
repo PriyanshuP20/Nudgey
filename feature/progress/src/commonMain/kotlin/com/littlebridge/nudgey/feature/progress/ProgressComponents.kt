@@ -355,6 +355,8 @@ internal fun ProgressTabs(
     modifier: Modifier = Modifier,
 ) {
     val labels = ProgressTab.entries.map { it to progressTabLabel(it) }
+    val fontScale = LocalDensity.current.fontScale
+    val tabHeight = if (fontScale > 1.15f) 56.dp else 44.dp
     val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
     val shape = RoundedCornerShape(20.dp)
@@ -385,7 +387,7 @@ internal fun ProgressTabs(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .height(tabHeight)
                     .clip(RoundedCornerShape(16.dp))
                     .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
                     .selectable(
@@ -620,6 +622,17 @@ internal fun ProgressMetricGrid(
     }
 }
 
+/**
+ * Metric cards need extra vertical room when the user scales text. The grid
+ * switches to two columns above 1.15x; these heights keep labels and trends
+ * from clipping at the 130–200% accessibility range.
+ */
+internal fun progressMetricCardHeight(fontScale: Float): Dp = when {
+    fontScale >= 1.6f -> 236.dp
+    fontScale > 1.15f -> 196.dp
+    else -> 154.dp
+}
+
 @Composable
 private fun ProgressMetricCard(
     metric: ProgressMetricSpec,
@@ -627,9 +640,10 @@ private fun ProgressMetricCard(
 ) {
     val changeText = metric.change?.let { progressChangeText(it) }
     val noPrior = metric.change != null && changeText == null
+    val fontScale = LocalDensity.current.fontScale
     Column(
         modifier = modifier
-            .height(154.dp)
+            .height(progressMetricCardHeight(fontScale))
             .nudgeyStaticGlass(
                 shape = ProgressCardShape,
                 tintTop = ProgressColors.GlassTop.copy(alpha = 0.70f),

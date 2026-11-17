@@ -161,12 +161,19 @@ internal fun ProgressBreakdownDonut(
     )
     val trackColor = ProgressColors.BorderSoft.copy(alpha = 0.07f)
     val accentColor = ProgressColors.Lime
+    val breakdownTitle = stringResource(Res.string.progress_focus_breakdown)
+    val sliceSummaries = slices.map { slice ->
+        breakdownLabel(slice.band) + " " + progressPercent(slice.percent)
+    }
+    val breakdownSummary = breakdownTitle + ": " + sliceSummaries.joinToString()
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(142.dp),
+            modifier = Modifier
+                .size(142.dp)
+                .semantics { contentDescription = breakdownSummary },
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {

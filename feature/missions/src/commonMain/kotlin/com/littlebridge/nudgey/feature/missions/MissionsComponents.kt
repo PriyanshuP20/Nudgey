@@ -50,6 +50,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -644,6 +645,8 @@ internal fun MissionTabRow(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
+    val fontScale = LocalDensity.current.fontScale
+    val tabHeight = if (fontScale > 1.15f) 56.dp else 42.dp
     val labels = listOf(
         MissionTab.DAILY to stringResource(Res.string.missions_tab_daily),
         MissionTab.WEEKLY to stringResource(Res.string.missions_tab_weekly),
@@ -679,7 +682,7 @@ internal fun MissionTabRow(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp)
+                    .height(tabHeight)
                     .clip(RoundedCornerShape(16.dp))
                     .background(if (isSelected) palette.accent else Color.Transparent)
                     .selectable(

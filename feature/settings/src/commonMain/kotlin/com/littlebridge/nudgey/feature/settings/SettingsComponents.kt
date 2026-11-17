@@ -50,6 +50,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
@@ -535,6 +536,7 @@ internal fun SettingsRow(
     modifier: Modifier = Modifier,
     trailing: @Composable RowScope.() -> Unit = { SettingsChevron() },
 ) {
+    val largeText = LocalDensity.current.fontScale > 1.15f
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -554,7 +556,7 @@ internal fun SettingsRow(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = SettingsColors.Text,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
@@ -566,7 +568,7 @@ internal fun SettingsRow(
                         lineHeight = 17.sp,
                     ),
                     color = SettingsColors.TextMuted,
-                    maxLines = 2,
+                    maxLines = if (largeText) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
