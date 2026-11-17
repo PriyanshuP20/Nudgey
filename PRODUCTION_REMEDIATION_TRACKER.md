@@ -268,9 +268,13 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `ActivityFlowTest` (3): Home quick pick → activity detail → session; pause/resume; cancel/confirm end; paused session survives recreation; rapid duplicate start creates one session.
   - `AccessibilityTargetTest` (4): real semantics bounds for Home/Focus/Settings/Missions controls, calendar/date chip, and quick-pick favorite target.
   - `AdaptiveLayoutTest` (3, opt-in): landscape navigation rail + two-column Home; two-pane Focus; two-pane Settings, two-column Progress overview, and two-pane Missions. Run with `-e adaptive true` because the test overrides the device display size.
-- **Verification:** standard device suite **17 tests, 0 failures, 0 errors, 0 skipped**; opt-in adaptive suite **3 tests, 0 failures** on the SM-X115. Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`.
-- **Remaining:** theme/notification-permission flows, screenshot regression, and staging sync E2E. Permission-state automation needs an out-of-process harness: granting/revoking `POST_NOTIFICATIONS` kills the instrumented app process, so it cannot be driven from the in-process test.
-- **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion covered; theme/permission flows pending)
+  - `ThemeAndIconPreferenceTest` (2): theme selection applies through the controller; launcher icon selection reads back the platform alias state.
+  - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
+  - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
+- **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
+- **Verification:** standard device suite **21 tests, 0 failures, 0 errors, 0 skipped**; opt-in adaptive suite **3 tests passed earlier in the batch**; **119 automated tests** pass (4 app unit, 100 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`.
+- **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified. The tablet locked itself during the final adaptive re-run; all functional changes had been verified before that.
+- **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
 ### A11Y-03 + A11Y-02 — Touch targets and contrast
 

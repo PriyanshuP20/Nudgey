@@ -8,9 +8,9 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 96 | PASS |
+| Android/KMP host tests (all modules) | 100 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
-| **Total automated tests executed** | **115** | **0 failures, 0 errors, 0 skipped** |
+| **Total automated tests executed** | **119** | **0 failures, 0 errors, 0 skipped** |
 | Android instrumentation (`:app:connectedDebugAndroidTest`) | 21 + 3 opt-in | PASS on SM-X115 (adaptive last verified earlier in the batch) |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
@@ -50,11 +50,12 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | SEC-01 | `EncryptedPayloadCodecTest` | encrypted round-trip, legacy plaintext migration, corrupt payload fails closed, wrong key fails closed |
 | SEC-07 | `AndroidPbkdf2PasswordHasherTest`, `LocalAuthProviderMigrationTest` | PBKDF2 round-trip, unique salts, legacy SHA verifier, upgrade-on-sign-in, no fake token |
 | OBS-01 | `MetricsRegistryTest` | route normalization, request/error/status aggregation |
-| TEST-01 | `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`, `AccessibilityTargetTest`, `LayoutRegressionTest`, `FocusCompletionTest` | launch; onboarding; focus start/pause/resume/cancel end/confirm end; back; recreation; backgrounding; duplicate start; activity detail/session/end/recreation; 48 dp target bounds; completion; layout regressions |
+| TEST-01 | `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`, `AccessibilityTargetTest`, `LayoutRegressionTest`, `FocusCompletionTest`, `ThemeAndIconPreferenceTest`, `NotificationFeedbackTest`, `TideGardenTest` | launch; onboarding; focus start/pause/resume/cancel end/confirm end; back; recreation; backgrounding; duplicate start; activity detail/session/end/recreation; 48 dp target bounds; completion; layout regressions; theme/icon preferences; notification undo; Tide Garden detail |
 | ADAPT-01 | `AdaptiveLayoutTest` (opt-in) | landscape navigation rail, two-column Home, two-pane Focus, two-pane Settings/Progress/Missions; requires `-e adaptive true` because it overrides display size |
 | UX-03 | `NotificationsViewModelTest`, `ThemeAndIconPreferenceTest` | permission refresh reconciliation; theme selection applies; launcher icon read-back |
 | UX-04 | `NotificationFeedbackTest`, `NotificationsViewModelTest` | clear-all undo restores the snapshot on device; empty clear is a no-op |
 | UX-06 | `TideGardenCelebrationTest`, `TideGardenTest` | celebration thresholds trigger once; stage detail sheet opens on device |
+| TEST-01b | `NotificationsViewModelTest`, `ActivityCompletionViewModelTest`, `FocusViewModelTest` | permission reconciliation; completion load/stats/favorite failure; timer progression without early completion |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).
