@@ -1,0 +1,247 @@
+# Nudgey — UX/UI Tracker
+
+**Updated:** 17 November 2026  
+**Owner:** Design + Android  
+**Branch:** `feature/ocean-theme-enhancement`  
+**Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
+**Latest verified commit:** `5517fff`  
+**Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
+
+## Scope
+
+This is the execution tracker for visual design, interaction design, accessibility, and UX quality:
+
+- Ocean theme execution and shipped theme work.
+- Flow-level UX (focus, permissions, feedback, empty states).
+- Adaptive layouts, motion, platform surfaces.
+- Accessibility and visual-system consistency.
+- Open findings from the on-device UI review.
+
+It does **not** reopen release engineering, backend, auth, sync, or compliance work. Existing IDs are cross-referenced instead of duplicated:
+
+| Existing source | Relevant IDs |
+|---|---|
+| [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md) | `UX-01` adaptive layout, `TEST-01` UI/E2E tests, `TEST-03` lint/a11y warnings |
+| [`docs/tasks/BACKLOG.md`](docs/tasks/BACKLOG.md) | `E-01` accessibility, `E-02` performance, `E-03` theme polish, `E-04` UI/screenshot tests, `E-05` localization/RTL, `E-07` content UX, `E-09` notification UX, `X-02` focus sounds, `X-03` onboarding/Today, `X-08` widgets/shortcuts |
+| [`docs/THEMING.md`](docs/THEMING.md) | Theme bundles, Ocean art slots, adding a theme |
+
+## Status legend
+
+| Status | Meaning |
+|---|---|
+| **Shipped** | Implemented, built, installed, and visually verified on the SM-X115 |
+| **Next** | In the immediate queue; small enough to batch together |
+| **Backlog** | Agreed but not scheduled |
+| **Fixed** | Finding was verified resolved; kept for traceability |
+| **Blocked** | Waiting on an external dependency (not expected in this tracker) |
+
+**Priority:** P0 = release/blocking · P1 = high · P2 = medium · P3 = low.  
+**Effort:** S = ≤1 day · M = 2–5 days · L = 1–2 weeks.
+
+## At a glance
+
+| Bucket | Count |
+|---|---:|
+| Shipped | 14 |
+| Next | 16 |
+| Backlog | 33 |
+| Fixed review findings | 3 |
+| Blocked | 0 |
+
+---
+
+## 1. Shipped
+
+| ID | Item | Area | Evidence |
+|---|---|---|---|
+| SHIP-01 | Ocean palette, underwater backdrop, reef Home card, Tidal Pause copy, completion badge | Theme | `7ba0ad6` and earlier theme commits |
+| SHIP-02 | Ocean Focus Mode settings rebuilt from the supplied design (turtle header, duration cards, toggles) | Theme | `993fcbe` |
+| SHIP-03 | Ocean gear hero + gear badge on Settings | Theme | `6c08ccc` |
+| SHIP-04 | Forest lime/emerald gear hero + gear badge; Forest unaffected by Ocean gear | Theme | `51992da` |
+| SHIP-05 | Status-bar padding fixed for Progress and Missions headers | Layout | `09a0850` |
+| SHIP-06 | Asset-pack marine medallions: coral → Progress, turtle → Missions, dolphin → Profile, oyster → Notifications | Theme | `cd2557b`, `a2321b2` |
+| SHIP-07 | Activity art pass: featured walk banner, pack gallery cards, lighter detail hero, feathered landing header, heart moved off copy | Activities | `5517fff` |
+| SHIP-08 | Appearance theme previews: two-column mini theme mockups with selection state | Settings | `5517fff` |
+| SHIP-09 | Launcher icon picker: Classic and Ocean, backed by activity aliases; Ocean adaptive icon | Platform | `5517fff` |
+| SHIP-10 | Splash polish: neutral native pre-splash, themed Ocean Compose splash with animated bubbles | Platform | `5517fff` |
+| SHIP-11 | Tide Garden 2.0: coral/jellyfish/manta/turtle stages at 0/5/10/20 sessions, progress, locked states, pinned header | Progress | `5517fff` |
+| SHIP-12 | New UI copy localized in English, Spanish, and Hindi (app icon, Tide Garden, stages) | Localization | `5517fff` |
+| SHIP-13 | `ASSET_GUIDE.md` updated with activity, launcher, jellyfish, manta, and garden integrations | Documentation | `5517fff` |
+| SHIP-14 | Full device verification of Ocean screens and Forest regression (gear, activities, Focus Tree → Profile) | QA | Screenshots + checks, 17 Nov 2026 |
+
+### Verified snapshot
+
+| Date | Commit | Verified on SM-X115 |
+|---|---|---|
+| 17 Nov 2026 | `5517fff` | Activity landing/detail, theme previews, icon switch, themed splash, Tide Garden, Forest regression |
+| 17 Nov 2026 | `a2321b2` | Profile dolphin, Forest/Ocean settings, Focus Mode, Progress, Missions, notifications empty state |
+| 17 Nov 2026 | `51992da` | Forest gear |
+
+---
+
+## 2. Recommended next batches
+
+### Batch A — quick polish (small, high visibility)
+
+| ID | Item | Why now |
+|---|---|---|
+| REV-01 | Move the Progress date chip out of the coral medallion | Control/decoration collision |
+| REV-02 | Move the Missions help button out of the turtle medallion | Same collision pattern |
+| REV-03 | Remove the dark rectangular scrim on focus completion | Visible hard-edged artefact |
+| REV-05 | Strengthen the focus timer ring track; stop the low-progress cap reading as a toggle | The signature timer looks unfinished |
+| REV-07 | Keep today's date number in the streak calendar and add a marker | “Today” is currently unlabelled |
+| VIS-03 | Raise chart/label type floor to 10–11 sp | Accessibility |
+| UX-03 | Permission and setup UX: actionable “Set up” instead of dead-end “Permission required” | Controls look broken in default state |
+| UX-04 | Feedback and undo layer: icon-change confirmation, notification clear undo, haptics | New actions currently give no closure |
+| UX-06 | Tide Garden stage detail sheet + unlock celebration | Locks currently have no path or payoff |
+
+### Batch B — adaptive + accessibility
+
+| ID | Item | Why now |
+|---|---|---|
+| ADAPT-01 | Tablet two-pane layouts and landscape support | Biggest remaining UX gap on the test device |
+| A11Y-01 | Large-text audit at 130–200% font scale | Text expansion and card wrapping |
+| A11Y-02 | Contrast pass on faint labels, 8 sp chart text, disclaimers, glass text | Readability |
+| A11Y-03 | Enforce 48 dp touch targets | Touch accuracy |
+
+### Batch C — focus loop
+
+| ID | Item | Why now |
+|---|---|---|
+| UX-01 | Pre-focus intention + post-focus reflection | Turns the timer into a habit loop and feeds insights |
+| UX-02 | Guided 4-4-6 breathing on Tidal Pause | Makes the break screen useful |
+| UX-08 | One-tap mood/energy check-in on Home | Personalizes suggestions and reports |
+
+---
+
+## 3. UX flows
+
+| ID | Item | UX outcome | Priority | Effort | Status | Maps to |
+|---|---|---|---|---|---|---|
+| UX-01 | Pre-focus intention (“What are you focusing on?”) + energy chips; post-focus reflection | Intentional sessions, richer insights | P1 | M | Next | X-03 |
+| UX-02 | Guided breathing on Tidal Pause (ring expands/contracts, haptics, reduced-motion fallback) | A break that actively helps | P1 | S | Next | — |
+| UX-03 | Permission/setup UX: benefit sheet + “Set up” actions for notifications, DND, keep-in-focus; remember “Not now” | Remove dead-ends | P1 | S | Next | E-09 |
+| UX-04 | Feedback & undo: snackbars, undo clear notifications, icon-change confirmation, theme-change haptic | Closure for actions | P1 | S | Next | E-07 |
+| UX-05 | Motion system: 180–240 ms transitions, shared-element activity/garden heroes, predictive back, scroll restoration | Connected navigation | P2 | M | Backlog | E-03 |
+| UX-06 | Garden stage detail sheet + full-screen unlock celebration with the new creature | A payoff for consistency | P1 | S | Next | — |
+| UX-07 | Weekly Tide Report + share card (minutes, best window, top activity, streak, reef stage) | Retention and sharing | P2 | M | Backlog | — |
+| UX-08 | Mood/energy check-in on Home; adapt suggestions and reports | Personalization | P2 | M | Next | X-03 |
+| UX-09 | Ocean soundscapes (waves, reef, rain) with volume, tied to Ambient Animation | Deeper focus experience | P2 | L | Backlog | X-02 |
+| UX-10 | Ocean companion selection on Profile; reacts to streak; reduced-motion aware | Delight and identity | P3 | M | Backlog | — |
+| UX-11 | Gentle streak repair flow (“start a new tide today”) | Lower guilt, better retention | P2 | M | Backlog | — |
+| UX-12 | Human insights and empty states (“Your first week starts here”) replacing “No prior data” | Explain, don’t report blanks | P2 | S | Backlog | — |
+
+## 4. Adaptive and platform
+
+| ID | Item | UX outcome | Priority | Effort | Status | Maps to |
+|---|---|---|---|---|---|---|
+| ADAPT-01 | Tablet two-pane Progress/Settings/Missions, landscape, navigation rail | Uses the 800 px canvas properly | P1 | L | Next | UX-01 |
+| ADAPT-02 | Predictive back + shared-element transitions | Modern navigation feel | P2 | S | Backlog | — |
+| ADAPT-03 | Per-tab scroll restoration and state preservation | Returning to a tab feels continuous | P2 | S | Backlog | — |
+| PLAT-01 | App shortcuts: Start 25-min focus, Tide Garden, Streak | Habit access from the launcher | P2 | S | Backlog | X-08 |
+| PLAT-02 | Home-screen widget: tide ring, streak, Start Focus | Glanceable progress | P2 | M | Backlog | X-08 |
+| PLAT-03 | Live focus notification with pause/skip and tide progress | Control without reopening the app | P2 | M | Backlog | E-09 |
+| PLAT-04 | Themed monochrome launcher icon (Android 13+) | Visual consistency | P3 | S | Backlog | — |
+
+## 5. Accessibility
+
+| ID | Item | UX outcome | Priority | Effort | Status | Maps to |
+|---|---|---|---|---|---|---|
+| A11Y-01 | Large-text audit (130–200%) across Home, Focus, Progress, Tide Garden, Settings | No clipped or overlapping copy | P1 | M | Next | E-01 |
+| A11Y-02 | Contrast pass: faint labels, chart labels, disclaimers, glass-on-photo text | WCAG-minded readability | P1 | M | Next | E-01 |
+| A11Y-03 | Enforce 48 dp touch targets (hearts, chips, chevrons, back/help) | Touch accuracy | P1 | S | Next | E-01 |
+| A11Y-04 | TalkBack semantics for charts, Tide Garden stages, progress bars, live timers | Screen-reader parity | P1 | M | Backlog | E-01 |
+| A11Y-05 | In-app Reduce Motion and Haptics settings (in addition to system setting) | User control | P1 | S | Backlog | UX-01, E-03 |
+| A11Y-06 | Color-blind-safe status: icons + labels, never colour alone | Status clarity | P2 | S | Backlog | — |
+| A11Y-07 | Localization QA and RTL layout pass; plurals | ES/HI/RTL quality | P2 | M | Backlog | E-05 |
+| A11Y-08 | Dynamic type inside charts and compact cards | Scalable data UI | P2 | S | Backlog | E-01 |
+
+## 6. Visual system
+
+| ID | Item | UX outcome | Priority | Effort | Status | Maps to |
+|---|---|---|---|---|---|---|
+| VIS-01 | Spacing scale (4/8/12/16/20/24) applied to cards, sections, dialogs | Predictable rhythm | P2 | M | Backlog | — |
+| VIS-02 | Radius scale (12/16/20/24/28) mapped to components | Consistent shapes | P2 | S | Backlog | — |
+| VIS-03 | Type floor: no labels below 10–11 sp; chart labels 10–11 sp | Readability | P1 | S | Next | E-01 |
+| VIS-04 | Palette discipline: remove violet/amber decorative tiles from Ocean; amber reserved for warnings | Cohesive theme | P1 | M | Backlog | E-03 |
+| VIS-05 | Glass hierarchy: page/card/control levels with fixed blur, tint, shadow | Depth consistency | P2 | M | Backlog | E-03 |
+| VIS-06 | Illustration/medallion size system (132/190/210/220) and ring weight | Scalable artwork | P2 | S | Backlog | — |
+| VIS-07 | Medallion ring quality: thicker stroke, no aliasing at small sizes | Premium finish | P3 | S | Backlog | — |
+| VIS-08 | Replace baked English duration/icon chips in activity art with native overlays or localized assets | Correct ES/HI cards | P2 | M | Backlog | E-05 |
+
+## 7. Review findings still open
+
+Severity comes from the on-device review; `Next` items are scheduled for Batch A.
+
+| ID | Finding | Severity | Effort | Status | Evidence / fix direction |
+|---|---|---|---|---|---|
+| REV-01 | Progress “This Week” chip sits inside the coral medallion | High | S | Next | Move chip to top-start or start medallion below the control row |
+| REV-02 | Missions help “?” button sits inside the turtle medallion | High | S | Next | Reserve a top control row; start medallion below it |
+| REV-03 | Focus completion has a hard-edged dark rectangular band under the check badge | High | S | Next | Remove the material-background scrim for Ocean; use a radial fade or none |
+| REV-04 | Home headline accent after “life.” reads as a Wi-Fi symbol | Medium | S | Backlog | Replace two arcs + dot with a wave underline or shell mark |
+| REV-05 | Focus timer ring track is nearly invisible; low-progress cap reads as a toggle | High | S | Next | Raise track contrast; single-colour cap until progress is meaningful |
+| REV-06 | Chart labels are 8 sp; bars are square while cards are rounded | High | S | Backlog | 10–11 sp labels, 8 dp rounded bar tops, label only non-zero bars |
+| REV-07 | Streak calendar replaces today’s date number with a leaf | High | S | Next | Keep “17”, add a leaf/dot marker |
+| REV-08 | Violet/amber decorative icon tiles break the Ocean palette | Medium | M | Backlog | Map decorative tiles to Ocean tokens; amber only for warnings |
+| REV-09 | Focus Mode turtle header has a visible rectangular crop seam | Medium | S | Backlog | Use the medallion/feather treatment from other screens |
+| REV-10 | Medallion rings are thin/aliased; dark discs read as stickers | Low | S | Backlog | Thicker ring, outer glow, page-matched disc |
+| REV-11 | Overview chart is cut by the bottom nav on first paint; the 25 m bar looks detached | Low | S | Backlog | Extra bottom clearance or shorter header |
+| REV-12 | Login microcopy and legal footer are borderline on contrast | Low | S | Backlog | Raise to `textMid`/`textHigh` tokens |
+| REV-13 | “No prior data” repeats four times in the Progress stat cards | Medium | S | Backlog | One insight line or per-card explanation |
+| REV-14 | Focus disclaimer is ~11 sp and low contrast | Medium | S | Backlog | 12 sp, `textMid`, more line height |
+
+## 8. Fixed findings
+
+| ID | Finding | Resolution | Commit |
+|---|---|---|---|
+| FIX-01 | Activity landing art collided with the subtitle/search and had a hard rectangular seam | Feathered/dimmed header art; text remains on the page background | `5517fff` |
+| FIX-02 | Activity detail hero was nearly black and the activity art was invisible | Ocean activity art with a lighter scrim | `5517fff` |
+| FIX-03 | Quick-pick favourites crowded body copy and caused truncation | Heart moved onto the artwork; text gets full card width | `5517fff` |
+
+**Partial:** pack-art consistency is resolved for Activities, but Focus Mode still uses a raw rectangular crop (`REV-09`).
+
+---
+
+## 9. Known UX debt and risks
+
+- **Baked English chips in activity art** — the pack’s gallery cards include “5 min / 10 min” pills. Spanish and Hindi users see English units. Tracked as `VIS-08`.
+- **Fixed-duration art** — if an activity duration changes, the baked chip will be wrong. Prefer native overlays in the next art pass.
+- **Launcher icon refresh** — some launchers may need a moment or a restart before the new alias icon appears. Add a confirmation message in `UX-04`.
+- **Native splash is intentionally neutral** — the system starting window shows a dark frame, then the themed Compose splash. Do not “fix” this by hardcoding the Ocean icon; Forest would flash blue.
+- **Medallion artwork is raster** — 600 px sources are adequate at current sizes; larger tablet layouts need higher-resolution exports.
+- **Reduced motion** is honoured by infinite animations, but focus/activity hero transitions are not yet motion-audited.
+
+---
+
+## 10. Definition of done
+
+Every item moves to **Shipped** only when all of the following are true:
+
+- [ ] Implemented on `feature/ocean-theme-enhancement`.
+- [ ] `./gradlew :app:assembleDebug` passes.
+- [ ] Installed on the SM-X115 (`adb install -r`), cold launch verified.
+- [ ] Ocean behaviour verified with a screenshot.
+- [ ] Forest regression checked where the change is not Ocean-exclusive.
+- [ ] `scripts/check_ui_colors.py` is clean.
+- [ ] `:app:lintDebug testAndroidHostTest :app:testDebugUnitTest` passes.
+- [ ] Relevant screenshot(s) reviewed for clipping, contrast, and touch targets.
+- [ ] Commit pushed and this tracker updated with the commit hash.
+
+### Verification commands
+
+```bash
+cd /Users/priyanshupatel/AndroidStudioProjects/Nudgey
+python3 scripts/check_ui_colors.py
+./gradlew :app:lintDebug testAndroidHostTest :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
+```
+
+---
+
+## 11. Change log
+
+| Date | Change |
+|---|---|
+| 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened 12 next items and 31 backlog items from the UX/UI review and roadmap. |

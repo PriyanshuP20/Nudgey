@@ -271,6 +271,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 ### UX-01 — Adaptive layout and reduced motion
 
 - **Implementation:** added `rememberReduceMotion()` (system `LocalMotionDurationScale` plus an app override) and applied it to every infinite decorative animation: Home focus-card glow/orbit, Focus ambient layer, bottom-navigation sheen, and loader pulse/shimmer.
+- **Execution tracker:** [`UX_UI_TRACKER.md`](UX_UI_TRACKER.md) → `ADAPT-01`, `A11Y-05`.
 - **Remaining:** tablet/foldable window-size-class layouts and navigation rail are still missing.
 - **Status:** IMPLEMENTED (reduced motion; adaptive layout pending)
 
