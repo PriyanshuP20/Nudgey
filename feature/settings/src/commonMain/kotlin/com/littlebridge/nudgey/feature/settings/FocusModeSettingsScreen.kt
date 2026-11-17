@@ -27,6 +27,9 @@ import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocalCafe
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
@@ -48,12 +51,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
@@ -73,6 +80,7 @@ fun FocusModeSettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val palette = nudgeyTheme().palette
+    val isOcean = nudgeyTheme().id == ThemeId.OCEAN
     val minutesUnit = stringResource(Res.string.focus_settings_min)
     val sessionSingular = pluralStringResource(Res.plurals.focus_settings_sessions_label, 1)
     val sessionPlural = pluralStringResource(Res.plurals.focus_settings_sessions_label, 2)
@@ -87,8 +95,9 @@ fun FocusModeSettingsScreen(
         FocusSettingsHero(onBack = onBack)
         Column(modifier = Modifier.padding(horizontal = 18.dp)) {
             Spacer(modifier = Modifier.height(4.dp))
-            GlassSection {
-                DurationSelector(
+            if (isOcean) {
+                DurationCard(
+                    icon = Icons.Outlined.Timer,
                     title = stringResource(Res.string.focus_settings_default_duration),
                     subtitle = stringResource(Res.string.focus_settings_default_duration_desc),
                     value = state.defaultDurationMinutes,
@@ -106,8 +115,9 @@ fun FocusModeSettingsScreen(
                         )
                     },
                 )
-                SettingsDivider(startPadding = 18.dp)
-                DurationSelector(
+                Spacer(modifier = Modifier.height(12.dp))
+                DurationCard(
+                    icon = Icons.Outlined.LocalCafe,
                     title = stringResource(Res.string.focus_settings_short_break),
                     subtitle = stringResource(Res.string.focus_settings_short_break_desc),
                     value = state.shortBreakMinutes,
@@ -125,8 +135,9 @@ fun FocusModeSettingsScreen(
                         )
                     },
                 )
-                SettingsDivider(startPadding = 18.dp)
-                DurationSelector(
+                Spacer(modifier = Modifier.height(12.dp))
+                DurationCard(
+                    icon = Icons.Outlined.Layers,
                     title = stringResource(Res.string.focus_settings_long_break),
                     subtitle = stringResource(Res.string.focus_settings_long_break_desc),
                     value = state.longBreakIntervalSessions,
@@ -146,6 +157,67 @@ fun FocusModeSettingsScreen(
                         )
                     },
                 )
+            } else {
+                GlassSection {
+                    DurationSelector(
+                        title = stringResource(Res.string.focus_settings_default_duration),
+                        subtitle = stringResource(Res.string.focus_settings_default_duration_desc),
+                        value = state.defaultDurationMinutes,
+                        options = listOf(15, 25, 45, 60),
+                        unit = { stringResource(Res.string.focus_settings_min) },
+                        onSelect = viewModel::setDefaultDuration,
+                        onCustom = {
+                            customEditor = CustomEditor(
+                                title = customSessionTitle,
+                                value = state.defaultDurationMinutes,
+                                min = FocusPreferences.MIN_DURATION_MINUTES,
+                                max = FocusPreferences.MAX_DURATION_MINUTES,
+                                unit = minutesUnitFor,
+                                onSave = viewModel::setDefaultDuration,
+                            )
+                        },
+                    )
+                    SettingsDivider(startPadding = 18.dp)
+                    DurationSelector(
+                        title = stringResource(Res.string.focus_settings_short_break),
+                        subtitle = stringResource(Res.string.focus_settings_short_break_desc),
+                        value = state.shortBreakMinutes,
+                        options = listOf(5, 10, 15),
+                        unit = { stringResource(Res.string.focus_settings_min) },
+                        onSelect = viewModel::setShortBreak,
+                        onCustom = {
+                            customEditor = CustomEditor(
+                                title = customBreakTitle,
+                                value = state.shortBreakMinutes,
+                                min = FocusPreferences.MIN_SHORT_BREAK_MINUTES,
+                                max = FocusPreferences.MAX_SHORT_BREAK_MINUTES,
+                                unit = minutesUnitFor,
+                                onSave = viewModel::setShortBreak,
+                            )
+                        },
+                    )
+                    SettingsDivider(startPadding = 18.dp)
+                    DurationSelector(
+                        title = stringResource(Res.string.focus_settings_long_break),
+                        subtitle = stringResource(Res.string.focus_settings_long_break_desc),
+                        value = state.longBreakIntervalSessions,
+                        options = listOf(2, 3, 4),
+                        unit = { count ->
+                            pluralStringResource(Res.plurals.focus_settings_sessions_label, count)
+                        },
+                        onSelect = viewModel::setLongBreakInterval,
+                        onCustom = {
+                            customEditor = CustomEditor(
+                                title = customIntervalTitle,
+                                value = state.longBreakIntervalSessions,
+                                min = FocusPreferences.MIN_LONG_BREAK_INTERVAL,
+                                max = FocusPreferences.MAX_LONG_BREAK_INTERVAL,
+                                unit = { count -> sessionUnit(count) },
+                                onSave = viewModel::setLongBreakInterval,
+                            )
+                        },
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -246,6 +318,13 @@ private data class CustomEditor(
 
 @Composable
 private fun FocusSettingsHero(onBack: () -> Unit) {
+    val theme = nudgeyTheme()
+    val isOcean = theme.id == ThemeId.OCEAN
+    val palette = theme.palette
+    val title = stringResource(Res.string.focus_settings_title)
+    val split = title.lastIndexOf(' ')
+    val titleFirst = if (split > 0) title.substring(0, split) else title
+    val titleAccent = if (split > 0) title.substring(split) else ""
     Box(modifier = Modifier.fillMaxWidth().height(202.dp)) {
         Box(
             modifier = Modifier
@@ -254,7 +333,7 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            SettingsColors.Lime.copy(alpha = 0.20f),
+                            (if (isOcean) palette.accent else SettingsColors.Lime).copy(alpha = 0.20f),
                             Color.Transparent,
                         ),
                     ),
@@ -263,7 +342,7 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
         Image(
             painter = themePainter(ThemeAssetSlot.FOCUS_HERO_LEAVES, SettingsRes.drawable.focus_settings_hero_leaves),
             contentDescription = null,
-            contentScale = ContentScale.Crop,
+            contentScale = if (isOcean) ContentScale.Fit else ContentScale.Crop,
             alignment = Alignment.TopEnd,
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -305,15 +384,48 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                 .align(Alignment.BottomStart)
                 .padding(start = 22.dp, end = 22.dp, bottom = 20.dp),
         ) {
-            Text(
-                text = stringResource(Res.string.focus_settings_title),
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 34.sp,
-                    lineHeight = 40.sp,
-                ),
-                color = SettingsColors.Text,
-            )
+            if (isOcean) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(palette.accent.copy(alpha = 0.14f))
+                            .border(1.dp, palette.accent.copy(alpha = 0.38f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.TrackChanges,
+                            contentDescription = null,
+                            tint = palette.accent,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = buildAnnotatedString {
+                            append(titleFirst)
+                            withStyle(SpanStyle(color = palette.accent)) { append(titleAccent) }
+                        },
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 34.sp,
+                            lineHeight = 40.sp,
+                        ),
+                        color = SettingsColors.Text,
+                    )
+                }
+            } else {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 34.sp,
+                        lineHeight = 40.sp,
+                    ),
+                    color = SettingsColors.Text,
+                )
+            }
             Text(
                 text = stringResource(Res.string.focus_settings_subtitle),
                 modifier = Modifier.padding(top = 4.dp),
@@ -321,6 +433,31 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                 color = SettingsColors.TextMuted,
             )
         }
+    }
+}
+
+@Composable
+private fun DurationCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    value: Int,
+    options: List<Int>,
+    unit: @Composable (Int) -> String,
+    onSelect: (Int) -> Unit,
+    onCustom: () -> Unit,
+) {
+    GlassSection {
+        DurationSelector(
+            icon = icon,
+            title = title,
+            subtitle = subtitle,
+            value = value,
+            options = options,
+            unit = unit,
+            onSelect = onSelect,
+            onCustom = onCustom,
+        )
     }
 }
 
@@ -333,24 +470,48 @@ private fun DurationSelector(
     unit: @Composable (Int) -> String,
     onSelect: (Int) -> Unit,
     onCustom: () -> Unit,
+    icon: ImageVector? = null,
 ) {
     val isCustom = value !in options
+    val palette = nudgeyTheme().palette
     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontSize = 16.sp,
-                lineHeight = 21.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-            color = SettingsColors.Text,
-        )
-        Text(
-            text = subtitle,
-            modifier = Modifier.padding(top = 3.dp),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
-            color = SettingsColors.TextMuted,
-        )
+        Row(verticalAlignment = Alignment.Top) {
+            if (icon != null) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(palette.accent.copy(alpha = 0.14f))
+                        .border(1.dp, palette.accent.copy(alpha = 0.32f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 16.sp,
+                        lineHeight = 21.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = SettingsColors.Text,
+                )
+                Text(
+                    text = subtitle,
+                    modifier = Modifier.padding(top = 3.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+                    color = SettingsColors.TextMuted,
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(12.dp))
         SelectionPillRow {
             options.forEach { option ->

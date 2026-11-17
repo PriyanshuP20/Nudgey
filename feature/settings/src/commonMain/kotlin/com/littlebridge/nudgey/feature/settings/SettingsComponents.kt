@@ -75,6 +75,7 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
@@ -354,12 +355,23 @@ internal fun GlassSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val backdrop = LocalSettingsGlassBackdrop.current
+    val theme = nudgeyTheme()
+    val isOcean = theme.id == ThemeId.OCEAN
+    val palette = theme.palette
     val surfaceModifier = if (backdrop != null) {
         Modifier.settingsGlassSurface(
             backdrop = backdrop,
             shape = SettingsCardShape,
-            tintTop = SettingsColors.GlassTop.copy(alpha = 0.30f),
-            tintBottom = SettingsColors.GlassBottom.copy(alpha = 0.38f),
+            tintTop = if (isOcean) {
+                palette.accent.copy(alpha = 0.18f)
+            } else {
+                SettingsColors.GlassTop.copy(alpha = 0.30f)
+            },
+            tintBottom = if (isOcean) {
+                palette.glassTintBottom.copy(alpha = 0.90f)
+            } else {
+                SettingsColors.GlassBottom.copy(alpha = 0.38f)
+            },
             blurRadius = 12.dp,
             lensHeight = 20.dp,
             lensAmount = 26.dp,
@@ -377,7 +389,14 @@ internal fun GlassSection(
             .clip(SettingsCardShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(SettingsColors.GlassTop, SettingsColors.GlassBottom),
+                    if (isOcean) {
+                        listOf(
+                            palette.glassTintTop.copy(alpha = 0.74f),
+                            palette.glassTintBottom.copy(alpha = 0.88f),
+                        )
+                    } else {
+                        listOf(SettingsColors.GlassTop, SettingsColors.GlassBottom)
+                    },
                 ),
             )
     }
@@ -389,10 +408,17 @@ internal fun GlassSection(
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
-                    listOf(
-                        SettingsColors.Border,
-                        SettingsColors.BorderSoft,
-                    ),
+                    if (isOcean) {
+                        listOf(
+                            palette.accent.copy(alpha = 0.44f),
+                            palette.accent.copy(alpha = 0.16f),
+                        )
+                    } else {
+                        listOf(
+                            SettingsColors.Border,
+                            SettingsColors.BorderSoft,
+                        )
+                    },
                 ),
                 shape = SettingsCardShape,
             ),
