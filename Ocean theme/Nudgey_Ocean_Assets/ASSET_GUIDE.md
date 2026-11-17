@@ -235,6 +235,19 @@ Full-screen generated concepts. These are the visual source of truth for Ocean d
 
 ---
 
+## Integrated in the Ocean app
+
+The following pack assets now drive production Ocean surfaces (processed into transparent circular medallions):
+
+| Pack asset | App surface | Result |
+|---|---|---|
+| `illustrations/marine_life/coral_cluster.png` | Progress — hero, Tide Garden card, streak | Circular coral medallion |
+| `illustrations/marine_life/sea_turtle.png` | Missions — hero/medallion | Circular turtle medallion |
+| `illustrations/marine_life/dolphin.png` | Profile — hero/medallion | Circular dolphin medallion |
+| `illustrations/marine_life/pearl_oyster.png` | Notifications — all-caught-up empty state | Circular pearl-oyster medallion |
+
+The Ocean gear on Settings is an app-generated asset, not from this pack.
+
 ## Recommended use in the current app
 
 | Need | Best candidates | Notes |
