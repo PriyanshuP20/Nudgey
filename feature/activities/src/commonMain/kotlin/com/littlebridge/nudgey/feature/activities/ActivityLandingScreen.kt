@@ -84,7 +84,7 @@ fun ActivityLandingScreen(
         }
     }
 
-    ActivityPage(modifier = modifier) {
+    ActivityPage(modifier = modifier.testTag("activity_landing")) {
         val isOcean = nudgeyTheme().id == ThemeId.OCEAN
         Image(
             painter = themePainter(ThemeAssetSlot.ACTIVITY_LEAVES, ActivitiesRes.drawable.activity_leaves),

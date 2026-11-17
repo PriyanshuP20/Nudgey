@@ -311,7 +311,7 @@ private fun ProgressDateChip(
             .clip(shape)
             .border(1.dp, ProgressColors.Border, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

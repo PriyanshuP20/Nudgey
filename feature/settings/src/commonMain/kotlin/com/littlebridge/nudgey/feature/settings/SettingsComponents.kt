@@ -49,6 +49,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -315,7 +316,8 @@ internal fun SettingsHeroBackButton(
     }
     Box(
         modifier = modifier
-            .size(44.dp)
+            .size(48.dp)
+            .testTag("settings_back")
             .then(surfaceModifier)
             .clip(CircleShape)
             .border(1.dp, SettingsColors.BorderSoft, CircleShape)
@@ -917,19 +919,26 @@ internal fun NudgeySettingsDialog(
                     )
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .then(closeSurfaceModifier)
-                            .clip(CircleShape)
+                            .size(48.dp)
+                            .testTag("dialog_close")
                             .clickable(role = Role.Button, onClick = onDismiss)
                             .semantics { contentDescription = closeLabel },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = null,
-                            tint = SettingsColors.TextMuted,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .then(closeSurfaceModifier)
+                                .clip(CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = null,
+                                tint = SettingsColors.TextMuted,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(14.dp))

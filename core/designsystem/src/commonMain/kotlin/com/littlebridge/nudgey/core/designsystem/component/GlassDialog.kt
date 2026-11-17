@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -191,19 +192,26 @@ fun NudgeyGlassDialog(
                     )
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .then(closeSurface)
-                            .clip(CircleShape)
+                            .size(48.dp)
+                            .testTag("dialog_close")
                             .clickable(role = Role.Button, onClick = onDismiss)
                             .semantics { contentDescription = closeContentDescription },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = closeIcon,
-                            contentDescription = null,
-                            tint = resolvedCloseTint,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .then(closeSurface)
+                                .clip(CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = closeIcon,
+                                contentDescription = null,
+                                tint = resolvedCloseTint,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(14.dp))

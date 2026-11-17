@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.contentDescription
@@ -250,7 +251,8 @@ private fun GoalStepperButton(
     val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
+            .testTag("goal_stepper")
             .nudgeyStaticGlass(
                 shape = CircleShape,
                 tintTop = if (enabled) palette.accent.copy(alpha = 0.18f) else palette.glassBorderTop.copy(alpha = 0.04f),

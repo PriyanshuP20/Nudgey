@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -576,7 +577,8 @@ private fun ProfileHeroSettingsButton(
     }
     Box(
         modifier = modifier
-            .size(44.dp)
+            .size(48.dp)
+            .testTag("profile_settings")
             .then(surfaceModifier)
             .clip(CircleShape)
             .border(1.dp, SettingsColors.BorderSoft, CircleShape)

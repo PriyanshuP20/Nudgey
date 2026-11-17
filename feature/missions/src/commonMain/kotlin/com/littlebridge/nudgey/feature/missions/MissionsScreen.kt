@@ -169,7 +169,7 @@ private fun MissionsHero(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 64.dp)
+                .padding(top = 72.dp)
                 .width(210.dp)
                 .height(210.dp)
                 .background(
@@ -190,7 +190,7 @@ private fun MissionsHero(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 64.dp, end = 14.dp)
+                .padding(top = 72.dp, end = 14.dp)
                 .width(190.dp)
                 .height(224.dp)
                 .testTag("missions_medallion"),

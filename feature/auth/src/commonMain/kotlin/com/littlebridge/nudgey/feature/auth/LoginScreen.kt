@@ -57,6 +57,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
@@ -479,7 +480,7 @@ private fun AuthField(
             unfocusedTrailingIconColor = palette.textLow,
             disabledTrailingIconColor = palette.textFaint,
             focusedPlaceholderColor = palette.textLow,
-            unfocusedPlaceholderColor = palette.textFaint,
+            unfocusedPlaceholderColor = palette.textLow,
         ),
     )
 }
@@ -715,7 +716,7 @@ private fun LegalFooter(
         Text(
             text = stringResource(Res.string.auth_legal_prefix),
             style = MaterialTheme.typography.labelSmall,
-            color = palette.textLow,
+            color = palette.textMid,
             textAlign = TextAlign.Center,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
@@ -729,7 +730,7 @@ private fun LegalFooter(
             Text(
                 text = stringResource(Res.string.auth_legal_and),
                 style = MaterialTheme.typography.labelSmall,
-                color = palette.textLow,
+                color = palette.textMid,
             )
             Text(
                 text = stringResource(Res.string.auth_privacy) + ".",
@@ -867,7 +868,8 @@ fun GuestUpgradeScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(48.dp)
+                        .testTag("login_back")
                         .clip(RoundedCornerShape(50))
                         .background(palette.glassSheen)
                         .border(1.dp, palette.glassBorderTop, RoundedCornerShape(50))
@@ -1325,13 +1327,13 @@ private fun GuestProgressGist(
             Text(
                 text = stringResource(Res.string.auth_guest_progress_loading),
                 style = MaterialTheme.typography.bodySmall,
-                color = palette.textLow,
+                color = palette.textMid,
             )
         } else if (summary.focusSessions == 0 && summary.activities == 0) {
             Text(
                 text = stringResource(Res.string.auth_guest_progress_empty),
                 style = MaterialTheme.typography.bodySmall,
-                color = palette.textLow,
+                color = palette.textMid,
             )
         } else {
             Text(
@@ -1367,7 +1369,7 @@ private fun GuestProgressGist(
             Icon(
                 imageVector = Icons.Outlined.Lock,
                 contentDescription = null,
-                tint = palette.textLow,
+                tint = palette.textMid,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(8.dp))
@@ -1375,7 +1377,7 @@ private fun GuestProgressGist(
                 Text(
                     text = stringResource(Res.string.auth_guest_progress_account_label),
                     style = MaterialTheme.typography.labelMedium,
-                    color = palette.textLow,
+                    color = palette.textMid,
                 )
                 if (accountEmail.isNotBlank()) {
                     Text(
@@ -1389,7 +1391,7 @@ private fun GuestProgressGist(
                 Text(
                     text = stringResource(Res.string.auth_guest_progress_account_safe),
                     style = MaterialTheme.typography.bodySmall,
-                    color = palette.textLow,
+                    color = palette.textMid,
                 )
             }
         }

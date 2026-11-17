@@ -49,6 +49,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -192,7 +193,8 @@ internal fun MissionsBackButton(
     }
     Box(
         modifier = modifier
-            .size(44.dp)
+            .size(48.dp)
+            .testTag("missions_back")
             .then(surface)
             .clip(CircleShape)
             .border(1.dp, palette.glassBorderTop.copy(alpha = 0.12f), CircleShape)
@@ -230,7 +232,7 @@ internal fun MissionsHelpButton(
     }
     Box(
         modifier = modifier
-            .size(44.dp)
+            .size(48.dp)
             .then(surface)
             .clip(CircleShape)
             .border(1.dp, palette.glassBorderTop.copy(alpha = 0.12f), CircleShape)

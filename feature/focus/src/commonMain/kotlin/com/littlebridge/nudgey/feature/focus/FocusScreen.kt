@@ -426,8 +426,8 @@ private fun FocusInProgressContent(
             Text(
                 text = stringResource(Res.string.focus_controls_note),
                 modifier = Modifier.padding(horizontal = 6.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.textMid.copy(alpha = 0.78f),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
             if (state.showMotivationalQuotes) {

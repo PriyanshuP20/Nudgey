@@ -54,6 +54,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -735,22 +736,29 @@ internal fun QuickPickCard(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(6.dp)
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(palette.glassTintTop.copy(alpha = 0.72f))
-                        .border(1.dp, palette.glassBorderTop.copy(alpha = 0.30f), CircleShape)
+                        .padding(4.dp)
+                        .size(48.dp)
+                        .testTag("activity_favorite")
                         .clickable(role = Role.Button, onClick = onFavoriteClick),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = stringResource(
-                            if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
-                        ),
-                        tint = if (favorite) palette.accentInk else palette.textHigh,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(palette.glassTintTop.copy(alpha = 0.72f))
+                            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.30f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = stringResource(
+                                if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
+                            ),
+                            tint = if (favorite) palette.accentInk else palette.textHigh,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             } else {
                 ActivityPill(
