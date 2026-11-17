@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -81,7 +82,7 @@ fun ActivityDetailScreen(
         }
     }
 
-    ActivityPage(modifier = modifier) {
+    ActivityPage(modifier = modifier.testTag("activity_detail")) {
         if (activity == null) {
             Column(
                 modifier = Modifier
@@ -363,6 +364,7 @@ fun ActivityDetailScreen(
                 label = stringResource(Res.string.activity_start),
                 icon = Icons.Filled.PlayArrow,
                 enabled = !starting,
+                modifier = Modifier.testTag("activity_start"),
                 onClick = {
                     if (!starting) {
                         starting = true

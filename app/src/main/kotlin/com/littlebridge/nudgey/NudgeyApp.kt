@@ -487,9 +487,9 @@ private fun MainScaffold() {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
-                        onActivityClick = {
+                        onActivityClick = { activityId ->
                             if (activitiesEnabled) {
-                                navController.navigate(AppRoute.ActivityLanding.route) {
+                                navController.navigate(AppRoute.ActivityDetail.path(activityId)) {
                                     launchSingleTop = true
                                 }
                             } else {

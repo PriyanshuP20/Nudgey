@@ -231,6 +231,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(50))
+                        .testTag("home_see_all_activities")
                         .clickable(onClick = onSeeAllActivities)
                         .padding(start = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -257,6 +258,7 @@ fun HomeScreen(
                         backdrop = homeBackdrop,
                         activity = activity,
                         onClick = { onActivityClick(activity.id) },
+                        modifier = Modifier.testTag("home_activity_${activity.id}"),
                     )
                 }
             }

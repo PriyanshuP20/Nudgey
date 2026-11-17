@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -194,7 +195,7 @@ fun ActivityLandingScreen(
                     FeaturedActivityCard(
                         activity = featured,
                         onClick = { onOpenActivity(featured.id) },
-                        modifier = Modifier.padding(horizontal = 18.dp),
+                        modifier = Modifier.padding(horizontal = 18.dp).testTag("activity_featured"),
                     )
                 } else {
                     ActivityEmptyState(
@@ -230,6 +231,7 @@ fun ActivityLandingScreen(
                                 favorite = activity.id in favorites,
                                 onClick = { onOpenActivity(activity.id) },
                                 onFavoriteClick = { viewModel.toggleFavorite(activity.id) },
+                                modifier = Modifier.testTag("activity_card_${activity.id}"),
                             )
                         }
                     }

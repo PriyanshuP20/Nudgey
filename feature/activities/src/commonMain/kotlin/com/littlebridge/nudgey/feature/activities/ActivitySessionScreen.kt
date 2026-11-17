@@ -58,6 +58,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 
 @Composable
 fun ActivitySessionScreen(
@@ -90,7 +91,7 @@ fun ActivitySessionScreen(
         }
     }
 
-    ActivityPage(modifier = modifier) {
+    ActivityPage(modifier = modifier.testTag("activity_session")) {
         val activity = state.activity
         if (activity != null) {
             Image(
@@ -117,6 +118,7 @@ fun ActivitySessionScreen(
                     icon = Icons.Outlined.Close,
                     contentDescription = stringResource(Res.string.activity_close),
                     onClick = viewModel::requestEnd,
+                    modifier = Modifier.testTag("activity_session_close"),
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
@@ -173,6 +175,7 @@ fun ActivitySessionScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = formatActivityTime(state.remainingMillis),
+                            modifier = Modifier.testTag("activity_session_time"),
                             style = MaterialTheme.typography.displayMedium.copy(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 54.sp,
@@ -230,12 +233,16 @@ fun ActivitySessionScreen(
                         ),
                         icon = if (state.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
                         onClick = viewModel::pauseOrResume,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag(if (state.paused) "activity_session_resume" else "activity_session_pause"),
                     )
                 }
                 TextButton(
                     onClick = viewModel::requestEnd,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                    modifier = Modifier
+                        .testTag("activity_session_end")
+                        .padding(top = 4.dp, bottom = 4.dp),
                 ) {
                     Text(
                         text = stringResource(Res.string.activity_session_end),
@@ -276,14 +283,20 @@ fun ActivitySessionScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = viewModel::dismissEndDialog) {
+                    TextButton(
+                        onClick = viewModel::dismissEndDialog,
+                        modifier = Modifier.testTag("activity_end_dismiss"),
+                    ) {
                         Text(
                             text = stringResource(Res.string.activity_session_keep_going),
                             color = palette.accentInk,
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(onClick = viewModel::confirmEnd) {
+                    TextButton(
+                        onClick = viewModel::confirmEnd,
+                        modifier = Modifier.testTag("activity_end_confirm"),
+                    ) {
                         Text(
                             text = stringResource(Res.string.activity_session_end),
                             color = palette.danger,
