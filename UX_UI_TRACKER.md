@@ -45,7 +45,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | Shipped | 23 |
 | Next | 2 |
 | Backlog | 32 |
-| Fixed review findings | 13 |
+| Fixed review findings | 15 |
 | Blocked | 0 |
 
 ---
@@ -182,7 +182,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 ## 7. Review findings still open
 
-Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`, `REV-06`, and `REV-07` are fixed in `c83ad0c`; `REV-04` and `REV-09` are fixed in `100fbea`; see section 8.
+Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`, `REV-06`, and `REV-07` are fixed in `c83ad0c`; `REV-04` and `REV-09` are fixed in `100fbea`, `REV-12`/`REV-14` in `d4d2312`, and `REV-13` in `1aff4bb`; see section 8.
 
 | ID | Finding | Severity | Effort | Status | Evidence / fix direction |
 |---|---|---|---|---|---|
@@ -191,9 +191,9 @@ Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`
 | REV-09 | Focus Mode turtle header has a visible rectangular crop seam | Medium | S | Fixed | Radial feather mask in `100fbea` |
 | REV-10 | Medallion rings are thin/aliased; dark discs read as stickers | Low | S | Backlog | Thicker ring, outer glow, page-matched disc |
 | REV-11 | Overview chart is cut by the bottom nav on first paint; the 25 m bar looks detached | Low | S | Backlog | Extra bottom clearance or shorter header |
-| REV-12 | Login microcopy and legal footer are borderline on contrast | Low | S | Backlog | Raise to `textMid`/`textHigh` tokens |
+| REV-12 | Login microcopy and legal footer are borderline on contrast | Low | S | Fixed | Placeholder/legal/guest copy raised to `textMid` in `d4d2312` |
 | REV-13 | “No prior data” repeats four times in the Progress stat cards | Medium | S | Fixed | One shared note in `1aff4bb` |
-| REV-14 | Focus disclaimer is ~11 sp and low contrast | Medium | S | Backlog | 12 sp, `textMid`, more line height |
+| REV-14 | Focus disclaimer is ~11 sp and low contrast | Medium | S | Fixed | 12 sp `textMid` in `d4d2312` |
 
 ## 8. Fixed findings
 
@@ -209,8 +209,10 @@ Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`
 | REV-06 | Chart labels were 8 sp; bars looked square | 10 sp labels; 8 dp rounded bar tops | `c83ad0c` |
 | REV-07 | Streak calendar replaced today’s number with a leaf | Date number retained with a small marker | `c83ad0c` |
 | VIS-03 | Labels below 10 sp in Progress | Chart, calendar, badge, and goal labels raised to 10 sp | `c83ad0c` |
+| REV-12 | Login microcopy/legal contrast | Placeholder, legal, and guest microcopy raised to `textMid` | `d4d2312` |
+| REV-14 | Focus disclaimer size/contrast | 12 sp `textMid` | `d4d2312` |
 
-**Partial:** pack-art consistency is resolved for Activities, but Focus Mode still uses a raw rectangular crop (`REV-09`).
+**Resolved:** pack-art consistency is resolved for Activities, and the Focus Mode turtle header now feathers into the gradient (`REV-09`).
 
 ---
 
