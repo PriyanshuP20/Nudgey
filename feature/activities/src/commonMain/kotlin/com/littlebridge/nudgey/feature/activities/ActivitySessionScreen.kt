@@ -48,7 +48,6 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
@@ -372,7 +371,7 @@ private fun TimerRing(progress: Float, modifier: Modifier = Modifier) {
             style = Stroke(width = stroke, cap = StrokeCap.Round),
         )
         drawArc(
-            brush = Brush.sweepGradient(listOf(palette.accent, GrowthGreen)),
+            brush = Brush.sweepGradient(listOf(palette.accent, palette.accentSecondary)),
             startAngle = -90f,
             sweepAngle = 360f * progress.coerceIn(0f, 1f),
             useCenter = false,

@@ -22,6 +22,10 @@ data class NudgeyPalette(
     val accentGlow: Color,
     val danger: Color,
     val onDanger: Color,
+    /** Secondary accent used by gradients, rings and progress fills. */
+    val accentSecondary: Color = accent,
+    /** Contrast accent used for arc ends and warm highlights. */
+    val accentTertiary: Color = danger,
 
     // --- Text ramp (replaces Color.White.copy(alpha = …) usages) -----------
     val textHigh: Color,
@@ -85,6 +89,8 @@ val FOREST_PALETTE = NudgeyPalette(
     accentGlow = ElectricLime,
     danger = SoftCoral,
     onDanger = ForestNight,
+    accentSecondary = GrowthGreen,
+    accentTertiary = NudgeyEmerald,
 
     textHigh = Color.White.copy(alpha = 0.82f),
     textMid = Color.White.copy(alpha = 0.70f),
@@ -135,6 +141,8 @@ val WHITE_PALETTE = NudgeyPalette(
     accentGlow = ElectricLime,
     danger = Color(0xFFE5484D),
     onDanger = Color.White,
+    accentSecondary = GrowthGreen,
+    accentTertiary = NudgeyEmerald,
 
     textHigh = Ink.copy(alpha = 0.92f),
     textMid = Ink.copy(alpha = 0.72f),
@@ -185,6 +193,8 @@ val DARK_PALETTE = NudgeyPalette(
     accentGlow = ElectricLime,
     danger = SoftCoral,
     onDanger = Color(0xFF0E0F0E),
+    accentSecondary = GrowthGreen,
+    accentTertiary = NudgeyEmerald,
 
     textHigh = Color(0xFFF2F3F2).copy(alpha = 0.90f),
     textMid = Color(0xFFF2F3F2).copy(alpha = 0.70f),
@@ -235,6 +245,8 @@ val OCEAN_PALETTE = NudgeyPalette(
     accentGlow = Color(0xFF2FE0D0),
     danger = Color(0xFFFF8A7A),
     onDanger = Color(0xFF1A0A08),
+    accentSecondary = Color(0xFF8BFFF2),
+    accentTertiary = Color(0xFFFF8A7A),
 
     textHigh = Color(0xFFEAFDF9).copy(alpha = 0.90f),
     textMid = Color(0xFFEAFDF9).copy(alpha = 0.72f),

@@ -83,7 +83,6 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
@@ -582,7 +581,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
             }
             .shadow(elevation = elevation, shape = RoundedCornerShape(50), clip = false)
             .clip(RoundedCornerShape(50))
-            .background(Brush.horizontalGradient(listOf(palette.accent, GrowthGreen)))
+            .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,

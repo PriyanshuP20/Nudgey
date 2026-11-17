@@ -74,6 +74,10 @@
     <string name="theme_ocean_focus_journey_title">आपका ज्वार बगीचा</string>
     <string name="theme_ocean_focus_journey_body">अपने रीफ़ को बढ़ाने और नए चरण खोलने के लिए फ़ोकस करते रहें।</string>
     <string name="theme_ocean_ambient_desc">तैरते बुलबुले और रोशनी की किरणें दिखाएँ।</string>
+    <string name="theme_ocean_break_eyebrow">ज्वार विराम</string>
+    <string name="theme_ocean_break_title_short">ज्वार को मन शांत करने दें</string>
+    <string name="theme_ocean_break_title_long">थोड़ी और देर बहने दें</string>
+    <string name="theme_ocean_break_body">स्क्रीन से दूर जाएँ और शोर को ज्वार के साथ बहने दें।</string>
     <string name="theme_white">व्हाइट</string>
     <string name="theme_light">लाइट</string>
     <string name="theme_dark">डार्क</string>

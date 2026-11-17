@@ -16,6 +16,8 @@ NudgeyThemeBundle
   └─ theme assets           ThemeAssetSlot → drawable
 ```
 
+`NudgeyPalette` also exposes `accentSecondary` and `accentTertiary` for gradients, progress rings, and glows. Ocean maps these to aqua and coral; Forest/White/Dark keep the existing green stops, so theme-aware components change with the identity instead of importing Forest constants.
+
 ## Shipped identities
 
 | Theme | Backdrop | Content art | Copy |
@@ -63,11 +65,10 @@ Android notification art and wave icons live in `app/src/main/res/drawable-nodpi
 `app/src/main/res/drawable/ocean_ic_*.xml`.
 
 ## Backdrops
-
 `themedBackdrop(slot, forestPainter)` now resolves:
 
 - **Forest** → the bundled PNG passed by the feature
-- **Ocean** → `OceanBackdropPainter` (procedural waves, rays, bubbles, sea grass)
+- **Ocean** → `OceanBackdropPainter` (procedural waves, rays, caustics, bubbles, plankton, fish, jellyfish, sea grass)
 - **White / Dark** → `palette.backdropGradient`
 
 All full-screen surfaces that already call `themedBackdrop` get Ocean automatically:
@@ -82,6 +83,8 @@ login, home, focus, missions, progress, settings, splash.
 - `ambientDescription`
 
 Add fields here when a new theme needs different wording rather than duplicating whole screens.
+
+Ocean overrides both the growth journey (“Your Tide Garden”) and the break flow (“Tidal pause”, “Let the tide reset”, “Drift a little longer”).
 
 ## Adding another theme
 

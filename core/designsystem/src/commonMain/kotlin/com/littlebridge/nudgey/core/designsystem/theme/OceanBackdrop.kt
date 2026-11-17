@@ -39,11 +39,133 @@ internal class OceanBackdropPainter(
         )
 
         drawLightRays(variant)
+        drawCaustics(variant)
         drawSunGlow(variant)
         drawBubbles(variant)
+        drawPlankton(variant)
         drawWaveBands(variant)
+        drawFishSchool(variant)
+        drawJellyfish(variant)
         drawSeaGrass(variant)
         drawVignette()
+    }
+
+    /** Soft interlocking light bands just below the surface. */
+    private fun DrawScope.drawCaustics(variant: Int) {
+        repeat(3) { band ->
+            val path = Path()
+            val top = size.height * (0.06f + band * 0.10f)
+            val amplitude = size.height * (0.012f + band * 0.004f)
+            path.moveTo(0f, top)
+            val segments = 5
+            val segmentWidth = size.width / segments
+            repeat(segments) { segment ->
+                val startX = segment * segmentWidth
+                val endX = startX + segmentWidth
+                val peak = top + sin((segment + variant + band) * 1.1f) * amplitude
+                path.quadraticBezierTo(
+                    startX + segmentWidth * 0.5f,
+                    peak,
+                    endX,
+                    top,
+                )
+            }
+            drawPath(
+                path = path,
+                color = palette.textHigh.copy(alpha = 0.028f + band * 0.006f),
+                style = Stroke(width = size.minDimension * (0.004f + band * 0.0015f)),
+            )
+        }
+    }
+
+    /** Bioluminescent specks drifting through the mid-water column. */
+    private fun DrawScope.drawPlankton(variant: Int) {
+        val count = 12 + variant % 5
+        repeat(count) { index ->
+            val x = size.width * ((index * 41 + variant * 23) % 89) / 89f
+            val y = size.height * (0.12f + ((index * 29 + variant * 17) % 68) / 100f)
+            val radius = size.minDimension * (0.0018f + (index % 3) * 0.0012f)
+            val center = Offset(x, y)
+            drawCircle(
+                color = palette.accent.copy(alpha = 0.10f + (index % 3) * 0.04f),
+                radius = radius * 3.2f,
+                center = center,
+            )
+            drawCircle(
+                color = palette.textHigh.copy(alpha = 0.24f),
+                radius = radius,
+                center = center,
+            )
+        }
+    }
+
+    /** A loose school of distant fish, kept low-contrast so content stays legible. */
+    private fun DrawScope.drawFishSchool(variant: Int) {
+        val count = 5 + variant % 4
+        repeat(count) { index ->
+            val x = size.width * (0.10f + ((index * 19 + variant * 13) % 74) / 100f)
+            val y = size.height * (0.28f + ((index * 11 + variant * 7) % 26) / 100f)
+            val bodyWidth = size.minDimension * (0.010f + (index % 3) * 0.0035f)
+            val bodyHeight = bodyWidth * 0.42f
+            val alpha = 0.09f + (index % 3) * 0.025f
+            val body = Path().apply {
+                moveTo(x - bodyWidth, y)
+                quadraticBezierTo(x - bodyWidth * 0.2f, y - bodyHeight, x + bodyWidth * 0.7f, y)
+                quadraticBezierTo(x - bodyWidth * 0.2f, y + bodyHeight, x - bodyWidth, y)
+                close()
+            }
+            drawPath(body, palette.textHigh.copy(alpha = alpha))
+            val tail = Path().apply {
+                moveTo(x + bodyWidth * 0.55f, y)
+                lineTo(x + bodyWidth * 1.15f, y - bodyHeight * 0.9f)
+                lineTo(x + bodyWidth * 1.15f, y + bodyHeight * 0.9f)
+                close()
+            }
+            drawPath(tail, palette.textHigh.copy(alpha = alpha * 0.75f))
+        }
+    }
+
+    /** One translucent jellyfish per screen variant, off to the quieter side. */
+    private fun DrawScope.drawJellyfish(variant: Int) {
+        val centerX = size.width * if (variant % 2 == 0) 0.16f else 0.84f
+        val centerY = size.height * (0.38f + (variant % 3) * 0.06f)
+        val bellRadius = size.minDimension * 0.042f
+        drawArc(
+            color = palette.accent.copy(alpha = 0.13f),
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = true,
+            topLeft = Offset(centerX - bellRadius, centerY - bellRadius),
+            size = Size(bellRadius * 2f, bellRadius * 2f),
+        )
+        drawArc(
+            color = palette.textHigh.copy(alpha = 0.12f),
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(centerX - bellRadius, centerY - bellRadius),
+            size = Size(bellRadius * 2f, bellRadius * 2f),
+            style = Stroke(width = size.minDimension * 0.0025f),
+        )
+        repeat(4) { tentacle ->
+            val path = Path().apply {
+                val startX = centerX - bellRadius * 0.6f + tentacle * bellRadius * 0.4f
+                moveTo(startX, centerY)
+                cubicTo(
+                    startX - bellRadius * 0.35f,
+                    centerY + bellRadius * 1.2f,
+                    startX + bellRadius * 0.35f,
+                    centerY + bellRadius * 1.9f,
+                    startX - bellRadius * 0.15f,
+                    centerY + bellRadius * 2.6f,
+                )
+            }
+            drawPath(
+                path = path,
+                color = palette.accent.copy(alpha = 0.10f),
+                style = Stroke(width = size.minDimension * 0.002f),
+            )
+        }
     }
 
     private fun DrawScope.drawLightRays(variant: Int) {

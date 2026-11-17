@@ -94,8 +94,6 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
-import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -228,7 +226,7 @@ fun FocusScreen(
                         Brush.radialGradient(
                             colors = listOf(
                                 palette.accent.copy(alpha = 0.30f * glow),
-                                GrowthGreen.copy(alpha = 0.12f * glow),
+                                palette.accentSecondary.copy(alpha = 0.12f * glow),
                                 Color.Transparent,
                             ),
                             center = Offset.Unspecified,
@@ -363,7 +361,7 @@ private fun FocusAmbientLayer(active: Boolean) {
                 Brush.radialGradient(
                     colors = listOf(
                         palette.accent.copy(alpha = 0.22f),
-                        GrowthGreen.copy(alpha = 0.06f),
+                        palette.accentSecondary.copy(alpha = 0.06f),
                         Color.Transparent,
                     ),
                     radius = 700f,
@@ -567,8 +565,8 @@ private fun FocusTimerRing(
                 val gradient = Brush.sweepGradient(
                     0.01f to palette.accent,
                     0.42f to palette.accent,
-                    0.74f to GrowthGreen,
-                    0.99f to NudgeyEmerald,
+                    0.74f to palette.accentSecondary,
+                    0.99f to palette.accentTertiary,
                 )
                 rotate(degrees = -90f) {
                     drawArc(
@@ -579,7 +577,7 @@ private fun FocusTimerRing(
                         style = Stroke(width = stroke * 2.15f, cap = StrokeCap.Round),
                     )
                     drawArc(
-                        color = GrowthGreen.copy(alpha = 0.10f),
+                        color = palette.accentSecondary.copy(alpha = 0.10f),
                         startAngle = 0f,
                         sweepAngle = sweep,
                         useCenter = false,
@@ -700,7 +698,7 @@ private fun FocusControlPanel(
                         .clip(CircleShape)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(palette.accent, palette.accent, GrowthGreen),
+                                colors = listOf(palette.accent, palette.accent, palette.accentSecondary),
                             ),
                         )
                         .clickable(
@@ -918,6 +916,7 @@ private fun FocusBreakContent(
     backdrop: Backdrop?,
 ) {
     val palette = nudgeyTheme().palette
+    val themeCopy = nudgeyTheme().copy
     val closeGlass = if (backdrop != null) {
         Modifier.nudgeyGlassCircle(
             backdrop = backdrop,
@@ -962,7 +961,7 @@ private fun FocusBreakContent(
                 }
             }
             Text(
-                text = stringResource(Res.string.focus_break_eyebrow),
+                text = stringResource(themeCopy.breakEyebrow),
                 style = MaterialTheme.typography.labelMedium.copy(
                     letterSpacing = 2.4.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -973,11 +972,7 @@ private fun FocusBreakContent(
             Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
             Text(
                 text = stringResource(
-                    if (state.breakIsLong) {
-                        Res.string.focus_break_title_long
-                    } else {
-                        Res.string.focus_break_title_short
-                    },
+                    if (state.breakIsLong) themeCopy.breakTitleLong else themeCopy.breakTitleShort,
                 ),
                 style = if (compact) {
                     MaterialTheme.typography.headlineLarge
@@ -989,7 +984,7 @@ private fun FocusBreakContent(
             )
             Spacer(modifier = Modifier.height(if (compact) 2.dp else 6.dp))
             Text(
-                text = stringResource(Res.string.focus_break_body),
+                text = stringResource(themeCopy.breakBody),
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.textMid,
                 textAlign = TextAlign.Center,
@@ -1012,7 +1007,7 @@ private fun FocusBreakContent(
                     .clip(RoundedCornerShape(50))
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(palette.accent, palette.accent, GrowthGreen),
+                            colors = listOf(palette.accent, palette.accent, palette.accentSecondary),
                         ),
                     )
                     .clickable(onClick = onPauseResume),
@@ -1195,7 +1190,7 @@ private fun FocusCompletedContent(
                     .clip(RoundedCornerShape(50))
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(palette.accent, palette.accent, GrowthGreen),
+                            colors = listOf(palette.accent, palette.accent, palette.accentSecondary),
                         ),
                     )
                     .clickable(onClick = onContinue),
@@ -1291,7 +1286,7 @@ private fun CompletionStatsCard(
             CompletionDivider()
             CompletionStat(
                 icon = Icons.Outlined.BarChart,
-                tint = GrowthGreen,
+                tint = palette.accentSecondary,
                 value = sessionsToday.toString(),
                 label = stringResource(Res.string.focus_stat_total_today),
                 modifier = Modifier.weight(1f),
@@ -1440,7 +1435,7 @@ private fun FocusErrorContent(
                 .fillMaxWidth()
                 .height(52.dp)
                 .clip(RoundedCornerShape(50))
-                .background(Brush.horizontalGradient(listOf(palette.accent, GrowthGreen)))
+                .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
                 .clickable(onClick = onRetry),
             contentAlignment = Alignment.Center,
         ) {

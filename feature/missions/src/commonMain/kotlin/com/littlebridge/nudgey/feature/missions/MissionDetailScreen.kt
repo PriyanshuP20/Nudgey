@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -198,7 +197,7 @@ private fun MissionDetailHero(onBack: () -> Unit) {
                     Brush.radialGradient(
                         listOf(
                             palette.accent.copy(alpha = 0.22f),
-                            GrowthGreen.copy(alpha = 0.08f),
+                            palette.accentSecondary.copy(alpha = 0.08f),
                             Color.Transparent,
                         ),
                     ),

@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 private val CardShape = RoundedCornerShape(30.dp)
@@ -49,7 +48,7 @@ internal fun FocusCardSurface(
     val palette = theme.palette
     val reduceMotion = rememberReduceMotion()
     val glowLime = palette.accent
-    val glowEmerald = GrowthGreen
+    val glowEmerald = palette.accentSecondary
     val glowTransition = rememberInfiniteTransition(label = "focusCardGlow")
     val animatedGlowAlpha by glowTransition.animateFloat(
         initialValue = 0.17f,

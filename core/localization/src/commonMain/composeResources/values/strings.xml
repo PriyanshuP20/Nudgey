@@ -117,6 +117,10 @@
     <string name="theme_ocean_focus_journey_title">Your Tide Garden</string>
     <string name="theme_ocean_focus_journey_body">Keep focusing to grow your reef and unlock new stages.</string>
     <string name="theme_ocean_ambient_desc">Show floating bubbles and light rays.</string>
+    <string name="theme_ocean_break_eyebrow">TIDAL PAUSE</string>
+    <string name="theme_ocean_break_title_short">Let the tide reset</string>
+    <string name="theme_ocean_break_title_long">Drift a little longer</string>
+    <string name="theme_ocean_break_body">Step away and let the noise drift out with the tide.</string>
     <string name="theme_white">White</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

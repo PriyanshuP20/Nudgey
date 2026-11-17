@@ -74,6 +74,10 @@
     <string name="theme_ocean_focus_journey_title">Tu jardín de marea</string>
     <string name="theme_ocean_focus_journey_body">Sigue enfocándote para hacer crecer tu arrecife y desbloquear nuevas etapas.</string>
     <string name="theme_ocean_ambient_desc">Muestra burbujas flotantes y rayos de luz.</string>
+    <string name="theme_ocean_break_eyebrow">PAUSA DE MAREA</string>
+    <string name="theme_ocean_break_title_short">Deja que la marea te reinicie</string>
+    <string name="theme_ocean_break_title_long">Flota un poco más</string>
+    <string name="theme_ocean_break_body">Aléjate y deja que el ruido se lo lleve la marea.</string>
     <string name="theme_white">Blanco</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>

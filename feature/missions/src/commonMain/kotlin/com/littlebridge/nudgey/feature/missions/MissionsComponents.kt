@@ -72,7 +72,6 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -372,7 +371,7 @@ internal fun MissionDialogButton(
             .clip(shape)
             .background(
                 if (primary) {
-                    Brush.horizontalGradient(listOf(palette.accent, GrowthGreen))
+                    Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary))
                 } else {
                     Brush.horizontalGradient(
                         listOf(palette.glassTintTop.copy(alpha = 0.06f), palette.glassTintBottom.copy(alpha = 0.03f)),
@@ -413,7 +412,7 @@ internal fun MissionPrimaryButton(
             .clip(RoundedCornerShape(18.dp))
             .background(
                 if (enabled) {
-                    Brush.horizontalGradient(listOf(palette.accent, GrowthGreen))
+                    Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary))
                 } else {
                     Brush.horizontalGradient(
                         listOf(palette.glassTintTop.copy(alpha = 0.08f), palette.glassTintBottom.copy(alpha = 0.04f)),
@@ -535,7 +534,7 @@ internal fun MissionProgressBar(
                 .fillMaxHeight()
                 .clip(CircleShape)
                 .background(
-                    Brush.horizontalGradient(listOf(palette.accent, GrowthGreen)),
+                    Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)),
                 ),
         )
     }
