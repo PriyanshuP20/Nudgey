@@ -53,6 +53,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,6 +71,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -82,6 +86,7 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -115,16 +120,35 @@ fun NotificationsScreen(
     val palette = nudgeyTheme().palette
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    val snackbar = remember { SnackbarHostState() }
+    val clearedMessage = stringResource(Res.string.notifications_cleared)
+    val undoLabel = stringResource(Res.string.notifications_undo)
 
     LaunchedEffect(viewModel) {
         viewModel.actions.collect(onAction)
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.undoEvents.collect { cleared ->
+            val result = snackbar.showSnackbar(
+                message = clearedMessage,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.restoreCleared(cleared)
+            }
+        }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshPermission()
     }
 
     val glassBackdrop = rememberLayerBackdrop()
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("notifications_screen"),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -214,53 +238,13 @@ fun NotificationsScreen(
                 }
             }
         }
-    }
-
-    if (state.clearAllDialogVisible) {
-        NudgeyGlassDialog(
-            title = stringResource(Res.string.notifications_clear_all_title),
-            onDismiss = viewModel::dismissClearAll,
-            closeContentDescription = stringResource(Res.string.notifications_cancel),
-            closeIcon = Icons.Outlined.Close,
-            backdrop = glassBackdrop,
-            tintTop = palette.glassTintTop.copy(alpha = 0.97f),
-            tintBottom = palette.glassTintBottom.copy(alpha = 0.99f),
-            fallbackTop = palette.glassOverlaySolid,
-            fallbackBottom = palette.glassTintBottom,
-            borderBrush = Brush.verticalGradient(
-                listOf(
-                    palette.accent.copy(alpha = 0.35f),
-                    palette.accent.copy(alpha = 0.28f * 0.50f),
-                ),
-            ),
-            titleColor = palette.textHigh,
-            closeTint = palette.textMid,
-        ) {
-            Text(
-                text = stringResource(Res.string.notifications_clear_all_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textMid,
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(onClick = viewModel::dismissClearAll) {
-                    Text(
-                        text = stringResource(Res.string.notifications_cancel),
-                        color = palette.accentInk,
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                TextButton(onClick = viewModel::confirmClearAll) {
-                    Text(
-                        text = stringResource(Res.string.notifications_clear),
-                        color = palette.danger,
-                    )
-                }
-            }
-        }
+        NudgeyGlassSnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp),
+        )
     }
 }
 
@@ -320,6 +304,7 @@ private fun NotificationTopBar(
                     onClick = { menuExpanded = true },
                     modifier = Modifier
                         .size(48.dp)
+                        .testTag("notifications_overflow")
                         .nudgeyStaticGlass(
                             shape = CircleShape,
                             tintTop = palette.glassTintTop.copy(alpha = 0.22f),
@@ -360,6 +345,7 @@ private fun NotificationTopBar(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.notifications_clear_all), color = palette.danger) },
+                        modifier = Modifier.testTag("notifications_clear_all"),
                         onClick = {
                             onClearAll()
                             menuExpanded = false

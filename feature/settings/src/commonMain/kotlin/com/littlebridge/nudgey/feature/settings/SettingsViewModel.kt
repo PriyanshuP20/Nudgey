@@ -21,7 +21,7 @@ import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.localization.AppLanguage
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.localization.supportedLanguages
-import com.littlebridge.nudgey.core.notification.NotificationService
+import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +41,7 @@ data class FeatureFlagRow(
 /** Screen state for the Settings feature. */
 data class SettingsUiState(
     val notificationPermissionGranted: Boolean = false,
+    val notificationPermissionRequestable: Boolean = false,
     val accountName: String? = null,
     val accountEmail: String? = null,
     val accountPhotoUrl: String? = null,
@@ -63,7 +64,7 @@ data class SettingsUiState(
 )
 
 class SettingsViewModel(
-    private val notificationService: NotificationService,
+    private val notificationPermissionController: NotificationPermissionController,
     private val authRepository: AuthRepository,
     private val syncCoordinator: SyncCoordinator,
     private val userDataManager: UserDataManager,
@@ -82,7 +83,8 @@ class SettingsViewModel(
 
     private val _uiState = MutableStateFlow(
         SettingsUiState(
-            notificationPermissionGranted = notificationService.areNotificationsEnabled(),
+            notificationPermissionGranted = notificationPermissionController.isGranted(),
+            notificationPermissionRequestable = notificationPermissionController.canRequestPermission(),
             accountName = (authRepository.authState.value as? AuthState.Authenticated)
                 ?.session?.user?.displayName,
             accountEmail = (authRepository.authState.value as? AuthState.Authenticated)?.session?.user?.email,
@@ -210,6 +212,26 @@ class SettingsViewModel(
 
     fun setThemeChoice(choice: ThemeChoice) {
         themeController.setChoice(choice)
+    }
+
+    fun refreshNotificationPermission() {
+        _uiState.update {
+            it.copy(
+                notificationPermissionGranted = notificationPermissionController.isGranted(),
+                notificationPermissionRequestable = notificationPermissionController.canRequestPermission(),
+            )
+        }
+    }
+
+    fun requestNotificationPermission() {
+        notificationPermissionController.requestPermission()
+        // Do not refresh here: while the system dialog is open the rationale
+        // check reports "not requestable" and would flip the UI to the blocked
+        // state. ON_RESUME reconciles the real result when the dialog closes.
+    }
+
+    fun openNotificationSettings() {
+        notificationPermissionController.openNotificationSettings()
     }
 
     fun setTelemetryConsent(granted: Boolean) {

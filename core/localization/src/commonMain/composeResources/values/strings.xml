@@ -37,6 +37,8 @@
     <string name="settings_open_access_desc">Authentication is disabled (open mode).</string>
     <string name="settings_notifications_granted">Notification permission granted</string>
     <string name="settings_notifications_not_granted">Notification permission not granted</string>
+    <string name="settings_notifications_enable">Enable notifications</string>
+    <string name="settings_notifications_blocked_hint">Notifications are blocked in Android Settings. Open system settings to allow them.</string>
     <string name="settings_send_test_notification">Send test notification</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_sign_in">Sign in</string>
@@ -301,6 +303,8 @@
     <string name="settings_app_icon_hint">Choose the icon shown on your home screen.</string>
     <string name="settings_app_icon_classic">Classic</string>
     <string name="settings_app_icon_ocean">Ocean</string>
+    <string name="settings_app_icon_updated">App icon updated. Your launcher may take a moment to refresh.</string>
+    <string name="settings_app_icon_failed">Couldn't change the app icon. Try again.</string>
     <string name="progress_garden_title">Tide Garden</string>
     <string name="progress_garden_subtitle">Every focused session grows your reef.</string>
     <string name="progress_garden_level">Level %1$d</string>
@@ -950,6 +954,8 @@
     <string name="notifications_clear_all">Clear all notifications</string>
     <string name="notifications_clear_all_title">Clear all notifications?</string>
     <string name="notifications_clear_all_body">This removes your in-app notification history.</string>
+    <string name="notifications_cleared">Notifications cleared</string>
+    <string name="notifications_undo">Undo</string>
     <string name="notifications_clear">Clear</string>
     <string name="notifications_cancel">Cancel</string>
     <string name="notifications_mark_read">Mark as read</string>

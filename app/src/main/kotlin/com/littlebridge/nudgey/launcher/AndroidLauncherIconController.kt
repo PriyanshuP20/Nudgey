@@ -27,18 +27,22 @@ class AndroidLauncherIconController(context: Context) : LauncherIconController {
         }
     }
 
-    override fun set(icon: LauncherIcon) {
+    override fun set(icon: LauncherIcon): Boolean {
         val enable = if (icon == LauncherIcon.OCEAN) oceanAlias else classicAlias
         val disable = if (icon == LauncherIcon.OCEAN) classicAlias else oceanAlias
-        packageManager.setComponentEnabledSetting(
-            enable,
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP,
-        )
-        packageManager.setComponentEnabledSetting(
-            disable,
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            PackageManager.DONT_KILL_APP,
-        )
+        return runCatching {
+            packageManager.setComponentEnabledSetting(
+                enable,
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+            packageManager.setComponentEnabledSetting(
+                disable,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+            // Read back the platform state instead of assuming the writes worked.
+            current() == icon
+        }.getOrDefault(false)
     }
 }

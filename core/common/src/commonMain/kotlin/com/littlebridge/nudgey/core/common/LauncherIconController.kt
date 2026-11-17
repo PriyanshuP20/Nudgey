@@ -11,5 +11,7 @@ enum class LauncherIcon {
 
 interface LauncherIconController {
     fun current(): LauncherIcon
-    fun set(icon: LauncherIcon)
+
+    /** Applies the icon and returns false when the platform rejected it. */
+    fun set(icon: LauncherIcon): Boolean
 }

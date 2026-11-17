@@ -35,6 +35,8 @@
     <string name="settings_open_access_desc">प्रमाणीकरण अक्षम है (खुला मोड)।</string>
     <string name="settings_notifications_granted">सूचना अनुमति दी गई</string>
     <string name="settings_notifications_not_granted">सूचना अनुमति नहीं दी गई</string>
+    <string name="settings_notifications_enable">सूचनाएँ सक्षम करें</string>
+    <string name="settings_notifications_blocked_hint">सूचनाएँ Android सेटिंग्स में अवरुद्ध हैं। उन्हें अनुमति देने के लिए सिस्टम सेटिंग्स खोलें।</string>
     <string name="settings_send_test_notification">परीक्षण सूचना भेजें</string>
     <string name="settings_sign_out">साइन आउट</string>
     <string name="settings_debug">डीबग</string>
@@ -257,6 +259,8 @@
     <string name="settings_app_icon_hint">अपनी होम स्क्रीन पर दिखने वाला आइकन चुनें।</string>
     <string name="settings_app_icon_classic">क्लासिक</string>
     <string name="settings_app_icon_ocean">महासागर</string>
+    <string name="settings_app_icon_updated">ऐप आइकन अपडेट हो गया। लॉन्चर को रीफ़्रेश होने में थोड़ा समय लग सकता है।</string>
+    <string name="settings_app_icon_failed">ऐप आइकन नहीं बदला जा सका। फिर से कोशिश करें।</string>
     <string name="progress_garden_title">ज्वार बगीचा</string>
     <string name="progress_garden_subtitle">हर फ़ोकस सत्र आपके रीफ़ को बढ़ाता है।</string>
     <string name="progress_garden_level">स्तर %1$d</string>
@@ -888,6 +892,8 @@
     <string name="notifications_clear_all">सभी सूचनाएँ साफ़ करें</string>
     <string name="notifications_clear_all_title">सभी सूचनाएँ साफ़ करें?</string>
     <string name="notifications_clear_all_body">इससे ऐप की सूचना इतिहास हट जाएगी।</string>
+    <string name="notifications_cleared">सूचनाएँ हटा दी गईं</string>
+    <string name="notifications_undo">वापस लाएँ</string>
     <string name="notifications_clear">साफ़ करें</string>
     <string name="notifications_cancel">रद्द करें</string>
     <string name="notifications_mark_read">पढ़ा हुआ करें</string>

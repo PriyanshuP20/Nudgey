@@ -58,6 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -101,12 +103,16 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshNotificationPermission()
+    }
     SettingsContent(
         state = uiState,
         onBack = onBack,
         onFocusModeClick = onFocusModeClick,
         onOpenDndSettings = onOpenDndSettings,
         onOpenSystemNotificationSettings = onOpenSystemNotificationSettings,
+        onRequestNotificationPermission = viewModel::requestNotificationPermission,
         onProfileClick = onProfileClick,
         onExportData = onExportData,
         onDeleteData = onDeleteData,
@@ -133,6 +139,7 @@ private fun SettingsContent(
     onFocusModeClick: () -> Unit,
     onOpenDndSettings: () -> Unit,
     onOpenSystemNotificationSettings: () -> Unit,
+    onRequestNotificationPermission: () -> Unit,
     onProfileClick: () -> Unit,
     onExportData: () -> Unit,
     onDeleteData: () -> Unit,
@@ -383,10 +390,9 @@ private fun SettingsContent(
     when (dialog) {
         SettingsDialog.Notifications -> SettingsNotificationsDialog(
             granted = state.notificationPermissionGranted,
-            onOpenSystemSettings = {
-                onOpenSystemNotificationSettings()
-                dialog = null
-            },
+            requestable = state.notificationPermissionRequestable,
+            onRequestPermission = onRequestNotificationPermission,
+            onOpenSystemSettings = onOpenSystemNotificationSettings,
             onDismiss = { dialog = null },
         )
         SettingsDialog.Dnd -> SettingsActionInfoDialog(
@@ -680,12 +686,22 @@ private fun SettingsActionInfoDialog(
 @Composable
 private fun SettingsNotificationsDialog(
     granted: Boolean,
+    requestable: Boolean,
+    onRequestPermission: () -> Unit,
     onOpenSystemSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
     NudgeySettingsDialog(title = stringResource(Res.string.settings_notifications_dialog_title), onDismiss = onDismiss) {
-        SettingsDialogBody(stringResource(Res.string.settings_notifications_dialog_body))
+        SettingsDialogBody(
+            stringResource(
+                when {
+                    granted -> Res.string.settings_notifications_dialog_body
+                    requestable -> Res.string.settings_notifications_dialog_body
+                    else -> Res.string.settings_notifications_blocked_hint
+                },
+            ),
+        )
         Spacer(modifier = Modifier.height(16.dp))
         Row(
             modifier = Modifier
@@ -724,8 +740,14 @@ private fun SettingsNotificationsDialog(
         }
         Spacer(modifier = Modifier.height(18.dp))
         SettingsDialogAction(
-            label = stringResource(Res.string.settings_open_system_settings),
-            onClick = onOpenSystemSettings,
+            label = stringResource(
+                if (granted || !requestable) {
+                    Res.string.settings_open_system_settings
+                } else {
+                    Res.string.settings_notifications_enable
+                },
+            ),
+            onClick = if (granted || !requestable) onOpenSystemSettings else onRequestPermission,
             modifier = Modifier.fillMaxWidth(),
             primary = true,
         )
@@ -746,7 +768,9 @@ private fun SettingsThemeDialog(
     onDismiss: () -> Unit,
 ) {
     val iconController = koinInject<LauncherIconController>()
+    val palette = nudgeyTheme().palette
     var launcherIcon by remember { mutableStateOf(iconController.current()) }
+    var iconUpdateSucceeded by remember { mutableStateOf<Boolean?>(null) }
     NudgeySettingsDialog(title = stringResource(Res.string.settings_theme_dialog_title), onDismiss = onDismiss) {
         ThemeChoice.entries.chunked(2).forEach { rowChoices ->
             Row(
@@ -786,18 +810,36 @@ private fun SettingsThemeDialog(
                 drawable = SettingsRes.drawable.app_icon_classic,
                 selected = launcherIcon == LauncherIcon.CLASSIC,
                 onClick = {
-                    iconController.set(LauncherIcon.CLASSIC)
-                    launcherIcon = LauncherIcon.CLASSIC
+                    iconUpdateSucceeded = iconController.set(LauncherIcon.CLASSIC)
+                    launcherIcon = iconController.current()
                 },
+                modifier = Modifier.testTag("launcher_icon_classic"),
             )
             LauncherIconOption(
                 label = stringResource(Res.string.settings_app_icon_ocean),
                 drawable = SettingsRes.drawable.app_icon_ocean,
                 selected = launcherIcon == LauncherIcon.OCEAN,
                 onClick = {
-                    iconController.set(LauncherIcon.OCEAN)
-                    launcherIcon = LauncherIcon.OCEAN
+                    iconUpdateSucceeded = iconController.set(LauncherIcon.OCEAN)
+                    launcherIcon = iconController.current()
                 },
+                modifier = Modifier.testTag("launcher_icon_ocean"),
+            )
+        }
+        iconUpdateSucceeded?.let { succeeded ->
+            Text(
+                text = stringResource(
+                    if (succeeded) {
+                        Res.string.settings_app_icon_updated
+                    } else {
+                        Res.string.settings_app_icon_failed
+                    },
+                ),
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .testTag("app_icon_status"),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (succeeded) palette.accentInk else palette.danger,
             )
         }
     }
@@ -920,12 +962,13 @@ private fun LauncherIconOption(
     drawable: org.jetbrains.compose.resources.DrawableResource,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
     val shape = RoundedCornerShape(18.dp)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .size(66.dp)
                 .clip(shape)
                 .border(
