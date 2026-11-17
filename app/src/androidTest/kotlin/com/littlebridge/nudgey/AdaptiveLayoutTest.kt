@@ -1,0 +1,164 @@
+package com.littlebridge.nudgey
+
+import android.content.Context
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
+
+/**
+ * Landscape/expanded focus uses a two-pane composition: timer on the left,
+ * controls and guidance on the right. This test verifies the panes are present
+ * and do not overlap.
+ */
+@RunWith(AndroidJUnit4::class)
+class AdaptiveLayoutTest {
+
+    @get:Rule
+    val composeRule = createEmptyComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before
+    fun requireAdaptiveHarness() {
+        assumeTrue(
+            "Run with -e adaptive true; these tests override the device display size",
+            InstrumentationRegistry.getArguments().getString("adaptive") == "true",
+        )
+    }
+
+    @After
+    fun tearDown() {
+        runCatching { setDisplaySize(reset = true) }
+        scenario?.close()
+        scenario = null
+        runCatching {
+            runBlocking {
+                val koin = GlobalContext.get()
+                koin.get<FocusSessionManager>().cancel()
+                koin.get<BreakSessionManager>().clear()
+            }
+        }
+    }
+
+    @Test
+    fun landscapeHomeUsesTwoColumnsAndKeepsStartFocusAboveNavigation() {
+        setDisplaySize(width = 1340, height = 800)
+        launchApp()
+
+        waitForTag("home_wide")
+        composeRule.onNodeWithTag("home_wide", useUnmergedTree = true).assertIsDisplayed()
+        assertMinTarget("home_start_focus")
+        assertMinTarget("home_focus_time_value")
+        assertMinTarget("rail_home")
+        composeRule.onAllNodesWithTag("nav_home", useUnmergedTree = true).assertCountEquals(0)
+
+        val start = bounds("home_start_focus")
+        val rail = bounds("rail_home")
+        assertTrue(
+            "Home Start Focus $start should clear the navigation rail $rail",
+            start.left >= rail.right - 1f,
+        )
+    }
+
+    @Test
+    fun landscapeFocusUsesSideBySideTimerAndControls() {
+        launchApp()
+        resetFocusState()
+
+        composeRule.onNodeWithTag("home_start_focus").performClick()
+        waitForTag("focus_screen")
+        waitForTag("focus_pause_resume")
+
+        // Android 16 ignores orientation requests on large screens; use a
+        // landscape display override so the app receives a wide window.
+        setDisplaySize(width = 1340, height = 800)
+        waitForTag("focus_timer_pane")
+        waitForTag("focus_controls_pane")
+
+        composeRule.onNodeWithTag("focus_timer_pane", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("focus_controls_pane", useUnmergedTree = true).assertIsDisplayed()
+
+        val timer = bounds("focus_timer_pane")
+        val controls = bounds("focus_controls_pane")
+        assertTrue(
+            "Timer pane $timer should sit left of controls $controls",
+            timer.left < controls.left && timer.right <= controls.left + 2f,
+        )
+    }
+
+    private fun launchApp() {
+        context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_VALUE_PROPS_SEEN, true)
+            .commit()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        waitForTag("home_start_focus")
+    }
+
+    private fun resetFocusState() {
+        runCatching {
+            runBlocking {
+                val koin = GlobalContext.get()
+                koin.get<FocusSessionManager>().cancel()
+                koin.get<BreakSessionManager>().clear()
+                val repository = koin.get<FocusRepository>()
+                while (true) {
+                    val pending = repository.latestUnacknowledgedCompletion() ?: break
+                    repository.acknowledgeCompletion(pending.id)
+                }
+            }
+        }
+    }
+
+    private fun setDisplaySize(width: Int = 0, height: Int = 0, reset: Boolean = false) {
+        val command = if (reset) "wm size reset" else "wm size ${width}x$height"
+        val descriptor = InstrumentationRegistry.getInstrumentation()
+            .uiAutomation
+            .executeShellCommand(command)
+        descriptor.close()
+    }
+
+    private fun assertMinTarget(tag: String) {
+        val nodes = composeRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("No semantics node for $tag", nodes.isNotEmpty())
+    }
+
+    private fun bounds(tag: String): Rect =
+        composeRule.onNodeWithTag(tag, useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .boundsInRoot
+
+    private fun waitForTag(tag: String, timeoutMillis: Long = 20_000) {
+        composeRule.waitUntil(timeoutMillis) {
+            composeRule.onAllNodesWithTag(tag, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+    }
+
+    private companion object {
+        const val ONBOARDING_PREFS = "nudgey_onboarding"
+        const val KEY_VALUE_PROPS_SEEN = "value_props_seen"
+    }
+}

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -386,55 +387,127 @@ private fun FocusInProgressContent(
     val palette = nudgeyTheme().palette
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
+        val landscape = maxWidth > maxHeight && maxWidth >= 700.dp
         val ringSize = (maxWidth - 40.dp)
             .coerceAtMost(maxHeight * 0.385f)
             .coerceIn(216.dp, 350.dp)
         val horizontalPadding = if (compact) 18.dp else 24.dp
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = horizontalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            FocusHeader(
-                onClose = onClose,
-                compact = compact,
-                backdrop = backdrop,
-            )
-            Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
-            FocusTimerRing(
-                remainingMillis = state.remainingMillis,
-                progress = state.progress,
-                paused = state.isPaused,
-                timeLabel = stringResource(Res.string.focus_time_label),
-                pausedLabel = stringResource(Res.string.focus_paused_label),
-                ringSize = ringSize,
-                backdrop = backdrop,
-            )
-            Spacer(modifier = Modifier.height(if (compact) 14.dp else 30.dp))
-            FocusControlPanel(
-                state = state,
-                onPauseResume = onPauseResume,
-                onToggleNotifications = onToggleNotifications,
-                onToggleKeepMeInFocus = onToggleKeepMeInFocus,
-                backdrop = backdrop,
-            )
-            Spacer(modifier = Modifier.height(if (compact) 8.dp else 12.dp))
-            Text(
-                text = stringResource(Res.string.focus_controls_note),
-                modifier = Modifier.padding(horizontal = 6.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textMid,
-                textAlign = TextAlign.Center,
-            )
-            if (state.showMotivationalQuotes) {
-                Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
-                FocusQuoteCard(backdrop = backdrop)
+        if (landscape) {
+            val landscapeRing = (maxHeight * 0.52f).coerceIn(240.dp, 380.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                FocusHeader(
+                    onClose = onClose,
+                    compact = true,
+                    backdrop = backdrop,
+                )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .fillMaxHeight()
+                            .testTag("focus_timer_pane"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FocusTimerRing(
+                            remainingMillis = state.remainingMillis,
+                            progress = state.progress,
+                            paused = state.isPaused,
+                            timeLabel = stringResource(Res.string.focus_time_label),
+                            pausedLabel = stringResource(Res.string.focus_paused_label),
+                            ringSize = landscapeRing,
+                            backdrop = backdrop,
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .padding(vertical = 16.dp)
+                            .testTag("focus_controls_pane"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        FocusControlPanel(
+                            state = state,
+                            onPauseResume = onPauseResume,
+                            onToggleNotifications = onToggleNotifications,
+                            onToggleKeepMeInFocus = onToggleKeepMeInFocus,
+                            backdrop = backdrop,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(Res.string.focus_controls_note),
+                            modifier = Modifier.padding(horizontal = 6.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textMid,
+                            textAlign = TextAlign.Center,
+                        )
+                        if (state.showMotivationalQuotes) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            FocusQuoteCard(backdrop = backdrop)
+                        }
+                        Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = horizontalPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                FocusHeader(
+                    onClose = onClose,
+                    compact = compact,
+                    backdrop = backdrop,
+                )
+                Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
+                FocusTimerRing(
+                    remainingMillis = state.remainingMillis,
+                    progress = state.progress,
+                    paused = state.isPaused,
+                    timeLabel = stringResource(Res.string.focus_time_label),
+                    pausedLabel = stringResource(Res.string.focus_paused_label),
+                    ringSize = ringSize,
+                    backdrop = backdrop,
+                )
+                Spacer(modifier = Modifier.height(if (compact) 14.dp else 30.dp))
+                FocusControlPanel(
+                    state = state,
+                    onPauseResume = onPauseResume,
+                    onToggleNotifications = onToggleNotifications,
+                    onToggleKeepMeInFocus = onToggleKeepMeInFocus,
+                    backdrop = backdrop,
+                )
+                Spacer(modifier = Modifier.height(if (compact) 8.dp else 12.dp))
+                Text(
+                    text = stringResource(Res.string.focus_controls_note),
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMid,
+                    textAlign = TextAlign.Center,
+                )
+                if (state.showMotivationalQuotes) {
+                    Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
+                    FocusQuoteCard(backdrop = backdrop)
+                }
+                Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
+            }
         }
     }
 }

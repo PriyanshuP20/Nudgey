@@ -13,6 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -130,137 +131,215 @@ fun HomeScreen(
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         HomeBackdrop(modifier = Modifier.layerBackdrop(homeBackdrop))
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                    ),
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val wide = maxWidth > maxHeight && maxWidth >= 700.dp
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                        ),
+                    )
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 8.dp, bottom = 24.dp + bottomContentPadding),
+            ) {
+                HomeHeader(
+                    greeting = greeting,
+                    sessionsToday = sessionsToday,
+                    dailyGoalSessions = dailyGoalSessions,
+                    backdrop = homeBackdrop,
+                    onNotificationsClick = onNotificationsClick,
+                    onProfileClick = onProfileClick,
                 )
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 24.dp + bottomContentPadding),
-        ) {
-            HomeHeader(
-                greeting = greeting,
-                sessionsToday = sessionsToday,
-                dailyGoalSessions = dailyGoalSessions,
-                backdrop = homeBackdrop,
-                onNotificationsClick = onNotificationsClick,
-                onProfileClick = onProfileClick,
-            )
 
-            Spacer(modifier = Modifier.height(14.dp))
+                if (wide) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 14.dp)
+                            .testTag("home_wide"),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1.1f)) {
+                            HomeIntro(dateLabel = dateLabel)
+                            Spacer(modifier = Modifier.height(16.dp))
+                            FocusCard(
+                                onStartFocus = onStartFocus,
+                                focusDurationMinutes = focusDurationMinutes,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(0.9f)) {
+                            HomeStats(
+                                focusMinutesToday = focusMinutesToday,
+                                streakDays = streakDays,
+                                backdrop = homeBackdrop,
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            HomeActivities(
+                                activities = activities,
+                                backdrop = homeBackdrop,
+                                onSeeAll = onSeeAllActivities,
+                                onActivityClick = onActivityClick,
+                            )
+                        }
+                    }
+                } else {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HomeIntro(dateLabel = dateLabel)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    FocusCard(
+                        onStartFocus = onStartFocus,
+                        focusDurationMinutes = focusDurationMinutes,
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HomeStats(
+                        focusMinutesToday = focusMinutesToday,
+                        streakDays = streakDays,
+                        backdrop = homeBackdrop,
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HomeActivities(
+                        activities = activities,
+                        backdrop = homeBackdrop,
+                        onSeeAll = onSeeAllActivities,
+                        onActivityClick = onActivityClick,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeIntro(
+    dateLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = dateLabel,
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.textMid,
+            letterSpacing = 1.2.sp,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(Res.string.home_headline_top),
+            style = MaterialTheme.typography.displayMedium,
+            color = palette.textHigh,
+        )
+        Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                text = dateLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.textMid,
-                letterSpacing = 1.2.sp,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(Res.string.home_headline_top),
+                text = stringResource(Res.string.home_headline_for) + " ",
                 style = MaterialTheme.typography.displayMedium,
                 color = palette.textHigh,
             )
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = stringResource(Res.string.home_headline_for) + " ",
-                    style = MaterialTheme.typography.displayMedium,
-                    color = palette.textHigh,
-                )
-                Text(
-                    text = stringResource(Res.string.home_headline_life),
-                    style = MaterialTheme.typography.displayMedium,
-                    color = palette.accent,
-                )
-                LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            }
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(Res.string.home_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = palette.textMid,
+                text = stringResource(Res.string.home_headline_life),
+                style = MaterialTheme.typography.displayMedium,
+                color = palette.accent,
             )
+            LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(Res.string.home_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            color = palette.textMid,
+        )
+    }
+}
 
-            Spacer(modifier = Modifier.height(16.dp))
-            FocusCard(
-                onStartFocus = onStartFocus,
-                focusDurationMinutes = focusDurationMinutes,
+@Composable
+private fun HomeStats(
+    focusMinutesToday: Int,
+    streakDays: Int,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        StatCard(
+            backdrop = backdrop,
+            icon = Icons.Outlined.Schedule,
+            tint = palette.accent,
+            container = palette.accentInk.copy(alpha = 0.16f),
+            value = stringResource(Res.string.home_minutes_value, focusMinutesToday),
+            label = stringResource(Res.string.home_focus_time_today),
+            valueTag = "home_focus_time_value",
+            modifier = Modifier.weight(1f),
+        )
+        StatCard(
+            backdrop = backdrop,
+            icon = Icons.Outlined.LocalFireDepartment,
+            tint = WarmAmber,
+            container = WarmAmber.copy(alpha = 0.18f),
+            value = pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays),
+            label = stringResource(Res.string.home_current_streak),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun HomeActivities(
+    activities: List<FeaturedActivity>,
+    backdrop: Backdrop,
+    onSeeAll: () -> Unit,
+    onActivityClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.home_try_instead),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = palette.textHigh,
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                StatCard(
-                    backdrop = homeBackdrop,
-                    icon = Icons.Outlined.Schedule,
-                    tint = palette.accent,
-                    container = palette.accentInk.copy(alpha = 0.16f),
-                    value = stringResource(Res.string.home_minutes_value, focusMinutesToday),
-                    label = stringResource(Res.string.home_focus_time_today),
-                    valueTag = "home_focus_time_value",
-                    modifier = Modifier.weight(1f),
-                )
-                StatCard(
-                    backdrop = homeBackdrop,
-                    icon = Icons.Outlined.LocalFireDepartment,
-                    tint = WarmAmber,
-                    container = WarmAmber.copy(alpha = 0.18f),
-                    value = pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays),
-                    label = stringResource(Res.string.home_current_streak),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(50))
+                    .testTag("home_see_all_activities")
+                    .clickable(onClick = onSeeAll)
+                    .padding(start = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(Res.string.home_try_instead),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = palette.textHigh,
+                    text = stringResource(Res.string.home_see_all),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.accentInk,
                 )
-                Row(
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(50))
-                        .testTag("home_see_all_activities")
-                        .clickable(onClick = onSeeAllActivities)
-                        .padding(start = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.home_see_all),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.accentInk,
-                    )
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = palette.accentInk,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = palette.accentInk,
+                    modifier = Modifier.size(18.dp),
+                )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
-            ) {
-                items(activities, key = { it.id }) { activity ->
-                    ActivityCard(
-                        backdrop = homeBackdrop,
-                        activity = activity,
-                        onClick = { onActivityClick(activity.id) },
-                        modifier = Modifier.testTag("home_activity_${activity.id}"),
-                    )
-                }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            items(activities, key = { it.id }) { activity ->
+                ActivityCard(
+                    backdrop = backdrop,
+                    activity = activity,
+                    onClick = { onActivityClick(activity.id) },
+                    modifier = Modifier.testTag("home_activity_${activity.id}"),
+                )
             }
         }
     }

@@ -12,6 +12,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -90,6 +92,7 @@ import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyNavigationRail
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -423,6 +426,13 @@ private fun MainScaffold() {
 
     val navigationBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val contentBottomPadding = FloatingNavContentPadding + navigationBarsBottom
+    val showNavigation = currentRoute != AppRoute.Focus.route &&
+        currentRoute != AppRoute.FocusSettings.route &&
+        currentRoute != AppRoute.Profile.route &&
+        currentRoute?.startsWith("mission/") != true &&
+        currentRoute?.startsWith("activities") != true &&
+        currentRoute != AppRoute.Notifications.route &&
+        currentRoute != AppRoute.GuestUpgrade.route
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -434,18 +444,24 @@ private fun MainScaffold() {
             )
         },
     ) { innerPadding ->
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            NavHost(
-                navController = navController,
-                startDestination = startRoute,
+            val wide = maxWidth > maxHeight && maxWidth >= 700.dp
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .layerBackdrop(navBackdrop),
+                    .padding(start = if (wide && showNavigation) 88.dp else 0.dp),
             ) {
+                NavHost(
+                    navController = navController,
+                    startDestination = startRoute,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .layerBackdrop(navBackdrop),
+                ) {
                 composable(AppRoute.Home.route) {
                     FocusSystemBars()
                     HomeScreen(
@@ -881,15 +897,18 @@ private fun MainScaffold() {
                     )
                 }
             }
+            }
 
-            if (currentRoute != AppRoute.Focus.route &&
-                currentRoute != AppRoute.FocusSettings.route &&
-                currentRoute != AppRoute.Profile.route &&
-                currentRoute?.startsWith("mission/") != true &&
-                currentRoute?.startsWith("activities") != true &&
-                currentRoute != AppRoute.Notifications.route &&
-                currentRoute != AppRoute.GuestUpgrade.route
-            ) {
+            if (wide && showNavigation) {
+                NudgeyNavigationRail(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight(),
+                    items = navItems,
+                    selectedRoute = currentRoute,
+                    onSelect = { item -> navigateToTopLevel(item.route) },
+                )
+            } else if (showNavigation) {
                 NudgeyBottomNavigationBar(
                     modifier = Modifier.align(Alignment.BottomCenter),
                     items = navItems,
