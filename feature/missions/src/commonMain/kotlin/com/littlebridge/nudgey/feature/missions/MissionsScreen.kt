@@ -163,10 +163,12 @@ private fun MissionsHero(
     onHelp: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    Box(modifier = Modifier.fillMaxWidth().height(304.dp)) {
+    Box(modifier = Modifier.fillMaxWidth().height(326.dp)) {
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 4.dp)
                 .width(230.dp)
                 .height(230.dp)
                 .background(
@@ -186,6 +188,8 @@ private fun MissionsHero(
             alignment = Alignment.TopEnd,
             modifier = Modifier
                 .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 4.dp)
                 .width(210.dp)
                 .height(248.dp),
         )
@@ -215,14 +219,14 @@ private fun MissionsHero(
             onClick = onBack,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(start = 18.dp, top = 10.dp)
+                .padding(start = 18.dp, top = 16.dp)
                 .align(Alignment.TopStart),
         )
         MissionsHelpButton(
             onClick = onHelp,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(end = 18.dp, top = 10.dp)
+                .padding(end = 18.dp, top = 16.dp)
                 .align(Alignment.TopEnd),
         )
         Column(

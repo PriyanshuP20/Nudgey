@@ -197,10 +197,12 @@ internal fun ProgressHeader(
     rangeLabel: String,
     onRangeClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxWidth().height(286.dp)) {
+    Box(modifier = Modifier.fillMaxWidth().height(312.dp)) {
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 4.dp)
                 .width(250.dp)
                 .height(250.dp)
                 .background(
@@ -220,6 +222,8 @@ internal fun ProgressHeader(
             alignment = Alignment.TopEnd,
             modifier = Modifier
                 .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 4.dp)
                 .width(226.dp)
                 .height(258.dp),
         )
@@ -250,7 +254,7 @@ internal fun ProgressHeader(
             onClick = onRangeClick,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(end = 18.dp, top = 8.dp)
+                .padding(end = 18.dp, top = 16.dp)
                 .align(Alignment.TopEnd),
         )
         Column(
