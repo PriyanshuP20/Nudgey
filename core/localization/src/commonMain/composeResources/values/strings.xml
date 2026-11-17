@@ -615,6 +615,7 @@
     <string name="progress_days_value">%1$d days</string>
     <string name="progress_change_vs_previous">vs previous period</string>
     <string name="progress_change_unavailable">No prior data</string>
+    <string name="progress_change_unavailable_note">No prior period to compare with yet.</string>
     <string name="progress_change_up">+%1$d%</string>
     <string name="progress_change_down">-%1$d%</string>
     <string name="progress_change_flat">0%</string>

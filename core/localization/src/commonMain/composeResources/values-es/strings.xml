@@ -553,6 +553,7 @@
     <string name="progress_days_value">%1$d días</string>
     <string name="progress_change_vs_previous">vs periodo anterior</string>
     <string name="progress_change_unavailable">Sin datos anteriores</string>
+    <string name="progress_change_unavailable_note">Aún no hay un período anterior para comparar.</string>
     <string name="progress_change_up">+%1$d%</string>
     <string name="progress_change_down">-%1$d%</string>
     <string name="progress_change_flat">0%</string>

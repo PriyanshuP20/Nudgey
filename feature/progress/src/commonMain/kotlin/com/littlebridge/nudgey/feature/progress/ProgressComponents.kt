@@ -602,6 +602,8 @@ internal fun ProgressMetricGrid(
     val fontScale = LocalDensity.current.fontScale
     val resolvedColumns = columns ?: if (fontScale > 1.15f) 2 else 4
     val rows = metrics.chunked(resolvedColumns)
+    val noPriorCount = metrics.count { it.change != null && progressChangeText(it.change) == null }
+    val shareNoPriorNote = shouldShareNoPriorNote(noPriorCount)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { rowMetrics ->
             Row(
@@ -611,6 +613,7 @@ internal fun ProgressMetricGrid(
                 rowMetrics.forEach { metric ->
                     ProgressMetricCard(
                         metric = metric,
+                        showNoPrior = !shareNoPriorNote,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -619,8 +622,22 @@ internal fun ProgressMetricGrid(
                 }
             }
         }
+        if (shareNoPriorNote) {
+            Text(
+                text = stringResource(Res.string.progress_change_unavailable_note),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp)
+                    .testTag("progress_no_prior_note"),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = ProgressColors.TextFaint,
+            )
+        }
     }
 }
+
+/** A single note replaces four repeated "No prior data" labels. */
+internal fun shouldShareNoPriorNote(noPriorCount: Int): Boolean = noPriorCount >= 2
 
 /**
  * Metric cards need extra vertical room when the user scales text. The grid
@@ -636,6 +653,7 @@ internal fun progressMetricCardHeight(fontScale: Float): Dp = when {
 @Composable
 private fun ProgressMetricCard(
     metric: ProgressMetricSpec,
+    showNoPrior: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val changeText = metric.change?.let { progressChangeText(it) }
@@ -700,7 +718,7 @@ private fun ProgressMetricCard(
                 )
             }
             noPrior -> {
-                Text(
+                if (showNoPrior) Text(
                     text = stringResource(Res.string.progress_change_unavailable),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
                     color = ProgressColors.TextFaint,
