@@ -8,4 +8,7 @@ interface FocusSessionClock {
     fun elapsedRealtimeMillis(): Long
     fun epochMillis(): Long
     fun localEpochDay(): Long
+
+    /** Identifier that changes when the device reboots; null when unsupported. */
+    fun bootId(): String? = null
 }

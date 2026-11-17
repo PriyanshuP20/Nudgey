@@ -1,9 +1,10 @@
 # Technical Design
 
-Version 2.0 | Target design for the Nudgey product loop
+Version 3.0 | Updated 17 November 2026 | As-built + target design
 
-This document specifies how the planned Nudgey domain should be built on the existing KMP
-infrastructure. Items marked Planned are not in the repository yet.
+Most of the domain described here is now implemented (focus sessions, activities, progress,
+preferences, export/delete). Items marked Planned are still not in the repository; the current
+status summary is [`../../STATUS.md`](../../STATUS.md).
 
 ## 1. Design decisions
 
@@ -11,9 +12,9 @@ infrastructure. Items marked Planned are not in the repository yet.
 - SQLDelight for structured local data (not Room).
 - SharedPreferences/UserDefaults for simple preferences (not DataStore).
 - Koin for dependency injection.
-- Ktor for network access if a remote feature is added.
+- Ktor for network access; the backend adds server-driven content and optional account sync.
 - Optional Firebase telemetry behind a build flag.
-- No backend required for the MVP core loop.
+- The core loop works offline; the backend is never required for a focus session.
 
 ## 2. Target domain model
 
@@ -41,7 +42,7 @@ data class DailySummary(
 
 data class UserPreferences(
     val goal: UserGoal = UserGoal.GENERAL,
-    val defaultDurationMinutes: Int = 10,
+    val defaultDurationMinutes: Int = 25,
     val reminderEnabled: Boolean = false,
     val reminderTime: String? = null,
     val usageInsightsEnabled: Boolean = false,
@@ -61,7 +62,7 @@ display. Persist timezone metadata if historical grouping must be exact.
 
 ## 3. Persistence
 
-### SQLDelight tables (planned)
+### SQLDelight tables (implemented)
 
 `focus_sessions`:
 
@@ -79,7 +80,7 @@ Indexes on `started_at_epoch_ms` and `status`.
 
 `daily_summaries` is an optional cache; `focus_sessions` remains the source of truth.
 
-`replacement_activities` can be bundled seed data or a static Kotlin list for the MVP.
+`replacement_activities` is server-driven with bundled fallback content.
 
 Preferences remain in the existing platform preference stores:
 
@@ -162,14 +163,8 @@ session was already completed.
 - Timezone change: recompute grouping without mutating original timestamps.
 - Duplicate event: repository idempotency prevents duplicate completion.
 
-## 9. Implementation order
+## 9. Delivery status
 
-1. Domain models and timer tests.
-2. SQLDelight schema and migration tests.
-3. Preferences repository updates.
-4. Session repository and idempotent completion.
-5. Session view model and timer UI.
-6. Today, completion, and replacement-activity UI.
-7. Progress summaries.
-8. Export/delete and reminder flows.
-9. Optional Usage Access.
+Implemented in order: domain models and timer tests, SQLDelight schema/migrations, preferences,
+session repository and idempotent completion, focus/session UI, activities, progress, export/delete,
+and local reminders. Remaining target work: onboarding goal selection/Today and optional Usage Access.

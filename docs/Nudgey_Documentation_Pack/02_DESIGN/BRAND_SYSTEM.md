@@ -82,7 +82,7 @@ bundled so rendering is consistent across devices. Licenses are in `docs/license
 | Buttons | 48–56 dp height, 14–16 dp radius |
 | Cards | 20–24 dp radius, 1 dp subtle border |
 | Text fields | 14–16 dp radius, clear focus outline |
-| Bottom navigation | Floating translucent pill, 4–5 destinations, selected item on mint |
+| Bottom navigation | Floating translucent pill, 4 destinations, selected item on lime/mint |
 | Progress rings | 6–10 dp stroke, lime/green gradient |
 | Icons | Rounded outline, consistent 2 dp strokes |
 | Spacing | 4 dp base grid; 8, 12, 16, 24, 32 dp common |
@@ -90,11 +90,13 @@ bundled so rendering is consistent across devices. Licenses are in `docs/license
 Use gradients selectively on hero elements, focus rings, and reward moments. Keep most UI flat and
 crisp. Reserve elevation for meaningful hierarchy.
 
-## 6. Light and dark themes
+## 6. Themes
 
-- Light theme is the default.
-- Focus mode is dark by design.
-- Offer System, Light, and Dark preferences for users who want device consistency.
+- Shipped identities: **System, Forest, Ocean, White, Dark**.
+- **Forest is the default** and the core Nudgey identity.
+- **System** follows the OS: light → White, dark → Dark.
+- Ocean adds a deep-water backdrop, Tide Garden copy, and teal accents.
+- Focus mode remains visually quiet; the active theme still applies.
 - Never rely on color alone for success, warning, or completion.
 
 ## 7. Illustration, iconography, and motion

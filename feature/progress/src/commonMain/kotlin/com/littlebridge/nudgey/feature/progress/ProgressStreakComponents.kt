@@ -40,7 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
@@ -145,7 +147,7 @@ internal fun ProgressStreakCalendarCard(
                             ),
                     ) {
                         Image(
-                            painter = painterResource(ProgressRes.drawable.progress_sapling),
+                            painter = themePainter(ThemeAssetSlot.PROGRESS_SAPLING, ProgressRes.drawable.progress_sapling),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxWidth().height(120.dp),

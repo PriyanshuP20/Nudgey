@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 /**
@@ -58,8 +59,9 @@ fun NudgeyGlassPulse(
     size: Dp = 14.dp,
 ) {
     val palette = nudgeyTheme().palette
+    val reduceMotion = rememberReduceMotion()
     val transition = rememberInfiniteTransition(label = "nudgeyGlassPulse")
-    val t by transition.animateFloat(
+    val animatedT by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -68,6 +70,7 @@ fun NudgeyGlassPulse(
         ),
         label = "pulseProgress",
     )
+    val t = if (reduceMotion) 0f else animatedT
     val scale = 0.85f + 0.35f * t
     Box(
         modifier
@@ -89,8 +92,9 @@ fun NudgeyShimmer(
     shape: Shape = RoundedCornerShape(12.dp),
 ) {
     val palette = nudgeyTheme().palette
+    val reduceMotion = rememberReduceMotion()
     val transition = rememberInfiniteTransition(label = "nudgeyShimmer")
-    val sweep by transition.animateFloat(
+    val animatedSweep by transition.animateFloat(
         initialValue = -1f,
         targetValue = 1.5f,
         animationSpec = infiniteRepeatable(
@@ -99,6 +103,7 @@ fun NudgeyShimmer(
         ),
         label = "shimmerSweep",
     )
+    val sweep = if (reduceMotion) 1.5f else animatedSweep
     Box(
         modifier
             .clip(shape)

@@ -155,6 +155,7 @@ fun ActivityDetailScreen(
                 Box(modifier = Modifier.fillMaxWidth().height(328.dp)) {
                     ActivityImage(
                         resource = activity.image,
+                        slot = activity.artSlot,
                         modifier = Modifier.fillMaxSize(),
                         overlay = false,
                     )

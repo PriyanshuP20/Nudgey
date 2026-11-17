@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
+import com.littlebridge.nudgey.core.analytics.TelemetryConsent
 import com.littlebridge.nudgey.core.analytics.TelemetryMode
 import com.littlebridge.nudgey.core.auth.AuthMode
 import com.littlebridge.nudgey.core.auth.model.AuthState
@@ -57,6 +58,7 @@ data class SettingsUiState(
     val themeChoice: ThemeChoice = ThemeChoice.FOREST,
     val authModeName: String = "",
     val telemetryModeName: String = "",
+    val telemetryConsentGranted: Boolean = false,
     val apiBaseUrl: String = "",
 )
 
@@ -68,6 +70,7 @@ class SettingsViewModel(
     private val avatarStore: ProfileAvatarStore,
     private val analytics: AnalyticsService,
     private val crashReporter: CrashReporter,
+    private val telemetryConsent: TelemetryConsent,
     private val featureFlags: FeatureFlags,
     private val localeController: LocaleController,
     private val themeController: ThemeController,
@@ -99,6 +102,7 @@ class SettingsViewModel(
             themeChoice = themeController.choice.value,
             authModeName = authMode.name,
             telemetryModeName = telemetryMode.name,
+            telemetryConsentGranted = telemetryConsent.isGranted(),
             apiBaseUrl = networkConfig.baseUrl,
         ),
     )
@@ -206,6 +210,13 @@ class SettingsViewModel(
 
     fun setThemeChoice(choice: ThemeChoice) {
         themeController.setChoice(choice)
+    }
+
+    fun setTelemetryConsent(granted: Boolean) {
+        telemetryConsent.setGranted(granted)
+        analytics.setCollectionEnabled(granted)
+        crashReporter.setCollectionEnabled(granted)
+        _uiState.update { it.copy(telemetryConsentGranted = granted) }
     }
 }
 

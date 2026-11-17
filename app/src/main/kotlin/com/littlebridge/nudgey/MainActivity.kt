@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
             val themeChoice by themeController.choice.collectAsStateWithLifecycle()
             val resolvedTheme = themeChoice.resolve(isSystemInDarkTheme())
             val darkTheme = when (resolvedTheme) {
-                ThemeId.FOREST, ThemeId.DARK -> true
+                ThemeId.FOREST, ThemeId.OCEAN, ThemeId.DARK -> true
                 ThemeId.WHITE -> false
             }
             var showSplash by rememberSaveable { mutableStateOf(showSplashOnStart) }
@@ -104,12 +104,11 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 // pin the bar to the resolved surface so it always matches.
                 window.navigationBarColor = when (resolvedTheme) {
                     ThemeId.FOREST -> 0xFF071A16.toInt()
+                    ThemeId.OCEAN -> 0xFF02121F.toInt()
                     ThemeId.WHITE -> 0xFFF8FAF6.toInt()
                     ThemeId.DARK -> 0xFF0B0C0B.toInt()
                 }
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                    window.isNavigationBarContrastEnforced = false
-                }
+                window.isNavigationBarContrastEnforced = false
             }
             localeProvider.Provide(language.tag) {
                 AppTheme(choice = themeChoice) {
@@ -145,6 +144,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
         setTheme(
             when (resolved) {
                 ThemeId.FOREST -> R.style.Theme_Nudgey_WindowBg_Forest
+                ThemeId.OCEAN -> R.style.Theme_Nudgey_WindowBg_Ocean
                 ThemeId.WHITE -> R.style.Theme_Nudgey_WindowBg_White
                 ThemeId.DARK -> R.style.Theme_Nudgey_WindowBg_Dark
             },

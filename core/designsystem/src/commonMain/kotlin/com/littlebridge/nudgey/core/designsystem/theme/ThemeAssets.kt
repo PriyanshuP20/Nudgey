@@ -1,0 +1,113 @@
+package com.littlebridge.nudgey.core.designsystem.theme
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.painter.Painter
+import com.littlebridge.nudgey.core.designsystem.resources.Res
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_forest
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_leaves
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_sapling_bright
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_sapling_dim
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_sapling_glow
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_stones
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_walk
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_focus_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_focus_settings_hero_leaves
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_home_activity_music
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_home_activity_read
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_home_activity_stretch
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_home_activity_walk
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_home_card_bg
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_logo
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_missions_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_notifications_all_caught_up
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_notifications_bell
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_profile_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_progress_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_journal
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_music
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_walk
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_settings_hero_bell
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+/**
+ * Stable semantic art slots. Screens keep their bundled Forest drawable as the
+ * fallback and ask the active theme for an override.
+ *
+ * Adding another full theme means adding one map here, not touching screens.
+ */
+enum class ThemeAssetSlot {
+    HOME_CARD,
+    HOME_ACTIVITY_WALK,
+    HOME_ACTIVITY_READ,
+    HOME_ACTIVITY_MUSIC,
+    HOME_ACTIVITY_STRETCH,
+    ACTIVITY_FOREST,
+    ACTIVITY_LEAVES,
+    ACTIVITY_STONES,
+    ACTIVITY_WALK,
+    ACTIVITY_SAPLING,
+    ACTIVITY_SAPLING_BRIGHT,
+    ACTIVITY_SAPLING_DIM,
+    ACTIVITY_SAPLING_GLOW,
+    FOCUS_SAPLING,
+    FOCUS_HERO_LEAVES,
+    MISSIONS_SAPLING,
+    PROGRESS_SAPLING,
+    PROFILE_SAPLING,
+    SETTINGS_HERO_BELL,
+    NOTIFICATION_BELL,
+    ALL_CAUGHT_UP,
+    RECOMMENDATION_WALK,
+    RECOMMENDATION_MUSIC,
+    RECOMMENDATION_JOURNAL,
+    LOGO,
+}
+
+internal object OceanThemeAssets {
+    private val drawables: Map<ThemeAssetSlot, DrawableResource> = mapOf(
+        ThemeAssetSlot.HOME_CARD to Res.drawable.ocean_home_card_bg,
+        ThemeAssetSlot.HOME_ACTIVITY_WALK to Res.drawable.ocean_home_activity_walk,
+        ThemeAssetSlot.HOME_ACTIVITY_READ to Res.drawable.ocean_home_activity_read,
+        ThemeAssetSlot.HOME_ACTIVITY_MUSIC to Res.drawable.ocean_home_activity_music,
+        ThemeAssetSlot.HOME_ACTIVITY_STRETCH to Res.drawable.ocean_home_activity_stretch,
+        ThemeAssetSlot.ACTIVITY_FOREST to Res.drawable.ocean_activity_forest,
+        ThemeAssetSlot.ACTIVITY_LEAVES to Res.drawable.ocean_activity_leaves,
+        ThemeAssetSlot.ACTIVITY_STONES to Res.drawable.ocean_activity_stones,
+        ThemeAssetSlot.ACTIVITY_WALK to Res.drawable.ocean_activity_walk,
+        ThemeAssetSlot.ACTIVITY_SAPLING to Res.drawable.ocean_activity_sapling,
+        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT to Res.drawable.ocean_activity_sapling_bright,
+        ThemeAssetSlot.ACTIVITY_SAPLING_DIM to Res.drawable.ocean_activity_sapling_dim,
+        ThemeAssetSlot.ACTIVITY_SAPLING_GLOW to Res.drawable.ocean_activity_sapling_glow,
+        ThemeAssetSlot.FOCUS_SAPLING to Res.drawable.ocean_focus_sapling,
+        ThemeAssetSlot.FOCUS_HERO_LEAVES to Res.drawable.ocean_focus_settings_hero_leaves,
+        ThemeAssetSlot.MISSIONS_SAPLING to Res.drawable.ocean_missions_sapling,
+        ThemeAssetSlot.PROGRESS_SAPLING to Res.drawable.ocean_progress_sapling,
+        ThemeAssetSlot.PROFILE_SAPLING to Res.drawable.ocean_profile_sapling,
+        ThemeAssetSlot.SETTINGS_HERO_BELL to Res.drawable.ocean_settings_hero_bell,
+        ThemeAssetSlot.NOTIFICATION_BELL to Res.drawable.ocean_notifications_bell,
+        ThemeAssetSlot.ALL_CAUGHT_UP to Res.drawable.ocean_notifications_all_caught_up,
+        ThemeAssetSlot.RECOMMENDATION_WALK to Res.drawable.ocean_recommendation_walk,
+        ThemeAssetSlot.RECOMMENDATION_MUSIC to Res.drawable.ocean_recommendation_music,
+        ThemeAssetSlot.RECOMMENDATION_JOURNAL to Res.drawable.ocean_recommendation_journal,
+        ThemeAssetSlot.LOGO to Res.drawable.ocean_logo,
+    )
+
+    fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]
+}
+
+/** Resolve themed artwork at the last possible moment. */
+@Composable
+fun themeDrawable(slot: ThemeAssetSlot, fallback: DrawableResource): DrawableResource {
+    val theme = nudgeyTheme()
+    return if (theme.id == ThemeId.OCEAN) {
+        OceanThemeAssets.drawable(slot) ?: fallback
+    } else {
+        fallback
+    }
+}
+
+@Composable
+fun themePainter(slot: ThemeAssetSlot, fallback: DrawableResource): Painter =
+    painterResource(themeDrawable(slot, fallback))

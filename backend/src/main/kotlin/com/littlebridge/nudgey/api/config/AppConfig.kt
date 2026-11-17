@@ -20,6 +20,14 @@ data class AppConfig(
 ) {
     val databaseConfigured: Boolean get() = !databaseUrl.isNullOrBlank()
 
+    init {
+        // Dev auth bypasses token verification entirely. It must never be
+        // possible to start a production process with that switch enabled.
+        if (appEnv.equals("production", ignoreCase = true) && authDevMode) {
+            error("AUTH_DEV_MODE must not be enabled when APP_ENV=production")
+        }
+    }
+
     companion object {
         fun fromEnv(env: (String) -> String? = System::getenv): AppConfig {
             val appEnv = env("APP_ENV")?.trim()?.ifBlank { null } ?: "dev"

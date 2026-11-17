@@ -12,6 +12,11 @@ class FirebaseCrashReporter : CrashReporter {
     private val crashlytics: FirebaseCrashlytics? =
         runCatching { FirebaseCrashlytics.getInstance() }.getOrNull()
 
+    init {
+        // The app enables collection only after the user opts in.
+        crashlytics?.setCrashlyticsCollectionEnabled(false)
+    }
+
     override fun log(message: String) {
         crashlytics?.log(message)
     }
@@ -24,5 +29,9 @@ class FirebaseCrashReporter : CrashReporter {
 
     override fun setUserId(userId: String?) {
         crashlytics?.setUserId(userId ?: "")
+    }
+
+    override fun setCollectionEnabled(enabled: Boolean) {
+        crashlytics?.setCrashlyticsCollectionEnabled(enabled)
     }
 }

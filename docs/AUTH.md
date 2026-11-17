@@ -1,4 +1,7 @@
-# Authentication — Plug In Any Provider
+# Authentication — Modes and Providers
+
+> **Current build:** `nudgey.authMode=provider` with `FirebaseAuthProvider`; guest mode is available.
+> `open` and `on_device` remain supported. Current status: [`STATUS.md`](STATUS.md).
 
 The app is built against a **single provider-agnostic seam**. You implement one interface
 (`AuthProvider`) for your vendor and bind it in DI. Nothing else changes — the login screen,
@@ -23,13 +26,13 @@ The whole app's auth behavior is selected by a single flag:
 
 | Mode | Behavior | `AuthRepository` |
 |---|---|---|
-| **`open`** (default) | Open application — **no login screen**, no auth gate. A guest session is always active. A deep link opens directly. | `NoAuthRepository` |
+| **`open`** (supported fallback) | Open application — **no login screen**, no auth gate. A guest session is always active. A deep link opens directly. | `NoAuthRepository` |
 | **`on_device`** | Fully local, offline account stored on the device (first run = create account, then unlock). No backend. | `DefaultAuthRepository` + `LocalAuthProvider` |
-| **`provider`** | Remote provider via the `AuthProvider` seam (Firebase / Cognito / Supabase / custom). | `DefaultAuthRepository` + your provider |
+| **`provider`** (current) | Remote provider via the `AuthProvider` seam; the shipped adapter is Firebase. | `DefaultAuthRepository` + `FirebaseAuthProvider` |
 
 ```properties
 # gradle.properties
-nudgey.authMode=open        # open | on_device | provider
+nudgey.authMode=provider    # open | on_device | provider
 ```
 
 ```bash
@@ -40,7 +43,7 @@ nudgey.authMode=open        # open | on_device | provider
   main UI immediately; Settings shows "Open access" and hides Sign out.
 - **ON_DEVICE**: `LocalAuthProvider` stores one account (salted SHA-256 via Okio) in a platform
   `LocalCredentialsStore` (`SharedPreferences` on Android, `NSUserDefaults` on iOS). Purely offline.
-- **PROVIDER**: the existing seam (below).
+- **PROVIDER**: the shipped Firebase adapter (email/password + Google).
 
 The mode is resolved in [`AppConfig`](../app/src/main/kotlin/com/littlebridge/nudgey/AppConfig.kt)
 from `BuildConfig.AUTH_MODE`, and `:core:auth`'s `authModule(mode)` chooses the repository.
@@ -81,13 +84,13 @@ Set `nudgey.authMode=provider`, then choose the provider in
 single<AuthProvider> {
     when (AppConfig.authMode) {
         AuthMode.ON_DEVICE -> LocalAuthProvider(get())
-        AuthMode.PROVIDER -> StubAuthProvider()      // ← swap THIS line for your adapter
-        AuthMode.OPEN -> StubAuthProvider()          // unused in open mode
+        AuthMode.PROVIDER -> FirebaseAuthProvider()  // shipped adapter
+        AuthMode.OPEN -> StubAuthProvider()          // demo-only fallback
     }
 }
 
-// Firebase:
-// AuthMode.PROVIDER -> FirebaseAuthProvider(Firebase.auth)
+// Firebase (already shipped):
+// AuthMode.PROVIDER -> FirebaseAuthProvider()
 
 // Supabase (KMP SDK):
 // AuthMode.PROVIDER -> SupabaseAuthProvider(get())
@@ -99,9 +102,9 @@ single<AuthProvider> {
 // AuthMode.PROVIDER -> AndroidCognitoAuthProvider(Amplify.Auth)
 ```
 
-The bundled `StubAuthProvider` is in-memory so the app runs immediately. Demo login:
-**`demo@sample.dev` / `password`** (or create an account from the Sign-up tab). Sessions persist
-across launches via `SessionStore`.
+`StubAuthProvider` remains an in-memory demo used only by the `open` fallback; it is not the
+current provider. The shipped `FirebaseAuthProvider` supports email/password and Google sign-in.
+Sessions persist across launches via `SessionStore`.
 
 ---
 

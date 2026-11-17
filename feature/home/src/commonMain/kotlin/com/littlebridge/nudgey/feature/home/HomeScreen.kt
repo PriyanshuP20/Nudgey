@@ -84,9 +84,12 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
 import com.littlebridge.nudgey.feature.home.resources.home_activity_music
@@ -460,7 +463,7 @@ private fun FocusCard(
     FocusCardSurface(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Image(
-                painter = painterResource(HomeRes.drawable.nudgey_home_card_bg),
+                painter = themePainter(ThemeAssetSlot.HOME_CARD, HomeRes.drawable.nudgey_home_card_bg),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.CenterEnd,
@@ -770,7 +773,7 @@ private fun ActivityCard(
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(92.dp)) {
             Image(
-                painter = painterResource(activity.image),
+                painter = themePainter(activity.artSlot, activity.image),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -903,19 +906,47 @@ private fun Modifier.homeGlassCard(
 
 @Composable
 private fun LeafAccent(modifier: Modifier = Modifier) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     Canvas(modifier = modifier.size(28.dp)) {
-        rotate(degrees = -28f) {
-            drawOval(
+        if (theme.id == ThemeId.OCEAN) {
+            val stroke = 2.8.dp.toPx()
+            drawArc(
                 color = palette.accent,
-                topLeft = Offset(size.width * 0.18f, size.height * 0.05f),
-                size = Size(size.width * 0.5f, size.height * 0.72f),
+                startAngle = 200f,
+                sweepAngle = 140f,
+                useCenter = false,
+                topLeft = Offset(size.width * 0.08f, size.height * 0.18f),
+                size = Size(size.width * 0.84f, size.height * 0.58f),
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+            drawArc(
+                color = palette.accent,
+                startAngle = 200f,
+                sweepAngle = 140f,
+                useCenter = false,
+                topLeft = Offset(size.width * 0.22f, size.height * 0.42f),
+                size = Size(size.width * 0.72f, size.height * 0.42f),
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+            drawCircle(
+                color = palette.danger,
+                radius = size.width * 0.065f,
+                center = Offset(size.width * 0.88f, size.height * 0.82f),
+            )
+        } else {
+            rotate(degrees = -28f) {
+                drawOval(
+                    color = palette.accent,
+                    topLeft = Offset(size.width * 0.18f, size.height * 0.05f),
+                    size = Size(size.width * 0.5f, size.height * 0.72f),
+                )
+            }
+            drawCircle(
+                color = WarmAmber,
+                radius = size.width * 0.065f,
+                center = Offset(size.width * 0.9f, size.height * 0.88f),
             )
         }
-        drawCircle(
-            color = WarmAmber,
-            radius = size.width * 0.065f,
-            center = Offset(size.width * 0.9f, size.height * 0.88f),
-        )
     }
 }

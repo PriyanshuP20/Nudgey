@@ -24,8 +24,17 @@ class LocalAuthProvider(
         if (!credentials.email.equals(email.trim(), ignoreCase = true)) {
             throw AuthProviderException(AuthError.UserNotFound)
         }
-        if (hasher.hash(password, credentials.salt) != credentials.passwordHash) {
+        if (!hasher.verify(password, credentials.salt, credentials.passwordHash)) {
             throw AuthProviderException(AuthError.InvalidCredentials)
+        }
+        if (hasher.needsUpgrade(credentials.passwordHash)) {
+            val salt = hasher.createSalt()
+            val upgraded = credentials.copy(
+                salt = salt,
+                passwordHash = hasher.hash(password, salt),
+            )
+            store.save(upgraded)
+            return sessionFor(upgraded)
         }
         return sessionFor(credentials)
     }
@@ -65,7 +74,7 @@ class LocalAuthProvider(
             displayName = credentials.displayName,
             providerIds = listOf("on_device"),
         ),
-        accessToken = "local-access-${credentials.email}",
+        accessToken = "",
         refreshToken = null,
         expiresAtEpochSeconds = null,
     )

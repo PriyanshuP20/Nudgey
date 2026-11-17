@@ -253,7 +253,13 @@ class FocusNotificationFactory(private val context: Context) {
         val collapsed = bindCollapsed(content)
         val expanded = bindExpanded(content)
         val builder = NotificationCompat.Builder(context, content.channel)
-            .setSmallIcon(R.drawable.ic_focus_notification)
+            .setSmallIcon(
+                if (currentNotificationIsOcean(context)) {
+                    R.drawable.ocean_ic_focus_notification
+                } else {
+                    R.drawable.ic_focus_notification
+                },
+            )
             .setContentTitle(content.title)
             .setContentText(content.message)
             .setContentIntent(content.contentIntent)
@@ -283,7 +289,11 @@ class FocusNotificationFactory(private val context: Context) {
                 setViewVisibility(R.id.notification_collapsed_progress, View.VISIBLE)
                 setViewVisibility(R.id.notification_collapsed_message, View.GONE)
                 setTextViewText(R.id.notification_collapsed_remaining, content.remaining)
-                setImageViewResource(R.id.notification_collapsed_timer_icon, content.timerIcon)
+                setTextColor(R.id.notification_collapsed_remaining, currentNotificationAccent(context))
+                setImageViewResource(
+                    R.id.notification_collapsed_timer_icon,
+                    themedTimerIcon(content.timerIcon),
+                )
                 setProgressBar(R.id.notification_collapsed_progress, 100, content.progress, false)
             } else {
                 setViewVisibility(R.id.notification_collapsed_timer, View.GONE)
@@ -297,17 +307,21 @@ class FocusNotificationFactory(private val context: Context) {
             setTextViewText(R.id.notification_expanded_header, content.header)
             setTextViewText(R.id.notification_expanded_title, content.title)
             setTextViewText(R.id.notification_expanded_message, content.message)
-            setImageViewResource(R.id.notification_expanded_art, content.art)
+            setImageViewResource(R.id.notification_expanded_art, themedArt(content.art))
 
             if (content.remaining != null && content.progress != null) {
                 setViewVisibility(R.id.notification_expanded_timer, View.VISIBLE)
                 setViewVisibility(R.id.notification_expanded_progress, View.VISIBLE)
                 setTextViewText(R.id.notification_expanded_remaining, content.remaining)
+                setTextColor(R.id.notification_expanded_remaining, currentNotificationAccent(context))
                 setTextViewText(
                     R.id.notification_expanded_remaining_label,
                     string(R.string.focus_notification_left),
                 )
-                setImageViewResource(R.id.notification_expanded_timer_icon, content.timerIcon)
+                setImageViewResource(
+                    R.id.notification_expanded_timer_icon,
+                    themedTimerIcon(content.timerIcon),
+                )
                 setProgressBar(R.id.notification_expanded_progress, 100, content.progress, false)
             } else {
                 setViewVisibility(R.id.notification_expanded_timer, View.GONE)
@@ -343,6 +357,25 @@ class FocusNotificationFactory(private val context: Context) {
         setTextViewText(labelId, action.label)
         setOnClickPendingIntent(rootId, action.pendingIntent)
         setContentDescription(rootId, action.label)
+    }
+
+    private fun themedArt(resId: Int): Int {
+        if (!currentNotificationIsOcean(context)) return resId
+        return when (resId) {
+            R.drawable.notif_art_active -> R.drawable.ocean_notif_art_active
+            R.drawable.notif_art_paused -> R.drawable.ocean_notif_art_paused
+            R.drawable.notif_art_break -> R.drawable.ocean_notif_art_break
+            R.drawable.notif_art_completed -> R.drawable.ocean_notif_art_completed
+            else -> resId
+        }
+    }
+
+    private fun themedTimerIcon(resId: Int): Int {
+        if (!currentNotificationIsOcean(context)) return resId
+        return when (resId) {
+            R.drawable.ic_notification_leaf -> R.drawable.ocean_ic_notification_wave
+            else -> resId
+        }
     }
 
     private fun header(modeRes: Int): String = context.getString(

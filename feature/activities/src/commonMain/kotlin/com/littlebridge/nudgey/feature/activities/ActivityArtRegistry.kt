@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.activities
 
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
 import com.littlebridge.nudgey.feature.activities.resources.activity_forest
 import com.littlebridge.nudgey.feature.activities.resources.activity_leaves
@@ -27,5 +28,16 @@ object ActivityArtRegistry {
         "activity_sapling_dim" -> ActivitiesRes.drawable.activity_sapling_dim
         "activity_sapling_glow" -> ActivitiesRes.drawable.activity_sapling_glow
         else -> ActivitiesRes.drawable.activity_forest
+    }
+
+    fun slot(ref: String?): ThemeAssetSlot = when (ref) {
+        "activity_walk" -> ThemeAssetSlot.ACTIVITY_WALK
+        "activity_leaves" -> ThemeAssetSlot.ACTIVITY_LEAVES
+        "activity_stones" -> ThemeAssetSlot.ACTIVITY_STONES
+        "activity_sapling" -> ThemeAssetSlot.ACTIVITY_SAPLING
+        "activity_sapling_bright" -> ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT
+        "activity_sapling_dim" -> ThemeAssetSlot.ACTIVITY_SAPLING_DIM
+        "activity_sapling_glow" -> ThemeAssetSlot.ACTIVITY_SAPLING_GLOW
+        else -> ThemeAssetSlot.ACTIVITY_FOREST
     }
 }

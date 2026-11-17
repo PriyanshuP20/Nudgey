@@ -14,7 +14,6 @@
 
     <string name="focus_notification_active_title">Focus mode is active</string>
     <string name="focus_notification_active_message">A calmer mind. A brighter day.</string>
-    <string name="focus_notification_remaining">%1$s left</string>
     <string name="focus_notification_preparing_title">Focus mode</string>
     <string name="focus_notification_preparing_message">Preparing your focus session…</string>
 

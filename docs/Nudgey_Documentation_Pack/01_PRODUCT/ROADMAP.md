@@ -1,152 +1,66 @@
 # Roadmap
 
-This roadmap separates the executable foundation that exists today from the Nudgey product loop that
-is still planned.
+Updated 17 November 2026. Current implementation and verification details live in
+[`../../STATUS.md`](../../STATUS.md).
 
 ## Current baseline
 
-Implemented:
+Implemented on Android:
 
-- Kotlin Multiplatform app foundation for Android and iOS shared code.
-- Modular Clean Architecture with Compose Multiplatform.
-- Koin dependency injection and platform service interfaces.
-- Authentication modes: open, on-device, provider.
-- Home/settings navigation with feature flags.
-- Theme system with the Nudgey visual identity.
-- Localization for English, Hindi, and Spanish.
-- Local notifications, gated deep links, optional Firebase telemetry.
-- SQLDelight and Ktor demo data flow.
-- Android host tests and CI.
+- Kotlin Multiplatform foundation, Compose UI, Koin DI, navigation, feature flags, localization
+- System / Forest / Ocean / White / Dark themes with persisted selection
+- Value-proposition carousel, Home, Focus (breaks, completion, DND), Activities, Missions, Progress,
+  Profile, Notifications, Settings
+- Local SQLDelight persistence, migrations, favorites, session history, goals, export/delete
+- Firebase auth (email/password, Google), guest handling, session persistence, token refresh
+- Optional account sync, local outbox, WorkManager periodic sync
+- Live backend: content revisions, feature flags, update policy, account/sync/progress/export routes
+- English, Hindi, Spanish
+- 72 Android host tests and 5 backend integration tests passing
 
-Not implemented:
+Not shipped:
 
-- Onboarding and goal selection.
-- Focus timer and session lifecycle.
-- Daily mission and replacement activities.
-- Progress, streaks, and session history.
-- Export/delete of local product data.
-- Usage Access and interruption experiments.
+- Runnable iOS app shell and iOS notification bridge
+- Server-side FCM delivery without a Firebase service account
+- Onboarding goal selection and a separate Today destination
+- Usage Access insights and app interruption experiments
+- Premium, backgrounds, widgets, cloud backup
+- Release signing / Play App Signing / store rollout
 
-## Phase 0 — Brand and foundation
+## Now — release hardening
 
-Status: Implemented.
+1. Verify Firebase Auth providers in the console (Email/Password + Anonymous).
+2. Configure release signing, Play App Signing, and version automation.
+3. Restore CI as the release gate: Android build/tests, backend tests, lint, localization checks.
+4. Decide on onboarding goal selection / Today, or remove those commitments from product docs.
+5. Add Ocean to the marketing website, or explicitly document the website/app theme gap.
+6. Decide whether activity completions feed focus stats/missions/progress.
+7. Verify production account flows (sign-in, sync, export, delete) with a real Firebase user.
 
-Exit criteria:
+## Next — product completeness
 
-- Nudgey package and app name everywhere.
-- KMP build, CI, and host tests green.
-- Brand theme, fonts, launcher icons, and splash configured.
-- Documentation rewritten for Nudgey.
+- General reminder scheduling and Android 13 permission onboarding.
+- Expand production notification events beyond focus/activity completion.
+- iOS app shell + `UNUserNotificationCenter` bridge.
+- Server-side push credentials or an explicit local-only notification scope.
+- Accessibility and adaptive-layout pass for tablet/foldable and 320 dp.
+- HTTPS App Links and share links.
+- Content/admin tooling and localized server payloads.
 
-## Phase 1 — Domain, timer, and persistence
+## Later — optional expansion
 
-Status: Planned.
+- Usage Access insights (local-only, opt-in).
+- Interruption/blocking experiment (policy and reliability review first).
+- Premium entitlement abstraction.
+- Widgets/quick actions, backgrounds, music, cloud backup/restore.
+- Cross-device mission XP/history restore.
 
-Deliverables:
+## Phase history (completed)
 
-- Domain models and repository contracts for sessions and preferences.
-- Monotonic timer state machine with pause/resume and lifecycle reconciliation.
-- SQLDelight schema, migrations, and DAO tests.
-- Local preferences store for goal, duration, and reminders.
-- Idempotent session completion.
-
-Exit criteria:
-
-- Timer/domain tests pass.
-- No UI dependencies in domain.
-- Duplicate completion and process death are covered by tests.
-
-## Phase 2 — Core product loop
-
-Status: Planned.
-
-Deliverables:
-
-- Onboarding and goal selection.
-- Today screen with one mission and quick actions.
-- Focus session screen with pause/resume/end and completion.
-- Replacement activity picker with curated content.
-- Session persistence and recovery.
-
-Exit criteria:
-
-- Main path works offline.
-- No duplicate active sessions.
-- Early exit is supportive and recorded separately.
-
-## Phase 3 — Progress and privacy controls
-
-Status: Planned.
-
-Deliverables:
-
-- Day/week/month summaries.
-- Streak policy and accessible chart summaries.
-- Settings for goal, duration, reminders, and appearance.
-- Export and delete local data.
-- Reminder opt-in and notification permission flow.
-
-Exit criteria:
-
-- Delete removes sessions, preferences, caches, and pending reminders.
-- Empty states and error states work.
-- Export format is documented and user-controlled.
-
-## Phase 4 — Optional insights
-
-Status: Planned.
-
-Deliverables:
-
-- Usage Access explainer before opening system settings.
-- Local UsageStatsManager adapter behind a feature flag.
-- Manual fallback when permission is denied or revoked.
-
-Exit criteria:
-
-- Permission denial never blocks core use.
-- No raw usage data leaves the device.
-- Policy and Play Data Safety review complete.
-
-## Phase 5 — Quality and beta
-
-Status: Planned.
-
-Deliverables:
-
-- Compose UI tests and migration tests.
-- TalkBack, font scaling, contrast, rotation, and process-death checks.
-- Device/OEM matrix including a low-memory device.
-- Closed beta with 100–200 users.
-- Crash-free and retention review.
-
-Exit criteria:
-
-- All P0 tests pass.
-- No open critical or high defects.
-- Privacy disclosures match the binary.
-
-## Phase 6 — Launch
-
-Status: Planned.
-
-Deliverables:
-
-- Signed app bundle and Play App Signing.
-- Store listing, screenshots, feature graphic, and privacy policy.
-- Data Safety form and content rating.
-- Staged rollout and rollback plan.
-
-Exit criteria:
-
-- Release checklist signed off.
-- Store assets generated from the real build.
-- No blocking policy or legal issues.
-
-## Next five engineering tickets
-
-1. Add session domain models and timer tests.
-2. Add SQLDelight session schema and migration.
-3. Wire the timer state machine to a `SessionViewModel`.
-4. Build the Today and Session screens against the new domain.
-5. Add repository-level idempotency and process-recreation tests.
+- **Phase 0 — Brand and foundation:** complete.
+- **Phase 1 — Domain, timer, persistence:** complete.
+- **Phase 2 — Core product loop:** complete on Android.
+- **Phase 3 — Progress and privacy controls:** complete for local export/delete and progress.
+- **Phase 4 — Optional insights:** not started.
+- **Phase 5 — Quality and beta:** partially complete; device QA and UI/screenshot tests remain.
+- **Phase 6 — Launch:** not started; release signing and store setup remain.

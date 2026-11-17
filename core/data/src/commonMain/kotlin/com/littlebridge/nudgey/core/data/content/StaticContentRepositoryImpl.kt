@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.core.data.content
 
+import com.littlebridge.nudgey.core.common.AppLog
 import com.littlebridge.nudgey.core.database.focus.FocusDatabase
 import com.littlebridge.nudgey.core.domain.content.RemoteMission
 import com.littlebridge.nudgey.core.domain.content.RemoteMissionCopy
@@ -68,7 +69,7 @@ class SqlDelightStaticContentRepository(
                     missions = missions,
                 )
                 refreshed = true
-                println("NudgeyContent: missions revision=${dto.revision} items=${missions.size}")
+                AppLog.debug("NudgeyContent: missions revision=${dto.revision} items=${missions.size}")
             }
         }
 
@@ -90,7 +91,7 @@ class SqlDelightStaticContentRepository(
                     quotes = quotes,
                 )
                 refreshed = true
-                println("NudgeyContent: quotes revision=${dto.revision} items=${quotes.size}")
+                AppLog.debug("NudgeyContent: quotes revision=${dto.revision} items=${quotes.size}")
             }
         }
 

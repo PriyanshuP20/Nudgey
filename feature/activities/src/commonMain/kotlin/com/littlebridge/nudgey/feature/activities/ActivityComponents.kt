@@ -71,7 +71,9 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -228,6 +230,8 @@ internal fun ActivitySearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     onFilterClick: (() -> Unit)? = null,
+    filterExpanded: Boolean = false,
+    filterActive: Boolean = false,
 ) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
@@ -295,7 +299,7 @@ internal fun ActivitySearchField(
                 Icon(
                     imageVector = Icons.Outlined.Tune,
                     contentDescription = stringResource(Res.string.activity_filter),
-                    tint = palette.textMid,
+                    tint = if (filterExpanded || filterActive) palette.accentInk else palette.textMid,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -465,11 +469,12 @@ internal fun ActivityImage(
     resource: DrawableResource,
     modifier: Modifier = Modifier,
     overlay: Boolean = true,
+    slot: ThemeAssetSlot = ThemeAssetSlot.ACTIVITY_FOREST,
 ) {
     val palette = nudgeyTheme().palette
     Box(modifier = modifier) {
         Image(
-            painter = painterResource(resource),
+            painter = themePainter(slot, resource),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
@@ -571,7 +576,7 @@ internal fun FeaturedActivityCard(
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
-            ActivityImage(resource = activity.image, modifier = Modifier.fillMaxSize())
+            ActivityImage(resource = activity.image, slot = activity.artSlot, modifier = Modifier.fillMaxSize())
             ActivityPill(
                 text = activity.durationLabel,
                 icon = Icons.Outlined.Schedule,
@@ -660,7 +665,7 @@ internal fun QuickPickCard(
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(125.dp)) {
-            ActivityImage(resource = activity.image, modifier = Modifier.fillMaxSize())
+            ActivityImage(resource = activity.image, slot = activity.artSlot, modifier = Modifier.fillMaxSize())
             ActivityPill(
                 text = activity.durationLabel,
                 icon = Icons.Outlined.Schedule,
@@ -744,7 +749,7 @@ internal fun GridActivityCard(
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(132.dp)) {
-            ActivityImage(resource = activity.image, modifier = Modifier.fillMaxSize())
+            ActivityImage(resource = activity.image, slot = activity.artSlot, modifier = Modifier.fillMaxSize())
             ActivityPill(
                 text = activity.durationLabel,
                 icon = Icons.Outlined.Schedule,

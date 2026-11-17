@@ -1,5 +1,7 @@
 # Architecture
 
+Version 3.0 | Updated 17 November 2026
+
 ## 1. Overview
 
 Nudgey is a Kotlin Multiplatform application with shared business logic and Compose UI. Android is
@@ -34,8 +36,14 @@ database dependency.
 | `:core:featureflags` | Typed flags, evaluation, overrides, provider seam |
 | `:core:localization` | Compose resource catalogs and locale controller |
 | `:feature:auth` | Login UI and view model |
-| `:feature:home` | Nudgey Home UI (hero, stats, activities) and legacy sample view model |
-| `:feature:settings` | Settings UI and view model |
+| `:feature:home` | Nudgey Home UI, hero, stats, activity discovery |
+| `:feature:focus` | Focus timer, breaks, completion, settings |
+| `:feature:activities` | Activity discovery, detail, session, completion |
+| `:feature:missions` | Missions, XP, rewards, detail |
+| `:feature:progress` | Progress tabs, charts, streak, goals |
+| `:feature:notifications` | In-app notification center |
+| `:feature:settings` | Settings, profile, focus preferences |
+| `backend/` | Standalone Ktor API (not part of the app Gradle build) |
 
 Feature modules are plug-and-play: remove the `include(...)`, the app dependency, and the DI module
 to drop a feature.
@@ -82,17 +90,17 @@ platform implementations bound in the Koin graph.
 ## 6. Navigation and deep links
 
 - Routes are registered in `:core:navigation` (`AppRoute`).
-- Only top-level gated destinations are exposed: Home and Settings today.
+- Top-level destinations are Home, Missions, Progress, and Settings; Focus and Notifications are full-screen routes.
 - Incoming URIs are parsed by `DeepLinkResolver`; unknown or disabled routes are rejected.
-- Custom scheme: `nudgey://home`, `nudgey://settings`.
-- For sensitive future routes, prefer verified HTTPS App Links.
+- Custom scheme: `nudgey://home`, `nudgey://settings`, `nudgey://focus`.
+- The allowlist is intentionally limited; HTTPS App Links are future work.
 
 ## 7. Feature flags
 
 - Typed flags live in `Feature`.
 - Defaults are safe when offline or when a provider fails.
 - Supports offline cache, deterministic rollout, allowlists, prerequisites, and debug overrides.
-- Home, Settings, notifications, deep links, and telemetry are gated today.
+- All user-facing capabilities are typed `Feature` flags. Rules come from the backend `/v1/content/config` provider with a local cache and safe defaults.
 
 ## 8. Authentication
 
@@ -100,41 +108,47 @@ Three modes are selected by `nudgey.authMode`:
 
 - `open` — no login.
 - `on_device` — local account, offline.
-- `provider` — remote provider implementation.
+- `provider` — remote provider implementation (current build uses Firebase).
 
 `:core:auth` owns the provider-agnostic contracts. Concrete providers are selected in DI. Sessions
 are persisted through `SessionStore`; backup and data-extraction rules exclude auth preferences.
 
 ## 9. Telemetry
 
-- Contracts live in `:core:analytics`; NoOp implementations are the default.
-- Firebase implementations are isolated in `:core:analytics-firebase`.
-- Enable with `nudgey.telemetry=firebase` and a local `app/google-services.json`.
+- Contracts live in `:core:analytics`; NoOp implementations are used when telemetry is disabled.
+- Firebase implementations are isolated in `:core:analytics-firebase`; the current build uses
+  `nudgey.telemetry=firebase` with `app/google-services.json`.
 - Analytics identifiers are opaque; never send email addresses or product-sensitive data.
 - Telemetry is gated by the `TELEMETRY` feature flag.
 
 ## 10. Localization and theme
 
 - All user-visible strings come from `:core:localization` Compose resources.
-- The CI check fails on missing language keys and hardcoded UI text.
+- When CI is enabled, it checks missing language keys and hardcoded UI text.
 - Supported languages: English, Hindi, Spanish.
 - The theme is defined in `:core:designsystem` with bundled Manrope and Inter fonts.
-- Default appearance is light; System and Dark are selectable and persisted.
+- Shipped appearances: System, Forest, Ocean, White, and Dark. Forest is the default; System follows
+  the OS (light → White, dark → Dark). Choice is persisted in `ThemeStore`.
 
 ## 11. Build and test
 
 - One convention plugin: `nudgey.kmp.library`.
 - Version catalog: `gradle/libs.versions.toml`.
-- Android host tests cover auth, data, navigation, feature flags, localization, and theme.
-- CI assembles the debug app, runs host tests, checks localization parity, and checks for hardcoded UI
-  text.
+- Android host tests currently cover auth, data, navigation, feature flags, localization, theme,
+  focus, activities, and notifications (72 tests at the current baseline).
+- The backend has a separate 5-test integration suite with embedded PostgreSQL; see
+  [`../../api/CURRENT_API_STATUS.md`](../../api/CURRENT_API_STATUS.md).
+- The CI workflow exists but is not currently the release gate; run the commands locally until it is
+  restored.
 
 See [TEST_PLAN.md](TEST_PLAN.md) for commands and coverage.
 
 ## 12. Known limitations
 
-- No runnable iOS app shell.
-- No product loop: onboarding, timer, missions, progress, export/delete are not implemented.
-- No release signing or Play Store configuration.
-- Home focus/streak values and action buttons are placeholders until the session domain is implemented.
+- No runnable iOS app shell; `IosNotificationService` is a no-op.
+- Server-side FCM delivery requires a Firebase service account; the test route is dev-only.
+- Onboarding goal selection/Today and Usage Access are not implemented.
+- Activity completions are tracked separately from focus stats/missions/progress.
+- No release signing or Play Store configuration; current installs are debug.
+- CI is not currently the release gate.
 - Legacy exact-icon PNGs are not adaptive icons.

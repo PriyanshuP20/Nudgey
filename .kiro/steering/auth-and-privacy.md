@@ -10,7 +10,8 @@ fileMatchPattern: "**/core/auth/**,**/core/analytics/**,**/core/analytics-fireba
 
 - `open` → `NoAuthRepository` (guest, no login, no token header).
 - `on_device` → `LocalAuthProvider` (offline local account).
-- `provider` → remote `AuthProvider` (Firebase/Cognito/Supabase/custom/stub).
+- `provider` → remote `AuthProvider`; the shipped adapter is Firebase. The current workspace uses this
+  mode.
 
 ## Rules
 
@@ -40,9 +41,9 @@ class MyVendorAuthProvider(...) : AuthProvider {
 // :app platformModule
 single<AuthProvider> {
     when (AppConfig.authMode) {
-        AuthMode.PROVIDER -> MyVendorAuthProvider(/* … */)
+        AuthMode.PROVIDER -> FirebaseAuthProvider() // shipped; replace for another vendor
         AuthMode.ON_DEVICE -> LocalAuthProvider(get())
-        AuthMode.OPEN -> StubAuthProvider() // unused
+        AuthMode.OPEN -> StubAuthProvider() // demo-only fallback
     }
 }
 ```

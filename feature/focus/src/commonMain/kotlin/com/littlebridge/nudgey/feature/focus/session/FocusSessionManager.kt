@@ -27,6 +27,7 @@ data class FocusCompletion(
 class FocusSessionManager(
     private val repository: FocusRepository,
     private val clock: FocusSessionClock,
+    private val anchorStore: FocusSessionAnchorStore? = null,
 ) {
     private val mutex = Mutex()
     private val _active = MutableStateFlow<ActiveFocusSession?>(null)
@@ -44,10 +45,7 @@ class FocusSessionManager(
         if (session != null) {
             val remaining = when (session.status) {
                 FocusSessionStatus.PAUSED -> session.remainingWhenPausedMillis
-                FocusSessionStatus.RUNNING -> {
-                    (session.endsAtEpochMillis - clock.epochMillis())
-                        .coerceIn(0L, session.durationMillis)
-                }
+                FocusSessionStatus.RUNNING -> recoverRunningRemaining(session)
             }
             anchor(remaining)
         }
@@ -70,6 +68,7 @@ class FocusSessionManager(
         )
         repository.saveActiveSession(session)
         anchor(duration)
+        persistAnchor(session, duration)
         _active.value = session
         session
     }
@@ -86,6 +85,7 @@ class FocusSessionManager(
         )
         repository.saveActiveSession(paused)
         anchor(remaining)
+        anchorStore?.clear()
         _active.value = paused
         true
     }
@@ -102,6 +102,7 @@ class FocusSessionManager(
         )
         repository.saveActiveSession(resumed)
         anchor(remaining)
+        persistAnchor(resumed, remaining)
         _active.value = resumed
         true
     }
@@ -109,6 +110,7 @@ class FocusSessionManager(
     suspend fun cancel() = mutex.withLock {
         _active.value = null
         anchor(0L)
+        anchorStore?.clear()
         repository.clearActiveSession()
     }
 
@@ -132,6 +134,7 @@ class FocusSessionManager(
         val stats = repository.completeSession(completed)
         _active.value = null
         anchor(0L)
+        anchorStore?.clear()
         FocusCompletion(completed, stats)
     }
 
@@ -165,6 +168,39 @@ class FocusSessionManager(
     private fun anchor(remainingMillis: Long) {
         anchorElapsedMillis = clock.elapsedRealtimeMillis()
         anchorRemainingMillis = remainingMillis.coerceAtLeast(0L)
+    }
+
+    /**
+     * Recovery order: if the saved monotonic anchor belongs to the same boot,
+     * it is authoritative; otherwise fall back to wall-clock timestamps clamped
+     * to the session duration. A backward clock jump therefore cannot extend a
+     * session beyond its duration, and a forward jump cannot complete it early
+     * while the monotonic anchor is still valid.
+     */
+    private suspend fun recoverRunningRemaining(session: ActiveFocusSession): Long {
+        val wallRemaining = (session.endsAtEpochMillis - clock.epochMillis())
+            .coerceIn(0L, session.durationMillis)
+        val savedAnchor = anchorStore?.load() ?: return wallRemaining
+        if (savedAnchor.sessionId != session.id) return wallRemaining
+        val bootId = clock.bootId()
+        if (bootId == null || savedAnchor.bootId != bootId) return wallRemaining
+        val elapsed = (clock.elapsedRealtimeMillis() - savedAnchor.savedAtElapsedRealtimeMillis)
+            .coerceAtLeast(0L)
+        return (savedAnchor.remainingMillisAtSave - elapsed)
+            .coerceIn(0L, session.durationMillis)
+    }
+
+    private suspend fun persistAnchor(session: ActiveFocusSession, remainingMillis: Long) {
+        val store = anchorStore ?: return
+        store.save(
+            FocusSessionAnchor(
+                sessionId = session.id,
+                remainingMillisAtSave = remainingMillis.coerceAtLeast(0L),
+                savedAtElapsedRealtimeMillis = clock.elapsedRealtimeMillis(),
+                savedAtEpochMillis = clock.epochMillis(),
+                bootId = clock.bootId(),
+            ),
+        )
     }
 
     private fun newSessionId(nowEpoch: Long): String =

@@ -43,7 +43,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
 import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.*
@@ -203,7 +205,7 @@ private fun MissionDetailHero(onBack: () -> Unit) {
                 ),
         )
         Image(
-            painter = painterResource(MissionsRes.drawable.missions_sapling),
+            painter = themePainter(ThemeAssetSlot.MISSIONS_SAPLING, MissionsRes.drawable.missions_sapling),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             alignment = Alignment.Center,

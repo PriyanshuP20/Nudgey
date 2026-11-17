@@ -14,7 +14,6 @@
 
     <string name="focus_notification_active_title">फ़ोकस मोड सक्रिय है</string>
     <string name="focus_notification_active_message">शांत मन। बेहतर दिन।</string>
-    <string name="focus_notification_remaining">%1$s शेष</string>
     <string name="focus_notification_preparing_title">फ़ोकस मोड</string>
     <string name="focus_notification_preparing_message">आपका फ़ोकस सेशन तैयार हो रहा है…</string>
 

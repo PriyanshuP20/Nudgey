@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.activity.RemoteActivity
 import com.littlebridge.nudgey.core.localization.LocaleController
@@ -33,6 +34,7 @@ data class NotificationRecommendation(
     val title: String,
     val durationMinutes: Int,
     val image: DrawableResource,
+    val artSlot: ThemeAssetSlot,
     val icon: ImageVector,
 )
 
@@ -54,6 +56,7 @@ internal fun rememberNotificationRecommendations(): List<NotificationRecommendat
                 title = stringResource(Res.string.activity_walk_title),
                 durationMinutes = 5,
                 image = NotificationsRes.drawable.recommendation_walk,
+                artSlot = ThemeAssetSlot.RECOMMENDATION_WALK,
                 icon = Icons.Outlined.DirectionsWalk,
             ),
             NotificationRecommendation(
@@ -61,6 +64,7 @@ internal fun rememberNotificationRecommendations(): List<NotificationRecommendat
                 title = stringResource(Res.string.activity_music_title),
                 durationMinutes = 10,
                 image = NotificationsRes.drawable.recommendation_music,
+                artSlot = ThemeAssetSlot.RECOMMENDATION_MUSIC,
                 icon = Icons.Outlined.MusicNote,
             ),
             NotificationRecommendation(
@@ -68,6 +72,7 @@ internal fun rememberNotificationRecommendations(): List<NotificationRecommendat
                 title = stringResource(Res.string.activity_journal_title),
                 durationMinutes = 10,
                 image = NotificationsRes.drawable.recommendation_journal,
+                artSlot = ThemeAssetSlot.RECOMMENDATION_JOURNAL,
                 icon = Icons.Outlined.Edit,
             ),
         )
@@ -92,6 +97,7 @@ private fun RemoteActivity.toRecommendation(localeTag: String?): NotificationRec
         title = title,
         durationMinutes = durationMinutes,
         image = recommendationImage(),
+        artSlot = recommendationSlot(),
         icon = categoryIcon(),
     )
 }
@@ -105,6 +111,12 @@ private fun RemoteActivity.recommendationImage(): DrawableResource = when (artRe
     "activity_walk" -> NotificationsRes.drawable.recommendation_walk
     "activity_sapling_dim" -> NotificationsRes.drawable.recommendation_music
     else -> NotificationsRes.drawable.recommendation_journal
+}
+
+private fun RemoteActivity.recommendationSlot(): ThemeAssetSlot = when (artRef) {
+    "activity_walk" -> ThemeAssetSlot.RECOMMENDATION_WALK
+    "activity_sapling_dim" -> ThemeAssetSlot.RECOMMENDATION_MUSIC
+    else -> ThemeAssetSlot.RECOMMENDATION_JOURNAL
 }
 
 private fun RemoteActivity.categoryIcon(): ImageVector = when (category.uppercase()) {

@@ -14,7 +14,6 @@
 
     <string name="focus_notification_active_title">El modo enfoque está activo</string>
     <string name="focus_notification_active_message">Una mente más tranquila. Un día más brillante.</string>
-    <string name="focus_notification_remaining">Quedan %1$s</string>
     <string name="focus_notification_preparing_title">Modo enfoque</string>
     <string name="focus_notification_preparing_message">Preparando tu sesión de enfoque…</string>
 
@@ -25,10 +24,12 @@
     <plurals name="focus_notification_complete_text">
         <item quantity="one">Completaste una sesión de enfoque de %1$d minuto.</item>
         <item quantity="other">Completaste una sesión de enfoque de %1$d minutos.</item>
+        <item quantity="many">Completaste una sesión de enfoque de %1$d minutos.</item>
     </plurals>
     <plurals name="focus_notification_total_today">
         <item quantity="one">%1$d sesión hoy.</item>
         <item quantity="other">%1$d sesiones hoy.</item>
+        <item quantity="many">%1$d sesiones hoy.</item>
     </plurals>
 
     <string name="focus_notification_break_title">¿Un descanso consciente?</string>

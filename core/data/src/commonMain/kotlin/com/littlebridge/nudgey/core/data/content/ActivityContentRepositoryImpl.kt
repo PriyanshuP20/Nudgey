@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.core.data.content
 
+import com.littlebridge.nudgey.core.common.AppLog
 import com.littlebridge.nudgey.core.database.focus.FocusDatabase
 import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.activity.ActivityContentSnapshot
@@ -71,7 +72,7 @@ class SqlDelightActivityContentRepository(
             items = items,
             source = ActivityContentSource.REMOTE,
         )
-        println("NudgeyContent: revision=${remote.revision} items=${items.size}")
+        AppLog.debug("NudgeyContent: revision=${remote.revision} items=${items.size}")
         true
     }
 
@@ -88,7 +89,7 @@ class SqlDelightActivityContentRepository(
             items = items,
             source = ActivityContentSource.CACHE,
         )
-        println("NudgeyContent: cache revision=${decoded.revision} items=${items.size}")
+        AppLog.debug("NudgeyContent: cache revision=${decoded.revision} items=${items.size}")
     }
 
     private fun ActivityContentDto.toDomain(): RemoteActivity? {

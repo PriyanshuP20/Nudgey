@@ -30,10 +30,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
+import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
+import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.splash_tagline
 import org.jetbrains.compose.resources.stringResource
@@ -55,37 +59,41 @@ fun NudgeySplashScreen(
 
     val theme = nudgeyTheme()
     val palette = theme.palette
-    // Forest keeps its artwork; White/Dark draw the themed gradient (D-13).
-    val usesArtwork = theme.id == ThemeId.FOREST
-    val chromeTop = if (usesArtwork) Color.White.copy(alpha = 0.16f) else palette.glassBorderTop // theme-allow: forest artwork chrome, byte-identical
-    val chromeBottom = if (usesArtwork) ForestNight.copy(alpha = 0.34f) else palette.glassTintBottom // theme-allow: forest artwork chrome, byte-identical
-    val chromeBorder = if (usesArtwork) Color.White.copy(alpha = 0.26f) else palette.glassBorderTop // theme-allow: forest artwork chrome, byte-identical
-    val taglineColor = if (usesArtwork) WarmCanvas else palette.textHigh // theme-allow: forest artwork chrome, byte-identical
+    val backdrop = themedBackdrop(
+        BackdropSlot.SPLASH,
+        painterResource(R.drawable.nudgey_splash_background),
+    )
+    val forestArtwork = theme.id == ThemeId.FOREST
+    val chromeTop = if (forestArtwork) Color.White.copy(alpha = 0.16f) else palette.glassBorderTop // theme-allow: forest artwork chrome, byte-identical
+    val chromeBottom = if (forestArtwork) ForestNight.copy(alpha = 0.34f) else palette.glassTintBottom // theme-allow: forest artwork chrome, byte-identical
+    val chromeBorder = if (forestArtwork) Color.White.copy(alpha = 0.26f) else palette.glassBorderTop // theme-allow: forest artwork chrome, byte-identical
+    val taglineColor = if (forestArtwork) WarmCanvas else palette.textHigh // theme-allow: forest artwork chrome, byte-identical
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (usesArtwork) {
-            Image(
-                painter = painterResource(R.drawable.nudgey_splash_background),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.5f to Color.Transparent,
-                            1f to ForestNight.copy(alpha = 0.55f), // theme-allow: forest artwork scrim, byte-identical
+        when (backdrop) {
+            is ThemedBackdrop.Artwork -> {
+                Image(
+                    painter = backdrop.painter,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.5f to Color.Transparent,
+                                1f to palette.screenOverlayBottom,
+                            ),
                         ),
-                    ),
-            )
-        } else {
-            Box(
+                )
+            }
+            is ThemedBackdrop.Gradient -> Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Brush.verticalGradient(palette.backdropGradient)),
+                    .background(Brush.verticalGradient(backdrop.colors)),
             )
         }
         Column(
@@ -116,11 +124,7 @@ fun NudgeySplashScreen(
                     .border(1.dp, chromeBorder, RoundedCornerShape(44.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    painter = painterResource(R.drawable.nudgey_launcher_original),
-                    contentDescription = null,
-                    modifier = Modifier.size(132.dp),
-                )
+                NudgeyLogo(size = 132.dp)
             }
             Spacer(modifier = Modifier.height(28.dp))
             Text(

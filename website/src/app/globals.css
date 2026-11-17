@@ -1,0 +1,1194 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand constants — ink on lime and the phone bezel never flip. */
+  --color-forest: #061b14;
+  --color-forest-deep: #04100c;
+  --color-forest-soft: #0b2b20;
+  --color-forest-mid: #082119;
+
+  /* Theme-aware site palette. These resolve through the --site-* tokens
+     below, so every utility follows html[data-site-theme]. */
+  --color-canvas: var(--site-canvas);
+  --color-canvas-deep: var(--site-canvas-deep);
+  --color-canvas-soft: var(--site-canvas-soft);
+  --color-canvas-mid: var(--site-canvas-mid);
+  --color-emerald: var(--site-emerald);
+  --color-emerald-bright: var(--site-emerald-bright);
+  --color-lime: var(--site-lime);
+  --color-lime-soft: var(--site-lime-soft);
+  --color-cream: var(--site-ink);
+  --color-sage: var(--site-body);
+  --color-sage-dim: var(--site-dim);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --------------------------------------------------------------------------
+   Site themes
+   Forest is the default and matches the app's shipped identity. System
+   resolves to White on a light OS and Dark on a dark OS, exactly like
+   ThemeChoice.resolve in the app.
+   -------------------------------------------------------------------------- */
+
+:root {
+  --site-canvas: #061b14;
+  --site-canvas-deep: #04100c;
+  --site-canvas-soft: #0b2b20;
+  --site-canvas-mid: #082119;
+  --site-ink: #f4f7f1;
+  --site-body: #a9bfb2;
+  --site-dim: #7e978a;
+  --site-lime: #d0f477;
+  --site-lime-soft: #e2ffa0;
+  --site-lime-ink: #d0f477;
+  --site-emerald: #18c878;
+  --site-emerald-bright: #2ee08c;
+  --site-emerald-ink: #18c878;
+  --site-on-lime: #061b14;
+  --site-focus: #d0f477;
+
+  --site-hairline: rgb(255 255 255 / 0.08);
+  --site-hairline-strong: rgb(255 255 255 / 0.12);
+  --site-grid-line: rgb(255 255 255 / 0.035);
+
+  --site-glass-border: rgb(255 255 255 / 0.09);
+  --site-glass-bg: linear-gradient(145deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.025));
+  --site-glass-shadow:
+    0 24px 80px -30px rgb(0 0 0 / 0.85),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --site-glass-deep-border: rgb(255 255 255 / 0.075);
+  --site-glass-deep-bg: linear-gradient(150deg, rgb(11 43 32 / 0.88), rgb(4 16 12 / 0.9));
+  --site-glass-deep-shadow:
+    0 30px 90px -35px rgb(0 0 0 / 0.95),
+    inset 0 1px 0 rgb(255 255 255 / 0.07);
+
+  --site-toolbar-bg: rgb(6 27 20 / 0.4);
+  --site-toolbar-bg-scrolled: rgb(6 27 20 / 0.64);
+  --site-toolbar-border: rgb(255 255 255 / 0.14);
+  --site-toolbar-border-scrolled: rgb(255 255 255 / 0.19);
+  --site-toolbar-shadow:
+    0 26px 70px -28px rgb(0 0 0 / 0.92),
+    0 8px 24px -18px rgb(0 0 0 / 0.8),
+    0 0 44px -24px rgb(24 200 120 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    inset 0 -1px 0 rgb(208 244 119 / 0.085),
+    inset 1px 0 0 rgb(255 255 255 / 0.07),
+    inset -1px 0 0 rgb(255 255 255 / 0.035);
+  --site-toolbar-shadow-scrolled:
+    0 30px 86px -26px rgb(0 0 0 / 0.96),
+    0 8px 24px -16px rgb(0 0 0 / 0.82),
+    0 0 46px -20px rgb(24 200 120 / 0.4),
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 -1px 0 rgb(208 244 119 / 0.055),
+    inset 1px 0 0 rgb(255 255 255 / 0.08),
+    inset -1px 0 0 rgb(255 255 255 / 0.04);
+
+  --site-hero-photo-opacity: 0.7;
+  --site-hero-photo-filter: saturate(0.78) brightness(0.72) contrast(1.04);
+  --site-hero-wash: linear-gradient(
+    90deg,
+    #061b14 0%,
+    rgb(6 27 20 / 0.96) 27%,
+    rgb(6 27 20 / 0.76) 48%,
+    rgb(6 27 20 / 0.18) 78%,
+    rgb(6 27 20 / 0.5) 100%
+  );
+  --site-hero-glow:
+    radial-gradient(ellipse at 76% 24%, rgb(208 244 119 / 0.16), transparent 46%),
+    radial-gradient(ellipse at 50% 110%, rgb(24 200 120 / 0.14), transparent 55%);
+  --site-hero-top: linear-gradient(to bottom, rgb(6 27 20 / 0.9), rgb(6 27 20 / 0.4), transparent);
+  --site-hero-bottom: linear-gradient(to top, #061b14, rgb(6 27 20 / 0.6), transparent);
+  --site-hero-phone-halo: radial-gradient(
+    ellipse at center,
+    rgb(24 200 120 / 0.22),
+    rgb(208 244 119 / 0.05) 45%,
+    transparent 70%
+  );
+
+  --site-benefits-photo-opacity: 0.18;
+  --site-benefits-photo-filter: none;
+  --site-benefits-scrim: linear-gradient(
+    180deg,
+    #061b14 0%,
+    rgb(6 27 20 / 0.82) 30%,
+    rgb(6 27 20 / 0.76) 65%,
+    #061b14 100%
+  );
+  --site-final-photo-opacity: 0.55;
+  --site-final-photo-filter: saturate(0.85) brightness(0.7);
+  --site-final-scrim:
+    radial-gradient(ellipse at 50% 38%, rgb(24 200 120 / 0.16), transparent 55%),
+    linear-gradient(
+      180deg,
+      #061b14 0%,
+      rgb(6 27 20 / 0.58) 30%,
+      rgb(6 27 20 / 0.72) 70%,
+      #061b14 100%
+    );
+  --site-final-glow: radial-gradient(ellipse at center, rgb(208 244 119 / 0.05), transparent 70%);
+
+  --site-stage-bg: linear-gradient(155deg, #0d3024, #04110c 74%);
+  --site-halo: radial-gradient(ellipse at center, rgb(24 200 120 / 0.2), transparent 68%);
+  --site-wordmark-opacity: 0.032;
+  --site-wordmark-filter: none;
+}
+
+html[data-site-theme="white"] {
+  --site-canvas: #f8faf6;
+  --site-canvas-deep: #eef4ee;
+  --site-canvas-soft: #ffffff;
+  --site-canvas-mid: #f3f7f2;
+  --site-ink: #0b1220;
+  --site-body: #46554b;
+  --site-dim: #5b6b60;
+  --site-lime: #a3f75a;
+  --site-lime-soft: #b8fa6f;
+  --site-lime-ink: #3f6f14;
+  --site-emerald: #0f9d58;
+  --site-emerald-bright: #17b86a;
+  --site-emerald-ink: #0b7a43;
+  --site-on-lime: #071a16;
+  --site-focus: #3f6f14;
+
+  --site-hairline: rgb(11 18 32 / 0.08);
+  --site-hairline-strong: rgb(11 18 32 / 0.12);
+  --site-grid-line: rgb(11 18 32 / 0.055);
+
+  --site-glass-border: rgb(11 18 32 / 0.1);
+  --site-glass-bg: linear-gradient(145deg, rgb(255 255 255 / 0.92), rgb(248 250 246 / 0.68));
+  --site-glass-shadow:
+    0 24px 70px -32px rgb(11 18 32 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --site-glass-deep-border: rgb(11 18 32 / 0.09);
+  --site-glass-deep-bg: linear-gradient(150deg, rgb(255 255 255 / 0.96), rgb(243 247 242 / 0.94));
+  --site-glass-deep-shadow:
+    0 30px 80px -32px rgb(11 18 32 / 0.26),
+    inset 0 1px 0 rgb(255 255 255 / 0.95);
+
+  --site-toolbar-bg: rgb(255 255 255 / 0.55);
+  --site-toolbar-bg-scrolled: rgb(255 255 255 / 0.78);
+  --site-toolbar-border: rgb(11 18 32 / 0.12);
+  --site-toolbar-border-scrolled: rgb(11 18 32 / 0.18);
+  --site-toolbar-shadow:
+    0 24px 60px -30px rgb(11 18 32 / 0.22),
+    0 6px 20px -16px rgb(11 18 32 / 0.12),
+    0 0 34px -24px rgb(15 157 88 / 0.25),
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(70 122 24 / 0.06);
+  --site-toolbar-shadow-scrolled:
+    0 28px 72px -28px rgb(11 18 32 / 0.26),
+    0 6px 20px -14px rgb(11 18 32 / 0.14),
+    0 0 36px -20px rgb(15 157 88 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 0 rgb(70 122 24 / 0.05);
+
+  --site-hero-photo-opacity: 0.22;
+  --site-hero-photo-filter: saturate(0.55) brightness(1.35) contrast(0.94);
+  --site-hero-wash: linear-gradient(
+    90deg,
+    #f8faf6 0%,
+    rgb(248 250 246 / 0.97) 28%,
+    rgb(248 250 246 / 0.82) 48%,
+    rgb(248 250 246 / 0.35) 78%,
+    rgb(248 250 246 / 0.72) 100%
+  );
+  --site-hero-glow:
+    radial-gradient(ellipse at 76% 24%, rgb(163 247 90 / 0.25), transparent 46%),
+    radial-gradient(ellipse at 50% 110%, rgb(15 157 88 / 0.1), transparent 55%);
+  --site-hero-top: linear-gradient(to bottom, rgb(248 250 246 / 0.95), rgb(248 250 246 / 0.4), transparent);
+  --site-hero-bottom: linear-gradient(to top, #f8faf6, rgb(248 250 246 / 0.6), transparent);
+  --site-hero-phone-halo: radial-gradient(
+    ellipse at center,
+    rgb(15 157 88 / 0.16),
+    rgb(163 247 90 / 0.06) 45%,
+    transparent 70%
+  );
+
+  --site-benefits-photo-opacity: 0.1;
+  --site-benefits-photo-filter: saturate(0.5) brightness(1.3);
+  --site-benefits-scrim: linear-gradient(
+    180deg,
+    #f8faf6 0%,
+    rgb(248 250 246 / 0.86) 30%,
+    rgb(248 250 246 / 0.82) 65%,
+    #f8faf6 100%
+  );
+  --site-final-photo-opacity: 0.3;
+  --site-final-photo-filter: saturate(0.55) brightness(1.25);
+  --site-final-scrim:
+    radial-gradient(ellipse at 50% 38%, rgb(15 157 88 / 0.12), transparent 55%),
+    linear-gradient(
+      180deg,
+      #f8faf6 0%,
+      rgb(248 250 246 / 0.66) 30%,
+      rgb(248 250 246 / 0.8) 70%,
+      #f8faf6 100%
+    );
+  --site-final-glow: radial-gradient(ellipse at center, rgb(163 247 90 / 0.16), transparent 70%);
+
+  --site-stage-bg: linear-gradient(155deg, #1d3b2e, #07130e 74%);
+  --site-halo: radial-gradient(ellipse at center, rgb(163 247 90 / 0.28), transparent 68%);
+  --site-wordmark-opacity: 0.06;
+  --site-wordmark-filter: invert(1);
+}
+
+html[data-site-theme="dark"] {
+  --site-canvas: #0b0c0b;
+  --site-canvas-deep: #080908;
+  --site-canvas-soft: #141614;
+  --site-canvas-mid: #101210;
+  --site-ink: #f2f3f2;
+  --site-body: #b7bcb6;
+  --site-dim: #8e948e;
+  --site-lime: #a3f75a;
+  --site-lime-soft: #b8ff65;
+  --site-lime-ink: #a3f75a;
+  --site-emerald: #7cd93c;
+  --site-emerald-bright: #9af052;
+  --site-emerald-ink: #7cd93c;
+  --site-on-lime: #0e0f0e;
+  --site-focus: #a3f75a;
+
+  --site-hairline: rgb(255 255 255 / 0.09);
+  --site-hairline-strong: rgb(255 255 255 / 0.14);
+  --site-grid-line: rgb(255 255 255 / 0.04);
+
+  --site-glass-border: rgb(255 255 255 / 0.1);
+  --site-glass-bg: linear-gradient(145deg, rgb(255 255 255 / 0.065), rgb(255 255 255 / 0.02));
+  --site-glass-shadow:
+    0 24px 80px -30px rgb(0 0 0 / 0.9),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --site-glass-deep-border: rgb(255 255 255 / 0.08);
+  --site-glass-deep-bg: linear-gradient(150deg, rgb(26 28 26 / 0.94), rgb(16 18 16 / 0.94));
+  --site-glass-deep-shadow:
+    0 30px 90px -35px rgb(0 0 0 / 0.94),
+    inset 0 1px 0 rgb(255 255 255 / 0.07);
+
+  --site-toolbar-bg: rgb(20 22 20 / 0.55);
+  --site-toolbar-bg-scrolled: rgb(20 22 20 / 0.78);
+  --site-toolbar-border: rgb(255 255 255 / 0.12);
+  --site-toolbar-border-scrolled: rgb(255 255 255 / 0.17);
+  --site-toolbar-shadow:
+    0 26px 70px -28px rgb(0 0 0 / 0.94),
+    0 8px 24px -18px rgb(0 0 0 / 0.84),
+    0 0 44px -24px rgb(163 247 90 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 -1px 0 rgb(163 247 90 / 0.06),
+    inset 1px 0 0 rgb(255 255 255 / 0.05),
+    inset -1px 0 0 rgb(255 255 255 / 0.03);
+  --site-toolbar-shadow-scrolled:
+    0 30px 86px -26px rgb(0 0 0 / 0.96),
+    0 8px 24px -16px rgb(0 0 0 / 0.86),
+    0 0 46px -20px rgb(163 247 90 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    inset 0 -1px 0 rgb(163 247 90 / 0.04),
+    inset 1px 0 0 rgb(255 255 255 / 0.06),
+    inset -1px 0 0 rgb(255 255 255 / 0.035);
+
+  --site-hero-photo-opacity: 0.12;
+  --site-hero-photo-filter: grayscale(0.9) saturate(0.12) brightness(0.78) contrast(1.05);
+  --site-hero-wash: linear-gradient(
+    90deg,
+    #0b0c0b 0%,
+    rgb(11 12 11 / 0.97) 28%,
+    rgb(11 12 11 / 0.86) 50%,
+    rgb(11 12 11 / 0.42) 80%,
+    rgb(11 12 11 / 0.7) 100%
+  );
+  --site-hero-glow:
+    radial-gradient(ellipse at 76% 24%, rgb(163 247 90 / 0.06), transparent 46%),
+    radial-gradient(ellipse at 50% 110%, rgb(255 255 255 / 0.025), transparent 55%);
+  --site-hero-top: linear-gradient(to bottom, rgb(11 12 11 / 0.92), rgb(11 12 11 / 0.4), transparent);
+  --site-hero-bottom: linear-gradient(to top, #0b0c0b, rgb(11 12 11 / 0.6), transparent);
+  --site-hero-phone-halo: radial-gradient(
+    ellipse at center,
+    rgb(163 247 90 / 0.1),
+    rgb(255 255 255 / 0.02) 45%,
+    transparent 70%
+  );
+
+  --site-benefits-photo-opacity: 0.08;
+  --site-benefits-photo-filter: grayscale(0.85) saturate(0.15) brightness(0.8);
+  --site-benefits-scrim: linear-gradient(
+    180deg,
+    #0b0c0b 0%,
+    rgb(11 12 11 / 0.9) 30%,
+    rgb(11 12 11 / 0.86) 65%,
+    #0b0c0b 100%
+  );
+  --site-final-photo-opacity: 0.16;
+  --site-final-photo-filter: grayscale(0.9) saturate(0.1) brightness(0.72);
+  --site-final-scrim:
+    radial-gradient(ellipse at 50% 38%, rgb(163 247 90 / 0.1), transparent 55%),
+    linear-gradient(
+      180deg,
+      #0b0c0b 0%,
+      rgb(11 12 11 / 0.64) 30%,
+      rgb(11 12 11 / 0.76) 70%,
+      #0b0c0b 100%
+    );
+  --site-final-glow: radial-gradient(ellipse at center, rgb(163 247 90 / 0.1), transparent 70%);
+
+  --site-stage-bg: linear-gradient(155deg, #1c1f1c, #0b0c0b 74%);
+  --site-halo: radial-gradient(ellipse at center, rgb(163 247 90 / 0.14), transparent 68%);
+  --site-wordmark-opacity: 0.04;
+  --site-wordmark-filter: none;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    background-color: var(--site-canvas);
+    color-scheme: dark;
+  }
+
+  html[data-site-theme="white"] {
+    color-scheme: light;
+  }
+
+  html[data-site-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--site-canvas);
+    color: var(--site-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+    transition:
+      background-color 0.45s var(--ease-out-soft),
+      color 0.45s var(--ease-out-soft);
+  }
+
+  ::selection {
+    background: var(--site-lime);
+    color: var(--site-on-lime);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--site-focus);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  dialog::backdrop {
+    background: rgb(2 10 7 / 0.78);
+    backdrop-filter: blur(10px);
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+}
+
+@layer components {
+  .container-x {
+    width: 100%;
+    max-width: 86rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .container-x {
+      padding-inline: 2.5rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .container-x {
+      padding-inline: 3.5rem;
+    }
+  }
+
+  .section-pad {
+    padding-block: 7rem;
+  }
+
+  @media (min-width: 1024px) {
+    .section-pad {
+      padding-block: 10rem;
+    }
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--site-lime-ink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .eyebrow-dot {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: var(--site-lime);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--site-lime) 80%, transparent);
+  }
+
+  .display-hero {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 5.1vw, 4.1rem);
+    font-weight: 800;
+    letter-spacing: -0.055em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+
+  .display-xl {
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 4.4vw, 4.35rem);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+
+  .display-lg {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 3.4vw, 3.15rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .copy-lg {
+    font-size: clamp(1.05rem, 1.35vw, 1.25rem);
+    line-height: 1.7;
+    color: var(--color-sage);
+  }
+
+  .copy-base {
+    font-size: 0.9875rem;
+    line-height: 1.75;
+    color: var(--color-sage);
+  }
+
+  .glass {
+    border: 1px solid var(--site-glass-border);
+    background: var(--site-glass-bg);
+    box-shadow: var(--site-glass-shadow);
+    backdrop-filter: blur(20px);
+  }
+
+  .glass-deep {
+    border: 1px solid var(--site-glass-deep-border);
+    background: var(--site-glass-deep-bg);
+    box-shadow: var(--site-glass-deep-shadow);
+    backdrop-filter: blur(22px);
+  }
+
+  .liquid-toolbar {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 1.35rem;
+    border: 1px solid var(--site-toolbar-border);
+    background-color: var(--site-toolbar-bg);
+    background-image:
+      radial-gradient(ellipse 75% 220% at 12% -46%, rgb(255 255 255 / 0.18), transparent 52%),
+      radial-gradient(
+        ellipse 64% 180% at 92% 145%,
+        color-mix(in srgb, var(--site-emerald) 14%, transparent),
+        transparent 60%
+      ),
+      linear-gradient(
+        118deg,
+        rgb(255 255 255 / 0.085),
+        transparent 31%,
+        transparent 69%,
+        color-mix(in srgb, var(--site-lime) 6%, transparent)
+      );
+    box-shadow: var(--site-toolbar-shadow);
+    backdrop-filter: blur(28px) saturate(180%);
+    transition:
+      background-color 0.55s var(--ease-out-soft),
+      border-color 0.55s var(--ease-out-soft),
+      box-shadow 0.55s var(--ease-out-soft);
+  }
+
+  .liquid-toolbar[data-scrolled="true"] {
+    background-color: var(--site-toolbar-bg-scrolled);
+    border-color: var(--site-toolbar-border-scrolled);
+    box-shadow: var(--site-toolbar-shadow-scrolled);
+  }
+
+  .liquid-toolbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+      radial-gradient(ellipse 52% 100% at 17% 0%, rgb(255 255 255 / 0.23), transparent 62%),
+      linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent 34%);
+    -webkit-mask-image: linear-gradient(to bottom, black, transparent 58%);
+    mask-image: linear-gradient(to bottom, black, transparent 58%);
+    opacity: 0.9;
+  }
+
+  .liquid-toolbar::after {
+    content: "";
+    position: absolute;
+    top: -50%;
+    bottom: -50%;
+    left: -32%;
+    z-index: 0;
+    width: 25%;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent,
+      rgb(255 255 255 / 0.12) 38%,
+      rgb(255 255 255 / 0.3) 52%,
+      rgb(255 255 255 / 0.05) 66%,
+      transparent
+    );
+    filter: blur(1px);
+    opacity: 0;
+    transform: skewX(-18deg) translateX(0);
+    animation: liquid-sheen 12s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .hairline {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--site-hairline-strong), transparent);
+  }
+
+  .noise-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+    mix-blend-mode: soft-light;
+  }
+
+  .text-lime-glow {
+    color: var(--site-lime-ink);
+    text-shadow: 0 0 48px color-mix(in srgb, var(--site-lime) 22%, transparent);
+  }
+
+  .link-underline {
+    position: relative;
+  }
+
+  .link-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.35s var(--ease-out-expo);
+  }
+
+  .link-underline:hover::after,
+  .link-underline:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  .vignette {
+    background: radial-gradient(ellipse at center, transparent 35%, rgb(4 16 12 / 0.82) 100%);
+  }
+
+  .btn-sheen {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .btn-sheen::after {
+    content: "";
+    position: absolute;
+    inset: -40% -80%;
+    background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
+    transform: translateX(-70%) rotate(8deg);
+    transition: transform 0.8s var(--ease-out-expo);
+    z-index: -1;
+  }
+
+  .btn-sheen:hover::after {
+    transform: translateX(70%) rotate(8deg);
+  }
+
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(0.965);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.035);
+    opacity: 0.9;
+  }
+}
+
+@keyframes particle-rise {
+  0% {
+    transform: translate3d(0, 12vh, 0) scale(0.7);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(24px, -78vh, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes leaf-drift {
+  0% {
+    transform: translate3d(0, -8%, 0) rotate(-12deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.7;
+  }
+  75% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(-80px, 120vh, 0) rotate(48deg);
+    opacity: 0;
+  }
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: translateY(-45%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(120%);
+    opacity: 0;
+  }
+}
+
+@keyframes feed-scroll {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes liquid-sheen {
+  0%,
+  60% {
+    transform: skewX(-18deg) translateX(0);
+    opacity: 0;
+  }
+  66% {
+    opacity: 0.7;
+  }
+  82% {
+    opacity: 0.18;
+  }
+  96%,
+  100% {
+    transform: skewX(-18deg) translateX(560%);
+    opacity: 0;
+  }
+}
+
+.animate-float-soft {
+  animation: float-soft 7s ease-in-out infinite;
+}
+
+.animate-breathe {
+  animation: breathe 7s ease-in-out infinite;
+}
+
+.animate-scroll-cue {
+  animation: scroll-cue 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.animate-feed-scroll {
+  animation: feed-scroll 26s linear infinite;
+}
+
+.animate-feed-scroll:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .animate-feed-scroll {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Theme-aware media, surfaces and product stages
+   -------------------------------------------------------------------------- */
+
+.hero-photo {
+  opacity: var(--site-hero-photo-opacity);
+  filter: var(--site-hero-photo-filter);
+}
+
+.hero-wash {
+  background: var(--site-hero-wash);
+}
+
+.hero-glow {
+  background: var(--site-hero-glow);
+}
+
+.hero-fade-top {
+  background: var(--site-hero-top);
+}
+
+.hero-fade-bottom {
+  background: var(--site-hero-bottom);
+}
+
+.hero-phone-halo {
+  background: var(--site-hero-phone-halo);
+}
+
+.benefits-photo-wrap {
+  opacity: var(--site-benefits-photo-opacity);
+}
+
+.benefits-photo {
+  filter: var(--site-benefits-photo-filter);
+}
+
+.benefits-scrim {
+  background: var(--site-benefits-scrim);
+}
+
+.final-photo {
+  opacity: var(--site-final-photo-opacity);
+  filter: var(--site-final-photo-filter);
+}
+
+.final-scrim {
+  background: var(--site-final-scrim);
+}
+
+.final-glow {
+  background: var(--site-final-glow);
+}
+
+.site-grid {
+  background-image:
+    linear-gradient(var(--site-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--site-grid-line) 1px, transparent 1px);
+  background-size: 68px 68px;
+  mask-image: radial-gradient(ellipse at center, black 10%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 10%, transparent 72%);
+}
+
+.product-stage {
+  background: var(--site-stage-bg);
+}
+
+.theme-halo {
+  background: var(--site-halo);
+}
+
+.meter-fill {
+  background-image: linear-gradient(90deg, var(--site-emerald), var(--site-lime));
+}
+
+.footer-wordmark {
+  opacity: var(--site-wordmark-opacity);
+  filter: var(--site-wordmark-filter);
+}
+
+/* Dark islands (phone hardware, device stages) keep the original dark tokens
+   even while the surrounding site is in the White theme. */
+[data-on-dark] {
+  --site-ink: #f4f7f1;
+  --site-body: #a9bfb2;
+  --site-dim: #7e978a;
+  --site-lime-ink: #d0f477;
+  --site-emerald-ink: #18c878;
+
+  --site-glass-border: rgb(255 255 255 / 0.14);
+  --site-glass-bg: linear-gradient(145deg, rgb(10 35 26 / 0.82), rgb(4 16 12 / 0.74));
+  --site-glass-shadow:
+    0 24px 80px -30px rgb(0 0 0 / 0.85),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --site-glass-deep-border: rgb(255 255 255 / 0.1);
+  --site-glass-deep-bg: linear-gradient(150deg, rgb(11 43 32 / 0.94), rgb(4 16 12 / 0.95));
+  --site-glass-deep-shadow:
+    0 30px 90px -35px rgb(0 0 0 / 0.95),
+    inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+/* The lime light shafts belong to Forest; soften them in neutral themes. */
+html[data-site-theme="white"] .light-shafts {
+  opacity: 0.5;
+}
+
+html[data-site-theme="dark"] .light-shafts {
+  opacity: 0.22;
+}
+
+/* Ink-on-lime text follows the app's onAccent ink. */
+html[data-site-theme] .text-forest {
+  color: var(--site-on-lime);
+}
+
+/* --------------------------------------------------------------------------
+   White theme — invert the white-alpha utilities used across the dark UI.
+   The :not() guard leaves dark device stages and phone hardware untouched.
+   -------------------------------------------------------------------------- */
+
+html[data-site-theme="white"] .border-white\/8:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.08);
+}
+html[data-site-theme="white"] .border-white\/10:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.1);
+}
+html[data-site-theme="white"] .border-white\/12:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.12);
+}
+html[data-site-theme="white"] .border-white\/15:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.14);
+}
+html[data-site-theme="white"] .border-white\/20:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.16);
+}
+html[data-site-theme="white"] .border-white\/\[0\.04\]:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.04);
+}
+html[data-site-theme="white"] .border-white\/\[0\.05\]:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.05);
+}
+html[data-site-theme="white"] .border-white\/\[0\.06\]:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.06);
+}
+html[data-site-theme="white"] .border-white\/\[0\.065\]:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.065);
+}
+
+html[data-site-theme="white"] .bg-white\/5:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.04);
+}
+html[data-site-theme="white"] .bg-white\/8:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.055);
+}
+html[data-site-theme="white"] .bg-white\/10:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.065);
+}
+html[data-site-theme="white"] .bg-white\/12:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.075);
+}
+html[data-site-theme="white"] .bg-white\/15:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.1);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.018\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.015);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.02\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.018);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.025\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.022);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.028\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.024);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.03\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.026);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.035\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.03);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.04\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.034);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.045\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.038);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.06\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.05);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.07\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.06);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.075\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.062);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.08\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.065);
+}
+html[data-site-theme="white"] .bg-white\/\[0\.09\]:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.07);
+}
+
+html[data-site-theme="white"] .hover\:bg-white\/10:hover:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.08);
+}
+html[data-site-theme="white"] .hover\:bg-white\/12:hover:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.09);
+}
+html[data-site-theme="white"] .hover\:bg-white\/\[0\.035\]:hover:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.032);
+}
+html[data-site-theme="white"] .hover\:bg-white\/\[0\.045\]:hover:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.05);
+}
+html[data-site-theme="white"] .hover\:bg-white\/\[0\.06\]:hover:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.055);
+}
+html[data-site-theme="white"] .hover\:bg-white\/\[0\.075\]:hover:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.062);
+}
+html[data-site-theme="white"] .hover\:bg-white\/\[0\.08\]:hover:not([data-on-dark], [data-on-dark] *) {
+  background-color: rgb(11 18 32 / 0.07);
+}
+
+html[data-site-theme="white"] .hover\:border-white\/16:hover:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.14);
+}
+html[data-site-theme="white"] .hover\:border-white\/20:hover:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.18);
+}
+html[data-site-theme="white"] .hover\:border-white\/25:hover:not([data-on-dark], [data-on-dark] *) {
+  border-color: rgb(11 18 32 / 0.22);
+}
+
+html[data-site-theme="white"] .ring-white\/15:not([data-on-dark], [data-on-dark] *) {
+  --tw-ring-color: rgb(11 18 32 / 0.14);
+}
+html[data-site-theme="white"] .ring-white\/20:not([data-on-dark], [data-on-dark] *) {
+  --tw-ring-color: rgb(11 18 32 / 0.18);
+}
+
+html[data-site-theme="white"] .via-white\/10:not([data-on-dark], [data-on-dark] *) {
+  --tw-gradient-via: var(--site-hairline-strong);
+}
+
+/* Lime reads as a contrast-safe green ink on light surfaces. */
+html[data-site-theme="white"] .text-lime,
+html[data-site-theme="white"] .text-lime\/60,
+html[data-site-theme="white"] .text-lime\/70,
+html[data-site-theme="white"] .text-lime\/75,
+html[data-site-theme="white"] .text-lime\/80,
+html[data-site-theme="white"] .text-lime\/85 {
+  color: var(--site-lime-ink);
+}
+
+html[data-site-theme="white"] .text-emerald {
+  color: var(--site-emerald-ink);
+}
+
+html[data-site-theme="white"] .border-lime\/10 {
+  border-color: color-mix(in srgb, var(--site-lime-ink) 18%, transparent);
+}
+html[data-site-theme="white"] .border-lime\/12 {
+  border-color: color-mix(in srgb, var(--site-lime-ink) 20%, transparent);
+}
+html[data-site-theme="white"] .border-lime\/15 {
+  border-color: color-mix(in srgb, var(--site-lime-ink) 22%, transparent);
+}
+html[data-site-theme="white"] .border-lime\/18 {
+  border-color: color-mix(in srgb, var(--site-lime-ink) 24%, transparent);
+}
+html[data-site-theme="white"] .border-lime\/20 {
+  border-color: color-mix(in srgb, var(--site-lime-ink) 26%, transparent);
+}
+html[data-site-theme="white"] .border-lime\/25 {
+  border-color: color-mix(in srgb, var(--site-lime-ink) 30%, transparent);
+}
+html[data-site-theme="white"] .border-lime\/35 {
+  border-color: color-mix(in srgb, var(--site-lime-ink) 38%, transparent);
+}
+html[data-site-theme="white"] .border-lime\/40 {
+  border-color: color-mix(in srgb, var(--site-lime-ink) 42%, transparent);
+}
+html[data-site-theme="white"] .border-emerald\/15 {
+  border-color: color-mix(in srgb, var(--site-emerald-ink) 24%, transparent);
+}
+html[data-site-theme="white"] .border-emerald\/20 {
+  border-color: color-mix(in srgb, var(--site-emerald-ink) 28%, transparent);
+}
+
+html[data-site-theme="white"] .bg-lime\/5 {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 5%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/10 {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 9%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/12 {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 10%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/15 {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 12%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/\[0\.03\] {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 4%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/\[0\.035\] {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 5%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/\[0\.04\] {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 5.5%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/\[0\.05\] {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 6.5%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/\[0\.055\] {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 7%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/\[0\.06\] {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 7.5%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/\[0\.065\] {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 8%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/\[0\.07\] {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 8.5%, transparent);
+}
+html[data-site-theme="white"] .bg-lime\/\[0\.08\] {
+  background-color: color-mix(in srgb, var(--site-lime-ink) 9%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   Theme switching should never animate layout; only colour surfaces fade.
+   -------------------------------------------------------------------------- */
+html[data-site-theme] section,
+html[data-site-theme] footer,
+html[data-site-theme] header .liquid-toolbar {
+  transition:
+    background-color 0.45s var(--ease-out-soft),
+    border-color 0.45s var(--ease-out-soft);
+}
+
+/* Secondary text needs a little more weight on the light canvas. */
+html[data-site-theme="white"] .text-cream\/30 {
+  color: color-mix(in srgb, var(--site-ink) 45%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/40 {
+  color: color-mix(in srgb, var(--site-ink) 58%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/50 {
+  color: color-mix(in srgb, var(--site-ink) 64%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/55 {
+  color: color-mix(in srgb, var(--site-ink) 68%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/60 {
+  color: color-mix(in srgb, var(--site-ink) 72%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/62 {
+  color: color-mix(in srgb, var(--site-ink) 74%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/65 {
+  color: color-mix(in srgb, var(--site-ink) 76%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/70 {
+  color: color-mix(in srgb, var(--site-ink) 80%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/75 {
+  color: color-mix(in srgb, var(--site-ink) 84%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/80 {
+  color: color-mix(in srgb, var(--site-ink) 86%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/85 {
+  color: color-mix(in srgb, var(--site-ink) 90%, transparent);
+}
+html[data-site-theme="white"] .text-cream\/90 {
+  color: color-mix(in srgb, var(--site-ink) 94%, transparent);
+}
+
+/* Phone screenshots are server-rendered in Forest. Until hydration swaps the
+   src to the stored theme, keep a mismatched screenshot invisible so a
+   returning White/Dark visitor never sees a Forest flash. */
+img[data-theme-screen] {
+  transition: opacity 0.3s var(--ease-out-soft);
+}
+
+html[data-site-theme="white"] img[data-theme-screen]:not([data-screen-theme="white"]),
+html[data-site-theme="dark"] img[data-theme-screen]:not([data-screen-theme="dark"]) {
+  opacity: 0;
+}

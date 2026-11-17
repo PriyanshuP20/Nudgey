@@ -1,21 +1,17 @@
 name: CI
 
-# DISABLED for now (2026-11-01): every push to main was launching a full
-# Gradle assemble on GitHub-hosted runners — expensive on free Actions
-# minutes during infra churn. Re-enable the push/PR triggers when CI budget
-# matters less. `workflow_dispatch` keeps manual runs possible.
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
-  # push:
-  #   branches: [ main ]
-  # pull_request:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,19 +23,16 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Assemble + unit tests
+      - name: Assemble + host tests
         run: >
           ./gradlew
           :app:assembleDebug
           :app:testDebugUnitTest
-          :core:auth:testAndroidHostTest
-          :core:data:testAndroidHostTest
-          :core:navigation:testAndroidHostTest
-          :core:featureflags:testAndroidHostTest
-          :core:localization:testAndroidHostTest
-          :core:designsystem:testAndroidHostTest
-          :feature:focus:testAndroidHostTest
+          testAndroidHostTest
           --stacktrace
+
+      - name: Android lint
+        run: ./gradlew :app:lintDebug --stacktrace
 
       - name: Check localization key parity
         run: |
@@ -71,10 +64,72 @@ jobs:
             echo "::error::Hardcoded UI text found. Add the string to :core:localization and use stringResource/getString."
             exit 1
           fi
-      - name: Upload test reports
+
+      - name: Upload test and lint reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports
-          path: '**/build/reports/tests/**'
+          name: android-reports
+          path: |
+            **/build/reports/tests/**
+            app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Backend tests
+        working-directory: backend
+        run: ./gradlew test jacocoTestCoverageVerification --stacktrace
+
+      - name: Upload backend test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: backend/build/reports/tests/**
+          if-no-files-found: ignore
+
+  website:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
+
+      - name: Production dependency audit
+        run: npm audit --omit=dev
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

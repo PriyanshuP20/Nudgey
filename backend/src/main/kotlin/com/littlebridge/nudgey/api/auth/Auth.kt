@@ -86,6 +86,9 @@ class AuthService(config: AppConfig) {
             }
         }
         if (config.authDevMode) {
+            check(!config.appEnv.equals("production", ignoreCase = true)) {
+                "AUTH_DEV_MODE must not be enabled when APP_ENV=production"
+            }
             log.warn("AUTH_DEV_MODE is enabled; Firebase token verification is bypassed")
             return DevTokenVerifier()
         }

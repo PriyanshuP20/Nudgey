@@ -49,7 +49,9 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
 import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
@@ -93,7 +95,7 @@ fun ActivitySessionScreen(
         val activity = state.activity
         if (activity != null) {
             Image(
-                painter = painterResource(ActivitiesRes.drawable.activity_sapling_bright),
+                painter = themePainter(ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT, ActivitiesRes.drawable.activity_sapling_bright),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

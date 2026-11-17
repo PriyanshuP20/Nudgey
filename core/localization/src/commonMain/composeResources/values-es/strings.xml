@@ -39,6 +39,8 @@
     <string name="settings_sign_out">Cerrar sesión</string>
     <string name="settings_debug">Depuración</string>
     <string name="settings_telemetry">Telemetría</string>
+    <string name="settings_telemetry_consent">Analítica de uso</string>
+    <string name="settings_telemetry_consent_desc">Comparte datos de uso anónimos e informes de fallos. Desactivado de forma predeterminada.</string>
     <string name="settings_log_event">Registrar evento de analítica</string>
     <string name="settings_record_non_fatal">Registrar error no fatal</string>
     <string name="settings_feature_flags">Indicadores de funciones</string>
@@ -68,6 +70,10 @@
     <string name="settings_appearance">Apariencia</string>
     <string name="theme_system">Sistema</string>
     <string name="theme_forest">Bosque</string>
+    <string name="theme_ocean">Océano</string>
+    <string name="theme_ocean_focus_journey_title">Tu jardín de marea</string>
+    <string name="theme_ocean_focus_journey_body">Sigue enfocándote para hacer crecer tu arrecife y desbloquear nuevas etapas.</string>
+    <string name="theme_ocean_ambient_desc">Muestra burbujas flotantes y rayos de luz.</string>
     <string name="theme_white">Blanco</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>

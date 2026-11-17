@@ -49,7 +49,7 @@ when `AUTH_DEV_MODE=true`; that flag must remain false in production.
 
 - Render service **Nudgey** (free, Oregon): <https://nudgey.onrender.com>
 - Auto-deploys from `main` through the repository-root `Dockerfile`.
-- Current readiness: `/v1/healthz` → 200; `/v1/readyz` → **200** with
+- Current readiness (verified 2026-11-17): `/v1/healthz` → 200; `/v1/readyz` → **200** with
   Supabase Postgres + Firebase auth configured. Supabase Storage is optional
   and only affects export artifact delivery.
 
@@ -66,7 +66,9 @@ when `AUTH_DEV_MODE=true`; that flag must remain false in production.
 | Notifications (G3) | `PATCH /v1/devices/{clientId}`, `GET /v1/notifications`, `POST /v1/notifications/{id}/read`, `POST /v1/notifications/test` |
 | Internal jobs | `POST /internal/jobs/run` (token-guarded; not public OpenAPI) |
 
-The contract is `docs/tasks/task_8/api_inventory.md` (v4). Export artifacts use
+The current API status is `docs/api/CURRENT_API_STATUS.md`; the full v1
+contract is archived at `docs/archive/tasks/task_8/api_inventory.md` (v4).
+Export artifacts use
 Supabase Storage when `SUPABASE_URL` + `SUPABASE_STORAGE_KEY` are configured;
 otherwise the artifact is stored in Postgres and served through the authenticated
 download route (safe fallback for local/dev).
@@ -74,10 +76,11 @@ download route (safe fallback for local/dev).
 Current Supabase project: `vjhqjzcjzkbmzodujrje` (eu-central-1), session-mode
 pooler `aws-1-eu-central-1.pooler.supabase.com:5432`. Runtime role
 `nudgey_api` is DML-only; `nudgey_migrator` owns the schema. Flyway is at
-version 3 (baseline 0 + V1/V2/V3). `anon`/`authenticated` have no schema or
+version 4 (V1 baseline + V2 content + V3 notifications + V4 config flags). `anon`/`authenticated` have no schema or
 table grants; RLS remains disabled by design while the Data API is unused.
-`POST /v1/notifications/test` returns `503` until a Firebase service account
-is configured; the announcement list/read routes work without one.
+`POST /v1/notifications/test` is dev-only and returns 403 in production; FCM
+delivery itself requires a Firebase service account and returns 503 when it is
+not configured. Announcement list/read routes work without one.
 
 ## Environment
 
@@ -112,7 +115,7 @@ account deletion. No Docker is required.
 
 ## Runbooks & specs
 
-- Backend architecture: `docs/tasks/task_8/architecture.md` (§5 module tree,
+- Backend architecture: `docs/archive/tasks/task_8/architecture.md` (§5 module tree,
   §12 hosting/deployment, §23 V1 baseline DDL)
-- API contract: `docs/tasks/task_8/api_inventory.md` (v4)
-- Env inventory: `docs/tasks/task_8/requirements_gap.md` R-13
+- API contract: `docs/archive/tasks/task_8/api_inventory.md` (v4)
+- Env inventory: `docs/archive/tasks/task_8/requirements_gap.md` R-13

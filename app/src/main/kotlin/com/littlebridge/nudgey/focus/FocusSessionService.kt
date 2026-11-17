@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.ServiceCompat
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
@@ -42,11 +43,21 @@ class FocusSessionService : Service(), KoinComponent {
     private var monitorJob: Job? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForegroundSafely(notificationForCurrentState())
-        if (monitorJob?.isActive != true) {
-            monitorJob = scope.launch { monitorSession() }
+        return try {
+            if (!startForegroundSafely(notificationForCurrentState())) {
+                Log.e(TAG, "Foreground service start was rejected; stopping service")
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            if (monitorJob?.isActive != true) {
+                monitorJob = scope.launch { monitorSession() }
+            }
+            START_STICKY
+        } catch (t: Throwable) {
+            Log.e(TAG, "Foreground service failed to start; the in-app timer continues", t)
+            stopSelf()
+            START_NOT_STICKY
         }
-        return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -130,7 +141,7 @@ class FocusSessionService : Service(), KoinComponent {
         stopSelf()
     }
 
-    private fun startForegroundSafely(notification: Notification) {
+    private fun startForegroundSafely(notification: Notification): Boolean = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceCompat.startForeground(
                 this,
@@ -141,9 +152,14 @@ class FocusSessionService : Service(), KoinComponent {
         } else {
             startForeground(FocusNotificationContract.ONGOING_NOTIFICATION_ID, notification)
         }
+        true
+    } catch (t: Throwable) {
+        Log.e(TAG, "startForeground rejected", t)
+        false
     }
 
     private companion object {
+        const val TAG = "FocusSessionService"
         const val ACTIVE_REFRESH_MILLIS = 1_000L
         const val PAUSED_REFRESH_MILLIS = 2_000L
     }

@@ -41,7 +41,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
@@ -144,7 +146,7 @@ private fun FocusTreeCard(
             .border(1.dp, ProgressColors.Border.copy(alpha = 0.80f), ProgressCardShape),
     ) {
         Image(
-            painter = painterResource(ProgressRes.drawable.progress_sapling),
+            painter = themePainter(ThemeAssetSlot.PROGRESS_SAPLING, ProgressRes.drawable.progress_sapling),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             alignment = Alignment.BottomEnd,
@@ -187,7 +189,7 @@ private fun FocusTreeCard(
                 .padding(15.dp),
         ) {
             Text(
-                text = stringResource(Res.string.progress_focus_tree),
+                text = stringResource(nudgeyTheme().copy.focusJourneyTitle),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
@@ -195,7 +197,7 @@ private fun FocusTreeCard(
                 color = ProgressColors.Text,
             )
             Text(
-                text = stringResource(Res.string.progress_focus_tree_desc),
+                text = stringResource(nudgeyTheme().copy.focusJourneyBody),
                 modifier = Modifier.padding(top = 3.dp),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 15.sp),
                 color = ProgressColors.TextMuted,

@@ -52,3 +52,9 @@ interface UpdatePolicyRepository {
     val policy: StateFlow<AppUpdatePolicy?>
     suspend fun refresh(): AppUpdatePolicy?
 }
+
+/** Last-known-good update policy so a forced upgrade survives offline starts. */
+interface UpdatePolicyCache {
+    fun load(): AppUpdatePolicy?
+    fun save(policy: AppUpdatePolicy)
+}

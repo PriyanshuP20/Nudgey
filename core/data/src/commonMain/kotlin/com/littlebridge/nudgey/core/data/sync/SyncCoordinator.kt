@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.core.data.sync
 
 import com.littlebridge.nudgey.core.common.AppDispatchers
+import com.littlebridge.nudgey.core.common.AppLog
 import com.littlebridge.nudgey.core.common.DeviceInfoProvider
 import com.littlebridge.nudgey.core.common.PushTokenProvider
 import com.littlebridge.nudgey.core.common.TokenProvider
@@ -123,7 +124,7 @@ class SyncCoordinator(
                         lastError = null,
                     )
                 }
-                println("NudgeySync: success pending=$pending")
+                AppLog.debug("NudgeySync: success pending=$pending")
                 true
             } catch (e: ApiException) {
                 if (e.status == 401) {
@@ -145,13 +146,13 @@ class SyncCoordinator(
         runCatching { userData.deleteAll() }
         runCatching { store.clear() }
         tokenProvider.onAuthenticationLost()
-        println("NudgeySync: account gone; local data cleared")
+        AppLog.debug("NudgeySync: account gone; local data cleared")
     }
 
     private suspend fun fail(reason: String) {
         val pending = runCatching { store.pendingCount() }.getOrDefault(0)
         _status.update { it.copy(running = false, pendingOperations = pending, lastError = reason) }
-        println("NudgeySync: failed $reason")
+        AppLog.debug("NudgeySync: failed $reason")
     }
 
     private suspend fun ensureDevice() {
@@ -175,7 +176,7 @@ class SyncCoordinator(
             store.putState(SyncStore.KEY_DEVICE_VERSION, deviceInfo.appVersion)
         }
         syncPushToken(clientId)
-        println("NudgeySync: device ready $clientId version=${deviceInfo.appVersion}")
+        AppLog.debug("NudgeySync: device ready $clientId version=${deviceInfo.appVersion}")
     }
 
     private suspend fun syncPushToken(clientId: String) {
@@ -190,10 +191,10 @@ class SyncCoordinator(
             provider.subscribe(PUSH_TOPICS)
         }.onSuccess {
             store.putState(SyncStore.KEY_FCM_TOKEN, token)
-            println("NudgeySync: push token registered")
+            AppLog.debug("NudgeySync: push token registered")
         }.onFailure { error ->
             if (error is ApiException && error.status == 401) throw error
-            println("NudgeySync: push token registration failed ${error.message}")
+            AppLog.debug("NudgeySync: push token registration failed ${error.message}")
         }
     }
 
@@ -233,7 +234,7 @@ class SyncCoordinator(
             queued++
         }
         store.putState(SyncStore.KEY_BACKFILL_DONE, "true")
-        if (queued > 0) println("NudgeySync: backfilled $queued local session(s)")
+        if (queued > 0) AppLog.debug("NudgeySync: backfilled $queued local session(s)")
     }
 
     private suspend fun pushOutbox() {
@@ -242,7 +243,7 @@ class SyncCoordinator(
         repeat(25) {
             val ops = store.pending(20)
             if (ops.isEmpty()) return
-            println("NudgeySync: push ${ops.size} operation(s)")
+            AppLog.debug("NudgeySync: push ${ops.size} operation(s)")
             val response = api.push(
                 ops.map { op ->
                     SyncOperationDto(
@@ -292,14 +293,14 @@ class SyncCoordinator(
         store.putState(SyncStore.KEY_PREFERENCES_ROW_VERSION, server.rowVersion.toString())
         store.delete(op.operationId)
         store.enqueuePreferencesJson(preferences, clock.epochMillis(), server.rowVersion)
-        println("NudgeySync: rebased preferences after $reason")
+        AppLog.debug("NudgeySync: rebased preferences after $reason")
     }
 
     private suspend fun pullFeed() {
         var cursor = store.state(SyncStore.KEY_CURSOR)
         repeat(10) {
             val page = api.pull(cursor)
-            println("NudgeySync: pull ${page.response.results.size} entry(ies)")
+            AppLog.debug("NudgeySync: pull ${page.response.results.size} entry(ies)")
             page.response.results.forEach { applyEntry(it) }
             page.response.tombstones.forEach { tombstone ->
                 when (tombstone.kind) {
@@ -408,12 +409,12 @@ class SyncCoordinator(
                 )
             }
             if (next.isNullOrBlank() || next == cursor) {
-                println("NudgeySync: notifications $total")
+                AppLog.debug("NudgeySync: notifications $total")
                 return
             }
             cursor = next
         }
-        println("NudgeySync: notifications $total")
+        AppLog.debug("NudgeySync: notifications $total")
     }
 
     private fun PreferencesDto.toDomain(): FocusPreferences = FocusPreferences(

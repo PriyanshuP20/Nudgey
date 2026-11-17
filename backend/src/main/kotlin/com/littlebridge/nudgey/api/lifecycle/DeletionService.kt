@@ -36,6 +36,7 @@ class DeletionService(
                 """
                 SELECT id, firebase_uid FROM account_deletion_jobs
                 WHERE status IN ('purging_db','deleting_firebase')
+                  AND (next_retry_at IS NULL OR next_retry_at <= now())
                 LIMIT 100
                 """.trimIndent(),
             ).queryList { rs -> rs.uuid("id") to rs.getString("firebase_uid") }
@@ -154,11 +155,18 @@ class DeletionService(
                 database.withConnection { connection ->
                     connection.prepareStatement(
                         """
-                        UPDATE account_deletion_jobs
-                        SET status = 'failed', terminal_at = now(), error = ?
+                        UPDATE account_deletion_jobs SET
+                            attempts = attempts + 1,
+                            status = CASE WHEN attempts + 1 >= ? THEN 'failed' ELSE status END,
+                            next_retry_at = CASE
+                                WHEN attempts + 1 >= ? THEN NULL
+                                ELSE now() + (LEAST(attempts + 1, 30) * interval '1 minute')
+                            END,
+                            terminal_at = CASE WHEN attempts + 1 >= ? THEN now() ELSE NULL END,
+                            error = ?
                         WHERE id = ?
                         """.trimIndent(),
-                    ).bind(t.message?.take(500), jobId).update()
+                    ).bind(MAX_ATTEMPTS, MAX_ATTEMPTS, MAX_ATTEMPTS, t.message?.take(500), jobId).update()
                 }
             }
         }
@@ -170,5 +178,9 @@ class DeletionService(
                 "UPDATE account_deletion_jobs SET status = ? WHERE id = ?",
             ).bind(status, jobId).update()
         }
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 5
     }
 }

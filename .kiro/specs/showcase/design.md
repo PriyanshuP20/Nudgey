@@ -1,3 +1,8 @@
+> **Completed spec (updated 2026-11-17).** The theme model below uses the original `ThemeMode`
+> (`SYSTEM`/`LIGHT`/`DARK`) and is retained as history. The current app uses `ThemeChoice`/`ThemeId`
+> with **System, Forest, Ocean, White, Dark** (Forest default). See `docs/THEMING.md` and
+> `docs/STATUS.md`.
+
 # Design — In-app showcase (configurable features)
 
 > Steering: `ui.md`, `di-and-platform.md`, `localization.md`, `testing.md`, `feature-flags.md`.

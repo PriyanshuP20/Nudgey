@@ -8,6 +8,9 @@ interface CrashReporter {
     fun log(message: String)
     fun recordException(error: Throwable, context: Map<String, String> = emptyMap())
     fun setUserId(userId: String?)
+
+    /** Enables or disables collection at the provider level (consent gate). */
+    fun setCollectionEnabled(enabled: Boolean) = Unit
 }
 
 /** No-op crash reporter used when telemetry is disabled. */

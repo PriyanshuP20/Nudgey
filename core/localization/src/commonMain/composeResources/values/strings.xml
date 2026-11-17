@@ -82,6 +82,8 @@
     <string name="settings_log_out_confirm">Log out</string>
     <string name="settings_debug">Debug</string>
     <string name="settings_telemetry">Telemetry</string>
+    <string name="settings_telemetry_consent">Usage analytics</string>
+    <string name="settings_telemetry_consent_desc">Share anonymous usage data and crash reports. Off by default.</string>
     <string name="settings_log_event">Log analytics event</string>
     <string name="settings_record_non_fatal">Record non-fatal error</string>
     <string name="settings_feature_flags">Feature flags</string>
@@ -111,6 +113,10 @@
     <string name="settings_appearance">Appearance</string>
     <string name="theme_system">System</string>
     <string name="theme_forest">Forest</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_ocean_focus_journey_title">Your Tide Garden</string>
+    <string name="theme_ocean_focus_journey_body">Keep focusing to grow your reef and unlock new stages.</string>
+    <string name="theme_ocean_ambient_desc">Show floating bubbles and light rays.</string>
     <string name="theme_white">White</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

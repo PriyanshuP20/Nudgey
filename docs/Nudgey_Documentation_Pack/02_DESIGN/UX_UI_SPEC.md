@@ -1,6 +1,6 @@
 # UX / UI Specification
 
-Version 2.0 | Nudgey
+Version 3.0 | Updated 17 November 2026 | Nudgey
 
 ## 1. Experience principles
 
@@ -11,6 +11,10 @@ Version 2.0 | Nudgey
 5. Avoid addictive mechanics: no public leaderboards, punitive streak loss, random rewards, or
    infinite content.
 6. Respect Android navigation, font scaling, TalkBack, and reduced motion.
+
+> **Theme note:** screen descriptions below often use the Forest theme as the visual reference. The
+> active theme (System, Forest, Ocean, White, or Dark) changes the backdrop, glass, text, accents,
+> and app artwork across the whole app. Surface descriptions are not Forest-only claims.
 
 ## 2. Design tokens
 
@@ -24,14 +28,14 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 | Splash | Implemented | Full-screen leaf background, centered Mindful Pause icon, “A little more you” |
 | Value proposition carousel | Implemented | Three full-screen pages, swipe or side-tap navigation, hints, dots, CTA |
 | Login | Implemented | Visible in `on_device` or `provider` auth modes |
-| Home | Implemented | Nudgey home UI with live focus-time/streak stats; activity shortcuts open discovery; hero duration remains a placeholder |
+| Home | Implemented | Nudgey home UI with live focus-time/streak stats; activity shortcuts open discovery; hero duration comes from Focus settings |
 | Today | Planned | Daily mission, quick actions, progress strip |
-| Onboarding | Planned | Welcome, goal, routine |
+| Onboarding | Partial | Three-page value-proposition carousel implemented; goal/routine selection not implemented |
 | Focus session | Implemented | Persistent timer with configurable default duration, pause/resume, end confirmation, optional DND/reminder controls |
 | Session complete | Implemented | Sapling completion state with real focus-time, sessions-today, and streak stats |
 | Usage permission | Planned | Optional Usage Access explanation |
 | Interruption experiment | On hold | Policy and reliability review required |
-| Settings | Implemented | Dark forest hero, rich profile preview, journey shortcuts, grouped rows, branded sheets |
+| Settings | Implemented | Themed hero (Forest by default), rich profile preview, journey shortcuts, grouped rows, branded sheets |
 | Profile | Implemented | Live stats, Focus Tree, quote, achievements, statistics, history, goals |
 | Focus Mode settings | Implemented | Duration pills, break controls, quotes, ambient animation, screen-awake, and About card; unsupported sound/schedule rows hidden |
 | Missions | Implemented | Live Level/XP, Daily/Weekly/Special/Completed tabs, session-backed progress, rewards |
@@ -43,8 +47,8 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 | Activity session | Implemented | Persistent timed session, pause/resume, guidance, cancellation, restore |
 | Activity completion | Implemented | Success reveal, real duration, activity streak, Done / Find another |
 | Notifications | Implemented | Four permission/feed states, persisted history, category filters, read/delete/clear actions, typed destinations, and empty states |
-| Export/delete | Planned | Explicit confirmation and local deletion |
-| Empty/error states | Partial | Shared `EmptyState`, `ErrorState`, `LoadingState` exist |
+| Export/delete | Implemented | Local JSON export and confirmed local deletion |
+| Empty/error states | Implemented | Shared `EmptyState`, `ErrorState`, `LoadingState` used across core flows |
 
 ## 4. Implemented screens
 
@@ -74,14 +78,14 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 
 ### Settings
 
-- Full-screen dark forest hero with back navigation and the Nudgey bell artwork.
+- Full-screen themed hero with back navigation and the Nudgey bell artwork; Forest is the default reference.
 - Grouped backdrop-sampled glass cards: Account (rich profile preview), Focus Experience, Your Journey, Personalization, and Data & Privacy. Icon tiles, selection pills, back controls, and dialogs use the same liquid-glass language.
-- Appearance and Language use branded choice sheets for System/Light/Dark and English/Hindi/Spanish.
+- Appearance and Language use branded choice sheets for System/Forest/Ocean/White/Dark and English/Hindi/Spanish.
 - Notifications shows permission status, test notification, and a route to system notification settings.
 - Do Not Disturb and Keep Me in Focus open focused detail sheets. Data & Privacy provides local JSON export and confirmed deletion; unsupported premium, backgrounds, widgets, and cloud backup are hidden.
 - Your Journey links to Achievements, Statistics, Focus History, and Goals. The profile preview opens the full profile.
 - About shows auth/telemetry/API details; debug builds add feature flags, telemetry diagnostics, deep-link demo, and sign-out.
-- The Settings surface remains a dark, branded page even when the app-wide theme is light.
+- The Settings surface follows the active app theme (Forest, Ocean, White, or Dark).
 
 ### Missions
 
@@ -208,7 +212,7 @@ Four custom notification states extend the Nudgey focus experience:
 | Completed | Real session summary and sessions-today count, bright sapling | View Progress, Start Another |
 | Mindful break | Stacked-stone art and a gentle prompt | Start Focus, Dismiss |
 
-Notifications use dark forest-glass cards, translucent borders, lime accents, the Nudgey app icon,
+Notifications use theme-aware glass cards, translucent borders, lime/teal accents, the Nudgey app icon,
 custom typography, and full-width contextual art. They provide distinct collapsed and expanded
 RemoteViews layouts. In-card actions are at least 48dp tall. Pause, resume, and end update the same
 persisted session shown in the app. Completion starts the configured short/long break when auto-start

@@ -53,7 +53,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.focus_settings_hero_leaves
@@ -182,7 +184,7 @@ fun FocusModeSettingsScreen(
                 SettingsDivider(startPadding = 70.dp)
                 SettingsToggleRow(
                     title = stringResource(Res.string.focus_settings_ambient),
-                    subtitle = stringResource(Res.string.focus_settings_ambient_desc),
+                    subtitle = stringResource(nudgeyTheme().copy.ambientDescription),
                     checked = state.ambientAnimation,
                     onCheckedChange = viewModel::setAmbientAnimation,
                     leading = {
@@ -259,7 +261,7 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                 ),
         )
         Image(
-            painter = painterResource(SettingsRes.drawable.focus_settings_hero_leaves),
+            painter = themePainter(ThemeAssetSlot.FOCUS_HERO_LEAVES, SettingsRes.drawable.focus_settings_hero_leaves),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopEnd,

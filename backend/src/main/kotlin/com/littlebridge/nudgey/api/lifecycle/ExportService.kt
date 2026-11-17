@@ -42,7 +42,13 @@ class ExportService(
         if (!database.operational) return
         val queued = database.withConnection { connection ->
             connection.prepareStatement(
-                "SELECT id, user_id FROM export_jobs WHERE status = 'queued' AND user_id IS NOT NULL LIMIT 100",
+                """
+                SELECT id, user_id FROM export_jobs
+                WHERE status = 'queued'
+                  AND (next_retry_at IS NULL OR next_retry_at <= now())
+                  AND user_id IS NOT NULL
+                LIMIT 100
+                """.trimIndent(),
             ).queryList { rs -> rs.uuid("id") to rs.uuid("user_id") }
         }
         queued.forEach { (jobId, userId) ->
@@ -118,8 +124,19 @@ class ExportService(
             runCatching {
                 database.withConnection { connection ->
                     connection.prepareStatement(
-                        "UPDATE export_jobs SET status = 'failed', completed_at = now(), error = ? WHERE id = ?",
-                    ).bind(t.message?.take(500), jobId).update()
+                        """
+                        UPDATE export_jobs SET
+                            attempts = attempts + 1,
+                            status = CASE WHEN attempts + 1 >= ? THEN 'failed' ELSE 'queued' END,
+                            next_retry_at = CASE
+                                WHEN attempts + 1 >= ? THEN NULL
+                                ELSE now() + (LEAST(attempts + 1, 30) * interval '1 minute')
+                            END,
+                            completed_at = CASE WHEN attempts + 1 >= ? THEN now() ELSE NULL END,
+                            error = ?
+                        WHERE id = ?
+                        """.trimIndent(),
+                    ).bind(MAX_ATTEMPTS, MAX_ATTEMPTS, MAX_ATTEMPTS, t.message?.take(500), jobId).update()
                 }
             }
         }
@@ -296,4 +313,8 @@ class ExportService(
                 }
             }.forEach(::add)
         }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 5
+    }
 }

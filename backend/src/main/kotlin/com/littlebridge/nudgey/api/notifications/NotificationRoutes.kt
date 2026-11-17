@@ -44,7 +44,7 @@ fun Route.notificationRoutes(services: AppServices) {
     }
 
     post("/notifications/{notificationId}/read") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "notification-read", 120, 60)
         val response = services.notifications.markRead(
             authenticated.user.id,

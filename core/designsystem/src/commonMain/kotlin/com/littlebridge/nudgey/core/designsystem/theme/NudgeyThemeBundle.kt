@@ -16,6 +16,7 @@ data class NudgeyThemeBundle(
     val isDark: Boolean,
     val material: ColorScheme,
     val palette: NudgeyPalette,
+    val copy: NudgeyThemeCopy = FOREST_COPY,
 )
 
 object NudgeyThemeBundles {
@@ -26,6 +27,15 @@ object NudgeyThemeBundles {
         isDark = true,
         material = DarkColorScheme,
         palette = FOREST_PALETTE,
+    )
+
+    /** Deep-water identity with aqua light, coral warmth, and sand accents. */
+    val OCEAN = NudgeyThemeBundle(
+        id = ThemeId.OCEAN,
+        isDark = true,
+        material = OceanColorScheme,
+        palette = OCEAN_PALETTE,
+        copy = OCEAN_COPY,
     )
 
     /** Neutral light surfaces ("Basic White"). */
@@ -46,6 +56,7 @@ object NudgeyThemeBundles {
 
     fun of(id: ThemeId): NudgeyThemeBundle = when (id) {
         ThemeId.FOREST -> FOREST
+        ThemeId.OCEAN -> OCEAN
         ThemeId.WHITE -> WHITE
         ThemeId.DARK -> DARK
     }

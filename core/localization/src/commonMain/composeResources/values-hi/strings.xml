@@ -39,6 +39,8 @@
     <string name="settings_sign_out">साइन आउट</string>
     <string name="settings_debug">डीबग</string>
     <string name="settings_telemetry">टेलीमेट्री</string>
+    <string name="settings_telemetry_consent">उपयोग विश्लेषण</string>
+    <string name="settings_telemetry_consent_desc">अनाम उपयोग डेटा और क्रैश रिपोर्ट साझा करें। डिफ़ॉल्ट रूप से बंद।</string>
     <string name="settings_log_event">एनालिटिक्स ईवेंट लॉग करें</string>
     <string name="settings_record_non_fatal">गैर-घातक त्रुटि दर्ज करें</string>
     <string name="settings_feature_flags">फ़ीचर फ़्लैग</string>
@@ -68,6 +70,10 @@
     <string name="settings_appearance">रूप-रंग</string>
     <string name="theme_system">सिस्टम</string>
     <string name="theme_forest">फ़ॉरेस्ट</string>
+    <string name="theme_ocean">महासागर</string>
+    <string name="theme_ocean_focus_journey_title">आपका ज्वार बगीचा</string>
+    <string name="theme_ocean_focus_journey_body">अपने रीफ़ को बढ़ाने और नए चरण खोलने के लिए फ़ोकस करते रहें।</string>
+    <string name="theme_ocean_ambient_desc">तैरते बुलबुले और रोशनी की किरणें दिखाएँ।</string>
     <string name="theme_white">व्हाइट</string>
     <string name="theme_light">लाइट</string>
     <string name="theme_dark">डार्क</string>

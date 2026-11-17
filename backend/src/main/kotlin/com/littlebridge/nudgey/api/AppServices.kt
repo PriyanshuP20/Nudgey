@@ -6,6 +6,7 @@ import com.littlebridge.nudgey.api.config.AppConfig
 import com.littlebridge.nudgey.api.content.ContentService
 import com.littlebridge.nudgey.api.db.Database
 import com.littlebridge.nudgey.api.http.RateLimiter
+import com.littlebridge.nudgey.api.http.MetricsRegistry
 import com.littlebridge.nudgey.api.http.apiJson
 import com.littlebridge.nudgey.api.idempotency.IdempotencyService
 import com.littlebridge.nudgey.api.lifecycle.DeletionService
@@ -21,10 +22,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class AppServices(val config: AppConfig) : AutoCloseable {
     val database = Database(config)
     val auth = AuthService(config)
+    val metrics = MetricsRegistry()
     val account = AccountService(database)
     val mission = MissionService(database)
     val content = ContentService(database, apiJson)
@@ -40,6 +45,17 @@ class AppServices(val config: AppConfig) : AutoCloseable {
     val export = ExportService(database, config, apiJson, scope, storage = storage)
     val deletion = DeletionService(database, auth, scope, storage = storage)
 
+    init {
+        // Durable jobs retry on a bounded backoff without an external scheduler.
+        scope.launch {
+            while (isActive) {
+                delay(RETRY_SWEEP_INTERVAL_MILLIS)
+                runCatching { export.resumeQueued() }
+                runCatching { deletion.resumePending() }
+            }
+        }
+    }
+
     fun resumeDurableJobs() {
         export.resumeQueued()
         deletion.resumePending()
@@ -48,5 +64,9 @@ class AppServices(val config: AppConfig) : AutoCloseable {
     override fun close() {
         scope.cancel()
         database.close()
+    }
+
+    private companion object {
+        const val RETRY_SWEEP_INTERVAL_MILLIS = 60_000L
     }
 }

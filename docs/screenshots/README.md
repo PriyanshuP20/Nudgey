@@ -2,7 +2,7 @@
 
 Latest verified screenshots of Nudgey screens, captured from the connected device.
 
-Device: Samsung SM-X115 (Android 16, 800 x 1340) for the refreshed Phase 1 captures; earlier captures are from LG Wing (LM-F100, Android 13, 1080 x 2460).
+Device: Samsung SM-X115 (Android 16, 800 x 1340) for the refreshed Phase 1 captures; earlier captures are from LG Wing (LM-F100, Android 13, 1080 x 2460). The 2026-11-17 device smoke test used the SM-X115 and verified all five themes, but this registry still contains Forest captures unless a screen is explicitly noted otherwise.
 
 | Screen | File | Notes |
 |---|---|---|
@@ -37,9 +37,10 @@ Device: Samsung SM-X115 (Android 16, 800 x 1340) for the refreshed Phase 1 captu
 | Focus notification — completed | `notification_focus_completed.png` | Completed custom notification with session summary, View Progress, and Start Another |
 | Mindful break notification | `notification_mindful_break.png` | Custom reminder with stacked-stone art, Start Focus, and Dismiss |
 
-> **Pending refresh (2026-10-29):** `focus_completed.png`, `activity_completion.png`, and the Focus
-> error state have not been re-captured since the Phase 3 glass pass. Re-capture them after a full
-> timed-session/error-state run.
+> **Pending refresh:** `focus_completed.png`, `activity_completion.png`, and the Focus error state
+> still predate the latest glass/theme passes. Ocean, White, and Dark theme screen sets are not yet
+> represented in this registry. Re-capture after a full timed-session/error-state run and per-theme
+> pass; do not treat older files as current theme evidence.
 
 ## Update policy
 

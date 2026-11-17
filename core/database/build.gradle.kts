@@ -25,10 +25,6 @@ kotlin {
 
 sqldelight {
     databases {
-        create("PostDatabase") {
-            packageName.set("com.littlebridge.nudgey.core.database")
-            srcDirs.setFrom("src/commonMain/sqldelight/post")
-        }
         create("FocusDatabase") {
             packageName.set("com.littlebridge.nudgey.core.database.focus")
             srcDirs.setFrom("src/commonMain/sqldelight/focus")

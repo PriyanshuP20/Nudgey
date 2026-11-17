@@ -6,6 +6,8 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionAnchor
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionAnchorStore
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import kotlin.test.Test
@@ -114,6 +116,47 @@ class FocusSessionManagerTest {
     }
 
     @Test
+    fun restoreUsesMonotonicAnchorWhenWallClockJumpsForward() = runTest {
+        val fixture = Fixture()
+        fixture.manager.start(25)
+        fixture.clock.advance(elapsedMillis = 5 * 60_000L, epochMillis = 5 * 60_000L)
+
+        // Process death: the monotonic clock keeps running, but the wall clock
+        // moves forward by two hours before the app restarts.
+        fixture.clock.advance(elapsedMillis = 0L, epochMillis = 2 * 60 * 60_000L)
+
+        assertNotNull(fixture.manager.restore())
+        assertEquals(20L * 60_000L, fixture.manager.remainingMillis())
+    }
+
+    @Test
+    fun restoreFallsBackToWallClockAfterReboot() = runTest {
+        val fixture = Fixture()
+        fixture.manager.start(25)
+        fixture.clock.advance(elapsedMillis = 5 * 60_000L, epochMillis = 5 * 60_000L)
+
+        // A reboot resets elapsedRealtime, so the saved monotonic anchor is no
+        // longer valid. The wall clock (jumped forward) is authoritative.
+        fixture.clock.reboot(bootId = "boot-2")
+        fixture.clock.advance(elapsedMillis = 0L, epochMillis = 3 * 60 * 60_000L)
+
+        assertNotNull(fixture.manager.restore())
+        assertEquals(0L, fixture.manager.remainingMillis())
+    }
+
+    @Test
+    fun restoreNeverExceedsSessionDurationAfterBackwardClockJump() = runTest {
+        val fixture = Fixture()
+        fixture.manager.start(25)
+        fixture.clock.advance(elapsedMillis = 5 * 60_000L, epochMillis = 5 * 60_000L)
+        fixture.clock.reboot(bootId = "boot-2")
+        fixture.clock.advance(elapsedMillis = 0L, epochMillis = -60 * 60_000L)
+
+        assertNotNull(fixture.manager.restore())
+        assertEquals(25L * 60_000L, fixture.manager.remainingMillis())
+    }
+
+    @Test
     fun formattedTimeRoundsUpUntilTheNextWholeSecond() {
         assertEquals("25:00", formatFocusTime(25L * 60_000L))
         assertEquals("01:01", formatFocusTime(61_000L))
@@ -124,7 +167,8 @@ class FocusSessionManagerTest {
     private class Fixture {
         val clock = FakeClock()
         val repository = FakeFocusRepository()
-        val manager = FocusSessionManager(repository, clock)
+        val anchors = FakeAnchorStore()
+        val manager = FocusSessionManager(repository, clock, anchors)
     }
 
     private class FakeClock(
@@ -132,13 +176,34 @@ class FocusSessionManagerTest {
         private var epoch: Long = 1_700_000_000_000L,
         private var day: Long = 20_000L,
     ) : FocusSessionClock {
+        private var boot: String? = "boot-1"
+
         override fun elapsedRealtimeMillis(): Long = elapsed
         override fun epochMillis(): Long = epoch
         override fun localEpochDay(): Long = day
+        override fun bootId(): String? = boot
 
         fun advance(elapsedMillis: Long, epochMillis: Long) {
             elapsed += elapsedMillis
             epoch += epochMillis
+        }
+
+        fun reboot(bootId: String) {
+            boot = bootId
+            elapsed = 0L
+        }
+    }
+
+    private class FakeAnchorStore : FocusSessionAnchorStore {
+        var saved: FocusSessionAnchor? = null
+
+        override suspend fun load(): FocusSessionAnchor? = saved
+        override suspend fun save(anchor: FocusSessionAnchor) {
+            saved = anchor
+        }
+
+        override suspend fun clear() {
+            saved = null
         }
     }
 

@@ -283,4 +283,28 @@ class BackendIntegrationTest {
         val maintenance = services.maintenance.run()
         assertTrue(maintenance.containsKey("syncOperationsPruned"))
     }
+
+    @Test
+    fun `health reports live database state and readiness`() = testApplication {
+        application { module(config) }
+
+        val health = client.get("/v1/healthz")
+        assertEquals(HttpStatusCode.OK, health.status)
+        assertContains(health.bodyAsText(), "\"dbState\":\"ok\"")
+
+        val ready = client.get("/v1/readyz")
+        assertEquals(HttpStatusCode.OK, ready.status)
+        assertContains(ready.bodyAsText(), "\"database\":\"ok\"")
+        assertContains(ready.bodyAsText(), "\"auth\":\"ok\"")
+
+        val metricsDenied = client.get("/v1/metrics")
+        assertEquals(HttpStatusCode.Unauthorized, metricsDenied.status)
+
+        val metrics = client.get("/v1/metrics") {
+            header("Authorization", "Bearer test-jobs-token")
+        }
+        assertEquals(HttpStatusCode.OK, metrics.status)
+        assertContains(metrics.bodyAsText(), "\"requests\"")
+        assertContains(metrics.bodyAsText(), "\"routes\"")
+    }
 }

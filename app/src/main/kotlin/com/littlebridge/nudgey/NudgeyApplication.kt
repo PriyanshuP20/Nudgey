@@ -7,6 +7,9 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.littlebridge.nudgey.core.analytics.AnalyticsService
+import com.littlebridge.nudgey.core.analytics.CrashReporter
+import com.littlebridge.nudgey.core.analytics.TelemetryConsent
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.di.appModules
 import com.littlebridge.nudgey.sync.SyncWorker
@@ -34,6 +37,10 @@ class NudgeyApplication : Application() {
         appScope.launch {
             runCatching { GlobalContext.get().get<AuthRepository>().restore() }
         }
+        val koin = GlobalContext.get()
+        val telemetryEnabled = koin.get<TelemetryConsent>().isGranted()
+        koin.get<AnalyticsService>().setCollectionEnabled(telemetryEnabled)
+        koin.get<CrashReporter>().setCollectionEnabled(telemetryEnabled)
         schedulePeriodicSync()
     }
 
