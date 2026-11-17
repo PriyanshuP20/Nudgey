@@ -600,7 +600,7 @@ private enum class SettingsDialog {
 @Composable
 private fun SettingsHero(onBack: () -> Unit) {
     val theme = nudgeyTheme()
-    val isOcean = theme.id == ThemeId.OCEAN
+    val usesGear = theme.id == ThemeId.OCEAN || theme.id == ThemeId.FOREST
     val palette = theme.palette
     Box(modifier = Modifier.fillMaxWidth().height(292.dp)) {
         Box(
@@ -610,13 +610,13 @@ private fun SettingsHero(onBack: () -> Unit) {
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            (if (isOcean) palette.accent else SettingsColors.Lime).copy(alpha = 0.22f),
+                            (if (usesGear) palette.accent else SettingsColors.Lime).copy(alpha = 0.22f),
                             Color.Transparent,
                         ),
                     ),
                 ),
         )
-        if (isOcean) {
+        if (usesGear) {
             Image(
                 painter = themePainter(
                     ThemeAssetSlot.SETTINGS_HERO_GEAR,
@@ -676,7 +676,7 @@ private fun SettingsHero(onBack: () -> Unit) {
                 .align(Alignment.BottomStart)
                 .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
         ) {
-            if (isOcean) {
+            if (usesGear) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier

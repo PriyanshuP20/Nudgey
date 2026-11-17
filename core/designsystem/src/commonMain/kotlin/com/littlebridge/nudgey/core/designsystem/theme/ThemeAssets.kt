@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.core.designsystem.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import com.littlebridge.nudgey.core.designsystem.resources.Res
+import com.littlebridge.nudgey.core.designsystem.resources.forest_settings_hero_gear
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_forest
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_leaves
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_activity_sapling
@@ -100,14 +101,22 @@ internal object OceanThemeAssets {
     fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]
 }
 
+internal object ForestThemeAssets {
+    private val drawables: Map<ThemeAssetSlot, DrawableResource> = mapOf(
+        ThemeAssetSlot.SETTINGS_HERO_GEAR to Res.drawable.forest_settings_hero_gear,
+    )
+
+    fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]
+}
+
 /** Resolve themed artwork at the last possible moment. */
 @Composable
 fun themeDrawable(slot: ThemeAssetSlot, fallback: DrawableResource): DrawableResource {
     val theme = nudgeyTheme()
-    return if (theme.id == ThemeId.OCEAN) {
-        OceanThemeAssets.drawable(slot) ?: fallback
-    } else {
-        fallback
+    return when (theme.id) {
+        ThemeId.OCEAN -> OceanThemeAssets.drawable(slot) ?: fallback
+        ThemeId.FOREST -> ForestThemeAssets.drawable(slot) ?: fallback
+        else -> fallback
     }
 }
 
