@@ -324,7 +324,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 ### A11Y-01 / A11Y-04 / A11Y-08 — Large text and chart semantics
 
 - **Partial fix:** Progress metric cards now grow with font scale (154/196/236 dp at 1.0/1.3/2.0x), Progress and Mission tab strips grow above 1.15x, Settings row titles/subtitles allow extra lines at large text, and the focus-breakdown donut exposes a spoken summary of its slices.
-- **Tests:** `ProgressLayoutTest` covers the metric-card height contract. Full large-font and TalkBack audits remain device work.
+- **Tests:** `ProgressLayoutTest` covers the metric-card height contract and the shared missing-comparison note. Full large-font and TalkBack audits remain device work.
 - **Status:** PARTIAL (layout math covered; end-to-end large-font/TalkBack verification pending device unlock)
 - **Commit:** `b57b236`
 

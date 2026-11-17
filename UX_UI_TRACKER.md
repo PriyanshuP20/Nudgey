@@ -45,7 +45,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | Shipped | 23 |
 | Next | 2 |
 | Backlog | 32 |
-| Fixed review findings | 12 |
+| Fixed review findings | 13 |
 | Blocked | 0 |
 
 ---
@@ -192,7 +192,7 @@ Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`
 | REV-10 | Medallion rings are thin/aliased; dark discs read as stickers | Low | S | Backlog | Thicker ring, outer glow, page-matched disc |
 | REV-11 | Overview chart is cut by the bottom nav on first paint; the 25 m bar looks detached | Low | S | Backlog | Extra bottom clearance or shorter header |
 | REV-12 | Login microcopy and legal footer are borderline on contrast | Low | S | Backlog | Raise to `textMid`/`textHigh` tokens |
-| REV-13 | “No prior data” repeats four times in the Progress stat cards | Medium | S | Backlog | One insight line or per-card explanation |
+| REV-13 | “No prior data” repeats four times in the Progress stat cards | Medium | S | Fixed | One shared note in `1aff4bb` |
 | REV-14 | Focus disclaimer is ~11 sp and low contrast | Medium | S | Backlog | 12 sp, `textMid`, more line height |
 
 ## 8. Fixed findings
