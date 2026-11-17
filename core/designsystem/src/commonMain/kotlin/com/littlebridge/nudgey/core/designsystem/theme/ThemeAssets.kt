@@ -28,6 +28,7 @@ import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_music
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_walk
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_settings_hero_bell
+import com.littlebridge.nudgey.core.designsystem.resources.ocean_settings_hero_gear
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -57,6 +58,7 @@ enum class ThemeAssetSlot {
     PROGRESS_SAPLING,
     PROFILE_SAPLING,
     SETTINGS_HERO_BELL,
+    SETTINGS_HERO_GEAR,
     NOTIFICATION_BELL,
     ALL_CAUGHT_UP,
     RECOMMENDATION_WALK,
@@ -86,6 +88,7 @@ internal object OceanThemeAssets {
         ThemeAssetSlot.PROGRESS_SAPLING to Res.drawable.ocean_progress_sapling,
         ThemeAssetSlot.PROFILE_SAPLING to Res.drawable.ocean_profile_sapling,
         ThemeAssetSlot.SETTINGS_HERO_BELL to Res.drawable.ocean_settings_hero_bell,
+        ThemeAssetSlot.SETTINGS_HERO_GEAR to Res.drawable.ocean_settings_hero_gear,
         ThemeAssetSlot.NOTIFICATION_BELL to Res.drawable.ocean_notifications_bell,
         ThemeAssetSlot.ALL_CAUGHT_UP to Res.drawable.ocean_notifications_all_caught_up,
         ThemeAssetSlot.RECOMMENDATION_WALK to Res.drawable.ocean_recommendation_walk,

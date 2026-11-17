@@ -29,10 +29,11 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +62,7 @@ import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -597,6 +599,9 @@ private enum class SettingsDialog {
 
 @Composable
 private fun SettingsHero(onBack: () -> Unit) {
+    val theme = nudgeyTheme()
+    val isOcean = theme.id == ThemeId.OCEAN
+    val palette = theme.palette
     Box(modifier = Modifier.fillMaxWidth().height(292.dp)) {
         Box(
             modifier = Modifier
@@ -605,22 +610,38 @@ private fun SettingsHero(onBack: () -> Unit) {
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            SettingsColors.Lime.copy(alpha = 0.22f),
+                            (if (isOcean) palette.accent else SettingsColors.Lime).copy(alpha = 0.22f),
                             Color.Transparent,
                         ),
                     ),
                 ),
         )
-        Image(
-            painter = themePainter(ThemeAssetSlot.SETTINGS_HERO_BELL, SettingsRes.drawable.settings_hero_bell),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.TopEnd,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .width(188.dp)
-                .height(286.dp),
-        )
+        if (isOcean) {
+            Image(
+                painter = themePainter(
+                    ThemeAssetSlot.SETTINGS_HERO_GEAR,
+                    SettingsRes.drawable.settings_hero_bell,
+                ),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.TopEnd,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 26.dp, end = 2.dp)
+                    .size(214.dp),
+            )
+        } else {
+            Image(
+                painter = themePainter(ThemeAssetSlot.SETTINGS_HERO_BELL, SettingsRes.drawable.settings_hero_bell),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopEnd,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .width(188.dp)
+                    .height(286.dp),
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -655,15 +676,45 @@ private fun SettingsHero(onBack: () -> Unit) {
                 .align(Alignment.BottomStart)
                 .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
         ) {
-            Text(
-                text = stringResource(Res.string.settings_title),
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                ),
-                color = SettingsColors.Text,
-            )
+            if (isOcean) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(palette.accent.copy(alpha = 0.14f))
+                            .border(1.dp, palette.accent.copy(alpha = 0.38f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = null,
+                            tint = palette.accent,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(Res.string.settings_title),
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 36.sp,
+                            lineHeight = 42.sp,
+                        ),
+                        color = SettingsColors.Text,
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(Res.string.settings_title),
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 36.sp,
+                        lineHeight = 42.sp,
+                    ),
+                    color = SettingsColors.Text,
+                )
+            }
             Text(
                 text = stringResource(Res.string.settings_hero_subtitle),
                 modifier = Modifier.padding(top = 6.dp).width(250.dp),
