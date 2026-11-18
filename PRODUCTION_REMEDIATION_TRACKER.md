@@ -272,7 +272,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **31 tests, 0 failures** (26 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **125 automated tests** pass (4 app unit, 106 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
+- **Verification:** standard device suite **33 tests, 0 failures** (28 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **125 automated tests** pass (4 app unit, 106 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
 - **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
@@ -381,9 +381,11 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Change:** added a static `start_focus` shortcut with a native vector icon. Its intent uses the existing `nudgey://focus` deep link, so feature-flag gating and navigation stay in one place.
 - **Tests:** `StartFocusShortcutTest` starts the deep-link intent on the running activity and verifies the Focus screen opens.
 - **Verification:** deep link verified on the SM-X115; 26 standard + 5 opt-in adaptive tests pass. The launcher long-press presentation is manifest-driven and was not screenshot-captured.
-- **Remaining:** Tide Garden/Streak shortcuts need route-aware deep links so they open the specific tab/overlay rather than the generic Progress screen.
-- **Status:** PARTIAL (Start Focus shipped)
-- **Commit:** `f131230`
+- **Tide Garden/Streak:** added route-aware `nudgey://garden` and `nudgey://streak` links; `ProgressScreen` consumes a one-shot destination to open the Tide Garden dialog or select the Streak tab.
+- **Tests:** `ProgressDeepLinkTest` verifies both destinations; host resolver tests cover the new hosts; `StartFocusShortcutTest` covers Focus.
+- **Verification:** 28 standard + 5 opt-in adaptive tests pass on the SM-X115; host suite and lint pass.
+- **Status:** VERIFIED
+- **Commits:** `f131230`, `1e34f0f`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 

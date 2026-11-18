@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 30 |
+| Shipped | 31 |
 | Next | 0 |
 | Backlog | 32 |
 | Fixed review findings | 18 |
@@ -83,6 +83,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-27 | ADAPT-01c: compact-phone and foldable/split-width adaptive cases added alongside the tablet landscape cases | Adaptive | `54f43cd` — 5 opt-in adaptive tests pass on SM-X115 |
 | SHIP-28 | Ocean ambient bubbles promoted from the splash into the app theme; one shared canvas on every non-splash screen | Theme system | `21d8b69` — reduced-motion aware; `ThemeAmbientBubblesTest` passes |
 | SHIP-29 | Start Focus launcher shortcut backed by the existing `nudgey://focus` deep link | Platform | `f131230` — `StartFocusShortcutTest` verifies the intent opens Focus |
+| SHIP-30 | Tide Garden and Streak launcher shortcuts with route-aware `nudgey://garden` / `nudgey://streak` deep links | Platform | `1e34f0f` — `ProgressDeepLinkTest` verifies the garden dialog and Streak tab |
 
 ### Verified snapshot
 
@@ -155,7 +156,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | ADAPT-01c | Compact/large-phone/foldable/split-screen matrix | Validate every window class | P2 | M | Shipped | UX-01 — `54f43cd` |
 | ADAPT-02 | Predictive back + shared-element transitions | Modern navigation feel | P2 | S | Backlog | — |
 | ADAPT-03 | Per-tab scroll restoration and state preservation | Returning to a tab feels continuous | P2 | S | Backlog | — |
-| PLAT-01 | App shortcuts: Start 25-min focus, Tide Garden, Streak | Habit access from the launcher | P2 | S | Partial | Start Focus delivered in `f131230`; Tide Garden/Streak need route-aware links |
+| PLAT-01 | App shortcuts: Start 25-min focus, Tide Garden, Streak | Habit access from the launcher | P2 | S | Shipped | `f131230`, `1e34f0f` |
 | PLAT-02 | Home-screen widget: tide ring, streak, Start Focus | Glanceable progress | P2 | M | Backlog | X-08 |
 | PLAT-03 | Live focus notification with pause/skip and tide progress | Control without reopening the app | P2 | M | Backlog | E-09 |
 | PLAT-04 | Themed monochrome launcher icon (Android 13+) | Visual consistency | P3 | S | Backlog | — |
