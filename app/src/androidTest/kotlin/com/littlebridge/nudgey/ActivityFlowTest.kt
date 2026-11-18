@@ -2,6 +2,8 @@ package com.littlebridge.nudgey
 
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -50,6 +52,9 @@ class ActivityFlowTest {
     fun activitySessionPausesResumesAndCancelEndKeepsSession() {
         launchApp()
         openFeaturedSession()
+        node("activity_timer_ring").assert(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+        )
 
         node("activity_session_pause").performClick()
         waitForTag("activity_session_resume")

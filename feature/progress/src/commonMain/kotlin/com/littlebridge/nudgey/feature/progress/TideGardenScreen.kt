@@ -58,6 +58,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -474,6 +479,7 @@ private fun ReefProgressCard(
     nextStage: GardenStage?,
 ) {
     val palette = nudgeyTheme().palette
+    val progressLabel = stringResource(Res.string.progress_garden_progress, sessions, target)
     val shape = RoundedCornerShape(22.dp)
     Column(
         modifier = Modifier
@@ -502,7 +508,11 @@ private fun ReefProgressCard(
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(50))
-                .background(palette.glassBorderTop.copy(alpha = 0.20f)),
+                .background(palette.glassBorderTop.copy(alpha = 0.20f))
+                .semantics {
+                    contentDescription = progressLabel
+                    progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+                },
         ) {
             Box(
                 modifier = Modifier
@@ -542,6 +552,11 @@ private fun GardenStageRow(
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
+    val statusLabel = if (unlocked) {
+        stringResource(Res.string.progress_garden_unlocked)
+    } else {
+        stringResource(Res.string.progress_garden_sessions_to_unlock, remaining)
+    }
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = Modifier
@@ -555,6 +570,7 @@ private fun GardenStageRow(
                 shape = shape,
             )
             .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { stateDescription = statusLabel }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

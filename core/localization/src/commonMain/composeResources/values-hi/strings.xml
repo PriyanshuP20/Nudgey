@@ -281,6 +281,10 @@
     <string name="progress_garden_stages">चरण</string>
     <string name="progress_garden_complete">आपका रीफ़ पूरी तरह बढ़ चुका है।</string>
     <string name="progress_garden_footer">छोटे कदम। एक जीवंत रीफ़।</string>
+    <string name="a11y_calendar_today">आज</string>
+    <string name="a11y_calendar_focused">फ़ोकस किया</string>
+    <string name="a11y_calendar_no_focus">फ़ोकस नहीं</string>
+    <string name="a11y_calendar_future">भविष्य</string>
     <string name="progress_garden_stage_coral_desc">आपका रीफ़ एक छोटे कोरल बीज से शुरू होता है।</string>
     <string name="progress_garden_stage_jellyfish_desc">पाँच फ़ोकस सत्रों से जेलीफ़िश आती हैं।</string>
     <string name="progress_garden_stage_manta_desc">दस सत्रों से मंटा के लिए रास्ता खुलता है।</string>

@@ -59,6 +59,9 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun ActivitySessionScreen(
@@ -371,7 +374,13 @@ private fun SessionGuidance(activity: Activity) {
 @Composable
 private fun TimerRing(progress: Float, modifier: Modifier = Modifier) {
     val palette = nudgeyTheme().palette
-    Canvas(modifier = modifier) {
+    Canvas(
+        modifier = modifier
+            .testTag("activity_timer_ring")
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
+            },
+    ) {
         val stroke = 10.dp.toPx()
         val inset = stroke / 2
         drawArc(

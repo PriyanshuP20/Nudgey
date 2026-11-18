@@ -35,6 +35,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -234,6 +235,17 @@ private fun CalendarDayCell(
 ) {
     val palette = nudgeyTheme().palette
     val dateLabel = progressDateShort(day.epochDay)
+    val todayLabel = stringResource(Res.string.a11y_calendar_today)
+    val focusedLabel = stringResource(Res.string.a11y_calendar_focused)
+    val noFocusLabel = stringResource(Res.string.a11y_calendar_no_focus)
+    val futureLabel = stringResource(Res.string.a11y_calendar_future)
+    val stateLabel = when {
+        day.isToday && day.focused -> "$todayLabel, $focusedLabel"
+        day.isToday -> "$todayLabel, $noFocusLabel"
+        day.focused -> focusedLabel
+        day.future -> futureLabel
+        else -> noFocusLabel
+    }
     val background = when {
         day.isToday && day.focused -> ProgressColors.Lime.copy(alpha = 0.22f)
         day.isToday -> ProgressColors.Lime.copy(alpha = 0.06f)
@@ -252,7 +264,10 @@ private fun CalendarDayCell(
             .background(background)
             .border(if (day.isToday) 1.2.dp else 1.dp, border, CircleShape)
             .testTag(if (day.isToday) "streak_today" else "streak_day_${day.epochDay}")
-            .semantics { contentDescription = dateLabel },
+            .semantics {
+                contentDescription = dateLabel
+                stateDescription = stateLabel
+            },
         contentAlignment = Alignment.Center,
     ) {
         when {

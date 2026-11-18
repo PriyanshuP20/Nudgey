@@ -325,6 +325,10 @@
     <string name="progress_garden_stages">Stages</string>
     <string name="progress_garden_complete">Your reef is fully grown.</string>
     <string name="progress_garden_footer">Small steps. A living reef.</string>
+    <string name="a11y_calendar_today">Today</string>
+    <string name="a11y_calendar_focused">Focused</string>
+    <string name="a11y_calendar_no_focus">No focus</string>
+    <string name="a11y_calendar_future">Future</string>
     <string name="progress_garden_stage_coral_desc">Your reef begins with a single coral seed.</string>
     <string name="progress_garden_stage_jellyfish_desc">Five focused sessions bring drifting jellyfish to the reef.</string>
     <string name="progress_garden_stage_manta_desc">Ten sessions open the passage for a gliding manta.</string>

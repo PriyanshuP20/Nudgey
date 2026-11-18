@@ -27,7 +27,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,7 +125,14 @@ internal fun ProgressBarChart(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .semantics { contentDescription = bar.description },
+                                .testTag("progress_chart_bar_${bar.label}")
+                                .semantics {
+                                    contentDescription = bar.description
+                                    progressBarRangeInfo = ProgressBarRangeInfo(
+                                        bar.fraction.coerceIn(0f, 1f),
+                                        0f..1f,
+                                    )
+                                },
                             contentAlignment = Alignment.BottomCenter,
                         ) {
                             Box(

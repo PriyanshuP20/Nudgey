@@ -281,6 +281,10 @@
     <string name="progress_garden_stages">Etapas</string>
     <string name="progress_garden_complete">Tu arrecife está completamente crecido.</string>
     <string name="progress_garden_footer">Pequeños pasos. Un arrecife vivo.</string>
+    <string name="a11y_calendar_today">Hoy</string>
+    <string name="a11y_calendar_focused">Con concentración</string>
+    <string name="a11y_calendar_no_focus">Sin concentración</string>
+    <string name="a11y_calendar_future">Futuro</string>
     <string name="progress_garden_stage_coral_desc">Tu arrecife comienza con una sola semilla de coral.</string>
     <string name="progress_garden_stage_jellyfish_desc">Cinco sesiones de concentración traen medusas a la deriva.</string>
     <string name="progress_garden_stage_manta_desc">Diez sesiones abren el paso a una manta planeadora.</string>

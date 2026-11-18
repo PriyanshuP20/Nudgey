@@ -388,6 +388,7 @@ internal fun ProgressTabs(
                 modifier = Modifier
                     .weight(1f)
                     .height(tabHeight)
+                    .testTag("progress_tab_${tab.name.lowercase()}")
                     .clip(RoundedCornerShape(16.dp))
                     .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
                     .selectable(

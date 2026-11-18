@@ -77,6 +77,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -605,7 +607,11 @@ private fun FocusTimerRing(
     Box(
         modifier = Modifier
             .size(ringSize)
-            .semantics { contentDescription = timerDescription },
+            .testTag("focus_timer_ring")
+            .semantics {
+                contentDescription = timerDescription
+                progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (backdrop != null) {
