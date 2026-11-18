@@ -124,16 +124,15 @@ class AdaptiveLayoutTest {
 
     @Test
     fun landscapeFocusUsesSideBySideTimerAndControls() {
+        // Start in the wide window so Focus composes its two panes directly
+        // instead of reacting to a mid-session display-size change.
+        setDisplaySize(width = 1340, height = 800)
         launchApp()
         resetFocusState()
 
         composeRule.onNodeWithTag("home_start_focus").performClick()
         waitForTag("focus_screen")
         waitForTag("focus_pause_resume")
-
-        // Android 16 ignores orientation requests on large screens; use a
-        // landscape display override so the app receives a wide window.
-        setDisplaySize(width = 1340, height = 800)
         waitForTag("focus_timer_pane")
         waitForTag("focus_controls_pane")
 
