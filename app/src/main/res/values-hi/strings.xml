@@ -3,4 +3,6 @@
     <string name="notification_channel_general">सामान्य</string>
     <string name="notification_channel_general_description">सामान्य ऐप सूचनाएँ</string>
     <string name="shortcut_start_focus">फ़ोकस शुरू करें</string>
+    <string name="shortcut_tide_garden">टाइड गार्डन</string>
+    <string name="shortcut_streak">स्ट्रीक</string>
 </resources>

@@ -3,4 +3,6 @@
     <string name="notification_channel_general">General</string>
     <string name="notification_channel_general_description">Notificaciones generales de la aplicación</string>
     <string name="shortcut_start_focus">Iniciar enfoque</string>
+    <string name="shortcut_tide_garden">Jardín de mareas</string>
+    <string name="shortcut_streak">Racha</string>
 </resources>

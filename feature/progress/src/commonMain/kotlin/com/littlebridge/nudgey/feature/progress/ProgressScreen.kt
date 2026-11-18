@@ -49,17 +49,31 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+/** Destination requested by a route-aware deep link (launcher shortcut). */
+enum class ProgressDeepLink { STREAK, GARDEN }
+
 @Composable
 fun ProgressScreen(
     contentBottomPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
     onOpenProfile: (() -> Unit)? = null,
+    deepLinkDestination: ProgressDeepLink? = null,
+    onDeepLinkHandled: () -> Unit = {},
 ) {
     val viewModel: ProgressViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var overlay by remember { mutableStateOf<ProgressOverlay?>(null) }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
+    LaunchedEffect(deepLinkDestination, state.loaded) {
+        val destination = deepLinkDestination ?: return@LaunchedEffect
+        if (!state.loaded) return@LaunchedEffect
+        when (destination) {
+            ProgressDeepLink.STREAK -> viewModel.selectTab(ProgressTab.STREAK)
+            ProgressDeepLink.GARDEN -> overlay = ProgressOverlay.Garden
+        }
+        onDeepLinkHandled()
+    }
 
     when {
         state.error -> ProgressError(

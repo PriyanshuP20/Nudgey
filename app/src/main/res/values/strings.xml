@@ -3,4 +3,6 @@
     <string name="notification_channel_general">General</string>
     <string name="notification_channel_general_description">General application notifications</string>
     <string name="shortcut_start_focus">Start focus</string>
+    <string name="shortcut_tide_garden">Tide Garden</string>
+    <string name="shortcut_streak">Streak</string>
 </resources>

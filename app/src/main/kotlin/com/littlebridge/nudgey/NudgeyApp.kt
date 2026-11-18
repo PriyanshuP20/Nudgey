@@ -50,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -120,6 +121,7 @@ import com.littlebridge.nudgey.feature.home.HomeScreen
 import com.littlebridge.nudgey.feature.missions.MissionDetailScreen
 import com.littlebridge.nudgey.feature.notifications.NotificationsScreen
 import com.littlebridge.nudgey.feature.missions.MissionsScreen
+import com.littlebridge.nudgey.feature.progress.ProgressDeepLink
 import com.littlebridge.nudgey.feature.progress.ProgressScreen
 import com.littlebridge.nudgey.feature.settings.FocusModeSettingsScreen
 import com.littlebridge.nudgey.feature.settings.ProfileScreen
@@ -221,6 +223,7 @@ private fun MainScaffold() {
     val navBackdrop = rememberLayerBackdrop()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    var progressDeepLink by remember { mutableStateOf<ProgressDeepLink?>(null) }
 
     val deepLinkController = koinInject<DeepLinkController>()
     val deepLinkTarget by deepLinkController.pending.collectAsStateWithLifecycle()
@@ -347,7 +350,16 @@ private fun MainScaffold() {
             AppRoute.Notifications.route -> notificationsEnabled
             else -> false
         }
-        if (allowed) navController.navigate(target.route) { launchSingleTop = true }
+        if (allowed) {
+            if (target.route == AppRoute.Progress.route) {
+                progressDeepLink = when (target.arguments["destination"]) {
+                    "streak" -> ProgressDeepLink.STREAK
+                    "garden" -> ProgressDeepLink.GARDEN
+                    else -> null
+                }
+            }
+            navController.navigate(target.route) { launchSingleTop = true }
+        }
         deepLinkController.consume()
     }
 
@@ -707,6 +719,8 @@ private fun MainScaffold() {
                     FocusSystemBars()
                     ProgressScreen(
                         contentBottomPadding = contentBottomPadding,
+                        deepLinkDestination = progressDeepLink,
+                        onDeepLinkHandled = { progressDeepLink = null },
                         onOpenProfile = if (settingsEnabled) {
                             {
                                 navController.navigate(AppRoute.Profile.route) {

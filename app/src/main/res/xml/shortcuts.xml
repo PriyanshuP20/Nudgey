@@ -11,4 +11,26 @@
             android:targetClass="com.littlebridge.nudgey.MainActivity"
             android:targetPackage="com.littlebridge.nudgey" />
     </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_garden"
+        android:shortLabel="@string/shortcut_tide_garden"
+        android:shortcutId="tide_garden">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="nudgey://garden"
+            android:targetClass="com.littlebridge.nudgey.MainActivity"
+            android:targetPackage="com.littlebridge.nudgey" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_streak"
+        android:shortLabel="@string/shortcut_streak"
+        android:shortcutId="streak">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="nudgey://streak"
+            android:targetClass="com.littlebridge.nudgey.MainActivity"
+            android:targetPackage="com.littlebridge.nudgey" />
+    </shortcut>
 </shortcuts>
