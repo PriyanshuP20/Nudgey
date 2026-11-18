@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 26 |
+| Shipped | 27 |
 | Next | 1 |
 | Backlog | 32 |
 | Fixed review findings | 15 |
@@ -79,6 +79,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-23 | A11Y-05: in-app Reduce Motion and Haptics preferences wired through the design system and Settings | Accessibility | `7de9980` — nav/theme/icon haptics gated; `AccessibilityPreferencesTest` passes on SM-X115 |
 | SHIP-24 | A11Y-01 + A11Y-08: 130–200% large-text pass; goal ring, chart labels, metric cards, tab strips, and Settings wrapping; edge-to-edge unlock celebration | Accessibility | `c0092a5` — device-verified at 130% and 200%; `ProgressLayoutTest` guards scale heights |
 | SHIP-25 | A11Y-04: TalkBack semantics for chart bars, calendar days, Tide Garden stages/progress, mission bars, activity timer, and focus timer | Accessibility | `db190fd` — `TalkBackSemanticsTest` passes; 23 standard + 3 adaptive tests pass |
+| SHIP-26 | A11Y-07: EN/ES/HI string and plural parity; runtime language switch verified with restoration | Localization | `7b317b2` — `LocalizationTest` passes; RTL not applicable to shipped LTR locales |
 
 ### Verified snapshot
 
@@ -165,8 +166,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | A11Y-03 | Enforce 48 dp touch targets (hearts, chips, chevrons, back/help) | Touch accuracy | P1 | S | Shipped | E-01 — `d4d2312` |
 | A11Y-04 | TalkBack semantics for charts, Tide Garden stages, progress bars, live timers | Screen-reader parity | P1 | M | Shipped | E-01 — `db190fd` |
 | A11Y-05 | In-app Reduce Motion and Haptics settings (in addition to system setting) | User control | P1 | S | Shipped | UX-01, E-03 — `7de9980` |
-| A11Y-06 | Color-blind-safe status: icons + labels, never colour alone | Status clarity | P2 | S | Backlog | — |
-| A11Y-07 | Localization QA and RTL layout pass; plurals | ES/HI/RTL quality | P2 | M | Backlog | E-05 |
+| A11Y-06 | Color-blind-safe status: icons + labels, never colour alone | Status clarity | P2 | S | Verified | Audit found icons/labels on trends, missions, calendar, garden, and toggles |
+| A11Y-07 | Localization QA and RTL layout pass; plurals | ES/HI/RTL quality | P2 | M | Shipped | E-05 — `7b317b2` |
 | A11Y-08 | Dynamic type inside charts and compact cards | Scalable data UI | P2 | S | Shipped | E-01 — `c0092a5` |
 
 ## 6. Visual system
@@ -263,4 +264,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 19 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), A11Y-05 motion/haptics (`SHIP-23`, `7de9980`), the 130/200% large-text pass (`SHIP-24`, `c0092a5`), and TalkBack semantics (`SHIP-25`, `db190fd`). Device suite: 23 standard + 3 opt-in adaptive tests pass on the SM-X115. |
+| 19 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), A11Y-05 motion/haptics (`SHIP-23`, `7de9980`), the 130/200% large-text pass (`SHIP-24`, `c0092a5`), TalkBack semantics (`SHIP-25`, `db190fd`), and localization QA (`SHIP-26`, `7b317b2`). Device suite: 24 standard + 3 opt-in adaptive tests pass on the SM-X115. |
