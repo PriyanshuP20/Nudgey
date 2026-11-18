@@ -368,6 +368,14 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commit:** `21d8b69`
 
+### REV-10 / REV-11 — Medallion rings and chart clearance
+
+- **REV-10 fix:** Tide Garden hero/stage medallions now draw a 1.8 dp ring aligned to the artwork’s baked ring, a soft accent halo, and a page-matched disc behind the art. Locked stage rings stay subdued.
+- **REV-11 verification:** the Overview chart and its labels render fully at 100/130/200%; the earlier cut/detached-bar finding is resolved by the bottom clearance and chart label work (`c83ad0c`, `c0092a5`).
+- **Verification:** device screenshots of the manta celebration and Tide Garden stage list; 25 standard + 5 opt-in adaptive tests pass; lint clean.
+- **Status:** VERIFIED
+- **Commit:** `110781a`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.

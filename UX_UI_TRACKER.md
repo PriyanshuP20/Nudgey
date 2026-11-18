@@ -45,7 +45,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | Shipped | 29 |
 | Next | 0 |
 | Backlog | 32 |
-| Fixed review findings | 16 |
+| Fixed review findings | 18 |
 | Blocked | 0 |
 
 ---
@@ -195,8 +195,8 @@ Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`
 | REV-04 | Home headline accent after “life.” reads as a Wi-Fi symbol | Medium | S | Fixed | Layered wave mark in `100fbea` |
 | REV-08 | Violet/amber decorative icon tiles break the Ocean palette | Medium | M | Fixed | Ocean Settings/Progress decorative hues mapped to aqua/teal; device-verified (`608c63c`) |
 | REV-09 | Focus Mode turtle header has a visible rectangular crop seam | Medium | S | Fixed | Radial feather mask in `100fbea` |
-| REV-10 | Medallion rings are thin/aliased; dark discs read as stickers | Low | S | Backlog | Thicker ring, outer glow, page-matched disc |
-| REV-11 | Overview chart is cut by the bottom nav on first paint; the 25 m bar looks detached | Low | S | Backlog | Extra bottom clearance or shorter header |
+| REV-10 | Medallion rings are thin/aliased; dark discs read as stickers | Low | S | Fixed | Thicker aligned ring, halo, and page-matched disc (`110781a`) |
+| REV-11 | Overview chart is cut by the bottom nav on first paint; the 25 m bar looks detached | Low | S | Fixed | Full chart and labels verified at 130/200%; clearance and chart labels fixed in `c83ad0c`/`c0092a5` |
 | REV-12 | Login microcopy and legal footer are borderline on contrast | Low | S | Fixed | Placeholder/legal/guest copy raised to `textMid` in `d4d2312` |
 | REV-13 | “No prior data” repeats four times in the Progress stat cards | Medium | S | Fixed | One shared note in `1aff4bb` |
 | REV-14 | Focus disclaimer is ~11 sp and low contrast | Medium | S | Fixed | 12 sp `textMid` in `d4d2312` |
@@ -218,6 +218,8 @@ Severity comes from the on-device review. `REV-01`, `REV-02`, `REV-03`, `REV-05`
 | REV-12 | Login microcopy/legal contrast | Placeholder, legal, and guest microcopy raised to `textMid` | `d4d2312` |
 | REV-14 | Focus disclaimer size/contrast | 12 sp `textMid` | `d4d2312` |
 | REV-08 | Violet/amber Ocean decorative tiles | Gold/purple resolve to Ocean aqua/teal; Forest unchanged | `608c63c` |
+| REV-10 | Thin medallion rings | 1.8 dp aligned ring, halo, and page-matched disc | `110781a` |
+| REV-11 | Chart cut/detached bar | Full chart verified at 130/200%; labels/clearance previously fixed | `c0092a5` |
 
 **Resolved:** pack-art consistency is resolved for Activities, and the Focus Mode turtle header now feathers into the gradient (`REV-09`).
 
