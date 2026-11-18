@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 28 |
+| Shipped | 29 |
 | Next | 0 |
 | Backlog | 32 |
 | Fixed review findings | 16 |
@@ -81,6 +81,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-25 | A11Y-04: TalkBack semantics for chart bars, calendar days, Tide Garden stages/progress, mission bars, activity timer, and focus timer | Accessibility | `db190fd` — `TalkBackSemanticsTest` passes; 23 standard + 3 adaptive tests pass |
 | SHIP-26 | A11Y-07: EN/ES/HI string and plural parity; runtime language switch verified with restoration | Localization | `7b317b2` — `LocalizationTest` passes; RTL not applicable to shipped LTR locales |
 | SHIP-27 | ADAPT-01c: compact-phone and foldable/split-width adaptive cases added alongside the tablet landscape cases | Adaptive | `54f43cd` — 5 opt-in adaptive tests pass on SM-X115 |
+| SHIP-28 | Ocean ambient bubbles promoted from the splash into the app theme; one shared canvas on every non-splash screen | Theme system | `21d8b69` — reduced-motion aware; `ThemeAmbientBubblesTest` passes |
 
 ### Verified snapshot
 
@@ -183,6 +184,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | VIS-06 | Illustration/medallion size system (132/190/210/220) and ring weight | Scalable artwork | P2 | S | Backlog | — |
 | VIS-07 | Medallion ring quality: thicker stroke, no aliasing at small sizes | Premium finish | P3 | S | Backlog | — |
 | VIS-08 | Replace baked English duration/icon chips in activity art with native overlays or localized assets | Correct ES/HI cards | P2 | M | Backlog | E-05 |
+| VIS-09 | Ocean ambient bubbles on every screen | Living Ocean identity | P2 | S | Shipped | `21d8b69` |
 
 ## 7. Review findings still open
 
@@ -266,4 +268,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 19 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), A11Y-05 motion/haptics (`SHIP-23`, `7de9980`), the 130/200% large-text pass (`SHIP-24`, `c0092a5`), TalkBack semantics (`SHIP-25`, `db190fd`), and localization QA (`SHIP-26`, `7b317b2`). Device suite: 24 standard + 5 opt-in adaptive tests pass on the SM-X115. |
+| 19 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), A11Y-05 motion/haptics (`SHIP-23`, `7de9980`), the 130/200% large-text pass (`SHIP-24`, `c0092a5`), TalkBack semantics (`SHIP-25`, `db190fd`), localization QA (`SHIP-26`, `7b317b2`), the adaptive matrix (`SHIP-27`, `54f43cd`), and theme-wide Ocean bubbles (`SHIP-28`, `21d8b69`). Device suite: 25 standard + 5 opt-in adaptive tests pass on the SM-X115. |

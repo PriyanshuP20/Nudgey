@@ -272,7 +272,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **29 tests, 0 failures** (24 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **125 automated tests** pass (4 app unit, 106 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
+- **Verification:** standard device suite **30 tests, 0 failures** (25 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **125 automated tests** pass (4 app unit, 106 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
 - **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
@@ -358,6 +358,15 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Verification:** device screenshots on Settings and Progress Goals confirm aqua/teal decorative tiles with Forest unchanged; 24 standard + 5 opt-in adaptive tests pass.
 - **Status:** VERIFIED
 - **Commit:** `608c63c`
+
+### Theme-wide Ocean ambient bubbles
+
+- **Change:** the splash-only bubble field moved into `core/designsystem` as `OceanAmbientBubbles`. The app shell overlays one shared canvas above every non-splash screen when the active theme is Ocean; Forest/White/Dark render none. The splash reuses the same component at full strength, and the app shell runs it at 55% (35% over onboarding) so content stays readable.
+- **Behavior:** one infinite transition for the whole app, no per-screen animation instances, no input consumption. `rememberReduceMotion` freezes the field at a stable phase.
+- **Tests:** `ThemeAmbientBubblesTest` verifies the overlay appears in Ocean and disappears in Forest. The standard suite confirms the canvas does not block any existing click path.
+- **Verification:** 25 standard + 5 opt-in adaptive device tests pass; host suite and lint pass. Home, Focus, and Progress screenshots show the subtle field.
+- **Status:** VERIFIED
+- **Commit:** `21d8b69`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 
