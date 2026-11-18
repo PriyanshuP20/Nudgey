@@ -355,8 +355,8 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 ### REV-08 — Ocean decorative tile palette
 
 - **Fix:** `SettingsColors.Gold`/`Purple` and `ProgressColors.Gold`/`Purple` now resolve to Ocean aqua/teal when the active theme is Ocean. Forest keeps its warm-gold and violet identity; blue/teal/coral semantic hues are unchanged.
-- **Verification:** compiles and host checks pass. The device went offline before the post-install screenshot, so visual verification is pending reconnect.
-- **Status:** IMPLEMENTED (device verification pending)
+- **Verification:** device screenshots on Settings and Progress Goals confirm aqua/teal decorative tiles with Forest unchanged; 24 standard + 5 opt-in adaptive tests pass.
+- **Status:** VERIFIED
 - **Commit:** `608c63c`
 
 ### TEST-02 — Coverage, performance, load, and security gates
