@@ -49,16 +49,12 @@ class AdaptiveLayoutTest {
 
     @After
     fun tearDown() {
+        // Clear any focus state before touching the display override; a hung
+        // reset must not leak an active session into the next test.
+        resetFocusState()
         runCatching { setDisplaySize(reset = true) }
         scenario?.close()
         scenario = null
-        runCatching {
-            runBlocking {
-                val koin = GlobalContext.get()
-                koin.get<FocusSessionManager>().cancel()
-                koin.get<BreakSessionManager>().clear()
-            }
-        }
     }
 
     @Test
@@ -79,6 +75,33 @@ class AdaptiveLayoutTest {
             "Home Start Focus $start should clear the navigation rail $rail",
             start.left >= rail.right - 1f,
         )
+    }
+
+    @Test
+    fun compactPhoneKeepsBottomNavigation() {
+        // 480x1000 px at the tablet's 213 dpi is ~360x750 dp.
+        setDisplaySize(width = 480, height = 1000)
+        launchApp()
+
+        waitForTag("home_start_focus")
+        assertMinTarget("nav_home")
+        composeRule.onAllNodesWithTag("rail_home", useUnmergedTree = true).assertCountEquals(0)
+        composeRule.onAllNodesWithTag("home_wide", useUnmergedTree = true).assertCountEquals(0)
+
+        val start = bounds("home_start_focus")
+        assertTrue("Start Focus should stay inside the compact window", start.left >= 0f)
+    }
+
+    @Test
+    fun foldableWidthSwitchesToNavigationRail() {
+        // 960x800 px at 213 dpi is ~720x600 dp: safely above the 700 dp rail breakpoint.
+        setDisplaySize(width = 960, height = 800)
+        launchApp()
+
+        waitForTag("rail_home")
+        composeRule.onAllNodesWithTag("nav_home", useUnmergedTree = true).assertCountEquals(0)
+        // At this width the rail consumes 88 dp, so the Home content is still
+        // single-column; two columns are covered by the landscape test.
     }
 
     @Test
@@ -131,6 +154,9 @@ class AdaptiveLayoutTest {
             .putBoolean(KEY_VALUE_PROPS_SEEN, true)
             .commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)
+        // A previous test may have left a focus session active; Home would then
+        // show "Resume focus" instead of the start button that all cases await.
+        resetFocusState()
         waitForTag("home_start_focus")
     }
 
