@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -406,6 +407,8 @@ private fun DailyGoalHeader(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
+    val fontScale = LocalDensity.current.fontScale
+    val ringSize = (52 * fontScale.coerceIn(1f, 1.75f)).dp
     val goal = dailyGoalSessions.coerceAtLeast(1)
     val progress by animateFloatAsState(
         targetValue = (sessionsToday.toFloat() / goal).coerceIn(0f, 1f),
@@ -416,7 +419,7 @@ private fun DailyGoalHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier.size(ringSize),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -444,8 +447,11 @@ private fun DailyGoalHeader(
             }
             Text(
                 text = stringResource(Res.string.progress_goal_fraction, sessionsToday, goal),
+                modifier = Modifier.padding(horizontal = 4.dp),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
+                maxLines = 1,
+                softWrap = false,
             )
         }
         Spacer(modifier = Modifier.width(12.dp))

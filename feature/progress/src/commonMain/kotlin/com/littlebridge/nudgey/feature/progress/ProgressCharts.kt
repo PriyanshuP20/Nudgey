@@ -26,10 +26,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.localization.*
@@ -42,6 +44,13 @@ internal data class ProgressBarData(
     val description: String,
 )
 
+/** The chart grows with text scale so axis and day labels are never clipped. */
+internal fun progressChartHeight(fontScale: Float): Dp = when {
+    fontScale >= 1.6f -> 264.dp
+    fontScale > 1.15f -> 216.dp
+    else -> 184.dp
+}
+
 @Composable
 internal fun ProgressBarChart(
     bars: List<ProgressBarData>,
@@ -50,17 +59,23 @@ internal fun ProgressBarChart(
     emptyText: String,
     modifier: Modifier = Modifier,
 ) {
+    val fontScale = LocalDensity.current.fontScale
+    val largeText = fontScale > 1.15f
+    val chartHeight = progressChartHeight(fontScale)
+    val topInset = if (largeText) 30.dp else 18.dp
+    val bottomInset = if (largeText) 36.dp else 20.dp
+    val axisWidth = if (largeText) 58.dp else 44.dp
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(184.dp),
+            .height(chartHeight),
         verticalAlignment = Alignment.Bottom,
     ) {
         Column(
             modifier = Modifier
-                .width(44.dp)
+                .width(axisWidth)
                 .fillMaxHeight()
-                .padding(top = 18.dp, bottom = 20.dp),
+                .padding(top = topInset, bottom = bottomInset),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             axisLabels.forEach { label ->
@@ -76,7 +91,7 @@ internal fun ProgressBarChart(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 18.dp, bottom = 20.dp),
+                    .padding(top = topInset, bottom = bottomInset),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 repeat(3) {
@@ -101,7 +116,7 @@ internal fun ProgressBarChart(
                             color = ProgressColors.TextMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Clip,
-                            modifier = Modifier.height(18.dp),
+                            modifier = Modifier.padding(bottom = 2.dp),
                         )
                         Box(
                             modifier = Modifier
@@ -123,7 +138,7 @@ internal fun ProgressBarChart(
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = ProgressColors.TextMuted,
                             maxLines = 1,
-                            modifier = Modifier.height(20.dp).padding(top = 4.dp),
+                            modifier = Modifier.padding(top = 4.dp),
                         )
                     }
                 }
@@ -132,7 +147,7 @@ internal fun ProgressBarChart(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = 18.dp, bottom = 20.dp)
+                        .padding(top = topInset, bottom = bottomInset)
                         .background(ProgressColors.Background.copy(alpha = 0.38f)),
                     contentAlignment = Alignment.Center,
                 ) {

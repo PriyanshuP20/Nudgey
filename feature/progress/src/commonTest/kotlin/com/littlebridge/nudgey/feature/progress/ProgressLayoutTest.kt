@@ -7,6 +7,13 @@ import kotlin.test.assertEquals
 class ProgressLayoutTest {
 
     @Test
+    fun `chart grows with font scale`() {
+        assertEquals(184.dp, progressChartHeight(1f))
+        assertEquals(216.dp, progressChartHeight(1.3f))
+        assertEquals(264.dp, progressChartHeight(2f))
+    }
+
+    @Test
     fun `repeated missing comparisons collapse to one note`() {
         assertEquals(false, shouldShareNoPriorNote(0))
         assertEquals(false, shouldShareNoPriorNote(1))
