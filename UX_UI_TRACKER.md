@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 31 |
+| Shipped | 32 |
 | Next | 0 |
 | Backlog | 32 |
 | Fixed review findings | 18 |
@@ -84,6 +84,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-28 | Ocean ambient bubbles promoted from the splash into the app theme; one shared canvas on every non-splash screen | Theme system | `21d8b69` — reduced-motion aware; `ThemeAmbientBubblesTest` passes |
 | SHIP-29 | Start Focus launcher shortcut backed by the existing `nudgey://focus` deep link | Platform | `f131230` — `StartFocusShortcutTest` verifies the intent opens Focus |
 | SHIP-30 | Tide Garden and Streak launcher shortcuts with route-aware `nudgey://garden` / `nudgey://streak` deep links | Platform | `1e34f0f` — `ProgressDeepLinkTest` verifies the garden dialog and Streak tab |
+| SHIP-31 | VIS-08: localized native duration pills cover the baked English chips on Ocean activity cards/banners | Localization | `c389cfb` — verified in English and Hindi |
 
 ### Verified snapshot
 
@@ -185,7 +186,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | VIS-05 | Glass hierarchy: page/card/control levels with fixed blur, tint, shadow | Depth consistency | P2 | M | Backlog | E-03 |
 | VIS-06 | Illustration/medallion size system (132/190/210/220) and ring weight | Scalable artwork | P2 | S | Backlog | — |
 | VIS-07 | Medallion ring quality: thicker stroke, no aliasing at small sizes | Premium finish | P3 | S | Backlog | — |
-| VIS-08 | Replace baked English duration/icon chips in activity art with native overlays or localized assets | Correct ES/HI cards | P2 | M | Backlog | E-05 |
+| VIS-08 | Replace baked English duration/icon chips in activity art with native overlays or localized assets | Correct ES/HI cards | P2 | M | Shipped | E-05 — `c389cfb` |
 | VIS-09 | Ocean ambient bubbles on every screen | Living Ocean identity | P2 | S | Shipped | `21d8b69` |
 
 ## 7. Review findings still open

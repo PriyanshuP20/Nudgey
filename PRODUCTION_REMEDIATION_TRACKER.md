@@ -387,6 +387,14 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commits:** `f131230`, `1e34f0f`
 
+### VIS-08 — Localized activity duration chips
+
+- **Defect:** the Ocean activity card/banner assets contain baked English duration pills (“5 min” / “10 min”), so Spanish and Hindi users saw English units.
+- **Fix:** Ocean cards and banners now draw an opaque, localized `ActivityPill` over the baked top-end chip, using `activity_minutes` (“5 मिनट” in Hindi, “5 min” in Spanish). The detail screen keeps its existing localized bottom-start pill; the top-end baked chip sits under the system/action chrome. Forest art and native chrome are unchanged.
+- **Verification:** device screenshots in English and Hindi show the native pills fully covering the baked chips; the detail banner shows the localized bottom pill. 28 standard + 5 opt-in adaptive tests pass; host suite and lint pass.
+- **Status:** VERIFIED
+- **Commit:** `c389cfb`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.
