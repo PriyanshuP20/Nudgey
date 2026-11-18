@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
@@ -125,6 +126,12 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                 },
                             )
                             else -> NudgeyApp()
+                        }
+                        if (!showSplash) {
+                            OceanAmbientBubbles(
+                                modifier = Modifier.matchParentSize(),
+                                alphaScale = if (showValueProps) 0.35f else 0.55f,
+                            )
                         }
                         UpdateGate()
                     }

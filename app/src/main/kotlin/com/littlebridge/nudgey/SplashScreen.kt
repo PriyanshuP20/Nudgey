@@ -2,13 +2,7 @@ package com.littlebridge.nudgey
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,17 +24,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
-import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
@@ -51,7 +43,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.splash_tagline
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.sin
 
 @Composable
 fun NudgeySplashScreen(
@@ -108,7 +99,10 @@ fun NudgeySplashScreen(
             )
         }
         if (theme.id == ThemeId.OCEAN) {
-            OceanSplashBubbles(modifier = Modifier.matchParentSize())
+            OceanAmbientBubbles(
+                modifier = Modifier.matchParentSize(),
+                alphaScale = 1f,
+            )
         }
         Column(
             modifier = Modifier
@@ -146,62 +140,6 @@ fun NudgeySplashScreen(
                 color = taglineColor,
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-private data class SplashBubble(
-    val x: Float,
-    val radius: Float,
-    val phase: Float,
-)
-
-private val splashBubbles = listOf(
-    SplashBubble(0.10f, 9f, 0.05f),
-    SplashBubble(0.18f, 4f, 0.42f),
-    SplashBubble(0.27f, 6f, 0.74f),
-    SplashBubble(0.34f, 3f, 0.22f),
-    SplashBubble(0.63f, 5f, 0.58f),
-    SplashBubble(0.72f, 8f, 0.12f),
-    SplashBubble(0.79f, 4f, 0.66f),
-    SplashBubble(0.88f, 6f, 0.34f),
-    SplashBubble(0.93f, 3f, 0.86f),
-    SplashBubble(0.06f, 5f, 0.62f),
-    SplashBubble(0.55f, 3f, 0.90f),
-    SplashBubble(0.45f, 2f, 0.50f),
-)
-
-@Composable
-private fun OceanSplashBubbles(modifier: Modifier = Modifier) {
-    val reduceMotion = rememberReduceMotion()
-    val transition = rememberInfiniteTransition(label = "oceanSplashBubbles")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 9000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "oceanSplashRise",
-    )
-    Canvas(modifier = modifier) {
-        val phase = if (reduceMotion) 0.42f else progress
-        splashBubbles.forEach { bubble ->
-            val rise = (phase + bubble.phase) % 1f
-            val x = size.width * bubble.x + sin((rise * 6.28f) + bubble.phase * 6.28f) * 14f
-            val y = size.height * (1.08f - rise * 1.16f)
-            val center = Offset(x, y)
-            drawCircle(
-                color = Color(0xFF8BFFF2).copy(alpha = 0.07f),
-                radius = bubble.radius,
-                center = center,
-            )
-            drawCircle(
-                color = Color(0xFF8BFFF2).copy(alpha = 0.20f),
-                radius = bubble.radius,
-                center = center,
-                style = Stroke(width = 1.2.dp.toPx()),
             )
         }
     }
