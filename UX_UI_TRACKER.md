@@ -42,8 +42,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 27 |
-| Next | 1 |
+| Shipped | 28 |
+| Next | 0 |
 | Backlog | 32 |
 | Fixed review findings | 15 |
 | Blocked | 0 |
@@ -80,6 +80,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-24 | A11Y-01 + A11Y-08: 130–200% large-text pass; goal ring, chart labels, metric cards, tab strips, and Settings wrapping; edge-to-edge unlock celebration | Accessibility | `c0092a5` — device-verified at 130% and 200%; `ProgressLayoutTest` guards scale heights |
 | SHIP-25 | A11Y-04: TalkBack semantics for chart bars, calendar days, Tide Garden stages/progress, mission bars, activity timer, and focus timer | Accessibility | `db190fd` — `TalkBackSemanticsTest` passes; 23 standard + 3 adaptive tests pass |
 | SHIP-26 | A11Y-07: EN/ES/HI string and plural parity; runtime language switch verified with restoration | Localization | `7b317b2` — `LocalizationTest` passes; RTL not applicable to shipped LTR locales |
+| SHIP-27 | ADAPT-01c: compact-phone and foldable/split-width adaptive cases added alongside the tablet landscape cases | Adaptive | `54f43cd` — 5 opt-in adaptive tests pass on SM-X115 |
 
 ### Verified snapshot
 
@@ -113,7 +114,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | ID | Item | Why now |
 |---|---|---|
 | ADAPT-01b | Two-pane Settings/Progress/Missions | Delivered in `SHIP-19` |
-| ADAPT-01c | Compact/large-phone/foldable/split-screen matrix | Remaining adaptive validation matrix |
+| ADAPT-01c | Compact/large-phone/foldable matrix | Delivered in `54f43cd` |
 | A11Y-01 | Large-text audit at 130–200% font scale | Verified at 130% and 200% on SM-X115 |
 
 ### Batch C — focus loop
@@ -149,7 +150,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 |---|---|---|---|---|---|---|
 | ADAPT-01 | Adaptive shell: landscape rail, two-column Home, two-pane Focus | Uses the 800 px canvas properly | P1 | L | Shipped | UX-01 — `bf99695` |
 | ADAPT-01b | Two-pane Settings/Progress/Missions content | Genuine wide-screen panes | P1 | L | Shipped | UX-01 — `SHIP-19` |
-| ADAPT-01c | Compact/large-phone/foldable/split-screen matrix | Validate every window class | P2 | M | Next | UX-01 |
+| ADAPT-01c | Compact/large-phone/foldable/split-screen matrix | Validate every window class | P2 | M | Shipped | UX-01 — `54f43cd` |
 | ADAPT-02 | Predictive back + shared-element transitions | Modern navigation feel | P2 | S | Backlog | — |
 | ADAPT-03 | Per-tab scroll restoration and state preservation | Returning to a tab feels continuous | P2 | S | Backlog | — |
 | PLAT-01 | App shortcuts: Start 25-min focus, Tide Garden, Streak | Habit access from the launcher | P2 | S | Backlog | X-08 |
@@ -264,4 +265,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 19 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), A11Y-05 motion/haptics (`SHIP-23`, `7de9980`), the 130/200% large-text pass (`SHIP-24`, `c0092a5`), TalkBack semantics (`SHIP-25`, `db190fd`), and localization QA (`SHIP-26`, `7b317b2`). Device suite: 24 standard + 3 opt-in adaptive tests pass on the SM-X115. |
+| 19 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), A11Y-05 motion/haptics (`SHIP-23`, `7de9980`), the 130/200% large-text pass (`SHIP-24`, `c0092a5`), TalkBack semantics (`SHIP-25`, `db190fd`), and localization QA (`SHIP-26`, `7b317b2`). Device suite: 24 standard + 5 opt-in adaptive tests pass on the SM-X115. |

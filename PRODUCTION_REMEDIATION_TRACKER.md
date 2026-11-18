@@ -267,12 +267,12 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `FocusCompletionTest` (1): seeds a pending completion through the real repository, verifies the completion surface, and saves a capture for visual review.
   - `ActivityFlowTest` (3): Home quick pick → activity detail → session; pause/resume; cancel/confirm end; paused session survives recreation; rapid duplicate start creates one session.
   - `AccessibilityTargetTest` (4): real semantics bounds for Home/Focus/Settings/Missions controls, calendar/date chip, and quick-pick favorite target.
-  - `AdaptiveLayoutTest` (3, opt-in): landscape navigation rail + two-column Home; two-pane Focus; two-pane Settings, two-column Progress overview, and two-pane Missions. Run with `-e adaptive true` because the test overrides the device display size.
+  - `AdaptiveLayoutTest` (5, opt-in): compact phone bottom navigation; foldable/split-width rail boundary; landscape navigation rail + two-column Home; two-pane Focus; two-pane Settings, two-column Progress overview, and two-pane Missions. Run with `-e adaptive true` because the test overrides the device display size.
   - `ThemeAndIconPreferenceTest` (2): theme selection applies through the controller; launcher icon selection reads back the platform alias state.
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **27 tests, 0 failures** (24 executed + 3 opt-in adaptive skipped); opt-in adaptive suite **3 tests pass**; **125 automated tests** pass (4 app unit, 106 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`.
+- **Verification:** standard device suite **29 tests, 0 failures** (24 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **125 automated tests** pass (4 app unit, 106 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
 - **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
@@ -343,6 +343,14 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Verification:** `LocalizationTest` passes on the SM-X115; 24 standard + 3 opt-in adaptive tests pass; host suite and lint pass.
 - **Status:** VERIFIED
 - **Commit:** `7b317b2`
+
+### ADAPT-01c — Compact, foldable, and split-width matrix
+
+- **Coverage:** added a 360×750 dp compact-phone case (bottom navigation, no rail, single-column Home) and a 720×600 dp foldable/split-width case (rail appears at the 700 dp boundary; Home stays single-column because the rail consumes 88 dp). Existing cases cover tablet landscape Home/Focus/Settings/Progress/Missions.
+- **Harness hardening:** each case clears any active focus state before waiting for Home and in teardown, so the landscape Focus case cannot leak a session into the next test.
+- **Verification:** 5 opt-in adaptive tests pass on the SM-X115.
+- **Status:** VERIFIED
+- **Commit:** `54f43cd`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 

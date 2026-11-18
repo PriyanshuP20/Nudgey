@@ -11,7 +11,7 @@
 | Android/KMP host tests (all modules) | 106 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
 | **Total automated tests executed** | **125** | **0 failures, 0 errors, 0 skipped** |
-| Android instrumentation (`:app:connectedDebugAndroidTest`) | 24 + 3 opt-in | PASS on SM-X115 |
+| Android instrumentation (`:app:connectedDebugAndroidTest`) | 24 + 5 opt-in | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
 | Android device smoke | 1 device | PASS (no FATAL/ANR in logcat) |
@@ -51,7 +51,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | SEC-07 | `AndroidPbkdf2PasswordHasherTest`, `LocalAuthProviderMigrationTest` | PBKDF2 round-trip, unique salts, legacy SHA verifier, upgrade-on-sign-in, no fake token |
 | OBS-01 | `MetricsRegistryTest` | route normalization, request/error/status aggregation |
 | TEST-01 | `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`, `AccessibilityTargetTest`, `LayoutRegressionTest`, `FocusCompletionTest`, `ThemeAndIconPreferenceTest`, `NotificationFeedbackTest`, `TideGardenTest` | launch; onboarding; focus start/pause/resume/cancel end/confirm end; back; recreation; backgrounding; duplicate start; activity detail/session/end/recreation; 48 dp target bounds; completion; layout regressions; theme/icon preferences; notification undo; Tide Garden detail |
-| ADAPT-01 | `AdaptiveLayoutTest` (opt-in) | landscape navigation rail, two-column Home, two-pane Focus, two-pane Settings/Progress/Missions; requires `-e adaptive true` because it overrides display size |
+| ADAPT-01 | `AdaptiveLayoutTest` (opt-in) | compact phone, foldable/split-width rail boundary, landscape navigation rail, two-column Home, two-pane Focus/Settings/Progress/Missions; requires `-e adaptive true` because it overrides display size |
 | UX-03 | `NotificationsViewModelTest`, `ThemeAndIconPreferenceTest` | permission refresh reconciliation; theme selection applies; launcher icon read-back |
 | UX-04 | `NotificationFeedbackTest`, `NotificationsViewModelTest` | clear-all undo restores the snapshot on device; empty clear is a no-op |
 | UX-06 | `TideGardenCelebrationTest`, `TideGardenTest` | celebration thresholds trigger once; stage detail sheet opens on device |
