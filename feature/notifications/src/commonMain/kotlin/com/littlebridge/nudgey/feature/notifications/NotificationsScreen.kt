@@ -132,7 +132,7 @@ fun NotificationsScreen(
             val result = snackbar.showSnackbar(
                 message = clearedMessage,
                 actionLabel = undoLabel,
-                duration = SnackbarDuration.Short,
+                duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) {
                 viewModel.restoreCleared(cleared)

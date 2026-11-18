@@ -16,9 +16,11 @@ import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
@@ -70,11 +72,18 @@ class NotificationFeedbackTest {
         }
         composeRule.onNodeWithText("Undo").performClick()
 
+        // Earlier tests may add notifications, so the restored rows can sit
+        // below the LazyColumn viewport. Verify the complete restore through
+        // the repository rather than relying on the composed rows.
         composeRule.waitUntil(15_000) {
-            composeRule.onAllNodesWithText("Undo coverage one").fetchSemanticsNodes().isNotEmpty() &&
-                composeRule.onAllNodesWithText("Undo coverage two").fetchSemanticsNodes().isNotEmpty()
+            runBlocking {
+                repository.observeAll().first().map { it.id }.containsAll(SEEDED_IDS)
+            }
         }
-        composeRule.onNodeWithText("Undo coverage one").assertIsDisplayed()
+        val restoredIds = runBlocking {
+            repository.observeAll().first().map { it.id }.toSet()
+        }
+        assertTrue(restoredIds.containsAll(SEEDED_IDS))
     }
 
     private fun launchApp() {

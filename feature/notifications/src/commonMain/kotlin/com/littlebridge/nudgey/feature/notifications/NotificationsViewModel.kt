@@ -158,7 +158,7 @@ class NotificationsViewModel(
         if (notifications.isEmpty()) return
         viewModelScope.launch {
             runCatching { notifications.forEach { history.add(it) } }
-                .onFailure { _state.update { it.copy(failed = true) } }
+                .onFailure { _state.update { state -> state.copy(failed = true) } }
         }
     }
 
