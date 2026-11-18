@@ -435,13 +435,35 @@ private fun GardenMedallion(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
+    val ringColor = palette.accent.copy(alpha = if (unlocked) 0.58f else 0.24f)
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+        // Soft halo plus a page-matched disc keep the circular art from
+        // reading as a sticker on the glass card.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            palette.accent.copy(alpha = if (unlocked) 0.20f else 0.08f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(palette.screenOverlayBottom.copy(alpha = 0.20f)),
+        )
         Image(
             painter = themePainter(slot, ProgressRes.drawable.progress_sapling),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
+                .clip(CircleShape)
                 .alpha(if (unlocked) 1f else 0.16f)
                 .graphicsLayer {
                     translationY = if (unlocked) {
@@ -450,6 +472,15 @@ private fun GardenMedallion(
                         0f
                     }
                 },
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize(0.97f)
+                .border(
+                    width = if (unlocked) 1.8.dp else 1.2.dp,
+                    color = ringColor,
+                    shape = CircleShape,
+                ),
         )
         if (!unlocked) {
             Box(
@@ -760,14 +791,22 @@ private fun GardenUnlockCelebration(
                                     ),
                                 ),
                         )
-                        Image(
-                            painter = themePainter(stage.slot, ProgressRes.drawable.progress_sapling),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .size(220.dp)
-                                .testTag("garden_unlock_art"),
-                        )
+                        Box(modifier = Modifier.size(220.dp)) {
+                            Image(
+                                painter = themePainter(stage.slot, ProgressRes.drawable.progress_sapling),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .testTag("garden_unlock_art"),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize(0.97f)
+                                    .border(2.dp, palette.accent.copy(alpha = 0.60f), CircleShape),
+                            )
+                        }
                     }
                     Text(
                         text = stringResource(Res.string.progress_garden_new_stage_title),
