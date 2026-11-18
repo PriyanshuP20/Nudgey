@@ -76,6 +76,7 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
@@ -113,14 +114,26 @@ internal object ProgressColors {
         @Composable get() = nudgeyTheme().palette.textLow
     /** Teal accent — no palette token; kept for semantic identity. */
     val Teal: Color = Color(0xFF34D399) // theme-allow: semantic hue; containers are palette-backed
-    /** Warm highlight — no palette token; kept for semantic identity. */
-    val Gold: Color = Color(0xFFFFD34D) // theme-allow: semantic hue; containers are palette-backed
+    /** Warm highlight for Forest; Ocean uses its aqua token. */
+    val Gold: Color
+        @Composable get() = if (nudgeyTheme().id == ThemeId.OCEAN) {
+            nudgeyTheme().palette.accentSecondary
+        } else {
+            ForestGold
+        }
     val Coral: Color
         @Composable get() = nudgeyTheme().palette.danger
     /** Cool highlight — no palette token; kept for semantic identity. */
     val Blue: Color = Color(0xFF8FC7FF) // theme-allow: semantic hue; containers are palette-backed
-    /** Violet highlight — no palette token; kept for semantic identity. */
-    val Purple: Color = Color(0xFFC7A2FF) // theme-allow: semantic hue; containers are palette-backed
+    /** Violet highlight for Forest; Ocean uses its teal token. */
+    val Purple: Color
+        @Composable get() = if (nudgeyTheme().id == ThemeId.OCEAN) {
+            nudgeyTheme().palette.accent
+        } else {
+            ForestPurple
+        }
+    private val ForestGold = Color(0xFFFFD34D) // theme-allow: Forest semantic hue
+    private val ForestPurple = Color(0xFFC7A2FF) // theme-allow: Forest semantic hue
 }
 
 internal val ProgressCardShape = RoundedCornerShape(22.dp)

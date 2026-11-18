@@ -120,10 +120,22 @@ internal object SettingsColors {
         @Composable get() = nudgeyTheme().palette.textLow
     /** Teal accent — no palette token; kept for semantic identity. */
     val Teal: Color = Color(0xFF34D399) // theme-allow: semantic hue; containers are palette-backed
-    /** Warm highlight — no palette token; kept for semantic identity. */
-    val Gold: Color = Color(0xFFFFD34D) // theme-allow: semantic hue; containers are palette-backed
-    /** Violet highlight — no palette token; kept for semantic identity. */
-    val Purple: Color = Color(0xFFC7A2FF) // theme-allow: semantic hue; containers are palette-backed
+    /** Warm highlight for the Forest identity; Ocean uses its aqua token. */
+    val Gold: Color
+        @Composable get() = if (nudgeyTheme().id == ThemeId.OCEAN) {
+            nudgeyTheme().palette.accentSecondary
+        } else {
+            ForestGold
+        }
+    /** Violet highlight for the Forest identity; Ocean uses its teal token. */
+    val Purple: Color
+        @Composable get() = if (nudgeyTheme().id == ThemeId.OCEAN) {
+            nudgeyTheme().palette.accent
+        } else {
+            ForestPurple
+        }
+    private val ForestGold = Color(0xFFFFD34D) // theme-allow: Forest semantic hue
+    private val ForestPurple = Color(0xFFC7A2FF) // theme-allow: Forest semantic hue
     /** Cool highlight — no palette token; kept for semantic identity. */
     val Blue: Color = Color(0xFF8FC7FF) // theme-allow: semantic hue; containers are palette-backed
     val Coral: Color
