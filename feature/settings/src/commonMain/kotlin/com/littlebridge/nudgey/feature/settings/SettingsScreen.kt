@@ -1069,6 +1069,7 @@ private fun SettingsLanguageDialog(
                 supportingText = language.tag?.uppercase(),
                 selected = selectedTag == language.tag,
                 onClick = { onSelect(language) },
+                modifier = Modifier.testTag("language_${language.tag ?: "system"}"),
             )
         }
     }
@@ -1345,6 +1346,7 @@ private fun SettingsPersonalizationSection(
                 title = stringResource(Res.string.settings_language),
                 subtitle = stringResource(Res.string.settings_language_subtitle),
                 onClick = onLanguageClick,
+                modifier = Modifier.testTag("settings_language"),
                 leading = {
                     SettingsIconTileContainer(
                         tint = SettingsColors.Lime,
