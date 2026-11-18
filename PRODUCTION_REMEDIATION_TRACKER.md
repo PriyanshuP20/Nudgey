@@ -272,7 +272,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **33 tests, 0 failures** (28 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **125 automated tests** pass (4 app unit, 106 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
+- **Verification:** standard device suite **34 tests, 0 failures** (29 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **125 automated tests** pass (4 app unit, 106 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
 - **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
@@ -394,6 +394,14 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Verification:** device screenshots in English and Hindi show the native pills fully covering the baked chips; the detail banner shows the localized bottom pill. 28 standard + 5 opt-in adaptive tests pass; host suite and lint pass.
 - **Status:** VERIFIED
 - **Commit:** `c389cfb`
+
+### ADAPT-03 — Per-tab Progress scroll restoration
+
+- **Fix:** Progress now keeps one `ScrollState` per tab instead of sharing a single offset. Switching from Overview to Streak starts Streak at the top; returning to Overview restores its previous position.
+- **Tests:** `ProgressScrollTest` scrolls Overview, verifies Streak starts at 0, then verifies Overview’s offset is restored.
+- **Verification:** 29 standard + 5 opt-in adaptive tests pass on the SM-X115; host suite and lint pass.
+- **Status:** VERIFIED
+- **Commit:** `529219d`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 
