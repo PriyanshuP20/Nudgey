@@ -272,7 +272,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **25 tests, 0 failures** (22 executed + 3 opt-in adaptive skipped); opt-in adaptive suite **3 tests pass**; **124 automated tests** pass (4 app unit, 105 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`.
+- **Verification:** standard device suite **26 tests, 0 failures** (23 executed + 3 opt-in adaptive skipped); opt-in adaptive suite **3 tests pass**; **125 automated tests** pass (4 app unit, 106 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`.
 - **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
@@ -327,6 +327,14 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Verification:** device pass at 130% and 200% on Home, Progress (including charts), Missions, Settings (including Accessibility/Data), Focus, Tide Garden, stage detail, celebration, and Notifications. The 200% pass found and fixed the goal-ring clip, chart-label clip, and celebration status-bar seam.
 - **Status:** VERIFIED
 - **Commit:** `c0092a5`
+
+### A11Y-04 — TalkBack semantics
+
+- **Fix:** chart bars now expose a spoken label plus a progress range; Tide Garden stage rows expose their unlocked/locked state; the reef progress bar and mission bars expose range info; calendar days expose Today/Focused/No-focus/Future state; activity and focus timer rings expose progress ranges; the focus timer keeps its polite live region.
+- **Tests:** `TalkBackSemanticsTest` asserts chart progress ranges, calendar state descriptions, garden stage state, and the focus timer ring’s description/range. `ActivityFlowTest` asserts the activity timer ring range.
+- **Verification:** 23 standard + 3 opt-in adaptive instrumentation tests pass on the SM-X115; host suite and lint pass. A manual TalkBack voice walkthrough is still recommended for phrasing/order.
+- **Status:** VERIFIED (semantics)
+- **Commit:** `db190fd`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 
