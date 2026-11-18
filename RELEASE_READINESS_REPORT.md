@@ -48,7 +48,7 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 | TEST-02 | IMPLEMENTED | PR dependency review, k6 load smoke, backend JaCoCo gate, website audit; coverage floor/soak still missing |
 | UX-01 | IMPLEMENTED | Reduced motion honoured across all infinite decorative animations; tablet layout still missing |
 
-**Automated suite:** 124 tests, 0 failures, 0 errors, 0 skipped (4 app unit, 105 Android/KMP host, 15 backend) plus **22 standard + 3 opt-in adaptive instrumentation tests** on the SM-X115.
+**Automated suite:** 125 tests, 0 failures, 0 errors, 0 skipped (4 app unit, 106 Android/KMP host, 15 backend) plus **22 standard + 3 opt-in adaptive instrumentation tests** on the SM-X115.
 **Android lint:** 67 warnings, 0 errors (baseline 80 warnings, 0 errors).
 **Release artifact:** `app-release-unsigned.apk`, 63 MB; `apksigner verify` → `DOES NOT VERIFY`. The env-driven signing path was separately verified with a throwaway keystore (`CN=Nudgey Test`, valid V2 signer), then the throwaway key and artifact were deleted.
 **Device:** Samsung SM-X115, Android 16/API 36 — install, launch, no FATAL/ANR; encrypted session confirmed.
@@ -61,7 +61,7 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 |---|---|---|
 | REL-01 | **External:** Unsigned release / no Play signing | No production keystore or Play Console access; the env-driven signing path was verified with a throwaway key, but a Play-signed AAB was not produced |
 | OPS-02 | **External:** Debug builds use the production backend/Firebase | Requires a staging project; not created here |
-| TEST-01 | Critical-flow UI coverage partial | 22 standard + 3 opt-in adaptive tests cover launch, onboarding, focus, activity, accessibility/preferences, landscape Home/Focus, two-pane Settings/Progress/Missions, theme/icon preferences, notification undo, Tide Garden details, layout, and completion; runtime permission transitions and screenshot regression still have no device suite |
+| TEST-01 | Critical-flow UI coverage partial | 22 standard + 3 opt-in adaptive tests cover launch, onboarding, focus, activity, accessibility/preferences, landscape Home/Focus, two-pane Settings/Progress/Missions, theme/icon preferences, notification undo, Tide Garden details, layout, and completion; 130%/200% large text is device-verified; runtime permission transitions and screenshot regression still have no device suite |
 | TEST-02 | Partial coverage/perf/load/security gates | PR dependency review, k6 smoke, lint/tests exist; no coverage floor, Macrobenchmark, or backend soak |
 
 ### 3.2 P1 — required before public traffic

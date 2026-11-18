@@ -320,12 +320,13 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commit:** `7de9980`
 
-### A11Y-01 / A11Y-04 / A11Y-08 — Large text and chart semantics
+### A11Y-01 / A11Y-08 — Large text, charts, and compact cards
 
-- **Partial fix:** Progress metric cards now grow with font scale (154/196/236 dp at 1.0/1.3/2.0x), Progress and Mission tab strips grow above 1.15x, Settings row titles/subtitles allow extra lines at large text, and the focus-breakdown donut exposes a spoken summary of its slices.
-- **Tests:** `ProgressLayoutTest` covers the metric-card height contract and the shared missing-comparison note. Full large-font and TalkBack audits remain device work.
-- **Status:** PARTIAL (layout math covered; end-to-end large-font/TalkBack verification pending device unlock)
-- **Commit:** `b57b236`
+- **Fix:** Progress metric cards grow with font scale (154/196/236 dp at 1.0/1.3/2.0x); Progress, Mission, and chart regions scale above 1.15x; chart labels use intrinsic line heights; Settings rows allow extra lines; the Home daily-goal ring scales with text; the focus-breakdown donut exposes a spoken summary; the unlock celebration is edge-to-edge.
+- **Tests:** `ProgressLayoutTest` covers metric-card and chart height contracts plus the shared missing-comparison note.
+- **Verification:** device pass at 130% and 200% on Home, Progress (including charts), Missions, Settings (including Accessibility/Data), Focus, Tide Garden, stage detail, celebration, and Notifications. The 200% pass found and fixed the goal-ring clip, chart-label clip, and celebration status-bar seam.
+- **Status:** VERIFIED
+- **Commit:** `c0092a5`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 

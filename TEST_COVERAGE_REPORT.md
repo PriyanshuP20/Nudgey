@@ -8,9 +8,9 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 105 | PASS |
+| Android/KMP host tests (all modules) | 106 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
-| **Total automated tests executed** | **124** | **0 failures, 0 errors, 0 skipped** |
+| **Total automated tests executed** | **125** | **0 failures, 0 errors, 0 skipped** |
 | Android instrumentation (`:app:connectedDebugAndroidTest`) | 22 + 3 opt-in | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
@@ -57,7 +57,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | UX-06 | `TideGardenCelebrationTest`, `TideGardenTest` | celebration thresholds trigger once; stage detail sheet opens on device |
 | TEST-01b | `NotificationsViewModelTest`, `ActivityCompletionViewModelTest`, `FocusViewModelTest` | permission reconciliation and persisted “Not now”; completion load/stats/favorite failure; timer progression without early completion |
 | A11Y-05 | `AccessibilityPreferencesTest` | reduce-motion and haptics toggles round-trip on SM-X115 |
-| A11Y-01 | `ProgressLayoutTest` | metric cards scale to 130–200% text; repeated no-prior notes collapse |
+| A11Y-01 / A11Y-08 | `ProgressLayoutTest` | metric cards and charts scale to 130–200% text; repeated no-prior notes collapse |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).

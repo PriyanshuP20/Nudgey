@@ -42,8 +42,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 23 |
-| Next | 2 |
+| Shipped | 25 |
+| Next | 1 |
 | Backlog | 32 |
 | Fixed review findings | 15 |
 | Blocked | 0 |
@@ -77,6 +77,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-21 | UX-06 + REV-04/09: Tide Garden stage detail sheet and unlock celebration, wave Home glyph, feathered Focus turtle header | Visual polish | `100fbea` — 1 device test + 3 host tests; stage sheet, celebration, wave, and feather verified on SM-X115 |
 | SHIP-22 | TEST-01b: theme/icon preference, notification undo/permission state, Tide Garden celebration, activity completion, and focus timer progression coverage | QA | `7e42372` — host tests for completion/progression plus device preference/undo tests; suite is 119 automated + 21 standard device tests |
 | SHIP-23 | A11Y-05: in-app Reduce Motion and Haptics preferences wired through the design system and Settings | Accessibility | `7de9980` — nav/theme/icon haptics gated; `AccessibilityPreferencesTest` passes on SM-X115 |
+| SHIP-24 | A11Y-01 + A11Y-08: 130–200% large-text pass; goal ring, chart labels, metric cards, tab strips, and Settings wrapping; edge-to-edge unlock celebration | Accessibility | `c0092a5` — device-verified at 130% and 200%; `ProgressLayoutTest` guards scale heights |
 
 ### Verified snapshot
 
@@ -111,7 +112,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 |---|---|---|
 | ADAPT-01b | Two-pane Settings/Progress/Missions | Delivered in `SHIP-19` |
 | ADAPT-01c | Compact/large-phone/foldable/split-screen matrix | Remaining adaptive validation matrix |
-| A11Y-01 | Large-text audit at 130–200% font scale | Text expansion and card wrapping |
+| A11Y-01 | Large-text audit at 130–200% font scale | Verified at 130% and 200% on SM-X115 |
 
 ### Batch C — focus loop
 
@@ -158,14 +159,14 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | ID | Item | UX outcome | Priority | Effort | Status | Maps to |
 |---|---|---|---|---|---|---|
-| A11Y-01 | Large-text audit (130–200%) across Home, Focus, Progress, Tide Garden, Settings | No clipped or overlapping copy | P1 | M | Next | E-01 |
+| A11Y-01 | Large-text audit (130–200%) across Home, Focus, Progress, Tide Garden, Settings | No clipped or overlapping copy | P1 | M | Shipped | E-01 — `c0092a5` |
 | A11Y-02 | Contrast pass: faint labels, chart labels, disclaimers, glass-on-photo text | WCAG-minded readability | P1 | M | Shipped | E-01 — `d4d2312` |
 | A11Y-03 | Enforce 48 dp touch targets (hearts, chips, chevrons, back/help) | Touch accuracy | P1 | S | Shipped | E-01 — `d4d2312` |
 | A11Y-04 | TalkBack semantics for charts, Tide Garden stages, progress bars, live timers | Screen-reader parity | P1 | M | Backlog | E-01 |
 | A11Y-05 | In-app Reduce Motion and Haptics settings (in addition to system setting) | User control | P1 | S | Shipped | UX-01, E-03 — `7de9980` |
 | A11Y-06 | Color-blind-safe status: icons + labels, never colour alone | Status clarity | P2 | S | Backlog | — |
 | A11Y-07 | Localization QA and RTL layout pass; plurals | ES/HI/RTL quality | P2 | M | Backlog | E-05 |
-| A11Y-08 | Dynamic type inside charts and compact cards | Scalable data UI | P2 | S | Backlog | E-01 |
+| A11Y-08 | Dynamic type inside charts and compact cards | Scalable data UI | P2 | S | Shipped | E-01 — `c0092a5` |
 
 ## 6. Visual system
 
@@ -261,4 +262,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), and A11Y-05 motion/haptics (`SHIP-23`, `7de9980`). Device suite: 22 standard + 3 opt-in adaptive tests pass on the SM-X115. |
+| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), A11Y-05 motion/haptics (`SHIP-23`, `7de9980`), and the 130/200% large-text pass (`SHIP-24`, `c0092a5`). Device suite: 22 standard + 3 opt-in adaptive tests pass on the SM-X115. |
