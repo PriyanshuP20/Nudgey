@@ -352,6 +352,13 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commit:** `54f43cd`
 
+### REV-08 — Ocean decorative tile palette
+
+- **Fix:** `SettingsColors.Gold`/`Purple` and `ProgressColors.Gold`/`Purple` now resolve to Ocean aqua/teal when the active theme is Ocean. Forest keeps its warm-gold and violet identity; blue/teal/coral semantic hues are unchanged.
+- **Verification:** compiles and host checks pass. The device went offline before the post-install screenshot, so visual verification is pending reconnect.
+- **Status:** IMPLEMENTED (device verification pending)
+- **Commit:** `608c63c`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.
