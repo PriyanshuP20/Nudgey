@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 33 |
+| Shipped | 35 |
 | Next | 0 |
 | Backlog | 32 |
 | Fixed review findings | 18 |
@@ -86,6 +86,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-30 | Tide Garden and Streak launcher shortcuts with route-aware `nudgey://garden` / `nudgey://streak` deep links | Platform | `1e34f0f` — `ProgressDeepLinkTest` verifies the garden dialog and Streak tab |
 | SHIP-31 | VIS-08: localized native duration pills cover the baked English chips on Ocean activity cards/banners | Localization | `c389cfb` — verified in English and Hindi |
 | SHIP-32 | ADAPT-03: per-tab Progress scroll restoration | Navigation | `529219d` — `ProgressScrollTest` verifies independent tab offsets |
+| SHIP-33 | PLAT-04 (Ocean): themed monochrome launcher layer | Platform | `693e320` — Classic remains its legacy PNG |
 
 ### Verified snapshot
 
@@ -161,7 +162,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | PLAT-01 | App shortcuts: Start 25-min focus, Tide Garden, Streak | Habit access from the launcher | P2 | S | Shipped | `f131230`, `1e34f0f` |
 | PLAT-02 | Home-screen widget: tide ring, streak, Start Focus | Glanceable progress | P2 | M | Backlog | X-08 |
 | PLAT-03 | Live focus notification with pause/skip and tide progress | Control without reopening the app | P2 | M | Backlog | E-09 |
-| PLAT-04 | Themed monochrome launcher icon (Android 13+) | Visual consistency | P3 | S | Backlog | — |
+| PLAT-04 | Themed monochrome launcher icon (Android 13+) | Visual consistency | P3 | S | Partial | Ocean layer in `693e320`; Classic needs an adaptive foreground |
 
 ## 5. Accessibility
 
@@ -183,10 +184,10 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | VIS-01 | Spacing scale (4/8/12/16/20/24) applied to cards, sections, dialogs | Predictable rhythm | P2 | M | Backlog | — |
 | VIS-02 | Radius scale (12/16/20/24/28) mapped to components | Consistent shapes | P2 | S | Backlog | — |
 | VIS-03 | Type floor: no labels below 10–11 sp; chart labels 10–11 sp | Readability | P1 | S | Shipped | E-01 — Progress labels raised to 10 sp in `c83ad0c` |
-| VIS-04 | Palette discipline: remove violet/amber decorative tiles from Ocean; amber reserved for warnings | Cohesive theme | P1 | M | Backlog | E-03 |
+| VIS-04 | Palette discipline: remove violet/amber decorative tiles from Ocean; amber reserved for warnings | Cohesive theme | P1 | M | Shipped | E-03 — `608c63c` |
 | VIS-05 | Glass hierarchy: page/card/control levels with fixed blur, tint, shadow | Depth consistency | P2 | M | Backlog | E-03 |
 | VIS-06 | Illustration/medallion size system (132/190/210/220) and ring weight | Scalable artwork | P2 | S | Backlog | — |
-| VIS-07 | Medallion ring quality: thicker stroke, no aliasing at small sizes | Premium finish | P3 | S | Backlog | — |
+| VIS-07 | Medallion ring quality: thicker stroke, no aliasing at small sizes | Premium finish | P3 | S | Shipped | `110781a` |
 | VIS-08 | Replace baked English duration/icon chips in activity art with native overlays or localized assets | Correct ES/HI cards | P2 | M | Shipped | E-05 — `c389cfb` |
 | VIS-09 | Ocean ambient bubbles on every screen | Living Ocean identity | P2 | S | Shipped | `21d8b69` |
 

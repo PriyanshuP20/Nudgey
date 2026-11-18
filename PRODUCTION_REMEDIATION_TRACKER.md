@@ -403,6 +403,14 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commit:** `529219d`
 
+### PLAT-04 — Themed monochrome icon
+
+- **Change:** added a monochrome wave layer to the Ocean adaptive launcher icons, so Android 13+ themed icons can tint it.
+- **Limitation:** the Classic icon is still a legacy PNG without an adaptive foreground, so it cannot expose a monochrome layer yet.
+- **Verification:** build and lint pass; launcher themed-icon rendering depends on the user enabling themed icons.
+- **Status:** PARTIAL (Ocean)
+- **Commit:** `693e320`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.
