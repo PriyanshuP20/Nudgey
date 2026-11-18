@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -144,6 +144,7 @@ internal val LocalProgressGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 @Composable
 internal fun ProgressPage(
     bottomPadding: Dp,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -205,7 +206,8 @@ internal fun ProgressPage(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .testTag("progress_scroll")
+                        .verticalScroll(scrollState)
                         .padding(bottom = bottomPadding + 26.dp),
                     content = content,
                 )

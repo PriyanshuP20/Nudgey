@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.progress
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,6 +64,9 @@ fun ProgressScreen(
     val viewModel: ProgressViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var overlay by remember { mutableStateOf<ProgressOverlay?>(null) }
+    val tabScrollStates = remember {
+        ProgressTab.entries.associateWith { ScrollState(initial = 0) }
+    }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
     LaunchedEffect(deepLinkDestination, state.loaded) {
@@ -81,7 +85,11 @@ fun ProgressScreen(
             onRetry = viewModel::retry,
         )
         !state.loaded -> ProgressLoading(bottomPadding = contentBottomPadding)
-        else -> ProgressPage(bottomPadding = contentBottomPadding, modifier = modifier) {
+        else -> ProgressPage(
+            bottomPadding = contentBottomPadding,
+            scrollState = tabScrollStates.getValue(state.selectedTab),
+            modifier = modifier,
+        ) {
             val wide = LocalWideContent.current
             ProgressHeader(
                 rangeLabel = progressRangeLabel(state.dateRange),
