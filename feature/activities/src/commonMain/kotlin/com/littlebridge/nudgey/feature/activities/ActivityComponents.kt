@@ -432,11 +432,17 @@ internal fun ActivityPill(
     text: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    opaque: Boolean = false,
+    prominent: Boolean = false,
 ) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
     val shape = RoundedCornerShape(50)
-    val surface = if (backdrop != null) {
+    val surface = if (opaque) {
+        Modifier
+            .clip(shape)
+            .background(palette.screenOverlayBottom.copy(alpha = 0.96f))
+    } else if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
             shape = shape,
@@ -453,8 +459,15 @@ internal fun ActivityPill(
         modifier = modifier
             .then(surface)
             .clip(shape)
-            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.55f), shape)
-            .padding(horizontal = 11.dp, vertical = 6.dp),
+            .border(
+                width = 1.dp,
+                color = palette.accent.copy(alpha = if (opaque) 0.42f else 0.28f * 0.55f),
+                shape = shape,
+            )
+            .padding(
+                horizontal = if (prominent) 14.dp else 11.dp,
+                vertical = if (prominent) 8.dp else 6.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -462,13 +475,15 @@ internal fun ActivityPill(
                 imageVector = icon,
                 contentDescription = null,
                 tint = palette.textHigh,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(if (prominent) 16.dp else 14.dp),
             )
             Spacer(modifier = Modifier.width(5.dp))
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = if (prominent) 12.sp else 11.sp,
+            ),
             color = palette.textHigh,
             maxLines = 1,
         )
@@ -478,10 +493,10 @@ internal fun ActivityPill(
 internal enum class OceanActivityArtRole { BANNER, CARD }
 
 /**
- * Finished Ocean activity artwork supplied in the theme pack. These crops
- * already include the duration chip and activity icon, so screens that use
- * them must not draw a second native chip on top. Forest keeps its bundled
- * art and native chrome.
+ * Finished Ocean activity artwork supplied in the theme pack. The crops carry
+ * a baked English duration chip; screens cover it with an opaque, localized
+ * [ActivityPill] at the same top-end position. The baked activity icon is
+ * language-neutral and stays. Forest keeps its bundled art and native chrome.
  */
 @Composable
 internal fun oceanActivityArt(id: String, role: OceanActivityArtRole): DrawableResource? {
@@ -632,12 +647,14 @@ internal fun FeaturedActivityCard(
                 overlay = oceanArt == null,
                 modifier = Modifier.fillMaxSize(),
             )
+            ActivityPill(
+                text = activity.durationLabel,
+                icon = Icons.Outlined.Schedule,
+                opaque = oceanArt != null,
+                prominent = oceanArt != null,
+                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+            )
             if (oceanArt == null) {
-                ActivityPill(
-                    text = activity.durationLabel,
-                    icon = Icons.Outlined.Schedule,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
-                )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -760,6 +777,12 @@ internal fun QuickPickCard(
                         )
                     }
                 }
+                ActivityPill(
+                    text = activity.durationLabel,
+                    icon = Icons.Outlined.Schedule,
+                    opaque = true,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                )
             } else {
                 ActivityPill(
                     text = activity.durationLabel,
