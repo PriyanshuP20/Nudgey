@@ -272,8 +272,8 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **21 tests, 0 failures, 0 errors, 0 skipped**; opt-in adaptive suite **3 tests passed earlier in the batch**; **119 automated tests** pass (4 app unit, 100 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`.
-- **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified. The tablet locked itself during the final adaptive re-run; all functional changes had been verified before that.
+- **Verification:** standard device suite **25 tests, 0 failures** (22 executed + 3 opt-in adaptive skipped); opt-in adaptive suite **3 tests pass**; **124 automated tests** pass (4 app unit, 105 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`.
+- **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
 ### A11Y-03 + A11Y-02 — Touch targets and contrast
@@ -307,8 +307,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Defect:** Tide Garden stage rows were inert, so locked stages had no detail or path and unlocks had no payoff. The Ocean Home headline accent used two arcs plus a dot that read as a Wi-Fi symbol, and the Focus Mode turtle header showed the rectangular bounds of its artwork against the header gradient.
 - **Fix:** every stage row is now a button that opens a detail sheet with the medallion, unlock state, progress, and stage-specific copy. Crossing 5/10/20 sessions shows a one-time full-screen celebration with the new creature; a level-scoped `GardenCelebrationStore` prevents repeat celebrations. The Home glyph is now a layered wave. The Ocean Focus header applies an offscreen radial `DstIn` feather mask so the artwork blends into the gradient. All new motion respects `rememberReduceMotion`.
 - **Tests:** `TideGardenCelebrationTest` (3 host tests: coral is not a celebration, each threshold celebrates once, jumping stages celebrates the highest); `TideGardenTest` opens the garden, taps a stage, and verifies the detail sheet.
-- **Verification:** 21 standard instrumentation tests pass on the SM-X115; 115 host/unit/backend tests pass. Device screenshots verified the wave glyph, feathered turtle header, jellyfish unlock celebration, and coral stage detail sheet.
-- **Limitations:** the final opt-in adaptive re-run after this batch was blocked when the tablet’s secure lock screen engaged during a long idle; the 3 adaptive tests passed earlier in the batch and these changes do not touch the adaptive layout paths.
+- **Verification:** 22 standard instrumentation tests and 3 opt-in adaptive tests pass on the SM-X115; 124 host/unit/backend tests pass. Device screenshots verified the wave glyph, feathered turtle header, jellyfish unlock celebration, and coral stage detail sheet.
 - **Status:** VERIFIED
 - **Commit:** `100fbea`
 
@@ -317,8 +316,8 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Defect:** `LocalReduceMotion` existed in the design system but was never provided, so the app-level override was dead code, and there was no way to turn off decorative motion or haptics independently of the OS.
 - **Fix:** added `MotionPreferences` plus a persisted Android implementation, provided it at the app root, and added an Accessibility section in Settings with Reduce motion and Haptics switches. Bottom navigation, navigation rail, theme tiles, and launcher-icon options now honor the haptics gate; all existing decorative animations already honor `rememberReduceMotion`.
 - **Tests:** `AccessibilityPreferencesTest` (Settings toggles round-trip through the controller and can be restored).
-- **Verification:** compiles, host suite and lint pass. Instrumentation execution is pending because the tablet’s secure lock screen engaged during the batch.
-- **Status:** IMPLEMENTED (device verification pending)
+- **Verification:** passes on the SM-X115; host suite and lint pass.
+- **Status:** VERIFIED
 - **Commit:** `7de9980`
 
 ### A11Y-01 / A11Y-04 / A11Y-08 — Large text and chart semantics

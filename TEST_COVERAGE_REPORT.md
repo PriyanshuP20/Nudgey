@@ -11,7 +11,7 @@
 | Android/KMP host tests (all modules) | 105 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
 | **Total automated tests executed** | **124** | **0 failures, 0 errors, 0 skipped** |
-| Android instrumentation (`:app:connectedDebugAndroidTest`) | 21 + 3 opt-in | PASS on SM-X115 (adaptive last verified earlier in the batch) |
+| Android instrumentation (`:app:connectedDebugAndroidTest`) | 22 + 3 opt-in | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
 | Android device smoke | 1 device | PASS (no FATAL/ANR in logcat) |
@@ -56,7 +56,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | UX-04 | `NotificationFeedbackTest`, `NotificationsViewModelTest` | clear-all undo restores the snapshot on device; empty clear is a no-op |
 | UX-06 | `TideGardenCelebrationTest`, `TideGardenTest` | celebration thresholds trigger once; stage detail sheet opens on device |
 | TEST-01b | `NotificationsViewModelTest`, `ActivityCompletionViewModelTest`, `FocusViewModelTest` | permission reconciliation and persisted “Not now”; completion load/stats/favorite failure; timer progression without early completion |
-| A11Y-05 | `AccessibilityPreferencesTest` | reduce-motion and haptics toggles round-trip (device run pending unlock) |
+| A11Y-05 | `AccessibilityPreferencesTest` | reduce-motion and haptics toggles round-trip on SM-X115 |
 | A11Y-01 | `ProgressLayoutTest` | metric cards scale to 130–200% text; repeated no-prior notes collapse |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
@@ -77,7 +77,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Rate limiting | Unit tests | Window, eviction, bound |
 | Backend health semantics | Integration test | `/healthz` DB state `ok` against embedded PostgreSQL |
 | Backend auth/sync/content/deletion | Integration tests | 6 backend integration cases pass |
-| App launch/render smoke | Instrumentation on SM-X115 | 21 standard tests pass |
+| App launch/render smoke | Instrumentation on SM-X115 | 22 standard tests pass |
 | Adaptive landscape | Opt-in instrumentation on SM-X115 | 3 tests pass; display override resets to physical 800×1340 |
 | Accessibility targets | Instrumentation on SM-X115 | 48 dp bounds for Home/Focus/Settings/Missions/dialog/calendar/favorite controls |
 | Accessibility contrast | Host test | 4 palette contrast tests pass |

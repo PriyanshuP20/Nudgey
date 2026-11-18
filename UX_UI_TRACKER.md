@@ -76,7 +76,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-20 | UX-03 + UX-04: permission reconciliation, launcher-icon feedback, notification clear undo | UX reliability | `2536f55` — 2 device tests + 3 host tests; permission and undo manually verified |
 | SHIP-21 | UX-06 + REV-04/09: Tide Garden stage detail sheet and unlock celebration, wave Home glyph, feathered Focus turtle header | Visual polish | `100fbea` — 1 device test + 3 host tests; stage sheet, celebration, wave, and feather verified on SM-X115 |
 | SHIP-22 | TEST-01b: theme/icon preference, notification undo/permission state, Tide Garden celebration, activity completion, and focus timer progression coverage | QA | `7e42372` — host tests for completion/progression plus device preference/undo tests; suite is 119 automated + 21 standard device tests |
-| SHIP-23 | A11Y-05: in-app Reduce Motion and Haptics preferences wired through the design system and Settings | Accessibility | `7de9980` — AppBar/nav/theme/icon haptics gated; instrumentation test added, device run pending unlock |
+| SHIP-23 | A11Y-05: in-app Reduce Motion and Haptics preferences wired through the design system and Settings | Accessibility | `7de9980` — nav/theme/icon haptics gated; `AccessibilityPreferencesTest` passes on SM-X115 |
 
 ### Verified snapshot
 
@@ -261,4 +261,4 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), and A11Y-05 motion/haptics (`SHIP-23`, `7de9980`). |
+| 18 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), and A11Y-05 motion/haptics (`SHIP-23`, `7de9980`). Device suite: 22 standard + 3 opt-in adaptive tests pass on the SM-X115. |
