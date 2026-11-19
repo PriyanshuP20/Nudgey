@@ -42,9 +42,9 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 46 |
+| Shipped | 47 |
 | Next | 0 |
-| Backlog | 32 |
+| Backlog | 31 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
 
@@ -98,6 +98,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-42 | Guided Tidal Pause breathing: inhale/hold/exhale ring halo, haptics, paused/reduced-motion fallbacks | Ocean identity | `db1c917`, `ce10403` — 4s in / 4s hold / 6s out |
 | SHIP-43 | Pre-focus intention + energy chips and post-focus reflection | Intentional focus | `95bed79` — optional, local-only, survives process death |
 | SHIP-44 | One-tap Home mood check-in with adaptive activity order and a Progress insight | Personalization | `42eec6e` — Low/Steady/High; local per-day storage; no migration |
+| SHIP-45 | Human Progress empty states and first-week guidance | Explain, don’t report blanks | `0961a36` — zero-range banner, specific insight copy, no repeated no-data labels |
 
 ### Verified snapshot
 
@@ -159,7 +160,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | UX-09 | Ocean soundscapes (waves, reef, rain) with volume, tied to Ambient Animation | Deeper focus experience | P2 | L | Backlog | X-02 |
 | UX-10 | Ocean companion selection on Profile; reacts to streak; reduced-motion aware | Delight and identity | P3 | M | Backlog | — |
 | UX-11 | Gentle streak repair flow (“start a new tide today”) | Lower guilt, better retention | P2 | M | Backlog | — |
-| UX-12 | Human insights and empty states (“Your first week starts here”) replacing “No prior data” | Explain, don’t report blanks | P2 | S | Backlog | — |
+| UX-12 | Human insights and empty states (“Your first week starts here”) replacing “No prior data” | Explain, don’t report blanks | P2 | S | Shipped | — `0961a36` |
 | UX-13 | Activity duration choice before starting | Respect the user’s time | P1 | S | Shipped | `2baa12c` |
 
 ## 4. Adaptive and platform

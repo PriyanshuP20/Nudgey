@@ -44,11 +44,11 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 | TEST-04 | VERIFIED | Stable AGP 9.5.1; full suite and lint pass |
 | REL-10 | IMPLEMENTED | Bounded job retries with due-time sweep; kill/restart injection not run |
 | OBS-01 | PARTIAL / EXTERNAL | `/v1/metrics` golden signals added; dashboards/alert routing need a provider |
-| TEST-01 | IMPLEMENTED | 32 standard + 5 opt-in adaptive tests (37 total) pass on SM-X115 (onboarding/focus/activity/accessibility/landscape Home+Focus + two-pane Settings/Progress/Missions/theme+icon preferences/notification undo/Tide Garden/layout/completion); plus 138 Android/KMP host tests for permission state, auth linking, activity completion, celebration thresholds, and timer progression. Automated runtime permission transitions and screenshot regression still missing |
+| TEST-01 | IMPLEMENTED | 32 standard + 5 opt-in adaptive tests (37 total) pass on SM-X115 (onboarding/focus/activity/accessibility/landscape Home+Focus + two-pane Settings/Progress/Missions/theme+icon preferences/notification undo/Tide Garden/layout/completion); plus 140 Android/KMP host tests for permission state, auth linking, activity completion, celebration thresholds, and timer progression. Automated runtime permission transitions and screenshot regression still missing |
 | TEST-02 | IMPLEMENTED | PR dependency review, k6 load smoke, backend JaCoCo gate, website audit; coverage floor/soak still missing |
 | UX-01 | IMPLEMENTED | Reduced motion honoured across all infinite decorative animations; tablet layout still missing |
 
-**Automated suite:** 157 tests, 0 failures, 0 errors, 0 skipped (4 app unit, 138 Android/KMP host, 15 backend) plus **32 standard + 5 opt-in adaptive instrumentation tests** (37 total) on the SM-X115.
+**Automated suite:** 159 tests, 0 failures, 0 errors, 0 skipped (4 app unit, 140 Android/KMP host, 15 backend) plus **32 standard + 5 opt-in adaptive instrumentation tests** (37 total) on the SM-X115.
 **Android lint:** 67 warnings, 0 errors (baseline 80 warnings, 0 errors).
 **Release artifact:** `app-release-unsigned.apk`, 63 MB; `apksigner verify` → `DOES NOT VERIFY`. The env-driven signing path was separately verified with a throwaway keystore (`CN=Nudgey Test`, valid V2 signer), then the throwaway key and artifact were deleted.
 **Device:** Samsung SM-X115, Android 16/API 36 — install, launch, no FATAL/ANR; encrypted session confirmed.

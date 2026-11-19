@@ -8,9 +8,9 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 138 | PASS |
+| Android/KMP host tests (all modules) | 140 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
-| **Total automated tests executed** | **157** | **0 failures, 0 errors, 0 skipped** |
+| **Total automated tests executed** | **159** | **0 failures, 0 errors, 0 skipped** |
 | Android instrumentation (`:app:connectedDebugAndroidTest`) | 32 + 5 opt-in (37 total) | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
@@ -70,6 +70,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | UX-02 | `BreathingGuideTest` | 4/4/6 breathing phases, ring scale bounds, wrap and clamping |
 | UX-01 | `FocusViewModelTest` | pre-focus intention/energy saved; completion loads and saves reflection |
 | UX-08 | `HomeCheckInTest` | mood ordering, load/save, day rollover |
+| UX-12 | `ProgressEmptyStateTest` | first-week banner trigger and shared empty-note threshold |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).
