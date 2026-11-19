@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 63 |
+| Shipped | 64 |
 | Next | 0 |
 | Backlog | 0 |
 | Fixed review findings | 18 |
@@ -115,6 +115,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-59 | Neutral **Simple Light** theme | Theme | `4ea6e59` — sixth picker option, charcoal/zinc palette, generated grayscale line-art pack, neutral copy and stage names; LM-F100 visual pass |
 | SHIP-60 | Neutral **Plain Dark** theme | Theme | `aa9d56c` — seventh picker option, charcoal/zinc palette, light-gray accent, generated dark line-art pack, neutral copy and stage names; Charcoal retained as the lime-accent dark theme; LM-F100 visual pass |
 | SHIP-61 | Focus Mode simplification | Focus | Removed the pre-focus intention/energy input card; ready state goes straight to the timer and controls. Saved intentions still render as a compact pill; reflection chips unchanged |
+| SHIP-62 | Immersive Forest motion | Theme | Ambient firefly field on the app shell and splash, Home firefly grove (+1 firefly per 5 sessions), and a leaf trail that sprouts along the Focus progress ring; all layers park under reduced motion |
 
 ### Verified snapshot
 
@@ -315,4 +316,5 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 20 Nov 2026 | Added the sixth theme, **Simple Light** (`4ea6e59`): plain white/gray surfaces, charcoal accent, neutral target motifs, generated grayscale line art, neutral copy and stage names. Verified on LM-F100 while the SM-X115 was offline; host tests 156, total 179. |
 | 20 Nov 2026 | Removed the pre-focus intention/energy input card from Focus Mode (`SHIP-61`): the ready screen now goes straight to the timer and controls, while saved intentions still show as a compact pill. |
 | 20 Nov 2026 | Added the seventh theme, **Plain Dark** (`aa9d56c`): charcoal surfaces, light-gray accent, neutral target motifs, generated dark line art, and neutral copy. Renamed the older lime-accent dark theme to **Charcoal** to keep the picker unambiguous. Verified on LM-F100 while the SM-X115 was offline; host tests 157, total 180. |
+| 20 Nov 2026 | Started the immersive Forest motion pass on `feature/immersive-forest` (`SHIP-62`): ambient fireflies (shell + splash), Home firefly grove, and the Focus ring leaf trail. |
 | 19 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), A11Y-05 motion/haptics (`SHIP-23`, `7de9980`), the 130/200% large-text pass (`SHIP-24`, `c0092a5`), TalkBack semantics (`SHIP-25`, `db190fd`), localization QA (`SHIP-26`, `7b317b2`), the adaptive matrix (`SHIP-27`, `54f43cd`), and theme-wide Ocean bubbles (`SHIP-28`, `21d8b69`). Device suite: 25 standard + 5 opt-in adaptive tests pass on the SM-X115. |
