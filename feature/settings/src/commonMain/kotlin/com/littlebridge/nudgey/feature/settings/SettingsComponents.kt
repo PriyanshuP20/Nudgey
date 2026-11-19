@@ -1,8 +1,14 @@
 package com.littlebridge.nudgey.feature.settings
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,12 +18,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,22 +52,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -72,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil3.compose.AsyncImage
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
@@ -80,16 +93,16 @@ import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
-import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.profile_avatar
 import com.littlebridge.nudgey.feature.settings.resources.settings_forest_bg
-import coil3.compose.AsyncImage
+import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -177,6 +190,11 @@ internal val SettingsTileShape = RoundedCornerShape(14.dp)
 internal val SettingsPillShape = RoundedCornerShape(16.dp)
 
 internal val LocalSettingsGlassBackdrop = compositionLocalOf<Backdrop?> { null }
+
+/** One shared rotation clock for every Ocean settings whirlpool. */
+internal val LocalSettingsWhirlpoolPhase = compositionLocalOf<State<Float>> {
+    mutableStateOf(0f)
+}
 
 @Composable
 internal fun Modifier.settingsGlassSurface(
@@ -292,12 +310,23 @@ internal fun SettingsPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glassBackdrop = rememberLayerBackdrop()
+    val whirlpool = rememberInfiniteTransition(label = "settingsWhirlpool")
+    val whirlpoolPhase = whirlpool.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 16000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "settingsWhirlpoolRotation",
+    )
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val wide = maxWidth >= WideContentMinWidth
         SettingsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
         CompositionLocalProvider(
             LocalSettingsGlassBackdrop provides glassBackdrop,
+            LocalSettingsWhirlpoolPhase provides whirlpoolPhase,
             LocalWideContent provides wide,
         ) {
             Box(
@@ -522,7 +551,71 @@ internal fun SettingsIconTileContainer(
             .border(1.dp, tint.copy(alpha = 0.30f), SettingsTileShape),
         contentAlignment = Alignment.Center,
     ) {
+        if (nudgeyTheme().id == ThemeId.OCEAN) {
+            SettingsWhirlpool(
+                tint = tint,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
         content()
+    }
+}
+
+/**
+ * A small rotating vortex behind a Settings icon: one shared clock drives the
+ * sweep and spiral arcs for every tile on the page. The icon itself stays
+ * upright, so labels and symbols remain readable. Ocean only.
+ */
+@Composable
+private fun SettingsWhirlpool(
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    val phase = LocalSettingsWhirlpoolPhase.current
+    val reduceMotion = rememberReduceMotion()
+    Canvas(modifier = modifier) {
+        val angle = if (reduceMotion) 24f else phase.value * 360f
+        val radius = size.minDimension
+        drawCircle(
+            brush = Brush.sweepGradient(
+                0f to Color.Transparent,
+                0.22f to tint.copy(alpha = 0.10f),
+                0.50f to Color.Transparent,
+                0.76f to tint.copy(alpha = 0.07f),
+                1f to Color.Transparent,
+            ),
+            radius = radius * 0.46f,
+        )
+        withTransform({ rotate(angle, pivot = center) }) {
+            repeat(2) { index ->
+                val ringRadius = radius * (0.24f + index * 0.14f)
+                drawArc(
+                    color = tint.copy(alpha = 0.30f - index * 0.08f),
+                    startAngle = -28f + index * 150f,
+                    sweepAngle = 205f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - ringRadius, center.y - ringRadius),
+                    size = Size(ringRadius * 2f, ringRadius * 2f),
+                    style = Stroke(
+                        width = 1.1.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    ),
+                )
+            }
+            val core = radius * 0.17f
+            drawArc(
+                color = tint.copy(alpha = 0.20f),
+                startAngle = 95f,
+                sweepAngle = 130f,
+                useCenter = false,
+                topLeft = Offset(center.x - core, center.y - core),
+                size = Size(core * 2f, core * 2f),
+                style = Stroke(
+                    width = 0.9.dp.toPx(),
+                    cap = StrokeCap.Round,
+                ),
+            )
+        }
     }
 }
 
