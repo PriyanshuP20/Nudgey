@@ -11,12 +11,12 @@ internal data class BreathState(
 )
 
 internal const val BREATH_INHALE_MILLIS = 4_000L
-internal const val BREATH_HOLD_MILLIS = 2_000L
+internal const val BREATH_HOLD_MILLIS = 4_000L
 internal const val BREATH_EXHALE_MILLIS = 6_000L
 internal const val BREATH_CYCLE_MILLIS =
     BREATH_INHALE_MILLIS + BREATH_HOLD_MILLIS + BREATH_EXHALE_MILLIS
 
-/** 4s in, 2s hold, 6s out — a calm, repeatable tidal rhythm. */
+/** 4s in, 4s hold, 6s out — a calm, repeatable tidal rhythm. */
 internal fun breathState(elapsedMillis: Long): BreathState {
     val cycle = (elapsedMillis.coerceAtLeast(0L) % BREATH_CYCLE_MILLIS)
     val holdEnd = BREATH_INHALE_MILLIS + BREATH_HOLD_MILLIS
