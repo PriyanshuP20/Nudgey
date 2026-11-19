@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 35 |
+| Shipped | 36 |
 | Next | 0 |
 | Backlog | 32 |
 | Fixed review findings | 18 |
@@ -87,6 +87,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-31 | VIS-08: localized native duration pills cover the baked English chips on Ocean activity cards/banners | Localization | `c389cfb` — verified in English and Hindi |
 | SHIP-32 | ADAPT-03: per-tab Progress scroll restoration | Navigation | `529219d` — `ProgressScrollTest` verifies independent tab offsets |
 | SHIP-33 | PLAT-04 (Ocean): themed monochrome launcher layer | Platform | `693e320` — Classic remains its legacy PNG |
+| SHIP-34 | Living Ocean: clownfish swims the Focus ring and a growing Home school appears in the header water | Ocean identity | `d6520a6` — one fish per 5 completed sessions, capped at 6; reduced-motion aware |
 
 ### Verified snapshot
 
@@ -190,6 +191,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | VIS-07 | Medallion ring quality: thicker stroke, no aliasing at small sizes | Premium finish | P3 | S | Shipped | `110781a` |
 | VIS-08 | Replace baked English duration/icon chips in activity art with native overlays or localized assets | Correct ES/HI cards | P2 | M | Shipped | E-05 — `c389cfb` |
 | VIS-09 | Ocean ambient bubbles on every screen | Living Ocean identity | P2 | S | Shipped | `21d8b69` |
+| VIS-10 | Focus-ring fish and growable Home aquarium school | Living Ocean identity | P2 | M | Shipped | `d6520a6` |
 
 ## 7. Review findings still open
 
