@@ -2,4 +2,15 @@
     <string name="app_name">Nudgey</string>
     <string name="notification_channel_general">General</string>
     <string name="notification_channel_general_description">General application notifications</string>
+    <string name="shortcut_start_focus">Start focus</string>
+    <string name="shortcut_tide_garden">Tide Garden</string>
+    <string name="shortcut_streak">Streak</string>
+    <string name="widget_description">Today\'s tide, streak, and a shortcut to Focus</string>
+    <string name="widget_today">Today\'s tide</string>
+    <string name="widget_sessions">%1$d / %2$d sessions</string>
+    <plurals name="widget_streak_days">
+        <item quantity="one">%1$d day streak</item>
+        <item quantity="other">%1$d days streak</item>
+    </plurals>
+    <string name="widget_start">Start focus</string>
 </resources>

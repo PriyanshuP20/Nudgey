@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useAppTheme } from "@/components/app-theme";
+import { appArtSrc } from "@/lib/app-theme";
 import { ArrowDown, Bell, Clock3, Leaf, Sprout } from "lucide-react";
 import { approachSteps } from "@/lib/site";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -19,6 +21,7 @@ const stepIcons = {
 export function Approach() {
   const [activeIndex, setActiveIndex] = useState(0);
   const reduceMotion = useReducedMotion();
+  const { resolved } = useAppTheme();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeStep = approachSteps[activeIndex];
   const ActiveIcon = stepIcons[activeStep.icon];
@@ -185,7 +188,7 @@ export function Approach() {
                 className="absolute inset-0 opacity-30"
               >
                 <Image
-                  src="/images/art/forest-portrait.webp"
+                  src={appArtSrc("portrait", resolved)}
                   alt=""
                   fill
                   sizes="(max-width: 1024px) 100vw, 40vw"

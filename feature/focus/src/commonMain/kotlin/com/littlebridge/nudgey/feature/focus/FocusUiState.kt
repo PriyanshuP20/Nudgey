@@ -1,6 +1,8 @@
 package com.littlebridge.nudgey.feature.focus
 
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
+import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 
 enum class FocusPhase { READY, RUNNING, PAUSED, COMPLETING, BREAK, COMPLETED, ERROR }
@@ -36,6 +38,9 @@ data class FocusUiState(
     val error: FocusError? = null,
     val completedSession: CompletedFocusSession? = null,
     val stats: FocusStats = FocusStats(),
+    val intention: String = "",
+    val energy: FocusEnergy? = null,
+    val reflectionMood: FocusReflectionMood? = null,
 ) {
     val isPaused: Boolean get() = phase == FocusPhase.PAUSED
     val isCompleted: Boolean get() = phase == FocusPhase.COMPLETED

@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { Leaf, Monitor, Moon, Sun } from "lucide-react";
+import { Leaf, Monitor, Moon, Sun, Waves } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
+  DEFAULT_APP_THEME,
   appThemeChoices,
   appThemeLabels,
+  isAppThemeChoice,
   resolveSystemTheme,
   type AppThemeChoice,
   type ResolvedAppTheme,
@@ -13,24 +15,21 @@ import {
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "nudgey-website-app-theme";
-const DEFAULT_CHOICE: AppThemeChoice = "forest";
+const DEFAULT_CHOICE: AppThemeChoice = DEFAULT_APP_THEME;
 const listeners = new Set<() => void>();
 
 const themeColors: Record<ResolvedAppTheme, string> = {
   forest: "#061B14",
+  ocean: "#02121F",
   white: "#F8FAF6",
   dark: "#0B0C0B",
 };
-
-function isThemeChoice(value: string | null): value is AppThemeChoice {
-  return Boolean(value && appThemeChoices.includes(value as AppThemeChoice));
-}
 
 function readStoredChoice(): AppThemeChoice {
   if (typeof window === "undefined") return DEFAULT_CHOICE;
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    return isThemeChoice(stored) ? stored : DEFAULT_CHOICE;
+    return isAppThemeChoice(stored) ? stored : DEFAULT_CHOICE;
   } catch {
     return DEFAULT_CHOICE;
   }
@@ -132,6 +131,7 @@ export function SiteThemeSync() {
 const themeIcons: Record<AppThemeChoice, LucideIcon> = {
   system: Monitor,
   forest: Leaf,
+  ocean: Waves,
   white: Sun,
   dark: Moon,
 };

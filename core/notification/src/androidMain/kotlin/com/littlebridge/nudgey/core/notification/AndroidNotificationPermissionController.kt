@@ -87,6 +87,12 @@ class AndroidNotificationPermissionController(
         if (!isGranted()) openNotificationSettings()
     }
 
+    override fun isPromptDismissed(): Boolean = prefs.getBoolean(KEY_PROMPT_DISMISSED, false)
+
+    override fun setPromptDismissed(dismissed: Boolean) {
+        prefs.edit().putBoolean(KEY_PROMPT_DISMISSED, dismissed).apply()
+    }
+
     override fun openNotificationSettings() {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -98,6 +104,7 @@ class AndroidNotificationPermissionController(
     private companion object {
         const val PREFS_NAME = "nudgey_notification_permission"
         const val KEY_REQUESTED = "requested"
+        const val KEY_PROMPT_DISMISSED = "prompt_dismissed"
         const val REQUEST_CODE = 4701
     }
 }

@@ -30,4 +30,4 @@ internal fun currentNotificationAccent(context: Context): Int =
     NudgeyThemeBundles.of(currentNotificationThemeId(context)).palette.accent.toArgb()
 
 internal fun currentNotificationIsOcean(context: Context): Boolean =
-    currentNotificationThemeId(context) == ThemeId.OCEAN
+    currentNotificationThemeId(context).isOcean

@@ -23,6 +23,20 @@ class DefaultDeepLinkResolverTest {
             DeepLinkTarget(AppRoute.Focus.route),
             assertIs<DeepLinkResolution.Allowed>(resolver.resolve("nudgey://focus")).target,
         )
+        assertEquals(
+            DeepLinkTarget(
+                AppRoute.Progress.route,
+                arguments = mapOf("destination" to "garden"),
+            ),
+            assertIs<DeepLinkResolution.Allowed>(resolver.resolve("nudgey://garden")).target,
+        )
+        assertEquals(
+            DeepLinkTarget(
+                AppRoute.Progress.route,
+                arguments = mapOf("destination" to "streak"),
+            ),
+            assertIs<DeepLinkResolution.Allowed>(resolver.resolve("nudgey://streak")).target,
+        )
     }
 
     @Test

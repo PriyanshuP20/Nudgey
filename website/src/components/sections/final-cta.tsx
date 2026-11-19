@@ -1,15 +1,26 @@
 "use client";
 
 import Image from "next/image";
-import { Leaf } from "lucide-react";
+import { Leaf, Waves } from "lucide-react";
+import { useAppTheme } from "@/components/app-theme";
+import { appArtSrc } from "@/lib/app-theme";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Reveal } from "@/components/ui/reveal";
 import { ActionLink } from "@/components/ui/action-link";
 import { useEarlyAccess } from "@/components/early-access";
-import { DriftingLeaves, Particles } from "@/components/ui/atmosphere";
+import { DriftingAtmosphere, Particles } from "@/components/ui/atmosphere";
 
 export function FinalCta() {
   const { open } = useEarlyAccess();
+  const { resolved } = useAppTheme();
+  const mark =
+    resolved === "ocean"
+      ? "/images/brand/nudgey-mark-ocean-192.webp"
+      : "/images/brand/nudgey-mark-192.webp";
+  const markGlow =
+    resolved === "ocean"
+      ? "rgba(79,227,208,0.68)"
+      : "rgba(24,200,120,0.75)";
 
   return (
     <section
@@ -18,7 +29,7 @@ export function FinalCta() {
     >
       <div aria-hidden="true" className="absolute inset-0">
         <Image
-          src="/images/art/forest-calm.webp"
+          src={appArtSrc("calm", resolved)}
           alt=""
           fill
           sizes="100vw"
@@ -31,16 +42,19 @@ export function FinalCta() {
         className="final-glow absolute left-1/2 top-[42%] h-[26rem] w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[100px]"
       />
       <Particles />
-      <DriftingLeaves count={4} />
+      <DriftingAtmosphere count={4} />
       <div className="noise-overlay" aria-hidden="true" />
 
       <div className="container-x relative flex flex-col items-center text-center">
         <Reveal>
           <div className="relative mb-8">
             <div className="animate-breathe absolute -inset-6 rounded-[2rem] border border-lime/15" />
-            <div className="relative h-[4.6rem] w-[4.6rem] overflow-hidden rounded-[1.35rem] shadow-[0_0_70px_-6px_rgba(24,200,120,0.75)] ring-1 ring-white/20">
+            <div
+              className="relative h-[4.6rem] w-[4.6rem] overflow-hidden rounded-[1.35rem] ring-1 ring-white/20"
+              style={{ boxShadow: `0 0 70px -6px ${markGlow}` }}
+            >
               <Image
-                src="/images/brand/nudgey-mark-192.webp"
+                src={mark}
                 alt=""
                 fill
                 sizes="74px"
@@ -78,7 +92,7 @@ export function FinalCta() {
               href="#top"
               variant="secondary"
               size="lg"
-              icon={<Leaf className="h-3.5 w-3.5 text-lime/80" strokeWidth={1.7} aria-hidden="true" />}
+              icon={resolved === "ocean" ? <Waves className="h-3.5 w-3.5 text-lime/80" strokeWidth={1.7} aria-hidden="true" /> : <Leaf className="h-3.5 w-3.5 text-lime/80" strokeWidth={1.7} aria-hidden="true" />}
             >
               Explore the experience
             </ActionLink>

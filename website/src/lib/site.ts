@@ -36,7 +36,7 @@ export const approachSteps = [
     description:
       "Start a focus session and let a calm timer hold the space. Pause, resume, or finish early. The point is not perfection — it is a little room to breathe.",
     screenKey: "focus",
-    screenAlt: "Nudgey focus timer in progress with a forest background",
+    screenAlt: "Nudgey focus timer in progress with an ocean background",
     caption: "Twenty-five minutes that are yours",
     icon: "timer",
   },

@@ -1,0 +1,33 @@
+CREATE TABLE focus_reflection (
+    session_id TEXT NOT NULL PRIMARY KEY,
+    intention TEXT,
+    energy TEXT,
+    mood TEXT,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+insertReflectionIntention:
+INSERT OR IGNORE INTO focus_reflection(
+    session_id, intention, energy, mood, updated_at_epoch_ms
+) VALUES (?, ?, ?, NULL, ?);
+
+updateReflectionIntention:
+UPDATE focus_reflection
+SET intention = ?, energy = ?, updated_at_epoch_ms = ?
+WHERE session_id = ?;
+
+insertReflectionMood:
+INSERT OR IGNORE INTO focus_reflection(
+    session_id, intention, energy, mood, updated_at_epoch_ms
+) VALUES (?, NULL, NULL, ?, ?);
+
+updateReflectionMood:
+UPDATE focus_reflection
+SET mood = ?, updated_at_epoch_ms = ?
+WHERE session_id = ?;
+
+selectReflection:
+SELECT * FROM focus_reflection WHERE session_id = ? LIMIT 1;
+
+deleteAllReflections:
+DELETE FROM focus_reflection;

@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import type { ElementType } from "react";
 import {
@@ -18,6 +20,8 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { Reveal } from "@/components/ui/reveal";
 import { ParallaxPhone } from "@/components/ui/parallax-phone";
 import { AppThemeSwitcher } from "@/components/app-theme";
+import { useAppTheme } from "@/components/app-theme";
+import { appArtSrc } from "@/lib/app-theme";
 import { cn } from "@/lib/utils";
 
 type Feature = {
@@ -183,7 +187,7 @@ function FocusVisual() {
       <div className="relative mx-auto w-[54%] max-w-[15.5rem]">
         <ParallaxPhone
           screen="focus"
-          alt="Nudgey focus session in progress, with a countdown timer and forest background"
+          alt="Nudgey focus session in progress, with a countdown timer and ocean background"
           distance={32}
           rotate={1}
           sizes="(max-width: 1024px) 52vw, 320px"
@@ -249,6 +253,7 @@ function ActivityCard({
 }
 
 function ActivitiesVisual() {
+  const { resolved } = useAppTheme();
   return (
     <div className="relative mx-auto min-h-[34rem] w-full max-w-[34rem] sm:min-h-[40rem]">
       <div
@@ -256,7 +261,7 @@ function ActivitiesVisual() {
         className="absolute inset-y-10 right-0 w-[72%] overflow-hidden rounded-[2rem] border border-white/[0.05] opacity-25"
       >
         <Image
-          src="/images/art/forest-path.webp"
+          src={appArtSrc("path", resolved)}
           alt=""
           fill
           sizes="(max-width: 1024px) 70vw, 500px"
@@ -277,7 +282,7 @@ function ActivitiesVisual() {
 
       <div className="absolute left-0 top-[23%] w-[44%] max-w-[13rem] -rotate-3 sm:left-[2%]">
         <ActivityCard
-          image="/images/art/forest-path.webp"
+          image={appArtSrc("path", resolved)}
           title="Go for a walk"
           meta="Move · 5 min · Any time"
         />
@@ -285,7 +290,7 @@ function ActivitiesVisual() {
 
       <div className="absolute bottom-[12%] left-[8%] w-[42%] max-w-[12rem] rotate-2 sm:left-[14%]">
         <ActivityCard
-          image="/images/art/sapling.webp"
+          image={appArtSrc("sapling", resolved)}
           title="Listen to music"
           meta="Unwind · 10 min · Low energy"
         />
@@ -300,6 +305,7 @@ function ActivitiesVisual() {
 }
 
 function MissionsVisual() {
+  const { resolved } = useAppTheme();
   return (
     <div className="relative mx-auto min-h-[34rem] w-full max-w-[34rem] sm:min-h-[40rem]">
       <div
@@ -307,7 +313,7 @@ function MissionsVisual() {
         className="absolute right-0 top-[2%] h-[28rem] w-[28rem] rounded-full bg-emerald/[0.07] blur-[90px] sm:h-[34rem] sm:w-[34rem]"
       />
       <Image
-        src="/images/art/sapling-glow-sm.webp"
+        src={appArtSrc("saplingGlowSm", resolved)}
         alt=""
         width={900}
         height={750}
@@ -430,11 +436,16 @@ function NotificationCard({
   actions: [string, string];
   className?: string;
 }) {
+  const { resolved } = useAppTheme();
+  const mark =
+    resolved === "ocean"
+      ? "/images/brand/nudgey-mark-ocean-96.webp"
+      : "/images/brand/nudgey-mark-96.webp";
   return (
     <div className={cn("glass-deep w-full rounded-2xl p-3", className)}>
       <div className="flex items-center gap-2 px-1">
         <span className="relative h-5 w-5 overflow-hidden rounded-md ring-1 ring-white/15">
-          <Image src="/images/brand/nudgey-mark-96.webp" alt="" fill sizes="20px" className="object-cover" />
+          <Image src={mark} alt="" fill sizes="20px" className="object-cover" />
         </span>
         <span className="text-[0.56rem] font-medium text-sage-dim">{eyebrow}</span>
         <span className="ml-auto text-[0.52rem] text-sage-dim/70">now</span>
@@ -463,6 +474,7 @@ function NotificationCard({
 }
 
 function NudgesVisual() {
+  const { resolved } = useAppTheme();
   return (
     <div className="relative mx-auto mt-14 flex w-full max-w-[58rem] flex-col items-center gap-6 lg:block lg:min-h-[38rem]">
       <div
@@ -481,7 +493,7 @@ function NudgesVisual() {
 
       <div className="relative order-1 w-full max-w-[22rem] -rotate-2 lg:absolute lg:left-0 lg:top-[8%] lg:w-[38%] lg:max-w-[17rem] lg:-rotate-3">
         <NotificationCard
-          image="/images/art/notif-break.webp"
+          image={appArtSrc("notifBreak", resolved)}
           eyebrow="Mindful Break · now"
           title="Time for a mindful break?"
           copy="Step away, breathe, and do something that feels good."
@@ -491,7 +503,7 @@ function NudgesVisual() {
 
       <div className="relative order-3 w-full max-w-[22rem] rotate-2 lg:absolute lg:bottom-[6%] lg:right-0 lg:w-[36%] lg:max-w-[16rem] lg:rotate-3">
         <NotificationCard
-          image="/images/art/notif-completed.webp"
+          image={appArtSrc("notifCompleted", resolved)}
           eyebrow="Focus Mode · now"
           title="Great job!"
           copy="You completed a 25-minute focus session."

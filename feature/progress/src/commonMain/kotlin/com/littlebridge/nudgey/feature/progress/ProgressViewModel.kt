@@ -2,11 +2,16 @@ package com.littlebridge.nudgey.feature.progress
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.littlebridge.nudgey.core.domain.activity.ActivityStore
+import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.profile.DailyMood
+import com.littlebridge.nudgey.core.domain.profile.DailyMoodRepository
+import kotlinx.coroutines.Job
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +30,8 @@ private const val HISTORY_MONTHS = 6
 
 internal class ProgressViewModel(
     private val focusRepository: FocusRepository,
+    private val dailyMoodRepository: DailyMoodRepository,
+    private val activityStore: ActivityStore,
     private val preferencesRepository: FocusPreferencesRepository,
     private val dayProvider: CurrentDayProvider,
 ) : ViewModel() {
@@ -36,9 +43,12 @@ internal class ProgressViewModel(
 
     private val saveMutex = Mutex()
     private var sessions: List<CompletedFocusSession> = emptyList()
+    private var activitySessions: List<CompletedActivitySession> = emptyList()
     private var dailyGoal = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS
     private var sessionsLoaded = false
     private var preferencesLoaded = false
+    private var dailyMood: DailyMood? = null
+    private var dailyMoodJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -48,11 +58,29 @@ internal class ProgressViewModel(
                 recompute()
             }
         }
+        viewModelScope.launch {
+            activityStore.observeCompletedSessions().collect { completed ->
+                activitySessions = completed
+                recompute()
+            }
+        }
         loadPreferences()
+        loadDailyMood()
     }
 
     fun refresh() {
         recompute()
+        loadDailyMood()
+    }
+
+    private fun loadDailyMood() {
+        dailyMoodJob?.cancel()
+        dailyMoodJob = viewModelScope.launch {
+            dailyMood = runCatching {
+                dailyMoodRepository.mood(dayProvider.currentEpochDay())
+            }.getOrNull()
+            recompute()
+        }
     }
 
     fun selectTab(tab: ProgressTab) {
@@ -156,10 +184,29 @@ internal class ProgressViewModel(
         val currentStreak = stats.streakDays
         val previousStreak = streakEndingAt(completedDays, resolved.previous.end)
         val longestStreak = longestStreak(completedDays)
-        val treeLevel = totalSessions / SESSIONS_PER_TREE_LEVEL + 1
+        val garden = gardenProgressFor(totalSessions)
+        val treeLevel = garden.level
         val bestFocus = bestFocusWindow(currentSessions)
         val calendar = buildCalendar(state.calendarMonth, completedDays, today)
         val goalPeriod = goalPeriod(state.goalListRange, today)
+        val weekStart = ProgressDates.startOfWeek(today)
+        val weekSpan = DateSpan(weekStart, weekStart + 6)
+        val weekSessions = sessionsIn(weekSpan)
+        val weekBestWindow = bestFocusWindow(weekSessions)
+        val weeklyReport = if (weekSessions.isEmpty()) {
+            null
+        } else {
+            WeeklyTideReport(
+                focusMinutes = weekSessions.sumOf { it.minutes },
+                sessions = weekSessions.size,
+                bestStartHour = weekBestWindow?.first,
+                bestEndHour = weekBestWindow?.second,
+                topActivityId = topActivityId(activitySessions, weekSpan),
+                streakDays = currentStreak,
+                reefLevel = treeLevel,
+                reefStage = treeStage(treeLevel),
+            )
+        }
 
         _uiState.update {
             it.copy(
@@ -177,7 +224,7 @@ internal class ProgressViewModel(
                     goalDaysChange = MetricChange(deltaDays = currentGoalDays - previousGoalDays),
                     treeLevel = treeLevel,
                     treeStage = treeStage(treeLevel),
-                    treeSessions = totalSessions % SESSIONS_PER_TREE_LEVEL,
+                    treeSessions = garden.sessions,
                     treeTargetSessions = SESSIONS_PER_TREE_LEVEL,
                     chart = overviewChart(resolved),
                     chartRange = resolved.display,
@@ -185,6 +232,8 @@ internal class ProgressViewModel(
                     bestFocusEndHour = bestFocus?.second,
                     activeDays = currentDays,
                     rangeDays = resolved.data.days,
+                    dailyMood = dailyMood,
+                    weeklyReport = weeklyReport,
                 ),
                 focus = FocusData(
                     totalMinutes = currentMinutes,
@@ -658,4 +707,21 @@ internal class ProgressViewModel(
         val minutes: Int,
         val goalDays: Int,
     )
+}
+
+/**
+ * Tide Garden level and in-level session count. A level completes at 20
+ * sessions and remains on screen at 20/20 until the next session starts, so
+ * the final Turtle stage can actually be unlocked and celebrated.
+ */
+internal data class GardenProgress(val level: Int, val sessions: Int)
+
+internal fun gardenProgressFor(totalSessions: Int): GardenProgress {
+    val completedLevels = totalSessions / SESSIONS_PER_TREE_LEVEL
+    val remainder = totalSessions % SESSIONS_PER_TREE_LEVEL
+    return if (totalSessions > 0 && remainder == 0) {
+        GardenProgress(level = completedLevels, sessions = SESSIONS_PER_TREE_LEVEL)
+    } else {
+        GardenProgress(level = completedLevels + 1, sessions = remainder)
+    }
 }

@@ -4,8 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,13 +19,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -51,24 +51,29 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun AllActivitiesScreen(
     onBack: () -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
     viewModel: AllActivitiesViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
@@ -105,7 +110,7 @@ fun AllActivitiesScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(start = NudgeySpacing.Large, end = NudgeySpacing.Large, top = 10.dp, bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(11.dp),
         ) {
@@ -114,7 +119,7 @@ fun AllActivitiesScreen(
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                     Text(
                         text = buildAnnotatedString {
                             append(stringResource(Res.string.activity_all_title_top))
@@ -144,7 +149,7 @@ fun AllActivitiesScreen(
                         filterExpanded = state.filtersVisible,
                         filterActive = state.category != null || state.duration != ActivityDurationFilter.ALL,
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     AnimatedVisibility(visible = state.filtersVisible) {
                         Column {
                             DurationRail(
@@ -157,7 +162,7 @@ fun AllActivitiesScreen(
                                 onSelect = viewModel::selectCategory,
                                 compact = true,
                             )
-                            Spacer(modifier = Modifier.height(18.dp))
+                            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -199,13 +204,17 @@ fun AllActivitiesScreen(
                         favorite = activity.id in favorites,
                         onClick = { onOpenActivity(activity.id) },
                         onFavoriteClick = { viewModel.toggleFavorite(activity.id) },
+                        artModifier = Modifier.nudgeySharedElement(
+                            sharedTransition,
+                            "activity-art-${activity.id}",
+                        ),
                     )
                 }
             }
         }
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(NudgeySpacing.Large),
         )
     }
 
@@ -219,7 +228,7 @@ private fun DurationRail(
     val palette = nudgeyTheme().palette
     LazyRow(
         modifier = Modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
     ) {
         items(ActivityDurationFilter.entries) { filter ->
             val isSelected = filter == selected
@@ -282,7 +291,7 @@ private fun SortMenu(
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(50))
                 .clickable { expanded = true }
-                .padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = NudgeySpacing.Small, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -302,7 +311,7 @@ private fun SortMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             modifier = Modifier.nudgeyStaticGlass(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
                 tintTop = palette.glassTintTop.copy(alpha = 0.96f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
                 borderBrush = Brush.verticalGradient(

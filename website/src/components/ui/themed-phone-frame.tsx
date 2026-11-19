@@ -6,6 +6,7 @@ import { useAppTheme } from "@/components/app-theme";
 import {
   appScreenSrc,
   appThemeLabels,
+  appThemePhone,
   type AppScreenKey,
 } from "@/lib/app-theme";
 
@@ -20,12 +21,16 @@ export function ThemedPhoneFrame({
   alt: string;
 }) {
   const { resolved } = useAppTheme();
+  const chrome = appThemePhone[resolved];
 
   return (
     <PhoneFrame
       {...props}
       src={appScreenSrc(screen, resolved)}
       alt={`${alt} (${appThemeLabels[resolved]} theme)`}
+      aspectClass={chrome.aspectClass}
+      glowColor={chrome.glow}
+      bezelColor={chrome.bezel}
     />
   );
 }

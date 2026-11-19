@@ -24,6 +24,14 @@ class DefaultDeepLinkResolver(
             "home" -> DeepLinkTarget(AppRoute.Home.route)
             "settings" -> DeepLinkTarget(AppRoute.Settings.route)
             "focus" -> DeepLinkTarget(AppRoute.Focus.route)
+            "garden" -> DeepLinkTarget(
+                AppRoute.Progress.route,
+                arguments = mapOf("destination" to "garden"),
+            )
+            "streak" -> DeepLinkTarget(
+                AppRoute.Progress.route,
+                arguments = mapOf("destination" to "streak"),
+            )
             else -> return DeepLinkResolution.Unknown
         }
 

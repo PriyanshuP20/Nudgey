@@ -27,7 +27,6 @@ data class NotificationsUiState(
     val notifications: List<AppNotification> = emptyList(),
     val loaded: Boolean = false,
     val failed: Boolean = false,
-    val clearAllDialogVisible: Boolean = false,
     val nowEpochMillis: Long = 0L,
     val todayEpochDay: Long = 0L,
 ) {
@@ -51,6 +50,10 @@ class NotificationsViewModel(
     private val _actions = MutableSharedFlow<NotificationAction>(extraBufferCapacity = 1)
     val actions: SharedFlow<NotificationAction> = _actions.asSharedFlow()
 
+    /** Emits the cleared snapshot so the UI can offer an undo action. */
+    private val _undoEvents = MutableSharedFlow<List<AppNotification>>(extraBufferCapacity = 1)
+    val undoEvents: SharedFlow<List<AppNotification>> = _undoEvents.asSharedFlow()
+
     private var observationJob: Job? = null
 
     init {
@@ -59,10 +62,17 @@ class NotificationsViewModel(
     }
 
     fun refreshPermission() {
+        val granted = permissionController.isGranted()
+        if (granted && permissionController.isPromptDismissed()) {
+            // A grant supersedes an old "Not now"; a future revocation should
+            // be allowed to surface the prompt again.
+            permissionController.setPromptDismissed(false)
+        }
         _state.update {
             it.copy(
-                permissionGranted = permissionController.isGranted(),
+                permissionGranted = granted,
                 canRequestPermission = permissionController.canRequestPermission(),
+                permissionPromptDismissed = permissionController.isPromptDismissed(),
                 nowEpochMillis = clock.epochMillis(),
                 todayEpochDay = clock.localEpochDay(),
             )
@@ -80,10 +90,12 @@ class NotificationsViewModel(
     }
 
     fun dismissPermissionBanner() {
+        permissionController.setPromptDismissed(true)
         _state.update { it.copy(permissionPromptDismissed = true) }
     }
 
     fun maybeLater() {
+        permissionController.setPromptDismissed(true)
         _state.update { it.copy(permissionPromptDismissed = true) }
     }
 
@@ -126,19 +138,27 @@ class NotificationsViewModel(
         }
     }
 
+    /**
+     * Clearing is immediately reversible: snapshot the current history, clear,
+     * then emit the snapshot for an undo snackbar. No confirmation dialog is
+     * needed because the action can be undone in one tap.
+     */
     fun requestClearAll() {
-        _state.update { it.copy(clearAllDialogVisible = true) }
-    }
-
-    fun dismissClearAll() {
-        _state.update { it.copy(clearAllDialogVisible = false) }
-    }
-
-    fun confirmClearAll() {
-        _state.update { it.copy(clearAllDialogVisible = false) }
+        if (_state.value.notifications.isEmpty()) return
         viewModelScope.launch {
             runCatching { history.clear() }
+                .onSuccess { removed ->
+                    if (removed.isNotEmpty()) _undoEvents.emit(removed)
+                }
                 .onFailure { _state.update { it.copy(failed = true) } }
+        }
+    }
+
+    fun restoreCleared(notifications: List<AppNotification>) {
+        if (notifications.isEmpty()) return
+        viewModelScope.launch {
+            runCatching { notifications.forEach { history.add(it) } }
+                .onFailure { _state.update { state -> state.copy(failed = true) } }
         }
     }
 

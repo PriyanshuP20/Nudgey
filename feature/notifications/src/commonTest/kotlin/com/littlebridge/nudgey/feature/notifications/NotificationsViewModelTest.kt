@@ -1,0 +1,199 @@
+package com.littlebridge.nudgey.feature.notifications
+
+import com.littlebridge.nudgey.core.domain.activity.ActivityClock
+import com.littlebridge.nudgey.core.domain.notification.AppNotification
+import com.littlebridge.nudgey.core.domain.notification.NotificationAction
+import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
+import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
+import com.littlebridge.nudgey.core.notification.NotificationPermissionController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class NotificationsViewModelTest {
+
+    @Test
+    fun `clear all emits an undo snapshot and restore re-adds the history`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val history = FakeHistory()
+            history.seed(notification("a"), notification("b"))
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+
+            val undoSnapshots = mutableListOf<List<AppNotification>>()
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.undoEvents.collect { undoSnapshots += it }
+            }
+            advanceUntilIdle()
+            assertEquals(2, viewModel.state.value.notifications.size)
+
+            viewModel.requestClearAll()
+            advanceUntilIdle()
+
+            assertEquals(emptyList(), history.items.value)
+            assertEquals(1, undoSnapshots.size)
+            assertEquals(listOf("a", "b"), undoSnapshots.single().map { it.id })
+
+            viewModel.restoreCleared(undoSnapshots.single())
+            advanceUntilIdle()
+
+            assertEquals(listOf("a", "b"), history.items.value.map { it.id })
+
+            collector.cancel()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `clear all on an empty history does not emit undo`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val history = FakeHistory()
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+
+            val undoSnapshots = mutableListOf<List<AppNotification>>()
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.undoEvents.collect { undoSnapshots += it }
+            }
+            advanceUntilIdle()
+
+            viewModel.requestClearAll()
+            advanceUntilIdle()
+
+            assertTrue(undoSnapshots.isEmpty())
+
+            collector.cancel()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `permission refresh reconciles with the platform controller`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val permissions = FakePermissions(granted = false, requestable = true)
+            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock())
+            advanceUntilIdle()
+
+            assertEquals(false, viewModel.state.value.permissionGranted)
+            assertEquals(true, viewModel.state.value.canRequestPermission)
+
+            permissions.granted = true
+            viewModel.refreshPermission()
+            advanceUntilIdle()
+
+            assertEquals(true, viewModel.state.value.permissionGranted)
+            assertEquals(false, viewModel.state.value.canRequestPermission)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `not now survives a permission refresh`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val permissions = FakePermissions(granted = false, requestable = true)
+            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock())
+            advanceUntilIdle()
+
+            viewModel.maybeLater()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.permissionPromptDismissed)
+            assertTrue(permissions.promptDismissedState)
+
+            viewModel.refreshPermission()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.permissionPromptDismissed)
+
+            permissions.granted = true
+            viewModel.refreshPermission()
+            advanceUntilIdle()
+            assertEquals(false, viewModel.state.value.permissionPromptDismissed)
+            assertEquals(false, permissions.promptDismissedState)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    private fun notification(id: String) = AppNotification(
+        id = id,
+        category = NotificationCategory.REMINDER,
+        title = id,
+        description = "Description",
+        createdAtEpochMillis = 1_793_000_000_000L,
+        createdEpochDay = 20_755,
+        read = false,
+        action = NotificationAction.None,
+    )
+
+    private class FakeHistory : NotificationHistoryRepository {
+        val items = MutableStateFlow<List<AppNotification>>(emptyList())
+
+        fun seed(vararg notifications: AppNotification) {
+            items.value = notifications.toList()
+        }
+
+        override fun observeAll(): Flow<List<AppNotification>> = items
+
+        override suspend fun add(notification: AppNotification) {
+            items.update { current ->
+                if (current.any { it.id == notification.id }) current else current + notification
+            }
+        }
+
+        override suspend fun setRead(id: String, read: Boolean) {
+            items.update { current ->
+                current.map { if (it.id == id) it.copy(read = read) else it }
+            }
+        }
+
+        override suspend fun markAllRead() {
+            items.update { current -> current.map { it.copy(read = true) } }
+        }
+
+        override suspend fun delete(id: String) {
+            items.update { current -> current.filterNot { it.id == id } }
+        }
+
+        override suspend fun clear(): List<AppNotification> {
+            val removed = items.value
+            items.value = emptyList()
+            return removed
+        }
+    }
+
+    private class FakePermissions(
+        var granted: Boolean = false,
+        var requestable: Boolean = false,
+        var promptDismissedState: Boolean = false,
+    ) : NotificationPermissionController {
+        override fun isGranted(): Boolean = granted
+        override fun canRequestPermission(): Boolean = requestable && !granted
+        override fun requestPermission() = Unit
+        override fun openNotificationSettings() = Unit
+        override fun isPromptDismissed(): Boolean = promptDismissedState
+        override fun setPromptDismissed(dismissed: Boolean) {
+            promptDismissedState = dismissed
+        }
+    }
+
+    private class FakeClock : ActivityClock {
+        override fun elapsedRealtimeMillis(): Long = 0L
+        override fun epochMillis(): Long = 1_793_000_000_000L
+        override fun localEpochDay(): Long = 20_755
+    }
+}

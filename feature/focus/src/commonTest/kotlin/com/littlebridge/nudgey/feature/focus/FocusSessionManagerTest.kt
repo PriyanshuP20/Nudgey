@@ -2,6 +2,9 @@ package com.littlebridge.nudgey.feature.focus
 
 import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
+import com.littlebridge.nudgey.core.domain.focus.FocusReflection
+import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
@@ -240,5 +243,18 @@ class FocusSessionManagerTest {
 
         override suspend fun statsFor(epochDay: Long): FocusStats =
             FocusStatsCalculator.calculate(completed.value, epochDay)
+
+        override suspend fun saveFocusIntention(
+            sessionId: String,
+            intention: String?,
+            energy: FocusEnergy?,
+        ) = Unit
+
+        override suspend fun saveFocusReflectionMood(
+            sessionId: String,
+            mood: FocusReflectionMood,
+        ) = Unit
+
+        override suspend fun focusReflection(sessionId: String): FocusReflection? = null
     }
 }

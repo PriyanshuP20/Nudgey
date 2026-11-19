@@ -57,6 +57,8 @@ data class FocusPreferences(
     val longBreakIntervalSessions: Int = DEFAULT_LONG_BREAK_INTERVAL,
     val autoStartBreak: Boolean = true,
     val focusSound: FocusSound = FocusSound.FOREST,
+    /** Device-local playback level for [focusSound], 0–100. */
+    val focusSoundVolume: Int = DEFAULT_FOCUS_SOUND_VOLUME,
     val showMotivationalQuotes: Boolean = true,
     val ambientAnimation: Boolean = true,
     val screenStayAwake: Boolean = true,
@@ -78,6 +80,10 @@ data class FocusPreferences(
         const val MIN_LONG_BREAK_INTERVAL = 1
         const val MAX_LONG_BREAK_INTERVAL = 10
 
+        const val DEFAULT_FOCUS_SOUND_VOLUME = 55
+        const val MIN_FOCUS_SOUND_VOLUME = 0
+        const val MAX_FOCUS_SOUND_VOLUME = 100
+
         const val DEFAULT_DAILY_GOAL_SESSIONS = 4
         const val MIN_DAILY_GOAL_SESSIONS = 1
         const val MAX_DAILY_GOAL_SESSIONS = 12
@@ -85,6 +91,31 @@ data class FocusPreferences(
 }
 
 object FocusStatsCalculator {
+    /** The best consecutive-day run anywhere in the history. */
+    fun longestStreak(sessions: List<CompletedFocusSession>): Int {
+        val days = sessions.map { it.completedEpochDay }.distinct().sorted()
+        var best = 0
+        var current = 0
+        var previous: Long? = null
+        for (day in days) {
+            current = if (previous != null && day == previous + 1) {
+                current + 1
+            } else {
+                1
+            }
+            if (current > best) best = current
+            previous = day
+        }
+        return best
+    }
+
+    /**
+     * Offers a gentle restart only when a real streak was lost and the user is
+     * not already focusing today. A single focused day is not a "lost streak".
+     */
+    fun shouldOfferTideReset(currentStreak: Int, longestStreak: Int): Boolean =
+        currentStreak == 0 && longestStreak >= 2
+
     fun calculate(sessions: List<CompletedFocusSession>, todayEpochDay: Long): FocusStats {
         val todaySessions = sessions.filter { it.completedEpochDay == todayEpochDay }
         val completedDays = sessions.mapTo(mutableSetOf()) { it.completedEpochDay }

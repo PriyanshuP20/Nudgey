@@ -17,6 +17,7 @@ import com.google.firebase.auth.UserProfileChangeRequest
 import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.auth.model.AuthSession
 import com.littlebridge.nudgey.core.auth.model.AuthUser
+import com.littlebridge.nudgey.core.auth.model.GoogleLinkOutcome
 import com.littlebridge.nudgey.core.auth.provider.AuthProvider
 import com.littlebridge.nudgey.core.auth.provider.AuthProviderException
 import kotlinx.coroutines.tasks.await
@@ -50,10 +51,58 @@ class FirebaseAuthProvider : AuthProvider {
         auth.signInAnonymously().await().user?.toSession()
     }
 
-    override suspend fun signInWithGoogle(idToken: String): AuthSession? = mapped {
+    /**
+     * Google and email/password accounts are separate Firebase identities by
+     * default. When the Google email already belongs to a password account,
+     * keep the token in the error so the login screen can verify the password
+     * once and link Google to that same account.
+     */
+    override suspend fun signInWithGoogle(idToken: String): AuthSession? {
+        val googleEmail = tokenClaims(idToken)
+            ?.optString("email")
+            ?.takeIf { it.isNotBlank() }
+        return try {
+            mapped {
+                val credential = GoogleAuthProvider.getCredential(idToken, null)
+                val result = auth.signInWithCredential(credential).await()
+                requireUser(result.user).toSession()
+            }
+        } catch (e: AuthProviderException) {
+            val error = e.error
+            if (error is AuthError.DifferentSignInMethod && googleEmail != null) {
+                throw AuthProviderException(AuthError.DifferentSignInMethod(googleEmail))
+            }
+            throw e
+        }
+    }
+
+    /**
+     * Signs in with the existing password and links Google to that same account.
+     * The password sign-in and the link are one provider operation so the
+     * repository does not publish an authenticated session until linking has
+     * been attempted.
+     */
+    override suspend fun connectGoogle(
+        email: String,
+        password: String,
+        idToken: String,
+    ): GoogleLinkOutcome? = mapped {
+        val result = auth.signInWithEmailAndPassword(email.trim(), password).await()
+        val passwordUser = requireUser(result.user)
         val credential = GoogleAuthProvider.getCredential(idToken, null)
-        val result = auth.signInWithCredential(credential).await()
-        requireUser(result.user).toSession()
+        val googleLinked = try {
+            passwordUser.linkWithCredential(credential).await()
+            true
+        } catch (_: FirebaseException) {
+            // The password identity is valid and already signed in. Preserve it
+            // instead of trapping the user on the login screen; the link can be
+            // retried the next time Google sign-in is attempted.
+            false
+        }
+        GoogleLinkOutcome(
+            session = requireUser(auth.currentUser).toSession(forceRefresh = googleLinked),
+            googleLinked = googleLinked,
+        )
     }
 
     override suspend fun linkWithEmail(displayName: String, email: String, password: String): AuthSession? = mapped {
@@ -156,7 +205,7 @@ class FirebaseAuthProvider : AuthProvider {
         if (code == "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ||
             code == "ERROR_CREDENTIAL_ALREADY_IN_USE"
         ) {
-            return AuthError.DifferentSignInMethod
+            return AuthError.DifferentSignInMethod()
         }
         return when (this) {
             is FirebaseAuthInvalidUserException -> AuthError.UserNotFound

@@ -2,6 +2,11 @@
 <resources>
     <color name="nudgey_window_background">#071A16</color>
     <color name="nudgey_window_background_ocean">#02121F</color>
-    <color name="nudgey_window_background_white">#F8FAF6</color>
+    <color name="nudgey_window_background_ocean_light">#F4FCFD</color>
+    <color name="nudgey_window_background_light">#FAFAFA</color>
     <color name="nudgey_window_background_dark">#0B0C0B</color>
+    <color name="nudgey_window_background_plain_dark">#0B0C0B</color>
+    <color name="nudgey_splash_background">#06131C</color>
+    <color name="ic_launcher_ocean_background">#03182B</color>
+    <color name="ic_launcher_classic_background">#073B2A</color>
 </resources>

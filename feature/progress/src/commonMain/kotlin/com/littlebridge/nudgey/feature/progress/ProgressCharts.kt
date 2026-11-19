@@ -26,14 +26,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 internal data class ProgressBarData(
     val label: String,
@@ -41,6 +47,13 @@ internal data class ProgressBarData(
     val fraction: Float,
     val description: String,
 )
+
+/** The chart grows with text scale so axis and day labels are never clipped. */
+internal fun progressChartHeight(fontScale: Float): Dp = when {
+    fontScale >= 1.6f -> 264.dp
+    fontScale > 1.15f -> 216.dp
+    else -> 184.dp
+}
 
 @Composable
 internal fun ProgressBarChart(
@@ -50,23 +63,29 @@ internal fun ProgressBarChart(
     emptyText: String,
     modifier: Modifier = Modifier,
 ) {
+    val fontScale = LocalDensity.current.fontScale
+    val largeText = fontScale > 1.15f
+    val chartHeight = progressChartHeight(fontScale)
+    val topInset = if (largeText) 30.dp else 18.dp
+    val bottomInset = if (largeText) 36.dp else 20.dp
+    val axisWidth = if (largeText) 58.dp else 44.dp
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(184.dp),
+            .height(chartHeight),
         verticalAlignment = Alignment.Bottom,
     ) {
         Column(
             modifier = Modifier
-                .width(44.dp)
+                .width(axisWidth)
                 .fillMaxHeight()
-                .padding(top = 18.dp, bottom = 20.dp),
+                .padding(top = topInset, bottom = bottomInset),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             axisLabels.forEach { label ->
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = ProgressColors.TextFaint,
                     maxLines = 1,
                 )
@@ -76,7 +95,7 @@ internal fun ProgressBarChart(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 18.dp, bottom = 20.dp),
+                    .padding(top = topInset, bottom = bottomInset),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 repeat(3) {
@@ -97,33 +116,40 @@ internal fun ProgressBarChart(
                     ) {
                         Text(
                             text = bar.valueLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = ProgressColors.TextMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Clip,
-                            modifier = Modifier.height(18.dp),
+                            modifier = Modifier.padding(bottom = 2.dp),
                         )
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .semantics { contentDescription = bar.description },
+                                .testTag("progress_chart_bar_${bar.label}")
+                                .semantics {
+                                    contentDescription = bar.description
+                                    progressBarRangeInfo = ProgressBarRangeInfo(
+                                        bar.fraction.coerceIn(0f, 1f),
+                                        0f..1f,
+                                    )
+                                },
                             contentAlignment = Alignment.BottomCenter,
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .fillMaxHeight(bar.fraction.coerceIn(0f, 1f))
-                                    .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
+                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                                     .background(ProgressColors.Lime),
                             )
                         }
                         Text(
                             text = bar.label,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = ProgressColors.TextMuted,
                             maxLines = 1,
-                            modifier = Modifier.height(20.dp).padding(top = 4.dp),
+                            modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                         )
                     }
                 }
@@ -132,7 +158,7 @@ internal fun ProgressBarChart(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = 18.dp, bottom = 20.dp)
+                        .padding(top = topInset, bottom = bottomInset)
                         .background(ProgressColors.Background.copy(alpha = 0.38f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -140,7 +166,7 @@ internal fun ProgressBarChart(
                         text = emptyText,
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = ProgressColors.TextMuted,
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier.padding(horizontal = NudgeySpacing.Small),
                     )
                 }
             }
@@ -161,12 +187,19 @@ internal fun ProgressBreakdownDonut(
     )
     val trackColor = ProgressColors.BorderSoft.copy(alpha = 0.07f)
     val accentColor = ProgressColors.Lime
+    val breakdownTitle = stringResource(Res.string.progress_focus_breakdown)
+    val sliceSummaries = slices.map { slice ->
+        breakdownLabel(slice.band) + " " + progressPercent(slice.percent)
+    }
+    val breakdownSummary = breakdownTitle + ": " + sliceSummaries.joinToString()
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(142.dp),
+            modifier = Modifier
+                .size(142.dp)
+                .semantics { contentDescription = breakdownSummary },
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -212,7 +245,7 @@ internal fun ProgressBreakdownDonut(
                 )
                 Text(
                     text = stringResource(Res.string.progress_breakdown_total),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = ProgressColors.TextMuted,
                 )
             }
@@ -220,7 +253,7 @@ internal fun ProgressBreakdownDonut(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 18.dp),
+                .padding(start = NudgeySpacing.XLarge),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (slices.isEmpty()) {
@@ -252,7 +285,7 @@ internal fun ProgressBreakdownDonut(
                         )
                         Text(
                             text = progressPercent(slice.percent),
-                            modifier = Modifier.padding(start = 8.dp),
+                            modifier = Modifier.padding(start = NudgeySpacing.Small),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                             color = color,
                             maxLines = 1,

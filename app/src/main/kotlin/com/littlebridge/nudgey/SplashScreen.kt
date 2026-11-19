@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
+import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
@@ -41,6 +43,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.splash_tagline
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 
 @Composable
 fun NudgeySplashScreen(
@@ -96,6 +99,12 @@ fun NudgeySplashScreen(
                     .background(Brush.verticalGradient(backdrop.colors)),
             )
         }
+        if (theme.id.isOcean) {
+            OceanAmbientBubbles(
+                modifier = Modifier.matchParentSize(),
+                alphaScale = 1f,
+            )
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -124,7 +133,7 @@ fun NudgeySplashScreen(
                     .border(1.dp, chromeBorder, RoundedCornerShape(44.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                NudgeyLogo(size = 132.dp)
+                NudgeyLogo(size = NudgeyArtSize.Compact)
             }
             Spacer(modifier = Modifier.height(28.dp))
             Text(

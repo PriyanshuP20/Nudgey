@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS focus_reflection (
+    session_id TEXT NOT NULL PRIMARY KEY,
+    intention TEXT,
+    energy TEXT,
+    mood TEXT,
+    updated_at_epoch_ms INTEGER NOT NULL
+);

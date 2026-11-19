@@ -95,6 +95,7 @@ class SqlDelightUserDataManager(
             database.focusQueries.deleteAllActive()
             database.focusQueries.deleteAllCompleted()
             database.focusQueries.deleteAllPreferences()
+            database.reflectionsQueries.deleteAllReflections()
             database.breaksQueries.deleteAllActiveBreakSessions()
             database.activitiesQueries.deleteAllActiveActivitySessions()
             database.activitiesQueries.deleteAllCompletedActivitySessions()

@@ -22,6 +22,7 @@ retired and must not be used as a product name, package name, store title, or as
 | [archive/README.md](archive/README.md) | Completed task records and historical audits |
 | [Production readiness audit](../PRODUCTION_READINESS_AUDIT.md) | Evidence-based audit and findings register |
 | [Remediation tracker](../PRODUCTION_REMEDIATION_TRACKER.md) | Issue-by-issue fix, test, and verification record |
+| [UX/UI tracker](../UX_UI_TRACKER.md) | Shipped UX/UI work, next batches, and open review findings |
 | [Test coverage report](../TEST_COVERAGE_REPORT.md) | Automated test inventory, results, and gaps |
 | [Build validation report](../BUILD_VALIDATION_REPORT.md) | Toolchain, build commands, and platform validation |
 | [Release readiness report](../RELEASE_READINESS_REPORT.md) | Final GO / NO-GO assessment and remaining blockers |

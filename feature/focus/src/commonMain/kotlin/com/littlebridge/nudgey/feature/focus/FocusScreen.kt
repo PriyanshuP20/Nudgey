@@ -2,9 +2,13 @@ package com.littlebridge.nudgey.feature.focus
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,10 +25,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +43,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,8 +53,10 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -57,28 +67,41 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,32 +111,38 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.drawOceanFish
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
-import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
+import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.content.RemoteQuote
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.localization.LocaleController
-import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.focus.resources.Res as FocusRes
 import com.littlebridge.nudgey.feature.focus.resources.focus_forest_bg
 import com.littlebridge.nudgey.feature.focus.resources.focus_sapling
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.localization.*
+import kotlin.math.cos
+import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun FocusRoute(
@@ -154,6 +183,7 @@ fun FocusRoute(
         onOpenPermissionSettings = viewModel::openPermissionSettings,
         onDismissError = viewModel::dismissError,
         onRetry = viewModel::retry,
+        onReflect = viewModel::saveReflection,
     )
 }
 
@@ -173,13 +203,14 @@ fun FocusScreen(
     onOpenPermissionSettings: () -> Unit,
     onDismissError: () -> Unit,
     onRetry: () -> Unit,
+    onReflect: (FocusReflectionMood) -> Unit,
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
     val glassBackdrop = rememberLayerBackdrop()
-    Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
+    Box(modifier = modifier.fillMaxSize().testTag("focus_screen").background(theme.material.background)) {
         Box(modifier = Modifier.fillMaxSize().layerBackdrop(glassBackdrop)) {
             when (
                 val backdrop = themedBackdrop(
@@ -228,7 +259,7 @@ fun FocusScreen(
                         Brush.radialGradient(
                             colors = listOf(
                                 palette.accent.copy(alpha = 0.30f * glow),
-                                GrowthGreen.copy(alpha = 0.12f * glow),
+                                palette.accentSecondary.copy(alpha = 0.12f * glow),
                                 Color.Transparent,
                             ),
                             center = Offset.Unspecified,
@@ -261,6 +292,7 @@ fun FocusScreen(
                         state = state,
                         onClose = onClose,
                         onContinue = onContinue,
+                        onReflect = onReflect,
                         bottomContentPadding = bottomContentPadding,
                         backdrop = glassBackdrop,
                     )
@@ -363,7 +395,7 @@ private fun FocusAmbientLayer(active: Boolean) {
                 Brush.radialGradient(
                     colors = listOf(
                         palette.accent.copy(alpha = 0.22f),
-                        GrowthGreen.copy(alpha = 0.06f),
+                        palette.accentSecondary.copy(alpha = 0.06f),
                         Color.Transparent,
                     ),
                     radius = 700f,
@@ -385,56 +417,289 @@ private fun FocusInProgressContent(
     val palette = nudgeyTheme().palette
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
+        val landscape = maxWidth > maxHeight && maxWidth >= 700.dp
         val ringSize = (maxWidth - 40.dp)
             .coerceAtMost(maxHeight * 0.385f)
             .coerceIn(216.dp, 350.dp)
         val horizontalPadding = if (compact) 18.dp else 24.dp
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = horizontalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            FocusHeader(
-                onClose = onClose,
-                compact = compact,
-                backdrop = backdrop,
-            )
-            Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
-            FocusTimerRing(
-                remainingMillis = state.remainingMillis,
-                progress = state.progress,
-                paused = state.isPaused,
-                timeLabel = stringResource(Res.string.focus_time_label),
-                pausedLabel = stringResource(Res.string.focus_paused_label),
-                ringSize = ringSize,
-                backdrop = backdrop,
-            )
-            Spacer(modifier = Modifier.height(if (compact) 14.dp else 30.dp))
-            FocusControlPanel(
-                state = state,
-                onPauseResume = onPauseResume,
-                onToggleNotifications = onToggleNotifications,
-                onToggleKeepMeInFocus = onToggleKeepMeInFocus,
-                backdrop = backdrop,
-            )
-            Spacer(modifier = Modifier.height(if (compact) 8.dp else 12.dp))
-            Text(
-                text = stringResource(Res.string.focus_controls_note),
-                modifier = Modifier.padding(horizontal = 6.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.textMid.copy(alpha = 0.78f),
-                textAlign = TextAlign.Center,
-            )
-            if (state.showMotivationalQuotes) {
-                Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
-                FocusQuoteCard(backdrop = backdrop)
+        if (landscape) {
+            val landscapeRing = (maxHeight * 0.52f).coerceIn(240.dp, 380.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                FocusHeader(
+                    onClose = onClose,
+                    compact = true,
+                    backdrop = backdrop,
+                )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .fillMaxHeight()
+                            .testTag("focus_timer_pane"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FocusTimerRing(
+                            remainingMillis = state.remainingMillis,
+                            progress = state.progress,
+                            paused = state.isPaused,
+                            timeLabel = stringResource(Res.string.focus_time_label),
+                            pausedLabel = stringResource(Res.string.focus_paused_label),
+                            ringSize = landscapeRing,
+                            backdrop = backdrop,
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .padding(vertical = NudgeySpacing.Large)
+                            .testTag("focus_controls_pane"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (state.intention.isNotBlank()) {
+                            FocusIntentionPill(
+                                text = stringResource(
+                                    Res.string.focus_intention_pill,
+                                    state.intention,
+                                ),
+                            )
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                        }
+                        FocusControlPanel(
+                            state = state,
+                            onPauseResume = onPauseResume,
+                            onToggleNotifications = onToggleNotifications,
+                            onToggleKeepMeInFocus = onToggleKeepMeInFocus,
+                            backdrop = backdrop,
+                        )
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                        Text(
+                            text = stringResource(Res.string.focus_controls_note),
+                            modifier = Modifier.padding(horizontal = 6.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textMid,
+                            textAlign = TextAlign.Center,
+                        )
+                        if (state.showMotivationalQuotes) {
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                            FocusQuoteCard(backdrop = backdrop)
+                        }
+                        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = horizontalPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                FocusHeader(
+                    onClose = onClose,
+                    compact = compact,
+                    backdrop = backdrop,
+                )
+                Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
+                if (state.intention.isNotBlank()) {
+                    FocusIntentionPill(
+                        text = stringResource(Res.string.focus_intention_pill, state.intention),
+                    )
+                    Spacer(modifier = Modifier.height(if (compact) 8.dp else 12.dp))
+                }
+                FocusTimerRing(
+                    remainingMillis = state.remainingMillis,
+                    progress = state.progress,
+                    paused = state.isPaused,
+                    timeLabel = stringResource(Res.string.focus_time_label),
+                    pausedLabel = stringResource(Res.string.focus_paused_label),
+                    ringSize = ringSize,
+                    backdrop = backdrop,
+                )
+                Spacer(modifier = Modifier.height(if (compact) 14.dp else 30.dp))
+                FocusControlPanel(
+                    state = state,
+                    onPauseResume = onPauseResume,
+                    onToggleNotifications = onToggleNotifications,
+                    onToggleKeepMeInFocus = onToggleKeepMeInFocus,
+                    backdrop = backdrop,
+                )
+                Spacer(modifier = Modifier.height(if (compact) 8.dp else 12.dp))
+                Text(
+                    text = stringResource(Res.string.focus_controls_note),
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMid,
+                    textAlign = TextAlign.Center,
+                )
+                if (state.showMotivationalQuotes) {
+                    Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
+                    FocusQuoteCard(backdrop = backdrop)
+                }
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
+            }
         }
+    }
+}
+
+@Composable
+private fun FocusIntentionPill(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = modifier
+            .widthIn(max = 440.dp)
+            .clip(shape)
+            .background(palette.glassTintTop.copy(alpha = 0.34f))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), shape)
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small)
+            .testTag("focus_intention_pill"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.CenterFocusStrong,
+            contentDescription = null,
+            tint = palette.accentInk,
+            modifier = Modifier.size(15.dp),
+        )
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.textHigh,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FocusReflectionCard(
+    mood: FocusReflectionMood?,
+    onReflect: (FocusReflectionMood) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(focusGlassCard(backdrop, shape))
+            .padding(NudgeySpacing.Large)
+            .testTag("focus_reflection_card"),
+    ) {
+        Text(
+            text = stringResource(Res.string.focus_reflection_title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = palette.textHigh,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+        ) {
+            FocusChoiceChip(
+                label = stringResource(Res.string.focus_reflection_distracted),
+                selected = mood == FocusReflectionMood.DISTRACTED,
+                tag = "focus_reflection_distracted",
+            ) { onReflect(FocusReflectionMood.DISTRACTED) }
+            FocusChoiceChip(
+                label = stringResource(Res.string.focus_reflection_okay),
+                selected = mood == FocusReflectionMood.OKAY,
+                tag = "focus_reflection_okay",
+            ) { onReflect(FocusReflectionMood.OKAY) }
+            FocusChoiceChip(
+                label = stringResource(Res.string.focus_reflection_focused),
+                selected = mood == FocusReflectionMood.FOCUSED,
+                tag = "focus_reflection_focused",
+            ) { onReflect(FocusReflectionMood.FOCUSED) }
+        }
+    }
+}
+
+@Composable
+private fun FocusChoiceChip(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .testTag(tag)
+            .clip(shape)
+            .background(
+                if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.45f),
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) {
+                    palette.accent
+                } else {
+                    palette.glassBorderTop.copy(alpha = 0.24f)
+                },
+                shape = shape,
+            )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(horizontal = 13.dp, vertical = NudgeySpacing.Small),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (selected) palette.onAccent else palette.textHigh,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun focusGlassCard(backdrop: Backdrop?, shape: Shape): Modifier {
+    val palette = nudgeyTheme().palette
+    return if (backdrop != null) {
+        Modifier.nudgeyGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = palette.glassTintTop.copy(alpha = 0.34f),
+            tintBottom = MaterialTheme.colorScheme.background.copy(alpha = 0.46f),
+            blurRadius = 10.dp,
+            lensHeight = 14.dp,
+            lensAmount = 18.dp,
+            shadowRadius = 12.dp,
+            shadowColor = Color.Black.copy(alpha = 0.28f),
+            sheenAlpha = palette.glassSheen.alpha,
+        )
+    } else {
+        Modifier
+            .clip(shape)
+            .background(palette.glassTintTop.copy(alpha = 0.66f))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), shape)
     }
 }
 
@@ -465,6 +730,7 @@ private fun FocusHeader(
                     .size(48.dp)
                     .then(closeGlass)
                     .clip(CircleShape)
+                    .testTag("focus_close")
                     .clickable(
                         onClickLabel = stringResource(Res.string.focus_close),
                         onClick = onClose,
@@ -520,17 +786,36 @@ private fun FocusTimerRing(
     backdrop: Backdrop?,
 ) {
     val palette = nudgeyTheme().palette
+    val isOcean = nudgeyTheme().id.isOcean
+    val reduceMotion = rememberReduceMotion()
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
-        animationSpec = tween(durationMillis = 700, easing = LinearOutSlowInEasing),
+        animationSpec = tween(
+            durationMillis = if (reduceMotion) 0 else 700,
+            easing = LinearOutSlowInEasing,
+        ),
         label = "focusProgress",
+    )
+    val tailTransition = rememberInfiniteTransition(label = "focusFishTail")
+    val tail by tailTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.2832f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "focusFishWiggle",
     )
     val timerDescription = stringResource(Res.string.focus_timer_description)
 
     Box(
         modifier = Modifier
             .size(ringSize)
-            .semantics { contentDescription = timerDescription },
+            .testTag("focus_timer_ring")
+            .semantics {
+                contentDescription = timerDescription
+                progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (backdrop != null) {
@@ -553,7 +838,7 @@ private fun FocusTimerRing(
             val stroke = size.minDimension * 0.047f
             val radius = (size.minDimension - stroke) / 2f
             drawCircle(
-                color = palette.glassTintTop.copy(alpha = 0.94f),
+                color = palette.accent.copy(alpha = 0.18f),
                 radius = radius,
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
@@ -562,35 +847,87 @@ private fun FocusTimerRing(
                 radius = radius - stroke * 1.55f,
                 style = Stroke(width = 1.2.dp.toPx()),
             )
-            if (animatedProgress > 0f) {
+            if (animatedProgress > 0.01f) {
                 val sweep = 360f * animatedProgress
                 val gradient = Brush.sweepGradient(
                     0.01f to palette.accent,
                     0.42f to palette.accent,
-                    0.74f to GrowthGreen,
-                    0.99f to NudgeyEmerald,
+                    0.74f to palette.accentSecondary,
+                    0.99f to palette.accentTertiary,
                 )
                 rotate(degrees = -90f) {
-                    drawArc(
-                        color = palette.accent.copy(alpha = 0.15f),
-                        startAngle = 0f,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        style = Stroke(width = stroke * 2.15f, cap = StrokeCap.Round),
-                    )
-                    drawArc(
-                        color = GrowthGreen.copy(alpha = 0.10f),
-                        startAngle = 0f,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        style = Stroke(width = stroke * 3.05f, cap = StrokeCap.Round),
-                    )
+                    if (animatedProgress > 0.04f) {
+                        drawArc(
+                            color = palette.accent.copy(alpha = 0.15f),
+                            startAngle = 0f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            style = Stroke(width = stroke * 2.15f, cap = StrokeCap.Round),
+                        )
+                        drawArc(
+                            color = palette.accentSecondary.copy(alpha = 0.10f),
+                            startAngle = 0f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            style = Stroke(width = stroke * 3.05f, cap = StrokeCap.Round),
+                        )
+                    }
                     drawArc(
                         brush = gradient,
                         startAngle = 0f,
                         sweepAngle = sweep,
                         useCenter = false,
                         style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                }
+            }
+            val fishRadius = (size.minDimension - stroke) / 2f
+            if (isOcean) {
+                focusFishSchool(animatedProgress).forEach { fish ->
+                    val fishAngle = -90f + 360f * fish.progress
+                    val fishRadians = Math.toRadians(fishAngle.toDouble())
+                    val body = when (fish.color) {
+                        FocusFishColor.CORAL -> palette.danger
+                        FocusFishColor.AQUA -> lerp(
+                            palette.accentSecondary,
+                            palette.backdropGradient.first(),
+                            0.30f,
+                        )
+                        FocusFishColor.GOLD -> lerp(
+                            palette.accentTertiary,
+                            palette.danger,
+                            0.25f,
+                        )
+                        FocusFishColor.TEAL -> lerp(
+                            palette.accent,
+                            palette.backdropGradient.first(),
+                            0.22f,
+                        )
+                    }
+                    val fin = lerp(body, palette.textHigh, 0.15f)
+                    val stripe = when (fish.color) {
+                        FocusFishColor.CORAL, FocusFishColor.GOLD -> palette.textHigh
+                        FocusFishColor.AQUA, FocusFishColor.TEAL -> palette.backdropGradient.last()
+                    }
+                    drawOceanFish(
+                        center = Offset(
+                            x = size.width / 2f + cos(fishRadians).toFloat() * fishRadius,
+                            y = size.height / 2f + sin(fishRadians).toFloat() * fishRadius,
+                        ),
+                        length = size.minDimension * fish.lengthFraction,
+                        bodyColor = body.copy(alpha = body.alpha * fish.alpha),
+                        finColor = fin.copy(alpha = fin.alpha * fish.alpha),
+                        stripeColor = stripe.copy(alpha = stripe.alpha * fish.alpha * 0.85f),
+                        eyeColor = palette.textHigh.copy(
+                            alpha = palette.textHigh.alpha * fish.alpha,
+                        ),
+                        pupilColor = palette.backdropGradient.first().copy(alpha = fish.alpha),
+                        rotationDegrees = fishAngle + 90f,
+                        tailPhase = if (reduceMotion) {
+                            0.9f + fish.tailPhaseOffset
+                        } else {
+                            tail + fish.tailPhaseOffset
+                        },
                     )
                 }
             }
@@ -609,7 +946,7 @@ private fun FocusTimerRing(
             )
             Text(
                 text = if (paused) pausedLabel else timeLabel,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.testTag("focus_state_label").semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelMedium.copy(
                     letterSpacing = 2.2.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -634,7 +971,7 @@ private fun FocusControlPanel(
         state.isPaused -> stringResource(Res.string.focus_resume)
         else -> stringResource(Res.string.focus_pause)
     }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XXLarge)
     val panel = if (backdrop != null) {
         Modifier
             .fillMaxWidth()
@@ -660,7 +997,7 @@ private fun FocusControlPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 18.dp),
+                .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.XLarge),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -675,7 +1012,7 @@ private fun FocusControlPanel(
                 onClick = onToggleNotifications,
                 modifier = Modifier.weight(1f),
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
             Box(
                 modifier = Modifier
                     .size(94.dp)
@@ -700,9 +1037,10 @@ private fun FocusControlPanel(
                         .clip(CircleShape)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(palette.accent, palette.accent, GrowthGreen),
+                                colors = listOf(palette.accent, palette.accent, palette.accentSecondary),
                             ),
                         )
+                        .testTag("focus_pause_resume")
                         .clickable(
                             onClickLabel = centralActionLabel,
                             onClick = onPauseResume,
@@ -726,7 +1064,7 @@ private fun FocusControlPanel(
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
             FocusControlItem(
                 icon = Icons.Outlined.CenterFocusStrong,
                 label = stringResource(Res.string.focus_keep_in_focus),
@@ -762,13 +1100,13 @@ private fun FocusControlItem(
     }
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .clickable(
                 enabled = toggle != FocusToggleState.ENABLING,
                 onClickLabel = label,
                 onClick = onClick,
             )
-            .padding(vertical = 4.dp),
+            .padding(vertical = NudgeySpacing.XSmall),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
@@ -844,7 +1182,7 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
     val fallbackQuote = stringResource(Res.string.focus_quote)
     val quoteText = remoteQuote?.second ?: fallbackQuote
     val quoteAuthor = remoteQuote?.first?.author
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
     val surface = if (backdrop != null) {
         Modifier
             .fillMaxWidth()
@@ -868,7 +1206,7 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
     }
     Box(modifier = surface) {
         Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Large),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -879,13 +1217,13 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Eco,
+                    imageVector = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
                     contentDescription = null,
                     tint = palette.accent,
                     modifier = Modifier.size(28.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Large))
             Column {
                 Text(
                     text = quoteText,
@@ -896,7 +1234,7 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
                     color = palette.textHigh,
                 )
                 if (quoteAuthor != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
                     Text(
                         text = "— $quoteAuthor",
                         style = MaterialTheme.typography.labelSmall,
@@ -918,6 +1256,39 @@ private fun FocusBreakContent(
     backdrop: Backdrop?,
 ) {
     val palette = nudgeyTheme().palette
+    val themeCopy = nudgeyTheme().copy
+    val reduceMotion = rememberReduceMotion()
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val haptic = LocalHapticFeedback.current
+    val breathScale = remember { mutableFloatStateOf(1f) }
+    var breathPhase by remember { mutableStateOf(BreathPhase.INHALE) }
+
+    LaunchedEffect(state.breakPaused) {
+        if (state.breakPaused) {
+            breathScale.floatValue = 1f
+            return@LaunchedEffect
+        }
+        var startedAtNanos = 0L
+        withFrameNanos { startedAtNanos = it }
+        while (true) {
+            withFrameNanos { frameNanos ->
+                val breath = breathState((frameNanos - startedAtNanos) / 1_000_000L)
+                breathScale.floatValue = breathRingScale(breath)
+                breathPhase = breath.phase
+            }
+        }
+    }
+    LaunchedEffect(breathPhase, state.breakPaused, hapticsEnabled) {
+        if (!state.breakPaused && hapticsEnabled && breathPhase != BreathPhase.HOLD) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+    val breathCue = when {
+        state.breakPaused -> Res.string.focus_breath_paused
+        breathPhase == BreathPhase.INHALE -> Res.string.focus_breath_in
+        breathPhase == BreathPhase.HOLD -> Res.string.focus_breath_hold
+        else -> Res.string.focus_breath_out
+    }
     val closeGlass = if (backdrop != null) {
         Modifier.nudgeyGlassCircle(
             backdrop = backdrop,
@@ -962,7 +1333,7 @@ private fun FocusBreakContent(
                 }
             }
             Text(
-                text = stringResource(Res.string.focus_break_eyebrow),
+                text = stringResource(themeCopy.breakEyebrow),
                 style = MaterialTheme.typography.labelMedium.copy(
                     letterSpacing = 2.4.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -973,11 +1344,7 @@ private fun FocusBreakContent(
             Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
             Text(
                 text = stringResource(
-                    if (state.breakIsLong) {
-                        Res.string.focus_break_title_long
-                    } else {
-                        Res.string.focus_break_title_short
-                    },
+                    if (state.breakIsLong) themeCopy.breakTitleLong else themeCopy.breakTitleShort,
                 ),
                 style = if (compact) {
                     MaterialTheme.typography.headlineLarge
@@ -989,22 +1356,68 @@ private fun FocusBreakContent(
             )
             Spacer(modifier = Modifier.height(if (compact) 2.dp else 6.dp))
             Text(
-                text = stringResource(Res.string.focus_break_body),
+                text = stringResource(themeCopy.breakBody),
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(if (compact) 18.dp else 28.dp))
-            FocusTimerRing(
-                remainingMillis = state.breakRemainingMillis,
-                progress = state.breakProgress,
-                paused = state.breakPaused,
-                timeLabel = stringResource(Res.string.focus_break_time_label),
-                pausedLabel = stringResource(Res.string.focus_break_paused_label),
-                ringSize = ringSize,
-                backdrop = backdrop,
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(ringSize + 26.dp)
+                        .graphicsLayer {
+                            val scale = if (reduceMotion || state.breakPaused) {
+                                1f
+                            } else {
+                                breathScale.floatValue
+                            }
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = if (state.breakPaused) 0.55f else 1f
+                        }
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    palette.accent.copy(alpha = 0.12f),
+                                    palette.accent.copy(alpha = 0.03f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                            shape = CircleShape,
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = palette.accent.copy(alpha = 0.24f),
+                            shape = CircleShape,
+                        )
+                        .testTag("break_breath_halo"),
+                )
+                FocusTimerRing(
+                    remainingMillis = state.breakRemainingMillis,
+                    progress = state.breakProgress,
+                    paused = state.breakPaused,
+                    timeLabel = stringResource(Res.string.focus_break_time_label),
+                    pausedLabel = stringResource(Res.string.focus_break_paused_label),
+                    ringSize = ringSize,
+                    backdrop = backdrop,
+                )
+            }
+            Spacer(modifier = Modifier.height(if (compact) 10.dp else 14.dp))
+            Text(
+                text = stringResource(breathCue),
+                modifier = Modifier
+                    .heightIn(min = 20.dp)
+                    .testTag("break_breath_cue")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.4.sp,
+                ),
+                color = if (state.breakPaused) palette.textMid else palette.accentInk,
+                textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(if (compact) 20.dp else 30.dp))
+            Spacer(modifier = Modifier.height(if (compact) 10.dp else 16.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1012,7 +1425,7 @@ private fun FocusBreakContent(
                     .clip(RoundedCornerShape(50))
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(palette.accent, palette.accent, GrowthGreen),
+                            colors = listOf(palette.accent, palette.accent, palette.accentSecondary),
                         ),
                     )
                     .clickable(onClick = onPauseResume),
@@ -1036,7 +1449,7 @@ private fun FocusBreakContent(
                         ),
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = NudgeySpacing.XXLarge),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
@@ -1062,7 +1475,7 @@ private fun FocusBreakContent(
                     color = palette.textMid,
                 )
             }
-            Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
         }
     }
 }
@@ -1072,6 +1485,7 @@ private fun FocusCompletedContent(
     state: FocusUiState,
     onClose: () -> Unit,
     onContinue: () -> Unit,
+    onReflect: (FocusReflectionMood) -> Unit,
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
 ) {
@@ -1139,32 +1553,70 @@ private fun FocusCompletedContent(
                             ),
                         ),
                 )
-                Image(
-                    painter = themePainter(ThemeAssetSlot.FOCUS_SAPLING, FocusRes.drawable.focus_sapling),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().height(artHeight),
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(artHeight * 0.22f)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    MaterialTheme.colorScheme.background.copy(alpha = 0.55f),
-                                    MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
+                if (nudgeyTheme().id.isOcean) {
+                    Box(
+                        modifier = Modifier.height(artHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(artHeight * 0.48f)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            palette.accent.copy(alpha = 0.30f),
+                                            palette.glassTintTop.copy(alpha = 0.88f),
+                                        ),
+                                    ),
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = palette.accent.copy(alpha = 0.55f),
+                                    shape = CircleShape,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = null,
+                                tint = palette.accentInk,
+                                modifier = Modifier.size(artHeight * 0.22f),
+                            )
+                        }
+                    }
+                } else {
+                    Image(
+                        painter = themePainter(ThemeAssetSlot.FOCUS_SAPLING, FocusRes.drawable.focus_sapling),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().height(artHeight),
+                    )
+                }
+                if (!nudgeyTheme().id.isOcean) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(artHeight * 0.22f)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        MaterialTheme.colorScheme.background.copy(alpha = 0.55f),
+                                        MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
+                                    ),
                                 ),
                             ),
-                        ),
-                )
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(if (compact) 2.dp else 8.dp))
             Text(
                 text = stringResource(Res.string.focus_completed_title),
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier
+                    .testTag("focus_completion")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 style = if (compact) {
                     MaterialTheme.typography.displaySmall
                 } else {
@@ -1173,18 +1625,38 @@ private fun FocusCompletedContent(
                 color = palette.textHigh,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Text(
                 text = stringResource(Res.string.focus_completed_body, durationMinutes),
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
+            if (state.intention.isNotBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(
+                        Res.string.focus_intention_completed,
+                        state.intention,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.accentInk,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Spacer(modifier = Modifier.height(if (compact) 16.dp else 24.dp))
             CompletionStatsCard(
                 durationMinutes = durationMinutes,
                 sessionsToday = stats.sessionsToday,
                 streakDays = stats.streakDays,
+                backdrop = backdrop,
+            )
+            Spacer(modifier = Modifier.height(if (compact) 14.dp else 18.dp))
+            FocusReflectionCard(
+                mood = state.reflectionMood,
+                onReflect = onReflect,
                 backdrop = backdrop,
             )
             Spacer(modifier = Modifier.height(if (compact) 14.dp else 20.dp))
@@ -1195,7 +1667,7 @@ private fun FocusCompletedContent(
                     .clip(RoundedCornerShape(50))
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(palette.accent, palette.accent, GrowthGreen),
+                            colors = listOf(palette.accent, palette.accent, palette.accentSecondary),
                         ),
                     )
                     .clickable(onClick = onContinue),
@@ -1219,10 +1691,10 @@ private fun FocusCompletedContent(
                         ),
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = NudgeySpacing.XXLarge),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Spacer(modifier = Modifier.width(24.dp))
+                    Spacer(modifier = Modifier.width(NudgeySpacing.XXLarge))
                     Text(
                         text = stringResource(Res.string.focus_continue),
                         modifier = Modifier.weight(1f),
@@ -1241,7 +1713,7 @@ private fun FocusCompletedContent(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
         }
     }
 }
@@ -1254,7 +1726,7 @@ private fun CompletionStatsCard(
     backdrop: Backdrop?,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
     val surface = if (backdrop != null) {
         Modifier
             .fillMaxWidth()
@@ -1278,7 +1750,7 @@ private fun CompletionStatsCard(
     }
     Box(modifier = surface) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = NudgeySpacing.XLarge),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CompletionStat(
@@ -1291,7 +1763,7 @@ private fun CompletionStatsCard(
             CompletionDivider()
             CompletionStat(
                 icon = Icons.Outlined.BarChart,
-                tint = GrowthGreen,
+                tint = palette.accentSecondary,
                 value = sessionsToday.toString(),
                 label = stringResource(Res.string.focus_stat_total_today),
                 modifier = Modifier.weight(1f),
@@ -1370,7 +1842,7 @@ private fun FocusErrorContent(
     backdrop: Backdrop?,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
@@ -1393,7 +1865,7 @@ private fun FocusErrorContent(
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(24.dp),
+            .padding(NudgeySpacing.XXLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -1402,7 +1874,7 @@ private fun FocusErrorContent(
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
                 .then(surface)
-                .padding(24.dp),
+                .padding(NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
         Box(
@@ -1419,28 +1891,28 @@ private fun FocusErrorContent(
                 modifier = Modifier.size(42.dp),
             )
         }
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         Text(
             text = stringResource(Res.string.focus_error_title),
             style = MaterialTheme.typography.headlineSmall,
             color = palette.textHigh,
             textAlign = TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = stringResource(state.error?.messageRes() ?: Res.string.focus_error_start),
             style = MaterialTheme.typography.bodyLarge,
             color = palette.textMid,
             textAlign = TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
         Box(
             modifier = Modifier
                 .widthIn(max = 280.dp)
                 .fillMaxWidth()
                 .height(52.dp)
                 .clip(RoundedCornerShape(50))
-                .background(Brush.horizontalGradient(listOf(palette.accent, GrowthGreen)))
+                .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
                 .clickable(onClick = onRetry),
             contentAlignment = Alignment.Center,
         ) {
@@ -1495,16 +1967,16 @@ private fun FocusDialog(
             style = MaterialTheme.typography.bodyMedium,
             color = palette.textMid,
         )
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("focus_dialog_dismiss")) {
                 Text(dismissLabel, color = palette.accentInk)
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            TextButton(onClick = onConfirm) {
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag("focus_dialog_confirm")) {
                 Text(confirmLabel, color = palette.danger)
             }
         }

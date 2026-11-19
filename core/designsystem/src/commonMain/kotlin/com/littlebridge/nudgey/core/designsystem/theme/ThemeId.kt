@@ -7,8 +7,19 @@ package com.littlebridge.nudgey.core.designsystem.theme
 enum class ThemeId {
     FOREST,
     OCEAN,
-    WHITE,
+    OCEAN_LIGHT,
+    LIGHT,
     DARK,
+    DARK_PLAIN;
+
+    /**
+     * Ocean and Ocean Light share one identity: artwork, copy, motifs, and
+     * feature accents. Brightness still comes from the bundle's isDark.
+     */
+    val isOcean: Boolean get() = this == OCEAN || this == OCEAN_LIGHT
+
+    /** Simple Light and Plain Dark are the neutral, non-identity themes. */
+    val isNeutral: Boolean get() = this == LIGHT || this == DARK_PLAIN
 }
 
 /**
@@ -20,15 +31,19 @@ enum class ThemeChoice {
     SYSTEM,
     FOREST,
     OCEAN,
-    WHITE,
-    DARK;
+    OCEAN_LIGHT,
+    LIGHT,
+    DARK,
+    DARK_PLAIN;
 
     fun resolve(systemDark: Boolean): ThemeId = when (this) {
-        SYSTEM -> if (systemDark) ThemeId.DARK else ThemeId.WHITE
+        SYSTEM -> if (systemDark) ThemeId.DARK_PLAIN else ThemeId.LIGHT
         FOREST -> ThemeId.FOREST
         OCEAN -> ThemeId.OCEAN
-        WHITE -> ThemeId.WHITE
+        OCEAN_LIGHT -> ThemeId.OCEAN_LIGHT
+        LIGHT -> ThemeId.LIGHT
         DARK -> ThemeId.DARK
+        DARK_PLAIN -> ThemeId.DARK_PLAIN
     }
 
     companion object {
@@ -37,12 +52,14 @@ enum class ThemeChoice {
          * shipped identity (the old v1 default of LIGHT was accidental).
          */
         fun fromStored(raw: String?): ThemeChoice = when (raw) {
-            "LIGHT" -> WHITE   // v1 schema: LIGHT meant the neutral light scheme
-            "DARK" -> DARK     // v1 schema: DARK meant the dark scheme
+            "WHITE" -> OCEAN_LIGHT // previous enum name for the Ocean light theme
+            "OCEAN_LIGHT" -> OCEAN_LIGHT
+            "LIGHT" -> LIGHT        // v1 and current neutral light
+            "DARK" -> DARK          // charcoal/lime identity
+            "DARK_PLAIN" -> DARK_PLAIN
             "SYSTEM" -> SYSTEM
             "FOREST" -> FOREST
             "OCEAN" -> OCEAN
-            "WHITE" -> WHITE
             else -> FOREST
         }
     }

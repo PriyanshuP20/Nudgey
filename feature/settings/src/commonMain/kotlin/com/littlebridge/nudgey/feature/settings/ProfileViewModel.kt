@@ -12,6 +12,8 @@ import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.profile.CompanionRepository
+import com.littlebridge.nudgey.core.domain.profile.OceanCompanion
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import kotlinx.coroutines.Job
@@ -31,6 +33,7 @@ data class ProfileUiState(
     val accountId: String? = null,
     val providerIds: List<String> = emptyList(),
     val isGuest: Boolean = false,
+    val companion: OceanCompanion = OceanCompanion.JELLYFISH,
     val totalSessions: Int = 0,
     val totalMinutes: Int = 0,
     val currentStreak: Int = 0,
@@ -41,6 +44,7 @@ data class ProfileUiState(
 
 class ProfileViewModel(
     private val focusRepository: FocusRepository,
+    private val companionRepository: CompanionRepository,
     private val authRepository: AuthRepository,
     private val avatarStore: ProfileAvatarStore,
     private val syncStore: SyncStore,
@@ -89,6 +93,18 @@ class ProfileViewModel(
         }
         viewModelScope.launch {
             focusRepository.observeCompletedSessions().collect(::applySessions)
+        }
+        viewModelScope.launch {
+            val companion = runCatching { companionRepository.selected() }
+                .getOrDefault(OceanCompanion.JELLYFISH)
+            _uiState.update { it.copy(companion = companion) }
+        }
+    }
+
+    fun selectCompanion(companion: OceanCompanion) {
+        _uiState.update { it.copy(companion = companion) }
+        viewModelScope.launch {
+            runCatching { companionRepository.select(companion) }
         }
     }
 

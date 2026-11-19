@@ -33,8 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +44,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kashif_e.backdrop.Backdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyGlassLevel
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 /**
  * Shared glass dialog shell for the feature modules.
@@ -62,7 +66,7 @@ fun NudgeyGlassDialog(
     modifier: Modifier = Modifier,
     backdrop: Backdrop? = null,
     texture: Painter? = null,
-    shape: Shape = RoundedCornerShape(26.dp),
+    shape: Shape = RoundedCornerShape(NudgeyRadius.XXLarge),
     tintTop: Color = Color.Unspecified,
     tintBottom: Color = Color.Unspecified,
     fallbackTop: Color = Color.Unspecified,
@@ -93,12 +97,8 @@ fun NudgeyGlassDialog(
             shape = shape,
             tintTop = resolvedTintTop,
             tintBottom = resolvedTintBottom,
-            blurRadius = 14.dp,
-            lensHeight = 20.dp,
-            lensAmount = 28.dp,
-            shadowRadius = 20.dp,
+            level = NudgeyGlassLevel.Page,
             shadowColor = Color.Black.copy(alpha = 0.45f),
-            highlightAlpha = 1f,
         )
     } else {
         Modifier
@@ -174,7 +174,7 @@ fun NudgeyGlassDialog(
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(22.dp),
+                    .padding(NudgeySpacing.XXLarge),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -191,22 +191,29 @@ fun NudgeyGlassDialog(
                     )
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .then(closeSurface)
-                            .clip(CircleShape)
+                            .size(48.dp)
+                            .testTag("dialog_close")
                             .clickable(role = Role.Button, onClick = onDismiss)
                             .semantics { contentDescription = closeContentDescription },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = closeIcon,
-                            contentDescription = null,
-                            tint = resolvedCloseTint,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .then(closeSurface)
+                                .clip(CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = closeIcon,
+                                contentDescription = null,
+                                tint = resolvedCloseTint,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 content()
             }
         }

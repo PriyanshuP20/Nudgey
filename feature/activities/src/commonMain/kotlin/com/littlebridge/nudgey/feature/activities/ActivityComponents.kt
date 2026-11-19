@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,16 +70,26 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
+import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
+import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_cook_card
+import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_journal_card
+import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_music_card
+import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_read_card
+import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_stretch_card
+import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_walk_banner
+import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_walk_card
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 internal val LocalActivityGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
@@ -186,9 +198,9 @@ internal fun ActivityTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = NudgeySpacing.XLarge),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
     ) {
         ActivityCircleButton(
             icon = Icons.Outlined.ArrowBack,
@@ -256,7 +268,7 @@ internal fun ActivitySearchField(
             .then(surface)
             .clip(shape)
             .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.65f), shape)
-            .padding(start = 18.dp, end = 8.dp),
+            .padding(start = NudgeySpacing.XLarge, end = NudgeySpacing.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -265,7 +277,7 @@ internal fun ActivitySearchField(
             tint = palette.textMid,
             modifier = Modifier.size(23.dp),
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Box(modifier = Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
@@ -362,7 +374,7 @@ private fun CategoryTile(
     )
     val width = if (compact) 74.dp else 82.dp
     val height = if (compact) 78.dp else 92.dp
-    val shape = RoundedCornerShape(if (compact) 20.dp else 24.dp)
+    val shape = RoundedCornerShape(if (compact) NudgeyRadius.Large else NudgeyRadius.XLarge)
     Column(
         modifier = Modifier
             .width(width)
@@ -421,11 +433,17 @@ internal fun ActivityPill(
     text: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    opaque: Boolean = false,
+    prominent: Boolean = false,
 ) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
     val shape = RoundedCornerShape(50)
-    val surface = if (backdrop != null) {
+    val surface = if (opaque) {
+        Modifier
+            .clip(shape)
+            .background(palette.screenOverlayBottom.copy(alpha = 0.96f))
+    } else if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
             shape = shape,
@@ -442,8 +460,15 @@ internal fun ActivityPill(
         modifier = modifier
             .then(surface)
             .clip(shape)
-            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.55f), shape)
-            .padding(horizontal = 11.dp, vertical = 6.dp),
+            .border(
+                width = 1.dp,
+                color = palette.accent.copy(alpha = if (opaque) 0.42f else 0.28f * 0.55f),
+                shape = shape,
+            )
+            .padding(
+                horizontal = if (prominent) 14.dp else 11.dp,
+                vertical = if (prominent) 8.dp else 6.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -451,16 +476,44 @@ internal fun ActivityPill(
                 imageVector = icon,
                 contentDescription = null,
                 tint = palette.textHigh,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(if (prominent) 16.dp else 14.dp),
             )
             Spacer(modifier = Modifier.width(5.dp))
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = if (prominent) 12.sp else 11.sp,
+            ),
             color = palette.textHigh,
             maxLines = 1,
         )
+    }
+}
+
+internal enum class OceanActivityArtRole { BANNER, CARD }
+
+/**
+ * Finished Ocean activity artwork supplied in the theme pack. The crops carry
+ * a baked English duration chip; screens cover it with an opaque, localized
+ * [ActivityPill] at the same top-end position. The baked activity icon is
+ * language-neutral and stays. Forest keeps its bundled art and native chrome.
+ */
+@Composable
+internal fun oceanActivityArt(id: String, role: OceanActivityArtRole): DrawableResource? {
+    if (!nudgeyTheme().id.isOcean) return null
+    return when (id) {
+        "go-for-a-walk" -> if (role == OceanActivityArtRole.BANNER) {
+            ActivitiesRes.drawable.ocean_activity_walk_banner
+        } else {
+            ActivitiesRes.drawable.ocean_activity_walk_card
+        }
+        "listen-to-music" -> ActivitiesRes.drawable.ocean_activity_music_card
+        "stretch" -> ActivitiesRes.drawable.ocean_activity_stretch_card
+        "journal" -> ActivitiesRes.drawable.ocean_activity_journal_card
+        "read-a-book" -> ActivitiesRes.drawable.ocean_activity_read_card
+        "cook-something-simple" -> ActivitiesRes.drawable.ocean_activity_cook_card
+        else -> null
     }
 }
 
@@ -470,11 +523,12 @@ internal fun ActivityImage(
     modifier: Modifier = Modifier,
     overlay: Boolean = true,
     slot: ThemeAssetSlot = ThemeAssetSlot.ACTIVITY_FOREST,
+    oceanArt: DrawableResource? = null,
 ) {
     val palette = nudgeyTheme().palette
     Box(modifier = modifier) {
         Image(
-            painter = themePainter(slot, resource),
+            painter = if (oceanArt != null) painterResource(oceanArt) else themePainter(slot, resource),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
@@ -531,7 +585,7 @@ internal fun ActivitySectionHeader(
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(50))
                     .clickable(onClick = onSeeAll)
-                    .padding(start = 8.dp),
+                    .padding(start = NudgeySpacing.Small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -555,13 +609,14 @@ internal fun FeaturedActivityCard(
     activity: ResolvedActivity,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    artModifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
     Column(
         modifier = modifier
             .fillMaxWidth()
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(NudgeyRadius.XLarge),
                 tintTop = palette.glassTintTop.copy(alpha = 0.86f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.92f),
                 borderBrush = Brush.verticalGradient(
@@ -575,32 +630,53 @@ internal fun FeaturedActivityCard(
             )
             .clickable(onClick = onClick),
     ) {
-        Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
-            ActivityImage(resource = activity.image, slot = activity.artSlot, modifier = Modifier.fillMaxSize())
+        val oceanArt = oceanActivityArt(activity.id, OceanActivityArtRole.BANNER)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (oceanArt != null) {
+                        Modifier.aspectRatio(2.81f)
+                    } else {
+                        Modifier.height(194.dp)
+                    },
+                ),
+        ) {
+            ActivityImage(
+                resource = activity.image,
+                slot = activity.artSlot,
+                oceanArt = oceanArt,
+                overlay = oceanArt == null,
+                modifier = Modifier.fillMaxSize().then(artModifier),
+            )
             ActivityPill(
                 text = activity.durationLabel,
                 icon = Icons.Outlined.Schedule,
-                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                opaque = oceanArt != null,
+                prominent = oceanArt != null,
+                modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Medium),
             )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(14.dp)
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(palette.accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = activity.activityIcon,
-                    contentDescription = null,
-                    tint = palette.onAccent,
-                    modifier = Modifier.size(25.dp),
-                )
+            if (oceanArt == null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(NudgeySpacing.Large)
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(palette.accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = activity.activityIcon,
+                        contentDescription = null,
+                        tint = palette.onAccent,
+                        modifier = Modifier.size(25.dp),
+                    )
+                }
             }
         }
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 10.dp, end = 12.dp, bottom = 16.dp),
+            modifier = Modifier.padding(start = NudgeySpacing.Large, top = 10.dp, end = NudgeySpacing.Medium, bottom = NudgeySpacing.Large),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -612,7 +688,7 @@ internal fun FeaturedActivityCard(
                     ),
                     color = palette.textHigh,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
                 Text(
                     text = activity.shortDescription,
                     style = MaterialTheme.typography.bodyMedium,
@@ -650,7 +726,7 @@ internal fun QuickPickCard(
         modifier = modifier
             .width(156.dp)
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
                 tintTop = palette.glassTintTop.copy(alpha = 0.82f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.88f),
                 borderBrush = Brush.verticalGradient(
@@ -664,33 +740,78 @@ internal fun QuickPickCard(
             )
             .clickable(onClick = onClick),
     ) {
-        Box(modifier = Modifier.fillMaxWidth().height(125.dp)) {
-            ActivityImage(resource = activity.image, slot = activity.artSlot, modifier = Modifier.fillMaxSize())
-            ActivityPill(
-                text = activity.durationLabel,
-                icon = Icons.Outlined.Schedule,
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+        val oceanArt = oceanActivityArt(activity.id, OceanActivityArtRole.CARD)
+        Box(modifier = Modifier.fillMaxWidth().height(if (oceanArt != null) 104.dp else 125.dp)) {
+            ActivityImage(
+                resource = activity.image,
+                slot = activity.artSlot,
+                oceanArt = oceanArt,
+                overlay = oceanArt == null,
+                modifier = Modifier.fillMaxSize(),
             )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(9.dp)
-                    .size(35.dp)
-                    .clip(CircleShape)
-                    .background(palette.glassTintTop.copy(alpha = 0.9f))
-                    .border(1.dp, palette.accent.copy(alpha = 0.6f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = activity.activityIcon,
-                    contentDescription = null,
-                    tint = palette.accentInk,
-                    modifier = Modifier.size(20.dp),
+            if (oceanArt != null) {
+                // Keep the favourite action clear of the body copy so titles and
+                // descriptions get the full card width.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(NudgeySpacing.XSmall)
+                        .size(48.dp)
+                        .testTag("activity_favorite")
+                        .clickable(role = Role.Button, onClick = onFavoriteClick),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(palette.glassTintTop.copy(alpha = 0.72f))
+                            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.30f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = stringResource(
+                                if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
+                            ),
+                            tint = if (favorite) palette.accentInk else palette.textHigh,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                ActivityPill(
+                    text = activity.durationLabel,
+                    icon = Icons.Outlined.Schedule,
+                    opaque = true,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Small),
                 )
+            } else {
+                ActivityPill(
+                    text = activity.durationLabel,
+                    icon = Icons.Outlined.Schedule,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Small),
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(9.dp)
+                        .size(35.dp)
+                        .clip(CircleShape)
+                        .background(palette.glassTintTop.copy(alpha = 0.9f))
+                        .border(1.dp, palette.accent.copy(alpha = 0.6f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = activity.activityIcon,
+                        contentDescription = null,
+                        tint = palette.accentInk,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
         Row(
-            modifier = Modifier.padding(start = 11.dp, top = 9.dp, end = 7.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = 11.dp, top = 9.dp, end = 7.dp, bottom = NudgeySpacing.Medium),
             verticalAlignment = Alignment.Top,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -704,7 +825,7 @@ internal fun QuickPickCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
                 Text(
                     text = activity.shortDescription,
                     style = MaterialTheme.typography.bodySmall,
@@ -713,18 +834,20 @@ internal fun QuickPickCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(
-                onClick = onFavoriteClick,
-                modifier = Modifier.size(48.dp),
-            ) {
-                Icon(
-                    imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = stringResource(
-                        if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
-                    ),
-                    tint = if (favorite) palette.accentInk else palette.textHigh,
-                    modifier = Modifier.size(20.dp),
-                )
+            if (oceanArt == null) {
+                IconButton(
+                    onClick = onFavoriteClick,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = stringResource(
+                            if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
+                        ),
+                        tint = if (favorite) palette.accentInk else palette.textHigh,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
@@ -737,23 +860,28 @@ internal fun GridActivityCard(
     onClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
+    artModifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
     Column(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 268.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(palette.glassTintTop)
-            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.6f), RoundedCornerShape(20.dp))
+            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.6f), RoundedCornerShape(NudgeyRadius.Large))
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(132.dp)) {
-            ActivityImage(resource = activity.image, slot = activity.artSlot, modifier = Modifier.fillMaxSize())
+            ActivityImage(
+                resource = activity.image,
+                slot = activity.artSlot,
+                modifier = Modifier.fillMaxSize().then(artModifier),
+            )
             ActivityPill(
                 text = activity.durationLabel,
                 icon = Icons.Outlined.Schedule,
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Small),
             )
             Box(
                 modifier = Modifier
@@ -773,7 +901,7 @@ internal fun GridActivityCard(
                 )
             }
         }
-        Column(modifier = Modifier.padding(start = 11.dp, top = 8.dp, end = 8.dp, bottom = 12.dp)) {
+        Column(modifier = Modifier.padding(start = 11.dp, top = NudgeySpacing.Small, end = NudgeySpacing.Small, bottom = NudgeySpacing.Medium)) {
             Text(
                 text = activity.categoryLabel,
                 style = MaterialTheme.typography.labelSmall,
@@ -807,7 +935,7 @@ internal fun GridActivityCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
             Text(
                 text = activity.shortDescription,
                 style = MaterialTheme.typography.bodySmall,
@@ -835,7 +963,7 @@ internal fun ActivityPrimaryButton(
             .clip(RoundedCornerShape(50))
             .background(if (enabled) palette.accent else palette.accent.copy(alpha = 0.28f))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 14.dp),
+            .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -870,7 +998,7 @@ internal fun ActivityEmptyState(
         modifier = modifier
             .fillMaxWidth()
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(NudgeyRadius.XLarge),
                 tintTop = palette.glassTintTop.copy(alpha = 0.78f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.84f),
                 borderBrush = Brush.verticalGradient(
@@ -882,7 +1010,7 @@ internal fun ActivityEmptyState(
                 shadowRadius = 12.dp,
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .padding(24.dp),
+            .padding(NudgeySpacing.XXLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(

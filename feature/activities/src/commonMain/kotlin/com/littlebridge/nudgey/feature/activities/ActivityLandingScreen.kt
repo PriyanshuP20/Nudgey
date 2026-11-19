@@ -29,12 +29,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
@@ -44,6 +51,7 @@ import com.littlebridge.nudgey.feature.activities.resources.activity_leaves
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun ActivityLandingScreen(
@@ -51,6 +59,7 @@ fun ActivityLandingScreen(
     onOpenAll: () -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
     viewModel: ActivityLandingViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
@@ -78,7 +87,8 @@ fun ActivityLandingScreen(
         }
     }
 
-    ActivityPage(modifier = modifier) {
+    ActivityPage(modifier = modifier.testTag("activity_landing")) {
+        val isOcean = nudgeyTheme().id.isOcean
         Image(
             painter = themePainter(ThemeAssetSlot.ACTIVITY_LEAVES, ActivitiesRes.drawable.activity_leaves),
             contentDescription = null,
@@ -86,7 +96,28 @@ fun ActivityLandingScreen(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .size(280.dp)
-                .alpha(0.72f),
+                .alpha(if (isOcean) 0.38f else 0.72f)
+                .then(
+                    if (isOcean) {
+                        Modifier.drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    listOf(Color.Transparent, Color.Black, Color.Black),
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    listOf(Color.Black, Color.Black, Color.Transparent),
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
         )
         LazyColumn(
             state = rememberLazyListState(),
@@ -109,8 +140,8 @@ fun ActivityLandingScreen(
                 )
             }
             item {
-                Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-                    Spacer(modifier = Modifier.height(12.dp))
+                Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                     Text(
                         text = stringResource(Res.string.activity_landing_title_top),
                         style = MaterialTheme.typography.displaySmall.copy(
@@ -136,7 +167,7 @@ fun ActivityLandingScreen(
                         color = palette.textMid,
                         modifier = Modifier.fillMaxWidth(0.78f),
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                     ActivitySearchField(
                         query = state.query,
                         onQueryChange = viewModel::setQuery,
@@ -144,21 +175,21 @@ fun ActivityLandingScreen(
                         filterExpanded = state.filtersVisible,
                         filterActive = state.category != null,
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                     AnimatedVisibility(visible = state.filtersVisible) {
                         Column {
                             ActivityCategoryRail(
                                 selected = state.category,
                                 onSelect = viewModel::selectCategory,
                             )
-                            Spacer(modifier = Modifier.height(22.dp))
+                            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                         }
                     }
                     ActivitySectionHeader(
                         title = stringResource(Res.string.activity_featured),
                         onSeeAll = onOpenAll,
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                 }
             }
             item {
@@ -167,7 +198,11 @@ fun ActivityLandingScreen(
                     FeaturedActivityCard(
                         activity = featured,
                         onClick = { onOpenActivity(featured.id) },
-                        modifier = Modifier.padding(horizontal = 18.dp),
+                        artModifier = Modifier.nudgeySharedElement(
+                            sharedTransition,
+                            "activity-art-${featured.id}",
+                        ),
+                        modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge).testTag("activity_featured"),
                     )
                 } else {
                     ActivityEmptyState(
@@ -177,13 +212,13 @@ fun ActivityLandingScreen(
                         body = stringResource(
                             if (state.favoritesOnly) Res.string.activity_empty_saved_body else Res.string.activity_empty_search_body,
                         ),
-                        modifier = Modifier.padding(horizontal = 18.dp),
+                        modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
                     )
                 }
             }
             if (activities.size > 1) {
                 item {
-                    Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
                         Spacer(modifier = Modifier.height(26.dp))
                         ActivitySectionHeader(
                             title = stringResource(Res.string.activity_quick_picks),
@@ -194,7 +229,7 @@ fun ActivityLandingScreen(
                 }
                 item {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(activities.drop(1).take(5), key = { it.id }) { activity ->
@@ -203,6 +238,7 @@ fun ActivityLandingScreen(
                                 favorite = activity.id in favorites,
                                 onClick = { onOpenActivity(activity.id) },
                                 onFavoriteClick = { viewModel.toggleFavorite(activity.id) },
+                                modifier = Modifier.testTag("activity_card_${activity.id}"),
                             )
                         }
                     }
@@ -211,7 +247,7 @@ fun ActivityLandingScreen(
         }
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(NudgeySpacing.Large),
         )
     }
 

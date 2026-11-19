@@ -1,5 +1,11 @@
 package com.littlebridge.nudgey.feature.missions
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,8 +18,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,26 +32,34 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
 import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.*
+import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
+import com.littlebridge.nudgey.core.designsystem.NudgeyRingWeight
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun MissionsScreen(
@@ -63,43 +79,104 @@ fun MissionsScreen(
 
     MissionsPage(modifier = modifier, bottomContentPadding = bottomContentPadding) {
         MissionsHero(onBack = onBack, onHelp = { showHelp = true })
-        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-            Spacer(modifier = Modifier.height(8.dp))
-            MissionLevelCard(
-                level = state.level,
-                stageLabel = missionLevelStageLabel(state.levelStage),
-                xp = state.totalXp,
-                nextLevelXp = state.nextLevelXp,
-                fraction = state.experienceProgress,
-                onClick = { showLevel = true },
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            MissionTabRow(
-                selected = selectedTab,
-                onSelect = { selectedTab = it },
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            when (selectedTab) {
-                MissionTab.DAILY -> {
-                    DailySection(state, onMissionClick)
-                    Spacer(modifier = Modifier.height(22.dp))
-                    WeeklySection(state, onMissionClick)
-                    Spacer(modifier = Modifier.height(22.dp))
-                    SpecialSection(
+        val wide = LocalWideContent.current
+        if (wide) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NudgeySpacing.XLarge)
+                    .testTag("missions_wide"),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.82f)
+                        .testTag("missions_controls_pane"),
+                ) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                    MissionLevelCard(
+                        level = state.level,
+                        stageLabel = missionLevelStageLabel(state.levelStage),
+                        xp = state.totalXp,
+                        nextLevelXp = state.nextLevelXp,
+                        fraction = state.experienceProgress,
+                        onClick = { showLevel = true },
+                    )
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                    MissionTabRow(
+                        selected = selectedTab,
+                        onSelect = { selectedTab = it },
+                    )
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1.18f)
+                        .testTag("missions_content_pane"),
+                ) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                    when (selectedTab) {
+                        MissionTab.DAILY -> {
+                            DailySection(state, onMissionClick)
+                            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                            WeeklySection(state, onMissionClick)
+                            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                            SpecialSection(
+                                state = state,
+                                onMissionClick = onMissionClick,
+                                onViewAll = { selectedTab = MissionTab.SPECIAL },
+                            )
+                        }
+                        MissionTab.WEEKLY -> WeeklySection(state, onMissionClick)
+                        MissionTab.SPECIAL -> SpecialSection(
+                            state = state,
+                            onMissionClick = onMissionClick,
+                            onViewAll = null,
+                        )
+                        MissionTab.COMPLETED -> CompletedSection(state)
+                    }
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                }
+            }
+        } else {
+            Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                MissionLevelCard(
+                    level = state.level,
+                    stageLabel = missionLevelStageLabel(state.levelStage),
+                    xp = state.totalXp,
+                    nextLevelXp = state.nextLevelXp,
+                    fraction = state.experienceProgress,
+                    onClick = { showLevel = true },
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                MissionTabRow(
+                    selected = selectedTab,
+                    onSelect = { selectedTab = it },
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+                when (selectedTab) {
+                    MissionTab.DAILY -> {
+                        DailySection(state, onMissionClick)
+                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                        WeeklySection(state, onMissionClick)
+                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                        SpecialSection(
+                            state = state,
+                            onMissionClick = onMissionClick,
+                            onViewAll = { selectedTab = MissionTab.SPECIAL },
+                        )
+                    }
+                    MissionTab.WEEKLY -> WeeklySection(state, onMissionClick)
+                    MissionTab.SPECIAL -> SpecialSection(
                         state = state,
                         onMissionClick = onMissionClick,
-                        onViewAll = { selectedTab = MissionTab.SPECIAL },
+                        onViewAll = null,
                     )
+                    MissionTab.COMPLETED -> CompletedSection(state)
                 }
-                MissionTab.WEEKLY -> WeeklySection(state, onMissionClick)
-                MissionTab.SPECIAL -> SpecialSection(
-                    state = state,
-                    onMissionClick = onMissionClick,
-                    onViewAll = null,
-                )
-                MissionTab.COMPLETED -> CompletedSection(state)
+                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
             }
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
@@ -109,7 +186,7 @@ fun MissionsScreen(
             onDismiss = { showHelp = false },
         ) {
             MissionDialogBody(stringResource(Res.string.missions_help_body))
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             MissionDialogButton(
                 label = stringResource(Res.string.settings_close),
                 onClick = { showHelp = false },
@@ -134,7 +211,7 @@ fun MissionsScreen(
             )
             Text(
                 text = stringResource(Res.string.missions_xp_format, state.totalXp, state.nextLevelXp),
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.textMid,
             )
@@ -142,13 +219,13 @@ fun MissionsScreen(
             MissionProgressBar(fraction = state.experienceProgress)
             Text(
                 text = stringResource(Res.string.missions_level_next, state.nextLevelXp),
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = NudgeySpacing.Small),
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textLow,
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             MissionDialogBody(stringResource(Res.string.missions_level_dialog_body))
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             MissionDialogButton(
                 label = stringResource(Res.string.settings_close),
                 onClick = { showLevel = false },
@@ -164,32 +241,94 @@ private fun MissionsHero(
     onHelp: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    Box(modifier = Modifier.fillMaxWidth().height(304.dp)) {
+    val isOcean = nudgeyTheme().id.isOcean
+    val reduceMotion = rememberReduceMotion()
+    val swimTransition = rememberInfiniteTransition(label = "missionsTurtle")
+    val swim by swimTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.2832f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "missionsTurtleSwim",
+    )
+    val phase = if (reduceMotion) 0.9f else swim
+    val drift = sin(phase).toFloat()
+    val bob = sin(phase * 2f + 0.9f).toFloat()
+    Box(modifier = Modifier.fillMaxWidth().height(326.dp)) {
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .width(230.dp)
-                .height(230.dp)
+                .statusBarsPadding()
+                .padding(top = 72.dp)
+                .width(NudgeyArtSize.Large)
+                .height(NudgeyArtSize.Large)
                 .background(
                     Brush.radialGradient(
                         listOf(
                             palette.accent.copy(alpha = 0.20f),
-                            GrowthGreen.copy(alpha = 0.05f),
+                            palette.accentSecondary.copy(alpha = 0.05f),
                             Color.Transparent,
                         ),
                     ),
                 ),
         )
-        Image(
-            painter = themePainter(ThemeAssetSlot.MISSIONS_SAPLING, MissionsRes.drawable.missions_sapling),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.TopEnd,
+        Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .width(210.dp)
-                .height(248.dp),
-        )
+                .statusBarsPadding()
+                .padding(top = 72.dp, end = NudgeySpacing.Large)
+                .width(NudgeyArtSize.Standard)
+                .height(224.dp)
+                .testTag("missions_medallion"),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isOcean) {
+                Box(
+                    modifier = Modifier
+                        .size(NudgeyArtSize.Standard)
+                        .clip(CircleShape)
+                        .border(
+                            width = NudgeyRingWeight.Standard,
+                            color = palette.accent.copy(alpha = 0.55f),
+                            shape = CircleShape,
+                        ),
+                ) {
+                    Image(
+                        painter = themePainter(
+                            ThemeAssetSlot.MISSIONS_SAPLING,
+                            MissionsRes.drawable.missions_sapling,
+                        ),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                // Crop the baked-in ring outside the porthole and
+                                // let the turtle glide inside its circular frame.
+                                val zoom = 1.07f + 0.010f * sin(phase * 0.5f)
+                                scaleX = zoom
+                                scaleY = zoom
+                                translationX = drift * 4.dp.toPx()
+                                translationY = bob * 3.dp.toPx()
+                                rotationZ = drift * 0.9f
+                            },
+                    )
+                }
+            } else {
+                Image(
+                    painter = themePainter(
+                        ThemeAssetSlot.MISSIONS_SAPLING,
+                        MissionsRes.drawable.missions_sapling,
+                    ),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    alignment = Alignment.TopEnd,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -216,20 +355,21 @@ private fun MissionsHero(
             onClick = onBack,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(start = 18.dp, top = 10.dp)
+                .padding(start = NudgeySpacing.XLarge, top = NudgeySpacing.Large)
                 .align(Alignment.TopStart),
         )
         MissionsHelpButton(
             onClick = onHelp,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(end = 18.dp, top = 10.dp)
+                .padding(end = NudgeySpacing.XLarge, top = NudgeySpacing.Large)
+                .testTag("missions_help")
                 .align(Alignment.TopEnd),
         )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
+                .padding(start = NudgeySpacing.XXLarge, end = NudgeySpacing.XXLarge, bottom = NudgeySpacing.XXLarge),
         ) {
             Text(
                 text = stringResource(Res.string.missions_title),
@@ -262,7 +402,7 @@ private fun DailySection(
     Spacer(modifier = Modifier.height(10.dp))
     state.dailyMissions.forEach { mission ->
         MissionCardFor(mission, onMissionClick)
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
     }
 }
 
@@ -278,7 +418,7 @@ private fun WeeklySection(
     Spacer(modifier = Modifier.height(10.dp))
     state.weeklyMissions.forEach { mission ->
         MissionCardFor(mission, onMissionClick)
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
     }
 }
 
@@ -344,10 +484,10 @@ private fun CompletedSection(state: MissionsUiState) {
     } else {
         state.completedHistory.forEach { entry ->
             HistoryRow(entry)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         }
     }
-    Spacer(modifier = Modifier.height(22.dp))
+    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
     MissionSectionHeader(title = stringResource(Res.string.missions_expired))
     Spacer(modifier = Modifier.height(10.dp))
     if (state.expiredHistory.isEmpty()) {
@@ -355,7 +495,7 @@ private fun CompletedSection(state: MissionsUiState) {
     } else {
         state.expiredHistory.forEach { entry ->
             HistoryRow(entry)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         }
     }
 }
@@ -380,10 +520,10 @@ private fun EmptyMissionMessage(text: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(palette.glassTintTop.copy(alpha = 0.035f))
-            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
-            .padding(16.dp),
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.12f), RoundedCornerShape(NudgeyRadius.Large))
+            .padding(NudgeySpacing.Large),
     ) {
         Text(
             text = text,

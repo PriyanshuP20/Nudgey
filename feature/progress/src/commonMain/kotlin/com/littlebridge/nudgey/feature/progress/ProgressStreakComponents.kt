@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,16 +33,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
@@ -49,6 +54,7 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 internal fun ProgressStreakCalendarCard(
@@ -81,10 +87,10 @@ internal fun ProgressStreakCalendarCard(
                 }
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(NudgeyRadius.Medium))
                         .background(palette.glassBorderTop.copy(alpha = 0.035f))
-                        .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 5.dp, vertical = 4.dp),
+                        .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(NudgeyRadius.Medium))
+                        .padding(horizontal = 5.dp, vertical = NudgeySpacing.XSmall),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CalendarArrow(
@@ -116,7 +122,7 @@ internal fun ProgressStreakCalendarCard(
                             Text(
                                 text = progressWeekdayShort(index),
                                 modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = ProgressColors.TextFaint,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
@@ -165,7 +171,7 @@ internal fun ProgressStreakCalendarCard(
                     )
                     Text(
                         text = stringResource(Res.string.progress_streak_calendar_desc),
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp, lineHeight = 13.sp),
                         color = ProgressColors.TextMuted,
                         textAlign = TextAlign.Center,
@@ -187,7 +193,8 @@ private fun CalendarArrow(
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
+            .testTag("calendar_arrow")
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
@@ -232,6 +239,17 @@ private fun CalendarDayCell(
 ) {
     val palette = nudgeyTheme().palette
     val dateLabel = progressDateShort(day.epochDay)
+    val todayLabel = stringResource(Res.string.a11y_calendar_today)
+    val focusedLabel = stringResource(Res.string.a11y_calendar_focused)
+    val noFocusLabel = stringResource(Res.string.a11y_calendar_no_focus)
+    val futureLabel = stringResource(Res.string.a11y_calendar_future)
+    val stateLabel = when {
+        day.isToday && day.focused -> "$todayLabel, $focusedLabel"
+        day.isToday -> "$todayLabel, $noFocusLabel"
+        day.focused -> focusedLabel
+        day.future -> futureLabel
+        else -> noFocusLabel
+    }
     val background = when {
         day.isToday && day.focused -> ProgressColors.Lime.copy(alpha = 0.22f)
         day.isToday -> ProgressColors.Lime.copy(alpha = 0.06f)
@@ -249,16 +267,29 @@ private fun CalendarDayCell(
             .clip(CircleShape)
             .background(background)
             .border(if (day.isToday) 1.2.dp else 1.dp, border, CircleShape)
-            .semantics { contentDescription = dateLabel },
+            .testTag(if (day.isToday) "streak_today" else "streak_day_${day.epochDay}")
+            .semantics {
+                contentDescription = dateLabel
+                stateDescription = stateLabel
+            },
         contentAlignment = Alignment.Center,
     ) {
         when {
-            day.isToday -> Icon(
-                imageVector = Icons.Outlined.Eco,
-                contentDescription = null,
-                tint = ProgressColors.Lime,
-                modifier = Modifier.size(14.dp),
-            )
+            day.isToday -> {
+                Text(
+                    text = day.day.toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = ProgressColors.Lime,
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 2.dp)
+                        .size(3.dp)
+                        .clip(CircleShape)
+                        .background(ProgressColors.Lime),
+                )
+            }
             day.focused -> Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
@@ -267,7 +298,7 @@ private fun CalendarDayCell(
             )
             else -> Text(
                 text = day.day.toString(),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = if (day.future) ProgressColors.TextFaint.copy(alpha = 0.55f) else ProgressColors.TextMuted,
             )
         }
@@ -293,14 +324,14 @@ internal fun ProgressMilestoneCard(
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 15.sp),
                 color = ProgressColors.TextMuted,
             )
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             Box(modifier = Modifier.fillMaxWidth()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(0.86f)
                         .height(1.dp)
                         .align(Alignment.Center)
-                        .padding(horizontal = 20.dp)
+                        .padding(horizontal = NudgeySpacing.XLarge)
                         .background(ProgressColors.Lime.copy(alpha = 0.32f)),
                 )
                 Row(
@@ -331,7 +362,7 @@ internal fun ProgressMilestoneCard(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = if (milestone.unlocked) Icons.Outlined.Eco else Icons.Outlined.Lock,
+                                    imageVector = if (milestone.unlocked) themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves) else Icons.Outlined.Lock,
                                     contentDescription = null,
                                     tint = if (milestone.unlocked) ProgressColors.Lime else ProgressColors.TextFaint,
                                     modifier = Modifier.size(18.dp),
@@ -341,7 +372,7 @@ internal fun ProgressMilestoneCard(
                                 text = progressDayCount(milestone.days),
                                 modifier = Modifier.padding(top = 5.dp),
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
                                 ),
                                 color = if (milestone.unlocked) ProgressColors.Text else ProgressColors.TextMuted,

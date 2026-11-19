@@ -76,14 +76,15 @@ scripts/                 Headed/headless visual QA helpers
   every screen is framed at a true 1080×2400 ratio. No UI was fabricated or
   redesigned.
 - The hero, product section, dedicated **Themes** chapter, and mobile menu
-  include a **Theme** switcher: System · Forest · White · Dark. The selection is
+  include a **Theme** switcher: System · Forest · Ocean · White · Dark. The selection is
   applied at `html[data-site-theme]`, so the whole marketing site changes —
   canvas, type, glass, nav, photography scrims, and every phone screen. **System**
   follows the visitor's light/dark OS preference (White or Dark). The choice is
   stored under `nudgey-website-app-theme` and restored before first paint.
-- **Theme parity:** the Android app now also ships an **Ocean** theme. The website currently exposes
-  System · Forest · White · Dark, so Ocean is app-only until matching Ocean screenshots are captured
-  and added to the switcher.
+- **Theme parity:** the Android app and website expose the same five themes. Ocean uses the supplied
+  screen set in `public/images/screens/ocean` plus an Ocean art pack in `public/images/art/ocean-*`.
+- Themes are data-driven: add an entry to `appThemeChoices`/`appThemeLabels`, a screen folder, a CSS
+  token block, and (optionally) an art override. Fire and Space can follow the same pattern.
 - **App artwork** (forest backgrounds, saplings, notification art) is from the
   app's Compose resources.
 - **Brand icon** is the approved Mindful Pause artwork; it is not recolored or

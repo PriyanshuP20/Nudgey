@@ -20,6 +20,7 @@ data class FocusSettingsUiState(
     val longBreakIntervalSessions: Int = FocusPreferences.DEFAULT_LONG_BREAK_INTERVAL,
     val autoStartBreak: Boolean = true,
     val focusSound: FocusSound = FocusSound.FOREST,
+    val focusSoundVolume: Int = FocusPreferences.DEFAULT_FOCUS_SOUND_VOLUME,
     val showMotivationalQuotes: Boolean = true,
     val ambientAnimation: Boolean = true,
     val screenStayAwake: Boolean = true,
@@ -78,6 +79,15 @@ class FocusSettingsViewModel(
 
     fun setFocusSound(sound: FocusSound) = update { it.copy(focusSound = sound) }
 
+    fun setFocusSoundVolume(volume: Int) = update {
+        it.copy(
+            focusSoundVolume = volume.coerceIn(
+                FocusPreferences.MIN_FOCUS_SOUND_VOLUME,
+                FocusPreferences.MAX_FOCUS_SOUND_VOLUME,
+            ),
+        )
+    }
+
     fun setShowMotivationalQuotes(enabled: Boolean) = update {
         it.copy(showMotivationalQuotes = enabled)
     }
@@ -114,6 +124,7 @@ private fun FocusPreferences.toUiState(loaded: Boolean) = FocusSettingsUiState(
     longBreakIntervalSessions = longBreakIntervalSessions,
     autoStartBreak = autoStartBreak,
     focusSound = focusSound,
+    focusSoundVolume = focusSoundVolume,
     showMotivationalQuotes = showMotivationalQuotes,
     ambientAnimation = ambientAnimation,
     screenStayAwake = screenStayAwake,
@@ -132,6 +143,7 @@ private fun FocusSettingsUiState.toPreferences() = FocusPreferences(
     longBreakIntervalSessions = longBreakIntervalSessions,
     autoStartBreak = autoStartBreak,
     focusSound = focusSound,
+    focusSoundVolume = focusSoundVolume,
     showMotivationalQuotes = showMotivationalQuotes,
     ambientAnimation = ambientAnimation,
     screenStayAwake = screenStayAwake,

@@ -1,11 +1,13 @@
 package com.littlebridge.nudgey.feature.progress
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,14 +65,19 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
+import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
@@ -80,6 +87,7 @@ import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 internal object ProgressColors {
     val Background: Color
@@ -98,40 +106,82 @@ internal object ProgressColors {
         @Composable get() = nudgeyTheme().palette.glassBorderBottom
     val Lime: Color
         @Composable get() = nudgeyTheme().palette.accent
-    /** Brand green — no palette token; kept for semantic identity. */
-    val Green: Color = Color(0xFF22C55E) // theme-allow: semantic hue; containers are palette-backed
+    /** Secondary progress stop: ocean blue in Ocean identities, green elsewhere. */
+    val Green: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accentSecondary
+                else -> Color(0xFF22C55E) // theme-allow: Forest semantic hue
+            }
+        }
     val Text: Color
         @Composable get() = nudgeyTheme().palette.textHigh
     val TextMuted: Color
         @Composable get() = nudgeyTheme().palette.textMid
     val TextFaint: Color
         @Composable get() = nudgeyTheme().palette.textLow
-    /** Teal accent — no palette token; kept for semantic identity. */
-    val Teal: Color = Color(0xFF34D399) // theme-allow: semantic hue; containers are palette-backed
-    /** Warm highlight — no palette token; kept for semantic identity. */
-    val Gold: Color = Color(0xFFFFD34D) // theme-allow: semantic hue; containers are palette-backed
+    /** Tertiary progress stop: aqua in Ocean identities, mint elsewhere. */
+    val Teal: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accent
+                else -> Color(0xFF34D399) // theme-allow: Forest semantic hue
+            }
+        }
+    /** Warm highlight: sand in Ocean Light, aqua in Ocean, gold in Forest. */
+    val Gold: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isNeutral -> theme.palette.accentTertiary
+                !theme.id.isOcean -> ForestGold
+                theme.isDark -> theme.palette.accentSecondary
+                else -> theme.palette.accentTertiary
+            }
+        }
     val Coral: Color
         @Composable get() = nudgeyTheme().palette.danger
-    /** Cool highlight — no palette token; kept for semantic identity. */
-    val Blue: Color = Color(0xFF8FC7FF) // theme-allow: semantic hue; containers are palette-backed
-    /** Violet highlight — no palette token; kept for semantic identity. */
-    val Purple: Color = Color(0xFFC7A2FF) // theme-allow: semantic hue; containers are palette-backed
+    /** Cool highlight: ocean blue in Ocean identities, sky blue elsewhere. */
+    val Blue: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accentSecondary
+                else -> Color(0xFF8FC7FF) // theme-allow: Forest semantic hue
+            }
+        }
+    /** Violet highlight for Forest; Ocean uses its teal token. */
+    val Purple: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isNeutral -> theme.palette.accentSecondary
+                theme.id.isOcean -> theme.palette.accent
+                else -> ForestPurple
+            }
+        }
+    private val ForestGold = Color(0xFFFFD34D) // theme-allow: Forest semantic hue
+    private val ForestPurple = Color(0xFFC7A2FF) // theme-allow: Forest semantic hue
 }
 
-internal val ProgressCardShape = RoundedCornerShape(22.dp)
-internal val ProgressTileShape = RoundedCornerShape(13.dp)
+internal val ProgressCardShape = RoundedCornerShape(NudgeyRadius.XLarge)
+internal val ProgressTileShape = RoundedCornerShape(NudgeyRadius.Small)
 
 internal val LocalProgressGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
 @Composable
 internal fun ProgressPage(
     bottomPadding: Dp,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glassBackdrop = rememberLayerBackdrop()
     val palette = nudgeyTheme().palette
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val wide = maxWidth >= WideContentMinWidth
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -172,18 +222,22 @@ internal fun ProgressPage(
                 )
             }
         }
-        CompositionLocalProvider(LocalProgressGlassBackdrop provides glassBackdrop) {
+        CompositionLocalProvider(
+            LocalProgressGlassBackdrop provides glassBackdrop,
+            LocalWideContent provides wide,
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = 660.dp)
+                    .widthIn(max = if (wide) WideContentMaxWidth else 660.dp)
                     .align(Alignment.TopCenter),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .testTag("progress_scroll")
+                        .verticalScroll(scrollState)
                         .padding(bottom = bottomPadding + 26.dp),
                     content = content,
                 )
@@ -197,10 +251,12 @@ internal fun ProgressHeader(
     rangeLabel: String,
     onRangeClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxWidth().height(286.dp)) {
+    Box(modifier = Modifier.fillMaxWidth().height(312.dp)) {
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = NudgeySpacing.XSmall)
                 .width(250.dp)
                 .height(250.dp)
                 .background(
@@ -220,8 +276,11 @@ internal fun ProgressHeader(
             alignment = Alignment.TopEnd,
             modifier = Modifier
                 .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = NudgeySpacing.XSmall)
                 .width(226.dp)
-                .height(258.dp),
+                .height(258.dp)
+                .testTag("progress_medallion"),
         )
         Box(
             modifier = Modifier
@@ -250,13 +309,14 @@ internal fun ProgressHeader(
             onClick = onRangeClick,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(end = 18.dp, top = 8.dp)
-                .align(Alignment.TopEnd),
+                .padding(start = NudgeySpacing.XLarge, top = NudgeySpacing.Large)
+                .testTag("progress_date_chip")
+                .align(Alignment.TopStart),
         )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 22.dp, end = 22.dp, bottom = 20.dp),
+                .padding(start = NudgeySpacing.XXLarge, end = NudgeySpacing.XXLarge, bottom = NudgeySpacing.XLarge),
         ) {
             Text(
                 text = stringResource(Res.string.progress_title),
@@ -269,7 +329,7 @@ internal fun ProgressHeader(
             )
             Text(
                 text = stringResource(Res.string.progress_subtitle),
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
                 color = ProgressColors.TextMuted,
             )
@@ -284,7 +344,7 @@ private fun ProgressDateChip(
     modifier: Modifier = Modifier,
 ) {
     val backdrop = LocalProgressGlassBackdrop.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
@@ -304,8 +364,8 @@ private fun ProgressDateChip(
             .clip(shape)
             .border(1.dp, ProgressColors.Border, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 44.dp)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -340,9 +400,11 @@ internal fun ProgressTabs(
     modifier: Modifier = Modifier,
 ) {
     val labels = ProgressTab.entries.map { it to progressTabLabel(it) }
+    val fontScale = LocalDensity.current.fontScale
+    val tabHeight = if (fontScale > 1.15f) 56.dp else 44.dp
     val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
     val track = if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
@@ -362,7 +424,7 @@ internal fun ProgressTabs(
             .then(track)
             .clip(shape)
             .border(1.dp, ProgressColors.Border, shape)
-            .padding(4.dp)
+            .padding(NudgeySpacing.XSmall)
             .selectableGroup(),
     ) {
         labels.forEach { (tab, label) ->
@@ -370,8 +432,9 @@ internal fun ProgressTabs(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .height(tabHeight)
+                    .testTag("progress_tab_${tab.name.lowercase()}")
+                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
                     .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
                     .selectable(
                         selected = isSelected,
@@ -515,7 +578,7 @@ internal fun ProgressSegmentedControl(
 ) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Medium)
     val track = if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
@@ -541,7 +604,7 @@ internal fun ProgressSegmentedControl(
             Box(
                 modifier = Modifier
                     .height(30.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(NudgeyRadius.Small))
                     .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
                     .selectable(
                         selected = isSelected,
@@ -580,40 +643,72 @@ internal data class ProgressMetricSpec(
 internal fun ProgressMetricGrid(
     metrics: List<ProgressMetricSpec>,
     modifier: Modifier = Modifier,
+    columns: Int? = null,
+    showChangeNote: Boolean = true,
 ) {
     val fontScale = LocalDensity.current.fontScale
-    val columns = if (fontScale > 1.15f) 2 else 4
-    val rows = metrics.chunked(columns)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val resolvedColumns = columns ?: if (fontScale > 1.15f) 2 else 4
+    val rows = metrics.chunked(resolvedColumns)
+    val noPriorCount = metrics.count { it.change != null && progressChangeText(it.change) == null }
+    val shareNoPriorNote = shouldShareNoPriorNote(noPriorCount)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small)) {
         rows.forEach { rowMetrics ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
             ) {
                 rowMetrics.forEach { metric ->
                     ProgressMetricCard(
                         metric = metric,
+                        showNoPrior = !shareNoPriorNote,
                         modifier = Modifier.weight(1f),
                     )
                 }
-                repeat(columns - rowMetrics.size) {
+                repeat(resolvedColumns - rowMetrics.size) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
+        if (shareNoPriorNote && showChangeNote) {
+            Text(
+                text = stringResource(Res.string.progress_change_unavailable_note),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp)
+                    .testTag("progress_no_prior_note"),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = ProgressColors.TextFaint,
+            )
+        }
     }
+}
+
+/** A single note replaces four repeated "No prior data" labels. */
+internal fun shouldShareNoPriorNote(noPriorCount: Int): Boolean = noPriorCount >= 2
+
+/**
+ * Metric cards need extra vertical room when the user scales text. The grid
+ * switches to two columns above 1.15x; these heights keep labels and trends
+ * from clipping at the 130–200% accessibility range.
+ */
+internal fun progressMetricCardHeight(fontScale: Float): Dp = when {
+    fontScale >= 1.6f -> 236.dp
+    fontScale > 1.15f -> 196.dp
+    else -> 154.dp
 }
 
 @Composable
 private fun ProgressMetricCard(
     metric: ProgressMetricSpec,
+    showNoPrior: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val changeText = metric.change?.let { progressChangeText(it) }
     val noPrior = metric.change != null && changeText == null
+    val fontScale = LocalDensity.current.fontScale
     Column(
         modifier = modifier
-            .height(154.dp)
+            .height(progressMetricCardHeight(fontScale))
             .nudgeyStaticGlass(
                 shape = ProgressCardShape,
                 tintTop = ProgressColors.GlassTop.copy(alpha = 0.70f),
@@ -636,7 +731,7 @@ private fun ProgressMetricCard(
             size = 32.dp,
             iconSize = 16.dp,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = metric.value,
             style = MaterialTheme.typography.titleLarge.copy(
@@ -670,7 +765,7 @@ private fun ProgressMetricCard(
                 )
             }
             noPrior -> {
-                Text(
+                if (showNoPrior) Text(
                     text = stringResource(Res.string.progress_change_unavailable),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
                     color = ProgressColors.TextFaint,
@@ -691,7 +786,7 @@ private fun ProgressMetricCard(
             metric.footnote != null -> {
                 Text(
                     text = metric.footnote,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = ProgressColors.TextFaint,
                     maxLines = 1,
                 )
@@ -731,7 +826,7 @@ private fun ProgressTrendChip(
             text = text,
             modifier = Modifier.padding(start = 2.dp),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 8.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
             ),
             color = color,
@@ -920,9 +1015,9 @@ internal fun ProgressQuoteCard(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(NudgeyRadius.Small))
                     .background(palette.accent.copy(alpha = 0.16f))
-                    .border(1.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
+                    .border(1.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(NudgeyRadius.Small)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -1008,7 +1103,7 @@ internal fun ProgressDialogAction(
     Box(
         modifier = modifier
             .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(
                 if (enabled) {
                     Brush.horizontalGradient(listOf(palette.accent, palette.accent))
@@ -1022,7 +1117,7 @@ internal fun ProgressDialogAction(
                 },
             )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = NudgeySpacing.XLarge),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -1044,15 +1139,15 @@ internal fun ProgressOptionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(if (selected) ProgressColors.Lime.copy(alpha = 0.10f) else ProgressColors.GlassSoft.copy(alpha = 0.025f))
             .border(
                 1.dp,
                 if (selected) ProgressColors.Lime.copy(alpha = 0.35f) else ProgressColors.BorderSoft,
-                RoundedCornerShape(14.dp),
+                RoundedCornerShape(NudgeyRadius.Medium),
             )
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -1083,7 +1178,7 @@ internal fun ProgressLoading(bottomPadding: Dp) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             NudgeyCircularLoader(size = 40.dp, strokeWidth = 4.dp)
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             Text(
                 text = stringResource(Res.string.progress_loading),
                 style = MaterialTheme.typography.bodyMedium,
@@ -1111,14 +1206,14 @@ internal fun ProgressError(
                 style = MaterialTheme.typography.bodyMedium,
                 color = ProgressColors.TextMuted,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
                     .background(ProgressColors.Lime.copy(alpha = 0.14f))
-                    .border(1.dp, ProgressColors.Lime.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                    .border(1.dp, ProgressColors.Lime.copy(alpha = 0.35f), RoundedCornerShape(NudgeyRadius.Medium))
                     .clickable(role = Role.Button, onClick = onRetry)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -1143,10 +1238,10 @@ internal fun ProgressEmptyMessage(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(ProgressColors.GlassSoft.copy(alpha = 0.035f))
-            .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(16.dp))
-            .padding(16.dp),
+            .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(NudgeyRadius.Medium))
+            .padding(NudgeySpacing.Large),
     ) {
         Text(
             text = text,

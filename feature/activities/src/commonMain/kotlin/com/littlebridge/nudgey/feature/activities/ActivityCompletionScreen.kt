@@ -1,7 +1,4 @@
 package com.littlebridge.nudgey.feature.activities
-
-import com.littlebridge.nudgey.core.common.AppLinks
-
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -28,6 +25,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -46,19 +44,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.common.AppLinks
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun ActivityCompletionScreen(
@@ -135,7 +138,7 @@ fun ActivityCompletionScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = NudgeySpacing.XLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ActivityTopBar(
@@ -194,6 +197,7 @@ fun ActivityCompletionScreen(
             Spacer(modifier = Modifier.height(26.dp))
             Text(
                 text = stringResource(Res.string.activity_completed_title),
+                modifier = Modifier.testTag("activity_completion"),
                 style = MaterialTheme.typography.displayMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 42.sp,
@@ -212,16 +216,16 @@ fun ActivityCompletionScreen(
                 color = palette.accentInk,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Text(
                 text = stringResource(Res.string.activity_completed_body),
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
                 color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
             if (session != null) {
                 CompletionMetrics(
                     durationMinutes = ((session.durationMillis + 59_999L) / 60_000L).toInt(),
@@ -268,7 +272,7 @@ fun ActivityCompletionScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         }
 
         if (!state.loaded || session == null) {
@@ -278,14 +282,14 @@ fun ActivityCompletionScreen(
                     body = stringResource(Res.string.activity_completion_not_found_body),
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .padding(horizontal = 24.dp),
+                        .padding(horizontal = NudgeySpacing.XXLarge),
                 )
             }
         }
 
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(NudgeySpacing.Large),
         )
     }
 }
@@ -294,7 +298,7 @@ fun ActivityCompletionScreen(
 private fun CompletionMetrics(durationMinutes: Int, streakDays: Int) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
@@ -318,7 +322,7 @@ private fun CompletionMetrics(durationMinutes: Int, streakDays: Int) {
             .then(surface)
             .clip(shape)
             .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.55f), shape)
-            .padding(vertical = 16.dp),
+            .padding(vertical = NudgeySpacing.Large),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -335,7 +339,7 @@ private fun CompletionMetrics(durationMinutes: Int, streakDays: Int) {
         )
         CompletionDivider()
         CompletionMetric(
-            icon = Icons.Outlined.Spa,
+            icon = themeMotif(Icons.Outlined.Spa, Icons.Outlined.WaterDrop),
             value = pluralStringResource(Res.plurals.activity_streak_days, streakDays, streakDays),
             label = stringResource(Res.string.activity_completed_streak),
         )

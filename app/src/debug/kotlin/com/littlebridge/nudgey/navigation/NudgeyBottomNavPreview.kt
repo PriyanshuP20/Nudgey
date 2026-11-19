@@ -19,6 +19,7 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 private val previewItems = listOf(
     NudgeyBottomNavItem("home", "Home", Icons.Filled.Home, "home"),
@@ -37,7 +38,7 @@ private fun PreviewBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(ForestNight)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.Small, vertical = NudgeySpacing.Medium),
     ) {
         Box(
             modifier = Modifier

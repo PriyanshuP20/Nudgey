@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 private val CardShape = RoundedCornerShape(30.dp)
@@ -49,7 +49,7 @@ internal fun FocusCardSurface(
     val palette = theme.palette
     val reduceMotion = rememberReduceMotion()
     val glowLime = palette.accent
-    val glowEmerald = GrowthGreen
+    val glowEmerald = palette.accentSecondary
     val glowTransition = rememberInfiniteTransition(label = "focusCardGlow")
     val animatedGlowAlpha by glowTransition.animateFloat(
         initialValue = 0.17f,
@@ -60,7 +60,7 @@ internal fun FocusCardSurface(
         ),
         label = "focusGlowAlpha",
     )
-    val glowAlpha = if (reduceMotion) 0.17f else animatedGlowAlpha
+    val glowAlpha = if (theme.id.isNeutral) 0f else if (reduceMotion) 0.17f else animatedGlowAlpha
     val animatedGlowScale by glowTransition.animateFloat(
         initialValue = 1.0f,
         targetValue = 1.018f,
@@ -156,8 +156,10 @@ internal fun FocusCardSurface(
                 ),
             content = content,
         )
-        androidx.compose.foundation.Canvas(modifier = Modifier.matchParentSize()) {
-            drawPerimeterLight(orbit, glowLime, palette.textHigh)
+        if (!theme.id.isNeutral) {
+            androidx.compose.foundation.Canvas(modifier = Modifier.matchParentSize()) {
+                drawPerimeterLight(orbit, glowLime, palette.textHigh)
+            }
         }
     }
 }

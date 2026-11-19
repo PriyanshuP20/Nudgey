@@ -7,6 +7,7 @@ import { useAppTheme } from "@/components/app-theme";
 import {
   appScreenSrc,
   appThemeLabels,
+  appThemePhone,
   type AppScreenKey,
 } from "@/lib/app-theme";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ export function ParallaxPhone({
   const ref = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const { resolved } = useAppTheme();
+  const chrome = appThemePhone[resolved];
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
@@ -48,6 +50,9 @@ export function ParallaxPhone({
         alt={`${alt} (${appThemeLabels[resolved]} theme)`}
         priority={priority}
         sizes={sizes}
+        aspectClass={chrome.aspectClass}
+        glowColor={chrome.glow}
+        bezelColor={chrome.bezel}
       />
     </motion.div>
   );

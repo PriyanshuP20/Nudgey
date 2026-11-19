@@ -1,10 +1,8 @@
 package com.littlebridge.nudgey.feature.activities
-
-import com.littlebridge.nudgey.core.common.AppLinks
-
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,42 +20,54 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.common.AppLinks
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun ActivityDetailScreen(
@@ -66,10 +76,20 @@ fun ActivityDetailScreen(
     onStartActivity: (String) -> Unit,
     onShare: (String, String) -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
     viewModel: ActivityDetailViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
     val activity = rememberActivityById(activityId)
+    val startOptions = koinInject<ActivityStartOptions>()
+    var selectedDuration by rememberSaveable(activity?.id) {
+        mutableIntStateOf(activity?.durationMinutes ?: 5)
+    }
+    val durationOptions = remember(activity?.durationMinutes) {
+        (listOf(5, 10, 15, 20, 30) + (activity?.durationMinutes ?: 5))
+            .distinct()
+            .sorted()
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val favoriteError = stringResource(Res.string.activity_favorite_error)
@@ -81,16 +101,16 @@ fun ActivityDetailScreen(
         }
     }
 
-    ActivityPage(modifier = modifier) {
+    ActivityPage(modifier = modifier.testTag("activity_detail")) {
         if (activity == null) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .padding(18.dp),
+                    .padding(NudgeySpacing.XLarge),
             ) {
                 ActivityTopBar(onBack = onBack)
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                 ActivityEmptyState(
                     title = stringResource(Res.string.activity_not_found),
                     body = stringResource(Res.string.activity_not_found_body),
@@ -101,7 +121,6 @@ fun ActivityDetailScreen(
 
         val title = activity.title.resolve()
         val shortDescription = activity.shortDescription.resolve()
-        val duration = stringResource(Res.string.activity_minutes, activity.durationMinutes)
         val shareText = stringResource(
             Res.string.activity_share_message,
             title,
@@ -152,11 +171,25 @@ fun ActivityDetailScreen(
             contentPadding = PaddingValues(bottom = 112.dp),
         ) {
             item {
+                val oceanArt = oceanActivityArt(activity.id, OceanActivityArtRole.BANNER)
+                    ?: oceanActivityArt(activity.id, OceanActivityArtRole.CARD)
                 Box(modifier = Modifier.fillMaxWidth().height(328.dp)) {
+                    // Keeps the hero populated while the shared element travels
+                    // back to its card during a predictive-back gesture.
                     ActivityImage(
                         resource = activity.image,
                         slot = activity.artSlot,
+                        oceanArt = oceanArt,
                         modifier = Modifier.fillMaxSize(),
+                        overlay = false,
+                    )
+                    ActivityImage(
+                        resource = activity.image,
+                        slot = activity.artSlot,
+                        oceanArt = oceanArt,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nudgeySharedElement(sharedTransition, "activity-art-${activity.id}"),
                         overlay = false,
                     )
                     Box(
@@ -164,9 +197,13 @@ fun ActivityDetailScreen(
                             .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
-                                    0f to MaterialTheme.colorScheme.background.copy(alpha = 0.40f),
+                                    0f to MaterialTheme.colorScheme.background.copy(
+                                        alpha = if (oceanArt != null) 0.16f else 0.40f,
+                                    ),
                                     0.46f to Color.Transparent,
-                                    0.78f to MaterialTheme.colorScheme.background.copy(alpha = 0.74f),
+                                    0.78f to MaterialTheme.colorScheme.background.copy(
+                                        alpha = if (oceanArt != null) 0.46f else 0.74f,
+                                    ),
                                     1f to MaterialTheme.colorScheme.background,
                                 ),
                             ),
@@ -174,8 +211,8 @@ fun ActivityDetailScreen(
                     Row(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(horizontal = 18.dp, vertical = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Large),
+                        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -193,14 +230,14 @@ fun ActivityDetailScreen(
                             )
                         }
                         ActivityPill(
-                            text = duration,
+                            text = stringResource(Res.string.activity_minutes, selectedDuration),
                             icon = Icons.Outlined.Schedule,
                         )
                     }
                 }
             }
             item {
-                Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+                Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.displaySmall.copy(
@@ -210,19 +247,40 @@ fun ActivityDetailScreen(
                         ),
                         color = palette.textHigh,
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                     Text(
                         text = shortDescription,
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
                         color = palette.textMid,
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                     ActivityMetrics(
-                        duration = duration,
+                        duration = stringResource(Res.string.activity_minutes, selectedDuration),
                         energy = stringResource(activity.energy.label),
                         bestTime = stringResource(activity.bestTime.label),
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+                    Text(
+                        text = stringResource(Res.string.activity_choose_duration),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = palette.textHigh,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+                    ) {
+                        durationOptions.forEach { minutes ->
+                            DurationChoice(
+                                minutes = minutes,
+                                selected = selectedDuration == minutes,
+                                onClick = { selectedDuration = minutes },
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     Text(
                         text = stringResource(Res.string.activity_why),
                         style = MaterialTheme.typography.titleLarge.copy(
@@ -231,7 +289,7 @@ fun ActivityDetailScreen(
                         ),
                         color = palette.textHigh,
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                     Text(
                         text = activity.whyItHelps.resolve(),
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
@@ -255,12 +313,12 @@ fun ActivityDetailScreen(
                     title = step.title.resolve(),
                     body = step.body.resolve(),
                     isLast = index == activity.steps.lastIndex,
-                    modifier = Modifier.padding(horizontal = 18.dp),
+                    modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
                 )
             }
             item {
-                Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-                    Spacer(modifier = Modifier.height(22.dp))
+                Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Icon(
                             imageVector = Icons.Outlined.Lightbulb,
@@ -268,7 +326,7 @@ fun ActivityDetailScreen(
                             tint = palette.accentInk,
                             modifier = Modifier.size(22.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
                         Text(
                             text = stringResource(Res.string.activity_tips),
                             style = MaterialTheme.typography.titleLarge.copy(
@@ -281,7 +339,7 @@ fun ActivityDetailScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     activity.tips.forEach { tip ->
                         Row(
-                            modifier = Modifier.padding(vertical = 4.dp),
+                            modifier = Modifier.padding(vertical = NudgeySpacing.XSmall),
                             verticalAlignment = Alignment.Top,
                         ) {
                             Text(
@@ -297,7 +355,7 @@ fun ActivityDetailScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                 }
             }
         }
@@ -321,7 +379,7 @@ fun ActivityDetailScreen(
         }
 
         val dockBackdrop = LocalActivityGlassBackdrop.current
-        val dockShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        val dockShape = RoundedCornerShape(topStart = NudgeyRadius.XLarge, topEnd = NudgeyRadius.XLarge)
         val dockSurface = if (dockBackdrop != null) {
             Modifier.nudgeyGlassSurface(
                 backdrop = dockBackdrop,
@@ -350,15 +408,17 @@ fun ActivityDetailScreen(
                 .then(dockSurface)
                 .clip(dockShape)
                 .navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Large),
         ) {
             ActivityPrimaryButton(
                 label = stringResource(Res.string.activity_start),
                 icon = Icons.Filled.PlayArrow,
                 enabled = !starting,
+                modifier = Modifier.testTag("activity_start"),
                 onClick = {
                     if (!starting) {
                         starting = true
+                        startOptions.set(selectedDuration)
                         onStartActivity(activity.id)
                     }
                 },
@@ -366,7 +426,42 @@ fun ActivityDetailScreen(
         }
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp, start = 16.dp, end = 16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp, start = NudgeySpacing.Large, end = NudgeySpacing.Large),
+        )
+    }
+}
+
+@Composable
+private fun DurationChoice(
+    minutes: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .testTag("activity_duration_$minutes")
+            .clip(shape)
+            .background(if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.45f))
+            .border(
+                width = 1.dp,
+                color = if (selected) palette.accent else palette.glassBorderTop.copy(alpha = 0.22f),
+                shape = shape,
+            )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(horizontal = 13.dp, vertical = NudgeySpacing.Small),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(Res.string.activity_minutes, minutes),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (selected) palette.onAccent else palette.textHigh,
+            maxLines = 1,
         )
     }
 }
@@ -379,7 +474,7 @@ private fun ActivityMetrics(
 ) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
@@ -403,7 +498,7 @@ private fun ActivityMetrics(
             .then(surface)
             .clip(shape)
             .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.55f), shape)
-            .padding(vertical = 16.dp),
+            .padding(vertical = NudgeySpacing.Large),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         Metric(Icons.Outlined.Schedule, duration, stringResource(Res.string.activity_details_duration))
@@ -494,7 +589,7 @@ private fun ActivityStepRow(
             }
         }
         Spacer(modifier = Modifier.width(15.dp))
-        Column(modifier = Modifier.padding(top = 4.dp, bottom = if (isLast) 0.dp else 14.dp)) {
+        Column(modifier = Modifier.padding(top = NudgeySpacing.XSmall, bottom = if (isLast) 0.dp else 14.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(

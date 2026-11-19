@@ -7,6 +7,7 @@ import com.littlebridge.nudgey.SystemBarsAppearance
 import com.littlebridge.nudgey.auth.AndroidProfileAvatarStore
 import com.littlebridge.nudgey.auth.FirebaseAuthProvider
 import com.littlebridge.nudgey.auth.SharedPreferencesSessionDataCleaner
+import com.littlebridge.nudgey.audio.SoundscapePlayer
 import com.littlebridge.nudgey.auth.StubAuthProvider
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
@@ -38,6 +39,7 @@ import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyCache
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
+import com.littlebridge.nudgey.core.domain.progress.GardenCelebrationStore
 import com.littlebridge.nudgey.core.database.AndroidDatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.DatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.di.databaseModule
@@ -58,6 +60,11 @@ import com.littlebridge.nudgey.core.navigation.di.navigationModule
 import com.littlebridge.nudgey.core.network.AndroidHttpClientProvider
 import com.littlebridge.nudgey.core.network.OkHttpTooling
 import com.littlebridge.nudgey.web.AndroidUrlOpener
+import com.littlebridge.nudgey.launcher.AndroidLauncherIconController
+import com.littlebridge.nudgey.motion.SharedPreferencesMotionPreferences
+import com.littlebridge.nudgey.progress.SharedPreferencesGardenCelebrationStore
+import com.littlebridge.nudgey.core.common.LauncherIconController
+import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.tools.ChuckerNetworkTooling
 import com.littlebridge.nudgey.core.network.HttpClientProvider
@@ -78,6 +85,7 @@ import com.littlebridge.nudgey.feature.focus.di.focusModule
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionAnchorStore
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.feature.home.di.homeModule
 import com.littlebridge.nudgey.feature.missions.di.missionsModule
 import com.littlebridge.nudgey.feature.notifications.di.notificationsModule
 import com.littlebridge.nudgey.feature.progress.di.progressModule
@@ -105,6 +113,7 @@ private val platformModule: Module = module {
     single<OkHttpTooling> { ChuckerNetworkTooling(androidContext()) }
     single<HttpClientProvider> { AndroidHttpClientProvider(tooling = get()) }
     single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
+    single { SoundscapePlayer(androidContext()) }
     single<NotificationService> {
         val context = androidContext()
         AndroidNotificationService(
@@ -131,6 +140,7 @@ private val platformModule: Module = module {
 
     // --- Theme -----------------------------------------------------------------
     single<ThemeStore> { SharedPreferencesThemeStore(androidContext()) }
+    single<LauncherIconController> { AndroidLauncherIconController(androidContext()) }
     // --------------------------------------------------------------------------
 
     // --- Web content (browser links: legal docs, help) -------------------------
@@ -192,6 +202,9 @@ private val platformModule: Module = module {
     single<FocusSystemController> { AndroidFocusSystemController(androidContext()) }
     // --------------------------------------------------------------------------
 
+    single<GardenCelebrationStore> { SharedPreferencesGardenCelebrationStore(androidContext()) }
+    single<MotionPreferences> { SharedPreferencesMotionPreferences(androidContext()) }
+
     single { DeepLinkController(get(), get()) }
 }
 
@@ -212,6 +225,7 @@ val appModules: List<Module> = listOf(
     authFeatureModule,
     settingsModule,
     focusModule,
+    homeModule,
     missionsModule,
     progressModule,
     activitiesModule,

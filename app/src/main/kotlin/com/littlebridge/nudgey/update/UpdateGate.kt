@@ -22,12 +22,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.BuildConfig
 import com.littlebridge.nudgey.core.common.AppLinks
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
@@ -39,9 +41,9 @@ import com.littlebridge.nudgey.localization.update_required_title
 import com.littlebridge.nudgey.localization.update_soft_body
 import com.littlebridge.nudgey.localization.update_soft_title
 import com.littlebridge.nudgey.web.AndroidUrlOpener
-import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 /**
  * Enforces the server update policy (task_13): below minSupportedVersion the
@@ -95,9 +97,9 @@ fun UpdateGate() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(NudgeySpacing.XLarge)
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassOverlaySolid,
                     tintBottom = palette.glassTintBottom,
                     borderBrush = Brush.verticalGradient(
@@ -107,8 +109,8 @@ fun UpdateGate() {
                     sheenAlpha = palette.glassSheen.alpha,
                 )
                 .background(Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.04f), palette.glassTintBottom)))
-                .border(1.dp, palette.glassBorderBottom, RoundedCornerShape(24.dp))
-                .padding(22.dp),
+                .border(1.dp, palette.glassBorderBottom, RoundedCornerShape(NudgeyRadius.XLarge))
+                .padding(NudgeySpacing.XXLarge),
         ) {
             Text(
                 text = stringResource(

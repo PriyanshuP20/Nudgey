@@ -3,8 +3,8 @@ package com.littlebridge.nudgey
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -49,10 +49,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
@@ -67,6 +69,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 private data class ValueProposition(
     val imageRes: Int,
@@ -137,7 +141,7 @@ fun ValuePropositionScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(220.dp)
+                .height(NudgeyArtSize.Hero)
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
@@ -148,7 +152,7 @@ fun ValuePropositionScreen(
 
         AnimatedVisibility(
             visible = hintsVisible && pagerState.currentPage > 0,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp),
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = NudgeySpacing.Medium),
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -157,7 +161,7 @@ fun ValuePropositionScreen(
 
         AnimatedVisibility(
             visible = hintsVisible && pagerState.currentPage < valuePropositions.lastIndex,
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = NudgeySpacing.Medium),
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -169,7 +173,7 @@ fun ValuePropositionScreen(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.XLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val indicatorDescription = stringResource(
@@ -195,9 +199,9 @@ fun ValuePropositionScreen(
                         ),
                     )
                     .border(1.dp, Color.White.copy(alpha = 0.62f), RoundedCornerShape(50)) // theme-allow: light pill rim
-                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                    .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp)
                     .semantics { contentDescription = indicatorDescription },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 repeat(valuePropositions.size) { index ->
@@ -210,11 +214,11 @@ fun ValuePropositionScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             Button(
                 onClick = onContinue,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp).testTag("onboarding_continue"),
+                shape = RoundedCornerShape(NudgeyRadius.Medium),
                 border = BorderStroke(1.dp, palette.glassBorderTop.copy(alpha = 0.34f)),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = palette.accent,

@@ -133,7 +133,7 @@ export function Footer({ homeBase = "" }: { homeBase?: string }) {
           <p>© {new Date().getFullYear()} Nudgey. All rights reserved.</p>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span>Built with care for quieter days.</span>
-            <span>Forest photography via Unsplash</span>
+            <span>Photography via Unsplash</span>
           </p>
         </div>
       </div>

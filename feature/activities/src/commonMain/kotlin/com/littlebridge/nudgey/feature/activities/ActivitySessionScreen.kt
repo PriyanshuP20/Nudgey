@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.feature.activities
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,26 +40,30 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
-import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
 import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
+import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.foundation.Image
-import androidx.compose.ui.layout.ContentScale
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun ActivitySessionScreen(
@@ -91,7 +96,7 @@ fun ActivitySessionScreen(
         }
     }
 
-    ActivityPage(modifier = modifier) {
+    ActivityPage(modifier = modifier.testTag("activity_session")) {
         val activity = state.activity
         if (activity != null) {
             Image(
@@ -107,7 +112,7 @@ fun ActivitySessionScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 22.dp),
+                .padding(horizontal = NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
@@ -118,6 +123,7 @@ fun ActivitySessionScreen(
                     icon = Icons.Outlined.Close,
                     contentDescription = stringResource(Res.string.activity_close),
                     onClick = viewModel::requestEnd,
+                    modifier = Modifier.testTag("activity_session_close"),
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
@@ -169,11 +175,12 @@ fun ActivitySessionScreen(
                     )
                     TimerRing(
                         progress = state.progress,
-                        modifier = Modifier.fillMaxSize().padding(20.dp),
+                        modifier = Modifier.fillMaxSize().padding(NudgeySpacing.XLarge),
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = formatActivityTime(state.remainingMillis),
+                            modifier = Modifier.testTag("activity_session_time"),
                             style = MaterialTheme.typography.displayMedium.copy(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 54.sp,
@@ -195,7 +202,7 @@ fun ActivitySessionScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                 Text(
                     text = activity.title.resolve(),
                     style = MaterialTheme.typography.headlineSmall.copy(
@@ -210,7 +217,7 @@ fun ActivitySessionScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = palette.accentInk,
                 )
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                 SessionGuidance(activity)
             }
 
@@ -231,12 +238,16 @@ fun ActivitySessionScreen(
                         ),
                         icon = if (state.paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
                         onClick = viewModel::pauseOrResume,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag(if (state.paused) "activity_session_resume" else "activity_session_pause"),
                     )
                 }
                 TextButton(
                     onClick = viewModel::requestEnd,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                    modifier = Modifier
+                        .testTag("activity_session_end")
+                        .padding(top = NudgeySpacing.XSmall, bottom = NudgeySpacing.XSmall),
                 ) {
                     Text(
                         text = stringResource(Res.string.activity_session_end),
@@ -272,19 +283,25 @@ fun ActivitySessionScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.textMid,
                 )
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = viewModel::dismissEndDialog) {
+                    TextButton(
+                        onClick = viewModel::dismissEndDialog,
+                        modifier = Modifier.testTag("activity_end_dismiss"),
+                    ) {
                         Text(
                             text = stringResource(Res.string.activity_session_keep_going),
                             color = palette.accentInk,
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(onClick = viewModel::confirmEnd) {
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+                    TextButton(
+                        onClick = viewModel::confirmEnd,
+                        modifier = Modifier.testTag("activity_end_confirm"),
+                    ) {
                         Text(
                             text = stringResource(Res.string.activity_session_end),
                             color = palette.danger,
@@ -296,7 +313,7 @@ fun ActivitySessionScreen(
 
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(NudgeySpacing.Large),
         )
     }
 }
@@ -306,7 +323,7 @@ private fun SessionGuidance(activity: Activity) {
     val palette = nudgeyTheme().palette
     val steps = activity.steps.take(2)
     val backdrop = LocalActivityGlassBackdrop.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
@@ -329,14 +346,14 @@ private fun SessionGuidance(activity: Activity) {
             .fillMaxWidth()
             .then(surface)
             .clip(shape)
-            .padding(16.dp),
+            .padding(NudgeySpacing.Large),
     ) {
         Text(
             text = stringResource(Res.string.activity_session_guidance),
             style = MaterialTheme.typography.labelMedium,
             color = palette.textLow,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         steps.forEachIndexed { index, step ->
             Row(verticalAlignment = Alignment.Top) {
                 Text(
@@ -359,7 +376,13 @@ private fun SessionGuidance(activity: Activity) {
 @Composable
 private fun TimerRing(progress: Float, modifier: Modifier = Modifier) {
     val palette = nudgeyTheme().palette
-    Canvas(modifier = modifier) {
+    Canvas(
+        modifier = modifier
+            .testTag("activity_timer_ring")
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
+            },
+    ) {
         val stroke = 10.dp.toPx()
         val inset = stroke / 2
         drawArc(
@@ -372,7 +395,7 @@ private fun TimerRing(progress: Float, modifier: Modifier = Modifier) {
             style = Stroke(width = stroke, cap = StrokeCap.Round),
         )
         drawArc(
-            brush = Brush.sweepGradient(listOf(palette.accent, GrowthGreen)),
+            brush = Brush.sweepGradient(listOf(palette.accent, palette.accentSecondary)),
             startAngle = -90f,
             sweepAngle = 360f * progress.coerceIn(0f, 1f),
             useCenter = false,

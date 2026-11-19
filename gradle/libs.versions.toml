@@ -2,6 +2,7 @@
 agp = "9.5.1"
 kotlin = "2.4.21"
 composeMultiplatform = "1.12.2"
+androidxComposeUiTest = "1.12.1"
 composeMaterial3 = "1.9.0"
 androidxActivityCompose = "1.13.0"
 androidxCoreKtx = "1.19.1"
@@ -91,6 +92,8 @@ compose-material3 = { module = "org.jetbrains.compose.material3:material3", vers
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
 compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
+compose-ui-test-junit4 = { module = "org.jetbrains.compose.ui:ui-test-junit4", version.ref = "composeMultiplatform" }
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "androidxComposeUiTest" }
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 
 # --- Compose Material Icons (version frozen by JetBrains) ---

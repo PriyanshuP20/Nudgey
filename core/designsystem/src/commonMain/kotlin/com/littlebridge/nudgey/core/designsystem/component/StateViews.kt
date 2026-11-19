@@ -24,11 +24,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.retry
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
-private val StateCardShape = RoundedCornerShape(22.dp)
+private val StateCardShape = RoundedCornerShape(NudgeyRadius.XLarge)
 
 @Composable
 private fun GlassStateCard(
@@ -63,7 +65,7 @@ private fun GlassStateCard(
                 ),
                 shape = StateCardShape,
             )
-            .padding(24.dp),
+            .padding(NudgeySpacing.XXLarge),
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -96,7 +98,7 @@ fun EmptyState(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().padding(NudgeySpacing.XXLarge),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -119,7 +121,7 @@ fun ErrorState(
     onRetry: (() -> Unit)? = null,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().padding(NudgeySpacing.XXLarge),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -136,7 +138,7 @@ fun ErrorState(
                 if (onRetry != null) {
                     Button(
                         onClick = onRetry,
-                        modifier = Modifier.padding(top = 16.dp),
+                        modifier = Modifier.padding(top = NudgeySpacing.Large),
                     ) {
                         Text(stringResource(Res.string.retry))
                     }

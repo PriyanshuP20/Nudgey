@@ -12,6 +12,7 @@ import Image from "next/image";
 import { Check, Copy, Mail, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useLenis } from "lenis/react";
+import { useAppTheme } from "@/components/app-theme";
 import { site } from "@/lib/site";
 
 const EarlyAccessContext = createContext<{ open: () => void } | null>(null);
@@ -36,6 +37,15 @@ export function EarlyAccessProvider({
   children: React.ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const { resolved } = useAppTheme();
+  const mark =
+    resolved === "ocean"
+      ? "/images/brand/nudgey-mark-ocean-192.webp"
+      : "/images/brand/nudgey-mark-192.webp";
+  const markGlow =
+    resolved === "ocean"
+      ? "rgba(79,227,208,0.68)"
+      : "rgba(24,200,120,0.7)";
   const [copyStatus, setCopyStatus] = useState<
     "idle" | "copied" | "failed"
   >("idle");
@@ -209,9 +219,12 @@ export function EarlyAccessProvider({
           </button>
 
           <div className="relative">
-            <div className="relative h-14 w-14 overflow-hidden rounded-2xl shadow-[0_0_36px_-4px_rgba(24,200,120,0.7)] ring-1 ring-white/15">
+            <div
+              className="relative h-14 w-14 overflow-hidden rounded-2xl ring-1 ring-white/15"
+              style={{ boxShadow: `0 0 36px -4px ${markGlow}` }}
+            >
               <Image
-                src="/images/brand/nudgey-mark-192.webp"
+                src={mark}
                 alt=""
                 fill
                 sizes="56px"

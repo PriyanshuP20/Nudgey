@@ -1,6 +1,6 @@
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Reveal } from "@/components/ui/reveal";
-import { DriftingLeaves } from "@/components/ui/atmosphere";
+import { DriftingAtmosphere } from "@/components/ui/atmosphere";
 
 export function Breath() {
   return (
@@ -19,7 +19,7 @@ export function Breath() {
         <div className="absolute h-[7rem] w-[7rem] rounded-full bg-lime/[0.055] blur-[45px]" />
       </div>
 
-      <DriftingLeaves count={3} />
+      <DriftingAtmosphere count={3} />
 
       <div className="container-x relative text-center">
         <Reveal>

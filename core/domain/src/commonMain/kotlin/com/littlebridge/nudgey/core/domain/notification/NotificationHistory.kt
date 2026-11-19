@@ -31,5 +31,6 @@ interface NotificationHistoryRepository {
     suspend fun setRead(id: String, read: Boolean)
     suspend fun markAllRead()
     suspend fun delete(id: String)
-    suspend fun clear()
+    /** Clears the history atomically and returns the removed rows for undo. */
+    suspend fun clear(): List<AppNotification>
 }

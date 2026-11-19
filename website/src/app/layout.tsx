@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
 import { site } from "@/lib/site";
+import { DEFAULT_APP_THEME, appThemeChoices } from "@/lib/app-theme";
 
 const manrope = localFont({
   src: [
@@ -66,10 +67,10 @@ export const metadata: Metadata = {
       "A little more mindful. Every day. Turn autopilot scrolling into a small, intentional pause.",
     images: [
       {
-        url: "/og/nudgey-og.jpg",
+        url: "/og/nudgey-og-ocean.jpg",
         width: 1200,
         height: 630,
-        alt: "Nudgey — make room for what matters.",
+        alt: "Nudgey — make room for what matters under the ocean.",
       },
     ],
   },
@@ -78,7 +79,7 @@ export const metadata: Metadata = {
     title: "Nudgey — Make room for what matters.",
     description:
       "A calm digital-wellbeing companion. Less scrolling, more living.",
-    images: ["/og/nudgey-og.jpg"],
+    images: ["/og/nudgey-og-ocean.jpg"],
   },
   robots: {
     index: true,
@@ -95,7 +96,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#061B14",
+  themeColor: "#02121F",
   colorScheme: "light dark",
 };
 
@@ -103,9 +104,10 @@ const themeInitScript = `
 (function () {
   try {
     var key = "nudgey-website-app-theme";
+    var validChoices = ${JSON.stringify(appThemeChoices)};
     var choice = window.localStorage.getItem(key);
-    if (choice !== "system" && choice !== "forest" && choice !== "white" && choice !== "dark") {
-      choice = "forest";
+    if (validChoices.indexOf(choice) === -1) {
+      choice = ${JSON.stringify(DEFAULT_APP_THEME)};
     }
     var resolved = choice === "system"
       ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "white")
@@ -138,6 +140,8 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
+      data-site-theme="ocean"
+      data-theme-choice="ocean"
       className={`${manrope.variable} ${inter.variable}`}
     >
       <head>

@@ -9,6 +9,9 @@ export function PhoneFrame({
   priority = false,
   sizes = "(max-width: 768px) 60vw, 360px",
   glow = true,
+  aspectClass = "aspect-[9/20]",
+  glowColor = "rgba(24,200,120,0.24)",
+  bezelColor = "#020c08",
   children,
 }: {
   src?: string;
@@ -17,6 +20,9 @@ export function PhoneFrame({
   priority?: boolean;
   sizes?: string;
   glow?: boolean;
+  aspectClass?: string;
+  glowColor?: string;
+  bezelColor?: string;
   children?: ReactNode;
 }) {
   return (
@@ -24,11 +30,20 @@ export function PhoneFrame({
       {glow && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-10 rounded-[4rem] bg-[radial-gradient(ellipse_at_center,rgba(24,200,120,0.24),transparent_68%)] blur-2xl"
+          className="pointer-events-none absolute -inset-10 rounded-[4rem] blur-2xl"
+          style={{
+            background: `radial-gradient(ellipse at center, ${glowColor}, transparent 68%)`,
+          }}
         />
       )}
 
-      <div className="relative aspect-[9/20] rounded-[2.75rem] border border-white/20 bg-[#020c08] p-[6px] shadow-[0_50px_120px_-40px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.04),inset_0_1px_0_rgba(255,255,255,0.22)]">
+      <div
+        className={cn(
+          "relative rounded-[2.75rem] border border-white/20 p-[6px] shadow-[0_50px_120px_-40px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.04),inset_0_1px_0_rgba(255,255,255,0.22)]",
+          aspectClass,
+        )}
+        style={{ backgroundColor: bezelColor }}
+      >
         <span
           aria-hidden="true"
           className="absolute -left-[2px] top-[19%] h-9 w-[3px] rounded-l-full bg-gradient-to-b from-white/25 to-white/5"
@@ -52,7 +67,7 @@ export function PhoneFrame({
               priority={priority}
               data-theme-screen=""
               data-screen-theme={
-                src.match(/\/screens\/(forest|white|dark)\//)?.[1]
+                src.match(/\/screens\/(forest|ocean|white|dark)\//)?.[1]
               }
               className="object-cover object-top"
             />

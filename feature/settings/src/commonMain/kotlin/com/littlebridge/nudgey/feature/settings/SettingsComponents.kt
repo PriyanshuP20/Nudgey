@@ -1,22 +1,29 @@
 package com.littlebridge.nudgey.feature.settings
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,8 +52,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -54,11 +63,17 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,22 +84,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil3.compose.AsyncImage
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyGlassLevel
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
+import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
-import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.profile_avatar
 import com.littlebridge.nudgey.feature.settings.resources.settings_forest_bg
-import coil3.compose.AsyncImage
+import com.littlebridge.nudgey.localization.*
+import kotlin.math.cos
+import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 internal object SettingsColors {
     val Background: Color
@@ -103,22 +128,62 @@ internal object SettingsColors {
         @Composable get() = nudgeyTheme().palette.glassBorderBottom
     val Lime: Color
         @Composable get() = nudgeyTheme().palette.accent
-    /** Brand green — no palette token; kept for semantic identity. */
-    val Green: Color = Color(0xFF22C55E) // theme-allow: semantic hue; containers are palette-backed
+    /** Success hue: aqua in Ocean identities, brand green elsewhere. */
+    val Green: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accent
+                else -> Color(0xFF22C55E) // theme-allow: Forest semantic hue
+            }
+        }
     val Text: Color
         @Composable get() = nudgeyTheme().palette.textHigh
     val TextMuted: Color
         @Composable get() = nudgeyTheme().palette.textMid
     val TextFaint: Color
         @Composable get() = nudgeyTheme().palette.textLow
-    /** Teal accent — no palette token; kept for semantic identity. */
-    val Teal: Color = Color(0xFF34D399) // theme-allow: semantic hue; containers are palette-backed
-    /** Warm highlight — no palette token; kept for semantic identity. */
-    val Gold: Color = Color(0xFFFFD34D) // theme-allow: semantic hue; containers are palette-backed
-    /** Violet highlight — no palette token; kept for semantic identity. */
-    val Purple: Color = Color(0xFFC7A2FF) // theme-allow: semantic hue; containers are palette-backed
-    /** Cool highlight — no palette token; kept for semantic identity. */
-    val Blue: Color = Color(0xFF8FC7FF) // theme-allow: semantic hue; containers are palette-backed
+    /** Secondary accent: aqua in Ocean identities, mint elsewhere. */
+    val Teal: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accent
+                else -> Color(0xFF34D399) // theme-allow: Forest semantic hue
+            }
+        }
+    /** Warm highlight: sand in Ocean Light, aqua in Ocean, gold in Forest. */
+    val Gold: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isNeutral -> theme.palette.accentTertiary
+                !theme.id.isOcean -> ForestGold
+                theme.isDark -> theme.palette.accentSecondary
+                else -> theme.palette.accentTertiary
+            }
+        }
+    /** Violet highlight for Forest; Ocean identities use their aqua token. */
+    val Purple: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isNeutral -> theme.palette.accentSecondary
+                theme.id.isOcean -> theme.palette.accent
+                else -> ForestPurple
+            }
+        }
+    private val ForestGold = Color(0xFFFFD34D) // theme-allow: Forest semantic hue
+    private val ForestPurple = Color(0xFFC7A2FF) // theme-allow: Forest semantic hue
+    /** Cool highlight: ocean blue in Ocean identities, sky blue elsewhere. */
+    val Blue: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accentSecondary
+                else -> Color(0xFF8FC7FF) // theme-allow: Forest semantic hue
+            }
+        }
     val Coral: Color
         @Composable get() = nudgeyTheme().palette.danger
 }
@@ -153,11 +218,16 @@ internal fun ProfileAvatarImage(
     }
 }
 
-internal val SettingsCardShape = RoundedCornerShape(22.dp)
-internal val SettingsTileShape = RoundedCornerShape(14.dp)
-internal val SettingsPillShape = RoundedCornerShape(16.dp)
+internal val SettingsCardShape = RoundedCornerShape(NudgeyRadius.XLarge)
+internal val SettingsTileShape = RoundedCornerShape(NudgeyRadius.Medium)
+internal val SettingsPillShape = RoundedCornerShape(NudgeyRadius.Medium)
 
 internal val LocalSettingsGlassBackdrop = compositionLocalOf<Backdrop?> { null }
+
+/** One shared rotation clock for every Ocean settings whirlpool. */
+internal val LocalSettingsWhirlpoolPhase = compositionLocalOf<State<Float>> {
+    mutableStateOf(0f)
+}
 
 @Composable
 internal fun Modifier.settingsGlassSurface(
@@ -165,17 +235,19 @@ internal fun Modifier.settingsGlassSurface(
     shape: Shape,
     tintTop: Color,
     tintBottom: Color,
-    blurRadius: Dp = 12.dp,
-    lensHeight: Dp = 20.dp,
-    lensAmount: Dp = 26.dp,
-    shadowRadius: Dp = 16.dp,
+    level: NudgeyGlassLevel = NudgeyGlassLevel.Card,
+    blurRadius: Dp = level.blurRadius,
+    lensHeight: Dp = level.lensHeight,
+    lensAmount: Dp = level.lensAmount,
+    shadowRadius: Dp = level.shadowRadius,
     shadowColor: Color = Color.Black.copy(alpha = 0.30f),
-    highlightAlpha: Float = 0.92f,
+    highlightAlpha: Float = level.highlightAlpha,
 ): Modifier = nudgeyGlassSurface(
     backdrop = backdrop,
     shape = shape,
     tintTop = tintTop,
     tintBottom = tintBottom,
+    level = level,
     blurRadius = blurRadius,
     lensHeight = lensHeight,
     lensAmount = lensAmount,
@@ -196,10 +268,7 @@ internal fun Modifier.settingsGlassCircle(
     shape = CircleShape,
     tintTop = tintTop,
     tintBottom = tintBottom,
-    blurRadius = 8.dp,
-    lensHeight = 10.dp,
-    lensAmount = 14.dp,
-    shadowRadius = 8.dp,
+    level = NudgeyGlassLevel.Control,
     shadowColor = Color.Black.copy(alpha = 0.30f),
 )
 
@@ -214,9 +283,7 @@ internal fun Modifier.settingsGlassPill(
     shape = SettingsPillShape,
     tintTop = tintTop,
     tintBottom = tintBottom,
-    blurRadius = 6.dp,
-    lensHeight = 8.dp,
-    lensAmount = 10.dp,
+    level = NudgeyGlassLevel.Pill,
     shadowRadius = if (selected) 12.dp else 8.dp,
     shadowColor = if (selected) {
         SettingsColors.Lime.copy(alpha = 0.34f)
@@ -273,15 +340,30 @@ internal fun SettingsPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glassBackdrop = rememberLayerBackdrop()
+    val whirlpool = rememberInfiniteTransition(label = "settingsWhirlpool")
+    val whirlpoolPhase = whirlpool.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 7000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "settingsWhirlpoolRotation",
+    )
 
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val wide = maxWidth >= WideContentMinWidth
         SettingsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
-        CompositionLocalProvider(LocalSettingsGlassBackdrop provides glassBackdrop) {
+        CompositionLocalProvider(
+            LocalSettingsGlassBackdrop provides glassBackdrop,
+            LocalSettingsWhirlpoolPhase provides whirlpoolPhase,
+            LocalWideContent provides wide,
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()
-                    .widthIn(max = 660.dp)
+                    .widthIn(max = if (wide) WideContentMaxWidth else 660.dp)
                     .align(Alignment.TopCenter),
             ) {
                 Column(
@@ -314,7 +396,8 @@ internal fun SettingsHeroBackButton(
     }
     Box(
         modifier = modifier
-            .size(44.dp)
+            .size(48.dp)
+            .testTag("settings_back")
             .then(surfaceModifier)
             .clip(CircleShape)
             .border(1.dp, SettingsColors.BorderSoft, CircleShape)
@@ -354,12 +437,23 @@ internal fun GlassSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val backdrop = LocalSettingsGlassBackdrop.current
+    val theme = nudgeyTheme()
+    val isOcean = theme.id.isOcean
+    val palette = theme.palette
     val surfaceModifier = if (backdrop != null) {
         Modifier.settingsGlassSurface(
             backdrop = backdrop,
             shape = SettingsCardShape,
-            tintTop = SettingsColors.GlassTop.copy(alpha = 0.30f),
-            tintBottom = SettingsColors.GlassBottom.copy(alpha = 0.38f),
+            tintTop = if (isOcean) {
+                palette.accent.copy(alpha = 0.18f)
+            } else {
+                SettingsColors.GlassTop.copy(alpha = 0.30f)
+            },
+            tintBottom = if (isOcean) {
+                palette.glassTintBottom.copy(alpha = 0.90f)
+            } else {
+                SettingsColors.GlassBottom.copy(alpha = 0.38f)
+            },
             blurRadius = 12.dp,
             lensHeight = 20.dp,
             lensAmount = 26.dp,
@@ -377,7 +471,14 @@ internal fun GlassSection(
             .clip(SettingsCardShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(SettingsColors.GlassTop, SettingsColors.GlassBottom),
+                    if (isOcean) {
+                        listOf(
+                            palette.glassTintTop.copy(alpha = 0.74f),
+                            palette.glassTintBottom.copy(alpha = 0.88f),
+                        )
+                    } else {
+                        listOf(SettingsColors.GlassTop, SettingsColors.GlassBottom)
+                    },
                 ),
             )
     }
@@ -389,10 +490,17 @@ internal fun GlassSection(
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
-                    listOf(
-                        SettingsColors.Border,
-                        SettingsColors.BorderSoft,
-                    ),
+                    if (isOcean) {
+                        listOf(
+                            palette.accent.copy(alpha = 0.44f),
+                            palette.accent.copy(alpha = 0.16f),
+                        )
+                    } else {
+                        listOf(
+                            SettingsColors.Border,
+                            SettingsColors.BorderSoft,
+                        )
+                    },
                 ),
                 shape = SettingsCardShape,
             ),
@@ -473,7 +581,83 @@ internal fun SettingsIconTileContainer(
             .border(1.dp, tint.copy(alpha = 0.30f), SettingsTileShape),
         contentAlignment = Alignment.Center,
     ) {
+        if (nudgeyTheme().id.isOcean) {
+            SettingsWhirlpool(
+                tint = tint,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
         content()
+    }
+}
+
+/**
+ * A small rotating vortex behind a Settings icon: one shared clock drives the
+ * sweep and spiral arcs for every tile on the page. The icon itself stays
+ * upright, so labels and symbols remain readable. Ocean only.
+ */
+@Composable
+private fun SettingsWhirlpool(
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    val phase = LocalSettingsWhirlpoolPhase.current
+    val reduceMotion = rememberReduceMotion()
+    Canvas(modifier = modifier) {
+        val angle = if (reduceMotion) 24f else phase.value * 360f
+        val radius = size.minDimension
+        drawCircle(
+            brush = Brush.sweepGradient(
+                0f to Color.Transparent,
+                0.22f to tint.copy(alpha = 0.16f),
+                0.50f to Color.Transparent,
+                0.76f to tint.copy(alpha = 0.12f),
+                1f to Color.Transparent,
+            ),
+            radius = radius * 0.46f,
+        )
+        withTransform({ rotate(angle, pivot = center) }) {
+            repeat(2) { index ->
+                val ringRadius = radius * (0.24f + index * 0.14f)
+                val startAngle = -28f + index * 150f
+                val sweepAngle = 205f
+                drawArc(
+                    color = tint.copy(alpha = 0.45f - index * 0.12f),
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    useCenter = false,
+                    topLeft = Offset(center.x - ringRadius, center.y - ringRadius),
+                    size = Size(ringRadius * 2f, ringRadius * 2f),
+                    style = Stroke(
+                        width = 1.3.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    ),
+                )
+                // A glint at the leading edge makes the rotation unmistakable.
+                val tip = Math.toRadians((startAngle + sweepAngle).toDouble())
+                drawCircle(
+                    color = tint.copy(alpha = 0.62f - index * 0.14f),
+                    radius = (1.6f - index * 0.25f).dp.toPx(),
+                    center = Offset(
+                        x = center.x + cos(tip).toFloat() * ringRadius,
+                        y = center.y + sin(tip).toFloat() * ringRadius,
+                    ),
+                )
+            }
+            val core = radius * 0.17f
+            drawArc(
+                color = tint.copy(alpha = 0.30f),
+                startAngle = 95f,
+                sweepAngle = 130f,
+                useCenter = false,
+                topLeft = Offset(center.x - core, center.y - core),
+                size = Size(core * 2f, core * 2f),
+                style = Stroke(
+                    width = 1.1.dp.toPx(),
+                    cap = StrokeCap.Round,
+                ),
+            )
+        }
     }
 }
 
@@ -499,16 +683,17 @@ internal fun SettingsRow(
     modifier: Modifier = Modifier,
     trailing: @Composable RowScope.() -> Unit = { SettingsChevron() },
 ) {
+    val largeText = LocalDensity.current.fontScale > 1.15f
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Large))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -518,7 +703,7 @@ internal fun SettingsRow(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = SettingsColors.Text,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
@@ -530,15 +715,15 @@ internal fun SettingsRow(
                         lineHeight = 17.sp,
                     ),
                     color = SettingsColors.TextMuted,
-                    maxLines = 2,
+                    maxLines = if (largeText) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         Row(
-            modifier = Modifier.padding(start = 8.dp),
+            modifier = Modifier.padding(start = NudgeySpacing.Small),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall),
             content = trailing,
         )
     }
@@ -562,11 +747,11 @@ internal fun SettingsToggleRow(
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Large))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -591,7 +776,7 @@ internal fun SettingsToggleRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         SettingsSwitchIndicator(checked = checked)
     }
 }
@@ -720,7 +905,7 @@ internal fun SelectionPill(
             .widthIn(min = 52.dp)
             .clip(shape)
             .border(if (selected) 1.5.dp else 1.dp, border, shape)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = NudgeySpacing.Small, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -755,7 +940,7 @@ internal fun SelectionPillRow(
     androidx.compose.foundation.layout.FlowRow(
         modifier = modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         content = content,
     )
 }
@@ -770,19 +955,15 @@ internal fun NudgeySettingsDialog(
     val closeLabel = stringResource(Res.string.settings_close)
     val palette = nudgeyTheme().palette
     val backdrop = LocalSettingsGlassBackdrop.current
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XXLarge)
     val surfaceModifier = if (backdrop != null) {
         Modifier.settingsGlassSurface(
             backdrop = backdrop,
             shape = shape,
             tintTop = palette.glassTintTop.copy(alpha = 0.20f),
             tintBottom = palette.glassTintBottom.copy(alpha = 0.28f),
-            blurRadius = 14.dp,
-            lensHeight = 20.dp,
-            lensAmount = 28.dp,
-            shadowRadius = 20.dp,
+            level = NudgeyGlassLevel.Page,
             shadowColor = Color.Black.copy(alpha = 0.45f),
-            highlightAlpha = 1f,
         )
     } else {
         Modifier
@@ -874,7 +1055,7 @@ internal fun NudgeySettingsDialog(
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(22.dp),
+                    .padding(NudgeySpacing.XXLarge),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -891,22 +1072,29 @@ internal fun NudgeySettingsDialog(
                     )
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .then(closeSurfaceModifier)
-                            .clip(CircleShape)
+                            .size(48.dp)
+                            .testTag("dialog_close")
                             .clickable(role = Role.Button, onClick = onDismiss)
                             .semantics { contentDescription = closeLabel },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = null,
-                            tint = SettingsColors.TextMuted,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .then(closeSurfaceModifier)
+                                .clip(CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = null,
+                                tint = SettingsColors.TextMuted,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 content()
             }
         }
@@ -929,7 +1117,7 @@ internal fun SettingsDialogAction(
     modifier: Modifier = Modifier,
     primary: Boolean = true,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Medium)
     val palette = nudgeyTheme().palette
     val backdrop = LocalSettingsGlassBackdrop.current
     val surfaceModifier = if (!primary && backdrop != null) {
@@ -971,7 +1159,7 @@ internal fun SettingsDialogAction(
                 shape,
             )
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = NudgeySpacing.XLarge),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -999,7 +1187,7 @@ internal fun SettingsChoiceRow(
             .then(
                 if (selected) {
                     Modifier.nudgeyStaticGlass(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(NudgeyRadius.Medium),
                         tintTop = palette.accent.copy(alpha = 0.10f),
                         tintBottom = palette.accent.copy(alpha = 0.05f),
                         borderBrush = Brush.verticalGradient(
@@ -1015,17 +1203,17 @@ internal fun SettingsChoiceRow(
                     Modifier
                 },
             )
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.invoke()
-        if (leading != null) Spacer(modifier = Modifier.width(12.dp))
+        if (leading != null) Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,

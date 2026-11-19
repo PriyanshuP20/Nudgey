@@ -6,14 +6,19 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,12 +32,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,14 +53,18 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +73,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -71,6 +81,9 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,10 +93,12 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
-import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
@@ -91,6 +106,8 @@ import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
+import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
 import com.littlebridge.nudgey.feature.home.resources.home_activity_music
 import com.littlebridge.nudgey.feature.home.resources.home_activity_read
@@ -103,6 +120,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun HomeScreen(
@@ -112,8 +130,13 @@ fun HomeScreen(
     dailyGoalSessions: Int = 4,
     focusMinutesToday: Int = 0,
     streakDays: Int = 0,
+    totalFocusSessions: Int = 0,
     focusDurationMinutes: Int = 25,
+    checkInMood: DailyMood? = null,
+    onCheckIn: (DailyMood) -> Unit = {},
+    bestStreakDays: Int = 0,
     modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
     bottomContentPadding: Dp = 0.dp,
     onNotificationsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
@@ -124,140 +147,477 @@ fun HomeScreen(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val activities = rememberFeaturedActivities()
+    val orderedActivities = remember(activities, checkInMood) {
+        personalizeFeaturedActivities(activities, checkInMood)
+    }
+    var tideResetDismissed by rememberSaveable { mutableStateOf(false) }
+    val showTideReset = !tideResetDismissed &&
+        FocusStatsCalculator.shouldOfferTideReset(streakDays, bestStreakDays)
 
     val homeBackdrop = rememberLayerBackdrop()
 
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         HomeBackdrop(modifier = Modifier.layerBackdrop(homeBackdrop))
+        OceanWaterLighting(modifier = Modifier.fillMaxSize())
+        OceanHomeAquarium(
+            totalFocusSessions = totalFocusSessions,
+            modifier = Modifier.fillMaxSize(),
+        )
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                    ),
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val wide = maxWidth > maxHeight && maxWidth >= 700.dp
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                        ),
+                    )
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = NudgeySpacing.Large)
+                    .padding(top = NudgeySpacing.Small, bottom = NudgeySpacing.XXLarge + bottomContentPadding)
+                    .testTag("home_scroll"),
+            ) {
+                HomeHeader(
+                    greeting = greeting,
+                    sessionsToday = sessionsToday,
+                    dailyGoalSessions = dailyGoalSessions,
+                    backdrop = homeBackdrop,
+                    onNotificationsClick = onNotificationsClick,
+                    onProfileClick = onProfileClick,
                 )
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 24.dp + bottomContentPadding),
-        ) {
-            HomeHeader(
-                greeting = greeting,
-                sessionsToday = sessionsToday,
-                dailyGoalSessions = dailyGoalSessions,
-                backdrop = homeBackdrop,
-                onNotificationsClick = onNotificationsClick,
-                onProfileClick = onProfileClick,
-            )
 
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = dateLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.textMid,
-                letterSpacing = 1.2.sp,
+                if (wide) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = NudgeySpacing.Large)
+                            .testTag("home_wide"),
+                        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
+                    ) {
+                        Column(modifier = Modifier.weight(1.1f)) {
+                            HomeIntro(dateLabel = dateLabel)
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                            HomeCheckInCard(
+                                mood = checkInMood,
+                                onCheckIn = onCheckIn,
+                                backdrop = homeBackdrop,
+                            )
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                            FocusCard(
+                                onStartFocus = onStartFocus,
+                                focusDurationMinutes = focusDurationMinutes,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(0.9f)) {
+                            HomeStats(
+                                focusMinutesToday = focusMinutesToday,
+                                streakDays = streakDays,
+                                backdrop = homeBackdrop,
+                            )
+                            if (showTideReset) {
+                                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                                TideResetCard(
+                                    bestStreakDays = bestStreakDays,
+                                    onStart = onStartFocus,
+                                    onDismiss = { tideResetDismissed = true },
+                                    backdrop = homeBackdrop,
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                            HomeActivities(
+                                activities = orderedActivities,
+                                backdrop = homeBackdrop,
+                                sharedTransition = sharedTransition,
+                                onSeeAll = onSeeAllActivities,
+                                onActivityClick = onActivityClick,
+                            )
+                        }
+                    }
+                } else {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                    HomeIntro(dateLabel = dateLabel)
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                    HomeCheckInCard(
+                        mood = checkInMood,
+                        onCheckIn = onCheckIn,
+                        backdrop = homeBackdrop,
+                    )
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                    FocusCard(
+                        onStartFocus = onStartFocus,
+                        focusDurationMinutes = focusDurationMinutes,
+                    )
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                    HomeStats(
+                        focusMinutesToday = focusMinutesToday,
+                        streakDays = streakDays,
+                        backdrop = homeBackdrop,
+                    )
+                    if (showTideReset) {
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                        TideResetCard(
+                            bestStreakDays = bestStreakDays,
+                            onStart = onStartFocus,
+                            onDismiss = { tideResetDismissed = true },
+                            backdrop = homeBackdrop,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                    HomeActivities(
+                        activities = orderedActivities,
+                        backdrop = homeBackdrop,
+                        sharedTransition = sharedTransition,
+                        onSeeAll = onSeeAllActivities,
+                        onActivityClick = onActivityClick,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeCheckInCard(
+    mood: DailyMood?,
+    onCheckIn: (DailyMood) -> Unit,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
+    val hint = when (mood) {
+        DailyMood.LOW -> stringResource(Res.string.home_check_in_hint_low)
+        DailyMood.STEADY -> stringResource(Res.string.home_check_in_hint_steady)
+        DailyMood.HIGH -> stringResource(Res.string.home_check_in_hint_high)
+        null -> stringResource(Res.string.home_check_in_hint)
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .nudgeyGlassSurface(
+                backdrop = backdrop,
+                shape = shape,
+                tintTop = palette.glassTintTop.copy(alpha = 0.32f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.34f),
+                blurRadius = 10.dp,
+                lensHeight = 14.dp,
+                lensAmount = 18.dp,
+                shadowRadius = 12.dp,
+                shadowColor = Color.Black.copy(alpha = 0.24f),
+                sheenAlpha = palette.glassSheen.alpha,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            .padding(NudgeySpacing.Large)
+            .testTag("home_check_in"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Outlined.WbSunny,
+                contentDescription = null,
+                tint = palette.accentInk,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.home_check_in_title),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = palette.textHigh,
+                )
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMid,
+                    modifier = Modifier.testTag("home_check_in_hint"),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+        ) {
+            HomeMoodChip(
+                label = stringResource(Res.string.home_mood_low),
+                selected = mood == DailyMood.LOW,
+                tag = "home_mood_low",
+            ) { onCheckIn(DailyMood.LOW) }
+            HomeMoodChip(
+                label = stringResource(Res.string.home_mood_steady),
+                selected = mood == DailyMood.STEADY,
+                tag = "home_mood_steady",
+            ) { onCheckIn(DailyMood.STEADY) }
+            HomeMoodChip(
+                label = stringResource(Res.string.home_mood_high),
+                selected = mood == DailyMood.HIGH,
+                tag = "home_mood_high",
+            ) { onCheckIn(DailyMood.HIGH) }
+        }
+    }
+}
+
+@Composable
+private fun HomeMoodChip(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .testTag(tag)
+            .clip(shape)
+            .background(
+                if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.45f),
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) {
+                    palette.accent
+                } else {
+                    palette.glassBorderTop.copy(alpha = 0.24f)
+                },
+                shape = shape,
+            )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(horizontal = 13.dp, vertical = NudgeySpacing.Small),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (selected) palette.onAccent else palette.textHigh,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun HomeIntro(
+    dateLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = dateLabel,
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.textMid,
+            letterSpacing = 1.2.sp,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        Text(
+            text = stringResource(Res.string.home_headline_top),
+            style = MaterialTheme.typography.displayMedium,
+            color = palette.textHigh,
+        )
+        Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                text = stringResource(Res.string.home_headline_top),
+                text = stringResource(Res.string.home_headline_for) + " ",
                 style = MaterialTheme.typography.displayMedium,
                 color = palette.textHigh,
             )
-            Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = stringResource(Res.string.home_headline_life),
+                style = MaterialTheme.typography.displayMedium,
+                color = palette.accent,
+            )
+            LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        Text(
+            text = stringResource(Res.string.home_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            color = palette.textMid,
+        )
+    }
+}
+
+@Composable
+private fun HomeStats(
+    focusMinutesToday: Int,
+    streakDays: Int,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Medium),
+    ) {
+        StatCard(
+            backdrop = backdrop,
+            icon = Icons.Outlined.Schedule,
+            tint = palette.accent,
+            container = palette.accentInk.copy(alpha = 0.16f),
+            value = stringResource(Res.string.home_minutes_value, focusMinutesToday),
+            label = stringResource(Res.string.home_focus_time_today),
+            valueTag = "home_focus_time_value",
+            modifier = Modifier.weight(1f),
+        )
+        StatCard(
+            backdrop = backdrop,
+            icon = Icons.Outlined.LocalFireDepartment,
+            tint = WarmAmber,
+            container = WarmAmber.copy(alpha = 0.18f),
+            value = pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays),
+            label = stringResource(Res.string.home_current_streak),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun TideResetCard(
+    bestStreakDays: Int,
+    onStart: () -> Unit,
+    onDismiss: () -> Unit,
+    backdrop: Backdrop,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .nudgeyGlassSurface(
+                backdrop = backdrop,
+                shape = shape,
+                tintTop = palette.glassTintTop.copy(alpha = 0.32f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.34f),
+                blurRadius = 10.dp,
+                lensHeight = 14.dp,
+                lensAmount = 18.dp,
+                shadowRadius = 12.dp,
+                shadowColor = Color.Black.copy(alpha = 0.24f),
+                sheenAlpha = palette.glassSheen.alpha,
+            )
+            .padding(NudgeySpacing.Large)
+            .testTag("home_tide_reset"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Outlined.WbSunny,
+                contentDescription = null,
+                tint = WarmAmber,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(Res.string.home_headline_for) + " ",
-                    style = MaterialTheme.typography.displayMedium,
+                    text = stringResource(Res.string.tide_reset_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = palette.textHigh,
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = stringResource(Res.string.home_headline_life),
-                    style = MaterialTheme.typography.displayMedium,
-                    color = palette.accent,
+                    text = stringResource(Res.string.tide_reset_body, bestStreakDays),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMid,
                 )
-                LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(Res.string.home_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = palette.textMid,
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            FocusCard(
-                onStartFocus = onStartFocus,
-                focusDurationMinutes = focusDurationMinutes,
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(palette.accent)
+                    .clickable(onClick = onStart)
+                    .testTag("home_tide_reset_start")
+                    .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                StatCard(
-                    backdrop = homeBackdrop,
-                    icon = Icons.Outlined.Schedule,
-                    tint = palette.accent,
-                    container = palette.accentInk.copy(alpha = 0.16f),
-                    value = stringResource(Res.string.home_minutes_value, focusMinutesToday),
-                    label = stringResource(Res.string.home_focus_time_today),
-                    modifier = Modifier.weight(1f),
-                )
-                StatCard(
-                    backdrop = homeBackdrop,
-                    icon = Icons.Outlined.LocalFireDepartment,
-                    tint = WarmAmber,
-                    container = WarmAmber.copy(alpha = 0.18f),
-                    value = pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays),
-                    label = stringResource(Res.string.home_current_streak),
-                    modifier = Modifier.weight(1f),
+                Text(
+                    text = stringResource(Res.string.tide_reset_action),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = palette.onAccent,
                 )
             }
+            Spacer(modifier = Modifier.width(6.dp))
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("home_tide_reset_later"),
+            ) {
+                Text(
+                    text = stringResource(Res.string.tide_reset_later),
+                    color = palette.textMid,
+                )
+            }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(16.dp))
+@Composable
+private fun HomeActivities(
+    activities: List<FeaturedActivity>,
+    backdrop: Backdrop,
+    sharedTransition: NudgeySharedTransition?,
+    onSeeAll: () -> Unit,
+    onActivityClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.home_try_instead),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = palette.textHigh,
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(50))
+                    .testTag("home_see_all_activities")
+                    .clickable(onClick = onSeeAll)
+                    .padding(start = NudgeySpacing.Small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(Res.string.home_try_instead),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = palette.textHigh,
+                    text = stringResource(Res.string.home_see_all),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.accentInk,
                 )
-                Row(
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onSeeAllActivities)
-                        .padding(start = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.home_see_all),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.accentInk,
-                    )
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = palette.accentInk,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = palette.accentInk,
+                    modifier = Modifier.size(18.dp),
+                )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
-            ) {
-                items(activities, key = { it.id }) { activity ->
-                    ActivityCard(
-                        backdrop = homeBackdrop,
-                        activity = activity,
-                        onClick = { onActivityClick(activity.id) },
-                    )
-                }
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            items(activities, key = { it.id }) { activity ->
+                ActivityCard(
+                    backdrop = backdrop,
+                    activity = activity,
+                    onClick = { onActivityClick(activity.id) },
+                    artModifier = Modifier.nudgeySharedElement(
+                        sharedTransition,
+                        "activity-art-${activity.id}",
+                    ),
+                    modifier = Modifier.testTag("home_activity_${activity.id}"),
+                )
             }
         }
     }
@@ -323,6 +683,8 @@ private fun DailyGoalHeader(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
+    val fontScale = LocalDensity.current.fontScale
+    val ringSize = (52 * fontScale.coerceIn(1f, 1.75f)).dp
     val goal = dailyGoalSessions.coerceAtLeast(1)
     val progress by animateFloatAsState(
         targetValue = (sessionsToday.toFloat() / goal).coerceIn(0f, 1f),
@@ -333,7 +695,7 @@ private fun DailyGoalHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier.size(ringSize),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -361,11 +723,14 @@ private fun DailyGoalHeader(
             }
             Text(
                 text = stringResource(Res.string.progress_goal_fraction, sessionsToday, goal),
+                modifier = Modifier.padding(horizontal = NudgeySpacing.XSmall),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
+                maxLines = 1,
+                softWrap = false,
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column {
             Text(
                 text = greeting,
@@ -429,7 +794,7 @@ private fun HomeHeader(
                     .background(palette.danger),
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
         Box(
             modifier = Modifier
                 .size(48.dp)
@@ -509,7 +874,7 @@ private fun FocusCard(
                         sheenAlpha = palette.glassSheen.alpha,
                     ),
             )
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(NudgeySpacing.XLarge)) {
                 Text(
                     text = stringResource(Res.string.home_start_break),
                     style = MaterialTheme.typography.labelMedium,
@@ -517,7 +882,7 @@ private fun FocusCard(
                     letterSpacing = 1.4.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                 Text(
                     text = stringResource(Res.string.home_hero_title, focusDurationMinutes),
                     modifier = Modifier.widthIn(max = 255.dp),
@@ -531,14 +896,14 @@ private fun FocusCard(
                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
                     color = palette.textHigh,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 StartFocusButton(onClick = onStartFocus)
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
                 ) {
                     HeroChip(
                         icon = Icons.Outlined.Schedule,
@@ -576,13 +941,14 @@ private fun StartFocusButton(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(54.dp)
+            .testTag("home_start_focus")
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
             .shadow(elevation = elevation, shape = RoundedCornerShape(50), clip = false)
             .clip(RoundedCornerShape(50))
-            .background(Brush.horizontalGradient(listOf(palette.accent, GrowthGreen)))
+            .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -591,7 +957,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = NudgeySpacing.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -608,7 +974,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
                     modifier = Modifier.size(22.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
             Text(
                 text = stringResource(Res.string.home_start_focus),
                 modifier = Modifier.weight(1f),
@@ -620,7 +986,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
                 contentDescription = null,
                 tint = palette.onAccent,
             )
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.XSmall))
         }
     }
 }
@@ -673,6 +1039,7 @@ private fun StatCard(
     value: String,
     label: String,
     modifier: Modifier = Modifier,
+    valueTag: String? = null,
 ) {
     val palette = nudgeyTheme().palette
     Row(
@@ -680,7 +1047,7 @@ private fun StatCard(
             .heightIn(min = 82.dp)
             .homeGlassCard(
                 backdrop = backdrop,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
                 tintTop = palette.glassTintTop.copy(alpha = 0.22f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.30f),
                 blurRadius = 10.dp,
@@ -689,7 +1056,7 @@ private fun StatCard(
                 shadowRadius = 10.dp,
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
@@ -698,9 +1065,9 @@ private fun StatCard(
                         palette.glassBorderBottom,
                     ),
                 ),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
             )
-            .padding(12.dp),
+            .padding(NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -721,6 +1088,7 @@ private fun StatCard(
         Column {
             Text(
                 text = value,
+                modifier = if (valueTag != null) Modifier.testTag(valueTag) else Modifier,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
                 maxLines = 1,
@@ -741,6 +1109,7 @@ private fun ActivityCard(
     backdrop: Backdrop,
     activity: FeaturedActivity,
     onClick: () -> Unit,
+    artModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
@@ -749,7 +1118,7 @@ private fun ActivityCard(
             .width(84.dp)
             .homeGlassCard(
                 backdrop = backdrop,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
                 tintTop = palette.glassTintBottom.copy(alpha = 0.14f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.26f),
                 blurRadius = 8.dp,
@@ -758,7 +1127,7 @@ private fun ActivityCard(
                 shadowRadius = 8.dp,
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
@@ -767,7 +1136,7 @@ private fun ActivityCard(
                         palette.glassBorderBottom,
                     ),
                 ),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
             )
             .clickable(onClick = onClick),
     ) {
@@ -776,7 +1145,7 @@ private fun ActivityCard(
                 painter = themePainter(activity.artSlot, activity.image),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().then(artModifier),
             )
             Box(
                 modifier = Modifier
@@ -792,7 +1161,7 @@ private fun ActivityCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(8.dp)
+                    .padding(NudgeySpacing.Small)
                     .size(34.dp)
                     .clip(CircleShape)
                     .background(palette.glassTintBottom.copy(alpha = 0.9f))
@@ -909,30 +1278,46 @@ private fun LeafAccent(modifier: Modifier = Modifier) {
     val theme = nudgeyTheme()
     val palette = theme.palette
     Canvas(modifier = modifier.size(28.dp)) {
-        if (theme.id == ThemeId.OCEAN) {
-            val stroke = 2.8.dp.toPx()
-            drawArc(
-                color = palette.accent,
-                startAngle = 200f,
-                sweepAngle = 140f,
-                useCenter = false,
-                topLeft = Offset(size.width * 0.08f, size.height * 0.18f),
-                size = Size(size.width * 0.84f, size.height * 0.58f),
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-            drawArc(
-                color = palette.accent,
-                startAngle = 200f,
-                sweepAngle = 140f,
-                useCenter = false,
-                topLeft = Offset(size.width * 0.22f, size.height * 0.42f),
-                size = Size(size.width * 0.72f, size.height * 0.42f),
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
+        if (theme.id.isNeutral) {
+            // Neutral themes: a plain ring, no leaf or wave.
+            drawCircle(
+                color = palette.accent.copy(alpha = 0.18f),
+                radius = size.width * 0.30f,
+                style = Stroke(width = 2.2.dp.toPx()),
             )
             drawCircle(
-                color = palette.danger,
-                radius = size.width * 0.065f,
-                center = Offset(size.width * 0.88f, size.height * 0.82f),
+                color = palette.accent,
+                radius = size.width * 0.10f,
+            )
+        } else if (theme.id.isOcean) {
+            // A layered wave, not the old two arcs + dot that read as Wi-Fi.
+            val stroke = 2.8.dp.toPx()
+            val crest = Path().apply {
+                moveTo(size.width * 0.04f, size.height * 0.60f)
+                cubicTo(
+                    size.width * 0.22f, size.height * 0.22f,
+                    size.width * 0.42f, size.height * 0.24f,
+                    size.width * 0.58f, size.height * 0.52f,
+                )
+                cubicTo(
+                    size.width * 0.72f, size.height * 0.78f,
+                    size.width * 0.86f, size.height * 0.76f,
+                    size.width * 0.96f, size.height * 0.44f,
+                )
+            }
+            drawPath(crest, color = palette.accent, style = Stroke(width = stroke, cap = StrokeCap.Round))
+            val swell = Path().apply {
+                moveTo(size.width * 0.18f, size.height * 0.84f)
+                cubicTo(
+                    size.width * 0.34f, size.height * 0.62f,
+                    size.width * 0.50f, size.height * 0.64f,
+                    size.width * 0.66f, size.height * 0.84f,
+                )
+            }
+            drawPath(
+                swell,
+                color = palette.accent.copy(alpha = 0.55f),
+                style = Stroke(width = stroke * 0.72f, cap = StrokeCap.Round),
             )
         } else {
             rotate(degrees = -28f) {

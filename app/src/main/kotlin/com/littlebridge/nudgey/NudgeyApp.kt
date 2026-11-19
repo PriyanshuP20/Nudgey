@@ -1,22 +1,31 @@
 package com.littlebridge.nudgey
 
 import android.content.Intent
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
-import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,14 +50,16 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,33 +76,40 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.auth.GoogleSignInClient
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
-import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
-import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
-import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
-import com.littlebridge.nudgey.core.domain.backup.UserDataManager
-import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
-import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
-import com.littlebridge.nudgey.core.domain.focus.FocusRepository
-import com.littlebridge.nudgey.core.domain.notification.NotificationAction
-import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
-import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.auth.model.AuthState
-import com.littlebridge.nudgey.auth.GoogleSignInClient
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
+import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
+import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyNavigationRail
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
+import com.littlebridge.nudgey.core.domain.backup.UserDataManager
+import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
+import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.notification.NotificationAction
+import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.navigation.AppRoute
@@ -109,23 +127,29 @@ import com.littlebridge.nudgey.feature.focus.FocusRoute
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.feature.home.HomeCheckInViewModel
 import com.littlebridge.nudgey.feature.home.HomeScreen
 import com.littlebridge.nudgey.feature.missions.MissionDetailScreen
-import com.littlebridge.nudgey.feature.notifications.NotificationsScreen
 import com.littlebridge.nudgey.feature.missions.MissionsScreen
+import com.littlebridge.nudgey.feature.notifications.NotificationsScreen
+import com.littlebridge.nudgey.feature.progress.ProgressDeepLink
 import com.littlebridge.nudgey.feature.progress.ProgressScreen
 import com.littlebridge.nudgey.feature.settings.FocusModeSettingsScreen
 import com.littlebridge.nudgey.feature.settings.ProfileScreen
 import com.littlebridge.nudgey.feature.settings.SettingsScreen
 import com.littlebridge.nudgey.focus.FocusSystemBars
 import com.littlebridge.nudgey.localization.*
+import com.littlebridge.nudgey.widget.TideWidgetProvider
+import com.littlebridge.nudgey.widget.TideWidgetSnapshot
+import com.littlebridge.nudgey.widget.TideWidgetStore
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 private val FloatingNavContentPadding = 92.dp
 private val FloatingNavSnackbarPadding = 88.dp
@@ -138,6 +162,9 @@ fun NudgeyApp() {
     val crashReporter = koinInject<CrashReporter>()
     val syncCoordinator = koinInject<SyncCoordinator>()
     val systemBarsAppearance = koinInject<SystemBarsAppearance>()
+    val motionPreferences = koinInject<MotionPreferences>()
+    val reduceMotion by motionPreferences.reduceMotion.collectAsStateWithLifecycle()
+    val hapticsEnabled by motionPreferences.hapticsEnabled.collectAsStateWithLifecycle()
     val contentRepository = koinInject<ActivityContentRepository>()
     val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
     val staticContentRepository = koinInject<StaticContentRepository>()
@@ -186,12 +213,17 @@ fun NudgeyApp() {
         }
     }
 
-    when (authState) {
-        AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)
-        AuthState.Unauthenticated -> LoginScreen(
-            onRequestGoogleIdToken = { googleSignInClient.idToken() },
-        )
-        is AuthState.Authenticated -> MainScaffold()
+    CompositionLocalProvider(
+        LocalReduceMotion provides reduceMotion,
+        LocalHapticsEnabled provides hapticsEnabled,
+    ) {
+        when (authState) {
+            AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)
+            AuthState.Unauthenticated -> LoginScreen(
+                onRequestGoogleIdToken = { googleSignInClient.idToken() },
+            )
+            is AuthState.Authenticated -> MainScaffold()
+        }
     }
 }
 
@@ -200,12 +232,16 @@ fun NudgeyApp() {
  * flag; disabling one removes its bottom-bar entry, redirects away from it, and
  * blocks deep links to it.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun MainScaffold() {
     val navController = rememberNavController()
     val navBackdrop = rememberLayerBackdrop()
+    val navReduceMotion = LocalReduceMotion.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val canNavigateBack = navController.previousBackStackEntry != null
+    var progressDeepLink by remember { mutableStateOf<ProgressDeepLink?>(null) }
 
     val deepLinkController = koinInject<DeepLinkController>()
     val deepLinkTarget by deepLinkController.pending.collectAsStateWithLifecycle()
@@ -236,8 +272,27 @@ private fun MainScaffold() {
     val focusStats = remember(completedFocusSessions, focusTodayEpochDay) {
         FocusStatsCalculator.calculate(completedFocusSessions, focusTodayEpochDay)
     }
+    val bestStreakDays = remember(completedFocusSessions) {
+        FocusStatsCalculator.longestStreak(completedFocusSessions)
+    }
     var focusDefaultDuration by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DURATION_MINUTES) }
     var focusDailyGoal by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS) }
+    val widgetContext = LocalContext.current
+    LaunchedEffect(
+        focusStats.sessionsToday,
+        focusStats.minutesToday,
+        focusStats.streakDays,
+        focusDailyGoal,
+    ) {
+        val snapshot = TideWidgetSnapshot(
+            sessionsToday = focusStats.sessionsToday,
+            dailyGoal = focusDailyGoal,
+            streakDays = focusStats.streakDays,
+            focusMinutesToday = focusStats.minutesToday,
+        )
+        TideWidgetStore.save(widgetContext, snapshot)
+        TideWidgetProvider.refresh(widgetContext)
+    }
     LaunchedEffect(currentRoute) {
         if (currentRoute == AppRoute.Home.route) {
             val preferences = runCatching { focusPreferences.load() }.getOrNull()
@@ -332,7 +387,16 @@ private fun MainScaffold() {
             AppRoute.Notifications.route -> notificationsEnabled
             else -> false
         }
-        if (allowed) navController.navigate(target.route) { launchSingleTop = true }
+        if (allowed) {
+            if (target.route == AppRoute.Progress.route) {
+                progressDeepLink = when (target.arguments["destination"]) {
+                    "streak" -> ProgressDeepLink.STREAK
+                    "garden" -> ProgressDeepLink.GARDEN
+                    else -> null
+                }
+            }
+            navController.navigate(target.route) { launchSingleTop = true }
+        }
         deepLinkController.consume()
     }
 
@@ -423,6 +487,13 @@ private fun MainScaffold() {
 
     val navigationBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val contentBottomPadding = FloatingNavContentPadding + navigationBarsBottom
+    val showNavigation = currentRoute != AppRoute.Focus.route &&
+        currentRoute != AppRoute.FocusSettings.route &&
+        currentRoute != AppRoute.Profile.route &&
+        currentRoute?.startsWith("mission/") != true &&
+        currentRoute?.startsWith("activities") != true &&
+        currentRoute != AppRoute.Notifications.route &&
+        currentRoute != AppRoute.GuestUpgrade.route
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -434,28 +505,68 @@ private fun MainScaffold() {
             )
         },
     ) { innerPadding ->
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            NavHost(
-                navController = navController,
-                startDestination = startRoute,
+            val wide = maxWidth > maxHeight && maxWidth >= 700.dp
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .layerBackdrop(navBackdrop),
+                    .padding(start = if (wide && showNavigation) 88.dp else 0.dp),
             ) {
+                SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+                val sharedScope = this
+                NavHost(
+                    navController = navController,
+                    startDestination = startRoute,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .layerBackdrop(navBackdrop),
+                    enterTransition = {
+                        val duration = if (navReduceMotion) 0 else NudgeyMotion.StandardMillis
+                        fadeIn(tween(duration, easing = NudgeyMotion.StandardEasing)) +
+                            slideInHorizontally(
+                                animationSpec = tween(duration, easing = NudgeyMotion.StandardEasing),
+                                initialOffsetX = { it / 10 },
+                            )
+                    },
+                    exitTransition = {
+                        val duration = if (navReduceMotion) 0 else NudgeyMotion.FastMillis
+                        fadeOut(tween(duration, easing = NudgeyMotion.StandardEasing))
+                    },
+                    popEnterTransition = {
+                        val duration = if (navReduceMotion) 0 else NudgeyMotion.FastMillis
+                        fadeIn(tween(duration, easing = NudgeyMotion.StandardEasing))
+                    },
+                    popExitTransition = {
+                        val duration = if (navReduceMotion) 0 else NudgeyMotion.StandardMillis
+                        fadeOut(tween(duration, easing = NudgeyMotion.StandardEasing)) +
+                            slideOutHorizontally(
+                                animationSpec = tween(duration, easing = NudgeyMotion.StandardEasing),
+                                targetOffsetX = { it / 10 },
+                            )
+                    },
+                ) {
                 composable(AppRoute.Home.route) {
                     FocusSystemBars()
+                    val checkInViewModel: HomeCheckInViewModel = koinViewModel()
+                    val checkInState by checkInViewModel.state.collectAsStateWithLifecycle()
+                    val sharedTransition = NudgeySharedTransition(sharedScope, this)
                     HomeScreen(
+                        sharedTransition = sharedTransition,
                         dateLabel = dateLabel,
                         greeting = greeting,
                         sessionsToday = focusStats.sessionsToday,
                         dailyGoalSessions = focusDailyGoal,
                         focusMinutesToday = focusStats.minutesToday,
                         streakDays = focusStats.streakDays,
+                        totalFocusSessions = completedFocusSessions.size,
                         focusDurationMinutes = focusDefaultDuration,
+                        checkInMood = checkInState.mood,
+                        onCheckIn = checkInViewModel::checkIn,
+                        bestStreakDays = bestStreakDays,
                         bottomContentPadding = contentBottomPadding,
                         onNotificationsClick = {
                             if (notificationsEnabled) {
@@ -487,9 +598,9 @@ private fun MainScaffold() {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
-                        onActivityClick = {
+                        onActivityClick = { activityId ->
                             if (activitiesEnabled) {
-                                navController.navigate(AppRoute.ActivityLanding.route) {
+                                navController.navigate(AppRoute.ActivityDetail.path(activityId)) {
                                     launchSingleTop = true
                                 }
                             } else {
@@ -500,7 +611,7 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.Notifications.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(startRoute) { launchSingleTop = true }
                         }
@@ -559,7 +670,7 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.GuestUpgrade.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
                         }
@@ -636,7 +747,7 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.Profile.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
                         }
@@ -656,7 +767,7 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.Missions.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(startRoute) { launchSingleTop = true }
                         }
@@ -679,6 +790,16 @@ private fun MainScaffold() {
                     FocusSystemBars()
                     ProgressScreen(
                         contentBottomPadding = contentBottomPadding,
+                        deepLinkDestination = progressDeepLink,
+                        onShareReport = shareActivity,
+                        onStartFocus = {
+                            if (focusEnabled) {
+                                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            }
+                        },
+                        onDeepLinkHandled = { progressDeepLink = null },
                         onOpenProfile = if (settingsEnabled) {
                             {
                                 navController.navigate(AppRoute.Profile.route) {
@@ -695,7 +816,7 @@ private fun MainScaffold() {
                     arguments = listOf(navArgument("missionId") { type = NavType.StringType }),
                 ) { entry ->
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Missions.route) { launchSingleTop = true }
                         }
@@ -718,7 +839,7 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.FocusSettings.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
                         }
@@ -733,12 +854,14 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.ActivityLanding.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    val sharedTransition = NudgeySharedTransition(sharedScope, this)
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(startRoute) { launchSingleTop = true }
                         }
                     }
                     ActivityLandingScreen(
+                        sharedTransition = sharedTransition,
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(startRoute) { launchSingleTop = true }
@@ -758,12 +881,14 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.ActivitiesAll.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    val sharedTransition = NudgeySharedTransition(sharedScope, this)
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.ActivityLanding.route) { launchSingleTop = true }
                         }
                     }
                     AllActivitiesScreen(
+                        sharedTransition = sharedTransition,
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(AppRoute.ActivityLanding.route) { launchSingleTop = true }
@@ -781,12 +906,14 @@ private fun MainScaffold() {
                     arguments = listOf(navArgument("activityId") { type = NavType.StringType }),
                 ) { entry ->
                     FocusSystemBars()
-                    BackHandler {
+                    val sharedTransition = NudgeySharedTransition(sharedScope, this)
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.ActivityLanding.route) { launchSingleTop = true }
                         }
                     }
                     ActivityDetailScreen(
+                        sharedTransition = sharedTransition,
                         activityId = entry.arguments?.getString("activityId"),
                         onBack = {
                             if (!navController.popBackStack()) {
@@ -880,16 +1007,20 @@ private fun MainScaffold() {
                         },
                     )
                 }
+                }
+                }
             }
 
-            if (currentRoute != AppRoute.Focus.route &&
-                currentRoute != AppRoute.FocusSettings.route &&
-                currentRoute != AppRoute.Profile.route &&
-                currentRoute?.startsWith("mission/") != true &&
-                currentRoute?.startsWith("activities") != true &&
-                currentRoute != AppRoute.Notifications.route &&
-                currentRoute != AppRoute.GuestUpgrade.route
-            ) {
+            if (wide && showNavigation) {
+                NudgeyNavigationRail(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight(),
+                    items = navItems,
+                    selectedRoute = currentRoute,
+                    onSelect = { item -> navigateToTopLevel(item.route) },
+                )
+            } else if (showNavigation) {
                 NudgeyBottomNavigationBar(
                     modifier = Modifier.align(Alignment.BottomCenter),
                     items = navItems,
@@ -906,7 +1037,7 @@ private fun MainScaffold() {
 private fun NoFeaturesEnabled() {
     val featureFlags = koinInject<FeatureFlags>()
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(NudgeySpacing.XXLarge),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -914,13 +1045,13 @@ private fun NoFeaturesEnabled() {
             modifier = Modifier
                 .fillMaxWidth()
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
                     tintBottom = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
                     shadowRadius = 16.dp,
                     sheenAlpha = 0.05f,
                 )
-                .padding(24.dp),
+                .padding(NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -930,7 +1061,7 @@ private fun NoFeaturesEnabled() {
             )
             Button(
                 onClick = { featureFlags.clearOverrides() },
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(top = NudgeySpacing.Large),
             ) {
                 Text(stringResource(Res.string.reset_feature_overrides))
             }

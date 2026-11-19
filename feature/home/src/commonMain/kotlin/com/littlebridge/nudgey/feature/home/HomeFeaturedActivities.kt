@@ -14,9 +14,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.activity.RemoteActivity
+import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
 import com.littlebridge.nudgey.feature.home.resources.home_activity_music
@@ -38,6 +40,41 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+
+/**
+ * Keeps the server's ordering for a neutral check-in, but puts calmer
+ * activities first on a low day and movement first on a high day. Unknown
+ * catalog ids keep their relative order at the end.
+ */
+internal fun personalizeFeaturedActivities(
+    activities: List<FeaturedActivity>,
+    mood: DailyMood?,
+): List<FeaturedActivity> {
+    val order = personalizedActivityOrder(activities.map { it.id }, mood)
+    return order.mapNotNull { id -> activities.firstOrNull { it.id == id } }
+}
+
+/** Pure id ordering, kept separate so it is easy to test without Compose. */
+internal fun personalizedActivityOrder(ids: List<String>, mood: DailyMood?): List<String> {
+    val priority = when (mood) {
+        DailyMood.LOW -> listOf(
+            "listen-to-music",
+            "read-a-book",
+            "stretch",
+            "go-for-a-walk",
+        )
+        DailyMood.HIGH -> listOf(
+            "go-for-a-walk",
+            "stretch",
+            "listen-to-music",
+            "read-a-book",
+        )
+        DailyMood.STEADY, null -> return ids
+    }
+    return ids.sortedBy { id ->
+        priority.indexOf(id).takeIf { it >= 0 } ?: priority.size
+    }
+}
 
 /** Home "Try something instead" tile backed by the server catalog. */
 internal data class FeaturedActivity(
@@ -101,7 +138,9 @@ private val seeds = listOf(
 
 @Composable
 internal fun rememberFeaturedActivities(): List<FeaturedActivity> {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val neutral = theme.id.isNeutral
     val repository = koinInject<ActivityContentRepository>()
     val snapshot by repository.snapshot.collectAsState()
     val language by koinInject<LocaleController>().current.collectAsState()
@@ -115,17 +154,18 @@ internal fun rememberFeaturedActivities(): List<FeaturedActivity> {
                 title = stringResource(value.title),
                 duration = stringResource(value.duration),
                 icon = value.icon,
-                tint = seedTint(index, palette.accent, palette.danger),
+                tint = if (neutral) palette.accent else seedTint(index, palette.accent, palette.danger),
                 image = value.image,
                 artSlot = value.artSlot,
             )
         }
     }
 
-    return snapshot.items
+    val items = snapshot.items
         .sortedByDescending { it.popularity }
         .take(4)
         .mapNotNull { remote -> remote.toFeatured(language.tag, palette.accent, palette.danger) }
+    return if (neutral) items.map { it.copy(tint = palette.accent) } else items
 }
 
 private fun seedTint(index: Int, accent: Color, danger: Color): Color = when (index) {

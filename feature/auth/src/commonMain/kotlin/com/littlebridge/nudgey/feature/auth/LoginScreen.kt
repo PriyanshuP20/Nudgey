@@ -57,13 +57,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -80,8 +81,9 @@ import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.common.AppError
 import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.common.AppLog
-import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
+import com.littlebridge.nudgey.core.common.UrlOpener
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -90,18 +92,19 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
-import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.auth.resources.Res as AuthRes
 import com.littlebridge.nudgey.feature.auth.resources.auth_background
 import com.littlebridge.nudgey.feature.auth.resources.google_g
+import com.littlebridge.nudgey.localization.*
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
-private val CardShape = RoundedCornerShape(28.dp)
+private val CardShape = RoundedCornerShape(NudgeyRadius.XXLarge)
 private val FieldShape = RoundedCornerShape(17.dp)
 private val PillShape = RoundedCornerShape(50)
 private val GoogleWhite = Color(0xFFF2F4F1) // theme-allow: Google-branded button surface
@@ -165,7 +168,7 @@ fun LoginScreen(
                 .imePadding()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 22.dp),
+                .padding(horizontal = NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(22.dp))
@@ -174,11 +177,11 @@ fun LoginScreen(
                 modifier = Modifier
                     .shadow(
                         elevation = 18.dp,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(NudgeyRadius.Large),
                         ambientColor = palette.accent.copy(alpha = 0.30f),
                         spotColor = palette.accent.copy(alpha = 0.18f),
                     )
-                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(20.dp)),
+                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(NudgeyRadius.Large)),
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -263,6 +266,19 @@ fun LoginScreen(
             Spacer(Modifier.height(24.dp))
         }
     }
+
+    if (uiState.googleLinkRequired) {
+        GoogleLinkDialog(
+            email = uiState.email,
+            password = uiState.password,
+            loading = uiState.isLoading,
+            error = uiState.error,
+            onEmailChange = viewModel::onEmailChange,
+            onPasswordChange = viewModel::onPasswordChange,
+            onConfirm = viewModel::connectGoogleToPasswordAccount,
+            onCancel = viewModel::cancelGoogleLink,
+        )
+    }
 }
 
 @Composable
@@ -296,7 +312,7 @@ private fun AuthCard(
                 shadowColor = Color.Black.copy(alpha = 0.45f),
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .padding(16.dp),
+            .padding(NudgeySpacing.Large),
     ) {
         val focusManager = LocalFocusManager.current
         val submit = {
@@ -395,13 +411,13 @@ private fun AuthCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .nudgeyStaticGlass(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(NudgeyRadius.Small),
                         tintTop = palette.danger.copy(alpha = 0.13f),
                         tintBottom = palette.danger.copy(alpha = 0.05f),
                         sheenAlpha = palette.glassSheen.alpha,
                         shadowRadius = 2.dp,
                     )
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.Small),
             )
         }
 
@@ -479,7 +495,7 @@ private fun AuthField(
             unfocusedTrailingIconColor = palette.textLow,
             disabledTrailingIconColor = palette.textFaint,
             focusedPlaceholderColor = palette.textLow,
-            unfocusedPlaceholderColor = palette.textFaint,
+            unfocusedPlaceholderColor = palette.textLow,
         ),
     )
 }
@@ -502,7 +518,7 @@ private fun ContinueButton(
             disabledContainerColor = palette.accent.copy(alpha = 0.55f),
             disabledContentColor = palette.onAccent.copy(alpha = 0.65f),
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge),
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp),
@@ -554,7 +570,7 @@ private fun GoogleButton(
             disabledContentColor = GoogleInk.copy(alpha = 0.6f),
         ),
         border = BorderStroke(1.dp, GoogleWhite.copy(alpha = 0.65f)),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge),
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 430.dp)
@@ -600,7 +616,7 @@ private fun GuestButton(
             disabledContentColor = palette.textLow,
         ),
         border = BorderStroke(1.dp, palette.glassBorderTop),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge),
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 430.dp)
@@ -645,7 +661,7 @@ private fun OrDivider() {
             text = stringResource(Res.string.auth_or),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
             color = palette.textLow,
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = NudgeySpacing.Large),
         )
         HorizontalDivider(
             modifier = Modifier.weight(1f),
@@ -715,10 +731,10 @@ private fun LegalFooter(
         Text(
             text = stringResource(Res.string.auth_legal_prefix),
             style = MaterialTheme.typography.labelSmall,
-            color = palette.textLow,
+            color = palette.textMid,
             textAlign = TextAlign.Center,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall, Alignment.CenterHorizontally)) {
             Text(
                 text = stringResource(Res.string.auth_terms),
                 style = MaterialTheme.typography.labelSmall,
@@ -729,7 +745,7 @@ private fun LegalFooter(
             Text(
                 text = stringResource(Res.string.auth_legal_and),
                 style = MaterialTheme.typography.labelSmall,
-                color = palette.textLow,
+                color = palette.textMid,
             )
             Text(
                 text = stringResource(Res.string.auth_privacy) + ".",
@@ -860,14 +876,15 @@ fun GuestUpgradeScreen(
                 .imePadding()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 22.dp),
+                .padding(horizontal = NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(48.dp)
+                        .testTag("login_back")
                         .clip(RoundedCornerShape(50))
                         .background(palette.glassSheen)
                         .border(1.dp, palette.glassBorderTop, RoundedCornerShape(50))
@@ -888,11 +905,11 @@ fun GuestUpgradeScreen(
                 modifier = Modifier
                     .shadow(
                         elevation = 16.dp,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(NudgeyRadius.Large),
                         ambientColor = palette.accent.copy(alpha = 0.28f),
                         spotColor = palette.accent.copy(alpha = 0.16f),
                     )
-                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(18.dp)),
+                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(NudgeyRadius.Large)),
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -925,13 +942,13 @@ fun GuestUpgradeScreen(
                         .fillMaxWidth()
                         .widthIn(max = 430.dp)
                         .nudgeyStaticGlass(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(NudgeyRadius.Medium),
                             tintTop = palette.danger.copy(alpha = 0.14f),
                             tintBottom = palette.danger.copy(alpha = 0.05f),
                             sheenAlpha = palette.glassSheen.alpha,
                             shadowRadius = 4.dp,
                         )
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -941,7 +958,7 @@ fun GuestUpgradeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 430.dp)
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = NudgeySpacing.XSmall),
                 )
                 Spacer(Modifier.height(12.dp))
             }
@@ -962,7 +979,7 @@ fun GuestUpgradeScreen(
                         shadowColor = Color.Black.copy(alpha = 0.45f),
                         sheenAlpha = palette.glassSheen.alpha,
                     )
-                    .padding(16.dp),
+                    .padding(NudgeySpacing.Large),
             ) {
                 val focusManager = LocalFocusManager.current
                 val submit = {
@@ -1070,13 +1087,13 @@ fun GuestUpgradeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .nudgeyStaticGlass(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(NudgeyRadius.Small),
                                 tintTop = palette.danger.copy(alpha = 0.13f),
                                 tintBottom = palette.danger.copy(alpha = 0.05f),
                                 sheenAlpha = palette.glassSheen.alpha,
                                 shadowRadius = 2.dp,
                             )
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.Small),
                     )
                 }
 
@@ -1221,6 +1238,19 @@ fun GuestUpgradeScreen(
             },
         )
     }
+
+    if (uiState.googleLinkRequired) {
+        GoogleLinkDialog(
+            email = uiState.email,
+            password = uiState.password,
+            loading = uiState.isLoading,
+            error = uiState.error,
+            onEmailChange = viewModel::onEmailChange,
+            onPasswordChange = viewModel::onPasswordChange,
+            onConfirm = viewModel::connectGoogleToPasswordAccount,
+            onCancel = viewModel::cancelGoogleLink,
+        )
+    }
 }
 
 @Composable
@@ -1236,9 +1266,9 @@ private fun GuestProgressChoiceDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(NudgeySpacing.XLarge)
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassTintTop,
                     tintBottom = palette.glassTintBottom,
                     borderBrush = Brush.verticalGradient(
@@ -1247,7 +1277,7 @@ private fun GuestProgressChoiceDialog(
                     shadowRadius = 20.dp,
                     sheenAlpha = palette.glassSheen.alpha,
                 )
-                .padding(20.dp)
+                .padding(NudgeySpacing.XLarge)
                 .verticalScroll(rememberScrollState()),
         ) {
             Text(
@@ -1301,10 +1331,10 @@ private fun GuestProgressGist(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(palette.glassBorderBottom)
-            .border(1.dp, palette.glassBorderBottom.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
-            .padding(14.dp),
+            .border(1.dp, palette.glassBorderBottom.copy(alpha = 0.10f), RoundedCornerShape(NudgeyRadius.Large))
+            .padding(NudgeySpacing.Large),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -1325,13 +1355,13 @@ private fun GuestProgressGist(
             Text(
                 text = stringResource(Res.string.auth_guest_progress_loading),
                 style = MaterialTheme.typography.bodySmall,
-                color = palette.textLow,
+                color = palette.textMid,
             )
         } else if (summary.focusSessions == 0 && summary.activities == 0) {
             Text(
                 text = stringResource(Res.string.auth_guest_progress_empty),
                 style = MaterialTheme.typography.bodySmall,
-                color = palette.textLow,
+                color = palette.textMid,
             )
         } else {
             Text(
@@ -1367,7 +1397,7 @@ private fun GuestProgressGist(
             Icon(
                 imageVector = Icons.Outlined.Lock,
                 contentDescription = null,
-                tint = palette.textLow,
+                tint = palette.textMid,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(8.dp))
@@ -1375,7 +1405,7 @@ private fun GuestProgressGist(
                 Text(
                     text = stringResource(Res.string.auth_guest_progress_account_label),
                     style = MaterialTheme.typography.labelMedium,
-                    color = palette.textLow,
+                    color = palette.textMid,
                 )
                 if (accountEmail.isNotBlank()) {
                     Text(
@@ -1389,7 +1419,7 @@ private fun GuestProgressGist(
                 Text(
                     text = stringResource(Res.string.auth_guest_progress_account_safe),
                     style = MaterialTheme.typography.bodySmall,
-                    color = palette.textLow,
+                    color = palette.textMid,
                 )
             }
         }
@@ -1407,11 +1437,11 @@ private fun GuestProgressOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(accent.copy(alpha = 0.10f))
-            .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(18.dp))
+            .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(NudgeyRadius.Large))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -1439,6 +1469,171 @@ private fun GuestProgressOption(
 }
 
 @Composable
+private fun GoogleLinkDialog(
+    email: String,
+    password: String,
+    loading: Boolean,
+    error: AppError?,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    var passwordVisible by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    Dialog(onDismissRequest = { if (!loading) onCancel() }) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(NudgeySpacing.XLarge)
+                .nudgeyStaticGlass(
+                    shape = RoundedCornerShape(NudgeyRadius.XLarge),
+                    tintTop = palette.glassTintTop,
+                    tintBottom = palette.glassTintBottom,
+                    borderBrush = Brush.verticalGradient(
+                        listOf(palette.glassBorderTop, palette.glassBorderBottom),
+                    ),
+                    shadowRadius = 20.dp,
+                    sheenAlpha = palette.glassSheen.alpha,
+                )
+                .padding(NudgeySpacing.XLarge)
+                .verticalScroll(rememberScrollState())
+                .testTag("google_link_dialog"),
+        ) {
+            Text(
+                text = stringResource(Res.string.auth_google_link_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = palette.textHigh,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(Res.string.auth_google_link_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textMid,
+            )
+            Spacer(Modifier.height(16.dp))
+            AuthField(
+                value = email,
+                onValueChange = onEmailChange,
+                placeholder = stringResource(Res.string.auth_email),
+                leading = {
+                    Icon(
+                        imageVector = Icons.Outlined.MailOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next,
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                ),
+                enabled = !loading,
+                modifier = Modifier.testTag("google_link_email"),
+            )
+            Spacer(Modifier.height(10.dp))
+            AuthField(
+                value = password,
+                onValueChange = onPasswordChange,
+                placeholder = stringResource(Res.string.auth_password),
+                leading = {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                trailing = {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            imageVector = if (passwordVisible) {
+                                Icons.Outlined.Visibility
+                            } else {
+                                Icons.Outlined.VisibilityOff
+                            },
+                            contentDescription = stringResource(
+                                if (passwordVisible) {
+                                    Res.string.auth_hide_password
+                                } else {
+                                    Res.string.auth_show_password
+                                },
+                            ),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        focusManager.clearFocus()
+                        onConfirm()
+                    },
+                ),
+                visualTransformation = if (passwordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                enabled = !loading,
+                modifier = Modifier.testTag("google_link_password"),
+            )
+            if (error != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = authErrorText(error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.danger,
+                    modifier = Modifier.testTag("google_link_error"),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onConfirm,
+                enabled = !loading,
+                shape = PillShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = palette.accent,
+                    contentColor = palette.onAccent,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("google_link_confirm"),
+            ) {
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = palette.onAccent,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(Res.string.auth_google_link_action),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            TextButton(
+                onClick = onCancel,
+                enabled = !loading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("google_link_cancel"),
+                colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
+            ) {
+                Text(stringResource(Res.string.auth_google_link_cancel))
+            }
+        }
+    }
+}
+
+@Composable
 private fun GuestConfirmDialog(
     title: String,
     body: String,
@@ -1454,9 +1649,9 @@ private fun GuestConfirmDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(NudgeySpacing.XLarge)
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassTintTop,
                     tintBottom = palette.glassTintBottom,
                     borderBrush = Brush.verticalGradient(
@@ -1465,7 +1660,7 @@ private fun GuestConfirmDialog(
                     shadowRadius = 20.dp,
                     sheenAlpha = palette.glassSheen.alpha,
                 )
-                .padding(20.dp),
+                .padding(NudgeySpacing.XLarge),
         ) {
             Text(
                 text = title,

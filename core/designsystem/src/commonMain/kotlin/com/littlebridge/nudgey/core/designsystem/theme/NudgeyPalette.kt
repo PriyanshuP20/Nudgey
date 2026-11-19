@@ -22,6 +22,10 @@ data class NudgeyPalette(
     val accentGlow: Color,
     val danger: Color,
     val onDanger: Color,
+    /** Secondary accent used by gradients, rings and progress fills. */
+    val accentSecondary: Color = accent,
+    /** Contrast accent used for arc ends and warm highlights. */
+    val accentTertiary: Color = danger,
 
     // --- Text ramp (replaces Color.White.copy(alpha = …) usages) -----------
     val textHigh: Color,
@@ -85,6 +89,8 @@ val FOREST_PALETTE = NudgeyPalette(
     accentGlow = ElectricLime,
     danger = SoftCoral,
     onDanger = ForestNight,
+    accentSecondary = GrowthGreen,
+    accentTertiary = NudgeyEmerald,
 
     textHigh = Color.White.copy(alpha = 0.82f),
     textMid = Color.White.copy(alpha = 0.70f),
@@ -125,53 +131,162 @@ val FOREST_PALETTE = NudgeyPalette(
 )
 
 // ---------------------------------------------------------------------------
-// WHITE — neutral light (Tier A starting values; contrast tuned in P4).
+// OCEAN LIGHT — the bright half of the Ocean identity. Pale aqua surfaces,
+// deep-teal accent ink, ocean-blue and sand highlights, coral danger.
 // ---------------------------------------------------------------------------
 
-val WHITE_PALETTE = NudgeyPalette(
-    accent = ElectricLime,
-    accentInk = Color(0xFF5FA824),
-    onAccent = Color(0xFF071A16),
-    accentGlow = ElectricLime,
-    danger = Color(0xFFE5484D),
+val OCEAN_LIGHT_PALETTE = NudgeyPalette(
+    accent = Color(0xFF0B7F77),
+    accentInk = Color(0xFF066B64),
+    onAccent = Color.White,
+    accentGlow = Color(0xFF2FC9BD),
+    danger = Color(0xFFC7382E),
     onDanger = Color.White,
+    accentSecondary = Color(0xFF1F6FB2),
+    accentTertiary = Color(0xFFB9822F),
 
-    textHigh = Ink.copy(alpha = 0.92f),
-    textMid = Ink.copy(alpha = 0.72f),
-    textLow = Ink.copy(alpha = 0.58f),
-    textFaint = Ink.copy(alpha = 0.42f),
+    textHigh = Color(0xFF062A33).copy(alpha = 0.92f),
+    textMid = Color(0xFF062A33).copy(alpha = 0.72f),
+    textLow = Color(0xFF062A33).copy(alpha = 0.66f),
+    textFaint = Color(0xFF062A33).copy(alpha = 0.46f),
 
     glassTintTop = Color(0xF2FFFFFF),
-    glassTintBottom = Color(0xEEF6FBF5),
-    glassBorderTop = Ink.copy(alpha = 0.18f),
-    glassBorderBottom = Ink.copy(alpha = 0.05f),
-    glassSheen = Ink.copy(alpha = 0.05f),
+    glassTintBottom = Color(0xEEF2FBFC),
+    glassBorderTop = Color(0xFF062A33).copy(alpha = 0.20f),
+    glassBorderBottom = Color(0xFF062A33).copy(alpha = 0.06f),
+    glassSheen = Color.White.copy(alpha = 0.42f),
     glassOverlaySolid = Color(0xF7FFFFFF),
 
     screenOverlayTop = Color(0x8AFFFFFF),
-    screenOverlayMid = Color(0xB3F7FAF6),
-    screenOverlayBottom = Color(0xE6F8FAF6),
+    screenOverlayMid = Color(0xB3F2FBFC),
+    screenOverlayBottom = Color(0xE6E7F6F8),
 
     nav = NavPillTokens(
-        barTop = Color(0xD9FDFFFC),
-        barBottom = Color(0xEEF4F8F2),
-        barMid = Color(0xE3F8FBF7),
-        borderTop = Color(0x330B1220),
-        borderBottom = Color(0x140B1220),
-        glassHighlight = Color(0x33FFFFFF),
-        glassTint = Color(0x1417A34A),
-        activeIcon = ForestNight,
-        activeLabel = ForestNight,
-        activeBorder = Color(0xFF7CD93C),
-        activeFillTop = Color(0xF0B8FA6F),
-        activeFillBottom = Color(0xF593EC44),
-        inactiveIcon = Color(0xFF5B6B60),
-        inactiveLabel = Color(0xFF46554B),
-        badge = Color(0xFFE5484D),
-        glow = Color(0xFFA3F75A),
+        barTop = Color(0xD9FDFFFE),
+        barBottom = Color(0xEEF3F9FA),
+        barMid = Color(0xE3F8FCFD),
+        borderTop = Color(0x33062A33),
+        borderBottom = Color(0x14062A33),
+        glassHighlight = Color(0x55FFFFFF),
+        glassTint = Color(0x1A0B7F77),
+        activeIcon = Color(0xFF064F4A),
+        activeLabel = Color(0xFF064F4A),
+        activeBorder = Color(0xFF0B7F77),
+        activeFillTop = Color(0xF0C9F7F1),
+        activeFillBottom = Color(0xF5A9EEE7),
+        inactiveIcon = Color(0xFF4E6B70),
+        inactiveLabel = Color(0xFF3A5559),
+        badge = Color(0xFFC7382E),
+        glow = Color(0xFF2FC9BD),
     ),
 
-    backdropGradient = listOf(Color(0xFFF8FAF6), Color(0xFFFFFFFF), Color(0xFFEFF5EF)),
+    backdropGradient = listOf(Color(0xFFF4FCFD), Color(0xFFEAF8FA), Color(0xFFDFF3F6)),
+)
+
+// ---------------------------------------------------------------------------
+// LIGHT — plain neutral surfaces. Charcoal accent, grayscale glass, no
+// green/blue identity tint. Intentionally the quietest theme.
+// ---------------------------------------------------------------------------
+
+val LIGHT_PALETTE = NudgeyPalette(
+    accent = Color(0xFF18181B),
+    accentInk = Color(0xFF3F3F46),
+    onAccent = Color.White,
+    accentGlow = Color(0xFF71717A),
+    danger = Color(0xFFB91C1C),
+    onDanger = Color.White,
+    accentSecondary = Color(0xFF52525B),
+    accentTertiary = Color(0xFF71717A),
+
+    textHigh = Color(0xFF18181B).copy(alpha = 0.92f),
+    textMid = Color(0xFF18181B).copy(alpha = 0.72f),
+    textLow = Color(0xFF18181B).copy(alpha = 0.62f),
+    textFaint = Color(0xFF18181B).copy(alpha = 0.46f),
+
+    glassTintTop = Color(0xF2FFFFFF),
+    glassTintBottom = Color(0xEEF7F7F8),
+    glassBorderTop = Color(0xFF18181B).copy(alpha = 0.18f),
+    glassBorderBottom = Color(0xFF18181B).copy(alpha = 0.05f),
+    glassSheen = Color.White.copy(alpha = 0.42f),
+    glassOverlaySolid = Color(0xF7FFFFFF),
+
+    screenOverlayTop = Color(0x8AFFFFFF),
+    screenOverlayMid = Color(0xB3F7F7F8),
+    screenOverlayBottom = Color(0xE6EFEFF1),
+
+    nav = NavPillTokens(
+        barTop = Color(0xD9FFFFFF),
+        barBottom = Color(0xEEF4F4F5),
+        barMid = Color(0xE3FAFAFA),
+        borderTop = Color(0x3318181B),
+        borderBottom = Color(0x1418181B),
+        glassHighlight = Color(0x55FFFFFF),
+        glassTint = Color(0x1A18181B),
+        activeIcon = Color.White,
+        activeLabel = Color.White,
+        activeBorder = Color(0xFF18181B),
+        activeFillTop = Color(0xF027272A),
+        activeFillBottom = Color(0xF018181B),
+        inactiveIcon = Color(0xFF52525B),
+        inactiveLabel = Color(0xFF3F3F46),
+        badge = Color(0xFFB91C1C),
+        glow = Color(0xFFA1A1AA),
+    ),
+
+    backdropGradient = listOf(Color(0xFFFAFAFA), Color(0xFFF4F4F5), Color(0xFFEFEFF1)),
+)
+
+// ---------------------------------------------------------------------------
+// DARK PLAIN — the neutral dark counterpart to Simple Light. Charcoal
+// surfaces, light-gray accent, no green/blue identity tint.
+// ---------------------------------------------------------------------------
+
+val DARK_PLAIN_PALETTE = NudgeyPalette(
+    accent = Color(0xFFE4E4E7),
+    accentInk = Color(0xFFD4D4D8),
+    onAccent = Color(0xFF18181B),
+    accentGlow = Color(0xFF71717A),
+    danger = Color(0xFFF87171),
+    onDanger = Color(0xFF1A0A08),
+    accentSecondary = Color(0xFFA1A1AA),
+    accentTertiary = Color(0xFF71717A),
+
+    textHigh = Color(0xFFFAFAFA).copy(alpha = 0.92f),
+    textMid = Color(0xFFFAFAFA).copy(alpha = 0.72f),
+    textLow = Color(0xFFFAFAFA).copy(alpha = 0.60f),
+    textFaint = Color(0xFFFAFAFA).copy(alpha = 0.42f),
+
+    glassTintTop = Color(0xF218181B),
+    glassTintBottom = Color(0xF3111113),
+    glassBorderTop = Color.White.copy(alpha = 0.14f),
+    glassBorderBottom = Color.White.copy(alpha = 0.04f),
+    glassSheen = Color.White.copy(alpha = 0.06f),
+    glassOverlaySolid = Color(0xF3161618),
+
+    screenOverlayTop = Color(0x8A0B0C0B),
+    screenOverlayMid = Color(0xB30B0C0B),
+    screenOverlayBottom = Color(0xE60A0B0A),
+
+    nav = NavPillTokens(
+        barTop = Color(0xD918181B),
+        barBottom = Color(0xEE111113),
+        barMid = Color(0xE3161618),
+        borderTop = Color(0x24FFFFFF),
+        borderBottom = Color(0x0DFFFFFF),
+        glassHighlight = Color(0x55FFFFFF),
+        glassTint = Color(0x1AFFFFFF),
+        activeIcon = Color(0xFF18181B),
+        activeLabel = Color(0xFF18181B),
+        activeBorder = Color(0xFFE4E4E7),
+        activeFillTop = Color(0xF0E4E4E7),
+        activeFillBottom = Color(0xF5C9C9CF),
+        inactiveIcon = Color(0xFFA1A1AA),
+        inactiveLabel = Color(0xFFD4D4D8),
+        badge = Color(0xFFEF4444),
+        glow = Color(0xFFA1A1AA),
+    ),
+
+    backdropGradient = listOf(Color(0xFF111113), Color(0xFF0B0C0B), Color(0xFF09090B)),
 )
 
 // ---------------------------------------------------------------------------
@@ -185,6 +300,8 @@ val DARK_PALETTE = NudgeyPalette(
     accentGlow = ElectricLime,
     danger = SoftCoral,
     onDanger = Color(0xFF0E0F0E),
+    accentSecondary = GrowthGreen,
+    accentTertiary = NudgeyEmerald,
 
     textHigh = Color(0xFFF2F3F2).copy(alpha = 0.90f),
     textMid = Color(0xFFF2F3F2).copy(alpha = 0.70f),
@@ -235,6 +352,8 @@ val OCEAN_PALETTE = NudgeyPalette(
     accentGlow = Color(0xFF2FE0D0),
     danger = Color(0xFFFF8A7A),
     onDanger = Color(0xFF1A0A08),
+    accentSecondary = Color(0xFF8BFFF2),
+    accentTertiary = Color(0xFFFF8A7A),
 
     textHigh = Color(0xFFEAFDF9).copy(alpha = 0.90f),
     textMid = Color(0xFFEAFDF9).copy(alpha = 0.72f),
@@ -248,9 +367,9 @@ val OCEAN_PALETTE = NudgeyPalette(
     glassSheen = Color.White.copy(alpha = 0.10f),
     glassOverlaySolid = Color(0xF3041F2E),
 
-    screenOverlayTop = Color(0x8A02121F),
-    screenOverlayMid = Color(0xB3021A28),
-    screenOverlayBottom = Color(0xE6021420),
+    screenOverlayTop = Color(0x5C02121F),
+    screenOverlayMid = Color(0x8C041B2D),
+    screenOverlayBottom = Color(0xC8021420),
 
     nav = NavPillTokens(
         barTop = Color(0xD9062A3A),
@@ -271,5 +390,5 @@ val OCEAN_PALETTE = NudgeyPalette(
         glow = Color(0xFF4FE3D0),
     ),
 
-    backdropGradient = listOf(Color(0xFF02121F), Color(0xFF041B2D), Color(0xFF06283A)),
+    backdropGradient = listOf(Color(0xFF02121F), Color(0xFF063A4F), Color(0xFF0A5A6E)),
 )

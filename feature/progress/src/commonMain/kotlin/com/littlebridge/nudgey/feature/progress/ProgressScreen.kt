@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.progress
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,24 +43,47 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+
+/** Destination requested by a route-aware deep link (launcher shortcut). */
+enum class ProgressDeepLink { STREAK, GARDEN }
 
 @Composable
 fun ProgressScreen(
     contentBottomPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
     onOpenProfile: (() -> Unit)? = null,
+    onShareReport: (String, String) -> Unit = { _, _ -> },
+    onStartFocus: () -> Unit = {},
+    deepLinkDestination: ProgressDeepLink? = null,
+    onDeepLinkHandled: () -> Unit = {},
 ) {
     val viewModel: ProgressViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var overlay by remember { mutableStateOf<ProgressOverlay?>(null) }
+    val tabScrollStates = remember {
+        ProgressTab.entries.associateWith { ScrollState(initial = 0) }
+    }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
+    LaunchedEffect(deepLinkDestination, state.loaded) {
+        val destination = deepLinkDestination ?: return@LaunchedEffect
+        if (!state.loaded) return@LaunchedEffect
+        when (destination) {
+            ProgressDeepLink.STREAK -> viewModel.selectTab(ProgressTab.STREAK)
+            ProgressDeepLink.GARDEN -> overlay = ProgressOverlay.Garden
+        }
+        onDeepLinkHandled()
+    }
 
     when {
         state.error -> ProgressError(
@@ -65,29 +91,38 @@ fun ProgressScreen(
             onRetry = viewModel::retry,
         )
         !state.loaded -> ProgressLoading(bottomPadding = contentBottomPadding)
-        else -> ProgressPage(bottomPadding = contentBottomPadding, modifier = modifier) {
+        else -> ProgressPage(
+            bottomPadding = contentBottomPadding,
+            scrollState = tabScrollStates.getValue(state.selectedTab),
+            modifier = modifier,
+        ) {
+            val wide = LocalWideContent.current
             ProgressHeader(
                 rangeLabel = progressRangeLabel(state.dateRange),
                 onRangeClick = { overlay = ProgressOverlay.DateRange },
             )
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large)) {
                 ProgressTabs(
                     selected = state.selectedTab,
                     onSelect = viewModel::selectTab,
                 )
-                Spacer(modifier = Modifier.padding(top = 16.dp))
+                Spacer(modifier = Modifier.padding(top = NudgeySpacing.Large))
                 when (state.selectedTab) {
                     ProgressTab.OVERVIEW -> ProgressOverviewTab(
                         state = state,
                         onChartMode = viewModel::setOverviewChartMode,
                         onSelectTab = viewModel::selectTab,
                         onOpenProfile = onOpenProfile,
+                        onShareReport = onShareReport,
+                        onOpenGarden = { overlay = ProgressOverlay.Garden },
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                        wide = wide,
                     )
                     ProgressTab.FOCUS_TIME -> ProgressFocusTab(
                         state = state,
                         onChartMode = viewModel::setFocusChartMode,
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                        wide = wide,
                     )
                     ProgressTab.STREAK -> ProgressStreakTab(
                         state = state,
@@ -95,15 +130,18 @@ fun ProgressScreen(
                         onNextMonth = viewModel::nextCalendarMonth,
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
                         onMilestones = { overlay = ProgressOverlay.Milestones },
+                        onStartFocus = onStartFocus,
+                        wide = wide,
                     )
                     ProgressTab.GOALS -> ProgressGoalsTab(
                         state = state,
                         onGoalListRange = viewModel::setGoalListRange,
                         onManageGoals = { overlay = ProgressOverlay.ManageGoals },
                         onGoalClick = { item -> overlay = ProgressOverlay.GoalDetails(item) },
+                        wide = wide,
                     )
                 }
-                Spacer(modifier = Modifier.padding(top = 22.dp))
+                Spacer(modifier = Modifier.padding(top = NudgeySpacing.XXLarge))
             }
         }
     }
@@ -138,6 +176,10 @@ fun ProgressScreen(
             item = current.item,
             onDismiss = { overlay = null },
         )
+        ProgressOverlay.Garden -> TideGardenDialog(
+            overview = state.overview,
+            onDismiss = { overlay = null },
+        )
         null -> Unit
     }
 }
@@ -146,6 +188,7 @@ private sealed interface ProgressOverlay {
     data object DateRange : ProgressOverlay
     data object ManageGoals : ProgressOverlay
     data object Milestones : ProgressOverlay
+    data object Garden : ProgressOverlay
     data class Info(val title: String, val body: String) : ProgressOverlay
     data class GoalDetails(val item: GoalItemData) : ProgressOverlay
 }
@@ -190,7 +233,7 @@ private fun ManageGoalsDialog(
         onDismiss = onDismiss,
     ) {
         ProgressDialogBody(stringResource(Res.string.progress_goal_dialog_body))
-        Spacer(modifier = Modifier.padding(top = 18.dp))
+        Spacer(modifier = Modifier.padding(top = NudgeySpacing.XLarge))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -220,12 +263,12 @@ private fun ManageGoalsDialog(
         }
         Text(
             text = stringResource(Res.string.progress_goal_dialog_sessions, goal),
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = NudgeySpacing.XSmall),
             style = MaterialTheme.typography.labelMedium,
             color = ProgressColors.TextMuted,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Spacer(modifier = Modifier.padding(top = 20.dp))
+        Spacer(modifier = Modifier.padding(top = NudgeySpacing.XLarge))
         ProgressDialogAction(
             label = stringResource(Res.string.progress_goal_save),
             onClick = { onSave(goal) },
@@ -244,7 +287,8 @@ private fun GoalStepperButton(
     val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
+            .testTag("goal_stepper")
             .nudgeyStaticGlass(
                 shape = CircleShape,
                 tintTop = if (enabled) palette.accent.copy(alpha = 0.18f) else palette.glassBorderTop.copy(alpha = 0.04f),
@@ -284,14 +328,14 @@ private fun MilestonesDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
                     .background(if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.08f) else ProgressColors.GlassSoft.copy(alpha = 0.025f))
                     .border(
                         1.dp,
                         if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.24f) else ProgressColors.BorderSoft,
-                        RoundedCornerShape(14.dp),
+                        RoundedCornerShape(NudgeyRadius.Medium),
                     )
-                    .padding(12.dp),
+                    .padding(NudgeySpacing.Medium),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -302,7 +346,7 @@ private fun MilestonesDialog(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (milestone.unlocked) Icons.Outlined.Eco else Icons.Outlined.Lock,
+                        imageVector = if (milestone.unlocked) themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves) else Icons.Outlined.Lock,
                         contentDescription = null,
                         tint = if (milestone.unlocked) ProgressColors.Lime else ProgressColors.TextFaint,
                         modifier = Modifier.size(17.dp),
@@ -346,7 +390,7 @@ private fun GoalDetailsDialog(
         onDismiss = onDismiss,
     ) {
         ProgressDialogBody(progressGoalDescription(item))
-        Spacer(modifier = Modifier.padding(top = 16.dp))
+        Spacer(modifier = Modifier.padding(top = NudgeySpacing.Large))
         GoalDetailLine(
             label = stringResource(Res.string.progress_goal_detail_current),
             value = progressGoalValue(item),
@@ -371,7 +415,7 @@ private fun GoalDetailsDialog(
             style = MaterialTheme.typography.labelMedium,
             color = if (complete) ProgressColors.Lime else ProgressColors.TextMuted,
         )
-        Spacer(modifier = Modifier.padding(top = 18.dp))
+        Spacer(modifier = Modifier.padding(top = NudgeySpacing.XLarge))
         ProgressDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,
@@ -416,7 +460,7 @@ private fun InfoDialog(
         )
         Spacer(modifier = Modifier.padding(top = 6.dp))
         ProgressDialogBody(body)
-        Spacer(modifier = Modifier.padding(top = 18.dp))
+        Spacer(modifier = Modifier.padding(top = NudgeySpacing.XLarge))
         ProgressDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,
