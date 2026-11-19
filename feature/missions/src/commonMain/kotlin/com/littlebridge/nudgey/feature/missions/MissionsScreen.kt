@@ -1,5 +1,11 @@
 package com.littlebridge.nudgey.feature.missions
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,8 +18,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,10 +32,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -36,12 +45,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
 import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.*
+import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -226,6 +238,21 @@ private fun MissionsHero(
     onHelp: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
+    val isOcean = nudgeyTheme().id == ThemeId.OCEAN
+    val reduceMotion = rememberReduceMotion()
+    val swimTransition = rememberInfiniteTransition(label = "missionsTurtle")
+    val swim by swimTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.2832f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "missionsTurtleSwim",
+    )
+    val phase = if (reduceMotion) 0.9f else swim
+    val drift = sin(phase).toFloat()
+    val bob = sin(phase * 2f + 0.9f).toFloat()
     Box(modifier = Modifier.fillMaxWidth().height(326.dp)) {
         Box(
             modifier = Modifier
@@ -244,11 +271,7 @@ private fun MissionsHero(
                     ),
                 ),
         )
-        Image(
-            painter = themePainter(ThemeAssetSlot.MISSIONS_SAPLING, MissionsRes.drawable.missions_sapling),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.TopEnd,
+        Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
@@ -256,7 +279,53 @@ private fun MissionsHero(
                 .width(190.dp)
                 .height(224.dp)
                 .testTag("missions_medallion"),
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isOcean) {
+                Box(
+                    modifier = Modifier
+                        .size(190.dp)
+                        .clip(CircleShape)
+                        .border(
+                            width = 1.5.dp,
+                            color = palette.accent.copy(alpha = 0.55f),
+                            shape = CircleShape,
+                        ),
+                ) {
+                    Image(
+                        painter = themePainter(
+                            ThemeAssetSlot.MISSIONS_SAPLING,
+                            MissionsRes.drawable.missions_sapling,
+                        ),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                // Crop the baked-in ring outside the porthole and
+                                // let the turtle glide inside its circular frame.
+                                val zoom = 1.07f + 0.010f * sin(phase * 0.5f)
+                                scaleX = zoom
+                                scaleY = zoom
+                                translationX = drift * 4.dp.toPx()
+                                translationY = bob * 3.dp.toPx()
+                                rotationZ = drift * 0.9f
+                            },
+                    )
+                }
+            } else {
+                Image(
+                    painter = themePainter(
+                        ThemeAssetSlot.MISSIONS_SAPLING,
+                        MissionsRes.drawable.missions_sapling,
+                    ),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    alignment = Alignment.TopEnd,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
