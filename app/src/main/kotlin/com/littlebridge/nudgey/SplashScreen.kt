@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.component.ForestAmbientFireflies
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
@@ -101,6 +102,12 @@ fun NudgeySplashScreen(
         }
         if (theme.id.isOcean) {
             OceanAmbientBubbles(
+                modifier = Modifier.matchParentSize(),
+                alphaScale = 1f,
+            )
+        }
+        if (theme.id.isForest) {
+            ForestAmbientFireflies(
                 modifier = Modifier.matchParentSize(),
                 alphaScale = 1f,
             )

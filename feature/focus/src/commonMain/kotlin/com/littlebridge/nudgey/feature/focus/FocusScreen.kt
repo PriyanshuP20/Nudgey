@@ -114,6 +114,7 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.drawForestLeaf
 import com.littlebridge.nudgey.core.designsystem.component.drawOceanFish
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -787,6 +788,7 @@ private fun FocusTimerRing(
 ) {
     val palette = nudgeyTheme().palette
     val isOcean = nudgeyTheme().id.isOcean
+    val isForest = nudgeyTheme().id.isForest
     val reduceMotion = rememberReduceMotion()
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
@@ -881,7 +883,7 @@ private fun FocusTimerRing(
                     )
                 }
             }
-            val fishRadius = (size.minDimension - stroke) / 2f
+            val trailRadius = (size.minDimension - stroke) / 2f
             if (isOcean) {
                 focusFishSchool(animatedProgress).forEach { fish ->
                     val fishAngle = -90f + 360f * fish.progress
@@ -911,8 +913,8 @@ private fun FocusTimerRing(
                     }
                     drawOceanFish(
                         center = Offset(
-                            x = size.width / 2f + cos(fishRadians).toFloat() * fishRadius,
-                            y = size.height / 2f + sin(fishRadians).toFloat() * fishRadius,
+                            x = size.width / 2f + cos(fishRadians).toFloat() * trailRadius,
+                            y = size.height / 2f + sin(fishRadians).toFloat() * trailRadius,
                         ),
                         length = size.minDimension * fish.lengthFraction,
                         bodyColor = body.copy(alpha = body.alpha * fish.alpha),
@@ -927,6 +929,31 @@ private fun FocusTimerRing(
                             0.9f + fish.tailPhaseOffset
                         } else {
                             tail + fish.tailPhaseOffset
+                        },
+                    )
+                }
+            } else if (isForest) {
+                val leafColors = listOf(
+                    palette.accent,
+                    palette.accentSecondary,
+                    palette.accentTertiary,
+                )
+                focusLeafTrail(animatedProgress).forEachIndexed { index, leaf ->
+                    val leafAngle = -90f + 360f * leaf.progress
+                    val leafRadians = Math.toRadians(leafAngle.toDouble())
+                    val leafColor = leafColors[index % leafColors.size]
+                    drawForestLeaf(
+                        center = Offset(
+                            x = size.width / 2f + cos(leafRadians).toFloat() * trailRadius,
+                            y = size.height / 2f + sin(leafRadians).toFloat() * trailRadius,
+                        ),
+                        size = size.minDimension * leaf.sizeFraction,
+                        color = leafColor.copy(alpha = leafColor.alpha * leaf.alpha),
+                        rotationDegrees = leafAngle + 90f,
+                        swayPhase = if (reduceMotion) {
+                            0.9f + leaf.swayPhaseOffset
+                        } else {
+                            tail + leaf.swayPhaseOffset
                         },
                     )
                 }

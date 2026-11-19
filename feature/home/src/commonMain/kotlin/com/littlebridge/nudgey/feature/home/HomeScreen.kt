@@ -163,6 +163,10 @@ fun HomeScreen(
             totalFocusSessions = totalFocusSessions,
             modifier = Modifier.fillMaxSize(),
         )
+        ForestHomeGrove(
+            totalFocusSessions = totalFocusSessions,
+            modifier = Modifier.fillMaxSize(),
+        )
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth > maxHeight && maxWidth >= 700.dp
