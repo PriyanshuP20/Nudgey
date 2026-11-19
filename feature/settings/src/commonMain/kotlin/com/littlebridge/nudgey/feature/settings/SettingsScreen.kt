@@ -1,5 +1,21 @@
 package com.littlebridge.nudgey.feature.settings
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -473,7 +489,8 @@ private enum class SettingsDialog {
 @Composable
 private fun SettingsHero(onBack: () -> Unit) {
     val theme = nudgeyTheme()
-    val usesGear = theme.id == ThemeId.OCEAN || theme.id == ThemeId.FOREST
+    val isOcean = theme.id == ThemeId.OCEAN
+    val usesGear = isOcean || theme.id == ThemeId.FOREST
     val palette = theme.palette
     Box(modifier = Modifier.fillMaxWidth().height(292.dp)) {
         Box(
@@ -490,14 +507,8 @@ private fun SettingsHero(onBack: () -> Unit) {
                 ),
         )
         if (usesGear) {
-            Image(
-                painter = themePainter(
-                    ThemeAssetSlot.SETTINGS_HERO_GEAR,
-                    SettingsRes.drawable.settings_hero_bell,
-                ),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                alignment = Alignment.TopEnd,
+            SettingsHeroGear(
+                isOcean = isOcean,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 26.dp, end = 2.dp)
@@ -594,6 +605,88 @@ private fun SettingsHero(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
                 color = SettingsColors.TextMuted,
             )
+        }
+    }
+}
+
+/**
+ * The large Settings hero gear: it turns slowly while a small vortex of water
+ * arcs and glints spins around it. Ocean only; Forest keeps the static gear and
+ * reduced motion freezes both turns.
+ */
+@Composable
+private fun SettingsHeroGear(
+    isOcean: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val reduceMotion = rememberReduceMotion()
+    val transition = rememberInfiniteTransition(label = "settingsHeroGear")
+    val gearRotation by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 16000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "settingsHeroGearRotation",
+    )
+    val whirlpoolRotation by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 8000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "settingsHeroWhirlpool",
+    )
+    val gearAngle = if (isOcean && !reduceMotion) gearRotation else 0f
+    val whirlpoolAngle = if (reduceMotion) 20f else whirlpoolRotation
+
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Image(
+            painter = themePainter(
+                ThemeAssetSlot.SETTINGS_HERO_GEAR,
+                SettingsRes.drawable.settings_hero_bell,
+            ),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { rotationZ = gearAngle },
+        )
+        if (isOcean) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val radius = size.minDimension
+                withTransform({ rotate(whirlpoolAngle, pivot = center) }) {
+                    repeat(3) { index ->
+                        val ringRadius = radius * (0.35f + index * 0.05f)
+                        val start = -24f + index * 125f
+                        val sweep = 205f
+                        drawArc(
+                            color = palette.textHigh.copy(alpha = 0.23f - index * 0.05f),
+                            startAngle = start,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            topLeft = Offset(center.x - ringRadius, center.y - ringRadius),
+                            size = Size(ringRadius * 2f, ringRadius * 2f),
+                            style = Stroke(
+                                width = 1.5.dp.toPx(),
+                                cap = StrokeCap.Round,
+                            ),
+                        )
+                        val tip = Math.toRadians((start + sweep).toDouble())
+                        drawCircle(
+                            color = palette.accentInk.copy(alpha = 0.55f - index * 0.10f),
+                            radius = (2.8f - index * 0.45f).dp.toPx(),
+                            center = Offset(
+                                x = center.x + cos(tip).toFloat() * ringRadius,
+                                y = center.y + sin(tip).toFloat() * ringRadius,
+                            ),
+                        )
+                    }
+                }
+            }
         }
     }
 }
