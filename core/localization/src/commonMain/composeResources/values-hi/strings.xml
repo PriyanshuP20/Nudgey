@@ -366,6 +366,13 @@
     <string name="profile_tagline">लगातार बने रहें, बढ़ते रहें।</string>
     <string name="profile_edit">प्रोफ़ाइल विवरण</string>
     <string name="profile_view">प्रोफ़ाइल देखें</string>
+    <string name="profile_companion_title">आपका ज्वार साथी</string>
+    <string name="profile_companion_subtitle">आपके फ़ोकस सफ़र का एक छोटा साथी।</string>
+    <string name="profile_companion_jellyfish">जेलीफ़िश</string>
+    <string name="profile_companion_manta">मांता</string>
+    <string name="profile_companion_turtle">कछुआ</string>
+    <string name="profile_companion_thriving">%1$d दिन की स्ट्रीक के साथ फल-फूल रहा है</string>
+    <string name="profile_companion_growing">हर फ़ोकस के साथ बढ़ रहा है</string>
     <string name="profile_stat_sessions">फ़ोकस सेशन</string>
     <string name="profile_stat_focus_time">फ़ोकस समय</string>
     <string name="profile_stat_day_streak">दिन की लय</string>

@@ -23,6 +23,8 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.mission.MissionStore
 import com.littlebridge.nudgey.core.data.profile.DailyMoodRepositoryImpl
+import com.littlebridge.nudgey.core.data.profile.CompanionRepositoryImpl
+import com.littlebridge.nudgey.core.domain.profile.CompanionRepository
 import com.littlebridge.nudgey.core.domain.profile.DailyMoodRepository
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import org.koin.core.module.Module
@@ -51,6 +53,7 @@ val dataModule: Module = module {
     single<FocusPreferencesRepository> { get<FocusRepositoryImpl>() }
     single<BreakRepository> { get<FocusRepositoryImpl>() }
     single<DailyMoodRepository> { DailyMoodRepositoryImpl(get(), get()) }
+    single<CompanionRepository> { CompanionRepositoryImpl(get(), get()) }
     single { SqlDelightMissionStore(get(), get(), get(), { get() }, get()) }
     single<MissionStore> { get<SqlDelightMissionStore>() }
     single { SqlDelightActivityStore(get(), get(), get(), { get() }, get()) }

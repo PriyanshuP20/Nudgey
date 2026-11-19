@@ -366,6 +366,13 @@
     <string name="profile_tagline">Sé constante, sigue creciendo.</string>
     <string name="profile_edit">Detalles del perfil</string>
     <string name="profile_view">Ver perfil</string>
+    <string name="profile_companion_title">Tu compañero de marea</string>
+    <string name="profile_companion_subtitle">Un pequeño amigo para tu camino de enfoque.</string>
+    <string name="profile_companion_jellyfish">Medusa</string>
+    <string name="profile_companion_manta">Manta</string>
+    <string name="profile_companion_turtle">Tortuga</string>
+    <string name="profile_companion_thriving">Prosperando con tu racha de %1$d días</string>
+    <string name="profile_companion_growing">Creciendo con cada enfoque</string>
     <string name="profile_stat_sessions">Sesiones de enfoque</string>
     <string name="profile_stat_focus_time">Tiempo de enfoque</string>
     <string name="profile_stat_day_streak">Racha de días</string>

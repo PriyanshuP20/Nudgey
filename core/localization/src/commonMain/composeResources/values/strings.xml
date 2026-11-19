@@ -410,6 +410,13 @@
     <string name="profile_tagline">Stay consistent, keep growing.</string>
     <string name="profile_edit">Profile details</string>
     <string name="profile_view">View profile</string>
+    <string name="profile_companion_title">Your tide companion</string>
+    <string name="profile_companion_subtitle">A small friend for your focus journey.</string>
+    <string name="profile_companion_jellyfish">Jellyfish</string>
+    <string name="profile_companion_manta">Manta</string>
+    <string name="profile_companion_turtle">Turtle</string>
+    <string name="profile_companion_thriving">Thriving with your %1$d-day streak</string>
+    <string name="profile_companion_growing">Growing with every focus</string>
     <string name="profile_stat_sessions">Focus sessions</string>
     <string name="profile_stat_focus_time">Focus time</string>
     <string name="profile_stat_day_streak">Day streak</string>

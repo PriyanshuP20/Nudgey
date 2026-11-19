@@ -1,10 +1,26 @@
 package com.littlebridge.nudgey.feature.settings
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
+import com.littlebridge.nudgey.core.domain.profile.OceanCompanion
+import com.littlebridge.nudgey.core.domain.profile.companionIsThriving
+import com.littlebridge.nudgey.core.domain.profile.companionLiftDp
+import kotlin.math.sin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -97,6 +113,14 @@ fun ProfileScreen(
         Column(modifier = Modifier.padding(horizontal = 18.dp)) {
             Spacer(modifier = Modifier.height(12.dp))
             ProfileStatsCard(state)
+            if (nudgeyTheme().id == ThemeId.OCEAN) {
+                Spacer(modifier = Modifier.height(14.dp))
+                TideCompanionCard(
+                    selected = state.companion,
+                    streakDays = state.currentStreak,
+                    onSelect = viewModel::selectCompanion,
+                )
+            }
             Spacer(modifier = Modifier.height(14.dp))
             GlassSection {
                 SettingsRow(
@@ -300,6 +324,189 @@ private fun LoginModePill(label: String) {
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
             color = SettingsColors.TextMuted,
+        )
+    }
+}
+
+@Composable
+private fun TideCompanionCard(
+    selected: OceanCompanion,
+    streakDays: Int,
+    onSelect: (OceanCompanion) -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val reduceMotion = rememberReduceMotion()
+    val transition = rememberInfiniteTransition(label = "companionBob")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "companionPhase",
+    )
+    val liftPx = with(LocalDensity.current) {
+        companionLiftDp(streakDays).dp.toPx()
+    }
+    val lift = if (reduceMotion) {
+        0f
+    } else {
+        sin(phase * 6.2832f).toFloat() * liftPx
+    }
+    GlassSection {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .testTag("profile_companion"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(Res.string.profile_companion_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = SettingsColors.Text,
+            )
+            Text(
+                text = stringResource(Res.string.profile_companion_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = SettingsColors.TextMuted,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(128.dp)
+                    .graphicsLayer { translationY = lift },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.radialGradient(
+                                listOf(
+                                    palette.accent.copy(alpha = 0.20f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
+                )
+                CompanionImage(
+                    companion = selected,
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, palette.accent.copy(alpha = 0.55f), CircleShape),
+                )
+            }
+            Text(
+                text = if (companionIsThriving(streakDays)) {
+                    stringResource(Res.string.profile_companion_thriving, streakDays)
+                } else {
+                    stringResource(Res.string.profile_companion_growing)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_companion_streak"),
+                style = MaterialTheme.typography.labelSmall,
+                color = SettingsColors.Lime,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OceanCompanion.entries.forEach { companion ->
+                    CompanionChoice(
+                        companion = companion,
+                        selected = companion == selected,
+                        onSelect = onSelect,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompanionImage(
+    companion: OceanCompanion,
+    modifier: Modifier = Modifier,
+) {
+    val slot = when (companion) {
+        OceanCompanion.JELLYFISH -> ThemeAssetSlot.GARDEN_JELLYFISH
+        OceanCompanion.MANTA -> ThemeAssetSlot.GARDEN_MANTA
+        OceanCompanion.TURTLE -> ThemeAssetSlot.GARDEN_TURTLE
+    }
+    themePainterOrNull(slot)?.let { painter ->
+        Image(
+            painter = painter,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun CompanionChoice(
+    companion: OceanCompanion,
+    selected: Boolean,
+    onSelect: (OceanCompanion) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val label = when (companion) {
+        OceanCompanion.JELLYFISH -> stringResource(Res.string.profile_companion_jellyfish)
+        OceanCompanion.MANTA -> stringResource(Res.string.profile_companion_manta)
+        OceanCompanion.TURTLE -> stringResource(Res.string.profile_companion_turtle)
+    }
+    val tag = when (companion) {
+        OceanCompanion.JELLYFISH -> "profile_companion_jellyfish"
+        OceanCompanion.MANTA -> "profile_companion_manta"
+        OceanCompanion.TURTLE -> "profile_companion_turtle"
+    }
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                if (selected) {
+                    palette.accent.copy(alpha = 0.16f)
+                } else {
+                    Color.Transparent
+                },
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) {
+                    palette.accent.copy(alpha = 0.55f)
+                } else {
+                    Color.Transparent
+                },
+                shape = RoundedCornerShape(18.dp),
+            )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = { onSelect(companion) },
+            )
+            .padding(vertical = 6.dp)
+            .testTag(tag),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CompanionImage(
+            companion = companion,
+            modifier = Modifier.size(54.dp).clip(CircleShape),
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) SettingsColors.Lime else SettingsColors.TextMuted,
+            maxLines = 1,
         )
     }
 }
