@@ -1,10 +1,10 @@
 # Nudgey — UX/UI Tracker
 
-**Updated:** 19 November 2026  
+**Updated:** 20 November 2026  
 **Owner:** Design + Android  
 **Branch:** `feature/ocean-theme-enhancement`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
-**Latest verified commit:** `57b5b19`  
+**Latest verified commit:** `4ea6e59` (LM-F100 visual pass; SM-X115 offline)  
 **Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
 
 ## Scope
@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 60 |
+| Shipped | 61 |
 | Next | 0 |
 | Backlog | 0 |
 | Fixed review findings | 18 |
@@ -112,6 +112,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-56 | Spacing scale | Predictable rhythm | `57b5b19` — 4/8/12/16/20/24 tokens; 590 values normalized across 34 files |
 | SHIP-57 | Glass hierarchy | Depth consistency | `57b5b19` — Page/Card/Control/Pill recipes; dialogs use Page, circles/pills use Control/Pill |
 | SHIP-58 | Classic adaptive launcher icon | Visual consistency | `2eb8968` — foreground, monochrome and round adaptive layers; rendered preview verified |
+| SHIP-59 | Neutral **Simple Light** theme | Theme | `4ea6e59` — sixth picker option, charcoal/zinc palette, generated grayscale line-art pack, neutral copy and stage names; LM-F100 visual pass |
 
 ### Verified snapshot
 
@@ -308,5 +309,6 @@ adb shell am start -W -n com.littlebridge.nudgey/.MainActivity
 | 17 Nov 2026 | Created tracker. Recorded shipped work through `5517fff`; opened the UX/UI roadmap. |
 | 18 Nov 2026 | Added critical-flow instrumentation harness (`SHIP-15`); fixed and verified REV-01/02/03/05/06/07 and VIS-03 in `c83ad0c`. |
 | 18 Nov 2026 | Added activity-flow coverage and fixed Home quick-pick navigation (`SHIP-16`, `bbdfa51`); suite is 13 tests. |
-| 19 Nov 2026 | Converted the light theme (`WHITE`) to **Ocean Light**: pale-aqua palette, Ocean artwork, Tide Garden copy, wave motifs, and an "Ocean Light" picker label. Verified visually on LM-F100 while the SM-X115 was offline; host tests now 156, total 179. |
+| 19 Nov 2026 | Converted the light theme to **Ocean Light** (`b880105`): pale-aqua palette, Ocean artwork, Tide Garden copy, wave motifs, and an "Ocean Light" picker label. |
+| 20 Nov 2026 | Added the sixth theme, **Simple Light** (`4ea6e59`): plain white/gray surfaces, charcoal accent, neutral target motifs, generated grayscale line art, neutral copy and stage names. Verified on LM-F100 while the SM-X115 was offline; host tests 156, total 179. |
 | 19 Nov 2026 | Shipped A11Y-02/03 (`SHIP-17`, `d4d2312`), the adaptive shell/Home/Focus (`SHIP-18`, `bf99695`), two-pane Settings/Progress/Missions (`SHIP-19`), permission/feedback/undo (`SHIP-20`, `2536f55`), Tide Garden/visual polish (`SHIP-21`, `100fbea`), TEST-01b coverage (`SHIP-22`), A11Y-05 motion/haptics (`SHIP-23`, `7de9980`), the 130/200% large-text pass (`SHIP-24`, `c0092a5`), TalkBack semantics (`SHIP-25`, `db190fd`), localization QA (`SHIP-26`, `7b317b2`), the adaptive matrix (`SHIP-27`, `54f43cd`), and theme-wide Ocean bubbles (`SHIP-28`, `21d8b69`). Device suite: 25 standard + 5 opt-in adaptive tests pass on the SM-X115. |
