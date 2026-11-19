@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -72,8 +73,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.littlebridge.nudgey.core.designsystem.component.drawOceanFish
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.domain.progress.GardenCelebrationStore
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
@@ -340,6 +343,19 @@ private fun ReefHero(
     bobPhase: Float,
 ) {
     val palette = nudgeyTheme().palette
+    val isOcean = nudgeyTheme().id == ThemeId.OCEAN
+    val reduceMotion = rememberReduceMotion()
+    val fishTransition = rememberInfiniteTransition(label = "tideGardenFish")
+    val fishPhase by fishTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 26000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "tideGardenFishPhase",
+    )
+    val schoolPhase = if (reduceMotion) 0.36f else fishPhase
     val shape = RoundedCornerShape(28.dp)
     Box(
         modifier = Modifier
@@ -381,12 +397,80 @@ private fun ReefHero(
                 Triple(0.08f, 0.80f, 3f),
                 Triple(0.76f, 0.82f, 2.5f),
             )
-            bubbles.forEach { (x, y, radius) ->
+            bubbles.forEachIndexed { index, (x, y, radius) ->
+                val rise = if (isOcean) bobPhase else 0f
+                val sway = if (isOcean) {
+                    sin((bobPhase * 2f + index) * 6.2832f) * 0.012f
+                } else {
+                    0f
+                }
                 drawCircle(
                     color = palette.accent.copy(alpha = 0.24f),
                     radius = radius,
-                    center = Offset(size.width * x, size.height * y),
+                    center = Offset(
+                        size.width * (x + sway),
+                        size.height * ((y - rise * 0.45f + 1f) % 1f),
+                    ),
                 )
+            }
+            if (isOcean) {
+                tideGardenFishSchool.forEachIndexed { index, fish ->
+                    val body = when (fish.color) {
+                        TideGardenFishColor.CORAL -> palette.danger
+                        TideGardenFishColor.AQUA -> lerp(
+                            palette.accentSecondary,
+                            palette.backdropGradient.first(),
+                            0.30f,
+                        )
+                        TideGardenFishColor.GOLD -> lerp(
+                            palette.accentTertiary,
+                            palette.danger,
+                            0.25f,
+                        )
+                        TideGardenFishColor.TEAL -> lerp(
+                            palette.accent,
+                            palette.backdropGradient.first(),
+                            0.22f,
+                        )
+                        TideGardenFishColor.SILVER -> lerp(
+                            palette.textHigh,
+                            palette.accentSecondary,
+                            0.30f,
+                        )
+                    }
+                    val fin = lerp(body, palette.textHigh, 0.15f)
+                    val stripe = when (fish.color) {
+                        TideGardenFishColor.CORAL,
+                        TideGardenFishColor.GOLD,
+                        -> palette.textHigh
+                        TideGardenFishColor.AQUA,
+                        TideGardenFishColor.TEAL,
+                        TideGardenFishColor.SILVER,
+                        -> palette.backdropGradient.last()
+                    }
+                    val lane = fish.lane +
+                        sin((schoolPhase * 2f + fish.phase) * 6.2832f) * 0.012f
+                    drawOceanFish(
+                        center = Offset(
+                            x = size.width * tideGardenFishX(fish, schoolPhase),
+                            y = size.height * lane,
+                        ),
+                        length = size.width * fish.lengthFraction,
+                        bodyColor = body.copy(alpha = body.alpha * fish.alpha),
+                        finColor = fin.copy(alpha = fin.alpha * fish.alpha),
+                        stripeColor = stripe.copy(alpha = stripe.alpha * fish.alpha * 0.85f),
+                        eyeColor = palette.textHigh.copy(
+                            alpha = palette.textHigh.alpha * fish.alpha,
+                        ),
+                        pupilColor = palette.backdropGradient.first().copy(alpha = fish.alpha),
+                        rotationDegrees = if (fish.movesRight) 0f else 180f,
+                        tailPhase = if (reduceMotion) {
+                            0.9f + index * 1.3f
+                        } else {
+                            schoolPhase * 6.2832f * 42f + index * 1.7f
+                        },
+                    )
+                }
             }
         }
 
