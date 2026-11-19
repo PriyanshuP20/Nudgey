@@ -109,6 +109,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 
 @Composable
 fun NotificationsScreen(
@@ -858,7 +859,7 @@ private fun PermissionEmptyState(
             painter = themePainter(ThemeAssetSlot.NOTIFICATION_BELL, NotificationsRes.drawable.notifications_bell),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(190.dp),
+            modifier = Modifier.size(NudgeyArtSize.Standard),
         )
         Text(
             text = stringResource(Res.string.notifications_stay_loop_title),
@@ -987,7 +988,7 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .size(190.dp)
+                .size(NudgeyArtSize.Standard)
                 .clip(RoundedCornerShape(NudgeyRadius.XXLarge)),
         )
         Text(

@@ -82,6 +82,8 @@ import com.littlebridge.nudgey.localization.*
 import kotlin.math.sin
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
+import com.littlebridge.nudgey.core.designsystem.NudgeyRingWeight
 
 @Composable
 fun ProfileScreen(
@@ -205,7 +207,7 @@ private fun ProfileHero(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 100.dp, end = 10.dp)
-                    .size(132.dp),
+                    .size(NudgeyArtSize.Compact),
             )
         }
         SettingsHeroBackButton(
@@ -244,7 +246,7 @@ private fun ProfileHero(
                         .clip(CircleShape)
                         .background(SettingsColors.Lime.copy(alpha = 0.10f))
                         .border(
-                            width = 1.5.dp,
+                            width = NudgeyRingWeight.Standard,
                             brush = Brush.linearGradient(
                                 listOf(SettingsColors.Lime, SettingsColors.Teal.copy(alpha = 0.55f)),
                             ),

@@ -84,6 +84,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 
 @Composable
 fun FocusModeSettingsScreen(
@@ -513,7 +514,7 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
             alignment = Alignment.TopEnd,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .width(220.dp)
+                .width(NudgeyArtSize.Hero)
                 .height(196.dp)
                 .then(if (isOcean) Modifier.featheredEdges() else Modifier),
         )

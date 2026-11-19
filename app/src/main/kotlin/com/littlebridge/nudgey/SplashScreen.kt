@@ -43,6 +43,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.splash_tagline
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 
 @Composable
 fun NudgeySplashScreen(
@@ -132,7 +133,7 @@ fun NudgeySplashScreen(
                     .border(1.dp, chromeBorder, RoundedCornerShape(44.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                NudgeyLogo(size = 132.dp)
+                NudgeyLogo(size = NudgeyArtSize.Compact)
             }
             Spacer(modifier = Modifier.height(28.dp))
             Text(

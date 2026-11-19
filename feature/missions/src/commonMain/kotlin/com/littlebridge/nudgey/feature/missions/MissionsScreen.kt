@@ -58,6 +58,8 @@ import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
+import com.littlebridge.nudgey.core.designsystem.NudgeyRingWeight
 
 @Composable
 fun MissionsScreen(
@@ -260,8 +262,8 @@ private fun MissionsHero(
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(top = 72.dp)
-                .width(210.dp)
-                .height(210.dp)
+                .width(NudgeyArtSize.Large)
+                .height(NudgeyArtSize.Large)
                 .background(
                     Brush.radialGradient(
                         listOf(
@@ -277,7 +279,7 @@ private fun MissionsHero(
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(top = 72.dp, end = 14.dp)
-                .width(190.dp)
+                .width(NudgeyArtSize.Standard)
                 .height(224.dp)
                 .testTag("missions_medallion"),
             contentAlignment = Alignment.Center,
@@ -285,10 +287,10 @@ private fun MissionsHero(
             if (isOcean) {
                 Box(
                     modifier = Modifier
-                        .size(190.dp)
+                        .size(NudgeyArtSize.Standard)
                         .clip(CircleShape)
                         .border(
-                            width = 1.5.dp,
+                            width = NudgeyRingWeight.Standard,
                             color = palette.accent.copy(alpha = 0.55f),
                             shape = CircleShape,
                         ),

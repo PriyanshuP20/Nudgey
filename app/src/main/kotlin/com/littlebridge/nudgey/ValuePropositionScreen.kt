@@ -69,6 +69,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 
 private data class ValueProposition(
     val imageRes: Int,
@@ -139,7 +140,7 @@ fun ValuePropositionScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(220.dp)
+                .height(NudgeyArtSize.Hero)
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,

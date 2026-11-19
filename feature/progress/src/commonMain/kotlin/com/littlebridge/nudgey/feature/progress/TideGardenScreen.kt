@@ -106,6 +106,8 @@ import kotlin.math.sin
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
+import com.littlebridge.nudgey.core.designsystem.NudgeyRingWeight
 
 private data class GardenStage(
     val title: StringResource,
@@ -562,7 +564,7 @@ private fun ReefHero(
         )
         GardenMedallion(
             slot = ThemeAssetSlot.GARDEN_JELLYFISH,
-            size = 132.dp,
+            size = NudgeyArtSize.Compact,
             unlocked = sessions >= 5,
             phase = 0.18f,
             bobPhase = bobPhase,
@@ -639,7 +641,7 @@ private fun GardenMedallion(
             modifier = Modifier
                 .fillMaxSize(0.97f)
                 .border(
-                    width = if (unlocked) 1.8.dp else 1.2.dp,
+                    width = if (unlocked) NudgeyRingWeight.Emphasized else NudgeyRingWeight.Thin,
                     color = ringColor,
                     shape = CircleShape,
                 ),
@@ -1018,7 +1020,7 @@ private fun GardenUnlockCelebration(
                                     ),
                                 ),
                         )
-                        Box(modifier = Modifier.size(220.dp)) {
+                        Box(modifier = Modifier.size(NudgeyArtSize.Hero)) {
                             Image(
                                 painter = themePainter(stage.slot, ProgressRes.drawable.progress_sapling),
                                 contentDescription = null,
@@ -1031,7 +1033,7 @@ private fun GardenUnlockCelebration(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize(0.97f)
-                                    .border(2.dp, palette.accent.copy(alpha = 0.60f), CircleShape),
+                                    .border(NudgeyRingWeight.Heavy, palette.accent.copy(alpha = 0.60f), CircleShape),
                             )
                         }
                     }
