@@ -564,6 +564,15 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commit:** `d697701`
 
+### UX-05 — Tide Garden stage shared hero
+
+- **Interaction:** the stage detail now swaps in-window instead of opening a nested Dialog. The 52 dp stage-row art shared-bounds into the 200 dp detail medallion, and the garden background stays behind the scrim.
+- **Back behavior:** the garden dialog owns the selection state, so the system back gesture closes the detail first and then the garden. The existing close button and scrim tap do the same.
+- **Tests:** `TideGardenTest` still opens the stage detail, asserts the art is displayed, closes it, and waits for the detail to disappear.
+- **Verification:** 39 standard + 5 opt-in adaptive device tests pass (44 total); 169 automated tests pass (4 app unit, 149 Android/KMP host, 16 backend); lint and UI color lint clean. Slow-motion capture shows the coral row art growing into the detail medallion; back closes detail then garden.
+- **Status:** VERIFIED
+- **Commit:** `51acc58`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.

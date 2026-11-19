@@ -4,7 +4,7 @@
 **Owner:** Design + Android  
 **Branch:** `feature/ocean-theme-enhancement`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
-**Latest verified commit:** `d697701`  
+**Latest verified commit:** `51acc58`  
 **Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
 
 ## Scope
@@ -42,9 +42,9 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 55 |
+| Shipped | 56 |
 | Next | 0 |
-| Backlog | 23 |
+| Backlog | 22 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
 
@@ -107,6 +107,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-51 | Predictive back + activity hero transitions | Modern navigation feel | `6a9225d` — 180–220 ms nav fades/slides, predictive back preview with intact hero, Home/Landing/All → detail art morph |
 | SHIP-52 | Ocean soundscapes with volume | Deeper focus experience | `75c7904` — generated Ocean/rain/forest Opus loops, 0–100% media volume, fades, pause/resume/completion aware |
 | SHIP-53 | Shared radius scale | Consistent shapes | `d697701` — 12/16/20/24/28 tokens; cards 24, dialogs 28, controls 16–20, compact tiles 12 |
+| SHIP-54 | Tide Garden stage shared hero | Connected motion | `51acc58` — stage row art morphs into the detail medallion; in-window swap; back closes detail then garden |
 
 ### Verified snapshot
 
@@ -161,7 +162,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | UX-02 | Guided breathing on Tidal Pause (ring expands/contracts, haptics, reduced-motion fallback) | A break that actively helps | P1 | S | Shipped | `db1c917`, `ce10403` |
 | UX-03 | Permission/setup UX: benefit sheet + “Set up” actions for notifications, DND, keep-in-focus; remember “Not now” | Remove dead-ends | P1 | S | Shipped | E-09 — `2536f55` |
 | UX-04 | Feedback & undo: snackbars, undo clear notifications, icon-change confirmation, theme-change haptic | Closure for actions | P1 | S | Shipped | E-07 — `2536f55` |
-| UX-05 | Motion system: 180–240 ms transitions, shared-element activity/garden heroes, predictive back, scroll restoration | Connected navigation | P2 | M | Partial | E-03 — nav transitions/predictive back/activity hero in `6a9225d`; garden hero remains |
+| UX-05 | Motion system: 180–240 ms transitions, shared-element activity/garden heroes, predictive back, scroll restoration | Connected navigation | P2 | M | Shipped | E-03 — nav in `6a9225d`; garden stage shared hero in `51acc58` |
 | UX-06 | Garden stage detail sheet + full-screen unlock celebration with the new creature | A payoff for consistency | P1 | S | Shipped | — `100fbea` |
 | UX-07 | Weekly Tide Report + share card (minutes, best window, top activity, streak, reef stage) | Retention and sharing | P2 | M | Shipped | — `da4cc85` |
 | UX-08 | Mood/energy check-in on Home; adapt suggestions and reports | Personalization | P2 | M | Shipped | X-03 — `42eec6e` |

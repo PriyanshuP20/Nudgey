@@ -77,6 +77,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | UX-11 | `FocusStatsCalculatorTest`, `TideResetTest` | broken-streak condition, card action, dismiss, no-streak case |
 | UX-10 | `CompanionReactionTest` | streak-scaled lift cap and thriving threshold |
 | PLAT-02 | `TideWidgetTest` | widget ring at 50/100%, sessions/streak, rendered preview |
+| UX-05 | `TideGardenTest` | stage row art → in-window detail medallion; close returns to the garden |
 | ADAPT-02 | `NavigationMotionTest` | activity card → detail → two back pops return to landing and Home |
 | UX-09 | `SoundscapePlaybackTest` | Ocean loop reaches a started MediaPlayer and stops cleanly |
 | UX-09 | `FocusSoundSettingsTest` | sound choice and volume persist, then restore |
