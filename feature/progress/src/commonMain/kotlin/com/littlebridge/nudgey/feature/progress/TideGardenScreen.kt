@@ -2,7 +2,12 @@ package com.littlebridge.nudgey.feature.progress
 
 // theme-allow: garden artwork resolves through theme slots; progress_forest_bg is only the non-Ocean fallback.
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -10,12 +15,16 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +39,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +47,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,8 +85,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.drawOceanFish
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -143,17 +159,32 @@ internal fun TideGardenDialog(
     overview: OverviewData,
     onDismiss: () -> Unit,
 ) {
+    var selectedStageThreshold by rememberSaveable { mutableStateOf<Int?>(null) }
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            if (selectedStageThreshold != null) {
+                selectedStageThreshold = null
+            } else {
+                onDismiss()
+            }
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        TideGardenContent(overview = overview, onDismiss = onDismiss)
+        TideGardenContent(
+            overview = overview,
+            selectedStageThreshold = selectedStageThreshold,
+            onStageSelected = { selectedStageThreshold = it },
+            onDismiss = onDismiss,
+        )
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun TideGardenContent(
     overview: OverviewData,
+    selectedStageThreshold: Int?,
+    onStageSelected: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
@@ -174,7 +205,6 @@ private fun TideGardenContent(
     )
     val bobPhase = if (reduceMotion) 0.25f else drift
     val celebrationStore = koinInject<GardenCelebrationStore>()
-    var selectedStageThreshold by rememberSaveable { mutableStateOf<Int?>(null) }
     var celebrationStage by remember { mutableStateOf<GardenStage?>(null) }
 
     LaunchedEffect(sessions, overview.treeLevel) {
@@ -187,144 +217,46 @@ private fun TideGardenContent(
         }
     }
 
+    val selectedStage = gardenStages.firstOrNull { it.threshold == selectedStageThreshold }
+
     Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(palette.backdropGradient)),
-        )
-        Image(
-            painter = themePainter(ThemeAssetSlot.GARDEN_BACKDROP, ProgressRes.drawable.progress_forest_bg),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().alpha(0.46f),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            palette.screenOverlayTop.copy(alpha = 0.72f),
-                            palette.screenOverlayMid.copy(alpha = 0.58f),
-                            palette.screenOverlayBottom.copy(alpha = 0.96f),
-                        ),
-                    ),
-                ),
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 18.dp, end = 18.dp, top = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(palette.glassTintTop.copy(alpha = 0.30f))
-                        .border(1.dp, palette.glassBorderTop.copy(alpha = 0.24f), CircleShape)
-                        .clickable(role = Role.Button, onClick = onDismiss),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(Res.string.settings_back),
-                        tint = palette.textHigh,
-                        modifier = Modifier.size(24.dp),
+        GardenBackdrop(palette)
+        SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+            val sharedScope = this
+            AnimatedContent(
+                targetState = selectedStage,
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(180)) },
+                label = "gardenStage",
+                modifier = Modifier.fillMaxSize(),
+            ) { stage ->
+                val sharedTransition = NudgeySharedTransition(sharedScope, this)
+                if (stage == null) {
+                    GardenMainContent(
+                        overview = overview,
+                        sessions = sessions,
+                        target = target,
+                        fraction = fraction,
+                        nextStage = nextStage,
+                        bobPhase = bobPhase,
+                        sharedTransition = sharedTransition,
+                        onDismiss = onDismiss,
+                        onStageSelected = onStageSelected,
                     )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(Res.string.progress_garden_title),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 30.sp,
-                        ),
-                        color = palette.textHigh,
-                    )
-                    Text(
-                        text = stringResource(Res.string.progress_garden_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textMid,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                GardenPill(
-                    text = stringResource(Res.string.progress_garden_level, overview.treeLevel),
-                    accent = true,
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(top = 10.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp),
-            ) {
-                Spacer(modifier = Modifier.height(16.dp))
-                ReefHero(
-                    sessions = sessions,
-                    bobPhase = bobPhase,
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                ReefProgressCard(
-                    sessions = sessions,
-                    target = target,
-                    fraction = fraction,
-                    nextStage = nextStage,
-                )
-                Spacer(modifier = Modifier.height(18.dp))
-                Text(
-                    text = stringResource(Res.string.progress_garden_stages),
-                    modifier = Modifier.padding(bottom = 8.dp),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = palette.textHigh,
-                )
-                gardenStages.forEach { stage ->
-                    val unlocked = sessions >= stage.threshold
-                    val isNext = nextStage == stage
-                    GardenStageRow(
+                } else {
+                    GardenStageDetailScreen(
                         stage = stage,
-                        unlocked = unlocked,
+                        unlocked = sessions >= stage.threshold,
                         remaining = (stage.threshold - sessions).coerceAtLeast(0),
-                        isNext = isNext,
-                        onClick = { selectedStageThreshold = stage.threshold },
+                        sessions = sessions,
+                        target = target,
+                        sharedTransition = sharedTransition,
+                        onDismiss = { onStageSelected(null) },
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = stringResource(Res.string.progress_garden_footer),
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.textLow,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
 
-    gardenStages.firstOrNull { it.threshold == selectedStageThreshold }?.let { stage ->
-        GardenStageDetailDialog(
-            stage = stage,
-            unlocked = sessions >= stage.threshold,
-            remaining = (stage.threshold - sessions).coerceAtLeast(0),
-            sessions = sessions,
-            target = target,
-            onDismiss = { selectedStageThreshold = null },
-        )
-    }
     celebrationStage?.let { stage ->
         GardenUnlockCelebration(
             stage = stage,
@@ -335,6 +267,151 @@ private fun TideGardenContent(
                 celebrationStage = null
             },
         )
+    }
+}
+
+@Composable
+private fun GardenBackdrop(palette: NudgeyPalette) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(palette.backdropGradient)),
+    )
+    Image(
+        painter = themePainter(ThemeAssetSlot.GARDEN_BACKDROP, ProgressRes.drawable.progress_forest_bg),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize().alpha(0.46f),
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        palette.screenOverlayTop.copy(alpha = 0.72f),
+                        palette.screenOverlayMid.copy(alpha = 0.58f),
+                        palette.screenOverlayBottom.copy(alpha = 0.96f),
+                    ),
+                ),
+            ),
+    )
+}
+
+@Composable
+private fun GardenMainContent(
+    overview: OverviewData,
+    sessions: Int,
+    target: Int,
+    fraction: Float,
+    nextStage: GardenStage?,
+    bobPhase: Float,
+    sharedTransition: NudgeySharedTransition,
+    onDismiss: () -> Unit,
+    onStageSelected: (Int?) -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 18.dp, end = 18.dp, top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(palette.glassTintTop.copy(alpha = 0.30f))
+                    .border(1.dp, palette.glassBorderTop.copy(alpha = 0.24f), CircleShape)
+                    .clickable(role = Role.Button, onClick = onDismiss),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(Res.string.settings_back),
+                    tint = palette.textHigh,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.progress_garden_title),
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 30.sp,
+                    ),
+                    color = palette.textHigh,
+                )
+                Text(
+                    text = stringResource(Res.string.progress_garden_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMid,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            GardenPill(
+                text = stringResource(Res.string.progress_garden_level, overview.treeLevel),
+                accent = true,
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(top = 10.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp),
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
+            ReefHero(
+                sessions = sessions,
+                bobPhase = bobPhase,
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            ReefProgressCard(
+                sessions = sessions,
+                target = target,
+                fraction = fraction,
+                nextStage = nextStage,
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = stringResource(Res.string.progress_garden_stages),
+                modifier = Modifier.padding(bottom = 8.dp),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = palette.textHigh,
+            )
+            gardenStages.forEach { stage ->
+                val unlocked = sessions >= stage.threshold
+                val isNext = nextStage == stage
+                GardenStageRow(
+                    stage = stage,
+                    unlocked = unlocked,
+                    remaining = (stage.threshold - sessions).coerceAtLeast(0),
+                    isNext = isNext,
+                    sharedTransition = sharedTransition,
+                    onClick = { onStageSelected(stage.threshold) },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(Res.string.progress_garden_footer),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.textLow,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+        }
     }
 }
 
@@ -665,6 +742,7 @@ private fun GardenStageRow(
     unlocked: Boolean,
     remaining: Int,
     isNext: Boolean,
+    sharedTransition: NudgeySharedTransition?,
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
@@ -696,6 +774,7 @@ private fun GardenStageRow(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(52.dp)
+                .nudgeySharedElement(sharedTransition, "garden-stage-${stage.threshold}")
                 .clip(CircleShape)
                 .alpha(if (unlocked) 1f else 0.38f),
         )
@@ -750,59 +829,122 @@ private fun GardenPill(
 }
 
 @Composable
-private fun GardenStageDetailDialog(
+private fun GardenStageDetailScreen(
     stage: GardenStage,
     unlocked: Boolean,
     remaining: Int,
     sessions: Int,
     target: Int,
+    sharedTransition: NudgeySharedTransition,
     onDismiss: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    ProgressDialog(
-        title = stringResource(stage.title),
-        onDismiss = onDismiss,
-    ) {
-        Image(
-            painter = themePainter(stage.slot, ProgressRes.drawable.progress_sapling),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .testTag("garden_stage_art"),
+    val backdrop = LocalProgressGlassBackdrop.current
+    val shape = NudgeyRadius.XXLargeShape
+    val cardSurface = if (backdrop != null) {
+        Modifier.nudgeyGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = palette.glassTintTop.copy(alpha = 0.20f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.28f),
+            border = BorderStroke(1.dp, palette.glassBorderTop),
         )
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GardenPill(
-                text = if (unlocked) {
-                    stringResource(Res.string.progress_garden_unlocked)
-                } else {
-                    stringResource(Res.string.progress_garden_sessions_to_unlock, remaining)
-                },
-                accent = unlocked,
+    } else {
+        Modifier.nudgeyStaticGlass(
+            shape = shape,
+            tintTop = palette.glassOverlaySolid,
+            tintBottom = palette.glassTintBottom,
+            borderBrush = Brush.verticalGradient(
+                listOf(palette.glassBorderTop, palette.glassBorderBottom),
+            ),
+            shadowRadius = 20.dp,
+        )
+    }
+
+    Box(modifier = Modifier.fillMaxSize().testTag("garden_stage_overlay")) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.56f))
+                .clickable(onClick = onDismiss),
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 22.dp)
+                .fillMaxWidth()
+                .widthIn(max = 420.dp)
+                .then(cardSurface)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                )
+                .padding(20.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(stage.title),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = palette.textHigh,
+                )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onDismiss)
+                        .testTag("garden_stage_close"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(Res.string.settings_close),
+                        tint = palette.textMid,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Image(
+                painter = themePainter(stage.slot, ProgressRes.drawable.progress_sapling),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .nudgeySharedElement(sharedTransition, "garden-stage-${stage.threshold}")
+                    .testTag("garden_stage_art"),
             )
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GardenPill(
+                    text = if (unlocked) {
+                        stringResource(Res.string.progress_garden_unlocked)
+                    } else {
+                        stringResource(Res.string.progress_garden_sessions_to_unlock, remaining)
+                    },
+                    accent = unlocked,
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = stringResource(Res.string.progress_garden_progress, sessions, target),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.textMid,
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = stringResource(Res.string.progress_garden_progress, sessions, target),
-                style = MaterialTheme.typography.labelMedium,
+                text = stringResource(stage.description),
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
                 color = palette.textMid,
             )
+            Spacer(modifier = Modifier.height(18.dp))
+            ProgressDialogAction(
+                label = stringResource(Res.string.progress_garden_continue),
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = stringResource(stage.description),
-            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
-            color = palette.textMid,
-        )
-        Spacer(modifier = Modifier.height(18.dp))
-        ProgressDialogAction(
-            label = stringResource(Res.string.progress_garden_continue),
-            onClick = onDismiss,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("garden_stage_close"),
-        )
     }
 }
 
