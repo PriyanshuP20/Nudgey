@@ -4,7 +4,7 @@
 **Owner:** Design + Android  
 **Branch:** `feature/ocean-theme-enhancement`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
-**Latest verified commit:** `51acc58`  
+**Latest verified commit:** `8bdec3f`  
 **Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
 
 ## Scope
@@ -42,9 +42,9 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 56 |
+| Shipped | 57 |
 | Next | 0 |
-| Backlog | 22 |
+| Backlog | 21 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
 
@@ -108,6 +108,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-52 | Ocean soundscapes with volume | Deeper focus experience | `75c7904` — generated Ocean/rain/forest Opus loops, 0–100% media volume, fades, pause/resume/completion aware |
 | SHIP-53 | Shared radius scale | Consistent shapes | `d697701` — 12/16/20/24/28 tokens; cards 24, dialogs 28, controls 16–20, compact tiles 12 |
 | SHIP-54 | Tide Garden stage shared hero | Connected motion | `51acc58` — stage row art morphs into the detail medallion; in-window swap; back closes detail then garden |
+| SHIP-55 | Illustration and ring size tokens | Scalable artwork | `089a95c` — 132/190/210/220 art sizes and 1.2/1.5/1.8/2 dp ring weights; clear illustration cases mapped |
 
 ### Verified snapshot
 
@@ -208,7 +209,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | VIS-03 | Type floor: no labels below 10–11 sp; chart labels 10–11 sp | Readability | P1 | S | Shipped | E-01 — Progress labels raised to 10 sp in `c83ad0c` |
 | VIS-04 | Palette discipline: remove violet/amber decorative tiles from Ocean; amber reserved for warnings | Cohesive theme | P1 | M | Shipped | E-03 — `608c63c` |
 | VIS-05 | Glass hierarchy: page/card/control levels with fixed blur, tint, shadow | Depth consistency | P2 | M | Backlog | E-03 |
-| VIS-06 | Illustration/medallion size system (132/190/210/220) and ring weight | Scalable artwork | P2 | S | Backlog | — |
+| VIS-06 | Illustration/medallion size system (132/190/210/220) and ring weight | Scalable artwork | P2 | S | Shipped | `089a95c` — `NudgeyArtSize` + `NudgeyRingWeight`; profile/empty-state/hero art mapped |
 | VIS-07 | Medallion ring quality: thicker stroke, no aliasing at small sizes | Premium finish | P3 | S | Shipped | `110781a` |
 | VIS-08 | Replace baked English duration/icon chips in activity art with native overlays or localized assets | Correct ES/HI cards | P2 | M | Shipped | E-05 — `c389cfb` |
 | VIS-09 | Ocean ambient bubbles on every screen | Living Ocean identity | P2 | S | Shipped | `21d8b69` |

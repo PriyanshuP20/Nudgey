@@ -573,6 +573,16 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commit:** `51acc58`
 
+### VIS-06 — Illustration and ring size tokens
+
+- **Tokens:** `NudgeyArtSize` defines 132/190/210/220 dp and `NudgeyRingWeight` defines 1.2/1.5/1.8/2 dp.
+- **Mapping:** profile art, notification empty states, Missions medallions/halos, Settings and Value Proposition hero art, the Tide Garden compact medallion, and the unlock celebration use the tokens. Bespoke garden/activity crops keep their composition-specific sizes. Medallion rings map to the four ring weights.
+- **Tests:** `ArtSizeTest` verifies the size scale and ring-weight ordering.
+- **Harness:** the adaptive display-size tests now force portrait rotation around each size override, so a physically rotated tablet cannot turn the compact-phone case into a rail.
+- **Verification:** 39 standard + 5 opt-in adaptive device tests pass (44 total); 171 automated tests pass (4 app unit, 151 Android/KMP host, 16 backend); lint and UI color lint clean. Profile and Missions screenshots confirm the art and rings render without clipping.
+- **Status:** VERIFIED
+- **Commits:** `089a95c`, `8bdec3f`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.
