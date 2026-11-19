@@ -63,8 +63,6 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -131,7 +129,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.content.RemoteQuote
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
-import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.feature.focus.resources.Res as FocusRes
@@ -186,8 +183,6 @@ fun FocusRoute(
         onOpenPermissionSettings = viewModel::openPermissionSettings,
         onDismissError = viewModel::dismissError,
         onRetry = viewModel::retry,
-        onIntentionChange = viewModel::setIntention,
-        onEnergyChange = viewModel::setEnergy,
         onReflect = viewModel::saveReflection,
     )
 }
@@ -208,8 +203,6 @@ fun FocusScreen(
     onOpenPermissionSettings: () -> Unit,
     onDismissError: () -> Unit,
     onRetry: () -> Unit,
-    onIntentionChange: (String) -> Unit,
-    onEnergyChange: (FocusEnergy) -> Unit,
     onReflect: (FocusReflectionMood) -> Unit,
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
@@ -317,8 +310,6 @@ fun FocusScreen(
                         onPauseResume = onPauseResume,
                         onToggleNotifications = onToggleNotifications,
                         onToggleKeepMeInFocus = onToggleKeepMeInFocus,
-                        onIntentionChange = onIntentionChange,
-                        onEnergyChange = onEnergyChange,
                         bottomContentPadding = bottomContentPadding,
                         backdrop = glassBackdrop,
                     )
@@ -420,8 +411,6 @@ private fun FocusInProgressContent(
     onPauseResume: () -> Unit,
     onToggleNotifications: () -> Unit,
     onToggleKeepMeInFocus: () -> Unit,
-    onIntentionChange: (String) -> Unit,
-    onEnergyChange: (FocusEnergy) -> Unit,
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
 ) {
@@ -480,16 +469,7 @@ private fun FocusInProgressContent(
                             .testTag("focus_controls_pane"),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        if (state.phase == FocusPhase.READY) {
-                            FocusIntentionCard(
-                                intention = state.intention,
-                                energy = state.energy,
-                                onIntentionChange = onIntentionChange,
-                                onEnergyChange = onEnergyChange,
-                                backdrop = backdrop,
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                        } else if (state.intention.isNotBlank()) {
+                        if (state.intention.isNotBlank()) {
                             FocusIntentionPill(
                                 text = stringResource(
                                     Res.string.focus_intention_pill,
@@ -536,16 +516,7 @@ private fun FocusInProgressContent(
                     backdrop = backdrop,
                 )
                 Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
-                if (state.phase == FocusPhase.READY) {
-                    FocusIntentionCard(
-                        intention = state.intention,
-                        energy = state.energy,
-                        onIntentionChange = onIntentionChange,
-                        onEnergyChange = onEnergyChange,
-                        backdrop = backdrop,
-                    )
-                    Spacer(modifier = Modifier.height(if (compact) 10.dp else 14.dp))
-                } else if (state.intention.isNotBlank()) {
+                if (state.intention.isNotBlank()) {
                     FocusIntentionPill(
                         text = stringResource(Res.string.focus_intention_pill, state.intention),
                     )
@@ -582,89 +553,6 @@ private fun FocusInProgressContent(
                 }
                 Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FocusIntentionCard(
-    intention: String,
-    energy: FocusEnergy?,
-    onIntentionChange: (String) -> Unit,
-    onEnergyChange: (FocusEnergy) -> Unit,
-    backdrop: Backdrop?,
-    modifier: Modifier = Modifier,
-) {
-    val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(focusGlassCard(backdrop, shape))
-            .padding(NudgeySpacing.Large)
-            .testTag("focus_intention_card"),
-    ) {
-        Text(
-            text = stringResource(Res.string.focus_intention_title),
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = palette.textHigh,
-        )
-        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        OutlinedTextField(
-            value = intention,
-            onValueChange = onIntentionChange,
-            singleLine = true,
-            shape = RoundedCornerShape(NudgeyRadius.Medium),
-            placeholder = {
-                Text(
-                    text = stringResource(Res.string.focus_intention_placeholder),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textFaint,
-                )
-            },
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = palette.textHigh),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = palette.textHigh,
-                unfocusedTextColor = palette.textHigh,
-                focusedContainerColor = palette.glassTintTop.copy(alpha = 0.22f),
-                unfocusedContainerColor = palette.glassTintTop.copy(alpha = 0.14f),
-                cursorColor = palette.accent,
-                focusedBorderColor = palette.accent.copy(alpha = 0.55f),
-                unfocusedBorderColor = palette.glassBorderTop.copy(alpha = 0.30f),
-                focusedPlaceholderColor = palette.textLow,
-                unfocusedPlaceholderColor = palette.textLow,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("focus_intention_field"),
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(Res.string.focus_intention_energy),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = palette.textMid,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-        ) {
-            FocusChoiceChip(
-                label = stringResource(Res.string.focus_energy_low),
-                selected = energy == FocusEnergy.LOW,
-                tag = "focus_energy_low",
-            ) { onEnergyChange(FocusEnergy.LOW) }
-            FocusChoiceChip(
-                label = stringResource(Res.string.focus_energy_steady),
-                selected = energy == FocusEnergy.STEADY,
-                tag = "focus_energy_steady",
-            ) { onEnergyChange(FocusEnergy.STEADY) }
-            FocusChoiceChip(
-                label = stringResource(Res.string.focus_energy_high),
-                selected = energy == FocusEnergy.HIGH,
-                tag = "focus_energy_high",
-            ) { onEnergyChange(FocusEnergy.HIGH) }
         }
     }
 }
