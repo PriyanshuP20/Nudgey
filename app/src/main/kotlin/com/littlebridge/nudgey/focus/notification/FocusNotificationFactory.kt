@@ -46,8 +46,9 @@ class FocusNotificationFactory(private val context: Context) {
         } else {
             0
         }
+        val ocean = currentNotificationIsOcean(context)
         val content = Content(
-            header = header(R.string.focus_notification_mode_focus),
+            header = activeHeader(progress, paused, ocean),
             title = string(R.string.focus_notification_active_title).let {
                 if (paused) string(R.string.focus_notification_paused_title) else it
             },
@@ -279,8 +280,13 @@ class FocusNotificationFactory(private val context: Context) {
         return builder.build()
     }
 
-    private fun bindCollapsed(content: Content): android.widget.RemoteViews =
-        android.widget.RemoteViews(context.packageName, R.layout.notification_focus_collapsed).apply {
+    private fun bindCollapsed(content: Content): android.widget.RemoteViews {
+        val layout = if (currentNotificationIsOcean(context)) {
+            R.layout.notification_focus_collapsed_ocean
+        } else {
+            R.layout.notification_focus_collapsed
+        }
+        return android.widget.RemoteViews(context.packageName, layout).apply {
             setTextViewText(R.id.notification_collapsed_header, content.header)
             setTextViewText(R.id.notification_collapsed_title, content.title)
             setTextViewText(R.id.notification_collapsed_message, content.message)
@@ -301,9 +307,15 @@ class FocusNotificationFactory(private val context: Context) {
                 setViewVisibility(R.id.notification_collapsed_message, View.VISIBLE)
             }
         }
+    }
 
-    private fun bindExpanded(content: Content): android.widget.RemoteViews =
-        android.widget.RemoteViews(context.packageName, R.layout.notification_focus_expanded).apply {
+    private fun bindExpanded(content: Content): android.widget.RemoteViews {
+        val layout = if (currentNotificationIsOcean(context)) {
+            R.layout.notification_focus_expanded_ocean
+        } else {
+            R.layout.notification_focus_expanded
+        }
+        return android.widget.RemoteViews(context.packageName, layout).apply {
             setTextViewText(R.id.notification_expanded_header, content.header)
             setTextViewText(R.id.notification_expanded_title, content.title)
             setTextViewText(R.id.notification_expanded_message, content.message)
@@ -346,6 +358,7 @@ class FocusNotificationFactory(private val context: Context) {
                 setViewVisibility(R.id.notification_expanded_actions, View.GONE)
             }
         }
+    }
 
     private fun android.widget.RemoteViews.bindAction(
         action: ActionSpec,
@@ -353,10 +366,39 @@ class FocusNotificationFactory(private val context: Context) {
         iconId: Int,
         labelId: Int,
     ) {
-        setImageViewResource(iconId, action.icon)
+        setImageViewResource(iconId, themedActionIcon(action.icon))
         setTextViewText(labelId, action.label)
         setOnClickPendingIntent(rootId, action.pendingIntent)
         setContentDescription(rootId, action.label)
+    }
+
+    private fun activeHeader(progress: Int, paused: Boolean, ocean: Boolean): String {
+        if (!ocean) return header(R.string.focus_notification_mode_focus)
+        val tide = when {
+            paused -> R.string.focus_notification_tide_drifting
+            progress < 25 -> R.string.focus_notification_tide_settling
+            progress < 60 -> R.string.focus_notification_tide_riding
+            progress < 90 -> R.string.focus_notification_tide_deep
+            else -> R.string.focus_notification_tide_ashore
+        }
+        return context.getString(
+            R.string.focus_notification_header,
+            context.getString(R.string.focus_notification_mode_focus),
+            context.getString(tide),
+        )
+    }
+
+    private fun themedActionIcon(resId: Int): Int {
+        if (!currentNotificationIsOcean(context)) return resId
+        return when (resId) {
+            R.drawable.ic_notification_pause -> R.drawable.ocean_ic_notification_pause
+            R.drawable.ic_notification_play -> R.drawable.ocean_ic_notification_play
+            R.drawable.ic_notification_end -> R.drawable.ocean_ic_notification_end
+            R.drawable.ic_notification_progress -> R.drawable.ocean_ic_notification_progress
+            R.drawable.ic_notification_restart -> R.drawable.ocean_ic_notification_restart
+            R.drawable.ic_notification_dismiss -> R.drawable.ocean_ic_notification_dismiss
+            else -> resId
+        }
     }
 
     private fun themedArt(resId: Int): Int {

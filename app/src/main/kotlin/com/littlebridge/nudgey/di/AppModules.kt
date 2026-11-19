@@ -70,7 +70,6 @@ import com.littlebridge.nudgey.tools.ChuckerNetworkTooling
 import com.littlebridge.nudgey.core.network.HttpClientProvider
 import com.littlebridge.nudgey.core.network.di.networkModule
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
-import com.littlebridge.nudgey.core.notification.AndroidNotificationService
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.device.AndroidDeviceInfoProvider
@@ -78,6 +77,7 @@ import com.littlebridge.nudgey.deeplink.DeepLinkController
 import com.littlebridge.nudgey.focus.AndroidFocusClock
 import com.littlebridge.nudgey.focus.SharedPreferencesFocusSessionAnchorStore
 import com.littlebridge.nudgey.push.FirebasePushTokenProvider
+import com.littlebridge.nudgey.push.ThemedNotificationService
 import com.littlebridge.nudgey.focus.AndroidFocusSystemController
 import com.littlebridge.nudgey.feature.activities.di.activitiesModule
 import com.littlebridge.nudgey.feature.auth.di.authFeatureModule
@@ -116,7 +116,7 @@ private val platformModule: Module = module {
     single { SoundscapePlayer(androidContext()) }
     single<NotificationService> {
         val context = androidContext()
-        AndroidNotificationService(
+        ThemedNotificationService(
             context = context,
             channelName = context.getString(R.string.notification_channel_general),
             channelDescription = context.getString(R.string.notification_channel_general_description),

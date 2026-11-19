@@ -11,6 +11,11 @@
     <string name="focus_notification_mode_focus">Modo enfoque</string>
     <string name="focus_notification_mode_break">Pausa consciente</string>
     <string name="focus_notification_now">ahora</string>
+    <string name="focus_notification_tide_settling">asentándote</string>
+    <string name="focus_notification_tide_riding">surfeando la marea</string>
+    <string name="focus_notification_tide_deep">enfoque profundo</string>
+    <string name="focus_notification_tide_ashore">casi en la orilla</string>
+    <string name="focus_notification_tide_drifting">a la deriva</string>
 
     <string name="focus_notification_active_title">El modo enfoque está activo</string>
     <string name="focus_notification_active_message">Una mente más tranquila. Un día más brillante.</string>

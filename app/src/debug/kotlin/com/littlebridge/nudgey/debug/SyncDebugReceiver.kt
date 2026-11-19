@@ -51,6 +51,7 @@ import org.koin.core.context.GlobalContext
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action delete_account_manager
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action delete_account
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action test_push
+ *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action notification --es title "..." --es body "..."
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action feedback
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action notif_read
  *   adb shell am broadcast -a com.littlebridge.nudgey.DEBUG_SYNC --es action balance
@@ -236,6 +237,15 @@ class SyncDebugReceiver : BroadcastReceiver() {
                         }
                         .onFailure { println("NudgeyDebug: delete failed $it") }
                 }
+            }
+            "notification" -> {
+                val service = koin.get<com.littlebridge.nudgey.core.notification.NotificationService>()
+                service.notify(
+                    9001,
+                    intent.getStringExtra("title") ?: "Nudgey",
+                    intent.getStringExtra("body") ?: "A small ocean pause is waiting.",
+                    intent.getStringExtra("deepLink"),
+                )
             }
             "test_push" -> {
                 val api = koin.get<NudgeyApi>()
