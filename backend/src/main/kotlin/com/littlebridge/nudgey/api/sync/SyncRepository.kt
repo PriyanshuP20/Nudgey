@@ -81,7 +81,7 @@ class SyncRepository {
             """.trimIndent(),
         ).bind(
             userId,
-            UUID.fromString(payload.sessionId),
+            payload.sessionId,
             ApiTime.offset(payload.startedAtEpochMillis),
             ApiTime.offset(payload.completedAtEpochMillis),
             payload.timezone,
@@ -122,7 +122,7 @@ class SyncRepository {
             """.trimIndent(),
         ).bind(
             userId,
-            UUID.fromString(payload.sessionId),
+            payload.sessionId,
             payload.activityId,
             ApiTime.offset(payload.startedAtEpochMillis),
             ApiTime.offset(payload.completedAtEpochMillis),
@@ -146,12 +146,12 @@ class SyncRepository {
         ).bind(userId, day).update()
     }
 
-    fun deleteFocusSession(connection: Connection, userId: UUID, sessionId: UUID): Int? =
+    fun deleteFocusSession(connection: Connection, userId: UUID, sessionId: String): Int? =
         connection.prepareStatement(
             "DELETE FROM focus_sessions WHERE user_id = ? AND id = ? RETURNING completed_day",
         ).bind(userId, sessionId).queryOne { it.getInt("completed_day") }
 
-    fun deleteActivitySession(connection: Connection, userId: UUID, sessionId: UUID): Int? =
+    fun deleteActivitySession(connection: Connection, userId: UUID, sessionId: String): Int? =
         connection.prepareStatement(
             "DELETE FROM activity_sessions WHERE user_id = ? AND id = ? RETURNING completed_day",
         ).bind(userId, sessionId).queryOne { it.getInt("completed_day") }

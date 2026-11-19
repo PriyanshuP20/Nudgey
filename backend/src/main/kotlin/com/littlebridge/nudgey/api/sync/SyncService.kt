@@ -205,7 +205,7 @@ class SyncService(
 
     private fun applyFocus(connection: Connection, userId: UUID, operation: SyncOperation): ApplyResult {
         val payload = json.decodeFromJsonElement(FocusSessionPayload.serializer(), operation.payload)
-        Validation.uuid(payload.sessionId, "sessionId")
+        val sessionId = Validation.sessionId(payload.sessionId, "sessionId")
         ApiTime.zone(payload.timezone)
         ApiTime.requireSaneInstant(payload.completedAtEpochMillis)
         if (payload.startedAtEpochMillis > payload.completedAtEpochMillis) {
@@ -216,7 +216,8 @@ class SyncService(
             badRequest("breakSeconds is out of bounds")
         }
         val day = ApiTime.epochDay(payload.completedAtEpochMillis, ApiTime.zone(payload.timezone))
-        val inserted = syncRepository.insertFocusSession(connection, userId, payload, day)
+        val normalized = payload.copy(sessionId = sessionId)
+        val inserted = syncRepository.insertFocusSession(connection, userId, normalized, day)
         if (inserted) {
             syncRepository.addFocusProgress(connection, userId, day, payload.durationSeconds / 60)
             feedRepository.append(
@@ -224,7 +225,7 @@ class SyncService(
                 userId,
                 "focus_session",
                 buildJsonObject {
-                    put("sessionId", payload.sessionId)
+                    put("sessionId", sessionId)
                     put("startedAtEpochMillis", payload.startedAtEpochMillis)
                     put("completedAtEpochMillis", payload.completedAtEpochMillis)
                     put("timezone", payload.timezone)
@@ -239,7 +240,7 @@ class SyncService(
 
     private fun applyActivity(connection: Connection, userId: UUID, operation: SyncOperation): ApplyResult {
         val payload = json.decodeFromJsonElement(ActivitySessionPayload.serializer(), operation.payload)
-        Validation.uuid(payload.sessionId, "sessionId")
+        val sessionId = Validation.sessionId(payload.sessionId, "sessionId")
         ApiTime.zone(payload.timezone)
         ApiTime.requireSaneInstant(payload.completedAtEpochMillis)
         if (payload.startedAtEpochMillis > payload.completedAtEpochMillis) {
@@ -250,7 +251,8 @@ class SyncService(
             return ApplyResult.Terminal("E-VALIDATION")
         }
         val day = ApiTime.epochDay(payload.completedAtEpochMillis, ApiTime.zone(payload.timezone))
-        val inserted = syncRepository.insertActivitySession(connection, userId, payload, day)
+        val normalized = payload.copy(sessionId = sessionId)
+        val inserted = syncRepository.insertActivitySession(connection, userId, normalized, day)
         if (inserted) {
             syncRepository.addActivityProgress(connection, userId, day)
             feedRepository.append(
@@ -258,7 +260,7 @@ class SyncService(
                 userId,
                 "activity_session",
                 buildJsonObject {
-                    put("sessionId", payload.sessionId)
+                    put("sessionId", sessionId)
                     put("activityId", payload.activityId)
                     put("startedAtEpochMillis", payload.startedAtEpochMillis)
                     put("completedAtEpochMillis", payload.completedAtEpochMillis)
@@ -338,7 +340,7 @@ class SyncService(
         if (payload.kind !in setOf("focus_session", "activity_session")) {
             return ApplyResult.Terminal("E-VALIDATION")
         }
-        val targetId = Validation.uuid(payload.targetId, "targetId")
+        val targetId = Validation.sessionId(payload.targetId, "targetId")
         ApiTime.requireSaneInstant(payload.deletedAtEpochMillis)
         val day = if (payload.kind == "focus_session") {
             syncRepository.deleteFocusSession(connection, userId, targetId)
@@ -358,7 +360,7 @@ class SyncService(
             "tombstone",
             buildJsonObject {
                 put("kind", payload.kind)
-                put("targetId", payload.targetId)
+                put("targetId", targetId)
                 put("deletedAtEpochMillis", payload.deletedAtEpochMillis)
             },
         )

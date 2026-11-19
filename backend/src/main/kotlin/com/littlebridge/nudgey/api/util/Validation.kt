@@ -5,6 +5,7 @@ import java.util.UUID
 
 object Validation {
     private val uuid = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+    private val sessionIdPattern = Regex("^[A-Za-z0-9._:-]{1,128}$")
     private val semver = Regex("^[0-9]+\\.[0-9]+\\.[0-9]+([+-][0-9A-Za-z.-]+)?$")
     private val locale = Regex("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
 
@@ -12,6 +13,13 @@ object Validation {
         val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: badRequest("$field is required")
         if (!uuid.matches(value)) badRequest("$field must be a UUID")
         return UUID.fromString(value)
+    }
+
+    /** Session ids are client-generated and opaque; UUIDs are not required. */
+    fun sessionId(raw: String?, field: String = "sessionId"): String {
+        val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: badRequest("$field is required")
+        if (!sessionIdPattern.matches(value)) badRequest("$field is invalid")
+        return value
     }
 
     fun semver(raw: String?): String {
