@@ -133,6 +133,7 @@ fun HomeScreen(
 
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         HomeBackdrop(modifier = Modifier.layerBackdrop(homeBackdrop))
+        OceanWaterLighting(modifier = Modifier.fillMaxSize())
         OceanHomeAquarium(
             totalFocusSessions = totalFocusSessions,
             modifier = Modifier.fillMaxSize(),

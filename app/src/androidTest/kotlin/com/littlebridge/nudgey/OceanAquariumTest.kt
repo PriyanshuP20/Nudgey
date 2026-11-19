@@ -49,12 +49,16 @@ class OceanAquariumTest {
 
         themeController.setChoice(ThemeChoice.OCEAN)
         waitForTag("home_aquarium")
+        waitForTag("home_water_lighting")
         composeRule.onNodeWithTag("home_aquarium", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("home_water_lighting", useUnmergedTree = true).assertIsDisplayed()
 
         themeController.setChoice(ThemeChoice.FOREST)
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithTag("home_aquarium", useUnmergedTree = true)
-                .fetchSemanticsNodes().isEmpty()
+                .fetchSemanticsNodes().isEmpty() &&
+                composeRule.onAllNodesWithTag("home_water_lighting", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty()
         }
     }
 
