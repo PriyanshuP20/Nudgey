@@ -425,13 +425,14 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 
 - **Focus:** four layered vector fish chase the progress arc. A detailed clownfish leads the leading edge and rotates with the tangent; three smaller fish fade in behind at 5%, 11%, and 16.5% of the session, so the school grows as the timer advances. Each fish has counter-shaded body volume, a forked caudal fin, three white bars, gill line, eye with a specular highlight, and translucent dorsal/anal/pectoral fins; tails and pectorals animate. Ocean-only; Forest/White/Dark keep their botanical rings.
 - **Bug fixed:** the shared fish renderer rotated around the canvas centre after translating to the fish position, which drew fish off the ring. It now rotates around the fish's own origin, so the Focus school and the Home school stay anchored.
+- **Settings:** every Ocean icon tile carries a small whirlpool. One 16-second clock is provided by `SettingsPage`, and each tile rotates a low-alpha sweep plus two spiral arcs behind its icon. The icon stays upright so symbols and labels remain readable; reduced motion freezes the vortex. Forest/White/Dark do not draw the swirl.
 - **Missions:** the turtle medallion is now a porthole. The artwork is clipped inside a static accent ring and glides on a slow 12-second pan/zoom/tilt cycle, so the turtle appears to swim inside the frame. Reduced motion freezes the pose; Forest keeps its static sapling.
 - **Home:** a school swims slowly through the open header water. One fish joins per five completed focus sessions, capped at six; colors cycle through Ocean coral/teal/aqua/white. The count is derived from the full completed-session history, so focusing is the only way to grow the school.
 - **Efficiency:** one shared infinite transition per surface, code-drawn fish (no bitmaps). Four focus fish are still cheap because every fish shares the same paths and palette.
 - **Tests:** `FocusFishSchoolTest` (growth thresholds, trailing order, fade-in, clamped progress), `HomeAquariumTest` (fish-count growth/cap), `OceanAquariumTest` (school follows the Ocean theme).
 - **Verification:** 32 standard + 5 opt-in adaptive device tests pass (37 total); 138 host/unit/backend tests pass (4 app unit, 119 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the four-fish Focus school and the Home school; Forest Focus renders no fish. Two Missions frames 3 seconds apart confirm the turtle glides inside its porthole.
 - **Status:** VERIFIED
-- **Commits:** `d6520a6`, `23438d2`, `9ce5f35`
+- **Commits:** `d6520a6`, `23438d2`, `9ce5f35`, `a65dcfe`
 
 ### Activity duration choice + living Home water
 
