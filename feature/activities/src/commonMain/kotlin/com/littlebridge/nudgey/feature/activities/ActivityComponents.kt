@@ -90,6 +90,7 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 internal val LocalActivityGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
@@ -198,9 +199,9 @@ internal fun ActivityTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = NudgeySpacing.XLarge),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
     ) {
         ActivityCircleButton(
             icon = Icons.Outlined.ArrowBack,
@@ -268,7 +269,7 @@ internal fun ActivitySearchField(
             .then(surface)
             .clip(shape)
             .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.65f), shape)
-            .padding(start = 18.dp, end = 8.dp),
+            .padding(start = NudgeySpacing.XLarge, end = NudgeySpacing.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -277,7 +278,7 @@ internal fun ActivitySearchField(
             tint = palette.textMid,
             modifier = Modifier.size(23.dp),
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Box(modifier = Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
@@ -585,7 +586,7 @@ internal fun ActivitySectionHeader(
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(50))
                     .clickable(onClick = onSeeAll)
-                    .padding(start = 8.dp),
+                    .padding(start = NudgeySpacing.Small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -654,13 +655,13 @@ internal fun FeaturedActivityCard(
                 icon = Icons.Outlined.Schedule,
                 opaque = oceanArt != null,
                 prominent = oceanArt != null,
-                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Medium),
             )
             if (oceanArt == null) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(14.dp)
+                        .padding(NudgeySpacing.Large)
                         .size(46.dp)
                         .clip(CircleShape)
                         .background(palette.accent),
@@ -676,7 +677,7 @@ internal fun FeaturedActivityCard(
             }
         }
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 10.dp, end = 12.dp, bottom = 16.dp),
+            modifier = Modifier.padding(start = NudgeySpacing.Large, top = 10.dp, end = NudgeySpacing.Medium, bottom = NudgeySpacing.Large),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -688,7 +689,7 @@ internal fun FeaturedActivityCard(
                     ),
                     color = palette.textHigh,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
                 Text(
                     text = activity.shortDescription,
                     style = MaterialTheme.typography.bodyMedium,
@@ -755,7 +756,7 @@ internal fun QuickPickCard(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(4.dp)
+                        .padding(NudgeySpacing.XSmall)
                         .size(48.dp)
                         .testTag("activity_favorite")
                         .clickable(role = Role.Button, onClick = onFavoriteClick),
@@ -783,13 +784,13 @@ internal fun QuickPickCard(
                     text = activity.durationLabel,
                     icon = Icons.Outlined.Schedule,
                     opaque = true,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Small),
                 )
             } else {
                 ActivityPill(
                     text = activity.durationLabel,
                     icon = Icons.Outlined.Schedule,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Small),
                 )
                 Box(
                     modifier = Modifier
@@ -811,7 +812,7 @@ internal fun QuickPickCard(
             }
         }
         Row(
-            modifier = Modifier.padding(start = 11.dp, top = 9.dp, end = 7.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = 11.dp, top = 9.dp, end = 7.dp, bottom = NudgeySpacing.Medium),
             verticalAlignment = Alignment.Top,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -825,7 +826,7 @@ internal fun QuickPickCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
                 Text(
                     text = activity.shortDescription,
                     style = MaterialTheme.typography.bodySmall,
@@ -881,7 +882,7 @@ internal fun GridActivityCard(
             ActivityPill(
                 text = activity.durationLabel,
                 icon = Icons.Outlined.Schedule,
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Small),
             )
             Box(
                 modifier = Modifier
@@ -901,7 +902,7 @@ internal fun GridActivityCard(
                 )
             }
         }
-        Column(modifier = Modifier.padding(start = 11.dp, top = 8.dp, end = 8.dp, bottom = 12.dp)) {
+        Column(modifier = Modifier.padding(start = 11.dp, top = NudgeySpacing.Small, end = NudgeySpacing.Small, bottom = NudgeySpacing.Medium)) {
             Text(
                 text = activity.categoryLabel,
                 style = MaterialTheme.typography.labelSmall,
@@ -935,7 +936,7 @@ internal fun GridActivityCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
             Text(
                 text = activity.shortDescription,
                 style = MaterialTheme.typography.bodySmall,
@@ -963,7 +964,7 @@ internal fun ActivityPrimaryButton(
             .clip(RoundedCornerShape(50))
             .background(if (enabled) palette.accent else palette.accent.copy(alpha = 0.28f))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 14.dp),
+            .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -1010,7 +1011,7 @@ internal fun ActivityEmptyState(
                 shadowRadius = 12.dp,
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .padding(24.dp),
+            .padding(NudgeySpacing.XXLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(

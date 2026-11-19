@@ -85,6 +85,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun FocusModeSettingsScreen(
@@ -107,8 +108,8 @@ fun FocusModeSettingsScreen(
 
     SettingsPage(modifier = modifier) {
         FocusSettingsHero(onBack = onBack)
-        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-            Spacer(modifier = Modifier.height(4.dp))
+        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+            Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
             if (isOcean) {
                 DurationCard(
                     icon = Icons.Outlined.Timer,
@@ -129,7 +130,7 @@ fun FocusModeSettingsScreen(
                         )
                     },
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                 DurationCard(
                     icon = Icons.Outlined.LocalCafe,
                     title = stringResource(Res.string.focus_settings_short_break),
@@ -149,7 +150,7 @@ fun FocusModeSettingsScreen(
                         )
                     },
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                 DurationCard(
                     icon = Icons.Outlined.Layers,
                     title = stringResource(Res.string.focus_settings_long_break),
@@ -234,7 +235,7 @@ fun FocusModeSettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             FocusSoundSection(
                 sound = state.focusSound,
                 volume = state.focusSoundVolume,
@@ -242,7 +243,7 @@ fun FocusModeSettingsScreen(
                 onVolumeChange = viewModel::setFocusSoundVolume,
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             GlassSection {
                 SettingsToggleRow(
                     title = stringResource(Res.string.focus_settings_auto_break),
@@ -309,10 +310,10 @@ fun FocusModeSettingsScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             FocusAboutCard()
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         }
     }
 
@@ -364,7 +365,7 @@ private fun FocusSoundSection(
         )
         if (sound != FocusSound.NONE) {
             SettingsDivider(startPadding = 70.dp)
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(Res.string.focus_settings_sound_volume),
@@ -429,7 +430,7 @@ private fun FocusSoundOptionRow(
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .clickable(role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = NudgeySpacing.Medium, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -545,13 +546,13 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
             onClick = onBack,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(start = 18.dp, top = 10.dp)
+                .padding(start = NudgeySpacing.XLarge, top = 10.dp)
                 .align(Alignment.TopStart),
         )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 22.dp, end = 22.dp, bottom = 20.dp),
+                .padding(start = NudgeySpacing.XXLarge, end = NudgeySpacing.XXLarge, bottom = NudgeySpacing.XLarge),
         ) {
             if (isOcean) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -570,7 +571,7 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                             modifier = Modifier.size(26.dp),
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
                     Text(
                         text = buildAnnotatedString {
                             append(titleFirst)
@@ -597,7 +598,7 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
             }
             Text(
                 text = stringResource(Res.string.focus_settings_subtitle),
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                 style = MaterialTheme.typography.bodyMedium,
                 color = SettingsColors.TextMuted,
             )
@@ -643,7 +644,7 @@ private fun DurationSelector(
 ) {
     val isCustom = value !in options
     val palette = nudgeyTheme().palette
-    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp)) {
+    Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Large)) {
         Row(verticalAlignment = Alignment.Top) {
             if (icon != null) {
                 Box(
@@ -661,7 +662,7 @@ private fun DurationSelector(
                         modifier = Modifier.size(21.dp),
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -681,7 +682,7 @@ private fun DurationSelector(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
         SelectionPillRow {
             options.forEach { option ->
                 SelectionPill(
@@ -781,7 +782,7 @@ private fun FocusAboutCard() {
     val palette = nudgeyTheme().palette
     GlassSection {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(NudgeySpacing.Large),
             verticalAlignment = Alignment.Top,
         ) {
             Box(
@@ -798,7 +799,7 @@ private fun FocusAboutCard() {
                     modifier = Modifier.size(20.dp),
                 )
             }
-            Column(modifier = Modifier.padding(start = 12.dp)) {
+            Column(modifier = Modifier.padding(start = NudgeySpacing.Medium)) {
                 Text(
                     text = stringResource(Res.string.focus_settings_about_title),
                     style = MaterialTheme.typography.titleSmall.copy(
@@ -864,13 +865,13 @@ private fun CustomNumberDialog(
                 onClick = { if (value < editor.max) value += 1 },
             )
         }
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_save),
             onClick = { onSave(value) },
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_cancel),
             onClick = onDismiss,

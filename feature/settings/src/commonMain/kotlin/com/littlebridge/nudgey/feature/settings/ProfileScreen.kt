@@ -84,6 +84,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 import com.littlebridge.nudgey.core.designsystem.NudgeyRingWeight
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun ProfileScreen(
@@ -113,18 +114,18 @@ fun ProfileScreen(
             onBack = onBack,
             onSettings = onSettingsClick,
         )
-        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-            Spacer(modifier = Modifier.height(12.dp))
+        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             ProfileStatsCard(state)
             if (nudgeyTheme().id == ThemeId.OCEAN) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 TideCompanionCard(
                     selected = state.companion,
                     streakDays = state.currentStreak,
                     onSelect = viewModel::selectCompanion,
                 )
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             GlassSection {
                 SettingsRow(
                     title = stringResource(Res.string.profile_edit_row),
@@ -139,7 +140,7 @@ fun ProfileScreen(
                     },
                 )
             }
-            Spacer(modifier = Modifier.height(24.dp + bottomContentPadding))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge + bottomContentPadding))
         }
     }
 
@@ -187,7 +188,7 @@ private fun ProfileHero(
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 20.dp)
+                .padding(top = NudgeySpacing.XLarge)
                 .size(240.dp)
                 .background(
                     Brush.radialGradient(
@@ -214,7 +215,7 @@ private fun ProfileHero(
             onClick = onBack,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(start = 18.dp, top = 10.dp)
+                .padding(start = NudgeySpacing.XLarge, top = 10.dp)
                 .align(Alignment.TopStart),
         )
         if (onSettings != null) {
@@ -222,7 +223,7 @@ private fun ProfileHero(
                 onClick = onSettings,
                 modifier = Modifier
                     .statusBarsPadding()
-                    .padding(end = 18.dp, top = 10.dp)
+                    .padding(end = NudgeySpacing.XLarge, top = 10.dp)
                     .align(Alignment.TopEnd),
             )
         }
@@ -252,7 +253,7 @@ private fun ProfileHero(
                             ),
                             shape = CircleShape,
                         )
-                        .padding(4.dp)
+                        .padding(NudgeySpacing.XSmall)
                         .clip(CircleShape),
                 ) {
                     ProfileAvatarImage(
@@ -281,7 +282,7 @@ private fun ProfileHero(
             }
             Text(
                 text = name,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = NudgeySpacing.Medium),
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 26.sp,
@@ -313,7 +314,7 @@ private fun LoginModePill(label: String) {
             .clip(CircleShape)
             .background(SettingsColors.Lime.copy(alpha = 0.10f))
             .border(1.dp, SettingsColors.Lime.copy(alpha = 0.30f), CircleShape)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = NudgeySpacing.Medium, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -361,7 +362,7 @@ private fun TideCompanionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(NudgeySpacing.Large)
                 .testTag("profile_companion"),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -416,10 +417,10 @@ private fun TideCompanionCard(
                 color = SettingsColors.Lime,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
             ) {
                 OceanCompanion.entries.forEach { companion ->
                     CompanionChoice(
@@ -504,7 +505,7 @@ private fun CompanionChoice(
             companion = companion,
             modifier = Modifier.size(54.dp).clip(CircleShape),
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
@@ -518,7 +519,7 @@ private fun CompanionChoice(
 private fun ProfileStatsCard(state: ProfileUiState) {
     GlassSection {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = NudgeySpacing.Large),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ProfileStat(
@@ -565,7 +566,7 @@ private fun ProfileStat(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(horizontal = 4.dp),
+        modifier = modifier.padding(horizontal = NudgeySpacing.XSmall),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
@@ -576,7 +577,7 @@ private fun ProfileStat(
         )
         Text(
             text = value,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = NudgeySpacing.XSmall),
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -647,7 +648,7 @@ private fun ProfileDetailsDialog(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            Column(modifier = Modifier.padding(start = 14.dp).weight(1f)) {
+            Column(modifier = Modifier.padding(start = NudgeySpacing.Large).weight(1f)) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleMedium,
@@ -668,7 +669,7 @@ private fun ProfileDetailsDialog(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         Row {
             SettingsDialogAction(
                 label = stringResource(Res.string.profile_change_photo),
@@ -677,7 +678,7 @@ private fun ProfileDetailsDialog(
                 primary = false,
             )
             if (state.localAvatarPath != null) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(NudgeySpacing.Small))
                 SettingsDialogAction(
                     label = stringResource(Res.string.profile_remove_photo),
                     onClick = onRemoveAvatar,
@@ -686,7 +687,7 @@ private fun ProfileDetailsDialog(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         Text(
             text = stringResource(Res.string.profile_name_label),
             style = MaterialTheme.typography.labelMedium,
@@ -719,25 +720,25 @@ private fun ProfileDetailsDialog(
                 unfocusedContainerColor = palette.glassBorderTop.copy(alpha = 0.04f),
             ),
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         Text(
             text = stringResource(Res.string.profile_email_label),
             style = MaterialTheme.typography.labelMedium,
             color = SettingsColors.TextMuted,
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
         Text(
             text = email ?: stringResource(Res.string.profile_no_email),
             style = MaterialTheme.typography.bodyMedium,
             color = SettingsColors.Text,
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
         Text(
             text = stringResource(Res.string.profile_login_label),
             style = MaterialTheme.typography.labelMedium,
             color = SettingsColors.TextMuted,
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
         Text(
             text = loginMode,
             style = MaterialTheme.typography.bodyMedium,
@@ -751,7 +752,7 @@ private fun ProfileDetailsDialog(
                 color = SettingsColors.Coral,
             )
         }
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         SettingsDialogAction(
             label = stringResource(Res.string.profile_save),
             onClick = {
@@ -761,7 +762,7 @@ private fun ProfileDetailsDialog(
             modifier = Modifier.fillMaxWidth(),
             primary = true,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,

@@ -106,6 +106,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun SettingsScreen(
@@ -197,20 +198,20 @@ private fun SettingsContent(
     SettingsPage(modifier = modifier, bottomContentPadding = bottomContentPadding) {
         SettingsHero(onBack = onBack)
         val wide = LocalWideContent.current
-        Box(modifier = Modifier.padding(horizontal = 18.dp)) {
+        Box(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
             if (wide) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("settings_wide"),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XXLarge),
                 ) {
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .testTag("settings_left_column"),
                     ) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                         SettingsAccountSection(
                             state = state,
                             accountName = accountName,
@@ -218,19 +219,19 @@ private fun SettingsContent(
                             onUpgradeGuest = onUpgradeGuest,
                             onLogOutRequest = { showLogOutDialog = true },
                         )
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                         SettingsFocusExperienceSection(
                             onFocusModeClick = onFocusModeClick,
                             onNotificationsClick = { dialog = SettingsDialog.Notifications },
                             onDndClick = { dialog = SettingsDialog.Dnd },
                         )
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                         SettingsPersonalizationSection(
                             themesFeatureEnabled = state.themesFeatureEnabled,
                             onAppearanceClick = { dialog = SettingsDialog.Appearance },
                             onLanguageClick = { dialog = SettingsDialog.Language },
                         )
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                         SettingsAccessibilitySection(
                             reduceMotion = state.reduceMotion,
                             hapticsEnabled = state.hapticsEnabled,
@@ -243,7 +244,7 @@ private fun SettingsContent(
                             .weight(1f)
                             .testTag("settings_right_column"),
                     ) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                         SettingsDataPrivacySection(
                             telemetryConsentGranted = state.telemetryConsentGranted,
                             onTelemetryConsentChange = onTelemetryConsentChange,
@@ -251,20 +252,20 @@ private fun SettingsContent(
                             onDeleteDataRequest = { showDeleteDataDialog = true },
                             onDeleteAccountRequest = { showDeleteAccountDialog = true },
                         )
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                         SettingsAboutSection(
                             debugTools = state.debugTools,
                             onAboutClick = { dialog = SettingsDialog.About },
                             onDeveloperClick = { dialog = SettingsDialog.Developer },
                         )
-                        Spacer(modifier = Modifier.height(18.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                         SettingsBrandFooter()
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     }
                 }
             } else {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                     SettingsAccountSection(
                         state = state,
                         accountName = accountName,
@@ -272,26 +273,26 @@ private fun SettingsContent(
                         onUpgradeGuest = onUpgradeGuest,
                         onLogOutRequest = { showLogOutDialog = true },
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     SettingsFocusExperienceSection(
                         onFocusModeClick = onFocusModeClick,
                         onNotificationsClick = { dialog = SettingsDialog.Notifications },
                         onDndClick = { dialog = SettingsDialog.Dnd },
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     SettingsPersonalizationSection(
                         themesFeatureEnabled = state.themesFeatureEnabled,
                         onAppearanceClick = { dialog = SettingsDialog.Appearance },
                         onLanguageClick = { dialog = SettingsDialog.Language },
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     SettingsAccessibilitySection(
                         reduceMotion = state.reduceMotion,
                         hapticsEnabled = state.hapticsEnabled,
                         onReduceMotionChange = onReduceMotionChange,
                         onHapticsChange = onHapticsChange,
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     SettingsDataPrivacySection(
                         telemetryConsentGranted = state.telemetryConsentGranted,
                         onTelemetryConsentChange = onTelemetryConsentChange,
@@ -299,15 +300,15 @@ private fun SettingsContent(
                         onDeleteDataRequest = { showDeleteDataDialog = true },
                         onDeleteAccountRequest = { showDeleteAccountDialog = true },
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     SettingsAboutSection(
                         debugTools = state.debugTools,
                         onAboutClick = { dialog = SettingsDialog.About },
                         onDeveloperClick = { dialog = SettingsDialog.Developer },
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                     SettingsBrandFooter()
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 }
             }
         }
@@ -319,7 +320,7 @@ private fun SettingsContent(
             onDismiss = { showDeleteDataDialog = false },
         ) {
             SettingsDialogBody(stringResource(Res.string.settings_delete_data_body))
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_delete_data_confirm),
                 onClick = {
@@ -329,7 +330,7 @@ private fun SettingsContent(
                 modifier = Modifier.fillMaxWidth(),
                 primary = false,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_cancel),
                 onClick = { showDeleteDataDialog = false },
@@ -359,7 +360,7 @@ private fun SettingsContent(
                     },
                 ),
             )
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             if (state.isGuest) {
                 SettingsDialogAction(
                     label = stringResource(Res.string.settings_guest_logout_create),
@@ -370,7 +371,7 @@ private fun SettingsContent(
                     modifier = Modifier.fillMaxWidth(),
                     primary = true,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                 SettingsDialogAction(
                     label = stringResource(Res.string.settings_guest_logout_confirm),
                     onClick = {
@@ -391,7 +392,7 @@ private fun SettingsContent(
                     primary = true,
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_cancel),
                 onClick = { showLogOutDialog = false },
@@ -407,7 +408,7 @@ private fun SettingsContent(
             onDismiss = { showDeleteAccountDialog = false },
         ) {
             SettingsDialogBody(stringResource(Res.string.settings_delete_account_body))
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_delete_account_confirm),
                 onClick = {
@@ -417,7 +418,7 @@ private fun SettingsContent(
                 modifier = Modifier.fillMaxWidth(),
                 primary = false,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_cancel),
                 onClick = { showDeleteAccountDialog = false },
@@ -553,13 +554,13 @@ private fun SettingsHero(onBack: () -> Unit) {
             onClick = onBack,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(start = 18.dp, top = 10.dp)
+                .padding(start = NudgeySpacing.XLarge, top = 10.dp)
                 .align(Alignment.TopStart),
         )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
+                .padding(start = NudgeySpacing.XXLarge, end = NudgeySpacing.XXLarge, bottom = NudgeySpacing.XXLarge),
         ) {
             if (usesGear) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -578,7 +579,7 @@ private fun SettingsHero(onBack: () -> Unit) {
                             modifier = Modifier.size(24.dp),
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
                     Text(
                         text = stringResource(Res.string.settings_title),
                         style = MaterialTheme.typography.displaySmall.copy(
@@ -705,7 +706,7 @@ private fun ProfilePreviewRow(
             .fillMaxWidth()
             .height(104.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = NudgeySpacing.Large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -738,7 +739,7 @@ private fun ProfilePreviewRow(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 14.dp),
+                .padding(start = NudgeySpacing.Large),
         ) {
             Text(
                 text = name,
@@ -761,7 +762,7 @@ private fun ProfilePreviewRow(
             )
             Text(
                 text = stringResource(Res.string.profile_view),
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -783,13 +784,13 @@ private fun SettingsActionInfoDialog(
 ) {
     NudgeySettingsDialog(title = title, onDismiss = onDismiss) {
         SettingsDialogBody(body)
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         SettingsDialogAction(
             label = actionLabel,
             onClick = onAction,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_cancel),
             onClick = onDismiss,
@@ -819,7 +820,7 @@ private fun SettingsNotificationsDialog(
                 },
             ),
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -836,7 +837,7 @@ private fun SettingsNotificationsDialog(
                     shadowRadius = 6.dp,
                     sheenAlpha = palette.glassSheen.alpha,
                 )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -855,7 +856,7 @@ private fun SettingsNotificationsDialog(
                 color = if (granted) SettingsColors.Lime else SettingsColors.Coral,
             )
         }
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         SettingsDialogAction(
             label = stringResource(
                 if (granted || !requestable) {
@@ -868,7 +869,7 @@ private fun SettingsNotificationsDialog(
             modifier = Modifier.fillMaxWidth(),
             primary = true,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,
@@ -908,7 +909,7 @@ private fun SettingsThemeDialog(
             }
             Spacer(modifier = Modifier.height(10.dp))
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
         Text(
             text = stringResource(Res.string.settings_app_icon),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -920,8 +921,8 @@ private fun SettingsThemeDialog(
             style = MaterialTheme.typography.bodySmall,
             color = SettingsColors.TextMuted,
         )
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        Row(horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge)) {
             LauncherIconOption(
                 label = stringResource(Res.string.settings_app_icon_classic),
                 drawable = SettingsRes.drawable.app_icon_classic,
@@ -1038,7 +1039,7 @@ private fun ThemePreviewTile(
                         .clip(RoundedCornerShape(3.dp))
                         .background(palette.textHigh.copy(alpha = 0.82f)),
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
                 Box(
                     modifier = Modifier
                         .width(42.dp)
@@ -1102,7 +1103,7 @@ private fun LauncherIconOption(
                     color = if (selected) palette.accent else SettingsColors.Border,
                     shape = shape,
                 )
-                .padding(4.dp)
+                .padding(NudgeySpacing.XSmall)
                 .clip(RoundedCornerShape(NudgeyRadius.Medium))
                 .clickable(role = Role.RadioButton) {
                     if (hapticsEnabled) {
@@ -1121,7 +1122,7 @@ private fun LauncherIconOption(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(4.dp)
+                        .padding(NudgeySpacing.XSmall)
                         .size(18.dp)
                         .clip(CircleShape)
                         .background(palette.accent),
@@ -1175,7 +1176,7 @@ private fun SettingsAboutDialog(
 ) {
     NudgeySettingsDialog(title = stringResource(Res.string.settings_about_dialog_title), onDismiss = onDismiss) {
         SettingsDialogBody(stringResource(Res.string.settings_about_dialog_body))
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,
@@ -1187,13 +1188,13 @@ private fun SettingsAboutDialog(
 @Composable
 private fun AboutLine(label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = NudgeySpacing.XSmall),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = SettingsColors.TextFaint)
         Text(
             value,
-            modifier = Modifier.padding(start = 12.dp),
+            modifier = Modifier.padding(start = NudgeySpacing.Medium),
             style = MaterialTheme.typography.bodySmall,
             color = SettingsColors.TextMuted,
             maxLines = 1,
@@ -1227,10 +1228,10 @@ private fun SettingsDeveloperDialog(
                         role = Role.Switch,
                         onValueChange = { onSetFeatureFlag(row.feature, it) },
                     )
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = NudgeySpacing.Small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = NudgeySpacing.Medium)) {
                     Text(
                         text = row.feature.key,
                         style = MaterialTheme.typography.bodyMedium,
@@ -1249,51 +1250,51 @@ private fun SettingsDeveloperDialog(
                 SettingsSwitchIndicator(checked = row.enabled)
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_reset_flags),
             onClick = onClearOverrides,
             modifier = Modifier.fillMaxWidth(),
             primary = false,
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         Text(
             text = stringResource(Res.string.settings_telemetry),
             style = MaterialTheme.typography.labelMedium,
             color = SettingsColors.TextFaint,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_log_event),
             onClick = onLogTestEvent,
             modifier = Modifier.fillMaxWidth(),
             primary = false,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_record_non_fatal),
             onClick = onRecordNonFatalError,
             modifier = Modifier.fillMaxWidth(),
             primary = false,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_deep_link_home),
             onClick = { onSimulateDeepLink("nudgey://home") },
             modifier = Modifier.fillMaxWidth(),
             primary = false,
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         Text(
             text = stringResource(Res.string.settings_developer_config),
             style = MaterialTheme.typography.labelMedium,
             color = SettingsColors.TextFaint,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         AboutLine(stringResource(Res.string.settings_about_auth), state.authModeName)
         AboutLine(stringResource(Res.string.settings_about_telemetry), state.telemetryModeName)
         AboutLine(stringResource(Res.string.settings_about_api), state.apiBaseUrl)
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,

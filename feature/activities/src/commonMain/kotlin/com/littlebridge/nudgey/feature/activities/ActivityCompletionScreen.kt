@@ -59,6 +59,7 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun ActivityCompletionScreen(
@@ -135,7 +136,7 @@ fun ActivityCompletionScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = NudgeySpacing.XLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ActivityTopBar(
@@ -213,16 +214,16 @@ fun ActivityCompletionScreen(
                 color = palette.accentInk,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Text(
                 text = stringResource(Res.string.activity_completed_body),
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
                 color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
             if (session != null) {
                 CompletionMetrics(
                     durationMinutes = ((session.durationMillis + 59_999L) / 60_000L).toInt(),
@@ -269,7 +270,7 @@ fun ActivityCompletionScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         }
 
         if (!state.loaded || session == null) {
@@ -279,14 +280,14 @@ fun ActivityCompletionScreen(
                     body = stringResource(Res.string.activity_completion_not_found_body),
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .padding(horizontal = 24.dp),
+                        .padding(horizontal = NudgeySpacing.XXLarge),
                 )
             }
         }
 
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(NudgeySpacing.Large),
         )
     }
 }
@@ -319,7 +320,7 @@ private fun CompletionMetrics(durationMinutes: Int, streakDays: Int) {
             .then(surface)
             .clip(shape)
             .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.55f), shape)
-            .padding(vertical = 16.dp),
+            .padding(vertical = NudgeySpacing.Large),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {

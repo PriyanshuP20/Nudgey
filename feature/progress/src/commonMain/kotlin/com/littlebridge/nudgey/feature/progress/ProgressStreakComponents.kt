@@ -52,6 +52,7 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 internal fun ProgressStreakCalendarCard(
@@ -87,7 +88,7 @@ internal fun ProgressStreakCalendarCard(
                         .clip(RoundedCornerShape(NudgeyRadius.Medium))
                         .background(palette.glassBorderTop.copy(alpha = 0.035f))
                         .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(NudgeyRadius.Medium))
-                        .padding(horizontal = 5.dp, vertical = 4.dp),
+                        .padding(horizontal = 5.dp, vertical = NudgeySpacing.XSmall),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CalendarArrow(
@@ -168,7 +169,7 @@ internal fun ProgressStreakCalendarCard(
                     )
                     Text(
                         text = stringResource(Res.string.progress_streak_calendar_desc),
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp, lineHeight = 13.sp),
                         color = ProgressColors.TextMuted,
                         textAlign = TextAlign.Center,
@@ -321,14 +322,14 @@ internal fun ProgressMilestoneCard(
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 15.sp),
                 color = ProgressColors.TextMuted,
             )
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             Box(modifier = Modifier.fillMaxWidth()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(0.86f)
                         .height(1.dp)
                         .align(Alignment.Center)
-                        .padding(horizontal = 20.dp)
+                        .padding(horizontal = NudgeySpacing.XLarge)
                         .background(ProgressColors.Lime.copy(alpha = 0.32f)),
                 )
                 Row(

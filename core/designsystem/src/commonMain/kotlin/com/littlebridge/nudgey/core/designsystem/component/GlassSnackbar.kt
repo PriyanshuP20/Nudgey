@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 /** Shared glass snackbar host used above the floating navigation bar. */
 @Composable
@@ -33,7 +34,7 @@ fun NudgeyGlassSnackbarHost(
         Snackbar(
             snackbarData = data,
             modifier = Modifier
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = NudgeySpacing.Large)
                 .shadow(
                     elevation = 16.dp,
                     shape = shape,

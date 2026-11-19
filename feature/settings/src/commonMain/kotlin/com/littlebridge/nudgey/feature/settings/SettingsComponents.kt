@@ -88,6 +88,7 @@ import coil3.compose.AsyncImage
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyGlassLevel
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
@@ -108,6 +109,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 internal object SettingsColors {
     val Background: Color
@@ -205,17 +207,19 @@ internal fun Modifier.settingsGlassSurface(
     shape: Shape,
     tintTop: Color,
     tintBottom: Color,
-    blurRadius: Dp = 12.dp,
-    lensHeight: Dp = 20.dp,
-    lensAmount: Dp = 26.dp,
-    shadowRadius: Dp = 16.dp,
+    level: NudgeyGlassLevel = NudgeyGlassLevel.Card,
+    blurRadius: Dp = level.blurRadius,
+    lensHeight: Dp = level.lensHeight,
+    lensAmount: Dp = level.lensAmount,
+    shadowRadius: Dp = level.shadowRadius,
     shadowColor: Color = Color.Black.copy(alpha = 0.30f),
-    highlightAlpha: Float = 0.92f,
+    highlightAlpha: Float = level.highlightAlpha,
 ): Modifier = nudgeyGlassSurface(
     backdrop = backdrop,
     shape = shape,
     tintTop = tintTop,
     tintBottom = tintBottom,
+    level = level,
     blurRadius = blurRadius,
     lensHeight = lensHeight,
     lensAmount = lensAmount,
@@ -236,10 +240,7 @@ internal fun Modifier.settingsGlassCircle(
     shape = CircleShape,
     tintTop = tintTop,
     tintBottom = tintBottom,
-    blurRadius = 8.dp,
-    lensHeight = 10.dp,
-    lensAmount = 14.dp,
-    shadowRadius = 8.dp,
+    level = NudgeyGlassLevel.Control,
     shadowColor = Color.Black.copy(alpha = 0.30f),
 )
 
@@ -254,9 +255,7 @@ internal fun Modifier.settingsGlassPill(
     shape = SettingsPillShape,
     tintTop = tintTop,
     tintBottom = tintBottom,
-    blurRadius = 6.dp,
-    lensHeight = 8.dp,
-    lensAmount = 10.dp,
+    level = NudgeyGlassLevel.Pill,
     shadowRadius = if (selected) 12.dp else 8.dp,
     shadowColor = if (selected) {
         SettingsColors.Lime.copy(alpha = 0.34f)
@@ -662,11 +661,11 @@ internal fun SettingsRow(
             .fillMaxWidth()
             .heightIn(min = 68.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Large))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -694,9 +693,9 @@ internal fun SettingsRow(
             }
         }
         Row(
-            modifier = Modifier.padding(start = 8.dp),
+            modifier = Modifier.padding(start = NudgeySpacing.Small),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall),
             content = trailing,
         )
     }
@@ -720,11 +719,11 @@ internal fun SettingsToggleRow(
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Large))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -749,7 +748,7 @@ internal fun SettingsToggleRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         SettingsSwitchIndicator(checked = checked)
     }
 }
@@ -878,7 +877,7 @@ internal fun SelectionPill(
             .widthIn(min = 52.dp)
             .clip(shape)
             .border(if (selected) 1.5.dp else 1.dp, border, shape)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = NudgeySpacing.Small, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -913,7 +912,7 @@ internal fun SelectionPillRow(
     androidx.compose.foundation.layout.FlowRow(
         modifier = modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         content = content,
     )
 }
@@ -935,12 +934,8 @@ internal fun NudgeySettingsDialog(
             shape = shape,
             tintTop = palette.glassTintTop.copy(alpha = 0.20f),
             tintBottom = palette.glassTintBottom.copy(alpha = 0.28f),
-            blurRadius = 14.dp,
-            lensHeight = 20.dp,
-            lensAmount = 28.dp,
-            shadowRadius = 20.dp,
+            level = NudgeyGlassLevel.Page,
             shadowColor = Color.Black.copy(alpha = 0.45f),
-            highlightAlpha = 1f,
         )
     } else {
         Modifier
@@ -1032,7 +1027,7 @@ internal fun NudgeySettingsDialog(
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(22.dp),
+                    .padding(NudgeySpacing.XXLarge),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1071,7 +1066,7 @@ internal fun NudgeySettingsDialog(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 content()
             }
         }
@@ -1136,7 +1131,7 @@ internal fun SettingsDialogAction(
                 shape,
             )
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = NudgeySpacing.XLarge),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -1186,11 +1181,11 @@ internal fun SettingsChoiceRow(
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.invoke()
-        if (leading != null) Spacer(modifier = Modifier.width(12.dp))
+        if (leading != null) Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,

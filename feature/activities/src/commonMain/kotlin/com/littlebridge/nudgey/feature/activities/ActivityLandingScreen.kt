@@ -52,6 +52,7 @@ import com.littlebridge.nudgey.feature.activities.resources.activity_leaves
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun ActivityLandingScreen(
@@ -140,8 +141,8 @@ fun ActivityLandingScreen(
                 )
             }
             item {
-                Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-                    Spacer(modifier = Modifier.height(12.dp))
+                Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                     Text(
                         text = stringResource(Res.string.activity_landing_title_top),
                         style = MaterialTheme.typography.displaySmall.copy(
@@ -167,7 +168,7 @@ fun ActivityLandingScreen(
                         color = palette.textMid,
                         modifier = Modifier.fillMaxWidth(0.78f),
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                     ActivitySearchField(
                         query = state.query,
                         onQueryChange = viewModel::setQuery,
@@ -175,21 +176,21 @@ fun ActivityLandingScreen(
                         filterExpanded = state.filtersVisible,
                         filterActive = state.category != null,
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                     AnimatedVisibility(visible = state.filtersVisible) {
                         Column {
                             ActivityCategoryRail(
                                 selected = state.category,
                                 onSelect = viewModel::selectCategory,
                             )
-                            Spacer(modifier = Modifier.height(22.dp))
+                            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                         }
                     }
                     ActivitySectionHeader(
                         title = stringResource(Res.string.activity_featured),
                         onSeeAll = onOpenAll,
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                 }
             }
             item {
@@ -202,7 +203,7 @@ fun ActivityLandingScreen(
                             sharedTransition,
                             "activity-art-${featured.id}",
                         ),
-                        modifier = Modifier.padding(horizontal = 18.dp).testTag("activity_featured"),
+                        modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge).testTag("activity_featured"),
                     )
                 } else {
                     ActivityEmptyState(
@@ -212,13 +213,13 @@ fun ActivityLandingScreen(
                         body = stringResource(
                             if (state.favoritesOnly) Res.string.activity_empty_saved_body else Res.string.activity_empty_search_body,
                         ),
-                        modifier = Modifier.padding(horizontal = 18.dp),
+                        modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
                     )
                 }
             }
             if (activities.size > 1) {
                 item {
-                    Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
                         Spacer(modifier = Modifier.height(26.dp))
                         ActivitySectionHeader(
                             title = stringResource(Res.string.activity_quick_picks),
@@ -229,7 +230,7 @@ fun ActivityLandingScreen(
                 }
                 item {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(activities.drop(1).take(5), key = { it.id }) { activity ->
@@ -247,7 +248,7 @@ fun ActivityLandingScreen(
         }
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(NudgeySpacing.Large),
         )
     }
 

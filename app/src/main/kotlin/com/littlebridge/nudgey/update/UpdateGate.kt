@@ -43,6 +43,7 @@ import com.littlebridge.nudgey.localization.update_soft_title
 import com.littlebridge.nudgey.web.AndroidUrlOpener
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 /**
  * Enforces the server update policy (task_13): below minSupportedVersion the
@@ -96,7 +97,7 @@ fun UpdateGate() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(NudgeySpacing.XLarge)
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassOverlaySolid,
@@ -109,7 +110,7 @@ fun UpdateGate() {
                 )
                 .background(Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.04f), palette.glassTintBottom)))
                 .border(1.dp, palette.glassBorderBottom, RoundedCornerShape(NudgeyRadius.XLarge))
-                .padding(22.dp),
+                .padding(NudgeySpacing.XXLarge),
         ) {
             Text(
                 text = stringResource(

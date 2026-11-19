@@ -87,6 +87,7 @@ import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 internal object ProgressColors {
     val Background: Color
@@ -227,7 +228,7 @@ internal fun ProgressHeader(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 4.dp)
+                .padding(top = NudgeySpacing.XSmall)
                 .width(250.dp)
                 .height(250.dp)
                 .background(
@@ -248,7 +249,7 @@ internal fun ProgressHeader(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 4.dp)
+                .padding(top = NudgeySpacing.XSmall)
                 .width(226.dp)
                 .height(258.dp)
                 .testTag("progress_medallion"),
@@ -280,14 +281,14 @@ internal fun ProgressHeader(
             onClick = onRangeClick,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(start = 18.dp, top = 16.dp)
+                .padding(start = NudgeySpacing.XLarge, top = NudgeySpacing.Large)
                 .testTag("progress_date_chip")
                 .align(Alignment.TopStart),
         )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 22.dp, end = 22.dp, bottom = 20.dp),
+                .padding(start = NudgeySpacing.XXLarge, end = NudgeySpacing.XXLarge, bottom = NudgeySpacing.XLarge),
         ) {
             Text(
                 text = stringResource(Res.string.progress_title),
@@ -300,7 +301,7 @@ internal fun ProgressHeader(
             )
             Text(
                 text = stringResource(Res.string.progress_subtitle),
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
                 color = ProgressColors.TextMuted,
             )
@@ -336,7 +337,7 @@ private fun ProgressDateChip(
             .border(1.dp, ProgressColors.Border, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -395,7 +396,7 @@ internal fun ProgressTabs(
             .then(track)
             .clip(shape)
             .border(1.dp, ProgressColors.Border, shape)
-            .padding(4.dp)
+            .padding(NudgeySpacing.XSmall)
             .selectableGroup(),
     ) {
         labels.forEach { (tab, label) ->
@@ -622,11 +623,11 @@ internal fun ProgressMetricGrid(
     val rows = metrics.chunked(resolvedColumns)
     val noPriorCount = metrics.count { it.change != null && progressChangeText(it.change) == null }
     val shareNoPriorNote = shouldShareNoPriorNote(noPriorCount)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small)) {
         rows.forEach { rowMetrics ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
             ) {
                 rowMetrics.forEach { metric ->
                     ProgressMetricCard(
@@ -702,7 +703,7 @@ private fun ProgressMetricCard(
             size = 32.dp,
             iconSize = 16.dp,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = metric.value,
             style = MaterialTheme.typography.titleLarge.copy(
@@ -1088,7 +1089,7 @@ internal fun ProgressDialogAction(
                 },
             )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = NudgeySpacing.XLarge),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -1118,7 +1119,7 @@ internal fun ProgressOptionRow(
                 RoundedCornerShape(NudgeyRadius.Medium),
             )
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -1149,7 +1150,7 @@ internal fun ProgressLoading(bottomPadding: Dp) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             NudgeyCircularLoader(size = 40.dp, strokeWidth = 4.dp)
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             Text(
                 text = stringResource(Res.string.progress_loading),
                 style = MaterialTheme.typography.bodyMedium,
@@ -1177,14 +1178,14 @@ internal fun ProgressError(
                 style = MaterialTheme.typography.bodyMedium,
                 color = ProgressColors.TextMuted,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(NudgeyRadius.Medium))
                     .background(ProgressColors.Lime.copy(alpha = 0.14f))
                     .border(1.dp, ProgressColors.Lime.copy(alpha = 0.35f), RoundedCornerShape(NudgeyRadius.Medium))
                     .clickable(role = Role.Button, onClick = onRetry)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -1212,7 +1213,7 @@ internal fun ProgressEmptyMessage(text: String, modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(ProgressColors.GlassSoft.copy(alpha = 0.035f))
             .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(NudgeyRadius.Medium))
-            .padding(16.dp),
+            .padding(NudgeySpacing.Large),
     ) {
         Text(
             text = text,

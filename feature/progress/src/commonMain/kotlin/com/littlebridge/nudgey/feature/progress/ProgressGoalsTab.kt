@@ -42,6 +42,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 internal fun ProgressGoalsTab(
@@ -91,11 +92,11 @@ internal fun ProgressGoalsTab(
     if (wide) {
         Row(
             modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 ProgressMetricGrid(metrics = metrics, columns = 2)
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 GoalsListCard(
                     state = state,
                     onGoalListRange = onGoalListRange,
@@ -107,7 +108,7 @@ internal fun ProgressGoalsTab(
                     categories = goals.categories,
                     onManageGoals = onManageGoals,
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 ProgressQuoteCard(
                     title = stringResource(Res.string.progress_quote_goals_title),
                     body = stringResource(Res.string.progress_quote_goals_body),
@@ -116,18 +117,18 @@ internal fun ProgressGoalsTab(
         }
     } else {
         ProgressMetricGrid(metrics = metrics, modifier = modifier)
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         GoalsListCard(
             state = state,
             onGoalListRange = onGoalListRange,
             onGoalClick = onGoalClick,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         GoalCategoriesCard(
             categories = goals.categories,
             onManageGoals = onManageGoals,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         ProgressQuoteCard(
             title = stringResource(Res.string.progress_quote_goals_title),
             body = stringResource(Res.string.progress_quote_goals_body),
@@ -143,7 +144,7 @@ private fun GoalsListCard(
 ) {
     val goals = state.goals
     ProgressGlassCard {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -251,7 +252,7 @@ private fun GoalRow(
                 )
                 Text(
                     text = progressGoalProgress(item),
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = NudgeySpacing.Small),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = if (fraction >= 1f) ProgressColors.Lime else ProgressColors.TextMuted,
                     maxLines = 1,
@@ -273,7 +274,7 @@ private fun GoalCategoriesCard(
     onManageGoals: () -> Unit,
 ) {
     ProgressGlassCard {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
             ProgressSectionHeader(
                 title = stringResource(Res.string.progress_goal_categories),
                 trailingLabel = stringResource(Res.string.progress_manage_goals),
@@ -283,7 +284,7 @@ private fun GoalCategoriesCard(
             categories.chunked(2).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(NudgeySpacing.Small),
                 ) {
                     row.forEach { category ->
                         GoalCategoryTile(
@@ -293,7 +294,7 @@ private fun GoalCategoriesCard(
                     }
                     if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             }
         }
     }

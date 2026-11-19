@@ -108,6 +108,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 import com.littlebridge.nudgey.core.designsystem.NudgeyRingWeight
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 private data class GardenStage(
     val title: StringResource,
@@ -322,7 +323,7 @@ private fun GardenMainContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 18.dp, end = 18.dp, top = 12.dp),
+                .padding(start = NudgeySpacing.XLarge, end = NudgeySpacing.XLarge, top = NudgeySpacing.Medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -341,7 +342,7 @@ private fun GardenMainContent(
                     modifier = Modifier.size(24.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(Res.string.progress_garden_title),
@@ -370,24 +371,24 @@ private fun GardenMainContent(
                 .weight(1f)
                 .padding(top = 10.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = NudgeySpacing.XLarge),
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             ReefHero(
                 sessions = sessions,
                 bobPhase = bobPhase,
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             ReefProgressCard(
                 sessions = sessions,
                 target = target,
                 fraction = fraction,
                 nextStage = nextStage,
             )
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             Text(
                 text = stringResource(Res.string.progress_garden_stages),
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(bottom = NudgeySpacing.Small),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
             )
@@ -402,7 +403,7 @@ private fun GardenMainContent(
                     sharedTransition = sharedTransition,
                     onClick = { onStageSelected(stage.threshold) },
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
@@ -412,7 +413,7 @@ private fun GardenMainContent(
                 color = palette.textLow,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
         }
     }
 }
@@ -568,7 +569,7 @@ private fun ReefHero(
             unlocked = sessions >= 5,
             phase = 0.18f,
             bobPhase = bobPhase,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 18.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = NudgeySpacing.XXLarge, end = NudgeySpacing.XLarge),
         )
         GardenMedallion(
             slot = ThemeAssetSlot.GARDEN_TURTLE,
@@ -576,7 +577,7 @@ private fun ReefHero(
             unlocked = sessions >= 20,
             phase = 0.84f,
             bobPhase = bobPhase,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 14.dp, end = 6.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = NudgeySpacing.Large, end = 6.dp),
         )
         GardenMedallion(
             slot = ThemeAssetSlot.GARDEN_CORAL,
@@ -682,7 +683,7 @@ private fun ReefProgressCard(
             .clip(shape)
             .background(palette.glassTintTop.copy(alpha = 0.62f))
             .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), shape)
-            .padding(16.dp),
+            .padding(NudgeySpacing.Large),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -780,7 +781,7 @@ private fun GardenStageRow(
                 .clip(CircleShape)
                 .alpha(if (unlocked) 1f else 0.38f),
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(stage.title),
@@ -823,7 +824,7 @@ private fun GardenPill(
                 color = if (accent) palette.accent else palette.glassBorderTop.copy(alpha = 0.24f),
                 shape = RoundedCornerShape(50),
             )
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = NudgeySpacing.Medium, vertical = 6.dp),
         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
         color = if (accent) palette.onAccent else palette.textHigh,
         maxLines = 1,
@@ -873,7 +874,7 @@ private fun GardenStageDetailScreen(
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 22.dp)
+                .padding(horizontal = NudgeySpacing.XXLarge)
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
                 .then(cardSurface)
@@ -882,7 +883,7 @@ private fun GardenStageDetailScreen(
                     indication = null,
                     onClick = {},
                 )
-                .padding(20.dp),
+                .padding(NudgeySpacing.XLarge),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -917,7 +918,7 @@ private fun GardenStageDetailScreen(
                     .nudgeySharedElement(sharedTransition, "garden-stage-${stage.threshold}")
                     .testTag("garden_stage_art"),
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GardenPill(
                     text = if (unlocked) {
@@ -934,13 +935,13 @@ private fun GardenStageDetailScreen(
                     color = palette.textMid,
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Text(
                 text = stringResource(stage.description),
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
                 color = palette.textMid,
             )
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             ProgressDialogAction(
                 label = stringResource(Res.string.progress_garden_continue),
                 onClick = onDismiss,
@@ -1001,7 +1002,7 @@ private fun GardenUnlockCelebration(
                     ),
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = NudgeySpacing.XXLarge),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
@@ -1049,7 +1050,7 @@ private fun GardenUnlockCelebration(
                         color = palette.textHigh,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                     Text(
                         text = stringResource(
                             Res.string.progress_garden_unlock_body,
@@ -1059,7 +1060,7 @@ private fun GardenUnlockCelebration(
                         color = palette.textMid,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     ProgressDialogAction(
                         label = stringResource(Res.string.progress_garden_continue),
                         onClick = onDismiss,

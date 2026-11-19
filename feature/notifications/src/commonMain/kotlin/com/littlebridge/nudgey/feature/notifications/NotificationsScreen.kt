@@ -110,6 +110,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun NotificationsScreen(
@@ -245,7 +246,7 @@ fun NotificationsScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp),
+                .padding(bottom = NudgeySpacing.Large),
         )
     }
 }
@@ -274,7 +275,7 @@ private fun NotificationTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -293,7 +294,7 @@ private fun NotificationTopBar(
                 modifier = Modifier.size(23.dp),
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Text(
             text = stringResource(Res.string.notifications_title),
             modifier = Modifier.weight(1f),
@@ -377,8 +378,8 @@ private fun NotificationFilters(
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .selectableGroup()
-            .padding(horizontal = 18.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XSmall),
+        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
     ) {
         filters.forEach { (category, label) ->
             val isSelected = selected == category
@@ -448,7 +449,7 @@ private fun PermissionFeed(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = NudgeySpacing.XXLarge),
     ) {
         item {
             AnimatedVisibility(
@@ -527,11 +528,11 @@ private fun PermissionBanner(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 8.dp)
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Small)
             .then(surface)
             .clip(shape)
             .border(1.dp, palette.accent.copy(alpha = 0.35f), shape)
-            .padding(14.dp),
+            .padding(NudgeySpacing.Large),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Box(
@@ -548,7 +549,7 @@ private fun PermissionBanner(
                     modifier = Modifier.size(23.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(Res.string.notifications_permission_title),
@@ -597,7 +598,7 @@ private fun NotificationFeed(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = NudgeySpacing.XXLarge),
     ) {
         notificationGroups(state) { group, notifications ->
             item(key = "header-${group.kind}") {
@@ -624,7 +625,7 @@ private fun GroupHeader(group: NotificationGroup) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 8.dp),
+            .padding(start = NudgeySpacing.XLarge, end = NudgeySpacing.XLarge, top = NudgeySpacing.XLarge, bottom = NudgeySpacing.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -633,7 +634,7 @@ private fun GroupHeader(group: NotificationGroup) {
                 .clip(CircleShape)
                 .background(palette.accent),
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
         Text(
             text = stringResource(group.label),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -659,7 +660,7 @@ private fun NotificationCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 5.dp)
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = 5.dp)
             .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(
                 if (notification.read) {
@@ -787,7 +788,7 @@ private fun NotificationCard(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
                 Text(
                     text = notification.description,
                     style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
@@ -796,7 +797,7 @@ private fun NotificationCard(
                 if (actionLabel != null) {
                     Spacer(modifier = Modifier.height(9.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         NotificationActionButton(
@@ -852,7 +853,7 @@ private fun PermissionEmptyState(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
@@ -867,7 +868,7 @@ private fun PermissionEmptyState(
             color = palette.textHigh,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = stringResource(
                 if (canRequest) Res.string.notifications_stay_loop_body
@@ -877,9 +878,9 @@ private fun PermissionEmptyState(
             color = palette.textMid,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         BenefitCard()
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         NotificationPrimaryButton(
             label = stringResource(
                 if (canRequest) Res.string.notifications_enable_notifications
@@ -893,7 +894,7 @@ private fun PermissionEmptyState(
                 color = palette.textMid,
             )
         }
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
     }
 }
 
@@ -916,20 +917,20 @@ private fun BenefitCard() {
                 shadowRadius = 10.dp,
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .padding(16.dp),
+            .padding(NudgeySpacing.Large),
     ) {
         BenefitRow(
             icon = Icons.Outlined.NotificationsActive,
             title = stringResource(Res.string.notifications_benefit_reminders_title),
             body = stringResource(Res.string.notifications_benefit_reminders_body),
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         BenefitRow(
             icon = Icons.Outlined.Eco,
             title = stringResource(Res.string.notifications_benefit_suggestions_title),
             body = stringResource(Res.string.notifications_benefit_suggestions_body),
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         BenefitRow(
             icon = Icons.Outlined.BarChart,
             title = stringResource(Res.string.notifications_benefit_progress_title),
@@ -980,7 +981,7 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
@@ -997,14 +998,14 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
             color = palette.textHigh,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = stringResource(Res.string.notifications_all_caught_up_body),
             style = MaterialTheme.typography.bodyMedium,
             color = palette.textMid,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1036,13 +1037,13 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
                     tint = palette.accentInk,
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
             Text(
                 text = stringResource(Res.string.notifications_explore_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.textMid,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(recommendations, key = { it.activityId }) { recommendation ->
                     RecommendationCard(
@@ -1052,7 +1053,7 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
                 }
             }
         }
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
     }
 }
 
@@ -1114,7 +1115,7 @@ private fun NotificationsOffState(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = NudgeySpacing.XXLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -1134,7 +1135,7 @@ private fun NotificationsOffState(
                     shadowRadius = 12.dp,
                     sheenAlpha = palette.glassSheen.alpha,
                 )
-                .padding(24.dp),
+                .padding(NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
@@ -1143,21 +1144,21 @@ private fun NotificationsOffState(
             tint = palette.accentInk,
             modifier = Modifier.size(56.dp),
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         Text(
             text = stringResource(Res.string.notifications_off_title),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
             color = palette.textHigh,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = stringResource(Res.string.notifications_off_body),
             style = MaterialTheme.typography.bodyMedium,
             color = palette.textMid,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         NotificationPrimaryButton(
             label = stringResource(
                 if (canRequest) Res.string.notifications_enable_notifications
@@ -1175,7 +1176,7 @@ private fun CategoryEmptyState(category: NotificationCategory?, onViewAll: () ->
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 20.dp)
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XLarge)
             .nudgeyStaticGlass(
                 shape = RoundedCornerShape(NudgeyRadius.Large),
                 tintTop = palette.glassTintTop.copy(alpha = 0.82f),
@@ -1189,7 +1190,7 @@ private fun CategoryEmptyState(category: NotificationCategory?, onViewAll: () ->
                 shadowRadius = 10.dp,
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .padding(20.dp),
+            .padding(NudgeySpacing.XLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
@@ -1235,7 +1236,7 @@ private fun NotificationsLoading() {
 private fun NotificationsError(onRetry: () -> Unit) {
     val palette = nudgeyTheme().palette
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(NudgeySpacing.XXLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -1245,7 +1246,7 @@ private fun NotificationsError(onRetry: () -> Unit) {
             tint = palette.danger,
             modifier = Modifier.size(40.dp),
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
         Text(
             text = stringResource(Res.string.notifications_error_title),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -1258,7 +1259,7 @@ private fun NotificationsError(onRetry: () -> Unit) {
             color = palette.textMid,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         TextButton(onClick = onRetry) {
             Text(stringResource(Res.string.retry), color = palette.accentInk)
         }
@@ -1275,7 +1276,7 @@ private fun NotificationPrimaryButton(label: String, onClick: () -> Unit) {
             .clip(RoundedCornerShape(50))
             .background(palette.accent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 14.dp),
+            .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

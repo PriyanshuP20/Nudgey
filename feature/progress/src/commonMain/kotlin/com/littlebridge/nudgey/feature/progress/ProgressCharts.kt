@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 internal data class ProgressBarData(
     val label: String,
@@ -148,7 +149,7 @@ internal fun ProgressBarChart(
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = ProgressColors.TextMuted,
                             maxLines = 1,
-                            modifier = Modifier.padding(top = 4.dp),
+                            modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                         )
                     }
                 }
@@ -165,7 +166,7 @@ internal fun ProgressBarChart(
                         text = emptyText,
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = ProgressColors.TextMuted,
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier.padding(horizontal = NudgeySpacing.Small),
                     )
                 }
             }
@@ -252,7 +253,7 @@ internal fun ProgressBreakdownDonut(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 18.dp),
+                .padding(start = NudgeySpacing.XLarge),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (slices.isEmpty()) {
@@ -284,7 +285,7 @@ internal fun ProgressBreakdownDonut(
                         )
                         Text(
                             text = progressPercent(slice.percent),
-                            modifier = Modifier.padding(start = 8.dp),
+                            modifier = Modifier.padding(start = NudgeySpacing.Small),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                             color = color,
                             maxLines = 1,

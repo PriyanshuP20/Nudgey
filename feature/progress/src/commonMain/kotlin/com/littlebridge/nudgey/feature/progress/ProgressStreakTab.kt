@@ -43,6 +43,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 internal fun ProgressStreakTab(
@@ -129,18 +130,18 @@ internal fun ProgressStreakTab(
     if (wide) {
         Row(
             modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 ProgressMetricGrid(metrics = metrics, columns = 2)
                 if (FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)) {
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     ProgressTideResetCard(
                         bestStreakDays = streak.longestStreak,
                         onStartFocus = onStartFocus,
                     )
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 ProgressStreakCalendarCard(
                     data = streak.calendar,
                     currentStreak = streak.currentStreak,
@@ -154,7 +155,7 @@ internal fun ProgressStreakTab(
                     milestones = streak.milestones,
                     onViewAll = onMilestones,
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 StreakInsightsCard(
                     bestDay = fullBestDay,
                     bestDayMinutes = streak.bestDayMinutes,
@@ -164,7 +165,7 @@ internal fun ProgressStreakTab(
                     onSeeAll = { onInfo(streakInsightsTitle, streakInsightsBody) },
                     onInfo = onInfo,
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 ProgressQuoteCard(
                     title = stringResource(Res.string.progress_quote_streak_title),
                     body = stringResource(Res.string.progress_quote_streak_body),
@@ -174,13 +175,13 @@ internal fun ProgressStreakTab(
     } else {
         ProgressMetricGrid(metrics = metrics, modifier = modifier)
         if (FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)) {
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             ProgressTideResetCard(
                 bestStreakDays = streak.longestStreak,
                 onStartFocus = onStartFocus,
             )
         }
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         ProgressStreakCalendarCard(
             data = streak.calendar,
             currentStreak = streak.currentStreak,
@@ -188,12 +189,12 @@ internal fun ProgressStreakTab(
             onPrevious = onPreviousMonth,
             onNext = onNextMonth,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         ProgressMilestoneCard(
             milestones = streak.milestones,
             onViewAll = onMilestones,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         StreakInsightsCard(
             bestDay = fullBestDay,
             bestDayMinutes = streak.bestDayMinutes,
@@ -203,7 +204,7 @@ internal fun ProgressStreakTab(
             onSeeAll = { onInfo(streakInsightsTitle, streakInsightsBody) },
             onInfo = onInfo,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         ProgressQuoteCard(
             title = stringResource(Res.string.progress_quote_streak_title),
             body = stringResource(Res.string.progress_quote_streak_body),
@@ -218,7 +219,7 @@ private fun ProgressTideResetCard(
 ) {
     val palette = nudgeyTheme().palette
     ProgressGlassCard(modifier = Modifier.testTag("progress_tide_reset")) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProgressIconTile(
                     icon = Icons.Outlined.WbSunny,
@@ -365,7 +366,7 @@ private fun StreakInsightTile(
             .background(palette.glassBorderTop.copy(alpha = 0.035f))
             .border(1.dp, ProgressColors.BorderSoft, androidx.compose.foundation.shape.RoundedCornerShape(NudgeyRadius.Medium))
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .padding(8.dp),
+            .padding(NudgeySpacing.Small),
     ) {
         ProgressIconTile(
             icon = icon,

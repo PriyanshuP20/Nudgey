@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 /**
  * Wide-screen navigation rail. The bottom bar remains the phone pattern; this
@@ -73,10 +74,10 @@ fun NudgeyNavigationRail(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 20.dp, horizontal = 8.dp)
+                .padding(vertical = NudgeySpacing.XLarge, horizontal = NudgeySpacing.Small)
                 .selectableGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         ) {
             items.forEach { item ->
                 val selected = item.enabled && item.route == selectedRoute
@@ -129,7 +130,7 @@ fun NudgeyNavigationRail(
                         },
                         modifier = Modifier.size(24.dp),
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
                     Text(
                         text = item.label,
                         style = MaterialTheme.typography.labelSmall.copy(

@@ -50,6 +50,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 /** Destination requested by a route-aware deep link (launcher shortcut). */
 enum class ProgressDeepLink { STREAK, GARDEN }
@@ -98,12 +99,12 @@ fun ProgressScreen(
                 rangeLabel = progressRangeLabel(state.dateRange),
                 onRangeClick = { overlay = ProgressOverlay.DateRange },
             )
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large)) {
                 ProgressTabs(
                     selected = state.selectedTab,
                     onSelect = viewModel::selectTab,
                 )
-                Spacer(modifier = Modifier.padding(top = 16.dp))
+                Spacer(modifier = Modifier.padding(top = NudgeySpacing.Large))
                 when (state.selectedTab) {
                     ProgressTab.OVERVIEW -> ProgressOverviewTab(
                         state = state,
@@ -138,7 +139,7 @@ fun ProgressScreen(
                         wide = wide,
                     )
                 }
-                Spacer(modifier = Modifier.padding(top = 22.dp))
+                Spacer(modifier = Modifier.padding(top = NudgeySpacing.XXLarge))
             }
         }
     }
@@ -230,7 +231,7 @@ private fun ManageGoalsDialog(
         onDismiss = onDismiss,
     ) {
         ProgressDialogBody(stringResource(Res.string.progress_goal_dialog_body))
-        Spacer(modifier = Modifier.padding(top = 18.dp))
+        Spacer(modifier = Modifier.padding(top = NudgeySpacing.XLarge))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -260,12 +261,12 @@ private fun ManageGoalsDialog(
         }
         Text(
             text = stringResource(Res.string.progress_goal_dialog_sessions, goal),
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = NudgeySpacing.XSmall),
             style = MaterialTheme.typography.labelMedium,
             color = ProgressColors.TextMuted,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Spacer(modifier = Modifier.padding(top = 20.dp))
+        Spacer(modifier = Modifier.padding(top = NudgeySpacing.XLarge))
         ProgressDialogAction(
             label = stringResource(Res.string.progress_goal_save),
             onClick = { onSave(goal) },
@@ -332,7 +333,7 @@ private fun MilestonesDialog(
                         if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.24f) else ProgressColors.BorderSoft,
                         RoundedCornerShape(NudgeyRadius.Medium),
                     )
-                    .padding(12.dp),
+                    .padding(NudgeySpacing.Medium),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -387,7 +388,7 @@ private fun GoalDetailsDialog(
         onDismiss = onDismiss,
     ) {
         ProgressDialogBody(progressGoalDescription(item))
-        Spacer(modifier = Modifier.padding(top = 16.dp))
+        Spacer(modifier = Modifier.padding(top = NudgeySpacing.Large))
         GoalDetailLine(
             label = stringResource(Res.string.progress_goal_detail_current),
             value = progressGoalValue(item),
@@ -412,7 +413,7 @@ private fun GoalDetailsDialog(
             style = MaterialTheme.typography.labelMedium,
             color = if (complete) ProgressColors.Lime else ProgressColors.TextMuted,
         )
-        Spacer(modifier = Modifier.padding(top = 18.dp))
+        Spacer(modifier = Modifier.padding(top = NudgeySpacing.XLarge))
         ProgressDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,
@@ -457,7 +458,7 @@ private fun InfoDialog(
         )
         Spacer(modifier = Modifier.padding(top = 6.dp))
         ProgressDialogBody(body)
-        Spacer(modifier = Modifier.padding(top = 18.dp))
+        Spacer(modifier = Modifier.padding(top = NudgeySpacing.XLarge))
         ProgressDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,

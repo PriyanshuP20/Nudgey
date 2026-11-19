@@ -120,6 +120,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun HomeScreen(
@@ -174,8 +175,8 @@ fun HomeScreen(
                         ),
                     )
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 8.dp, bottom = 24.dp + bottomContentPadding)
+                    .padding(horizontal = NudgeySpacing.Large)
+                    .padding(top = NudgeySpacing.Small, bottom = NudgeySpacing.XXLarge + bottomContentPadding)
                     .testTag("home_scroll"),
             ) {
                 HomeHeader(
@@ -191,19 +192,19 @@ fun HomeScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 14.dp)
+                            .padding(top = NudgeySpacing.Large)
                             .testTag("home_wide"),
-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
                     ) {
                         Column(modifier = Modifier.weight(1.1f)) {
                             HomeIntro(dateLabel = dateLabel)
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             HomeCheckInCard(
                                 mood = checkInMood,
                                 onCheckIn = onCheckIn,
                                 backdrop = homeBackdrop,
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             FocusCard(
                                 onStartFocus = onStartFocus,
                                 focusDurationMinutes = focusDurationMinutes,
@@ -216,7 +217,7 @@ fun HomeScreen(
                                 backdrop = homeBackdrop,
                             )
                             if (showTideReset) {
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                                 TideResetCard(
                                     bestStreakDays = bestStreakDays,
                                     onStart = onStartFocus,
@@ -224,7 +225,7 @@ fun HomeScreen(
                                     backdrop = homeBackdrop,
                                 )
                             }
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             HomeActivities(
                                 activities = orderedActivities,
                                 backdrop = homeBackdrop,
@@ -235,27 +236,27 @@ fun HomeScreen(
                         }
                     }
                 } else {
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     HomeIntro(dateLabel = dateLabel)
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     HomeCheckInCard(
                         mood = checkInMood,
                         onCheckIn = onCheckIn,
                         backdrop = homeBackdrop,
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(
                         onStartFocus = onStartFocus,
                         focusDurationMinutes = focusDurationMinutes,
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     HomeStats(
                         focusMinutesToday = focusMinutesToday,
                         streakDays = streakDays,
                         backdrop = homeBackdrop,
                     )
                     if (showTideReset) {
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         TideResetCard(
                             bestStreakDays = bestStreakDays,
                             onStart = onStartFocus,
@@ -263,7 +264,7 @@ fun HomeScreen(
                             backdrop = homeBackdrop,
                         )
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     HomeActivities(
                         activities = orderedActivities,
                         backdrop = homeBackdrop,
@@ -308,7 +309,7 @@ private fun HomeCheckInCard(
                 shadowColor = Color.Black.copy(alpha = 0.24f),
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .padding(14.dp)
+            .padding(NudgeySpacing.Large)
             .testTag("home_check_in"),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -318,7 +319,7 @@ private fun HomeCheckInCard(
                 tint = palette.accentInk,
                 modifier = Modifier.size(16.dp),
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(Res.string.home_check_in_title),
@@ -337,8 +338,8 @@ private fun HomeCheckInCard(
         }
         Spacer(modifier = Modifier.height(10.dp))
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         ) {
             HomeMoodChip(
                 label = stringResource(Res.string.home_mood_low),
@@ -389,7 +390,7 @@ private fun HomeMoodChip(
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .padding(horizontal = 13.dp, vertical = 8.dp),
+            .padding(horizontal = 13.dp, vertical = NudgeySpacing.Small),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -414,7 +415,7 @@ private fun HomeIntro(
             color = palette.textMid,
             letterSpacing = 1.2.sp,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = stringResource(Res.string.home_headline_top),
             style = MaterialTheme.typography.displayMedium,
@@ -433,7 +434,7 @@ private fun HomeIntro(
             )
             LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = stringResource(Res.string.home_subtitle),
             style = MaterialTheme.typography.bodyLarge,
@@ -452,7 +453,7 @@ private fun HomeStats(
     val palette = nudgeyTheme().palette
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Medium),
     ) {
         StatCard(
             backdrop = backdrop,
@@ -500,7 +501,7 @@ private fun TideResetCard(
                 shadowColor = Color.Black.copy(alpha = 0.24f),
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .padding(14.dp)
+            .padding(NudgeySpacing.Large)
             .testTag("home_tide_reset"),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -525,7 +526,7 @@ private fun TideResetCard(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
@@ -534,7 +535,7 @@ private fun TideResetCard(
                     .background(palette.accent)
                     .clickable(onClick = onStart)
                     .testTag("home_tide_reset_start")
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -586,7 +587,7 @@ private fun HomeActivities(
                     .clip(RoundedCornerShape(50))
                     .testTag("home_see_all_activities")
                     .clickable(onClick = onSeeAll)
-                    .padding(start = 8.dp),
+                    .padding(start = NudgeySpacing.Small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -602,7 +603,7 @@ private fun HomeActivities(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
@@ -722,14 +723,14 @@ private fun DailyGoalHeader(
             }
             Text(
                 text = stringResource(Res.string.progress_goal_fraction, sessionsToday, goal),
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.padding(horizontal = NudgeySpacing.XSmall),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
                 maxLines = 1,
                 softWrap = false,
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column {
             Text(
                 text = greeting,
@@ -793,7 +794,7 @@ private fun HomeHeader(
                     .background(palette.danger),
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
         Box(
             modifier = Modifier
                 .size(48.dp)
@@ -873,7 +874,7 @@ private fun FocusCard(
                         sheenAlpha = palette.glassSheen.alpha,
                     ),
             )
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(NudgeySpacing.XLarge)) {
                 Text(
                     text = stringResource(Res.string.home_start_break),
                     style = MaterialTheme.typography.labelMedium,
@@ -881,7 +882,7 @@ private fun FocusCard(
                     letterSpacing = 1.4.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                 Text(
                     text = stringResource(Res.string.home_hero_title, focusDurationMinutes),
                     modifier = Modifier.widthIn(max = 255.dp),
@@ -895,14 +896,14 @@ private fun FocusCard(
                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
                     color = palette.textHigh,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 StartFocusButton(onClick = onStartFocus)
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
                 ) {
                     HeroChip(
                         icon = Icons.Outlined.Schedule,
@@ -956,7 +957,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = NudgeySpacing.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -973,7 +974,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
                     modifier = Modifier.size(22.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
             Text(
                 text = stringResource(Res.string.home_start_focus),
                 modifier = Modifier.weight(1f),
@@ -985,7 +986,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
                 contentDescription = null,
                 tint = palette.onAccent,
             )
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.XSmall))
         }
     }
 }
@@ -1066,7 +1067,7 @@ private fun StatCard(
                 ),
                 shape = RoundedCornerShape(NudgeyRadius.Large),
             )
-            .padding(12.dp),
+            .padding(NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -1160,7 +1161,7 @@ private fun ActivityCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(8.dp)
+                    .padding(NudgeySpacing.Small)
                     .size(34.dp)
                     .clip(CircleShape)
                     .background(palette.glassTintBottom.copy(alpha = 0.9f))

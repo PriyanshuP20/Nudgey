@@ -102,6 +102,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 private val CardShape = RoundedCornerShape(NudgeyRadius.XXLarge)
 private val FieldShape = RoundedCornerShape(17.dp)
@@ -167,7 +168,7 @@ fun LoginScreen(
                 .imePadding()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 22.dp),
+                .padding(horizontal = NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(22.dp))
@@ -311,7 +312,7 @@ private fun AuthCard(
                 shadowColor = Color.Black.copy(alpha = 0.45f),
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .padding(16.dp),
+            .padding(NudgeySpacing.Large),
     ) {
         val focusManager = LocalFocusManager.current
         val submit = {
@@ -416,7 +417,7 @@ private fun AuthCard(
                         sheenAlpha = palette.glassSheen.alpha,
                         shadowRadius = 2.dp,
                     )
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.Small),
             )
         }
 
@@ -517,7 +518,7 @@ private fun ContinueButton(
             disabledContainerColor = palette.accent.copy(alpha = 0.55f),
             disabledContentColor = palette.onAccent.copy(alpha = 0.65f),
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge),
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp),
@@ -569,7 +570,7 @@ private fun GoogleButton(
             disabledContentColor = GoogleInk.copy(alpha = 0.6f),
         ),
         border = BorderStroke(1.dp, GoogleWhite.copy(alpha = 0.65f)),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge),
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 430.dp)
@@ -615,7 +616,7 @@ private fun GuestButton(
             disabledContentColor = palette.textLow,
         ),
         border = BorderStroke(1.dp, palette.glassBorderTop),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge),
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 430.dp)
@@ -660,7 +661,7 @@ private fun OrDivider() {
             text = stringResource(Res.string.auth_or),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
             color = palette.textLow,
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = NudgeySpacing.Large),
         )
         HorizontalDivider(
             modifier = Modifier.weight(1f),
@@ -733,7 +734,7 @@ private fun LegalFooter(
             color = palette.textMid,
             textAlign = TextAlign.Center,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall, Alignment.CenterHorizontally)) {
             Text(
                 text = stringResource(Res.string.auth_terms),
                 style = MaterialTheme.typography.labelSmall,
@@ -875,7 +876,7 @@ fun GuestUpgradeScreen(
                 .imePadding()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 22.dp),
+                .padding(horizontal = NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(12.dp))
@@ -947,7 +948,7 @@ fun GuestUpgradeScreen(
                             sheenAlpha = palette.glassSheen.alpha,
                             shadowRadius = 4.dp,
                         )
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -957,7 +958,7 @@ fun GuestUpgradeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 430.dp)
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = NudgeySpacing.XSmall),
                 )
                 Spacer(Modifier.height(12.dp))
             }
@@ -978,7 +979,7 @@ fun GuestUpgradeScreen(
                         shadowColor = Color.Black.copy(alpha = 0.45f),
                         sheenAlpha = palette.glassSheen.alpha,
                     )
-                    .padding(16.dp),
+                    .padding(NudgeySpacing.Large),
             ) {
                 val focusManager = LocalFocusManager.current
                 val submit = {
@@ -1092,7 +1093,7 @@ fun GuestUpgradeScreen(
                                 sheenAlpha = palette.glassSheen.alpha,
                                 shadowRadius = 2.dp,
                             )
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.Small),
                     )
                 }
 
@@ -1265,7 +1266,7 @@ private fun GuestProgressChoiceDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(NudgeySpacing.XLarge)
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassTintTop,
@@ -1276,7 +1277,7 @@ private fun GuestProgressChoiceDialog(
                     shadowRadius = 20.dp,
                     sheenAlpha = palette.glassSheen.alpha,
                 )
-                .padding(20.dp)
+                .padding(NudgeySpacing.XLarge)
                 .verticalScroll(rememberScrollState()),
         ) {
             Text(
@@ -1333,7 +1334,7 @@ private fun GuestProgressGist(
             .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(palette.glassBorderBottom)
             .border(1.dp, palette.glassBorderBottom.copy(alpha = 0.10f), RoundedCornerShape(NudgeyRadius.Large))
-            .padding(14.dp),
+            .padding(NudgeySpacing.Large),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -1440,7 +1441,7 @@ private fun GuestProgressOption(
             .background(accent.copy(alpha = 0.10f))
             .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(NudgeyRadius.Large))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -1485,7 +1486,7 @@ private fun GoogleLinkDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(NudgeySpacing.XLarge)
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassTintTop,
@@ -1496,7 +1497,7 @@ private fun GoogleLinkDialog(
                     shadowRadius = 20.dp,
                     sheenAlpha = palette.glassSheen.alpha,
                 )
-                .padding(20.dp)
+                .padding(NudgeySpacing.XLarge)
                 .verticalScroll(rememberScrollState())
                 .testTag("google_link_dialog"),
         ) {
@@ -1648,7 +1649,7 @@ private fun GuestConfirmDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(NudgeySpacing.XLarge)
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassTintTop,
@@ -1659,7 +1660,7 @@ private fun GuestConfirmDialog(
                     shadowRadius = 20.dp,
                     sheenAlpha = palette.glassSheen.alpha,
                 )
-                .padding(20.dp),
+                .padding(NudgeySpacing.XLarge),
         ) {
             Text(
                 text = title,

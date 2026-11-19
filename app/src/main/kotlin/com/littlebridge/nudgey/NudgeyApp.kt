@@ -149,6 +149,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 private val FloatingNavContentPadding = 92.dp
 private val FloatingNavSnackbarPadding = 88.dp
@@ -1036,7 +1037,7 @@ private fun MainScaffold() {
 private fun NoFeaturesEnabled() {
     val featureFlags = koinInject<FeatureFlags>()
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(NudgeySpacing.XXLarge),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -1050,7 +1051,7 @@ private fun NoFeaturesEnabled() {
                     shadowRadius = 16.dp,
                     sheenAlpha = 0.05f,
                 )
-                .padding(24.dp),
+                .padding(NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -1060,7 +1061,7 @@ private fun NoFeaturesEnabled() {
             )
             Button(
                 onClick = { featureFlags.clearOverrides() },
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(top = NudgeySpacing.Large),
             ) {
                 Text(stringResource(Res.string.reset_feature_overrides))
             }

@@ -52,6 +52,7 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun MissionDetailScreen(
@@ -107,7 +108,7 @@ fun MissionDetailScreen(
                     .then(dockSurface)
                     .clip(dockShape)
                     .navigationBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium),
             ) {
                 MissionPrimaryButton(
                     label = stringResource(Res.string.missions_start_focus),
@@ -120,8 +121,8 @@ fun MissionDetailScreen(
         if (id == null || mission == null) {
             return@MissionsPage
         }
-        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-            Spacer(modifier = Modifier.height(14.dp))
+        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             MissionPeriodPill(label = missionPeriodLabel(mission.definition.period))
             Text(
                 text = missionTitle(mission.definition),
@@ -142,12 +143,12 @@ fun MissionDetailScreen(
                 ),
                 color = palette.textMid,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             MissionXpPill(
                 xp = mission.rewardXp,
                 completed = mission.completed,
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             MissionProgressCard(mission = mission)
             if (mission.completed) {
                 Spacer(modifier = Modifier.height(10.dp))
@@ -160,7 +161,7 @@ fun MissionDetailScreen(
                     onConfirm = { viewModel.confirmHabit(mission.id) },
                 )
             }
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
             val steps = missionSteps(mission.definition)
             if (steps.isNotEmpty()) {
                 Text(
@@ -171,17 +172,17 @@ fun MissionDetailScreen(
                     ),
                     color = palette.textHigh,
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 steps.forEachIndexed { index, step ->
                     MissionStepRow(
                         step = step,
                         isLast = index == steps.lastIndex,
                     )
                 }
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             }
             MissionWhyCard(why = missionWhy(mission.definition))
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
         }
     }
 }
@@ -211,7 +212,7 @@ private fun MissionDetailHero(onBack: () -> Unit) {
             alignment = Alignment.Center,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(start = 42.dp, end = 18.dp, bottom = 4.dp)
+                .padding(start = 42.dp, end = NudgeySpacing.XLarge, bottom = NudgeySpacing.XSmall)
                 .fillMaxWidth()
                 .height(282.dp),
         )
@@ -233,7 +234,7 @@ private fun MissionDetailHero(onBack: () -> Unit) {
             onClick = onBack,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(start = 18.dp, top = 10.dp)
+                .padding(start = NudgeySpacing.XLarge, top = 10.dp)
                 .align(Alignment.TopStart),
         )
     }
@@ -243,7 +244,7 @@ private fun MissionDetailHero(onBack: () -> Unit) {
 private fun MissionProgressCard(mission: MissionProgress) {
     val palette = nudgeyTheme().palette
     MissionGlassSection {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -266,7 +267,7 @@ private fun MissionProgressCard(mission: MissionProgress) {
                     color = if (mission.completed) palette.accentInk else palette.textHigh,
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             MissionProgressBar(
                 fraction = mission.current.toFloat() / mission.target,
                 modifier = Modifier.height(7.dp),
@@ -284,7 +285,7 @@ private fun MissionCompletedCard(rewardXp: Int) {
             .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(palette.accent.copy(alpha = 0.08f))
             .border(1.dp, palette.accent.copy(alpha = 0.32f), RoundedCornerShape(NudgeyRadius.Large))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -317,13 +318,13 @@ private fun ManualMissionCard(
 ) {
     val palette = nudgeyTheme().palette
     MissionGlassSection {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
             Text(
                 text = stringResource(Res.string.missions_manual_note),
                 style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
                 color = palette.textMid,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             if (canConfirm) {
                 MissionSecondaryButton(
                     label = stringResource(Res.string.missions_mark_done),
@@ -379,7 +380,7 @@ private fun MissionStepRow(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 14.dp, top = 3.dp, bottom = if (isLast) 0.dp else 18.dp),
+                .padding(start = NudgeySpacing.Large, top = 3.dp, bottom = if (isLast) 0.dp else 18.dp),
         ) {
             Text(
                 text = step.title,
@@ -406,7 +407,7 @@ private fun MissionWhyCard(why: String) {
     val palette = nudgeyTheme().palette
     MissionGlassSection {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(NudgeySpacing.Large),
             verticalAlignment = Alignment.Top,
         ) {
             Box(
@@ -423,7 +424,7 @@ private fun MissionWhyCard(why: String) {
                     modifier = Modifier.size(20.dp),
                 )
             }
-            Column(modifier = Modifier.padding(start = 12.dp)) {
+            Column(modifier = Modifier.padding(start = NudgeySpacing.Medium)) {
                 Text(
                     text = stringResource(Res.string.missions_why_title),
                     style = MaterialTheme.typography.titleSmall.copy(

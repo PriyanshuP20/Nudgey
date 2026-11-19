@@ -33,6 +33,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 internal fun ProgressFocusTab(
@@ -94,11 +95,11 @@ internal fun ProgressFocusTab(
     if (wide) {
         Row(
             modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 ProgressMetricGrid(metrics = metrics, columns = 2)
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 FocusChartCard(state = state, onChartMode = onChartMode)
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -107,14 +108,14 @@ internal fun ProgressFocusTab(
                         ProgressSectionHeader(
                             title = stringResource(Res.string.progress_focus_breakdown),
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                         ProgressBreakdownDonut(
                             slices = focus.breakdown,
                             totalMinutes = focus.totalMinutes,
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 Row(modifier = Modifier.fillMaxWidth()) {
                     FocusDetailTile(
                         title = bestFocusTitle,
@@ -126,7 +127,7 @@ internal fun ProgressFocusTab(
                         onClick = { onInfo(bestFocusTitle, bestFocusBody) },
                         modifier = Modifier.weight(1f),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Small))
                     FocusDetailTile(
                         title = longestTitle,
                         value = if (focus.longestSessionMinutes > 0) {
@@ -142,7 +143,7 @@ internal fun ProgressFocusTab(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 ProgressQuoteCard(
                     title = stringResource(Res.string.progress_quote_focus_title),
                     body = stringResource(Res.string.progress_quote_focus_body),
@@ -151,22 +152,22 @@ internal fun ProgressFocusTab(
         }
     } else {
         ProgressMetricGrid(metrics = metrics, modifier = modifier)
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         FocusChartCard(state = state, onChartMode = onChartMode)
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         ProgressGlassCard {
             Column(modifier = Modifier.padding(15.dp)) {
                 ProgressSectionHeader(
                     title = stringResource(Res.string.progress_focus_breakdown),
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                 ProgressBreakdownDonut(
                     slices = focus.breakdown,
                     totalMinutes = focus.totalMinutes,
                 )
             }
         }
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         Row(modifier = Modifier.fillMaxWidth()) {
             FocusDetailTile(
                 title = bestFocusTitle,
@@ -178,7 +179,7 @@ internal fun ProgressFocusTab(
                 onClick = { onInfo(bestFocusTitle, bestFocusBody) },
                 modifier = Modifier.weight(1f),
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
             FocusDetailTile(
                 title = longestTitle,
                 value = if (focus.longestSessionMinutes > 0) {
@@ -194,7 +195,7 @@ internal fun ProgressFocusTab(
                 modifier = Modifier.weight(1f),
             )
         }
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         ProgressQuoteCard(
             title = stringResource(Res.string.progress_quote_focus_title),
             body = stringResource(Res.string.progress_quote_focus_body),
@@ -281,7 +282,7 @@ private fun FocusDetailTile(
         modifier = modifier,
         onClick = onClick,
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(NudgeySpacing.Medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProgressIconTile(
                     icon = icon,

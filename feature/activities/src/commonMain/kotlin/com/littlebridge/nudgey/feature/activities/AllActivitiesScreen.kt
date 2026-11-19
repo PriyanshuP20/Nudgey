@@ -66,6 +66,7 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun AllActivitiesScreen(
@@ -109,7 +110,7 @@ fun AllActivitiesScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(start = NudgeySpacing.Large, end = NudgeySpacing.Large, top = 10.dp, bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(11.dp),
         ) {
@@ -118,7 +119,7 @@ fun AllActivitiesScreen(
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                     Text(
                         text = buildAnnotatedString {
                             append(stringResource(Res.string.activity_all_title_top))
@@ -148,7 +149,7 @@ fun AllActivitiesScreen(
                         filterExpanded = state.filtersVisible,
                         filterActive = state.category != null || state.duration != ActivityDurationFilter.ALL,
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     AnimatedVisibility(visible = state.filtersVisible) {
                         Column {
                             DurationRail(
@@ -161,7 +162,7 @@ fun AllActivitiesScreen(
                                 onSelect = viewModel::selectCategory,
                                 compact = true,
                             )
-                            Spacer(modifier = Modifier.height(18.dp))
+                            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -213,7 +214,7 @@ fun AllActivitiesScreen(
         }
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(NudgeySpacing.Large),
         )
     }
 
@@ -227,7 +228,7 @@ private fun DurationRail(
     val palette = nudgeyTheme().palette
     LazyRow(
         modifier = Modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
     ) {
         items(ActivityDurationFilter.entries) { filter ->
             val isSelected = filter == selected
@@ -290,7 +291,7 @@ private fun SortMenu(
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(50))
                 .clickable { expanded = true }
-                .padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = NudgeySpacing.Small, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

@@ -144,6 +144,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun FocusRoute(
@@ -474,7 +475,7 @@ private fun FocusInProgressContent(
                             .weight(0.9f)
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState())
-                            .padding(vertical = 16.dp)
+                            .padding(vertical = NudgeySpacing.Large)
                             .testTag("focus_controls_pane"),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -494,7 +495,7 @@ private fun FocusInProgressContent(
                                     state.intention,
                                 ),
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                         }
                         FocusControlPanel(
                             state = state,
@@ -503,7 +504,7 @@ private fun FocusInProgressContent(
                             onToggleKeepMeInFocus = onToggleKeepMeInFocus,
                             backdrop = backdrop,
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                         Text(
                             text = stringResource(Res.string.focus_controls_note),
                             modifier = Modifier.padding(horizontal = 6.dp),
@@ -512,10 +513,10 @@ private fun FocusInProgressContent(
                             textAlign = TextAlign.Center,
                         )
                         if (state.showMotivationalQuotes) {
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                             FocusQuoteCard(backdrop = backdrop)
                         }
-                        Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
                     }
                 }
             }
@@ -578,7 +579,7 @@ private fun FocusInProgressContent(
                     Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
                     FocusQuoteCard(backdrop = backdrop)
                 }
-                Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
             }
         }
     }
@@ -600,7 +601,7 @@ private fun FocusIntentionCard(
         modifier = modifier
             .fillMaxWidth()
             .then(focusGlassCard(backdrop, shape))
-            .padding(14.dp)
+            .padding(NudgeySpacing.Large)
             .testTag("focus_intention_card"),
     ) {
         Text(
@@ -608,7 +609,7 @@ private fun FocusIntentionCard(
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = palette.textHigh,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         OutlinedTextField(
             value = intention,
             onValueChange = onIntentionChange,
@@ -645,8 +646,8 @@ private fun FocusIntentionCard(
         )
         Spacer(modifier = Modifier.height(6.dp))
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         ) {
             FocusChoiceChip(
                 label = stringResource(Res.string.focus_energy_low),
@@ -680,7 +681,7 @@ private fun FocusIntentionPill(
             .clip(shape)
             .background(palette.glassTintTop.copy(alpha = 0.34f))
             .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), shape)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small)
             .testTag("focus_intention_pill"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -690,7 +691,7 @@ private fun FocusIntentionPill(
             tint = palette.accentInk,
             modifier = Modifier.size(15.dp),
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
@@ -715,7 +716,7 @@ private fun FocusReflectionCard(
         modifier = modifier
             .fillMaxWidth()
             .then(focusGlassCard(backdrop, shape))
-            .padding(16.dp)
+            .padding(NudgeySpacing.Large)
             .testTag("focus_reflection_card"),
     ) {
         Text(
@@ -725,8 +726,8 @@ private fun FocusReflectionCard(
         )
         Spacer(modifier = Modifier.height(10.dp))
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         ) {
             FocusChoiceChip(
                 label = stringResource(Res.string.focus_reflection_distracted),
@@ -777,7 +778,7 @@ private fun FocusChoiceChip(
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .padding(horizontal = 13.dp, vertical = 8.dp),
+            .padding(horizontal = 13.dp, vertical = NudgeySpacing.Small),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -1107,7 +1108,7 @@ private fun FocusControlPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 18.dp),
+                .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.XLarge),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1122,7 +1123,7 @@ private fun FocusControlPanel(
                 onClick = onToggleNotifications,
                 modifier = Modifier.weight(1f),
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
             Box(
                 modifier = Modifier
                     .size(94.dp)
@@ -1174,7 +1175,7 @@ private fun FocusControlPanel(
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
             FocusControlItem(
                 icon = Icons.Outlined.CenterFocusStrong,
                 label = stringResource(Res.string.focus_keep_in_focus),
@@ -1216,7 +1217,7 @@ private fun FocusControlItem(
                 onClickLabel = label,
                 onClick = onClick,
             )
-            .padding(vertical = 4.dp),
+            .padding(vertical = NudgeySpacing.XSmall),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
@@ -1316,7 +1317,7 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
     }
     Box(modifier = surface) {
         Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Large),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -1333,7 +1334,7 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
                     modifier = Modifier.size(28.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Large))
             Column {
                 Text(
                     text = quoteText,
@@ -1344,7 +1345,7 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
                     color = palette.textHigh,
                 )
                 if (quoteAuthor != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
                     Text(
                         text = "— $quoteAuthor",
                         style = MaterialTheme.typography.labelSmall,
@@ -1559,7 +1560,7 @@ private fun FocusBreakContent(
                         ),
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = NudgeySpacing.XXLarge),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
@@ -1585,7 +1586,7 @@ private fun FocusBreakContent(
                     color = palette.textMid,
                 )
             }
-            Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
         }
     }
 }
@@ -1735,7 +1736,7 @@ private fun FocusCompletedContent(
                 color = palette.textHigh,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Text(
                 text = stringResource(Res.string.focus_completed_body, durationMinutes),
                 style = MaterialTheme.typography.bodyLarge,
@@ -1801,10 +1802,10 @@ private fun FocusCompletedContent(
                         ),
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = NudgeySpacing.XXLarge),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Spacer(modifier = Modifier.width(24.dp))
+                    Spacer(modifier = Modifier.width(NudgeySpacing.XXLarge))
                     Text(
                         text = stringResource(Res.string.focus_continue),
                         modifier = Modifier.weight(1f),
@@ -1823,7 +1824,7 @@ private fun FocusCompletedContent(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
         }
     }
 }
@@ -1860,7 +1861,7 @@ private fun CompletionStatsCard(
     }
     Box(modifier = surface) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = NudgeySpacing.XLarge),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CompletionStat(
@@ -1975,7 +1976,7 @@ private fun FocusErrorContent(
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(24.dp),
+            .padding(NudgeySpacing.XXLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -1984,7 +1985,7 @@ private fun FocusErrorContent(
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
                 .then(surface)
-                .padding(24.dp),
+                .padding(NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
         Box(
@@ -2001,21 +2002,21 @@ private fun FocusErrorContent(
                 modifier = Modifier.size(42.dp),
             )
         }
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         Text(
             text = stringResource(Res.string.focus_error_title),
             style = MaterialTheme.typography.headlineSmall,
             color = palette.textHigh,
             textAlign = TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = stringResource(state.error?.messageRes() ?: Res.string.focus_error_start),
             style = MaterialTheme.typography.bodyLarge,
             color = palette.textMid,
             textAlign = TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
         Box(
             modifier = Modifier
                 .widthIn(max = 280.dp)
@@ -2077,7 +2078,7 @@ private fun FocusDialog(
             style = MaterialTheme.typography.bodyMedium,
             color = palette.textMid,
         )
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
@@ -2085,7 +2086,7 @@ private fun FocusDialog(
             TextButton(onClick = onDismiss, modifier = Modifier.testTag("focus_dialog_dismiss")) {
                 Text(dismissLabel, color = palette.accentInk)
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
             TextButton(onClick = onConfirm, modifier = Modifier.testTag("focus_dialog_confirm")) {
                 Text(confirmLabel, color = palette.danger)
             }

@@ -70,6 +70,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 private data class ValueProposition(
     val imageRes: Int,
@@ -151,7 +152,7 @@ fun ValuePropositionScreen(
 
         AnimatedVisibility(
             visible = hintsVisible && pagerState.currentPage > 0,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp),
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = NudgeySpacing.Medium),
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -160,7 +161,7 @@ fun ValuePropositionScreen(
 
         AnimatedVisibility(
             visible = hintsVisible && pagerState.currentPage < valuePropositions.lastIndex,
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = NudgeySpacing.Medium),
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -172,7 +173,7 @@ fun ValuePropositionScreen(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.XLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val indicatorDescription = stringResource(
@@ -198,9 +199,9 @@ fun ValuePropositionScreen(
                         ),
                     )
                     .border(1.dp, Color.White.copy(alpha = 0.62f), RoundedCornerShape(50)) // theme-allow: light pill rim
-                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                    .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp)
                     .semantics { contentDescription = indicatorDescription },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 repeat(valuePropositions.size) { index ->
@@ -213,7 +214,7 @@ fun ValuePropositionScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             Button(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().height(56.dp).testTag("onboarding_continue"),

@@ -93,6 +93,7 @@ import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 internal val MissionCardShape = RoundedCornerShape(NudgeyRadius.XLarge)
 internal val MissionTileShape = RoundedCornerShape(NudgeyRadius.Medium)
@@ -399,7 +400,7 @@ internal fun MissionDialogButton(
             .then(surface)
             .border(1.dp, if (primary) Color.Transparent else palette.glassBorderTop.copy(alpha = 0.12f), shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = NudgeySpacing.XLarge),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -447,7 +448,7 @@ internal fun MissionPrimaryButton(
             tint = if (enabled) palette.onAccent else palette.textLow,
             modifier = Modifier.size(22.dp),
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(
@@ -573,7 +574,7 @@ internal fun MissionXpPill(
                 palette.accent.copy(alpha = if (completed) 0.45f else 0.28f),
                 RoundedCornerShape(NudgeyRadius.Small),
             )
-            .padding(horizontal = 9.dp, vertical = 4.dp),
+            .padding(horizontal = 9.dp, vertical = NudgeySpacing.XSmall),
     ) {
         Text(
             text = stringResource(Res.string.missions_reward_xp, xp),
@@ -618,7 +619,7 @@ internal fun MissionSectionHeader(
             )
             Text(
                 text = resetLabel,
-                modifier = Modifier.padding(start = 4.dp),
+                modifier = Modifier.padding(start = NudgeySpacing.XSmall),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                 color = palette.textMid,
             )
@@ -633,7 +634,7 @@ internal fun MissionSectionHeader(
                         role = Role.Button,
                         onClick = { onTrailingClick?.invoke() },
                     )
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                    .padding(horizontal = NudgeySpacing.XSmall, vertical = 2.dp),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -680,7 +681,7 @@ internal fun MissionTabRow(
             .then(track)
             .clip(shape)
             .border(1.dp, palette.accent.copy(alpha = 0.25f), shape)
-            .padding(4.dp)
+            .padding(NudgeySpacing.XSmall)
             .selectableGroup(),
     ) {
         labels.forEach { (tab, label) ->
@@ -728,7 +729,7 @@ internal fun MissionLevelCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 13.dp),
+                .padding(horizontal = NudgeySpacing.Large, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MissionIconTile(
@@ -741,7 +742,7 @@ internal fun MissionLevelCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp),
+                    .padding(start = NudgeySpacing.Medium),
             ) {
                 Text(
                     text = stringResource(Res.string.missions_level_format, level, stageLabel),
@@ -810,7 +811,7 @@ internal fun MissionCard(
                 sheenAlpha = palette.glassSheen.alpha,
             )
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(12.dp),
+            .padding(NudgeySpacing.Medium),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             MissionIconTile(
@@ -823,7 +824,7 @@ internal fun MissionCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp),
+                    .padding(start = NudgeySpacing.Medium),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -870,7 +871,7 @@ internal fun MissionCard(
                         fraction = progressFraction,
                         modifier = Modifier.weight(1f),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Small))
                     MissionXpPill(xp = rewardXp, completed = completed)
                 }
             }
@@ -945,7 +946,7 @@ internal fun SpecialMissionCard(
             modifier = Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(0.72f)
-                .padding(14.dp),
+                .padding(NudgeySpacing.Large),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MissionIconTile(
@@ -982,7 +983,7 @@ internal fun SpecialMissionCard(
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                     color = palette.textMid,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(NudgeySpacing.Small))
                 MissionXpPill(xp = rewardXp, completed = completed)
             }
             MissionProgressBar(
@@ -1015,7 +1016,7 @@ internal fun MissionHistoryCard(
                 if (completed) palette.accent.copy(alpha = 0.20f) else palette.glassBorderTop.copy(alpha = 0.12f),
                 MissionCardShape,
             )
-            .padding(12.dp),
+            .padding(NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MissionIconTile(
@@ -1025,7 +1026,7 @@ internal fun MissionHistoryCard(
             size = 40.dp,
             iconSize = 20.dp,
         )
-        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(start = NudgeySpacing.Medium)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -1045,7 +1046,7 @@ internal fun MissionHistoryCard(
                 .background(
                     if (completed) palette.accent.copy(alpha = 0.12f) else palette.glassTintTop.copy(alpha = 0.03f),
                 )
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(horizontal = NudgeySpacing.Small, vertical = NudgeySpacing.XSmall),
         ) {
             Text(
                 text = if (completed) {

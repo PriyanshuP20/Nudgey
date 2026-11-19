@@ -58,6 +58,7 @@ import com.littlebridge.nudgey.localization.*
 import kotlin.math.max
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 /** Shown when the selected range has no sessions at all. */
 internal fun shouldShowFirstWeekBanner(focusSessions: Int): Boolean = focusSessions == 0
@@ -115,13 +116,13 @@ internal fun ProgressOverviewTab(
         Column(modifier = modifier.fillMaxWidth()) {
             if (showFirstWeek) {
                 FirstWeekCard()
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("progress_wide"),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
             ) {
             Column(
                 modifier = Modifier
@@ -129,7 +130,7 @@ internal fun ProgressOverviewTab(
                     .testTag("progress_left_column"),
             ) {
                 ProgressMetricGrid(metrics = metrics, columns = 2, showChangeNote = !showFirstWeek)
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 OverviewChartCard(
                     state = state,
                     onChartMode = onChartMode,
@@ -142,16 +143,16 @@ internal fun ProgressOverviewTab(
             ) {
                 FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
                 overview.weeklyReport?.let { report ->
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     WeeklyTideReportCard(report = report, onShareReport = onShareReport)
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 KeyInsightsCard(
                     state = state,
                     onSeeAll = { onSelectTab(ProgressTab.FOCUS_TIME) },
                     onInfo = onInfo,
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 ProgressQuoteCard(
                     title = stringResource(Res.string.progress_quote_overview_title),
                     body = stringResource(Res.string.progress_quote_overview_body),
@@ -162,27 +163,27 @@ internal fun ProgressOverviewTab(
     } else {
         if (showFirstWeek) {
             FirstWeekCard()
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         }
         ProgressMetricGrid(metrics = metrics, modifier = modifier, showChangeNote = !showFirstWeek)
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
         overview.weeklyReport?.let { report ->
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             WeeklyTideReportCard(report = report, onShareReport = onShareReport)
         }
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         OverviewChartCard(
             state = state,
             onChartMode = onChartMode,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         KeyInsightsCard(
             state = state,
             onSeeAll = { onSelectTab(ProgressTab.FOCUS_TIME) },
             onInfo = onInfo,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         ProgressQuoteCard(
             title = stringResource(Res.string.progress_quote_overview_title),
             body = stringResource(Res.string.progress_quote_overview_body),
@@ -197,7 +198,7 @@ private fun FirstWeekCard(modifier: Modifier = Modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(NudgeySpacing.Large),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ProgressIconTile(
@@ -207,7 +208,7 @@ private fun FirstWeekCard(modifier: Modifier = Modifier) {
                 size = 36.dp,
                 iconSize = 18.dp,
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(Res.string.progress_first_week_title),
@@ -251,7 +252,7 @@ private fun WeeklyTideReportCard(
     )
 
     ProgressGlassCard(modifier = Modifier.testTag("progress_weekly_report")) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -291,10 +292,10 @@ private fun WeeklyTideReportCard(
                 style = MaterialTheme.typography.labelMedium,
                 color = ProgressColors.TextMuted,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
             ) {
                 WeeklyReportStat(
                     icon = Icons.Outlined.WbSunny,
@@ -311,10 +312,10 @@ private fun WeeklyTideReportCard(
                     modifier = Modifier.weight(1f),
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
             ) {
                 WeeklyReportStat(
                     icon = Icons.Outlined.LocalFireDepartment,
@@ -353,7 +354,7 @@ private fun WeeklyReportStat(
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(palette.glassTintTop.copy(alpha = 0.34f))
             .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(NudgeyRadius.Medium))
-            .padding(horizontal = 9.dp, vertical = 8.dp),
+            .padding(horizontal = 9.dp, vertical = NudgeySpacing.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -516,7 +517,7 @@ private fun FocusTreeCard(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
                         tint = ProgressColors.TextMuted,
-                        modifier = Modifier.padding(start = 4.dp).size(17.dp),
+                        modifier = Modifier.padding(start = NudgeySpacing.XSmall).size(17.dp),
                     )
                 }
             }
@@ -657,7 +658,7 @@ private fun KeyInsightsCard(
                 trailingLabel = stringResource(Res.string.progress_see_all),
                 onTrailingClick = onSeeAll,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             InsightRow(
                 title = comparisonTitle,
                 body = comparisonBody,

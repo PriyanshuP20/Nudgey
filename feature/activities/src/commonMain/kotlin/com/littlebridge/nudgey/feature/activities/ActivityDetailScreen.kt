@@ -67,6 +67,7 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun ActivityDetailScreen(
@@ -106,10 +107,10 @@ fun ActivityDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .padding(18.dp),
+                    .padding(NudgeySpacing.XLarge),
             ) {
                 ActivityTopBar(onBack = onBack)
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                 ActivityEmptyState(
                     title = stringResource(Res.string.activity_not_found),
                     body = stringResource(Res.string.activity_not_found_body),
@@ -210,8 +211,8 @@ fun ActivityDetailScreen(
                     Row(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(horizontal = 18.dp, vertical = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Large),
+                        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -236,7 +237,7 @@ fun ActivityDetailScreen(
                 }
             }
             item {
-                Column(modifier = Modifier.padding(horizontal = 18.dp)) {
+                Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.displaySmall.copy(
@@ -246,19 +247,19 @@ fun ActivityDetailScreen(
                         ),
                         color = palette.textHigh,
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                     Text(
                         text = shortDescription,
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
                         color = palette.textMid,
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                     ActivityMetrics(
                         duration = stringResource(Res.string.activity_minutes, selectedDuration),
                         energy = stringResource(activity.energy.label),
                         bestTime = stringResource(activity.bestTime.label),
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                     Text(
                         text = stringResource(Res.string.activity_choose_duration),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -269,7 +270,7 @@ fun ActivityDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
                     ) {
                         durationOptions.forEach { minutes ->
                             DurationChoice(
@@ -279,7 +280,7 @@ fun ActivityDetailScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     Text(
                         text = stringResource(Res.string.activity_why),
                         style = MaterialTheme.typography.titleLarge.copy(
@@ -288,7 +289,7 @@ fun ActivityDetailScreen(
                         ),
                         color = palette.textHigh,
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                     Text(
                         text = activity.whyItHelps.resolve(),
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
@@ -312,12 +313,12 @@ fun ActivityDetailScreen(
                     title = step.title.resolve(),
                     body = step.body.resolve(),
                     isLast = index == activity.steps.lastIndex,
-                    modifier = Modifier.padding(horizontal = 18.dp),
+                    modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
                 )
             }
             item {
-                Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-                    Spacer(modifier = Modifier.height(22.dp))
+                Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Icon(
                             imageVector = Icons.Outlined.Lightbulb,
@@ -325,7 +326,7 @@ fun ActivityDetailScreen(
                             tint = palette.accentInk,
                             modifier = Modifier.size(22.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
                         Text(
                             text = stringResource(Res.string.activity_tips),
                             style = MaterialTheme.typography.titleLarge.copy(
@@ -338,7 +339,7 @@ fun ActivityDetailScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     activity.tips.forEach { tip ->
                         Row(
-                            modifier = Modifier.padding(vertical = 4.dp),
+                            modifier = Modifier.padding(vertical = NudgeySpacing.XSmall),
                             verticalAlignment = Alignment.Top,
                         ) {
                             Text(
@@ -354,7 +355,7 @@ fun ActivityDetailScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                 }
             }
         }
@@ -407,7 +408,7 @@ fun ActivityDetailScreen(
                 .then(dockSurface)
                 .clip(dockShape)
                 .navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Large),
         ) {
             ActivityPrimaryButton(
                 label = stringResource(Res.string.activity_start),
@@ -425,7 +426,7 @@ fun ActivityDetailScreen(
         }
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp, start = 16.dp, end = 16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp, start = NudgeySpacing.Large, end = NudgeySpacing.Large),
         )
     }
 }
@@ -453,7 +454,7 @@ private fun DurationChoice(
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .padding(horizontal = 13.dp, vertical = 8.dp),
+            .padding(horizontal = 13.dp, vertical = NudgeySpacing.Small),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -497,7 +498,7 @@ private fun ActivityMetrics(
             .then(surface)
             .clip(shape)
             .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.55f), shape)
-            .padding(vertical = 16.dp),
+            .padding(vertical = NudgeySpacing.Large),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         Metric(Icons.Outlined.Schedule, duration, stringResource(Res.string.activity_details_duration))
@@ -588,7 +589,7 @@ private fun ActivityStepRow(
             }
         }
         Spacer(modifier = Modifier.width(15.dp))
-        Column(modifier = Modifier.padding(top = 4.dp, bottom = if (isLast) 0.dp else 14.dp)) {
+        Column(modifier = Modifier.padding(top = NudgeySpacing.XSmall, bottom = if (isLast) 0.dp else 14.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(

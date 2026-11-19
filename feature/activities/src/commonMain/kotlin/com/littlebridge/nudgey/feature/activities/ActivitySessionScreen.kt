@@ -63,6 +63,7 @@ import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bri
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 @Composable
 fun ActivitySessionScreen(
@@ -111,7 +112,7 @@ fun ActivitySessionScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 22.dp),
+                .padding(horizontal = NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
@@ -174,7 +175,7 @@ fun ActivitySessionScreen(
                     )
                     TimerRing(
                         progress = state.progress,
-                        modifier = Modifier.fillMaxSize().padding(20.dp),
+                        modifier = Modifier.fillMaxSize().padding(NudgeySpacing.XLarge),
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
@@ -201,7 +202,7 @@ fun ActivitySessionScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                 Text(
                     text = activity.title.resolve(),
                     style = MaterialTheme.typography.headlineSmall.copy(
@@ -216,7 +217,7 @@ fun ActivitySessionScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = palette.accentInk,
                 )
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                 SessionGuidance(activity)
             }
 
@@ -246,7 +247,7 @@ fun ActivitySessionScreen(
                     onClick = viewModel::requestEnd,
                     modifier = Modifier
                         .testTag("activity_session_end")
-                        .padding(top = 4.dp, bottom = 4.dp),
+                        .padding(top = NudgeySpacing.XSmall, bottom = NudgeySpacing.XSmall),
                 ) {
                     Text(
                         text = stringResource(Res.string.activity_session_end),
@@ -282,7 +283,7 @@ fun ActivitySessionScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.textMid,
                 )
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
@@ -296,7 +297,7 @@ fun ActivitySessionScreen(
                             color = palette.accentInk,
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Small))
                     TextButton(
                         onClick = viewModel::confirmEnd,
                         modifier = Modifier.testTag("activity_end_confirm"),
@@ -312,7 +313,7 @@ fun ActivitySessionScreen(
 
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(NudgeySpacing.Large),
         )
     }
 }
@@ -345,14 +346,14 @@ private fun SessionGuidance(activity: Activity) {
             .fillMaxWidth()
             .then(surface)
             .clip(shape)
-            .padding(16.dp),
+            .padding(NudgeySpacing.Large),
     ) {
         Text(
             text = stringResource(Res.string.activity_session_guidance),
             style = MaterialTheme.typography.labelMedium,
             color = palette.textLow,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         steps.forEachIndexed { index, step ->
             Row(verticalAlignment = Alignment.Top) {
                 Text(
