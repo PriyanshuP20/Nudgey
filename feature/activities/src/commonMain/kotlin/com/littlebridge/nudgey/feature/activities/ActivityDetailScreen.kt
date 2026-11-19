@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +51,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +64,7 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHo
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -71,6 +78,7 @@ fun ActivityDetailScreen(
 ) {
     val palette = nudgeyTheme().palette
     val activity = rememberActivityById(activityId)
+    val startOptions = koinInject<ActivityStartOptions>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val favoriteError = stringResource(Res.string.activity_favorite_error)
@@ -100,9 +108,14 @@ fun ActivityDetailScreen(
             return@ActivityPage
         }
 
+        var selectedDuration by rememberSaveable(activity.id) {
+            mutableIntStateOf(activity.durationMinutes)
+        }
+        val durationOptions = remember(activity.durationMinutes) {
+            (listOf(5, 10, 15, 20, 30) + activity.durationMinutes).distinct().sorted()
+        }
         val title = activity.title.resolve()
         val shortDescription = activity.shortDescription.resolve()
-        val duration = stringResource(Res.string.activity_minutes, activity.durationMinutes)
         val shareText = stringResource(
             Res.string.activity_share_message,
             title,
@@ -201,7 +214,7 @@ fun ActivityDetailScreen(
                             )
                         }
                         ActivityPill(
-                            text = duration,
+                            text = stringResource(Res.string.activity_minutes, selectedDuration),
                             icon = Icons.Outlined.Schedule,
                         )
                     }
@@ -226,10 +239,31 @@ fun ActivityDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(18.dp))
                     ActivityMetrics(
-                        duration = duration,
+                        duration = stringResource(Res.string.activity_minutes, selectedDuration),
                         energy = stringResource(activity.energy.label),
                         bestTime = stringResource(activity.bestTime.label),
                     )
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Text(
+                        text = stringResource(Res.string.activity_choose_duration),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = palette.textHigh,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        durationOptions.forEach { minutes ->
+                            DurationChoice(
+                                minutes = minutes,
+                                selected = selectedDuration == minutes,
+                                onClick = { selectedDuration = minutes },
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
                     Text(
                         text = stringResource(Res.string.activity_why),
@@ -368,6 +402,7 @@ fun ActivityDetailScreen(
                 onClick = {
                     if (!starting) {
                         starting = true
+                        startOptions.set(selectedDuration)
                         onStartActivity(activity.id)
                     }
                 },
@@ -376,6 +411,41 @@ fun ActivityDetailScreen(
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp, start = 16.dp, end = 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun DurationChoice(
+    minutes: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .testTag("activity_duration_$minutes")
+            .clip(shape)
+            .background(if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.45f))
+            .border(
+                width = 1.dp,
+                color = if (selected) palette.accent else palette.glassBorderTop.copy(alpha = 0.22f),
+                shape = shape,
+            )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(horizontal = 13.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(Res.string.activity_minutes, minutes),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (selected) palette.onAccent else palette.textHigh,
+            maxLines = 1,
         )
     }
 }

@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -18,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.littlebridge.nudgey.feature.activities.session.ActivitySessionManager
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,6 +99,22 @@ class ActivityFlowTest {
         waitForTag("activity_session_resume")
 
         // Paused sessions have less than 2% progress, so closing ends immediately.
+        node("activity_session_close").performClick()
+        waitForTag("activity_detail")
+    }
+
+    @Test
+    fun activityDurationOverrideIsUsedBySession() {
+        launchApp()
+        openFeaturedDetail()
+
+        node("activity_duration_10").performSemanticsAction(SemanticsActions.OnClick)
+        node("activity_start").performClick()
+        waitForTag("activity_session")
+
+        val seconds = parseTime(textOf("activity_session_time"))
+        assertTrue("Expected about 10 minutes, got ${seconds}s", seconds in 590..600)
+
         node("activity_session_close").performClick()
         waitForTag("activity_detail")
     }

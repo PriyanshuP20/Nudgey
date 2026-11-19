@@ -738,6 +738,7 @@
     <string name="activity_best_time_evening">शाम</string>
     <string name="activity_why">यह क्यों मदद करता है</string>
     <string name="activity_steps">चरण</string>
+    <string name="activity_choose_duration">अवधि चुनें</string>
     <string name="activity_tips">सुझाव</string>
     <string name="activity_start">गतिविधि शुरू करें</string>
     <string name="activity_not_found">गतिविधि नहीं मिली</string>

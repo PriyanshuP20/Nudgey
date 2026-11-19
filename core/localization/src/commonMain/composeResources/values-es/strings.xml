@@ -738,6 +738,7 @@
     <string name="activity_best_time_evening">Noche</string>
     <string name="activity_why">Por qué ayuda</string>
     <string name="activity_steps">Pasos</string>
+    <string name="activity_choose_duration">Elegir duración</string>
     <string name="activity_tips">Consejos</string>
     <string name="activity_start">Empezar actividad</string>
     <string name="activity_not_found">Actividad no encontrada</string>

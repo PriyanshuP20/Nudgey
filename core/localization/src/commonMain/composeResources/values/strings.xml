@@ -800,6 +800,7 @@
     <string name="activity_best_time_evening">Evening</string>
     <string name="activity_why">Why it helps</string>
     <string name="activity_steps">Steps</string>
+    <string name="activity_choose_duration">Choose duration</string>
     <string name="activity_tips">Tips</string>
     <string name="activity_start">Start activity</string>
     <string name="activity_not_found">Activity not found</string>

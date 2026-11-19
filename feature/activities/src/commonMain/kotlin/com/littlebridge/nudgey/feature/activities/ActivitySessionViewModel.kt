@@ -47,6 +47,7 @@ sealed interface ActivitySessionEvent {
 
 class ActivitySessionViewModel(
     private val manager: ActivitySessionManager,
+    private val startOptions: ActivityStartOptions,
     private val notificationHistory: NotificationHistoryRepository,
     private val contentRepository: ActivityContentRepository,
     private val localeController: LocaleController,
@@ -78,7 +79,10 @@ class ActivitySessionViewModel(
             }
             runCatching {
                 val active = manager.restore()
-                    ?: manager.start(activityId, activity.durationMinutes)
+                    ?: manager.start(
+                        activityId,
+                        startOptions.consume() ?: activity.durationMinutes,
+                    )
                 val resolvedActivity = findActivity(active.activityId) ?: activity
                 applyActive(active.status == ActivitySessionStatus.PAUSED, resolvedActivity)
                 if (manager.remainingMillis() <= 0L && active.status == ActivitySessionStatus.RUNNING) {
