@@ -42,9 +42,9 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 50 |
+| Shipped | 52 |
 | Next | 0 |
-| Backlog | 28 |
+| Backlog | 26 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
 
@@ -102,6 +102,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-46 | Weekly Tide Report card with a shareable weekly summary | Retention and sharing | `da4cc85` — minutes, best window, top activity, streak, reef stage |
 | SHIP-47 | Gentle new-tide restart after a broken streak | Lower guilt, better retention | `3edc3be` — Home + Streak tab; no history rewrite |
 | SHIP-48 | Selectable Ocean companion on Profile | Delight and identity | `6a654dd` — Jellyfish/Manta/Turtle; bob reacts to streak; reduced-motion freeze |
+| SHIP-49 | Home-screen tide widget | Glanceable progress | `76218c9` — ring, sessions/goal, streak, Start focus; local snapshot |
+| SHIP-50 | Live focus notification audit | Control without reopening the app | existing 1s refresh + pause/resume/end + progress verified |
 
 ### Verified snapshot
 
@@ -176,8 +178,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | ADAPT-02 | Predictive back + shared-element transitions | Modern navigation feel | P2 | S | Backlog | — |
 | ADAPT-03 | Per-tab scroll restoration and state preservation | Returning to a tab feels continuous | P2 | S | Shipped | `529219d` |
 | PLAT-01 | App shortcuts: Start 25-min focus, Tide Garden, Streak | Habit access from the launcher | P2 | S | Shipped | `f131230`, `1e34f0f` |
-| PLAT-02 | Home-screen widget: tide ring, streak, Start Focus | Glanceable progress | P2 | M | Backlog | X-08 |
-| PLAT-03 | Live focus notification with pause/skip and tide progress | Control without reopening the app | P2 | M | Backlog | E-09 |
+| PLAT-02 | Home-screen widget: tide ring, streak, Start Focus | Glanceable progress | P2 | M | Shipped | X-08 — `76218c9` |
+| PLAT-03 | Live focus notification with pause/skip and tide progress | Control without reopening the app | P2 | M | Shipped | E-09 — audited (existing) |
 | PLAT-04 | Themed monochrome launcher icon (Android 13+) | Visual consistency | P3 | S | Partial | Ocean layer in `693e320`; Classic needs an adaptive foreground |
 
 ## 5. Accessibility
