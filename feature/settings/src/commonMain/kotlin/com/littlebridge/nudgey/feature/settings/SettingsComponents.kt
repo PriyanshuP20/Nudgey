@@ -97,7 +97,6 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
@@ -128,34 +127,52 @@ internal object SettingsColors {
         @Composable get() = nudgeyTheme().palette.glassBorderBottom
     val Lime: Color
         @Composable get() = nudgeyTheme().palette.accent
-    /** Brand green — no palette token; kept for semantic identity. */
-    val Green: Color = Color(0xFF22C55E) // theme-allow: semantic hue; containers are palette-backed
+    /** Success hue: aqua in Ocean identities, brand green elsewhere. */
+    val Green: Color
+        @Composable get() = if (nudgeyTheme().id.isOcean) {
+            nudgeyTheme().palette.accent
+        } else {
+            Color(0xFF22C55E) // theme-allow: Forest semantic hue
+        }
     val Text: Color
         @Composable get() = nudgeyTheme().palette.textHigh
     val TextMuted: Color
         @Composable get() = nudgeyTheme().palette.textMid
     val TextFaint: Color
         @Composable get() = nudgeyTheme().palette.textLow
-    /** Teal accent — no palette token; kept for semantic identity. */
-    val Teal: Color = Color(0xFF34D399) // theme-allow: semantic hue; containers are palette-backed
-    /** Warm highlight for the Forest identity; Ocean uses its aqua token. */
-    val Gold: Color
-        @Composable get() = if (nudgeyTheme().id == ThemeId.OCEAN) {
-            nudgeyTheme().palette.accentSecondary
+    /** Secondary accent: aqua in Ocean identities, mint elsewhere. */
+    val Teal: Color
+        @Composable get() = if (nudgeyTheme().id.isOcean) {
+            nudgeyTheme().palette.accent
         } else {
-            ForestGold
+            Color(0xFF34D399) // theme-allow: Forest semantic hue
         }
-    /** Violet highlight for the Forest identity; Ocean uses its teal token. */
+    /** Warm highlight: sand in Ocean Light, aqua in Ocean, gold in Forest. */
+    val Gold: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                !theme.id.isOcean -> ForestGold
+                theme.isDark -> theme.palette.accentSecondary
+                else -> theme.palette.accentTertiary
+            }
+        }
+    /** Violet highlight for Forest; Ocean identities use their aqua token. */
     val Purple: Color
-        @Composable get() = if (nudgeyTheme().id == ThemeId.OCEAN) {
+        @Composable get() = if (nudgeyTheme().id.isOcean) {
             nudgeyTheme().palette.accent
         } else {
             ForestPurple
         }
     private val ForestGold = Color(0xFFFFD34D) // theme-allow: Forest semantic hue
     private val ForestPurple = Color(0xFFC7A2FF) // theme-allow: Forest semantic hue
-    /** Cool highlight — no palette token; kept for semantic identity. */
-    val Blue: Color = Color(0xFF8FC7FF) // theme-allow: semantic hue; containers are palette-backed
+    /** Cool highlight: ocean blue in Ocean identities, sky blue elsewhere. */
+    val Blue: Color
+        @Composable get() = if (nudgeyTheme().id.isOcean) {
+            nudgeyTheme().palette.accentSecondary
+        } else {
+            Color(0xFF8FC7FF) // theme-allow: Forest semantic hue
+        }
     val Coral: Color
         @Composable get() = nudgeyTheme().palette.danger
 }
@@ -410,7 +427,7 @@ internal fun GlassSection(
 ) {
     val backdrop = LocalSettingsGlassBackdrop.current
     val theme = nudgeyTheme()
-    val isOcean = theme.id == ThemeId.OCEAN
+    val isOcean = theme.id.isOcean
     val palette = theme.palette
     val surfaceModifier = if (backdrop != null) {
         Modifier.settingsGlassSurface(
@@ -553,7 +570,7 @@ internal fun SettingsIconTileContainer(
             .border(1.dp, tint.copy(alpha = 0.30f), SettingsTileShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (nudgeyTheme().id == ThemeId.OCEAN) {
+        if (nudgeyTheme().id.isOcean) {
             SettingsWhirlpool(
                 tint = tint,
                 modifier = Modifier.matchParentSize(),

@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -733,7 +734,7 @@ internal fun MissionLevelCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MissionIconTile(
-                icon = Icons.Outlined.Eco,
+                icon = if (nudgeyTheme().id.isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco,
                 tint = palette.accentInk,
                 container = palette.accentInk.copy(alpha = 0.16f),
                 size = 42.dp,

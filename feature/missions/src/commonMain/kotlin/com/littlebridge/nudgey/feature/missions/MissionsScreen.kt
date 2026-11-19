@@ -48,7 +48,6 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
@@ -242,7 +241,7 @@ private fun MissionsHero(
     onHelp: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val isOcean = nudgeyTheme().id == ThemeId.OCEAN
+    val isOcean = nudgeyTheme().id.isOcean
     val reduceMotion = rememberReduceMotion()
     val swimTransition = rememberInfiniteTransition(label = "missionsTurtle")
     val swim by swimTransition.animateFloat(

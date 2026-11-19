@@ -56,6 +56,7 @@ import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -122,10 +123,10 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.content.RemoteQuote
@@ -897,7 +898,7 @@ private fun FocusTimerRing(
     backdrop: Backdrop?,
 ) {
     val palette = nudgeyTheme().palette
-    val isOcean = nudgeyTheme().id == ThemeId.OCEAN
+    val isOcean = nudgeyTheme().id.isOcean
     val reduceMotion = rememberReduceMotion()
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
@@ -1328,7 +1329,7 @@ private fun FocusQuoteCard(backdrop: Backdrop?) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Eco,
+                    imageVector = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
                     contentDescription = null,
                     tint = palette.accent,
                     modifier = Modifier.size(28.dp),
@@ -1664,7 +1665,7 @@ private fun FocusCompletedContent(
                             ),
                         ),
                 )
-                if (nudgeyTheme().id == ThemeId.OCEAN) {
+                if (nudgeyTheme().id.isOcean) {
                     Box(
                         modifier = Modifier.height(artHeight),
                         contentAlignment = Alignment.Center,
@@ -1704,7 +1705,7 @@ private fun FocusCompletedContent(
                         modifier = Modifier.fillMaxWidth().height(artHeight),
                     )
                 }
-                if (nudgeyTheme().id != ThemeId.OCEAN) {
+                if (!nudgeyTheme().id.isOcean) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)

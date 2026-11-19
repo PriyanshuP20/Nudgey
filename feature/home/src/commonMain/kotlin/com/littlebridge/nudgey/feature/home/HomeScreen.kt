@@ -100,7 +100,6 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -1278,7 +1277,7 @@ private fun LeafAccent(modifier: Modifier = Modifier) {
     val theme = nudgeyTheme()
     val palette = theme.palette
     Canvas(modifier = modifier.size(28.dp)) {
-        if (theme.id == ThemeId.OCEAN) {
+        if (theme.id.isOcean) {
             // A layered wave, not the old two arcs + dot that read as Wi-Fi.
             val stroke = 2.8.dp.toPx()
             val crest = Path().apply {

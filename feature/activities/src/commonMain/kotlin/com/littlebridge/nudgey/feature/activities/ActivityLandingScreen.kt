@@ -43,7 +43,6 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.localization.*
@@ -89,7 +88,7 @@ fun ActivityLandingScreen(
     }
 
     ActivityPage(modifier = modifier.testTag("activity_landing")) {
-        val isOcean = nudgeyTheme().id == ThemeId.OCEAN
+        val isOcean = nudgeyTheme().id.isOcean
         Image(
             painter = themePainter(ThemeAssetSlot.ACTIVITY_LEAVES, ActivitiesRes.drawable.activity_leaves),
             contentDescription = null,

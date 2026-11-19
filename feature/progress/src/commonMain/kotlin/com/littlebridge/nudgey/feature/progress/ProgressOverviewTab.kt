@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Schedule
@@ -48,8 +49,8 @@ import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
@@ -202,7 +203,7 @@ private fun FirstWeekCard(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ProgressIconTile(
-                icon = Icons.Outlined.Eco,
+                icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
                 tint = ProgressColors.Lime,
                 container = palette.accent.copy(alpha = 0.14f),
                 size = 36.dp,
@@ -325,7 +326,7 @@ private fun WeeklyTideReportCard(
                     modifier = Modifier.weight(1f),
                 )
                 WeeklyReportStat(
-                    icon = Icons.Outlined.Eco,
+                    icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
                     label = stringResource(Res.string.progress_report_reef),
                     value = stringResource(
                         Res.string.progress_report_reef_value,
@@ -400,7 +401,7 @@ private fun FocusTreeCard(
     onOpenGarden: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val isOcean = nudgeyTheme().id == ThemeId.OCEAN
+    val isOcean = nudgeyTheme().id.isOcean
     val onClick: (() -> Unit)? = if (isOcean) onOpenGarden else onOpenProfile
     val fraction = if (state.treeTargetSessions <= 0) 0f else {
         state.treeSessions.toFloat() / state.treeTargetSessions

@@ -2,6 +2,8 @@ package com.littlebridge.nudgey.core.designsystem.theme
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class DefaultThemeControllerTest {
 
@@ -65,6 +67,19 @@ class DefaultThemeControllerTest {
         assertEquals(true, NudgeyThemeBundles.of(ThemeId.OCEAN).isDark)
         assertEquals(false, NudgeyThemeBundles.of(ThemeId.WHITE).isDark)
         assertEquals(true, NudgeyThemeBundles.of(ThemeId.DARK).isDark)
+    }
+
+    @Test
+    fun oceanLightSharesTheOceanIdentity() {
+        assertTrue(ThemeId.OCEAN.isOcean)
+        assertTrue(ThemeId.WHITE.isOcean)
+        assertFalse(ThemeId.FOREST.isOcean)
+        assertFalse(ThemeId.DARK.isOcean)
+
+        val oceanLight = NudgeyThemeBundles.of(ThemeId.WHITE)
+        assertEquals(OCEAN_LIGHT_PALETTE, oceanLight.palette)
+        assertEquals(OCEAN_COPY, oceanLight.copy)
+        assertFalse(oceanLight.isDark)
     }
 
     private class FakeStore(var stored: String? = null) : ThemeStore {

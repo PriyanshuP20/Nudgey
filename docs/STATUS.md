@@ -14,7 +14,7 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 |---|---|
 | Android app | ✅ Builds, installs, and runs on the connected Samsung SM-X115 (Android 16 / API 36) |
 | Core daily loop | ✅ Home, Focus, Activities, Missions, Progress, Profile, Notifications, Settings |
-| Themes | ✅ System, Forest, Ocean, White, Dark; default **Forest** |
+| Themes | ✅ System, Forest, Ocean, Ocean Light, Dark; default **Forest**; Ocean Light uses the Ocean palette, artwork, and copy |
 | Auth | ✅ `nudgey.authMode=provider` with Firebase; guest mode available |
 | Backend | ✅ Live at `https://nudgey.onrender.com`; database and auth ready |
 | Server-driven content | ✅ Activities, missions, quotes, reminder templates, config, update policy, feature flags |
@@ -31,7 +31,7 @@ Production-readiness remediation is tracked in [`../PRODUCTION_REMEDIATION_TRACK
 
 - **18 verified, 13 implemented, 0 pending, 7 blocked, 3 deferred** of 41 audit findings.
 - Verified: Keystore-encrypted auth storage, consent-gated telemetry with ad-ID permissions removed, production dev-auth guard, real health checks, bounded rate limiter, cached update policy, monotonic timer recovery, debug receiver/token-inspector hardening, dead Post pipeline removal, and the Next.js 16.4.6 upgrade with CSP/HSTS headers.
-- 178 automated tests pass (4 app unit, 155 Android/KMP host, 19 backend) plus **40 standard instrumentation tests** and **5 opt-in adaptive tests** (45 total) on the SM-X115 (launch, onboarding/focus, activity, accessibility targets/preferences/semantics, layout regressions, completion, landscape rail/Home/Focus, two-pane Settings/Progress/Missions, theme/icon preferences, notification undo, Tide Garden stage detail, Google/password account linking, four-fish Focus timer school, Tide Garden fish school, Tidal Pause breathing guide, focus intention/reflection, Home mood check-in, human Progress empty states, Weekly Tide Report, gentle streak reset, Ocean companion, tide widget, live focus notification, predictive back, activity hero shared element, soundscape playback and volume, radius scale, Tide Garden stage shared hero, illustration/ring size tokens, spacing scale, glass hierarchy, Classic adaptive icon); Android lint reports 0 errors. The full 130% and 200% large-text pass was completed on Home, Progress (charts included), Missions, Settings, Focus, Tide Garden, celebration, and Notifications; the goal ring, chart labels, and celebration window were fixed from that pass, and the system font scale was restored to 1.0.
+- 179 automated tests pass (4 app unit, 156 Android/KMP host, 19 backend) plus **40 standard instrumentation tests** and **5 opt-in adaptive tests** (45 total) on the SM-X115 (launch, onboarding/focus, activity, accessibility targets/preferences/semantics, layout regressions, completion, landscape rail/Home/Focus, two-pane Settings/Progress/Missions, theme/icon preferences, notification undo, Tide Garden stage detail, Google/password account linking, four-fish Focus timer school, Tide Garden fish school, Tidal Pause breathing guide, focus intention/reflection, Home mood check-in, human Progress empty states, Weekly Tide Report, gentle streak reset, Ocean companion, tide widget, live focus notification, predictive back, activity hero shared element, soundscape playback and volume, radius scale, Tide Garden stage shared hero, illustration/ring size tokens, spacing scale, glass hierarchy, Classic adaptive icon); Android lint reports 0 errors. The full 130% and 200% large-text pass was completed on Home, Progress (charts included), Missions, Settings, Focus, Tide Garden, celebration, and Notifications; the goal ring, chart labels, and celebration window were fixed from that pass, and the system font scale was restored to 1.0.
 - Still blocking release: signed AAB/Play signing, staging separation, backup/restore and rollback, UI/E2E gates, backend monitoring, FCM credentials, and website version control.
 - Release assessment: [`../RELEASE_READINESS_REPORT.md`](../RELEASE_READINESS_REPORT.md) — **NO-GO** for public release; internal dogfood only.
 
@@ -41,10 +41,10 @@ Production-readiness remediation is tracked in [`../PRODUCTION_REMEDIATION_TRACK
 
 | Theme | Notes |
 |---|---|
-| **System** | Light OS → White, dark OS → Dark, matching the app's `ThemeChoice.resolve` |
+| **System** | Light OS → Ocean Light, dark OS → Dark, matching the app's `ThemeChoice.resolve` |
 | **Forest** | Default; shipped Nudgey identity |
 | **Ocean** | Deep-water identity with a bundled rays-and-reef backdrop, coral sapling art, Tide Garden copy, Tidal-pause break copy, and aqua/coral gradients |
-| **White** | Neutral light palette |
+| **Ocean Light** (`WHITE`) | Bright aqua surfaces with the Ocean palette, Ocean artwork, and Tide Garden copy |
 | **Dark** | Neutral charcoal palette |
 
 The theme picker is in Settings → Personalization → Appearance. The Android app and website now

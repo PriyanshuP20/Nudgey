@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 window.navigationBarColor = when (resolvedTheme) {
                     ThemeId.FOREST -> 0xFF071A16.toInt()
                     ThemeId.OCEAN -> 0xFF02121F.toInt()
-                    ThemeId.WHITE -> 0xFFF8FAF6.toInt()
+                    ThemeId.WHITE -> 0xFFF4FCFD.toInt()
                     ThemeId.DARK -> 0xFF0B0C0B.toInt()
                 }
                 window.isNavigationBarContrastEnforced = false

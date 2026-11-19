@@ -7,6 +7,8 @@ import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -37,15 +39,17 @@ internal data class MissionVisual(
 
 @Composable
 internal fun missionVisual(definition: MissionDefinition): MissionVisual {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isOcean = theme.id.isOcean
     return when (definition.rule) {
         MissionId.FOCUS_25 -> MissionVisual(
-            icon = Icons.Outlined.Eco,
+            icon = if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco,
             tint = palette.accentInk,
             container = palette.accentInk.copy(alpha = 0.16f),
         )
         MissionId.SHORT_BREAK -> MissionVisual(
-            icon = Icons.Outlined.Spa,
+            icon = if (isOcean) Icons.Outlined.WaterDrop else Icons.Outlined.Spa,
             tint = WarmAmber,
             container = WarmAmber.copy(alpha = 0.18f),
         )
@@ -75,7 +79,7 @@ internal fun missionVisual(definition: MissionDefinition): MissionVisual {
             container = WarmAmber.copy(alpha = 0.18f),
         )
         null -> MissionVisual(
-            icon = Icons.Outlined.Eco,
+            icon = if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco,
             tint = palette.accent,
             container = palette.accent.copy(alpha = 0.16f),
         )
@@ -179,12 +183,23 @@ internal fun missionPeriodLabel(period: MissionPeriod): String = when (period) {
 }
 
 @Composable
-internal fun missionLevelStageLabel(stage: MissionLevelStage): String = when (stage) {
-    MissionLevelStage.SEEDLING -> stringResource(Res.string.profile_tree_stage_seedling)
-    MissionLevelStage.GROWING -> stringResource(Res.string.profile_tree_stage_growing)
-    MissionLevelStage.FLOURISHING -> stringResource(Res.string.profile_tree_stage_flourishing)
-    MissionLevelStage.BLOOMING -> stringResource(Res.string.profile_tree_stage_blooming)
-    MissionLevelStage.ROOTED -> stringResource(Res.string.profile_tree_stage_rooted)
+internal fun missionLevelStageLabel(stage: MissionLevelStage): String {
+    if (nudgeyTheme().id.isOcean) {
+        return when (stage) {
+            MissionLevelStage.SEEDLING -> stringResource(Res.string.progress_garden_stage_coral)
+            MissionLevelStage.GROWING -> stringResource(Res.string.progress_garden_stage_jellyfish)
+            MissionLevelStage.FLOURISHING -> stringResource(Res.string.progress_garden_stage_manta)
+            MissionLevelStage.BLOOMING, MissionLevelStage.ROOTED ->
+                stringResource(Res.string.progress_garden_stage_turtle)
+        }
+    }
+    return when (stage) {
+        MissionLevelStage.SEEDLING -> stringResource(Res.string.profile_tree_stage_seedling)
+        MissionLevelStage.GROWING -> stringResource(Res.string.profile_tree_stage_growing)
+        MissionLevelStage.FLOURISHING -> stringResource(Res.string.profile_tree_stage_flourishing)
+        MissionLevelStage.BLOOMING -> stringResource(Res.string.profile_tree_stage_blooming)
+        MissionLevelStage.ROOTED -> stringResource(Res.string.profile_tree_stage_rooted)
+    }
 }
 
 @Composable

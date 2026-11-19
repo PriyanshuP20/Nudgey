@@ -76,7 +76,6 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
@@ -106,30 +105,48 @@ internal object ProgressColors {
         @Composable get() = nudgeyTheme().palette.glassBorderBottom
     val Lime: Color
         @Composable get() = nudgeyTheme().palette.accent
-    /** Brand green — no palette token; kept for semantic identity. */
-    val Green: Color = Color(0xFF22C55E) // theme-allow: semantic hue; containers are palette-backed
+    /** Secondary progress stop: ocean blue in Ocean identities, green elsewhere. */
+    val Green: Color
+        @Composable get() = if (nudgeyTheme().id.isOcean) {
+            nudgeyTheme().palette.accentSecondary
+        } else {
+            Color(0xFF22C55E) // theme-allow: Forest semantic hue
+        }
     val Text: Color
         @Composable get() = nudgeyTheme().palette.textHigh
     val TextMuted: Color
         @Composable get() = nudgeyTheme().palette.textMid
     val TextFaint: Color
         @Composable get() = nudgeyTheme().palette.textLow
-    /** Teal accent — no palette token; kept for semantic identity. */
-    val Teal: Color = Color(0xFF34D399) // theme-allow: semantic hue; containers are palette-backed
-    /** Warm highlight for Forest; Ocean uses its aqua token. */
-    val Gold: Color
-        @Composable get() = if (nudgeyTheme().id == ThemeId.OCEAN) {
-            nudgeyTheme().palette.accentSecondary
+    /** Tertiary progress stop: aqua in Ocean identities, mint elsewhere. */
+    val Teal: Color
+        @Composable get() = if (nudgeyTheme().id.isOcean) {
+            nudgeyTheme().palette.accent
         } else {
-            ForestGold
+            Color(0xFF34D399) // theme-allow: Forest semantic hue
+        }
+    /** Warm highlight: sand in Ocean Light, aqua in Ocean, gold in Forest. */
+    val Gold: Color
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                !theme.id.isOcean -> ForestGold
+                theme.isDark -> theme.palette.accentSecondary
+                else -> theme.palette.accentTertiary
+            }
         }
     val Coral: Color
         @Composable get() = nudgeyTheme().palette.danger
-    /** Cool highlight — no palette token; kept for semantic identity. */
-    val Blue: Color = Color(0xFF8FC7FF) // theme-allow: semantic hue; containers are palette-backed
+    /** Cool highlight: ocean blue in Ocean identities, sky blue elsewhere. */
+    val Blue: Color
+        @Composable get() = if (nudgeyTheme().id.isOcean) {
+            nudgeyTheme().palette.accentSecondary
+        } else {
+            Color(0xFF8FC7FF) // theme-allow: Forest semantic hue
+        }
     /** Violet highlight for Forest; Ocean uses its teal token. */
     val Purple: Color
-        @Composable get() = if (nudgeyTheme().id == ThemeId.OCEAN) {
+        @Composable get() = if (nudgeyTheme().id.isOcean) {
             nudgeyTheme().palette.accent
         } else {
             ForestPurple

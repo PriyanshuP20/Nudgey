@@ -38,7 +38,8 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * Stable semantic art slots. Screens keep their bundled Forest drawable as the
- * fallback and ask the active theme for an override.
+ * fallback and ask the active theme for an override. Ocean and Ocean Light
+ * share one artwork pack.
  *
  * Adding another full theme means adding one map here, not touching screens.
  */
@@ -127,7 +128,7 @@ internal object ForestThemeAssets {
 fun themeDrawable(slot: ThemeAssetSlot, fallback: DrawableResource): DrawableResource {
     val theme = nudgeyTheme()
     return when (theme.id) {
-        ThemeId.OCEAN -> OceanThemeAssets.drawable(slot) ?: fallback
+        ThemeId.OCEAN, ThemeId.WHITE -> OceanThemeAssets.drawable(slot) ?: fallback
         ThemeId.FOREST -> ForestThemeAssets.drawable(slot) ?: fallback
         else -> fallback
     }
@@ -141,7 +142,7 @@ fun themePainter(slot: ThemeAssetSlot, fallback: DrawableResource): Painter =
 @Composable
 fun themePainterOrNull(slot: ThemeAssetSlot): Painter? {
     val drawable = when (nudgeyTheme().id) {
-        ThemeId.OCEAN -> OceanThemeAssets.drawable(slot)
+        ThemeId.OCEAN, ThemeId.WHITE -> OceanThemeAssets.drawable(slot)
         ThemeId.FOREST -> ForestThemeAssets.drawable(slot)
         else -> null
     } ?: return null

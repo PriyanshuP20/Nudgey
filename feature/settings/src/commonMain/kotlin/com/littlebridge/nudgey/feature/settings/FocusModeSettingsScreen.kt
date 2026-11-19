@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Layers
@@ -71,8 +72,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusSound
@@ -95,7 +96,7 @@ fun FocusModeSettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val palette = nudgeyTheme().palette
-    val isOcean = nudgeyTheme().id == ThemeId.OCEAN
+    val isOcean = nudgeyTheme().id.isOcean
     val minutesUnit = stringResource(Res.string.focus_settings_min)
     val sessionSingular = pluralStringResource(Res.plurals.focus_settings_sessions_label, 1)
     val sessionPlural = pluralStringResource(Res.plurals.focus_settings_sessions_label, 2)
@@ -284,7 +285,7 @@ fun FocusModeSettingsScreen(
                     onCheckedChange = viewModel::setAmbientAnimation,
                     leading = {
                         SettingsIconTile(
-                            icon = Icons.Outlined.Eco,
+                            icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
                             tint = SettingsColors.Lime,
                             container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
@@ -488,7 +489,7 @@ private fun Modifier.featheredEdges(): Modifier = this
 @Composable
 private fun FocusSettingsHero(onBack: () -> Unit) {
     val theme = nudgeyTheme()
-    val isOcean = theme.id == ThemeId.OCEAN
+    val isOcean = theme.id.isOcean
     val palette = theme.palette
     val title = stringResource(Res.string.focus_settings_title)
     val split = title.lastIndexOf(' ')

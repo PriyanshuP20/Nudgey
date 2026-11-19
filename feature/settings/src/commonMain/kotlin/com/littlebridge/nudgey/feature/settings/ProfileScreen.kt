@@ -29,6 +29,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Lock
@@ -72,8 +73,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
 import com.littlebridge.nudgey.core.domain.profile.OceanCompanion
 import com.littlebridge.nudgey.core.domain.profile.companionIsThriving
@@ -117,7 +118,7 @@ fun ProfileScreen(
         Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
             Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             ProfileStatsCard(state)
-            if (nudgeyTheme().id == ThemeId.OCEAN) {
+            if (nudgeyTheme().id.isOcean) {
                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 TideCompanionCard(
                     selected = state.companion,
@@ -523,7 +524,7 @@ private fun ProfileStatsCard(state: ProfileUiState) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ProfileStat(
-                icon = Icons.Outlined.Eco,
+                icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
                 tint = SettingsColors.Lime,
                 value = state.totalSessions.toString(),
                 label = stringResource(Res.string.profile_stat_sessions),

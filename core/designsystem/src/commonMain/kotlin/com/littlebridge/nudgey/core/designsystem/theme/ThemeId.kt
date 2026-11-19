@@ -8,7 +8,13 @@ enum class ThemeId {
     FOREST,
     OCEAN,
     WHITE,
-    DARK,
+    DARK;
+
+    /**
+     * Ocean and Ocean Light (WHITE) share one identity: artwork, copy, motifs,
+     * and feature accents. Brightness still comes from the bundle's isDark.
+     */
+    val isOcean: Boolean get() = this == OCEAN || this == WHITE
 }
 
 /**

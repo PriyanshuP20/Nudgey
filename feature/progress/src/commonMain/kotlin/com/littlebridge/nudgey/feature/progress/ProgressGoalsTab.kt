@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Schedule
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
@@ -83,7 +85,7 @@ internal fun ProgressGoalsTab(
         ProgressMetricSpec(
             label = stringResource(Res.string.progress_metric_habit_days),
             value = progressFraction(goals.habitDays, goals.habitRangeDays),
-            icon = Icons.Outlined.Eco,
+            icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
             tint = ProgressColors.Lime,
             container = palette.accent.copy(alpha = 0.14f),
             accentText = progressPercent(percent(goals.habitDays, goals.habitRangeDays)),
@@ -403,7 +405,7 @@ private fun goalVisual(kind: GoalItemKind): GoalVisual = when (kind) {
 @Composable
 private fun goalCategoryVisual(kind: GoalCategoryKind): GoalVisual = when (kind) {
     GoalCategoryKind.FOCUS -> GoalVisual(
-        Icons.Outlined.Eco,
+        themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
         ProgressColors.Lime,
         ProgressColors.Lime.copy(alpha = 0.14f),
     )

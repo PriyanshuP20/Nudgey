@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Login
@@ -92,6 +93,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.localization.AppLanguage
@@ -491,7 +493,7 @@ private enum class SettingsDialog {
 @Composable
 private fun SettingsHero(onBack: () -> Unit) {
     val theme = nudgeyTheme()
-    val isOcean = theme.id == ThemeId.OCEAN
+    val isOcean = theme.id.isOcean
     val usesGear = isOcean || theme.id == ThemeId.FOREST
     val palette = theme.palette
     Box(modifier = Modifier.fillMaxWidth().height(292.dp)) {
@@ -1375,7 +1377,7 @@ private fun SettingsFocusExperienceSection(
                 modifier = Modifier.testTag("settings_focus_mode"),
                 leading = {
                     SettingsIconTile(
-                        icon = Icons.Outlined.Eco,
+                        icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
                         tint = SettingsColors.Lime,
                         container = palette.accent.copy(alpha = 0.14f),
                     )

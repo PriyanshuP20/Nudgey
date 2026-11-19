@@ -75,7 +75,6 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
@@ -502,7 +501,7 @@ internal enum class OceanActivityArtRole { BANNER, CARD }
  */
 @Composable
 internal fun oceanActivityArt(id: String, role: OceanActivityArtRole): DrawableResource? {
-    if (nudgeyTheme().id != ThemeId.OCEAN) return null
+    if (!nudgeyTheme().id.isOcean) return null
     return when (id) {
         "go-for-a-walk" -> if (role == OceanActivityArtRole.BANNER) {
             ActivitiesRes.drawable.ocean_activity_walk_banner

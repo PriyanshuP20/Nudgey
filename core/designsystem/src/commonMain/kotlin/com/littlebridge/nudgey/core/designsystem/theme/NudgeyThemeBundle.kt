@@ -38,12 +38,13 @@ object NudgeyThemeBundles {
         copy = OCEAN_COPY,
     )
 
-    /** Neutral light surfaces ("Basic White"). */
+    /** Ocean Light: the bright half of the Ocean identity. */
     val WHITE = NudgeyThemeBundle(
         id = ThemeId.WHITE,
         isDark = false,
-        material = LightColorScheme,
-        palette = WHITE_PALETTE,
+        material = OceanLightColorScheme,
+        palette = OCEAN_LIGHT_PALETTE,
+        copy = OCEAN_COPY,
     )
 
     /** Neutral charcoal surfaces ("Basic Dark"). */

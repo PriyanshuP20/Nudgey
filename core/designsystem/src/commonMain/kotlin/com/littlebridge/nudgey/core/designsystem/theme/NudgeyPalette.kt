@@ -131,55 +131,56 @@ val FOREST_PALETTE = NudgeyPalette(
 )
 
 // ---------------------------------------------------------------------------
-// WHITE — neutral light (Tier A starting values; contrast tuned in P4).
+// OCEAN LIGHT — the bright half of the Ocean identity. Pale aqua surfaces,
+// deep-teal accent ink, ocean-blue and sand highlights, coral danger.
 // ---------------------------------------------------------------------------
 
-val WHITE_PALETTE = NudgeyPalette(
-    accent = ElectricLime,
-    accentInk = Color(0xFF5FA824),
-    onAccent = Color(0xFF071A16),
-    accentGlow = ElectricLime,
-    danger = Color(0xFFE5484D),
+val OCEAN_LIGHT_PALETTE = NudgeyPalette(
+    accent = Color(0xFF0B7F77),
+    accentInk = Color(0xFF066B64),
+    onAccent = Color.White,
+    accentGlow = Color(0xFF2FC9BD),
+    danger = Color(0xFFC7382E),
     onDanger = Color.White,
-    accentSecondary = GrowthGreen,
-    accentTertiary = NudgeyEmerald,
+    accentSecondary = Color(0xFF1F6FB2),
+    accentTertiary = Color(0xFFB9822F),
 
-    textHigh = Ink.copy(alpha = 0.92f),
-    textMid = Ink.copy(alpha = 0.72f),
-    textLow = Ink.copy(alpha = 0.58f),
-    textFaint = Ink.copy(alpha = 0.42f),
+    textHigh = Color(0xFF062A33).copy(alpha = 0.92f),
+    textMid = Color(0xFF062A33).copy(alpha = 0.72f),
+    textLow = Color(0xFF062A33).copy(alpha = 0.66f),
+    textFaint = Color(0xFF062A33).copy(alpha = 0.46f),
 
     glassTintTop = Color(0xF2FFFFFF),
-    glassTintBottom = Color(0xEEF6FBF5),
-    glassBorderTop = Ink.copy(alpha = 0.18f),
-    glassBorderBottom = Ink.copy(alpha = 0.05f),
-    glassSheen = Ink.copy(alpha = 0.05f),
+    glassTintBottom = Color(0xEEF2FBFC),
+    glassBorderTop = Color(0xFF062A33).copy(alpha = 0.20f),
+    glassBorderBottom = Color(0xFF062A33).copy(alpha = 0.06f),
+    glassSheen = Color.White.copy(alpha = 0.42f),
     glassOverlaySolid = Color(0xF7FFFFFF),
 
     screenOverlayTop = Color(0x8AFFFFFF),
-    screenOverlayMid = Color(0xB3F7FAF6),
-    screenOverlayBottom = Color(0xE6F8FAF6),
+    screenOverlayMid = Color(0xB3F2FBFC),
+    screenOverlayBottom = Color(0xE6E7F6F8),
 
     nav = NavPillTokens(
-        barTop = Color(0xD9FDFFFC),
-        barBottom = Color(0xEEF4F8F2),
-        barMid = Color(0xE3F8FBF7),
-        borderTop = Color(0x330B1220),
-        borderBottom = Color(0x140B1220),
-        glassHighlight = Color(0x33FFFFFF),
-        glassTint = Color(0x1417A34A),
-        activeIcon = ForestNight,
-        activeLabel = ForestNight,
-        activeBorder = Color(0xFF7CD93C),
-        activeFillTop = Color(0xF0B8FA6F),
-        activeFillBottom = Color(0xF593EC44),
-        inactiveIcon = Color(0xFF5B6B60),
-        inactiveLabel = Color(0xFF46554B),
-        badge = Color(0xFFE5484D),
-        glow = Color(0xFFA3F75A),
+        barTop = Color(0xD9FDFFFE),
+        barBottom = Color(0xEEF3F9FA),
+        barMid = Color(0xE3F8FCFD),
+        borderTop = Color(0x33062A33),
+        borderBottom = Color(0x14062A33),
+        glassHighlight = Color(0x55FFFFFF),
+        glassTint = Color(0x1A0B7F77),
+        activeIcon = Color(0xFF064F4A),
+        activeLabel = Color(0xFF064F4A),
+        activeBorder = Color(0xFF0B7F77),
+        activeFillTop = Color(0xF0C9F7F1),
+        activeFillBottom = Color(0xF5A9EEE7),
+        inactiveIcon = Color(0xFF4E6B70),
+        inactiveLabel = Color(0xFF3A5559),
+        badge = Color(0xFFC7382E),
+        glow = Color(0xFF2FC9BD),
     ),
 
-    backdropGradient = listOf(Color(0xFFF8FAF6), Color(0xFFFFFFFF), Color(0xFFEFF5EF)),
+    backdropGradient = listOf(Color(0xFFF4FCFD), Color(0xFFEAF8FA), Color(0xFFDFF3F6)),
 )
 
 // ---------------------------------------------------------------------------

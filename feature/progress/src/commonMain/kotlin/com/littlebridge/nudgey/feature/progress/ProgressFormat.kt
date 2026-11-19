@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
 import androidx.compose.runtime.Composable
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -217,12 +218,23 @@ internal fun progressMilestoneName(milestone: StreakMilestone): String = when (m
 }
 
 @Composable
-internal fun progressTreeStageLabel(stage: ProgressTreeStage): String = when (stage) {
-    ProgressTreeStage.SEEDLING -> stringResource(Res.string.progress_tree_stage_seedling)
-    ProgressTreeStage.GROWING -> stringResource(Res.string.progress_tree_stage_growing)
-    ProgressTreeStage.FLOURISHING -> stringResource(Res.string.progress_tree_stage_flourishing)
-    ProgressTreeStage.BLOOMING -> stringResource(Res.string.progress_tree_stage_blooming)
-    ProgressTreeStage.ROOTED -> stringResource(Res.string.progress_tree_stage_rooted)
+internal fun progressTreeStageLabel(stage: ProgressTreeStage): String {
+    if (nudgeyTheme().id.isOcean) {
+        return when (stage) {
+            ProgressTreeStage.SEEDLING -> stringResource(Res.string.progress_garden_stage_coral)
+            ProgressTreeStage.GROWING -> stringResource(Res.string.progress_garden_stage_jellyfish)
+            ProgressTreeStage.FLOURISHING -> stringResource(Res.string.progress_garden_stage_manta)
+            ProgressTreeStage.BLOOMING, ProgressTreeStage.ROOTED ->
+                stringResource(Res.string.progress_garden_stage_turtle)
+        }
+    }
+    return when (stage) {
+        ProgressTreeStage.SEEDLING -> stringResource(Res.string.progress_tree_stage_seedling)
+        ProgressTreeStage.GROWING -> stringResource(Res.string.progress_tree_stage_growing)
+        ProgressTreeStage.FLOURISHING -> stringResource(Res.string.progress_tree_stage_flourishing)
+        ProgressTreeStage.BLOOMING -> stringResource(Res.string.progress_tree_stage_blooming)
+        ProgressTreeStage.ROOTED -> stringResource(Res.string.progress_tree_stage_rooted)
+    }
 }
 
 @Composable

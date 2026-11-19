@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.component.drawOceanFish
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import kotlin.math.sin
 
@@ -37,7 +36,7 @@ internal fun OceanHomeAquarium(
     modifier: Modifier = Modifier,
 ) {
     val theme = nudgeyTheme()
-    if (theme.id != ThemeId.OCEAN) return
+    if (!theme.id.isOcean) return
     val palette = theme.palette
     val reduceMotion = rememberReduceMotion()
     val transition = rememberInfiniteTransition(label = "homeAquarium")

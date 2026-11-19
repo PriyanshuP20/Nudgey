@@ -99,7 +99,7 @@ fun NudgeySplashScreen(
                     .background(Brush.verticalGradient(backdrop.colors)),
             )
         }
-        if (theme.id == ThemeId.OCEAN) {
+        if (theme.id.isOcean) {
             OceanAmbientBubbles(
                 modifier = Modifier.matchParentSize(),
                 alphaScale = 1f,

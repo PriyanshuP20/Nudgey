@@ -93,7 +93,6 @@ import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.progress.GardenCelebrationStore
@@ -424,7 +423,7 @@ private fun ReefHero(
     bobPhase: Float,
 ) {
     val palette = nudgeyTheme().palette
-    val isOcean = nudgeyTheme().id == ThemeId.OCEAN
+    val isOcean = nudgeyTheme().id.isOcean
     val reduceMotion = rememberReduceMotion()
     val fishTransition = rememberInfiniteTransition(label = "tideGardenFish")
     val fishPhase by fishTransition.animateFloat(

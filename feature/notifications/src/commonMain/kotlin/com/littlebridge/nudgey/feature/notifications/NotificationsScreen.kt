@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -97,6 +98,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
@@ -926,7 +928,7 @@ private fun BenefitCard() {
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         BenefitRow(
-            icon = Icons.Outlined.Eco,
+            icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
             title = stringResource(Res.string.notifications_benefit_suggestions_title),
             body = stringResource(Res.string.notifications_benefit_suggestions_body),
         )

@@ -18,7 +18,7 @@ class PaletteContrastTest {
     private val palettes = listOf(
         "Forest" to FOREST_PALETTE,
         "Ocean" to OCEAN_PALETTE,
-        "White" to WHITE_PALETTE,
+        "Ocean Light" to OCEAN_LIGHT_PALETTE,
         "Dark" to DARK_PALETTE,
     )
 
