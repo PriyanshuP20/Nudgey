@@ -1,3 +1,6 @@
+"use client";
+
+import { useAppTheme } from "@/components/app-theme";
 import { cn } from "@/lib/utils";
 
 const particleSeeds = [
@@ -16,6 +19,11 @@ const particleSeeds = [
 ];
 
 export function Particles({ className }: { className?: string }) {
+  const { resolved } = useAppTheme();
+  const glow =
+    resolved === "ocean"
+      ? "rgba(79,227,208,0.62)"
+      : "rgba(208,244,119,0.6)";
   return (
     <div
       aria-hidden="true"
@@ -24,14 +32,15 @@ export function Particles({ className }: { className?: string }) {
       {particleSeeds.map((particle, index) => (
         <span
           key={index}
-          className="absolute rounded-full bg-lime"
+          className="absolute rounded-full"
           style={{
             left: particle.left,
             top: particle.top,
             width: particle.size,
             height: particle.size,
             opacity: particle.opacity,
-            boxShadow: "0 0 10px rgba(208,244,119,0.6)",
+            backgroundColor: glow,
+            boxShadow: `0 0 10px ${glow}`,
             animation: `particle-rise ${particle.duration}s linear ${particle.delay}s infinite`,
           }}
         />
@@ -154,6 +163,80 @@ export function DriftingLeaves({
         />
       ))}
     </div>
+  );
+}
+
+function Bubble({
+  className,
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <span
+      className={cn(
+        "absolute rounded-full border border-lime/30 bg-lime/[0.06]",
+        className,
+      )}
+      style={style}
+      aria-hidden="true"
+    >
+      <span className="absolute left-[22%] top-[18%] h-1 w-1 rounded-full bg-white/60" />
+    </span>
+  );
+}
+
+export function DriftingBubbles({
+  className,
+  count = 4,
+}: {
+  className?: string;
+  count?: number;
+}) {
+  const bubbles = [
+    { left: "9%", size: "h-3 w-3", delay: "0s", duration: "19s", opacity: 0.7 },
+    { left: "22%", size: "h-5 w-5", delay: "6s", duration: "27s", opacity: 0.5 },
+    { left: "39%", size: "h-2 w-2", delay: "11s", duration: "21s", opacity: 0.8 },
+    { left: "57%", size: "h-4 w-4", delay: "3s", duration: "25s", opacity: 0.6 },
+    { left: "73%", size: "h-6 w-6", delay: "14s", duration: "31s", opacity: 0.45 },
+    { left: "88%", size: "h-3 w-3", delay: "8s", duration: "23s", opacity: 0.65 },
+  ].slice(0, count);
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}
+    >
+      {bubbles.map((bubble, index) => (
+        <Bubble
+          key={index}
+          className={bubble.size}
+          style={{
+            left: bubble.left,
+            bottom: "-6%",
+            opacity: bubble.opacity,
+            animation: `bubble-rise ${bubble.duration} linear ${bubble.delay} infinite`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Ocean gets rising bubbles; the other themes keep the drifting leaves. */
+export function DriftingAtmosphere({
+  className,
+  count = 4,
+}: {
+  className?: string;
+  count?: number;
+}) {
+  const { resolved } = useAppTheme();
+  return resolved === "ocean" ? (
+    <DriftingBubbles count={count} className={className} />
+  ) : (
+    <DriftingLeaves count={count} className={className} />
   );
 }
 

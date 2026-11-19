@@ -67,10 +67,10 @@ export const metadata: Metadata = {
       "A little more mindful. Every day. Turn autopilot scrolling into a small, intentional pause.",
     images: [
       {
-        url: "/og/nudgey-og.jpg",
+        url: "/og/nudgey-og-ocean.jpg",
         width: 1200,
         height: 630,
-        alt: "Nudgey — make room for what matters.",
+        alt: "Nudgey — make room for what matters under the ocean.",
       },
     ],
   },
@@ -79,7 +79,7 @@ export const metadata: Metadata = {
     title: "Nudgey — Make room for what matters.",
     description:
       "A calm digital-wellbeing companion. Less scrolling, more living.",
-    images: ["/og/nudgey-og.jpg"],
+    images: ["/og/nudgey-og-ocean.jpg"],
   },
   robots: {
     index: true,
@@ -96,7 +96,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#061B14",
+  themeColor: "#02121F",
   colorScheme: "light dark",
 };
 
@@ -140,6 +140,8 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
+      data-site-theme="ocean"
+      data-theme-choice="ocean"
       className={`${manrope.variable} ${inter.variable}`}
     >
       <head>

@@ -187,7 +187,7 @@ function FocusVisual() {
       <div className="relative mx-auto w-[54%] max-w-[15.5rem]">
         <ParallaxPhone
           screen="focus"
-          alt="Nudgey focus session in progress, with a countdown timer and forest background"
+          alt="Nudgey focus session in progress, with a countdown timer and ocean background"
           distance={32}
           rotate={1}
           sizes="(max-width: 1024px) 52vw, 320px"
@@ -436,11 +436,16 @@ function NotificationCard({
   actions: [string, string];
   className?: string;
 }) {
+  const { resolved } = useAppTheme();
+  const mark =
+    resolved === "ocean"
+      ? "/images/brand/nudgey-mark-ocean-96.webp"
+      : "/images/brand/nudgey-mark-96.webp";
   return (
     <div className={cn("glass-deep w-full rounded-2xl p-3", className)}>
       <div className="flex items-center gap-2 px-1">
         <span className="relative h-5 w-5 overflow-hidden rounded-md ring-1 ring-white/15">
-          <Image src="/images/brand/nudgey-mark-96.webp" alt="" fill sizes="20px" className="object-cover" />
+          <Image src={mark} alt="" fill sizes="20px" className="object-cover" />
         </span>
         <span className="text-[0.56rem] font-medium text-sage-dim">{eyebrow}</span>
         <span className="ml-auto text-[0.52rem] text-sage-dim/70">now</span>

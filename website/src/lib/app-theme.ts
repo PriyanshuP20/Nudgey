@@ -10,7 +10,7 @@ export type AppScreenKey =
   | "streak"
   | "notifications";
 
-export const DEFAULT_APP_THEME: AppThemeChoice = "forest";
+export const DEFAULT_APP_THEME: AppThemeChoice = "ocean";
 
 export const appThemeChoices: AppThemeChoice[] = [
   "system",

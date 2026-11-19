@@ -814,6 +814,23 @@ html[data-site-theme="ocean"] {
   }
 }
 
+@keyframes bubble-rise {
+  0% {
+    transform: translate3d(0, 4vh, 0) scale(0.82);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(18px, -88vh, 0) scale(1.08);
+    opacity: 0;
+  }
+}
+
 @keyframes leaf-drift {
   0% {
     transform: translate3d(0, -8%, 0) rotate(-12deg);

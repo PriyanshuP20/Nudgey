@@ -7,12 +7,12 @@ import Image from "next/image";
 import { useAppTheme } from "@/components/app-theme";
 import { appArtSrc } from "@/lib/app-theme";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { Bell, Leaf, Play } from "lucide-react";
+import { Bell, Leaf, Play, Waves } from "lucide-react";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { ActionLink } from "@/components/ui/action-link";
 import { ThemedPhoneFrame } from "@/components/ui/themed-phone-frame";
 import { AppThemeSwitcher } from "@/components/app-theme";
-import { DriftingLeaves, LightShafts, Particles } from "@/components/ui/atmosphere";
+import { DriftingAtmosphere, LightShafts, Particles } from "@/components/ui/atmosphere";
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
@@ -64,7 +64,7 @@ export function Hero() {
 
       <LightShafts className="light-shafts bottom-auto h-[100svh]" />
       <Particles className="bottom-auto h-[100svh]" />
-      <DriftingLeaves count={5} className="bottom-auto h-[100svh]" />
+      <DriftingAtmosphere count={5} className="bottom-auto h-[100svh]" />
       <div className="noise-overlay" aria-hidden="true" />
 
       <div className="container-x relative flex min-h-[100svh] items-center pb-24 pt-28 sm:pt-36 lg:pb-32">
@@ -146,7 +146,7 @@ export function Hero() {
                 Local-first
               </span>
               <span className="inline-flex items-center gap-2">
-                <Leaf className="h-3 w-3 text-lime/70" strokeWidth={1.7} aria-hidden="true" />
+                {resolved === "ocean" ? <Waves className="h-3 w-3 text-lime/70" strokeWidth={1.7} aria-hidden="true" /> : <Leaf className="h-3 w-3 text-lime/70" strokeWidth={1.7} aria-hidden="true" />}
                 No social feed
               </span>
             </motion.div>
