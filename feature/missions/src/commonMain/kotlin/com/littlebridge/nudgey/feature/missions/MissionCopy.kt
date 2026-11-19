@@ -43,7 +43,7 @@ internal data class MissionVisual(
 internal fun missionVisual(definition: MissionDefinition): MissionVisual {
     val theme = nudgeyTheme()
     val palette = theme.palette
-    val neutral = theme.id == ThemeId.LIGHT
+    val neutral = theme.id.isNeutral
     return when (definition.rule) {
         MissionId.FOCUS_25 -> MissionVisual(
             icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
@@ -196,7 +196,7 @@ internal fun missionLevelStageLabel(stage: MissionLevelStage): String {
                 stringResource(Res.string.progress_garden_stage_turtle)
         }
     }
-    if (id == ThemeId.LIGHT) {
+    if (id.isNeutral) {
         return when (stage) {
             MissionLevelStage.SEEDLING -> stringResource(Res.string.progress_light_stage_starter)
             MissionLevelStage.GROWING -> stringResource(Res.string.progress_light_stage_building)

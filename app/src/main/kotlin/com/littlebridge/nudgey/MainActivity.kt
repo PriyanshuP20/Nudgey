@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
             val themeChoice by themeController.choice.collectAsStateWithLifecycle()
             val resolvedTheme = themeChoice.resolve(isSystemInDarkTheme())
             val darkTheme = when (resolvedTheme) {
-                ThemeId.FOREST, ThemeId.OCEAN, ThemeId.DARK -> true
+                ThemeId.FOREST, ThemeId.OCEAN, ThemeId.DARK, ThemeId.DARK_PLAIN -> true
                 ThemeId.OCEAN_LIGHT, ThemeId.LIGHT -> false
             }
             var showSplash by rememberSaveable { mutableStateOf(showSplashOnStart) }
@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                     ThemeId.OCEAN_LIGHT -> 0xFFF4FCFD.toInt()
                     ThemeId.LIGHT -> 0xFFFAFAFA.toInt()
                     ThemeId.DARK -> 0xFF0B0C0B.toInt()
+                    ThemeId.DARK_PLAIN -> 0xFF0B0C0B.toInt()
                 }
                 window.isNavigationBarContrastEnforced = false
             }
@@ -156,6 +157,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 ThemeId.OCEAN_LIGHT -> R.style.Theme_Nudgey_WindowBg_OceanLight
                 ThemeId.LIGHT -> R.style.Theme_Nudgey_WindowBg_Light
                 ThemeId.DARK -> R.style.Theme_Nudgey_WindowBg_Dark
+                ThemeId.DARK_PLAIN -> R.style.Theme_Nudgey_WindowBg_PlainDark
             },
         )
     }

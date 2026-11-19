@@ -8,8 +8,8 @@ import androidx.compose.ui.graphics.painter.Painter
  * Screen backdrops that are artwork today (forest) but need a themed treatment.
  * Features keep their own drawable and hand it to [themedBackdrop], which
  * returns artwork for Forest, the deep-water scene for Ocean, and the palette
- * gradient for Ocean Light, Simple Light, and Dark. The light themes keep a
- * bright gradient instead of the dark deep-water plate so they stay light
+ * gradient for Ocean Light, Simple Light, Charcoal, and Plain Dark. The light
+ * themes keep a bright gradient instead of the dark deep-water plate
  * (task_10 D-06 Tier A; KMP resources have no `-night` qualifier).
  */
 enum class BackdropSlot {
@@ -33,6 +33,6 @@ fun themedBackdrop(slot: BackdropSlot, artwork: Painter): ThemedBackdrop {
     return when (theme.id) {
         ThemeId.FOREST -> ThemedBackdrop.Artwork(artwork)
         ThemeId.OCEAN -> ThemedBackdrop.Artwork(rememberOceanBackdrop(slot))
-        ThemeId.OCEAN_LIGHT, ThemeId.LIGHT, ThemeId.DARK -> ThemedBackdrop.Gradient(theme.palette.backdropGradient)
+        ThemeId.OCEAN_LIGHT, ThemeId.LIGHT, ThemeId.DARK, ThemeId.DARK_PLAIN -> ThemedBackdrop.Gradient(theme.palette.backdropGradient)
     }
 }

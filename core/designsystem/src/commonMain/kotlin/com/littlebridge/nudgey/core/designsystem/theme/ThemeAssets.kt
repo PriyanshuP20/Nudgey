@@ -4,6 +4,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import com.littlebridge.nudgey.core.designsystem.resources.Res
 import com.littlebridge.nudgey.core.designsystem.resources.forest_settings_hero_gear
+import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_forest
+import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_leaves
+import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling_bright
+import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling_dim
+import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling_glow
+import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_stones
+import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_walk
+import com.littlebridge.nudgey.core.designsystem.resources.plain_backdrop
+import com.littlebridge.nudgey.core.designsystem.resources.plain_focus_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.plain_focus_settings_hero_leaves
+import com.littlebridge.nudgey.core.designsystem.resources.plain_garden_jellyfish
+import com.littlebridge.nudgey.core.designsystem.resources.plain_garden_manta
+import com.littlebridge.nudgey.core.designsystem.resources.plain_garden_turtle
+import com.littlebridge.nudgey.core.designsystem.resources.plain_home_activity_music
+import com.littlebridge.nudgey.core.designsystem.resources.plain_home_activity_read
+import com.littlebridge.nudgey.core.designsystem.resources.plain_home_activity_stretch
+import com.littlebridge.nudgey.core.designsystem.resources.plain_home_activity_walk
+import com.littlebridge.nudgey.core.designsystem.resources.plain_home_card_bg
+import com.littlebridge.nudgey.core.designsystem.resources.plain_logo
+import com.littlebridge.nudgey.core.designsystem.resources.plain_missions_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.plain_notifications_all_caught_up
+import com.littlebridge.nudgey.core.designsystem.resources.plain_notifications_bell
+import com.littlebridge.nudgey.core.designsystem.resources.plain_profile_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.plain_progress_tide_garden
+import com.littlebridge.nudgey.core.designsystem.resources.plain_recommendation_journal
+import com.littlebridge.nudgey.core.designsystem.resources.plain_recommendation_music
+import com.littlebridge.nudgey.core.designsystem.resources.plain_recommendation_walk
+import com.littlebridge.nudgey.core.designsystem.resources.plain_settings_hero_bell
+import com.littlebridge.nudgey.core.designsystem.resources.plain_settings_hero_gear
 import com.littlebridge.nudgey.core.designsystem.resources.light_activity_forest
 import com.littlebridge.nudgey.core.designsystem.resources.light_activity_leaves
 import com.littlebridge.nudgey.core.designsystem.resources.light_activity_sapling
@@ -69,7 +99,8 @@ import org.jetbrains.compose.resources.painterResource
 /**
  * Stable semantic art slots. Screens keep their bundled Forest drawable as the
  * fallback and ask the active theme for an override. Ocean and Ocean Light
- * share one artwork pack; Simple Light has its own neutral line-art pack.
+ * share one artwork pack; Simple Light and Plain Dark have their own neutral
+ * line-art packs.
  *
  * Adding another full theme means adding one map here, not touching screens.
  */
@@ -184,6 +215,44 @@ internal object LightThemeAssets {
     fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]
 }
 
+internal object PlainThemeAssets {
+    private val drawables: Map<ThemeAssetSlot, DrawableResource> = mapOf(
+        ThemeAssetSlot.HOME_CARD to Res.drawable.plain_home_card_bg,
+        ThemeAssetSlot.HOME_ACTIVITY_WALK to Res.drawable.plain_home_activity_walk,
+        ThemeAssetSlot.HOME_ACTIVITY_READ to Res.drawable.plain_home_activity_read,
+        ThemeAssetSlot.HOME_ACTIVITY_MUSIC to Res.drawable.plain_home_activity_music,
+        ThemeAssetSlot.HOME_ACTIVITY_STRETCH to Res.drawable.plain_home_activity_stretch,
+        ThemeAssetSlot.ACTIVITY_FOREST to Res.drawable.plain_activity_forest,
+        ThemeAssetSlot.ACTIVITY_LEAVES to Res.drawable.plain_activity_leaves,
+        ThemeAssetSlot.ACTIVITY_STONES to Res.drawable.plain_activity_stones,
+        ThemeAssetSlot.ACTIVITY_WALK to Res.drawable.plain_activity_walk,
+        ThemeAssetSlot.ACTIVITY_SAPLING to Res.drawable.plain_activity_sapling,
+        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT to Res.drawable.plain_activity_sapling_bright,
+        ThemeAssetSlot.ACTIVITY_SAPLING_DIM to Res.drawable.plain_activity_sapling_dim,
+        ThemeAssetSlot.ACTIVITY_SAPLING_GLOW to Res.drawable.plain_activity_sapling_glow,
+        ThemeAssetSlot.FOCUS_SAPLING to Res.drawable.plain_focus_sapling,
+        ThemeAssetSlot.FOCUS_HERO_LEAVES to Res.drawable.plain_focus_settings_hero_leaves,
+        ThemeAssetSlot.MISSIONS_SAPLING to Res.drawable.plain_missions_sapling,
+        ThemeAssetSlot.PROGRESS_SAPLING to Res.drawable.plain_progress_tide_garden,
+        ThemeAssetSlot.PROFILE_SAPLING to Res.drawable.plain_profile_sapling,
+        ThemeAssetSlot.SETTINGS_HERO_BELL to Res.drawable.plain_settings_hero_bell,
+        ThemeAssetSlot.SETTINGS_HERO_GEAR to Res.drawable.plain_settings_hero_gear,
+        ThemeAssetSlot.NOTIFICATION_BELL to Res.drawable.plain_notifications_bell,
+        ThemeAssetSlot.ALL_CAUGHT_UP to Res.drawable.plain_notifications_all_caught_up,
+        ThemeAssetSlot.RECOMMENDATION_WALK to Res.drawable.plain_recommendation_walk,
+        ThemeAssetSlot.RECOMMENDATION_MUSIC to Res.drawable.plain_recommendation_music,
+        ThemeAssetSlot.RECOMMENDATION_JOURNAL to Res.drawable.plain_recommendation_journal,
+        ThemeAssetSlot.LOGO to Res.drawable.plain_logo,
+        ThemeAssetSlot.GARDEN_CORAL to Res.drawable.plain_progress_tide_garden,
+        ThemeAssetSlot.GARDEN_JELLYFISH to Res.drawable.plain_garden_jellyfish,
+        ThemeAssetSlot.GARDEN_MANTA to Res.drawable.plain_garden_manta,
+        ThemeAssetSlot.GARDEN_TURTLE to Res.drawable.plain_garden_turtle,
+        ThemeAssetSlot.GARDEN_BACKDROP to Res.drawable.plain_backdrop,
+    )
+
+    fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]
+}
+
 internal object ForestThemeAssets {
     private val drawables: Map<ThemeAssetSlot, DrawableResource> = mapOf(
         ThemeAssetSlot.SETTINGS_HERO_GEAR to Res.drawable.forest_settings_hero_gear,
@@ -199,6 +268,7 @@ fun themeDrawable(slot: ThemeAssetSlot, fallback: DrawableResource): DrawableRes
     return when (theme.id) {
         ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> OceanThemeAssets.drawable(slot) ?: fallback
         ThemeId.LIGHT -> LightThemeAssets.drawable(slot) ?: fallback
+        ThemeId.DARK_PLAIN -> PlainThemeAssets.drawable(slot) ?: fallback
         ThemeId.FOREST -> ForestThemeAssets.drawable(slot) ?: fallback
         else -> fallback
     }
@@ -214,6 +284,7 @@ fun themePainterOrNull(slot: ThemeAssetSlot): Painter? {
     val drawable = when (nudgeyTheme().id) {
         ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> OceanThemeAssets.drawable(slot)
         ThemeId.LIGHT -> LightThemeAssets.drawable(slot)
+        ThemeId.DARK_PLAIN -> PlainThemeAssets.drawable(slot)
         ThemeId.FOREST -> ForestThemeAssets.drawable(slot)
         else -> null
     } ?: return null

@@ -60,7 +60,7 @@ internal fun FocusCardSurface(
         ),
         label = "focusGlowAlpha",
     )
-    val glowAlpha = if (theme.id == ThemeId.LIGHT) 0f else if (reduceMotion) 0.17f else animatedGlowAlpha
+    val glowAlpha = if (theme.id.isNeutral) 0f else if (reduceMotion) 0.17f else animatedGlowAlpha
     val animatedGlowScale by glowTransition.animateFloat(
         initialValue = 1.0f,
         targetValue = 1.018f,
@@ -156,7 +156,7 @@ internal fun FocusCardSurface(
                 ),
             content = content,
         )
-        if (theme.id != ThemeId.LIGHT) {
+        if (!theme.id.isNeutral) {
             androidx.compose.foundation.Canvas(modifier = Modifier.matchParentSize()) {
                 drawPerimeterLight(orbit, glowLime, palette.textHigh)
             }

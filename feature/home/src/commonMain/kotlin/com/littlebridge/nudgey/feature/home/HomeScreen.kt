@@ -1278,8 +1278,8 @@ private fun LeafAccent(modifier: Modifier = Modifier) {
     val theme = nudgeyTheme()
     val palette = theme.palette
     Canvas(modifier = modifier.size(28.dp)) {
-        if (theme.id == ThemeId.LIGHT) {
-            // Simple Light: a neutral ring, no leaf or wave.
+        if (theme.id.isNeutral) {
+            // Neutral themes: a plain ring, no leaf or wave.
             drawCircle(
                 color = palette.accent.copy(alpha = 0.18f),
                 radius = size.width * 0.30f,

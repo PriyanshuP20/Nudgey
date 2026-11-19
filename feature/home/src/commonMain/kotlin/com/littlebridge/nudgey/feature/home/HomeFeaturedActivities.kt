@@ -140,7 +140,7 @@ private val seeds = listOf(
 internal fun rememberFeaturedActivities(): List<FeaturedActivity> {
     val theme = nudgeyTheme()
     val palette = theme.palette
-    val neutral = theme.id == ThemeId.LIGHT
+    val neutral = theme.id.isNeutral
     val repository = koinInject<ActivityContentRepository>()
     val snapshot by repository.snapshot.collectAsState()
     val language by koinInject<LocaleController>().current.collectAsState()

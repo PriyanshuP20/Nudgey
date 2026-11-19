@@ -237,6 +237,59 @@ val LIGHT_PALETTE = NudgeyPalette(
 )
 
 // ---------------------------------------------------------------------------
+// DARK PLAIN — the neutral dark counterpart to Simple Light. Charcoal
+// surfaces, light-gray accent, no green/blue identity tint.
+// ---------------------------------------------------------------------------
+
+val DARK_PLAIN_PALETTE = NudgeyPalette(
+    accent = Color(0xFFE4E4E7),
+    accentInk = Color(0xFFD4D4D8),
+    onAccent = Color(0xFF18181B),
+    accentGlow = Color(0xFF71717A),
+    danger = Color(0xFFF87171),
+    onDanger = Color(0xFF1A0A08),
+    accentSecondary = Color(0xFFA1A1AA),
+    accentTertiary = Color(0xFF71717A),
+
+    textHigh = Color(0xFFFAFAFA).copy(alpha = 0.92f),
+    textMid = Color(0xFFFAFAFA).copy(alpha = 0.72f),
+    textLow = Color(0xFFFAFAFA).copy(alpha = 0.60f),
+    textFaint = Color(0xFFFAFAFA).copy(alpha = 0.42f),
+
+    glassTintTop = Color(0xF218181B),
+    glassTintBottom = Color(0xF3111113),
+    glassBorderTop = Color.White.copy(alpha = 0.14f),
+    glassBorderBottom = Color.White.copy(alpha = 0.04f),
+    glassSheen = Color.White.copy(alpha = 0.06f),
+    glassOverlaySolid = Color(0xF3161618),
+
+    screenOverlayTop = Color(0x8A0B0C0B),
+    screenOverlayMid = Color(0xB30B0C0B),
+    screenOverlayBottom = Color(0xE60A0B0A),
+
+    nav = NavPillTokens(
+        barTop = Color(0xD918181B),
+        barBottom = Color(0xEE111113),
+        barMid = Color(0xE3161618),
+        borderTop = Color(0x24FFFFFF),
+        borderBottom = Color(0x0DFFFFFF),
+        glassHighlight = Color(0x55FFFFFF),
+        glassTint = Color(0x1AFFFFFF),
+        activeIcon = Color(0xFF18181B),
+        activeLabel = Color(0xFF18181B),
+        activeBorder = Color(0xFFE4E4E7),
+        activeFillTop = Color(0xF0E4E4E7),
+        activeFillBottom = Color(0xF5C9C9CF),
+        inactiveIcon = Color(0xFFA1A1AA),
+        inactiveLabel = Color(0xFFD4D4D8),
+        badge = Color(0xFFEF4444),
+        glow = Color(0xFFA1A1AA),
+    ),
+
+    backdropGradient = listOf(Color(0xFF111113), Color(0xFF0B0C0B), Color(0xFF09090B)),
+)
+
+// ---------------------------------------------------------------------------
 // DARK — neutral charcoal (deliberately not green), lime accent.
 // ---------------------------------------------------------------------------
 

@@ -19,6 +19,7 @@ class DefaultThemeControllerTest {
         assertEquals(ThemeChoice.LIGHT, DefaultThemeController(FakeStore("LIGHT")).choice.value)
         assertEquals(ThemeChoice.OCEAN, DefaultThemeController(FakeStore("OCEAN")).choice.value)
         assertEquals(ThemeChoice.DARK, DefaultThemeController(FakeStore("DARK")).choice.value)
+        assertEquals(ThemeChoice.DARK_PLAIN, DefaultThemeController(FakeStore("DARK_PLAIN")).choice.value)
         assertEquals(ThemeChoice.SYSTEM, DefaultThemeController(FakeStore("SYSTEM")).choice.value)
     }
 
@@ -45,7 +46,7 @@ class DefaultThemeControllerTest {
 
     @Test
     fun systemChoiceFollowsOsDarkMode() {
-        assertEquals(ThemeId.DARK, ThemeChoice.SYSTEM.resolve(systemDark = true))
+        assertEquals(ThemeId.DARK_PLAIN, ThemeChoice.SYSTEM.resolve(systemDark = true))
         assertEquals(ThemeId.LIGHT, ThemeChoice.SYSTEM.resolve(systemDark = false))
     }
 
@@ -60,6 +61,8 @@ class DefaultThemeControllerTest {
         assertEquals(ThemeId.LIGHT, ThemeChoice.LIGHT.resolve(systemDark = false))
         assertEquals(ThemeId.LIGHT, ThemeChoice.LIGHT.resolve(systemDark = true))
         assertEquals(ThemeId.DARK, ThemeChoice.DARK.resolve(systemDark = false))
+        assertEquals(ThemeId.DARK_PLAIN, ThemeChoice.DARK_PLAIN.resolve(systemDark = false))
+        assertEquals(ThemeId.DARK_PLAIN, ThemeChoice.DARK_PLAIN.resolve(systemDark = true))
     }
 
     @Test
@@ -73,6 +76,7 @@ class DefaultThemeControllerTest {
         assertEquals(false, NudgeyThemeBundles.of(ThemeId.OCEAN_LIGHT).isDark)
         assertEquals(false, NudgeyThemeBundles.of(ThemeId.LIGHT).isDark)
         assertEquals(true, NudgeyThemeBundles.of(ThemeId.DARK).isDark)
+        assertEquals(true, NudgeyThemeBundles.of(ThemeId.DARK_PLAIN).isDark)
     }
 
     @Test
@@ -82,6 +86,7 @@ class DefaultThemeControllerTest {
         assertFalse(ThemeId.LIGHT.isOcean)
         assertFalse(ThemeId.FOREST.isOcean)
         assertFalse(ThemeId.DARK.isOcean)
+        assertFalse(ThemeId.DARK_PLAIN.isOcean)
 
         val oceanLight = NudgeyThemeBundles.of(ThemeId.OCEAN_LIGHT)
         assertEquals(OCEAN_LIGHT_PALETTE, oceanLight.palette)
@@ -90,8 +95,22 @@ class DefaultThemeControllerTest {
 
         val light = NudgeyThemeBundles.of(ThemeId.LIGHT)
         assertEquals(LIGHT_PALETTE, light.palette)
-        assertEquals(LIGHT_COPY, light.copy)
+        assertEquals(NEUTRAL_COPY, light.copy)
         assertFalse(light.isDark)
+    }
+
+    @Test
+    fun neutralThemesShareTheNeutralCopyAndArtworkFamily() {
+        assertTrue(ThemeId.LIGHT.isNeutral)
+        assertTrue(ThemeId.DARK_PLAIN.isNeutral)
+        assertFalse(ThemeId.FOREST.isNeutral)
+        assertFalse(ThemeId.OCEAN_LIGHT.isNeutral)
+        assertFalse(ThemeId.DARK.isNeutral)
+
+        val plainDark = NudgeyThemeBundles.of(ThemeId.DARK_PLAIN)
+        assertEquals(DARK_PLAIN_PALETTE, plainDark.palette)
+        assertEquals(NEUTRAL_COPY, plainDark.copy)
+        assertTrue(plainDark.isDark)
     }
 
     private class FakeStore(var stored: String? = null) : ThemeStore {

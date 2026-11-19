@@ -230,7 +230,7 @@ internal fun progressTreeStageLabel(stage: ProgressTreeStage): String {
                 stringResource(Res.string.progress_garden_stage_turtle)
         }
     }
-    if (id == ThemeId.LIGHT) {
+    if (id.isNeutral) {
         return when (stage) {
             ProgressTreeStage.SEEDLING -> stringResource(Res.string.progress_light_stage_starter)
             ProgressTreeStage.GROWING -> stringResource(Res.string.progress_light_stage_building)

@@ -28,4 +28,8 @@
     <style name="Theme.Nudgey.WindowBg.Dark" parent="Theme.Nudgey">
         <item name="android:windowBackground">@color/nudgey_window_background_dark</item>
     </style>
+
+    <style name="Theme.Nudgey.WindowBg.PlainDark" parent="Theme.Nudgey">
+        <item name="android:windowBackground">@color/nudgey_window_background_plain_dark</item>
+    </style>
 </resources>

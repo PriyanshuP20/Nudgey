@@ -111,7 +111,7 @@ internal object ProgressColors {
         @Composable get() {
             val theme = nudgeyTheme()
             return when {
-                theme.id.isOcean || theme.id == ThemeId.LIGHT -> theme.palette.accentSecondary
+                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accentSecondary
                 else -> Color(0xFF22C55E) // theme-allow: Forest semantic hue
             }
         }
@@ -126,7 +126,7 @@ internal object ProgressColors {
         @Composable get() {
             val theme = nudgeyTheme()
             return when {
-                theme.id.isOcean || theme.id == ThemeId.LIGHT -> theme.palette.accent
+                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accent
                 else -> Color(0xFF34D399) // theme-allow: Forest semantic hue
             }
         }
@@ -135,7 +135,7 @@ internal object ProgressColors {
         @Composable get() {
             val theme = nudgeyTheme()
             return when {
-                theme.id == ThemeId.LIGHT -> theme.palette.accentTertiary
+                theme.id.isNeutral -> theme.palette.accentTertiary
                 !theme.id.isOcean -> ForestGold
                 theme.isDark -> theme.palette.accentSecondary
                 else -> theme.palette.accentTertiary
@@ -148,7 +148,7 @@ internal object ProgressColors {
         @Composable get() {
             val theme = nudgeyTheme()
             return when {
-                theme.id.isOcean || theme.id == ThemeId.LIGHT -> theme.palette.accentSecondary
+                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accentSecondary
                 else -> Color(0xFF8FC7FF) // theme-allow: Forest semantic hue
             }
         }
@@ -157,7 +157,7 @@ internal object ProgressColors {
         @Composable get() {
             val theme = nudgeyTheme()
             return when {
-                theme.id == ThemeId.LIGHT -> theme.palette.accentSecondary
+                theme.id.isNeutral -> theme.palette.accentSecondary
                 theme.id.isOcean -> theme.palette.accent
                 else -> ForestPurple
             }

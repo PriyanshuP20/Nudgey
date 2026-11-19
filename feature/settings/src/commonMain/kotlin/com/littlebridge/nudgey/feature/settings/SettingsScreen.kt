@@ -973,6 +973,7 @@ private fun themeChoiceLabel(choice: ThemeChoice): String = when (choice) {
     ThemeChoice.OCEAN_LIGHT -> stringResource(Res.string.theme_ocean_light)
     ThemeChoice.LIGHT -> stringResource(Res.string.theme_light)
     ThemeChoice.DARK -> stringResource(Res.string.theme_dark)
+    ThemeChoice.DARK_PLAIN -> stringResource(Res.string.theme_dark_plain)
 }
 
 @Composable

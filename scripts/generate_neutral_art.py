@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Generate the neutral Simple Light theme artwork.
+"""Generate the neutral Simple Light and Plain Dark theme artwork.
 
 Everything is drawn from grayscale geometry: rings, line glyphs, and soft
 paper-like gradients. No forest or ocean motifs. Run from the repository root:
 
-    python3 scripts/generate_light_art.py
+    python3 scripts/generate_neutral_art.py light
+    python3 scripts/generate_neutral_art.py plain
 """
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -29,6 +31,44 @@ ZINC_100 = (244, 244, 245, 255)
 ZINC_50 = (250, 250, 250, 255)
 WHITE = (255, 255, 255, 255)
 TRANSPARENT = (0, 0, 0, 0)
+
+PREFIX = "light_"
+HOME_GRADIENT = [(0.0, (247, 247, 248)), (0.55, (252, 252, 253)), (1.0, (255, 255, 255))]
+BACKDROP_GRADIENT = [(0.0, (250, 250, 250)), (0.55, (247, 247, 248)), (1.0, (239, 239, 241))]
+
+
+def configure(mode: str) -> None:
+    """Swap the grayscale ramp and output prefix for the selected polarity."""
+    global PREFIX, INK, ZINC_800, ZINC_700, ZINC_500, ZINC_400
+    global ZINC_300, ZINC_200, ZINC_100, ZINC_50, WHITE, HOME_GRADIENT, BACKDROP_GRADIENT
+    if mode == "plain":
+        PREFIX = "plain_"
+        INK = (250, 250, 250, 255)
+        ZINC_800 = (244, 244, 245, 255)
+        ZINC_700 = (228, 228, 231, 255)
+        ZINC_500 = (161, 161, 170, 255)
+        ZINC_400 = (113, 113, 122, 255)
+        ZINC_300 = (63, 63, 70, 255)
+        ZINC_200 = (39, 39, 42, 255)
+        ZINC_100 = (24, 24, 27, 255)
+        ZINC_50 = (18, 18, 20, 255)
+        WHITE = (9, 9, 11, 255)
+        HOME_GRADIENT = [(0.0, (24, 24, 27)), (0.55, (18, 18, 20)), (1.0, (11, 11, 13))]
+        BACKDROP_GRADIENT = [(0.0, (11, 11, 13)), (0.55, (17, 17, 19)), (1.0, (9, 9, 11))]
+    else:
+        PREFIX = "light_"
+        INK = (24, 24, 27, 255)
+        ZINC_800 = (39, 39, 42, 255)
+        ZINC_700 = (63, 63, 70, 255)
+        ZINC_500 = (113, 113, 122, 255)
+        ZINC_400 = (161, 161, 170, 255)
+        ZINC_300 = (212, 212, 216, 255)
+        ZINC_200 = (228, 228, 231, 255)
+        ZINC_100 = (244, 244, 245, 255)
+        ZINC_50 = (250, 250, 250, 255)
+        WHITE = (255, 255, 255, 255)
+        HOME_GRADIENT = [(0.0, (247, 247, 248)), (0.55, (252, 252, 253)), (1.0, (255, 255, 255))]
+        BACKDROP_GRADIENT = [(0.0, (250, 250, 250)), (0.55, (247, 247, 248)), (1.0, (239, 239, 241))]
 
 
 def lerp(a: int, b: int, t: float) -> int:
@@ -73,7 +113,8 @@ def soft_disc(img: Image.Image, center: tuple[float, float], radius: float, colo
     img.alpha_composite(layer)
 
 
-def ring(d: ImageDraw.ImageDraw, center: tuple[float, float], radius: float, color=ZINC_300, width: int = 3) -> None:
+def ring(d: ImageDraw.ImageDraw, center: tuple[float, float], radius: float, color=None, width: int = 3) -> None:
+    color = ZINC_300 if color is None else color
     x, y = center
     d.ellipse((x - radius, y - radius, x + radius, y + radius), outline=color, width=width)
 
@@ -84,26 +125,30 @@ def rings(img: Image.Image, center: tuple[float, float], radii: list[float], col
         ring(d, center, r, color, width if i == 0 else max(1, width - 1))
 
 
-def dots(img: Image.Image, center: tuple[float, float], points: list[tuple[float, float]], color=ZINC_400, radius: float = 4) -> None:
+def dots(img: Image.Image, center: tuple[float, float], points: list[tuple[float, float]], color=None, radius: float = 4) -> None:
+    color = ZINC_400 if color is None else color
     d = ImageDraw.Draw(img)
     x, y = center
     for dx, dy in points:
         d.ellipse((x + dx - radius, y + dy - radius, x + dx + radius, y + dy + radius), fill=color)
 
 
-def line(d: ImageDraw.ImageDraw, points: list[tuple[float, float]], color=INK, width: int = 10) -> None:
+def line(d: ImageDraw.ImageDraw, points: list[tuple[float, float]], color=None, width: int = 10) -> None:
+    color = INK if color is None else color
     d.line(points, fill=color, width=width, joint="curve")
 
 
-def cap_line(d: ImageDraw.ImageDraw, points: list[tuple[float, float]], color=INK, width: int = 10) -> None:
+def cap_line(d: ImageDraw.ImageDraw, points: list[tuple[float, float]], color=None, width: int = 10) -> None:
+    color = INK if color is None else color
     line(d, points, color, width)
     r = width / 2
     for x, y in (points[0], points[-1]):
         d.ellipse((x - r, y - r, x + r, y + r), fill=color)
 
 
-def glyph(name: str, d: ImageDraw.ImageDraw, cx: float, cy: float, r: float, color=ZINC_700) -> None:
+def glyph(name: str, d: ImageDraw.ImageDraw, cx: float, cy: float, r: float, color=None) -> None:
     """Draw one simple line glyph inside radius r."""
+    color = ZINC_700 if color is None else color
     lw = max(4, int(r * 0.12))
     if name == "target":
         ring(d, (cx, cy), r * 0.72, color, lw)
@@ -224,7 +269,7 @@ def medallion(name: str, size: int, glyph_name: str, glow: bool = False) -> None
     ring(d, (c, c), radius * 0.90, ZINC_200, max(1, int(size * S * 0.003)))
     dots(img, (c, c), [(-0.62, -0.46), (0.66, -0.30), (0.44, 0.66)], ZINC_300, radius * 0.014)
     glyph(glyph_name, d, c, c, radius * 0.72)
-    finish(img, (size, size)).save(OUT / f"light_{name}.png", optimize=True)
+    finish(img, (size, size)).save(OUT / f"{PREFIX}{name}.png", optimize=True)
 
 
 def activity_card(name: str, glyph_name: str) -> None:
@@ -242,12 +287,12 @@ def activity_card(name: str, glyph_name: str) -> None:
     rings(img, (w * S * 0.80, h * S * 0.24), [70 * S, 96 * S, 122 * S], ZINC_200, 2 * S)
     glyph(glyph_name, d, w * S * 0.5, h * S * 0.54, 150 * S)
     dots(img, (w * S * 0.2, h * S * 0.2), [(0, 0), (28 * S, 20 * S), (-16 * S, 34 * S)], ZINC_300, 4 * S)
-    finish(img, (w, h)).save(OUT / f"light_{name}.png", optimize=True)
+    finish(img, (w, h)).save(OUT / f"{PREFIX}{name}.png", optimize=True)
 
 
 def home_card() -> None:
     w, h = 1200, 560
-    img = gradient((w, h), [(0.0, (247, 247, 248)), (0.55, (252, 252, 253)), (1.0, (255, 255, 255))]).convert("RGBA")
+    img = gradient((w, h), HOME_GRADIENT).convert("RGBA")
     layer = Image.new("RGBA", img.size, TRANSPARENT)
     rings(layer, (w * 0.82, h * 0.48), [170, 230, 300, 370], ZINC_200, 2)
     dots(layer, (w * 0.82, h * 0.48), [(-260, -90), (120, -170), (220, 110), (-40, 200)], ZINC_300, 3)
@@ -258,7 +303,7 @@ def home_card() -> None:
         x = w * 0.58 + i * 46
         d.line([(x, h), (x + 180, 0)], fill=(*ZINC_200[:3], 60), width=2)
     img.alpha_composite(layer)
-    img.convert("RGB").save(OUT / "light_home_card_bg.png", optimize=True)
+    img.convert("RGB").save(OUT / f"{PREFIX}home_card_bg.png", optimize=True)
 
 
 def hero_lines(name: str, size: tuple[int, int], glyph_name: str | None = None) -> None:
@@ -269,12 +314,12 @@ def hero_lines(name: str, size: tuple[int, int], glyph_name: str | None = None) 
     dots(img, (cx, cy), [(-130 * S, -70 * S), (60 * S, -110 * S), (130 * S, 60 * S), (-40 * S, 120 * S)], ZINC_300, 4 * S)
     if glyph_name:
         glyph(glyph_name, d, cx, cy, 70 * S)
-    finish(img, (w, h)).save(OUT / f"light_{name}.png", optimize=True)
+    finish(img, (w, h)).save(OUT / f"{PREFIX}{name}.png", optimize=True)
 
 
 def backdrop() -> None:
     w, h = 1200, 2000
-    img = gradient((w, h), [(0.0, (250, 250, 250)), (0.55, (247, 247, 248)), (1.0, (239, 239, 241))]).convert("RGBA")
+    img = gradient((w, h), BACKDROP_GRADIENT).convert("RGBA")
     layer = Image.new("RGBA", img.size, TRANSPARENT)
     d = ImageDraw.Draw(layer)
     for i in range(14):
@@ -287,7 +332,7 @@ def backdrop() -> None:
     # soft wash behind the hero copy
     soft_disc(layer, (w * 0.42, h * 0.30), 360, WHITE[:3], 110)
     img.alpha_composite(layer)
-    img.convert("RGB").save(OUT / "light_backdrop.png", optimize=True)
+    img.convert("RGB").save(OUT / f"{PREFIX}backdrop.png", optimize=True)
 
 
 def hero_bell() -> None:
@@ -298,7 +343,7 @@ def hero_bell() -> None:
     dots(img, (cx, cy), [(-130 * S, -120 * S), (140 * S, -40 * S), (110 * S, 150 * S)], ZINC_300, 4 * S)
     soft_disc(img, (cx, cy), 170 * S, ZINC_300[:3], 34)
     glyph("bell", d, cx, cy, 120 * S)
-    finish(img, (w, h)).save(OUT / "light_settings_hero_bell.png", optimize=True)
+    finish(img, (w, h)).save(OUT / f"{PREFIX}settings_hero_bell.png", optimize=True)
 
 
 def logo() -> None:
@@ -312,10 +357,11 @@ def logo() -> None:
     cap_line(d, [(196 * S, 344 * S), (196 * S, 214 * S)], ZINC_800, lw)
     cap_line(d, [(196 * S, 214 * S), (196 * S, 196 * S), (316 * S, 196 * S), (316 * S, 344 * S)], ZINC_800, lw)
     d.ellipse((286 * S, 150 * S, 334 * S, 198 * S), fill=ZINC_400)
-    finish(img, (size, size)).save(OUT / "light_logo.png", optimize=True)
+    finish(img, (size, size)).save(OUT / f"{PREFIX}logo.png", optimize=True)
 
 
-def main() -> None:
+def main(mode: str) -> None:
+    configure(mode)
     home_card()
     backdrop()
     logo()
@@ -350,8 +396,9 @@ def main() -> None:
 
     hero_lines("focus_settings_hero_leaves", (800, 600), "timer")
 
-    print("generated Simple Light artwork in", OUT)
+    label = "Plain Dark" if mode == "plain" else "Simple Light"
+    print(f"generated {label} artwork in", OUT)
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else "light")

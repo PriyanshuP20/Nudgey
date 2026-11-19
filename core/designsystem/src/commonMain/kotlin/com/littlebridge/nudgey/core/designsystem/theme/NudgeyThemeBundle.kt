@@ -53,15 +53,24 @@ object NudgeyThemeBundles {
         isDark = false,
         material = NeutralLightColorScheme,
         palette = LIGHT_PALETTE,
-        copy = LIGHT_COPY,
+        copy = NEUTRAL_COPY,
     )
 
-    /** Neutral charcoal surfaces ("Basic Dark"). */
+    /** Charcoal with a lime accent; the older dark identity. */
     val DARK = NudgeyThemeBundle(
         id = ThemeId.DARK,
         isDark = true,
         material = NeutralDarkColorScheme,
         palette = DARK_PALETTE,
+    )
+
+    /** Plain Dark: the neutral dark half of the simple themes. */
+    val DARK_PLAIN = NudgeyThemeBundle(
+        id = ThemeId.DARK_PLAIN,
+        isDark = true,
+        material = PlainDarkColorScheme,
+        palette = DARK_PLAIN_PALETTE,
+        copy = NEUTRAL_COPY,
     )
 
     fun of(id: ThemeId): NudgeyThemeBundle = when (id) {
@@ -70,5 +79,6 @@ object NudgeyThemeBundles {
         ThemeId.OCEAN_LIGHT -> OCEAN_LIGHT
         ThemeId.LIGHT -> LIGHT
         ThemeId.DARK -> DARK
+        ThemeId.DARK_PLAIN -> DARK_PLAIN
     }
 }

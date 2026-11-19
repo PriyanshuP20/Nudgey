@@ -89,7 +89,8 @@
     <string name="theme_light_break_body">स्क्रीन से दूर हटें। अपने ध्यान को आराम दें।</string>
     <string name="theme_ocean_light">महासागर लाइट</string>
     <string name="theme_light">सरल लाइट</string>
-    <string name="theme_dark">डार्क</string>
+    <string name="theme_dark">चारकोल</string>
+    <string name="theme_dark_plain">सादा डार्क</string>
     <string name="settings_about">इस सैंपल के बारे में</string>
     <string name="settings_about_auth">ऑथ मोड</string>
     <string name="settings_about_telemetry">टेलीमेट्री मोड</string>

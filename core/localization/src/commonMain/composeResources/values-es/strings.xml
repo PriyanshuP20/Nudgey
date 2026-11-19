@@ -89,7 +89,8 @@
     <string name="theme_light_break_body">Apártate de la pantalla. Deja descansar tu atención.</string>
     <string name="theme_ocean_light">Océano claro</string>
     <string name="theme_light">Claro simple</string>
-    <string name="theme_dark">Oscuro</string>
+    <string name="theme_dark">Carbón</string>
+    <string name="theme_dark_plain">Oscuro simple</string>
     <string name="settings_about">Acerca de esta muestra</string>
     <string name="settings_about_auth">Modo de autenticación</string>
     <string name="settings_about_telemetry">Modo de telemetría</string>
