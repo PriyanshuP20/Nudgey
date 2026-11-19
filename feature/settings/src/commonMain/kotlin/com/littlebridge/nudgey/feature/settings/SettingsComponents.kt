@@ -103,6 +103,8 @@ import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.profile_avatar
 import com.littlebridge.nudgey.feature.settings.resources.settings_forest_bg
 import com.littlebridge.nudgey.localization.*
+import kotlin.math.cos
+import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -315,7 +317,7 @@ internal fun SettingsPage(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 16000, easing = LinearEasing),
+            animation = tween(durationMillis = 7000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
         label = "settingsWhirlpoolRotation",
@@ -579,9 +581,9 @@ private fun SettingsWhirlpool(
         drawCircle(
             brush = Brush.sweepGradient(
                 0f to Color.Transparent,
-                0.22f to tint.copy(alpha = 0.10f),
+                0.22f to tint.copy(alpha = 0.16f),
                 0.50f to Color.Transparent,
-                0.76f to tint.copy(alpha = 0.07f),
+                0.76f to tint.copy(alpha = 0.12f),
                 1f to Color.Transparent,
             ),
             radius = radius * 0.46f,
@@ -589,29 +591,41 @@ private fun SettingsWhirlpool(
         withTransform({ rotate(angle, pivot = center) }) {
             repeat(2) { index ->
                 val ringRadius = radius * (0.24f + index * 0.14f)
+                val startAngle = -28f + index * 150f
+                val sweepAngle = 205f
                 drawArc(
-                    color = tint.copy(alpha = 0.30f - index * 0.08f),
-                    startAngle = -28f + index * 150f,
-                    sweepAngle = 205f,
+                    color = tint.copy(alpha = 0.45f - index * 0.12f),
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
                     useCenter = false,
                     topLeft = Offset(center.x - ringRadius, center.y - ringRadius),
                     size = Size(ringRadius * 2f, ringRadius * 2f),
                     style = Stroke(
-                        width = 1.1.dp.toPx(),
+                        width = 1.3.dp.toPx(),
                         cap = StrokeCap.Round,
+                    ),
+                )
+                // A glint at the leading edge makes the rotation unmistakable.
+                val tip = Math.toRadians((startAngle + sweepAngle).toDouble())
+                drawCircle(
+                    color = tint.copy(alpha = 0.62f - index * 0.14f),
+                    radius = (1.6f - index * 0.25f).dp.toPx(),
+                    center = Offset(
+                        x = center.x + cos(tip).toFloat() * ringRadius,
+                        y = center.y + sin(tip).toFloat() * ringRadius,
                     ),
                 )
             }
             val core = radius * 0.17f
             drawArc(
-                color = tint.copy(alpha = 0.20f),
+                color = tint.copy(alpha = 0.30f),
                 startAngle = 95f,
                 sweepAngle = 130f,
                 useCenter = false,
                 topLeft = Offset(center.x - core, center.y - core),
                 size = Size(core * 2f, core * 2f),
                 style = Stroke(
-                    width = 0.9.dp.toPx(),
+                    width = 1.1.dp.toPx(),
                     cap = StrokeCap.Round,
                 ),
             )
