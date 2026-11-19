@@ -146,6 +146,69 @@ class BackendIntegrationTest {
     }
 
     @Test
+    fun `legacy non-uuid session ids sync and can be tombstoned`() {
+        val principal = AuthPrincipal("legacy-ids-user", "legacy@example.com", true, null, false)
+        val user = services.account.resolveActiveUser(principal)
+
+        val now = System.currentTimeMillis()
+        val focusId = "${now - 1_500_000}-a1b2c3"
+        val activityId = "${now - 600_000}-d4e5f6"
+        val focusOp = SyncOperation(
+            operationId = UUID.randomUUID().toString(),
+            type = "FOCUS_SESSION_COMPLETED",
+            occurredAtEpochMillis = now,
+            payload = buildJsonObject {
+                put("sessionId", focusId)
+                put("startedAtEpochMillis", now - 1_500_000)
+                put("completedAtEpochMillis", now)
+                put("timezone", "UTC")
+                put("durationSeconds", 1_500)
+            },
+        )
+        val activityOp = SyncOperation(
+            operationId = UUID.randomUUID().toString(),
+            type = "ACTIVITY_SESSION_COMPLETED",
+            occurredAtEpochMillis = now,
+            payload = buildJsonObject {
+                put("sessionId", activityId)
+                put("activityId", "go-for-a-walk")
+                put("startedAtEpochMillis", now - 600_000)
+                put("completedAtEpochMillis", now)
+                put("timezone", "UTC")
+                put("durationSeconds", 600)
+            },
+        )
+        val results = services.sync.push(user.id, listOf(focusOp, activityOp))
+        assertEquals(listOf("applied", "applied"), results.map { it.status })
+
+        val page = services.sync.pull(user.id, 0, 50)
+        val serialized = page.data.results.joinToString("\n")
+        assertContains(serialized, focusId)
+        assertContains(serialized, activityId)
+
+        val progress = services.progress.progress(user.id, "UTC")
+        assertEquals(1, progress.focus.sessionsToday)
+        assertEquals(1, progress.activity.completedToday)
+
+        val tombstone = SyncOperation(
+            operationId = UUID.randomUUID().toString(),
+            type = "TOMBSTONE",
+            occurredAtEpochMillis = now + 1,
+            payload = buildJsonObject {
+                put("kind", "focus_session")
+                put("targetId", focusId)
+                put("deletedAtEpochMillis", now + 1)
+            },
+        )
+        val tombstoneResult = services.sync.push(user.id, listOf(tombstone)).single()
+        assertEquals("applied", tombstoneResult.status)
+
+        val afterDelete = services.sync.pull(user.id, 0, 50)
+        assertTrue(afterDelete.data.tombstones.any { it.targetId == focusId })
+        assertEquals(0, services.progress.progress(user.id, "UTC").focus.sessionsToday)
+    }
+
+    @Test
     fun `account deletion purges data and closes the gate`() {
         val principal = AuthPrincipal("delete-user", "delete@example.com", true, null, false)
         services.account.resolveActiveUser(principal)
