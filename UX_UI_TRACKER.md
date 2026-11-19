@@ -42,9 +42,9 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 49 |
+| Shipped | 50 |
 | Next | 0 |
-| Backlog | 29 |
+| Backlog | 28 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
 
@@ -101,6 +101,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-45 | Human Progress empty states and first-week guidance | Explain, don’t report blanks | `0961a36` — zero-range banner, specific insight copy, no repeated no-data labels |
 | SHIP-46 | Weekly Tide Report card with a shareable weekly summary | Retention and sharing | `da4cc85` — minutes, best window, top activity, streak, reef stage |
 | SHIP-47 | Gentle new-tide restart after a broken streak | Lower guilt, better retention | `3edc3be` — Home + Streak tab; no history rewrite |
+| SHIP-48 | Selectable Ocean companion on Profile | Delight and identity | `6a654dd` — Jellyfish/Manta/Turtle; bob reacts to streak; reduced-motion freeze |
 
 ### Verified snapshot
 
@@ -160,7 +161,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | UX-07 | Weekly Tide Report + share card (minutes, best window, top activity, streak, reef stage) | Retention and sharing | P2 | M | Shipped | — `da4cc85` |
 | UX-08 | Mood/energy check-in on Home; adapt suggestions and reports | Personalization | P2 | M | Shipped | X-03 — `42eec6e` |
 | UX-09 | Ocean soundscapes (waves, reef, rain) with volume, tied to Ambient Animation | Deeper focus experience | P2 | L | Backlog | X-02 |
-| UX-10 | Ocean companion selection on Profile; reacts to streak; reduced-motion aware | Delight and identity | P3 | M | Backlog | — |
+| UX-10 | Ocean companion selection on Profile; reacts to streak; reduced-motion aware | Delight and identity | P3 | M | Shipped | — `6a654dd` |
 | UX-11 | Gentle streak repair flow (“start a new tide today”) | Lower guilt, better retention | P2 | M | Shipped | — `3edc3be` |
 | UX-12 | Human insights and empty states (“Your first week starts here”) replacing “No prior data” | Explain, don’t report blanks | P2 | S | Shipped | — `0961a36` |
 | UX-13 | Activity duration choice before starting | Respect the user’s time | P1 | S | Shipped | `2baa12c` |

@@ -282,7 +282,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **39 tests, 0 failures** (34 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **164 automated tests** pass (4 app unit, 145 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
+- **Verification:** standard device suite **39 tests, 0 failures** (34 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **166 automated tests** pass (4 app unit, 147 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
 - **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
@@ -432,7 +432,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Home:** a school swims slowly through the open header water. One fish joins per five completed focus sessions, capped at six; colors cycle through Ocean coral/teal/aqua/white. The count is derived from the full completed-session history, so focusing is the only way to grow the school.
 - **Efficiency:** one shared infinite transition per surface, code-drawn fish (no bitmaps). Four focus fish are still cheap because every fish shares the same paths and palette.
 - **Tests:** `FocusFishSchoolTest` (growth thresholds, trailing order, fade-in, clamped progress), `HomeAquariumTest` (fish-count growth/cap), `OceanAquariumTest` (school follows the Ocean theme).
-- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 164 host/unit/backend tests pass (4 app unit, 145 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the four-fish Focus school, the Home school, and the Tide Garden aquarium; Forest renders no fish in Focus or the Tide Garden. Two Missions frames 3 seconds apart confirm the turtle glides inside its porthole, and two Settings frames show the hero gear and glints turning.
+- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 166 host/unit/backend tests pass (4 app unit, 147 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the four-fish Focus school, the Home school, and the Tide Garden aquarium; Forest renders no fish in Focus or the Tide Garden. Two Missions frames 3 seconds apart confirm the turtle glides inside its porthole, and two Settings frames show the hero gear and glints turning.
 - **Status:** VERIFIED
 - **Commits:** `d6520a6`, `23438d2`, `9ce5f35`, `a65dcfe`, `fbacef7`, `b158787`, `5ac9db5`
 
@@ -449,7 +449,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Guide:** the break ring now runs a 4-second inhale, 4-second hold, and 6-second exhale. A halo behind the timer expands from 0.94× to 1.06× and settles back, while the cue reads "Breathe in", "Hold", or "Breathe out". Pausing the break freezes the halo and shows "Breathe gently"; resuming starts a fresh cycle.
 - **Accessibility:** phase changes are a polite live region, and inhale/exhale transitions give one light haptic when haptics are enabled. Reduced motion keeps the halo static and relies on the text/haptic cues.
 - **Tests:** `BreathingGuideTest` covers 4/4/6 timing, phase boundaries, scale bounds, cycle wrap, and negative elapsed clamping.
-- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 164 automated tests pass (4 app unit, 145 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the inhale halo at rest, the expanded hold, the exhale settle, and the paused state.
+- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 166 automated tests pass (4 app unit, 147 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the inhale halo at rest, the expanded hold, the exhale settle, and the paused state.
 - **Status:** VERIFIED
 - **Commits:** `db1c917`, `ce10403`
 
@@ -459,7 +459,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Post-focus:** the completion screen adds an optional "How did that feel?" reflection (Distracted / Okay / Focused). Selecting a chip saves immediately and is preselected if the completion is reopened.
 - **Storage:** a new local `focus_reflection` table (schema v7, migration `6.sqm`) keyed by session id stores intention, energy, and mood. It is deleted with the rest of the user's data and is intentionally local-only for now (not synced/exported).
 - **Tests:** `FocusViewModelTest` covers storing the trimmed intention/energy at start, loading an existing reflection on completion, and persisting a new mood. `CriticalFlowTest`, `AccessibilityTargetTest`, and `TalkBackSemanticsTest` now start the session from the ready screen.
-- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 164 automated tests pass (4 app unit, 145 Android/KMP host, 15 backend); lint and UI color lint clean. Device E2E: entered an intention, selected High energy, verified the running pill and completion line, and persisted a Focused reflection. The existing v6 database migrated to v7 on the SM-X115.
+- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 166 automated tests pass (4 app unit, 147 Android/KMP host, 15 backend); lint and UI color lint clean. Device E2E: entered an intention, selected High energy, verified the running pill and completion line, and persisted a Focused reflection. The existing v6 database migrated to v7 on the SM-X115.
 - **Status:** VERIFIED
 - **Commit:** `95bed79`
 
@@ -470,7 +470,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Report:** the Progress overview's Key Insights adds a daily mood row ("Low tide today", etc.) with the matching plan.
 - **Storage:** the check-in is stored per local day in the existing preference table as `daily_mood_<epochDay>`. It survives process death and is deleted with the user's data; it is local-only for now.
 - **Tests:** `HomeCheckInTest` covers the four orderings, load/save, and day rollover. `ActivityFlowTest` now scrolls to the activity rail on the taller Home.
-- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 164 automated tests pass (4 app unit, 145 Android/KMP host, 15 backend); lint and UI color lint clean. Device E2E: tapped Low, saw the recalibrated rail and "Low tide today" insight, restarted and saw the choice persist, then switched to Steady.
+- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 166 automated tests pass (4 app unit, 147 Android/KMP host, 15 backend); lint and UI color lint clean. Device E2E: tapped Low, saw the recalibrated rail and "Low tide today" insight, restarted and saw the choice persist, then switched to Steady.
 - **Status:** VERIFIED
 - **Commit:** `42eec6e`
 
@@ -480,7 +480,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Specific empties:** best window, longest session, best day, usual time, consistency, and active days each have their own encouraging explanation instead of a generic “No focus data”. Empty metric values read “Not yet”.
 - **Other surfaces:** mission history empty states explain what will appear and how to start; the quiet notifications category no longer says “try another category”; the guest-progress summary invites the first session.
 - **Tests:** `ProgressEmptyStateTest` covers the first-week banner trigger and the shared-note threshold.
-- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 164 automated tests pass (4 app unit, 145 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the first-week note for the current week and the banner + “Not yet” state for a zero-session range.
+- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 166 automated tests pass (4 app unit, 147 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the first-week note for the current week and the banner + “Not yet” state for a zero-session range.
 - **Status:** VERIFIED
 - **Commit:** `0961a36`
 
@@ -490,7 +490,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Top activity:** resolved from completed activity sessions in the current week. Known activity ids get localized names; an empty week reads "No activity yet".
 - **Share:** the card's share action opens the platform share sheet with a full summary, for example: "I focused for 17h 55m across 43 sessions this week. Best window: 2 AM – 5 AM. Top activity: No activity yet. 2-day streak. Reef: Level 3 · Flourishing. #Nudgey".
 - **Tests:** `ProgressWeeklyReportTest` covers the most-frequent activity, out-of-week exclusion, and empty weeks. `AccessibilityTargetTest` now selects the Streak tab by tag because the report also contains a "Streak" label.
-- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 164 automated tests pass (4 app unit, 145 Android/KMP host, 15 backend); lint and UI color lint clean. Device E2E: opened the report, tapped share, and verified the full summary in the share sheet.
+- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 166 automated tests pass (4 app unit, 147 Android/KMP host, 15 backend); lint and UI color lint clean. Device E2E: opened the report, tapped share, and verified the full summary in the share sheet.
 - **Status:** VERIFIED
 - **Commit:** `da4cc85`
 
@@ -501,9 +501,19 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Progress:** the Streak tab shows the same gentle card when the condition holds, with the same start action.
 - **No history rewrite:** the flow starts a fresh tide instead of restoring the old number, keeping the mechanic honest and avoiding streak inflation.
 - **Tests:** `FocusStatsCalculatorTest` covers longest-streak calculation and the reset condition; `TideResetTest` is a device Compose test for the card, action, dismiss, and the no-streak/no-card case.
-- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 164 automated tests pass (4 app unit, 145 Android/KMP host, 15 backend); lint and UI color lint clean. Device test verifies the action callback and dismissal; the card is hidden when no real streak existed.
+- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 166 automated tests pass (4 app unit, 147 Android/KMP host, 15 backend); lint and UI color lint clean. Device test verifies the action callback and dismissal; the card is hidden when no real streak existed.
 - **Status:** VERIFIED
 - **Commit:** `3edc3be`
+
+### Ocean companion selection
+
+- **Profile:** an Ocean-only "Your tide companion" card offers Jellyfish, Manta, and Turtle. The chosen creature fills the medallion and the selection persists locally.
+- **Streak reaction:** the companion bobs gently; the lift grows with the streak and starts "thriving" at 3 days. Reduced motion freezes the bob while keeping the selection fully usable.
+- **Storage:** stored in the local preference table as `ocean_companion`; deleted with the user's data and not synced yet.
+- **Tests:** `CompanionReactionTest` covers the capped lift and the 3-day thriving threshold. Device verification confirms selection, persistence across restart, and the Ocean-only card.
+- **Verification:** 34 standard + 5 opt-in adaptive device tests pass (39 total); 166 automated tests pass (4 app unit, 147 Android/KMP host, 15 backend); lint and UI color lint clean.
+- **Status:** VERIFIED
+- **Commit:** `6a654dd`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 
