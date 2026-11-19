@@ -44,7 +44,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 |---|---:|
 | Shipped | 60 |
 | Next | 0 |
-| Backlog | 18 |
+| Backlog | 0 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
 
