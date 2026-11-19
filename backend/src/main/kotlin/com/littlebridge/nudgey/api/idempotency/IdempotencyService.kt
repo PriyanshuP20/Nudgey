@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.api.idempotency
 import com.littlebridge.nudgey.api.db.Database
 import com.littlebridge.nudgey.api.db.bind
 import com.littlebridge.nudgey.api.db.json
+import com.littlebridge.nudgey.api.db.jsonOrNull
 import com.littlebridge.nudgey.api.db.jsonb
 import com.littlebridge.nudgey.api.db.queryOne
 import com.littlebridge.nudgey.api.db.update
@@ -83,7 +84,7 @@ class IdempotencyService(
             connection.prepareStatement(
                 "SELECT status, response FROM idempotency_keys WHERE user_id = ? AND idem_key = ?",
             ).bind(userId, key).queryOne { rs ->
-                val response = rs.json("response")
+                val response = rs.jsonOrNull("response")
                 Stored(
                     status = rs.getString("status"),
                     response = if (response.isNullOrBlank()) {

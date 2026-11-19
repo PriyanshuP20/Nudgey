@@ -76,24 +76,23 @@ class MissionService(
                 )
             }
 
-            try {
-                repository.insertClaim(connection, userId, missionId, periodKey, timezone, definition.rewardXp)
-            } catch (e: java.sql.SQLException) {
-                if (e.sqlState == "23505") {
-                    val prior = repository.existingClaim(connection, userId, missionId, periodKey)
-                    if (prior != null) {
-                        return ClaimOutcome(
-                            status = "already_claimed",
-                            reason = null,
-                            xpDelta = prior.xpDelta,
-                            balance = repository.balance(connection, userId).balance,
-                            missionId = missionId,
-                            periodKey = periodKey,
-                            claimedAtEpochMillis = prior.claimedAtEpochMillis,
-                        )
-                    }
+            val inserted = repository.insertClaim(
+                connection, userId, missionId, periodKey, timezone, definition.rewardXp,
+            )
+            if (!inserted) {
+                val prior = repository.existingClaim(connection, userId, missionId, periodKey)
+                if (prior != null) {
+                    return ClaimOutcome(
+                        status = "already_claimed",
+                        reason = null,
+                        xpDelta = prior.xpDelta,
+                        balance = repository.balance(connection, userId).balance,
+                        missionId = missionId,
+                        periodKey = periodKey,
+                        claimedAtEpochMillis = prior.claimedAtEpochMillis,
+                    )
                 }
-                throw e
+                error("mission claim disappeared after conflict")
             }
             val locked = repository.balance(connection, userId, forUpdate = true)
             val nextBalance = locked.balance + definition.rewardXp
