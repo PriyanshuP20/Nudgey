@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -134,6 +135,8 @@ class CriticalFlowTest {
 
         waitForTag("focus_screen")
         composeRule.onAllNodesWithTag("focus_screen").assertCountEquals(1)
+        composeRule.onNodeWithTag("focus_pause_resume").performScrollTo().performClick()
+        waitForNoTag("focus_intention_card")
 
         closeAndConfirmEnd()
     }
@@ -174,6 +177,8 @@ class CriticalFlowTest {
     private fun startFocus() {
         composeRule.onNodeWithTag("home_start_focus").performClick()
         waitForTag("focus_screen")
+        composeRule.onNodeWithTag("focus_pause_resume").performScrollTo().performClick()
+        waitForNoTag("focus_intention_card")
         waitForState("FOCUS TIME")
     }
 

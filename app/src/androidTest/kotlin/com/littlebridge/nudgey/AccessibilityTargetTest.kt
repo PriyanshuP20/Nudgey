@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
@@ -66,6 +67,8 @@ class AccessibilityTargetTest {
         waitForTag("focus_screen")
         assertMinTarget("focus_close")
         assertMinTarget("focus_pause_resume")
+        node("focus_pause_resume").performScrollTo().performClick()
+        waitForNoTag("focus_intention_card")
 
         node("focus_close").performClick()
         waitForTag("dialog_close")

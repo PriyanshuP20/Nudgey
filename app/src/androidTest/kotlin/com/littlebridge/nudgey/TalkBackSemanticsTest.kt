@@ -87,6 +87,8 @@ class TalkBackSemanticsTest {
         composeRule.onNodeWithTag("focus_timer_ring", useUnmergedTree = true)
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+        clickTag("focus_pause_resume")
+        waitForNoTag("focus_intention_card")
         clickTag("focus_close")
         waitForTag("dialog_close")
         clickTag("focus_dialog_dismiss")

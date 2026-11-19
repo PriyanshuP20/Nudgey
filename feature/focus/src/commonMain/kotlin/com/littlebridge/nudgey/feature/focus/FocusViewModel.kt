@@ -7,6 +7,8 @@ import com.littlebridge.nudgey.core.domain.focus.ActiveBreakSession
 import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
 import com.littlebridge.nudgey.core.domain.focus.BreakType
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
+import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
@@ -65,8 +67,35 @@ class FocusViewModel(
 
     fun startFocus() {
         if (_uiState.value.hasActiveSession) return
+        val draft = _uiState.value
+        val intention = draft.intention.trim().takeIf { it.isNotBlank() }
         viewModelScope.launch {
-            startSession(_uiState.value.durationMinutes)
+            startSession(draft.durationMinutes)
+            val active = sessionManager.active.value ?: return@launch
+            runCatching {
+                repository.saveFocusIntention(active.id, intention, draft.energy)
+            }
+            _uiState.update { it.copy(intention = intention.orEmpty()) }
+        }
+    }
+
+    fun setIntention(value: String) {
+        _uiState.update { it.copy(intention = value.take(MAX_INTENTION_LENGTH)) }
+    }
+
+    fun setEnergy(value: FocusEnergy) {
+        _uiState.update { it.copy(energy = value) }
+    }
+
+    fun saveReflection(mood: FocusReflectionMood) {
+        val sessionId = _uiState.value.completedSession?.id ?: return
+        viewModelScope.launch {
+            val saved = runCatching {
+                repository.saveFocusReflectionMood(sessionId, mood)
+            }.isSuccess
+            if (saved) {
+                _uiState.update { it.copy(reflectionMood = mood) }
+            }
         }
     }
 
@@ -326,6 +355,7 @@ class FocusViewModel(
                     handleCompletion(completion)
                 } else {
                     applySession(active)
+                    loadReflection(active.id)
                     refreshSystemStateInternal()
                     startTicker()
                     syncReminderService()
@@ -336,7 +366,19 @@ class FocusViewModel(
                     showPendingCompletion(pending)
                 } else {
                     runCatching { system.restoreNotificationSilencing() }
-                    startSession(prefs.defaultDurationMinutes)
+                    _uiState.update {
+                        it.copy(
+                            phase = FocusPhase.READY,
+                            durationMinutes = prefs.defaultDurationMinutes,
+                            remainingMillis = prefs.defaultDurationMinutes * 60_000L,
+                            progress = 0f,
+                            completedSession = null,
+                            stats = FocusStats(),
+                            intention = "",
+                            energy = null,
+                            reflectionMood = null,
+                        )
+                    }
                 }
             }
         } catch (_: Throwable) {
@@ -351,6 +393,11 @@ class FocusViewModel(
         viewModelScope.launch {
             startRequests.requests.collect {
                 if (_uiState.value.phase == FocusPhase.COMPLETING) return@collect
+                if (_uiState.value.phase == FocusPhase.BREAK) {
+                    breakTickerJob?.cancel()
+                    runCatching { breakManager.clear() }
+                    runCatching { system.cancelBreakReminder() }
+                }
                 tickerJob?.cancel()
                 if (_uiState.value.hasActiveSession) {
                     startTicker()
@@ -360,12 +407,14 @@ class FocusViewModel(
                             phase = FocusPhase.READY,
                             completedSession = null,
                             stats = FocusStats(),
+                            intention = "",
+                            energy = null,
+                            reflectionMood = null,
                             error = null,
                             endSessionDialogVisible = false,
                             permissionDialog = null,
                         )
                     }
-                    startSession(_uiState.value.durationMinutes)
                 }
             }
         }
@@ -474,6 +523,7 @@ class FocusViewModel(
             mapOf("duration_minutes" to (completion.session.durationMillis / 60_000L).toInt()),
         )
         recordCompletionNotification(completion.session)
+        loadReflection(completion.session.id)
         delay(COMPLETION_GLOW_MILLIS)
         if (autoStartBreak) {
             startBreak(completion.stats)
@@ -499,6 +549,7 @@ class FocusViewModel(
         }
         keepRequested = false
         runCatching { preferences.setKeepMeInFocus(false) }
+        loadReflection(session.id)
         val autoStartBreak = _uiState.value.autoStartBreak
         runCatching {
             system.stopFocusReminder()
@@ -652,11 +703,26 @@ class FocusViewModel(
         }
     }
 
+    private suspend fun loadReflection(sessionId: String) {
+        val reflection = runCatching { repository.focusReflection(sessionId) }.getOrNull()
+            ?: return
+        _uiState.update {
+            it.copy(
+                intention = reflection.intention.orEmpty(),
+                energy = reflection.energy,
+                reflectionMood = reflection.mood,
+            )
+        }
+    }
+
     private fun acknowledgeAndExit() {
         val sessionId = _uiState.value.completedSession?.id
         viewModelScope.launch {
             if (sessionId != null) {
                 runCatching { repository.acknowledgeCompletion(sessionId) }
+            }
+            _uiState.update {
+                it.copy(intention = "", energy = null, reflectionMood = null)
             }
             exitAfterCompletion()
         }
@@ -684,5 +750,6 @@ class FocusViewModel(
 
     private companion object {
         const val COMPLETION_GLOW_MILLIS = 650L
+        const val MAX_INTENTION_LENGTH = 80
     }
 }

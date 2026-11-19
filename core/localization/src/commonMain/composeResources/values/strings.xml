@@ -1010,6 +1010,18 @@
     <string name="focus_breath_hold">Hold</string>
     <string name="focus_breath_out">Breathe out</string>
     <string name="focus_breath_paused">Breathe gently</string>
+    <string name="focus_intention_title">What are you focusing on?</string>
+    <string name="focus_intention_placeholder">One clear intention</string>
+    <string name="focus_intention_energy">Energy right now</string>
+    <string name="focus_energy_low">Low</string>
+    <string name="focus_energy_steady">Steady</string>
+    <string name="focus_energy_high">High</string>
+    <string name="focus_intention_pill">Focusing on %1$s</string>
+    <string name="focus_intention_completed">You focused on %1$s</string>
+    <string name="focus_reflection_title">How did that feel?</string>
+    <string name="focus_reflection_distracted">Distracted</string>
+    <string name="focus_reflection_okay">Okay</string>
+    <string name="focus_reflection_focused">Focused</string>
 
     <!-- Data controls -->
     <string name="settings_export_data">Export my data</string>

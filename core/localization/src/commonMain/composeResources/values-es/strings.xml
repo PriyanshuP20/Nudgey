@@ -948,6 +948,18 @@
     <string name="focus_breath_hold">Mantén</string>
     <string name="focus_breath_out">Exhala</string>
     <string name="focus_breath_paused">Respira con calma</string>
+    <string name="focus_intention_title">¿En qué te vas a enfocar?</string>
+    <string name="focus_intention_placeholder">Una intención clara</string>
+    <string name="focus_intention_energy">Energía ahora</string>
+    <string name="focus_energy_low">Baja</string>
+    <string name="focus_energy_steady">Estable</string>
+    <string name="focus_energy_high">Alta</string>
+    <string name="focus_intention_pill">Enfocado en %1$s</string>
+    <string name="focus_intention_completed">Te enfocaste en %1$s</string>
+    <string name="focus_reflection_title">¿Cómo te sentiste?</string>
+    <string name="focus_reflection_distracted">Distraído</string>
+    <string name="focus_reflection_okay">Bien</string>
+    <string name="focus_reflection_focused">Enfocado</string>
 
     <!-- Data controls -->
     <string name="settings_export_data">Exportar mis datos</string>

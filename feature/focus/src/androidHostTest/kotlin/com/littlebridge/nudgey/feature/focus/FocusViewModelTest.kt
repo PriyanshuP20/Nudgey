@@ -5,6 +5,9 @@ import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
+import com.littlebridge.nudgey.core.domain.focus.FocusReflection
+import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
@@ -19,7 +22,9 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -120,6 +125,95 @@ class FocusViewModelTest {
         assertTrue(repository.completed.value.isEmpty())
     }
 
+    @Test
+    fun `starting a focus session stores the draft intention and energy`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val manager = FocusSessionManager(repository, clock)
+        val viewModel = FocusViewModel(
+            sessionManager = manager,
+            repository = repository,
+            preferences = FakePreferences(),
+            system = FakeSystem(),
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+        runCurrent()
+
+        viewModel.setIntention("  Finish the draft  ")
+        viewModel.setEnergy(FocusEnergy.HIGH)
+        viewModel.startFocus()
+        runCurrent()
+
+        val sessionId = requireNotNull(repository.active.value?.id)
+        assertEquals(FocusPhase.RUNNING, viewModel.uiState.value.phase)
+        assertEquals(
+            FocusReflection(
+                sessionId = sessionId,
+                intention = "Finish the draft",
+                energy = FocusEnergy.HIGH,
+            ),
+            repository.reflections[sessionId],
+        )
+        assertEquals("Finish the draft", viewModel.uiState.value.intention)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `completion loads the reflection and saving the mood persists it`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val session = ActiveFocusSession(
+            id = "session-reflect",
+            status = FocusSessionStatus.RUNNING,
+            durationMillis = 60_000L,
+            startedAtEpochMillis = clock.epochMillis(),
+            endsAtEpochMillis = clock.epochMillis() + 60_000L,
+            remainingWhenPausedMillis = 60_000L,
+        )
+        repository.active.value = session
+        repository.reflections[session.id] = FocusReflection(
+            sessionId = session.id,
+            intention = "Read one chapter",
+            energy = FocusEnergy.STEADY,
+            mood = FocusReflectionMood.OKAY,
+        )
+        val manager = FocusSessionManager(repository, clock)
+        val viewModel = FocusViewModel(
+            sessionManager = manager,
+            repository = repository,
+            preferences = FakePreferences(),
+            system = FakeSystem(),
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+        runCurrent()
+
+        clock.advance(elapsedMillis = 61_000L, epochMillis = 61_000L)
+        advanceUntilIdle()
+
+        assertEquals(FocusPhase.COMPLETED, viewModel.uiState.value.phase)
+        assertEquals("Read one chapter", viewModel.uiState.value.intention)
+        assertEquals(FocusEnergy.STEADY, viewModel.uiState.value.energy)
+        assertEquals(FocusReflectionMood.OKAY, viewModel.uiState.value.reflectionMood)
+
+        viewModel.saveReflection(FocusReflectionMood.FOCUSED)
+        advanceUntilIdle()
+
+        assertEquals(FocusReflectionMood.FOCUSED, viewModel.uiState.value.reflectionMood)
+        assertEquals(
+            FocusReflectionMood.FOCUSED,
+            repository.reflections[session.id]?.mood,
+        )
+        viewModel.viewModelScope.cancel()
+    }
+
     private class FakeClock(
         private var elapsed: Long = 1_700_000_000_000L,
         private var epoch: Long = 1_700_000_000_000L,
@@ -203,6 +297,28 @@ class FocusViewModelTest {
 
         override suspend fun statsFor(epochDay: Long): FocusStats =
             FocusStatsCalculator.calculate(completed.value, epochDay)
+
+        val reflections = mutableMapOf<String, FocusReflection>()
+
+        override suspend fun saveFocusIntention(
+            sessionId: String,
+            intention: String?,
+            energy: FocusEnergy?,
+        ) {
+            val existing = reflections[sessionId] ?: FocusReflection(sessionId)
+            reflections[sessionId] = existing.copy(intention = intention, energy = energy)
+        }
+
+        override suspend fun saveFocusReflectionMood(
+            sessionId: String,
+            mood: FocusReflectionMood,
+        ) {
+            val existing = reflections[sessionId] ?: FocusReflection(sessionId)
+            reflections[sessionId] = existing.copy(mood = mood)
+        }
+
+        override suspend fun focusReflection(sessionId: String): FocusReflection? =
+            reflections[sessionId]
 
         override suspend fun getActiveBreak(): com.littlebridge.nudgey.core.domain.focus.ActiveBreakSession? = null
         override suspend fun saveActiveBreak(session: com.littlebridge.nudgey.core.domain.focus.ActiveBreakSession) = Unit

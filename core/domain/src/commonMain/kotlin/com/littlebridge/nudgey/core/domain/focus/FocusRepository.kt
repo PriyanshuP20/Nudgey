@@ -12,6 +12,19 @@ interface FocusRepository {
     suspend fun acknowledgeCompletion(id: String)
     fun observeCompletedSessions(): Flow<List<CompletedFocusSession>>
     suspend fun statsFor(epochDay: Long): FocusStats
+
+    /** Stores the optional pre-focus intention/energy for a session. */
+    suspend fun saveFocusIntention(
+        sessionId: String,
+        intention: String?,
+        energy: FocusEnergy?,
+    )
+
+    /** Stores the post-focus mood for a session. */
+    suspend fun saveFocusReflectionMood(sessionId: String, mood: FocusReflectionMood)
+
+    /** Returns the intention/reflection for a session, if one was recorded. */
+    suspend fun focusReflection(sessionId: String): FocusReflection?
 }
 
 /** Persisted short/long break lifecycle, separate from the focus session. */

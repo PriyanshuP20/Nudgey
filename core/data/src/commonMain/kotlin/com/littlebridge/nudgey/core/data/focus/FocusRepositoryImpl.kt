@@ -12,6 +12,9 @@ import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
 import com.littlebridge.nudgey.core.domain.focus.BreakRepository
 import com.littlebridge.nudgey.core.domain.focus.BreakType
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
+import com.littlebridge.nudgey.core.domain.focus.FocusReflection
+import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
@@ -167,6 +170,57 @@ class FocusRepositoryImpl(
 
     override suspend fun statsFor(epochDay: Long): FocusStats =
         withContext(dispatchers.io) { statsForDay(epochDay) }
+
+    override suspend fun saveFocusIntention(
+        sessionId: String,
+        intention: String?,
+        energy: FocusEnergy?,
+    ): Unit = withContext(dispatchers.io) {
+        val now = clock?.epochMillis() ?: 0L
+        val energyName = energy?.name
+        database.reflectionsQueries.insertReflectionIntention(
+            session_id = sessionId,
+            intention = intention,
+            energy = energyName,
+            updated_at_epoch_ms = now,
+        )
+        database.reflectionsQueries.updateReflectionIntention(
+            intention = intention,
+            energy = energyName,
+            updated_at_epoch_ms = now,
+            session_id = sessionId,
+        )
+    }
+
+    override suspend fun saveFocusReflectionMood(
+        sessionId: String,
+        mood: FocusReflectionMood,
+    ): Unit = withContext(dispatchers.io) {
+        val now = clock?.epochMillis() ?: 0L
+        database.reflectionsQueries.insertReflectionMood(
+            session_id = sessionId,
+            mood = mood.name,
+            updated_at_epoch_ms = now,
+        )
+        database.reflectionsQueries.updateReflectionMood(
+            mood = mood.name,
+            updated_at_epoch_ms = now,
+            session_id = sessionId,
+        )
+    }
+
+    override suspend fun focusReflection(sessionId: String): FocusReflection? =
+        withContext(dispatchers.io) {
+            database.reflectionsQueries.selectReflection(sessionId) {
+                    _, intention, energy, mood, _ ->
+                FocusReflection(
+                    sessionId = sessionId,
+                    intention = intention,
+                    energy = energy?.let { runCatching { FocusEnergy.valueOf(it) }.getOrNull() },
+                    mood = mood?.let { runCatching { FocusReflectionMood.valueOf(it) }.getOrNull() },
+                )
+            }.executeAsOneOrNull()
+        }
 
     override suspend fun load(): FocusPreferences = withContext(dispatchers.io) {
         val duration = preferenceInt(

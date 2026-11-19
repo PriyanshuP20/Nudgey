@@ -21,6 +21,16 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
+import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -173,6 +183,9 @@ fun FocusRoute(
         onOpenPermissionSettings = viewModel::openPermissionSettings,
         onDismissError = viewModel::dismissError,
         onRetry = viewModel::retry,
+        onIntentionChange = viewModel::setIntention,
+        onEnergyChange = viewModel::setEnergy,
+        onReflect = viewModel::saveReflection,
     )
 }
 
@@ -192,6 +205,9 @@ fun FocusScreen(
     onOpenPermissionSettings: () -> Unit,
     onDismissError: () -> Unit,
     onRetry: () -> Unit,
+    onIntentionChange: (String) -> Unit,
+    onEnergyChange: (FocusEnergy) -> Unit,
+    onReflect: (FocusReflectionMood) -> Unit,
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
 ) {
@@ -280,6 +296,7 @@ fun FocusScreen(
                         state = state,
                         onClose = onClose,
                         onContinue = onContinue,
+                        onReflect = onReflect,
                         bottomContentPadding = bottomContentPadding,
                         backdrop = glassBackdrop,
                     )
@@ -297,6 +314,8 @@ fun FocusScreen(
                         onPauseResume = onPauseResume,
                         onToggleNotifications = onToggleNotifications,
                         onToggleKeepMeInFocus = onToggleKeepMeInFocus,
+                        onIntentionChange = onIntentionChange,
+                        onEnergyChange = onEnergyChange,
                         bottomContentPadding = bottomContentPadding,
                         backdrop = glassBackdrop,
                     )
@@ -398,6 +417,8 @@ private fun FocusInProgressContent(
     onPauseResume: () -> Unit,
     onToggleNotifications: () -> Unit,
     onToggleKeepMeInFocus: () -> Unit,
+    onIntentionChange: (String) -> Unit,
+    onEnergyChange: (FocusEnergy) -> Unit,
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
 ) {
@@ -456,6 +477,24 @@ private fun FocusInProgressContent(
                             .testTag("focus_controls_pane"),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        if (state.phase == FocusPhase.READY) {
+                            FocusIntentionCard(
+                                intention = state.intention,
+                                energy = state.energy,
+                                onIntentionChange = onIntentionChange,
+                                onEnergyChange = onEnergyChange,
+                                backdrop = backdrop,
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                        } else if (state.intention.isNotBlank()) {
+                            FocusIntentionPill(
+                                text = stringResource(
+                                    Res.string.focus_intention_pill,
+                                    state.intention,
+                                ),
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
                         FocusControlPanel(
                             state = state,
                             onPauseResume = onPauseResume,
@@ -494,6 +533,21 @@ private fun FocusInProgressContent(
                     backdrop = backdrop,
                 )
                 Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
+                if (state.phase == FocusPhase.READY) {
+                    FocusIntentionCard(
+                        intention = state.intention,
+                        energy = state.energy,
+                        onIntentionChange = onIntentionChange,
+                        onEnergyChange = onEnergyChange,
+                        backdrop = backdrop,
+                    )
+                    Spacer(modifier = Modifier.height(if (compact) 10.dp else 14.dp))
+                } else if (state.intention.isNotBlank()) {
+                    FocusIntentionPill(
+                        text = stringResource(Res.string.focus_intention_pill, state.intention),
+                    )
+                    Spacer(modifier = Modifier.height(if (compact) 8.dp else 12.dp))
+                }
                 FocusTimerRing(
                     remainingMillis = state.remainingMillis,
                     progress = state.progress,
@@ -526,6 +580,235 @@ private fun FocusInProgressContent(
                 Spacer(modifier = Modifier.height(18.dp + bottomContentPadding))
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FocusIntentionCard(
+    intention: String,
+    energy: FocusEnergy?,
+    onIntentionChange: (String) -> Unit,
+    onEnergyChange: (FocusEnergy) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(focusGlassCard(backdrop, shape))
+            .padding(14.dp)
+            .testTag("focus_intention_card"),
+    ) {
+        Text(
+            text = stringResource(Res.string.focus_intention_title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = palette.textHigh,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = intention,
+            onValueChange = onIntentionChange,
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            placeholder = {
+                Text(
+                    text = stringResource(Res.string.focus_intention_placeholder),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textFaint,
+                )
+            },
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = palette.textHigh),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = palette.textHigh,
+                unfocusedTextColor = palette.textHigh,
+                focusedContainerColor = palette.glassTintTop.copy(alpha = 0.22f),
+                unfocusedContainerColor = palette.glassTintTop.copy(alpha = 0.14f),
+                cursorColor = palette.accent,
+                focusedBorderColor = palette.accent.copy(alpha = 0.55f),
+                unfocusedBorderColor = palette.glassBorderTop.copy(alpha = 0.30f),
+                focusedPlaceholderColor = palette.textLow,
+                unfocusedPlaceholderColor = palette.textLow,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("focus_intention_field"),
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = stringResource(Res.string.focus_intention_energy),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = palette.textMid,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FocusChoiceChip(
+                label = stringResource(Res.string.focus_energy_low),
+                selected = energy == FocusEnergy.LOW,
+                tag = "focus_energy_low",
+            ) { onEnergyChange(FocusEnergy.LOW) }
+            FocusChoiceChip(
+                label = stringResource(Res.string.focus_energy_steady),
+                selected = energy == FocusEnergy.STEADY,
+                tag = "focus_energy_steady",
+            ) { onEnergyChange(FocusEnergy.STEADY) }
+            FocusChoiceChip(
+                label = stringResource(Res.string.focus_energy_high),
+                selected = energy == FocusEnergy.HIGH,
+                tag = "focus_energy_high",
+            ) { onEnergyChange(FocusEnergy.HIGH) }
+        }
+    }
+}
+
+@Composable
+private fun FocusIntentionPill(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = modifier
+            .widthIn(max = 440.dp)
+            .clip(shape)
+            .background(palette.glassTintTop.copy(alpha = 0.34f))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), shape)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .testTag("focus_intention_pill"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.CenterFocusStrong,
+            contentDescription = null,
+            tint = palette.accentInk,
+            modifier = Modifier.size(15.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.textHigh,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FocusReflectionCard(
+    mood: FocusReflectionMood?,
+    onReflect: (FocusReflectionMood) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(focusGlassCard(backdrop, shape))
+            .padding(16.dp)
+            .testTag("focus_reflection_card"),
+    ) {
+        Text(
+            text = stringResource(Res.string.focus_reflection_title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = palette.textHigh,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FocusChoiceChip(
+                label = stringResource(Res.string.focus_reflection_distracted),
+                selected = mood == FocusReflectionMood.DISTRACTED,
+                tag = "focus_reflection_distracted",
+            ) { onReflect(FocusReflectionMood.DISTRACTED) }
+            FocusChoiceChip(
+                label = stringResource(Res.string.focus_reflection_okay),
+                selected = mood == FocusReflectionMood.OKAY,
+                tag = "focus_reflection_okay",
+            ) { onReflect(FocusReflectionMood.OKAY) }
+            FocusChoiceChip(
+                label = stringResource(Res.string.focus_reflection_focused),
+                selected = mood == FocusReflectionMood.FOCUSED,
+                tag = "focus_reflection_focused",
+            ) { onReflect(FocusReflectionMood.FOCUSED) }
+        }
+    }
+}
+
+@Composable
+private fun FocusChoiceChip(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .testTag(tag)
+            .clip(shape)
+            .background(
+                if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.45f),
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) {
+                    palette.accent
+                } else {
+                    palette.glassBorderTop.copy(alpha = 0.24f)
+                },
+                shape = shape,
+            )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(horizontal = 13.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (selected) palette.onAccent else palette.textHigh,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun focusGlassCard(backdrop: Backdrop?, shape: Shape): Modifier {
+    val palette = nudgeyTheme().palette
+    return if (backdrop != null) {
+        Modifier.nudgeyGlassSurface(
+            backdrop = backdrop,
+            shape = shape,
+            tintTop = palette.glassTintTop.copy(alpha = 0.34f),
+            tintBottom = MaterialTheme.colorScheme.background.copy(alpha = 0.46f),
+            blurRadius = 10.dp,
+            lensHeight = 14.dp,
+            lensAmount = 18.dp,
+            shadowRadius = 12.dp,
+            shadowColor = Color.Black.copy(alpha = 0.28f),
+            sheenAlpha = palette.glassSheen.alpha,
+        )
+    } else {
+        Modifier
+            .clip(shape)
+            .background(palette.glassTintTop.copy(alpha = 0.66f))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), shape)
     }
 }
 
@@ -1311,6 +1594,7 @@ private fun FocusCompletedContent(
     state: FocusUiState,
     onClose: () -> Unit,
     onContinue: () -> Unit,
+    onReflect: (FocusReflectionMood) -> Unit,
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
 ) {
@@ -1457,11 +1741,31 @@ private fun FocusCompletedContent(
                 color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
+            if (state.intention.isNotBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(
+                        Res.string.focus_intention_completed,
+                        state.intention,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.accentInk,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Spacer(modifier = Modifier.height(if (compact) 16.dp else 24.dp))
             CompletionStatsCard(
                 durationMinutes = durationMinutes,
                 sessionsToday = stats.sessionsToday,
                 streakDays = stats.streakDays,
+                backdrop = backdrop,
+            )
+            Spacer(modifier = Modifier.height(if (compact) 14.dp else 18.dp))
+            FocusReflectionCard(
+                mood = state.reflectionMood,
+                onReflect = onReflect,
                 backdrop = backdrop,
             )
             Spacer(modifier = Modifier.height(if (compact) 14.dp else 20.dp))

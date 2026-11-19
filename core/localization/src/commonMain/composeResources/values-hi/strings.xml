@@ -948,6 +948,18 @@
     <string name="focus_breath_hold">रोकें</string>
     <string name="focus_breath_out">साँस छोड़ें</string>
     <string name="focus_breath_paused">धीरे से साँस लें</string>
+    <string name="focus_intention_title">आप किस पर ध्यान देंगे?</string>
+    <string name="focus_intention_placeholder">एक स्पष्ट इरादा</string>
+    <string name="focus_intention_energy">अभी ऊर्जा</string>
+    <string name="focus_energy_low">कम</string>
+    <string name="focus_energy_steady">स्थिर</string>
+    <string name="focus_energy_high">ज़्यादा</string>
+    <string name="focus_intention_pill">%1$s पर ध्यान</string>
+    <string name="focus_intention_completed">आपने %1$s पर ध्यान दिया</string>
+    <string name="focus_reflection_title">कैसा महसूस हुआ?</string>
+    <string name="focus_reflection_distracted">ध्यान भटका</string>
+    <string name="focus_reflection_okay">ठीक</string>
+    <string name="focus_reflection_focused">एकाग्र</string>
 
     <!-- Data controls -->
     <string name="settings_export_data">मेरा डेटा निर्यात करें</string>
