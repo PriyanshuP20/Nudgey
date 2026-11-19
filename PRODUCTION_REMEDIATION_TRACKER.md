@@ -620,6 +620,21 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Commit:** `b74af6f`
 - **Live:** https://nudgey-littlebridge.web.app
 
+### API review — idempotency and concurrent claims
+
+- **Fixed:** `IdempotencyService.find` read the nullable `response` column through a non-null helper, so retrying an in-progress export/feedback/claim returned a 500 instead of `InProgress`. It now uses `jsonOrNull`.
+- **Fixed:** a duplicate mission claim caught `SQLException 23505` and then queried the already-aborted Postgres transaction. `insertClaim` now uses `ON CONFLICT DO NOTHING` and the service returns `already_claimed` without aborting the transaction.
+- **Tests:** backend integration suite covers an in-progress/completed idempotency key and a duplicate `insertClaim`; backend total is 18, automated total 177.
+- **Status:** VERIFIED
+- **Commit:** `2d3f57e` (deployed from main as `d2bd442`)
+
+**Review follow-ups (not blocking, ranked):**
+- Client `SyncCoordinator.pullFeed` does not reset the cursor on `410 E-SYNC-CURSOR-GONE`; a user offline past feed retention retries forever.
+- Several authenticated reads (`/sync/pull`, `/rewards/balance`, `/progress`, `/notifications`, deletion status) use `checkRevoked = false`; a revoked token remains usable until expiry.
+- `ExportManager` and `NudgeyApi.feedback` generate a fresh idempotency key per call, so a retry after a lost response creates a new job instead of returning the prior result.
+- Sync push/pull use the shared 30 s request timeout and 6 pushes/min. Free-tier cold starts can exceed 30 s; smaller batches or a longer sync timeout would improve first-sync reliability.
+- `/sync/push` reads and parses up to 512 KB before authentication; move auth ahead of body parsing to reduce unauthenticated work.
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.

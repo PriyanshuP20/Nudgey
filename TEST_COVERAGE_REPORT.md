@@ -9,8 +9,8 @@
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
 | Android/KMP host tests (all modules) | 155 | PASS |
-| Backend (JVM, embedded PostgreSQL) | 16 | PASS |
-| **Total automated tests executed** | **175** | **0 failures, 0 errors, 0 skipped** |
+| Backend (JVM, embedded PostgreSQL) | 18 | PASS |
+| **Total automated tests executed** | **177** | **0 failures, 0 errors, 0 skipped** |
 | Android instrumentation (`:app:connectedDebugAndroidTest`) | 40 + 5 opt-in (45 total) | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website Ocean build, CSP/runtime QA (headless Chrome) | 1 scenario + full QA | PASS: 0 console/page/request errors |
@@ -27,7 +27,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | Module / suite | Tests |
 |---|---:|
 | `:app` (`ExampleUnitTest`, `UpdateGateTest`) | 4 |
-| `backend` (`BackendIntegrationTest`, `AppConfigTest`, `RateLimiterTest`, `MetricsRegistryTest`) | 16 |
+| `backend` (`BackendIntegrationTest`, `AppConfigTest`, `RateLimiterTest`, `MetricsRegistryTest`) | 18 |
 | `:core:auth` (`AuthModuleTest`, `DefaultAuthRepositoryTest`, `EncryptedPayloadCodecTest`, PBKDF2/migration) | 16 |
 | `:core:data` (`BackendUpdatePolicyRepositoryTest`; dead `PostRepositoryImplTest` removed) | 5 |
 | `:core:designsystem` | 24 |
@@ -104,7 +104,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Analytics consent | Manifest + UI code + device default | No ad-ID permissions; consent unset by default |
 | Rate limiting | Unit tests | Window, eviction, bound |
 | Backend health semantics | Integration test | `/healthz` DB state `ok` against embedded PostgreSQL |
-| Backend auth/sync/content/deletion | Integration tests | 7 backend integration cases pass; legacy session IDs and rejected-operation retries included |
+| Backend auth/sync/content/deletion | Integration tests | 9 backend integration cases pass; idempotency retry and claim-conflict cases included |
 | App launch/render smoke | Instrumentation on SM-X115 | 40 standard tests pass (45 with opt-in adaptive) |
 | Adaptive landscape | Opt-in instrumentation on SM-X115 | 5 tests pass; display override resets to physical 800×1340 |
 | Accessibility targets | Instrumentation on SM-X115 | 48 dp bounds for Home/Focus/Settings/Missions/dialog/calendar/favorite controls |
