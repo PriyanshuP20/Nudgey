@@ -524,6 +524,16 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commit:** `76218c9`
 
+### Account sync — legacy session IDs and rejected-operation retries
+
+- **Symptom:** the `test@nudgey.app` account had cloud preferences but none of the 48 local focus sessions; `/v1/sync/push` returned `500 E-INTERNAL` for legacy session IDs.
+- **Root causes:** (1) `findOperation` read the nullable `result` column through the non-null `ResultSet.json()` helper, so retrying any previously rejected operation threw an NPE and returned 500; (2) the backend required UUID session IDs while the Android client generates `<epoch>-<hex>` IDs, so legacy sessions were terminally rejected with `E-VALIDATION`.
+- **Fix:** rejected-operation lookup uses `jsonOrNull`; session IDs remain opaque and are mapped to stable name-based UUIDs at the persistence boundary; feed and tombstone payloads keep the original client ID. No schema change is required, so existing UUID rows are untouched.
+- **Tests:** the backend integration suite now pushes legacy focus and activity IDs, pulls them back with their original IDs, tombstones a legacy ID, and retries a rejected operation.
+- **Verification:** `/v1/sync/pull` returns exactly the 48 local focus sessions; the device still shows 48 sessions, 20h, a 2-day current streak, and a 2-day best streak; the app reports `NudgeySync: success pending=0` at cursor 55; the temporary diagnostic UUID session was tombstoned.
+- **Status:** VERIFIED
+- **Commits:** `03902c0` (main), `d016600` (feature)
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.
