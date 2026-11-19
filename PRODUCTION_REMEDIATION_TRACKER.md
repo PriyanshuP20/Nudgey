@@ -555,6 +555,15 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commit:** `75c7904`
 
+### VIS-02 — Shared radius scale
+
+- **Tokens:** `NudgeyRadius` defines the 12/16/20/24/28 dp scale plus named corner shapes. Cards use 24, dialogs/sheets use 28, controls use 16–20, and compact tiles use 12.
+- **Mapping:** 139 `RoundedCornerShape` call sites across 33 files now use the tokens. Near-scale literals (13/14/18/22/26) were normalized to 12/16/20/24/28; named dock corners and the compact-card conditional were mapped explicitly. Bespoke hero/illustration radii (30/38/44) stay local.
+- **Tests:** `RadiusTest` verifies every scale step and the named shapes.
+- **Verification:** 39 standard + 5 opt-in adaptive device tests pass (44 total); 169 automated tests pass (4 app unit, 149 Android/KMP host, 16 backend); lint and UI color lint clean. Home, Settings, and Progress device screenshots show the updated cards, dialogs, tiles, and nav controls with no clipping or overlap.
+- **Status:** VERIFIED
+- **Commit:** `d697701`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.

@@ -8,9 +8,9 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 147 | PASS |
+| Android/KMP host tests (all modules) | 149 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 16 | PASS |
-| **Total automated tests executed** | **167** | **0 failures, 0 errors, 0 skipped** |
+| **Total automated tests executed** | **169** | **0 failures, 0 errors, 0 skipped** |
 | Android instrumentation (`:app:connectedDebugAndroidTest`) | 39 + 5 opt-in (44 total) | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
@@ -30,7 +30,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | `backend` (`BackendIntegrationTest`, `AppConfigTest`, `RateLimiterTest`, `MetricsRegistryTest`) | 16 |
 | `:core:auth` (`AuthModuleTest`, `DefaultAuthRepositoryTest`, `EncryptedPayloadCodecTest`, PBKDF2/migration) | 16 |
 | `:core:data` (`BackendUpdatePolicyRepositoryTest`; dead `PostRepositoryImplTest` removed) | 5 |
-| `:core:designsystem` | 16 |
+| `:core:designsystem` | 18 |
 | `:core:featureflags` | 8 |
 | `:core:localization` | 5 |
 | `:core:navigation` | 6 |
@@ -46,6 +46,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | REL-04 | `FocusSessionManagerTest` | forward wall-clock jump, reboot fallback, backward jump clamp |
 | REL-06 | `BackendUpdatePolicyRepositoryTest`, `UpdateGateTest` | cache on success, offline fallback, flag-disabled fallback, empty config, no cache; dotted-version comparison |
 | REL-08 | `BackendIntegrationTest` | `/healthz` reports live DB state; `/readyz` reports DB + auth |
+| VIS-02 | `RadiusTest` | 12/16/20/24/28 tokens and named shape corners |
 | Sync IDs | `BackendIntegrationTest` | legacy focus/activity IDs are mapped to stable UUIDs, pulled back verbatim, and tombstoned; rejected ops retry without 500 |
 | REL-09 | `RateLimiterTest` | limit/window reset, independent buckets, idle eviction, bounded churn |
 | SEC-01 | `EncryptedPayloadCodecTest` | encrypted round-trip, legacy plaintext migration, corrupt payload fails closed, wrong key fails closed |

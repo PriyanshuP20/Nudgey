@@ -4,7 +4,7 @@
 **Owner:** Design + Android  
 **Branch:** `feature/ocean-theme-enhancement`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
-**Latest verified commit:** `75c7904`  
+**Latest verified commit:** `d697701`  
 **Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
 
 ## Scope
@@ -42,9 +42,9 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 54 |
+| Shipped | 55 |
 | Next | 0 |
-| Backlog | 24 |
+| Backlog | 23 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
 
@@ -106,6 +106,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-50 | Live focus notification audit | Control without reopening the app | existing 1s refresh + pause/resume/end + progress verified |
 | SHIP-51 | Predictive back + activity hero transitions | Modern navigation feel | `6a9225d` — 180–220 ms nav fades/slides, predictive back preview with intact hero, Home/Landing/All → detail art morph |
 | SHIP-52 | Ocean soundscapes with volume | Deeper focus experience | `75c7904` — generated Ocean/rain/forest Opus loops, 0–100% media volume, fades, pause/resume/completion aware |
+| SHIP-53 | Shared radius scale | Consistent shapes | `d697701` — 12/16/20/24/28 tokens; cards 24, dialogs 28, controls 16–20, compact tiles 12 |
 
 ### Verified snapshot
 
@@ -202,7 +203,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | ID | Item | UX outcome | Priority | Effort | Status | Maps to |
 |---|---|---|---|---|---|---|
 | VIS-01 | Spacing scale (4/8/12/16/20/24) applied to cards, sections, dialogs | Predictable rhythm | P2 | M | Backlog | — |
-| VIS-02 | Radius scale (12/16/20/24/28) mapped to components | Consistent shapes | P2 | S | Backlog | — |
+| VIS-02 | Radius scale (12/16/20/24/28) mapped to components | Consistent shapes | P2 | S | Shipped | `d697701` — tokens in `Radius.kt`; 139 card/dialog/tile/chip call sites mapped |
 | VIS-03 | Type floor: no labels below 10–11 sp; chart labels 10–11 sp | Readability | P1 | S | Shipped | E-01 — Progress labels raised to 10 sp in `c83ad0c` |
 | VIS-04 | Palette discipline: remove violet/amber decorative tiles from Ocean; amber reserved for warnings | Cohesive theme | P1 | M | Shipped | E-03 — `608c63c` |
 | VIS-05 | Glass hierarchy: page/card/control levels with fixed blur, tint, shadow | Depth consistency | P2 | M | Backlog | E-03 |
