@@ -2,10 +2,12 @@ package com.littlebridge.nudgey.api.sync
 
 import com.littlebridge.nudgey.api.db.bind
 import com.littlebridge.nudgey.api.db.json
+import com.littlebridge.nudgey.api.db.jsonOrNull
 import com.littlebridge.nudgey.api.db.jsonb
 import com.littlebridge.nudgey.api.db.queryOne
 import com.littlebridge.nudgey.api.db.update
 import com.littlebridge.nudgey.api.util.ApiTime
+import com.littlebridge.nudgey.api.util.Validation
 import kotlinx.serialization.json.JsonObject
 import java.sql.Connection
 import java.time.Instant
@@ -25,7 +27,7 @@ class SyncRepository {
             StoredOperation(
                 status = rs.getString("status"),
                 reason = rs.getString("reject_reason"),
-                result = rs.json("result"),
+                result = rs.jsonOrNull("result"),
             )
         }
 
@@ -81,7 +83,7 @@ class SyncRepository {
             """.trimIndent(),
         ).bind(
             userId,
-            payload.sessionId,
+            Validation.sessionUuid(payload.sessionId),
             ApiTime.offset(payload.startedAtEpochMillis),
             ApiTime.offset(payload.completedAtEpochMillis),
             payload.timezone,
@@ -122,7 +124,7 @@ class SyncRepository {
             """.trimIndent(),
         ).bind(
             userId,
-            payload.sessionId,
+            Validation.sessionUuid(payload.sessionId),
             payload.activityId,
             ApiTime.offset(payload.startedAtEpochMillis),
             ApiTime.offset(payload.completedAtEpochMillis),
@@ -146,12 +148,12 @@ class SyncRepository {
         ).bind(userId, day).update()
     }
 
-    fun deleteFocusSession(connection: Connection, userId: UUID, sessionId: String): Int? =
+    fun deleteFocusSession(connection: Connection, userId: UUID, sessionId: UUID): Int? =
         connection.prepareStatement(
             "DELETE FROM focus_sessions WHERE user_id = ? AND id = ? RETURNING completed_day",
         ).bind(userId, sessionId).queryOne { it.getInt("completed_day") }
 
-    fun deleteActivitySession(connection: Connection, userId: UUID, sessionId: String): Int? =
+    fun deleteActivitySession(connection: Connection, userId: UUID, sessionId: UUID): Int? =
         connection.prepareStatement(
             "DELETE FROM activity_sessions WHERE user_id = ? AND id = ? RETURNING completed_day",
         ).bind(userId, sessionId).queryOne { it.getInt("completed_day") }

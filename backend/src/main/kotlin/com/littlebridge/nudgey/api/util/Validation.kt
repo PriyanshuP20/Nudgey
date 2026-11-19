@@ -22,6 +22,17 @@ object Validation {
         return value
     }
 
+    /**
+     * The database stores session ids as UUIDs. Keep client ids opaque by
+     * mapping legacy ids to a stable name-based UUID; real UUIDs pass through.
+     */
+    fun sessionUuid(sessionId: String): UUID =
+        if (uuid.matches(sessionId)) {
+            UUID.fromString(sessionId)
+        } else {
+            UUID.nameUUIDFromBytes("nudgey-session:$sessionId".toByteArray(Charsets.UTF_8))
+        }
+
     fun semver(raw: String?): String {
         val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: badRequest("appVersion is required")
         if (value.length > 32 || !semver.matches(value)) badRequest("appVersion must be semver")
