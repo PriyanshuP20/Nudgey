@@ -67,7 +67,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | VIS-11 | `OceanAquariumTest` | living-water layer follows the Ocean theme |
 | VIS-12 | `FocusFishSchoolTest` | fish school grows, trails the lead, fades in, and clamps progress |
 | VIS-16 | `TideGardenFishTest` | Tide Garden school directions, lanes, off-card wrap |
-| UX-02 | `BreathingGuideTest` | 4/2/6 breathing phases, ring scale bounds, wrap and clamping |
+| UX-02 | `BreathingGuideTest` | 4/4/6 breathing phases, ring scale bounds, wrap and clamping |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).

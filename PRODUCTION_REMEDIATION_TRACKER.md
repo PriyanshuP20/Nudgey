@@ -448,7 +448,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 
 - **Guide:** the break ring now runs a 4-second inhale, 4-second hold, and 6-second exhale. A halo behind the timer expands from 0.94× to 1.06× and settles back, while the cue reads "Breathe in", "Hold", or "Breathe out". Pausing the break freezes the halo and shows "Breathe gently"; resuming starts a fresh cycle.
 - **Accessibility:** phase changes are a polite live region, and inhale/exhale transitions give one light haptic when haptics are enabled. Reduced motion keeps the halo static and relies on the text/haptic cues.
-- **Tests:** `BreathingGuideTest` covers 4/2/6 timing, phase boundaries, scale bounds, cycle wrap, and negative elapsed clamping.
+- **Tests:** `BreathingGuideTest` covers 4/4/6 timing, phase boundaries, scale bounds, cycle wrap, and negative elapsed clamping.
 - **Verification:** 32 standard + 5 opt-in adaptive device tests pass (37 total); 148 automated tests pass (4 app unit, 129 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the inhale halo at rest, the expanded hold, the exhale settle, and the paused state.
 - **Status:** VERIFIED
 - **Commits:** `db1c917`, `ce10403`
