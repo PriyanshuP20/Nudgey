@@ -10,8 +10,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -51,37 +49,46 @@ internal fun OceanWaterLighting(modifier: Modifier = Modifier) {
 
     Canvas(
         modifier = modifier
-            .blur(radius = 10.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
             .testTag("home_water_lighting"),
     ) {
         val wave = phase * 6.2832f
         val beamEnd = size.height * 0.74f
 
-        // Slanted sunbeams entering from the surface.
+        // Slanted sunbeams entering from the surface. Each beam is built from
+        // nested widths so its edges feather without a full-screen blur pass.
+        val beamLayers = listOf(
+            1.00f to 0.020f,
+            0.82f to 0.030f,
+            0.64f to 0.040f,
+            0.46f to 0.048f,
+            0.28f to 0.055f,
+        )
         repeat(5) { index ->
             val baseX = size.width * (0.08f + index * 0.21f)
             val sway = sin(wave + index * 1.7f) * size.width * 0.018f
             val topWidth = size.width * 0.028f
             val bottomWidth = size.width * (0.10f + index * 0.008f)
-            val beam = Path().apply {
-                moveTo(baseX - topWidth / 2f + sway, 0f)
-                lineTo(baseX + topWidth / 2f + sway, 0f)
-                lineTo(baseX + bottomWidth / 2f + sway * 2f, beamEnd)
-                lineTo(baseX - bottomWidth / 2f + sway * 2f, beamEnd)
-                close()
-            }
-            drawPath(
-                path = beam,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        palette.accentInk.copy(alpha = 0.12f - index * 0.012f),
-                        Color.Transparent,
+            beamLayers.forEach { (widthScale, alpha) ->
+                val beam = Path().apply {
+                    moveTo(baseX - topWidth * widthScale / 2f + sway, 0f)
+                    lineTo(baseX + topWidth * widthScale / 2f + sway, 0f)
+                    lineTo(baseX + bottomWidth * widthScale / 2f + sway * 2f, beamEnd)
+                    lineTo(baseX - bottomWidth * widthScale / 2f + sway * 2f, beamEnd)
+                    close()
+                }
+                drawPath(
+                    path = beam,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            palette.accentInk.copy(alpha = alpha - index * 0.002f),
+                            Color.Transparent,
+                        ),
+                        startY = 0f,
+                        endY = beamEnd,
                     ),
-                    startY = 0f,
-                    endY = beamEnd,
-                ),
-                blendMode = BlendMode.Screen,
-            )
+                    blendMode = BlendMode.Screen,
+                )
+            }
         }
 
         // Moving surface caustics.

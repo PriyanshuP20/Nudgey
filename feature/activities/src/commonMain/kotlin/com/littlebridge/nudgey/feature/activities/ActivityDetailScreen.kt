@@ -79,6 +79,14 @@ fun ActivityDetailScreen(
     val palette = nudgeyTheme().palette
     val activity = rememberActivityById(activityId)
     val startOptions = koinInject<ActivityStartOptions>()
+    var selectedDuration by rememberSaveable(activity?.id) {
+        mutableIntStateOf(activity?.durationMinutes ?: 5)
+    }
+    val durationOptions = remember(activity?.durationMinutes) {
+        (listOf(5, 10, 15, 20, 30) + (activity?.durationMinutes ?: 5))
+            .distinct()
+            .sorted()
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val favoriteError = stringResource(Res.string.activity_favorite_error)
@@ -108,12 +116,6 @@ fun ActivityDetailScreen(
             return@ActivityPage
         }
 
-        var selectedDuration by rememberSaveable(activity.id) {
-            mutableIntStateOf(activity.durationMinutes)
-        }
-        val durationOptions = remember(activity.durationMinutes) {
-            (listOf(5, 10, 15, 20, 30) + activity.durationMinutes).distinct().sorted()
-        }
         val title = activity.title.resolve()
         val shortDescription = activity.shortDescription.resolve()
         val shareText = stringResource(
