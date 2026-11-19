@@ -5,4 +5,12 @@
     <string name="shortcut_start_focus">फ़ोकस शुरू करें</string>
     <string name="shortcut_tide_garden">टाइड गार्डन</string>
     <string name="shortcut_streak">स्ट्रीक</string>
+    <string name="widget_description">आज की लहर, स्ट्रीक और फ़ोकस का शॉर्टकट</string>
+    <string name="widget_today">आज की लहर</string>
+    <string name="widget_sessions">%1$d / %2$d सेशन</string>
+    <plurals name="widget_streak_days">
+        <item quantity="one">%1$d दिन की स्ट्रीक</item>
+        <item quantity="other">%1$d दिन की स्ट्रीक</item>
+    </plurals>
+    <string name="widget_start">फ़ोकस शुरू करें</string>
 </resources>

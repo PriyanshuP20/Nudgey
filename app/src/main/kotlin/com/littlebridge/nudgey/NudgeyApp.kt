@@ -129,6 +129,9 @@ import com.littlebridge.nudgey.feature.settings.ProfileScreen
 import com.littlebridge.nudgey.feature.settings.SettingsScreen
 import com.littlebridge.nudgey.focus.FocusSystemBars
 import com.littlebridge.nudgey.localization.*
+import com.littlebridge.nudgey.widget.TideWidgetStore
+import com.littlebridge.nudgey.widget.TideWidgetSnapshot
+import com.littlebridge.nudgey.widget.TideWidgetProvider
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -260,6 +263,22 @@ private fun MainScaffold() {
     }
     var focusDefaultDuration by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DURATION_MINUTES) }
     var focusDailyGoal by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS) }
+    val widgetContext = LocalContext.current
+    LaunchedEffect(
+        focusStats.sessionsToday,
+        focusStats.minutesToday,
+        focusStats.streakDays,
+        focusDailyGoal,
+    ) {
+        val snapshot = TideWidgetSnapshot(
+            sessionsToday = focusStats.sessionsToday,
+            dailyGoal = focusDailyGoal,
+            streakDays = focusStats.streakDays,
+            focusMinutesToday = focusStats.minutesToday,
+        )
+        TideWidgetStore.save(widgetContext, snapshot)
+        TideWidgetProvider.refresh(widgetContext)
+    }
     LaunchedEffect(currentRoute) {
         if (currentRoute == AppRoute.Home.route) {
             val preferences = runCatching { focusPreferences.load() }.getOrNull()

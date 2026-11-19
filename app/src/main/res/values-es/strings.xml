@@ -5,4 +5,12 @@
     <string name="shortcut_start_focus">Iniciar enfoque</string>
     <string name="shortcut_tide_garden">Jardín de mareas</string>
     <string name="shortcut_streak">Racha</string>
+    <string name="widget_description">Tu marea de hoy, tu racha y un acceso directo a Enfoque</string>
+    <string name="widget_today">Marea de hoy</string>
+    <string name="widget_sessions">%1$d / %2$d sesiones</string>
+    <plurals name="widget_streak_days">
+        <item quantity="one">%1$d día de racha</item>
+        <item quantity="other">%1$d días de racha</item>
+    </plurals>
+    <string name="widget_start">Empezar enfoque</string>
 </resources>
