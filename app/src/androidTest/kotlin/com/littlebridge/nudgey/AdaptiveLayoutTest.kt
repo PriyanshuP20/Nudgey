@@ -175,11 +175,13 @@ class AdaptiveLayoutTest {
     }
 
     private fun setDisplaySize(width: Int = 0, height: Int = 0, reset: Boolean = false) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // The size override must be interpreted in portrait; otherwise a
+        // physically rotated tablet turns the compact-phone case into a rail.
+        automation.executeShellCommand("settings put system accelerometer_rotation 0").close()
+        automation.executeShellCommand("settings put system user_rotation 0").close()
         val command = if (reset) "wm size reset" else "wm size ${width}x$height"
-        val descriptor = InstrumentationRegistry.getInstrumentation()
-            .uiAutomation
-            .executeShellCommand(command)
-        descriptor.close()
+        automation.executeShellCommand(command).close()
     }
 
     private fun assertMinTarget(tag: String) {
