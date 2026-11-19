@@ -4,7 +4,7 @@
 **Owner:** Design + Android  
 **Branch:** `feature/ocean-theme-enhancement`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
-**Latest verified commit:** `fbacef7`  
+**Latest verified commit:** `b158787`  
 **Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
 
 ## Scope
@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 41 |
+| Shipped | 42 |
 | Next | 0 |
 | Backlog | 32 |
 | Fixed review findings | 18 |
@@ -93,6 +93,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-37 | Focus timer school: four layered vector fish chase the progress arc | Ocean identity | `23438d2` — lead clownfish + three followers fade in as the timer advances; Ocean only |
 | SHIP-38 | Missions turtle swims inside its porthole | Ocean identity | `9ce5f35` — slow pan/zoom/tilt inside a static accent ring; reduced-motion freeze; Forest keeps the static sapling |
 | SHIP-39 | Ocean whirlpools rotate behind Settings icon tiles | Ocean identity | `a65dcfe`, `fbacef7` — one shared 7s clock per page with moving glints; icons stay upright; reduced-motion freeze; other themes static |
+| SHIP-40 | Settings hero gear turns inside a small whirlpool | Ocean identity | `b158787` — 16s gear turn and 8s water arcs/glints; Forest static; reduced-motion freeze |
 
 ### Verified snapshot
 
@@ -202,6 +203,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | VIS-12 | Focus timer fish school and detailed fish renderer | Living Ocean identity | P2 | S | Shipped | `23438d2` |
 | VIS-13 | Animated Missions turtle medallion | Living Ocean identity | P2 | S | Shipped | `9ce5f35` |
 | VIS-14 | Rotating Settings icon whirlpools | Living Ocean identity | P2 | S | Shipped | `a65dcfe`, `fbacef7` |
+| VIS-15 | Rotating Settings hero gear whirlpool | Living Ocean identity | P2 | S | Shipped | `b158787` |
 
 ## 7. Review findings still open
 
