@@ -249,6 +249,12 @@ class FocusRepositoryImpl(
             longBreakIntervalSessions = longBreak,
             autoStartBreak = preferenceBoolean(KEY_AUTO_START_BREAK, true),
             focusSound = preferenceEnum(KEY_FOCUS_SOUND, FocusSound.FOREST),
+            focusSoundVolume = preferenceInt(
+                KEY_FOCUS_SOUND_VOLUME,
+                FocusPreferences.DEFAULT_FOCUS_SOUND_VOLUME,
+                FocusPreferences.MIN_FOCUS_SOUND_VOLUME,
+                FocusPreferences.MAX_FOCUS_SOUND_VOLUME,
+            ),
             showMotivationalQuotes = preferenceBoolean(KEY_SHOW_QUOTES, true),
             ambientAnimation = preferenceBoolean(KEY_AMBIENT_ANIMATION, true),
             screenStayAwake = preferenceBoolean(KEY_SCREEN_STAY_AWAKE, true),
@@ -274,7 +280,15 @@ class FocusRepositoryImpl(
     }
 
     override suspend fun applyRemote(preferences: FocusPreferences): Unit = withContext(dispatchers.io) {
-        persistPreferences(preferences)
+        // Volume is device-local (it is not part of the synced preferences
+        // payload), so a server snapshot must not reset it.
+        val localVolume = preferenceInt(
+            KEY_FOCUS_SOUND_VOLUME,
+            preferences.focusSoundVolume,
+            FocusPreferences.MIN_FOCUS_SOUND_VOLUME,
+            FocusPreferences.MAX_FOCUS_SOUND_VOLUME,
+        )
+        persistPreferences(preferences.copy(focusSoundVolume = localVolume))
     }
 
     private fun persistPreferences(preferences: FocusPreferences) {
@@ -291,6 +305,12 @@ class FocusRepositoryImpl(
                 .toString(),
             KEY_AUTO_START_BREAK to preferences.autoStartBreak.toString(),
             KEY_FOCUS_SOUND to preferences.focusSound.name,
+            KEY_FOCUS_SOUND_VOLUME to preferences.focusSoundVolume
+                .coerceIn(
+                    FocusPreferences.MIN_FOCUS_SOUND_VOLUME,
+                    FocusPreferences.MAX_FOCUS_SOUND_VOLUME,
+                )
+                .toString(),
             KEY_SHOW_QUOTES to preferences.showMotivationalQuotes.toString(),
             KEY_AMBIENT_ANIMATION to preferences.ambientAnimation.toString(),
             KEY_SCREEN_STAY_AWAKE to preferences.screenStayAwake.toString(),
@@ -361,6 +381,7 @@ class FocusRepositoryImpl(
         const val KEY_LONG_BREAK_INTERVAL = "long_break_interval"
         const val KEY_AUTO_START_BREAK = "auto_start_break"
         const val KEY_FOCUS_SOUND = "focus_sound"
+        const val KEY_FOCUS_SOUND_VOLUME = "focus_sound_volume"
         const val KEY_SHOW_QUOTES = "show_motivational_quotes"
         const val KEY_AMBIENT_ANIMATION = "ambient_animation"
         const val KEY_SCREEN_STAY_AWAKE = "screen_stay_awake"

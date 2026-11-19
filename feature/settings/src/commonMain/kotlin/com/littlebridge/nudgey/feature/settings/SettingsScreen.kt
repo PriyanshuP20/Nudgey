@@ -1370,6 +1370,7 @@ private fun SettingsFocusExperienceSection(
                 title = stringResource(Res.string.settings_focus_mode),
                 subtitle = stringResource(Res.string.settings_focus_mode_subtitle),
                 onClick = onFocusModeClick,
+                modifier = Modifier.testTag("settings_focus_mode"),
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.Eco,

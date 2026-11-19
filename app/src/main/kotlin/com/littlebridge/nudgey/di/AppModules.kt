@@ -7,6 +7,7 @@ import com.littlebridge.nudgey.SystemBarsAppearance
 import com.littlebridge.nudgey.auth.AndroidProfileAvatarStore
 import com.littlebridge.nudgey.auth.FirebaseAuthProvider
 import com.littlebridge.nudgey.auth.SharedPreferencesSessionDataCleaner
+import com.littlebridge.nudgey.audio.SoundscapePlayer
 import com.littlebridge.nudgey.auth.StubAuthProvider
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
@@ -112,6 +113,7 @@ private val platformModule: Module = module {
     single<OkHttpTooling> { ChuckerNetworkTooling(androidContext()) }
     single<HttpClientProvider> { AndroidHttpClientProvider(tooling = get()) }
     single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
+    single { SoundscapePlayer(androidContext()) }
     single<NotificationService> {
         val context = androidContext()
         AndroidNotificationService(

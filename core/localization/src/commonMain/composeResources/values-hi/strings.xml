@@ -332,6 +332,9 @@
     <string name="focus_settings_sound_rain">बारिश</string>
     <string name="focus_settings_sound_ocean">समुद्र</string>
     <string name="focus_settings_sound_none">कोई नहीं</string>
+    <string name="focus_settings_sound_volume">वॉल्यूम</string>
+    <string name="focus_settings_sound_media_note">डिवाइस का मीडिया वॉल्यूम लागू होता है।</string>
+    <string name="focus_settings_sound_percent">%1$d%</string>
     <string name="focus_settings_quotes">प्रेरक उद्धरण दिखाएँ</string>
     <string name="focus_settings_quotes_desc">हर सेशन में नया उद्धरण दिखाएँ।</string>
     <string name="focus_settings_ambient">वातावरण एनिमेशन</string>

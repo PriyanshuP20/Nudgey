@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,18 +23,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +57,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,6 +74,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.focus_settings_hero_leaves
 import com.littlebridge.nudgey.localization.*
@@ -76,6 +82,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.roundToInt
 
 @Composable
 fun FocusModeSettingsScreen(
@@ -226,6 +233,14 @@ fun FocusModeSettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+            FocusSoundSection(
+                sound = state.focusSound,
+                volume = state.focusSoundVolume,
+                onSelect = viewModel::setFocusSound,
+                onVolumeChange = viewModel::setFocusSoundVolume,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
             GlassSection {
                 SettingsToggleRow(
                     title = stringResource(Res.string.focus_settings_auto_break),
@@ -310,6 +325,134 @@ fun FocusModeSettingsScreen(
         )
     }
 
+}
+
+@Composable
+private fun FocusSoundSection(
+    sound: FocusSound,
+    volume: Int,
+    onSelect: (FocusSound) -> Unit,
+    onVolumeChange: (Int) -> Unit,
+) {
+    var showDialog by remember { mutableStateOf(false) }
+    val palette = nudgeyTheme().palette
+    GlassSection {
+        SettingsRow(
+            title = stringResource(Res.string.focus_settings_sound),
+            subtitle = stringResource(Res.string.focus_settings_sound_desc),
+            onClick = { showDialog = true },
+            modifier = Modifier.testTag("focus_sound_row"),
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.MusicNote,
+                    tint = palette.accentInk,
+                    container = palette.accent.copy(alpha = 0.14f),
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                )
+            },
+            trailing = {
+                Text(
+                    text = focusSoundLabel(sound),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SettingsColors.TextMuted,
+                )
+                SettingsChevron()
+            },
+        )
+        if (sound != FocusSound.NONE) {
+            SettingsDivider(startPadding = 70.dp)
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(Res.string.focus_settings_sound_volume),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = SettingsColors.Text,
+                    )
+                    Text(
+                        text = stringResource(Res.string.focus_settings_sound_percent, volume),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.accentInk,
+                    )
+                }
+                Slider(
+                    value = volume.toFloat() / 100f,
+                    onValueChange = { onVolumeChange((it * 100f).roundToInt()) },
+                    valueRange = 0f..1f,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp)
+                        .testTag("focus_sound_volume"),
+                )
+                Text(
+                    text = stringResource(Res.string.focus_settings_sound_media_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SettingsColors.TextMuted,
+                )
+            }
+        }
+    }
+    if (showDialog) {
+        NudgeySettingsDialog(
+            title = stringResource(Res.string.focus_settings_sound_dialog_title),
+            onDismiss = { showDialog = false },
+        ) {
+            FocusSound.entries.forEach { option ->
+                FocusSoundOptionRow(
+                    label = focusSoundLabel(option),
+                    selected = option == sound,
+                    modifier = Modifier.testTag("focus_sound_${option.name.lowercase()}"),
+                    onClick = {
+                        onSelect(option)
+                        showDialog = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FocusSoundOptionRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            color = SettingsColors.Text,
+        )
+        if (selected) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = palette.accentInk,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun focusSoundLabel(sound: FocusSound): String = when (sound) {
+    FocusSound.FOREST -> stringResource(Res.string.focus_settings_sound_forest)
+    FocusSound.RAIN -> stringResource(Res.string.focus_settings_sound_rain)
+    FocusSound.OCEAN -> stringResource(Res.string.focus_settings_sound_ocean)
+    FocusSound.NONE -> stringResource(Res.string.focus_settings_sound_none)
 }
 
 private data class CustomEditor(

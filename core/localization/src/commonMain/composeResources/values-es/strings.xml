@@ -332,6 +332,9 @@
     <string name="focus_settings_sound_rain">Lluvia</string>
     <string name="focus_settings_sound_ocean">Océano</string>
     <string name="focus_settings_sound_none">Ninguno</string>
+    <string name="focus_settings_sound_volume">Volumen</string>
+    <string name="focus_settings_sound_media_note">Usa el volumen multimedia del dispositivo.</string>
+    <string name="focus_settings_sound_percent">%1$d%</string>
     <string name="focus_settings_quotes">Mostrar frases motivadoras</string>
     <string name="focus_settings_quotes_desc">Muestra una frase nueva en cada sesión.</string>
     <string name="focus_settings_ambient">Animación ambiental</string>

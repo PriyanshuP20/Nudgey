@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
+import com.littlebridge.nudgey.audio.SoundscapePlayer
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
@@ -38,6 +39,7 @@ class FocusSessionService : Service(), KoinComponent {
     private val preferences: FocusPreferencesRepository by inject()
     private val sessionManager: FocusSessionManager by inject()
     private val systemController: FocusSystemController by inject()
+    private val soundscapePlayer: SoundscapePlayer by inject()
     private val notificationFactory by lazy { FocusNotificationFactory(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var monitorJob: Job? = null
@@ -63,6 +65,7 @@ class FocusSessionService : Service(), KoinComponent {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        soundscapePlayer.release()
         scope.cancel()
         super.onDestroy()
     }
@@ -84,6 +87,7 @@ class FocusSessionService : Service(), KoinComponent {
             }
 
             if (session.status == FocusSessionStatus.PAUSED) {
+                soundscapePlayer.stop()
                 notificationFactory.updateOngoing(
                     notificationFactory.buildActive(
                         session,
@@ -101,6 +105,11 @@ class FocusSessionService : Service(), KoinComponent {
                 return
             }
 
+            val soundPreferences = preferences.load()
+            soundscapePlayer.update(
+                sound = soundPreferences.focusSound,
+                volume = soundPreferences.focusSoundVolume / 100f,
+            )
             notificationFactory.updateOngoing(
                 notificationFactory.buildActive(session, remaining),
             )

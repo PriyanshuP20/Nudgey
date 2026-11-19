@@ -13,6 +13,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
+import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
@@ -691,9 +692,14 @@ class FocusViewModel(
         }
     }
 
-    private fun syncReminderService() {
+    private suspend fun syncReminderService() {
         val active = sessionManager.active.value
-        val shouldRun = active != null && (keepRequested || _uiState.value.notificationToggle == FocusToggleState.ON)
+        val preferences = runCatching { preferences.load() }.getOrNull()
+        val soundEnabled = preferences != null &&
+            preferences.focusSound != FocusSound.NONE &&
+            preferences.focusSoundVolume > 0
+        val shouldRun = active != null &&
+            (keepRequested || _uiState.value.notificationToggle == FocusToggleState.ON || soundEnabled)
         runCatching {
             if (shouldRun) {
                 system.startFocusReminder()

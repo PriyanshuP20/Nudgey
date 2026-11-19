@@ -57,6 +57,8 @@ data class FocusPreferences(
     val longBreakIntervalSessions: Int = DEFAULT_LONG_BREAK_INTERVAL,
     val autoStartBreak: Boolean = true,
     val focusSound: FocusSound = FocusSound.FOREST,
+    /** Device-local playback level for [focusSound], 0–100. */
+    val focusSoundVolume: Int = DEFAULT_FOCUS_SOUND_VOLUME,
     val showMotivationalQuotes: Boolean = true,
     val ambientAnimation: Boolean = true,
     val screenStayAwake: Boolean = true,
@@ -77,6 +79,10 @@ data class FocusPreferences(
         const val DEFAULT_LONG_BREAK_INTERVAL = 2
         const val MIN_LONG_BREAK_INTERVAL = 1
         const val MAX_LONG_BREAK_INTERVAL = 10
+
+        const val DEFAULT_FOCUS_SOUND_VOLUME = 55
+        const val MIN_FOCUS_SOUND_VOLUME = 0
+        const val MAX_FOCUS_SOUND_VOLUME = 100
 
         const val DEFAULT_DAILY_GOAL_SESSIONS = 4
         const val MIN_DAILY_GOAL_SESSIONS = 1
