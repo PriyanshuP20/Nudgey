@@ -85,6 +85,31 @@ data class FocusPreferences(
 }
 
 object FocusStatsCalculator {
+    /** The best consecutive-day run anywhere in the history. */
+    fun longestStreak(sessions: List<CompletedFocusSession>): Int {
+        val days = sessions.map { it.completedEpochDay }.distinct().sorted()
+        var best = 0
+        var current = 0
+        var previous: Long? = null
+        for (day in days) {
+            current = if (previous != null && day == previous + 1) {
+                current + 1
+            } else {
+                1
+            }
+            if (current > best) best = current
+            previous = day
+        }
+        return best
+    }
+
+    /**
+     * Offers a gentle restart only when a real streak was lost and the user is
+     * not already focusing today. A single focused day is not a "lost streak".
+     */
+    fun shouldOfferTideReset(currentStreak: Int, longestStreak: Int): Boolean =
+        currentStreak == 0 && longestStreak >= 2
+
     fun calculate(sessions: List<CompletedFocusSession>, todayEpochDay: Long): FocusStats {
         val todaySessions = sessions.filter { it.completedEpochDay == todayEpochDay }
         val completedDays = sessions.mapTo(mutableSetOf()) { it.completedEpochDay }

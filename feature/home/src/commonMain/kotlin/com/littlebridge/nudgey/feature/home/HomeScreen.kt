@@ -59,9 +59,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +94,7 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
@@ -125,6 +130,7 @@ fun HomeScreen(
     focusDurationMinutes: Int = 25,
     checkInMood: DailyMood? = null,
     onCheckIn: (DailyMood) -> Unit = {},
+    bestStreakDays: Int = 0,
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
     onNotificationsClick: () -> Unit = {},
@@ -139,6 +145,9 @@ fun HomeScreen(
     val orderedActivities = remember(activities, checkInMood) {
         personalizeFeaturedActivities(activities, checkInMood)
     }
+    var tideResetDismissed by rememberSaveable { mutableStateOf(false) }
+    val showTideReset = !tideResetDismissed &&
+        FocusStatsCalculator.shouldOfferTideReset(streakDays, bestStreakDays)
 
     val homeBackdrop = rememberLayerBackdrop()
 
@@ -202,6 +211,15 @@ fun HomeScreen(
                                 streakDays = streakDays,
                                 backdrop = homeBackdrop,
                             )
+                            if (showTideReset) {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                TideResetCard(
+                                    bestStreakDays = bestStreakDays,
+                                    onStart = onStartFocus,
+                                    onDismiss = { tideResetDismissed = true },
+                                    backdrop = homeBackdrop,
+                                )
+                            }
                             Spacer(modifier = Modifier.height(16.dp))
                             HomeActivities(
                                 activities = orderedActivities,
@@ -231,6 +249,15 @@ fun HomeScreen(
                         streakDays = streakDays,
                         backdrop = homeBackdrop,
                     )
+                    if (showTideReset) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        TideResetCard(
+                            bestStreakDays = bestStreakDays,
+                            onStart = onStartFocus,
+                            onDismiss = { tideResetDismissed = true },
+                            backdrop = homeBackdrop,
+                        )
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                     HomeActivities(
                         activities = orderedActivities,
@@ -440,6 +467,89 @@ private fun HomeStats(
             label = stringResource(Res.string.home_current_streak),
             modifier = Modifier.weight(1f),
         )
+    }
+}
+
+@Composable
+private fun TideResetCard(
+    bestStreakDays: Int,
+    onStart: () -> Unit,
+    onDismiss: () -> Unit,
+    backdrop: Backdrop,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .nudgeyGlassSurface(
+                backdrop = backdrop,
+                shape = shape,
+                tintTop = palette.glassTintTop.copy(alpha = 0.32f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.34f),
+                blurRadius = 10.dp,
+                lensHeight = 14.dp,
+                lensAmount = 18.dp,
+                shadowRadius = 12.dp,
+                shadowColor = Color.Black.copy(alpha = 0.24f),
+                sheenAlpha = palette.glassSheen.alpha,
+            )
+            .padding(14.dp)
+            .testTag("home_tide_reset"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Outlined.WbSunny,
+                contentDescription = null,
+                tint = WarmAmber,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.tide_reset_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = palette.textHigh,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(Res.string.tide_reset_body, bestStreakDays),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMid,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(palette.accent)
+                    .clickable(onClick = onStart)
+                    .testTag("home_tide_reset_start")
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(Res.string.tide_reset_action),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = palette.onAccent,
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("home_tide_reset_later"),
+            ) {
+                Text(
+                    text = stringResource(Res.string.tide_reset_later),
+                    color = palette.textMid,
+                )
+            }
+        }
     }
 }
 

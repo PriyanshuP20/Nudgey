@@ -59,6 +59,7 @@ fun ProgressScreen(
     modifier: Modifier = Modifier,
     onOpenProfile: (() -> Unit)? = null,
     onShareReport: (String, String) -> Unit = { _, _ -> },
+    onStartFocus: () -> Unit = {},
     deepLinkDestination: ProgressDeepLink? = null,
     onDeepLinkHandled: () -> Unit = {},
 ) {
@@ -125,6 +126,7 @@ fun ProgressScreen(
                         onNextMonth = viewModel::nextCalendarMonth,
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
                         onMilestones = { overlay = ProgressOverlay.Milestones },
+                        onStartFocus = onStartFocus,
                         wide = wide,
                     )
                     ProgressTab.GOALS -> ProgressGoalsTab(

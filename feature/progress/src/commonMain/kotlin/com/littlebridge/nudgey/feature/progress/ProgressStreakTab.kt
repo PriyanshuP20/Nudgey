@@ -3,11 +3,13 @@ package com.littlebridge.nudgey.feature.progress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,12 +30,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
@@ -45,6 +50,7 @@ internal fun ProgressStreakTab(
     onNextMonth: () -> Unit,
     onInfo: (String, String) -> Unit,
     onMilestones: () -> Unit,
+    onStartFocus: () -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
 ) {
@@ -126,6 +132,13 @@ internal fun ProgressStreakTab(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 ProgressMetricGrid(metrics = metrics, columns = 2)
+                if (FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    ProgressTideResetCard(
+                        bestStreakDays = streak.longestStreak,
+                        onStartFocus = onStartFocus,
+                    )
+                }
                 Spacer(modifier = Modifier.height(14.dp))
                 ProgressStreakCalendarCard(
                     data = streak.calendar,
@@ -159,6 +172,13 @@ internal fun ProgressStreakTab(
         }
     } else {
         ProgressMetricGrid(metrics = metrics, modifier = modifier)
+        if (FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)) {
+            Spacer(modifier = Modifier.height(14.dp))
+            ProgressTideResetCard(
+                bestStreakDays = streak.longestStreak,
+                onStartFocus = onStartFocus,
+            )
+        }
         Spacer(modifier = Modifier.height(14.dp))
         ProgressStreakCalendarCard(
             data = streak.calendar,
@@ -187,6 +207,60 @@ internal fun ProgressStreakTab(
             title = stringResource(Res.string.progress_quote_streak_title),
             body = stringResource(Res.string.progress_quote_streak_body),
         )
+    }
+}
+
+@Composable
+private fun ProgressTideResetCard(
+    bestStreakDays: Int,
+    onStartFocus: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    ProgressGlassCard(modifier = Modifier.testTag("progress_tide_reset")) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ProgressIconTile(
+                    icon = Icons.Outlined.WbSunny,
+                    tint = ProgressColors.Gold,
+                    container = palette.accent.copy(alpha = 0.14f),
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.tide_reset_title),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = ProgressColors.Text,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(Res.string.tide_reset_body, bestStreakDays),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ProgressColors.TextMuted,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(palette.accent)
+                    .clickable(onClick = onStartFocus)
+                    .testTag("progress_tide_reset_start"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(Res.string.tide_reset_action),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = palette.onAccent,
+                )
+            }
+        }
     }
 }
 

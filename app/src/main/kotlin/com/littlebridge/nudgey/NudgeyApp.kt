@@ -255,6 +255,9 @@ private fun MainScaffold() {
     val focusStats = remember(completedFocusSessions, focusTodayEpochDay) {
         FocusStatsCalculator.calculate(completedFocusSessions, focusTodayEpochDay)
     }
+    val bestStreakDays = remember(completedFocusSessions) {
+        FocusStatsCalculator.longestStreak(completedFocusSessions)
+    }
     var focusDefaultDuration by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DURATION_MINUTES) }
     var focusDailyGoal by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS) }
     LaunchedEffect(currentRoute) {
@@ -502,6 +505,7 @@ private fun MainScaffold() {
                         focusDurationMinutes = focusDefaultDuration,
                         checkInMood = checkInState.mood,
                         onCheckIn = checkInViewModel::checkIn,
+                        bestStreakDays = bestStreakDays,
                         bottomContentPadding = contentBottomPadding,
                         onNotificationsClick = {
                             if (notificationsEnabled) {
@@ -727,6 +731,13 @@ private fun MainScaffold() {
                         contentBottomPadding = contentBottomPadding,
                         deepLinkDestination = progressDeepLink,
                         onShareReport = shareActivity,
+                        onStartFocus = {
+                            if (focusEnabled) {
+                                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            }
+                        },
                         onDeepLinkHandled = { progressDeepLink = null },
                         onOpenProfile = if (settingsEnabled) {
                             {

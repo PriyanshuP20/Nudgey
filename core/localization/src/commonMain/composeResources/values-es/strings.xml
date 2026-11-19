@@ -106,6 +106,10 @@
     <string name="home_headline_top">Haz espacio</string>
     <string name="home_headline_bottom">para la vida.</string>
     <string name="home_subtitle">Pequeños pasos hoy, un mañana más brillante.</string>
+    <string name="tide_reset_title">La marea cambió</string>
+    <string name="tide_reset_body">Una pausa es parte del ritmo. Tu mejor racha es de %1$d días: empieza una nueva marea hoy.</string>
+    <string name="tide_reset_action">Empezar una nueva marea</string>
+    <string name="tide_reset_later">Ahora no</string>
     <string name="home_check_in_title">¿Cómo llegas hoy?</string>
     <string name="home_check_in_hint">Toca una opción para ajustar las ideas de hoy.</string>
     <string name="home_check_in_hint_low">Un plan más suave para hoy.</string>

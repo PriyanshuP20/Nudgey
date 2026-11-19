@@ -149,6 +149,10 @@
     <string name="home_headline_top">Make room</string>
     <string name="home_headline_bottom">for life.</string>
     <string name="home_subtitle">Small steps today, a brighter tomorrow.</string>
+    <string name="tide_reset_title">Your tide turned</string>
+    <string name="tide_reset_body">A pause is part of the rhythm. Your best is %1$d days — start a new tide today.</string>
+    <string name="tide_reset_action">Start a new tide</string>
+    <string name="tide_reset_later">Not now</string>
     <string name="home_check_in_title">How are you arriving?</string>
     <string name="home_check_in_hint">Tap one to tune today's ideas.</string>
     <string name="home_check_in_hint_low">A softer plan today.</string>

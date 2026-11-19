@@ -106,6 +106,10 @@
     <string name="home_headline_top">ज़िंदगी के लिए</string>
     <string name="home_headline_bottom">जगह बनाएँ।</string>
     <string name="home_subtitle">आज छोटे कदम, कल एक बेहतर सुबह।</string>
+    <string name="tide_reset_title">आपकी लहर बदल गई</string>
+    <string name="tide_reset_body">रुकना भी लय का हिस्सा है। आपकी सबसे अच्छी स्ट्रीक %1$d दिन की है — आज नई लहर शुरू करें।</string>
+    <string name="tide_reset_action">नई लहर शुरू करें</string>
+    <string name="tide_reset_later">अभी नहीं</string>
     <string name="home_check_in_title">आज आप कैसा महसूस कर रहे हैं?</string>
     <string name="home_check_in_hint">आज के सुझाव बदलने के लिए एक चुनें।</string>
     <string name="home_check_in_hint_low">आज की हल्की योजना।</string>
