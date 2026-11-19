@@ -1,10 +1,10 @@
 # Nudgey — UX/UI Tracker
 
-**Updated:** 17 November 2026  
+**Updated:** 19 November 2026  
 **Owner:** Design + Android  
 **Branch:** `feature/ocean-theme-enhancement`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
-**Latest verified commit:** `5517fff`  
+**Latest verified commit:** `23438d2`  
 **Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
 
 ## Scope
@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 38 |
+| Shipped | 39 |
 | Next | 0 |
 | Backlog | 32 |
 | Fixed review findings | 18 |
@@ -90,6 +90,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-34 | Living Ocean: clownfish swims the Focus ring and a growing Home school appears in the header water | Ocean identity | `d6520a6` — one fish per 5 completed sessions, capped at 6; reduced-motion aware |
 | SHIP-35 | Activity duration picker: 5/10/15/20/30 minutes (plus the activity default) before starting | Activity UX | `2baa12c` — `ActivityFlowTest` starts a 10-minute walk from a 5-minute activity |
 | SHIP-36 | Living water: drifting sunbeams, surface caustics, glints, and plankton on Home | Ocean identity | `bb92b28` — one blurred canvas, reduced-motion aware; Ocean only |
+| SHIP-37 | Focus timer school: four layered vector fish chase the progress arc | Ocean identity | `23438d2` — lead clownfish + three followers fade in as the timer advances; Ocean only |
 
 ### Verified snapshot
 
@@ -196,6 +197,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | VIS-09 | Ocean ambient bubbles on every screen | Living Ocean identity | P2 | S | Shipped | `21d8b69` |
 | VIS-10 | Focus-ring fish and growable Home aquarium school | Living Ocean identity | P2 | M | Shipped | `d6520a6` |
 | VIS-11 | Living Home water: sunbeams, moving caustics, glints, plankton | Ocean feels alive | P2 | M | Shipped | `bb92b28` |
+| VIS-12 | Focus timer fish school and detailed fish renderer | Living Ocean identity | P2 | S | Shipped | `23438d2` |
 
 ## 7. Review findings still open
 

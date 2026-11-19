@@ -282,7 +282,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **37 tests, 0 failures** (32 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **134 automated tests** pass (4 app unit, 115 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
+- **Verification:** standard device suite **37 tests, 0 failures** (32 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **138 automated tests** pass (4 app unit, 119 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
 - **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
@@ -423,19 +423,20 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 
 ### Living Ocean — focus fish and home aquarium
 
-- **Focus:** a small vector clownfish rides the progress ring at the leading edge, rotating with the tangent as the timer advances. The ring and tail snap/freeze under reduced motion.
+- **Focus:** four layered vector fish chase the progress arc. A detailed clownfish leads the leading edge and rotates with the tangent; three smaller fish fade in behind at 5%, 11%, and 16.5% of the session, so the school grows as the timer advances. Each fish has counter-shaded body volume, a forked caudal fin, three white bars, gill line, eye with a specular highlight, and translucent dorsal/anal/pectoral fins; tails and pectorals animate. Ocean-only; Forest/White/Dark keep their botanical rings.
+- **Bug fixed:** the shared fish renderer rotated around the canvas centre after translating to the fish position, which drew fish off the ring. It now rotates around the fish's own origin, so the Focus school and the Home school stay anchored.
 - **Home:** a school swims slowly through the open header water. One fish joins per five completed focus sessions, capped at six; colors cycle through Ocean coral/teal/aqua/white. The count is derived from the full completed-session history, so focusing is the only way to grow the school.
-- **Efficiency:** one shared infinite transition per surface, code-drawn fish (no bitmaps), Ocean-only; Forest/White/Dark render none.
-- **Tests:** `HomeAquariumTest` (fish-count growth/cap), `OceanAquariumTest` (school follows the Ocean theme).
-- **Verification:** 30 standard + 5 opt-in adaptive tests pass; 126 host/unit/backend tests pass; lint and UI color lint clean. Device screenshots show the focus fish and Home school.
+- **Efficiency:** one shared infinite transition per surface, code-drawn fish (no bitmaps). Four focus fish are still cheap because every fish shares the same paths and palette.
+- **Tests:** `FocusFishSchoolTest` (growth thresholds, trailing order, fade-in, clamped progress), `HomeAquariumTest` (fish-count growth/cap), `OceanAquariumTest` (school follows the Ocean theme).
+- **Verification:** 32 standard + 5 opt-in adaptive device tests pass (37 total); 138 host/unit/backend tests pass (4 app unit, 119 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the four-fish Focus school and the Home school; Forest Focus renders no fish.
 - **Status:** VERIFIED
-- **Commit:** `d6520a6`
+- **Commits:** `d6520a6`, `23438d2`
 
 ### Activity duration choice + living Home water
 
 - **Duration:** activity detail now offers 5/10/15/20/30 minutes plus the activity default. The choice is carried into the session ViewModel through a one-shot `ActivityStartOptions`; deep links/recreation fall back to the activity default. `ActivityFlowTest` starts a 10-minute walk from a 5-minute activity and asserts the timer.
 - **Living water:** Home adds drifting sunbeams, moving surface caustics, pulsing glints, and plankton over the static reef art. The layer is blurred to soften beam edges, uses one animation, respects reduced motion, and renders only in Ocean. The existing fish school and ambient bubbles remain.
-- **Verification:** 32 standard + 5 opt-in adaptive tests pass; 134 host/unit/backend tests pass; lint and UI color lint clean. Device screenshots show the duration chips and the animated water/fish Home.
+- **Verification:** 32 standard + 5 opt-in adaptive tests pass; 138 host/unit/backend tests pass; lint and UI color lint clean. Device screenshots show the duration chips and the animated water/fish Home.
 - **Status:** VERIFIED
 - **Commits:** `2baa12c`, `bb92b28`
 

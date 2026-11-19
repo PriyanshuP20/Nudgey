@@ -8,9 +8,9 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 115 | PASS |
+| Android/KMP host tests (all modules) | 119 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 15 | PASS |
-| **Total automated tests executed** | **134** | **0 failures, 0 errors, 0 skipped** |
+| **Total automated tests executed** | **138** | **0 failures, 0 errors, 0 skipped** |
 | Android instrumentation (`:app:connectedDebugAndroidTest`) | 32 + 5 opt-in (37 total) | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
@@ -65,6 +65,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | ADAPT-03 | `ProgressScrollTest` | per-tab scroll offsets are independent and restored |
 | VIS-10 | `HomeAquariumTest`, `OceanAquariumTest` | fish count growth/cap and Ocean-only school |
 | VIS-11 | `OceanAquariumTest` | living-water layer follows the Ocean theme |
+| VIS-12 | `FocusFishSchoolTest` | fish school grows, trails the lead, fades in, and clamps progress |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).
