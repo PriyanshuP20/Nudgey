@@ -18,7 +18,6 @@ The release is still blocked by external and structural gaps that code changes a
 4. **Critical-flow UI coverage is partial** — 40 standard instrumentation tests cover onboarding, focus, activity, accessibility targets/preferences, landscape Home/Focus, two-pane Settings/Progress/Missions, theme/icon preferences, notification undo, Tide Garden details, predictive back, soundscape playback/volume, layout, and completion; 5 opt-in adaptive tests also pass. Automated runtime-permission transitions and screenshot regression are still missing (TEST-01/TEST-02).
 5. **No backend dashboards, trace export, or alert routing** (OBS-01); the local `/v1/metrics` foundation now exists.
 6. **Server-side FCM delivery is unverified** (FEAT-05).
-7. **The marketing website is still untracked and has not been deployed with the new headers/upgrade** (WEB-04 / WEB-01 deployment).
 
 A **limited internal dogfood build** can proceed only if it is clearly labelled, uses non-production data, and is not distributed through the Play Store.
 
@@ -75,14 +74,13 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 | SEC-02 | Analytics consent opt-in path not network-verified | Default-off and manifest are verified; provider-level capture after opt-in needs a production Firebase project |
 | SEC-04 | Revoked-token behaviour not integration-tested | Requires a real Firebase user/token; route policy is implemented |
 | REL-02/03/05 | Platform restriction/reboot paths not exercised on-device | Code/build/manifest verified; device-state tests remain |
-| WEB-04 | ~~Website not under version control~~ **Fixed locally** | `website/` is tracked on `main`; remote push/deploy remains a release action |
+| WEB-04 | ~~Website not under version control~~ **Fixed locally** | `website/` is tracked on `main` and the Ocean build is deployed |
 
 ### 3.3 P2/P3 — pending or deferred by scope
 
 - FEAT-04 notification taxonomy (product decision).
 - UX-01 tablet/foldable adaptive layout (reduced-motion handling now implemented).
 - FEAT-02 onboarding goal/Today and FEAT-03 activity-progress integration (product decisions).
-- WEB-03 Ocean theme on the website (missing 1080×2400 captures and tokens).
 - FEAT-01 (iOS shell) is **externally blocked**: no Xcode install, Apple account, or iOS device.
 
 ## 4. Residual risk assessment
@@ -95,7 +93,7 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 | Backend correctness | Medium | Integration suite green; revocation and FCM unverified; jobs lack durable retries |
 | Observability | Medium/High | `/v1/metrics` exposes golden signals locally, but there are no dashboards, trace export, or alerts; incidents are still user-discovered |
 | Release integrity | High | No signed artifact, staging, or rollback |
-| Web | Low/Medium | Upgrade and headers verified locally; site untracked and not deployed with changes |
+| Web | Low | Ocean-first site deployed; build/lint, live QA, and CSP/HSTS verified at the Firebase edge |
 | Test confidence | Medium | Strong host/backend coverage; no UI/E2E/load/security gates |
 
 ## 5. Conditions for a future GO
@@ -105,7 +103,7 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 3. Execute and document a database restore, a production rollback, and an FCM delivery on a physical device.
 4. Add critical-flow UI/instrumentation tests to CI (onboarding, focus, activity, theme, notification permission).
 5. Add backend metrics/alerts with a tested failure injection.
-6. Commit the website (or approve its repository policy), deploy the 16.4.6 build, and verify CSP/HSTS at the production edge.
+6. Keep the website build and CSP/HSTS checks in CI, and redeploy the Ocean build with each release.
 7. Re-run this report’s checks from a clean clone with the release keystore present.
 
 Until then: **NO-GO**, internal dogfood only.

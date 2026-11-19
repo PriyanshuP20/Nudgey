@@ -48,7 +48,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 | OPS-03 | No staging, backups, rollback, or HA | High | P1 | Infrastructure access | BLOCKED | BLOCKED (external) |
 | WEB-01 | Next.js advisory and first-build failure | High | P1 | None | PENDING | VERIFIED |
 | WEB-02 | Website lacks CSP/HSTS | Medium | P2 | WEB-01 | PENDING | VERIFIED |
-| WEB-03 | Website exposes four themes, app five (Ocean) | Low | P3 | Ocean screenshots | DEFERRED | DEFERRED |
+| WEB-03 | Website exposes four themes, app five (Ocean) | Low | P3 | Ocean screenshots | DEFERRED | VERIFIED |
 | WEB-04 | Website source is not under version control | High | P1 | User decision | BLOCKED | VERIFIED (local commit) |
 | SEC-01 | Auth tokens in plaintext SharedPreferences | High | P1 | SEC-04 | PENDING | VERIFIED |
 | SEC-02 | Analytics without consent; ad-ID permissions | High | P1 | SEC-06 | PENDING | IMPLEMENTED |
@@ -609,6 +609,17 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commit:** `2eb8968`
 
+### WEB-03 — Ocean website default and brand assets
+
+- **Theme:** Ocean is now the website default. The existing five-theme switcher remains, with System resolving to White/Dark.
+- **Brand:** the Classic/Forest green mark no longer leaks into Ocean. The site uses the app's Ocean launcher mark, a matching favicon/apple-touch icon, and an Ocean social card.
+- **Screens:** all seven Ocean phone captures were regenerated from the current app build at 1080×1800, with teal CTAs, the Ocean launcher icon, and fresh Home/Focus/Activities/Missions/Progress/Streak/Notifications content.
+- **Atmosphere:** Ocean renders rising bubbles instead of drifting leaves; the `No social feed`/CTA accents use wave marks where appropriate.
+- **Verification:** `npm run build` and `npm run lint` pass; the deployed site reports `data-site-theme="ocean"`, the Ocean mark/OG resolve 200, and the headless full QA reports 0 console errors, 0 page errors, and 0 failed requests. CSP/HSTS/X-Frame-Options are present at the Firebase edge.
+- **Status:** VERIFIED
+- **Commit:** `b74af6f`
+- **Live:** https://nudgey-littlebridge.web.app
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.
@@ -648,7 +659,7 @@ The following items are marked **BLOCKED (external)**: they require credentials,
 | FEAT-01 | **External:** no Xcode install, Apple account, or iOS device | macOS runner + Apple account |
 | FEAT-05 | **External:** no FCM service-account secret | Service account supplied to Render |
 | WEB-04 | ~~Website version control~~ **Fixed locally** | — |
-| WEB-03 | Ocean screenshots missing | Ocean captures at 1080×2400 |
+| WEB-03 | ~~Ocean screenshots missing~~ **Fixed** | — |
 | FEAT-02 / FEAT-03 | Product/design scope decisions | Product owner approval |
 | SEC-07 | ~~On-device auth mode inactive~~ **Fixed locally** | — |
 | REL-10 | ~~Durable retries~~ **Fixed locally** | — |

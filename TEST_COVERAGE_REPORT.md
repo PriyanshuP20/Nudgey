@@ -13,7 +13,7 @@
 | **Total automated tests executed** | **175** | **0 failures, 0 errors, 0 skipped** |
 | Android instrumentation (`:app:connectedDebugAndroidTest`) | 40 + 5 opt-in (45 total) | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
-| Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
+| Website Ocean build, CSP/runtime QA (headless Chrome) | 1 scenario + full QA | PASS: 0 console/page/request errors |
 | Android device smoke | 1 device | PASS (no FATAL/ANR in logcat) |
 
 No Android coverage percentage is reported because the project has no Kover/JaCoCo instrumentation. Reporting a percentage without a configured measurement would be fabricated.

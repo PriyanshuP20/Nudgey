@@ -21,7 +21,7 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 | Account sync | ✅ Verified for authenticated users (`test@nudgey.app`: 48 sessions in the cloud); guest mode remains local-only |
 | iOS | ⚠️ Shared targets exist; no runnable iOS app shell or notification bridge |
 | Release | ⚠️ Debug build installable; release-signing hooks added, but no signed AAB yet — public release remains **NO-GO** |
-| Website | ✅ Live at `https://nudgey-littlebridge.web.app`; local source upgraded to Next.js 16.4.6 and now exposes System/Forest/Ocean/White/Dark (not yet deployed) |
+| Website | ✅ Live at `https://nudgey-littlebridge.web.app`; Ocean is the default theme with all five themes, fresh Ocean app captures, Ocean brand/OG assets, and bubbles |
 
 ---
 
