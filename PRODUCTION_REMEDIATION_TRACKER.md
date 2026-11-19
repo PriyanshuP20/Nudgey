@@ -59,6 +59,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 | SEC-07 | On-device auth uses fast SHA-256 and fake token | Medium | P2 | SEC-01 | PENDING | VERIFIED |
 | SEC-08 | Google sign-in misses non-cancellation errors | Medium | P2 | None | PENDING | IMPLEMENTED |
 | SEC-09 | Release builds use raw `println` for operational data | Medium | P2 | OBS-01 | PENDING | VERIFIED |
+| SEC-10 | Google sign-in fails when the same email already has a password account | High | P1 | None | PENDING | VERIFIED |
 | REL-02 | Foreground-service start can crash the app | High | P1 | SEC-02 | PENDING | IMPLEMENTED |
 | REL-03 | Wake lock has no timeout or guaranteed release | High | P1 | REL-02 | PENDING | IMPLEMENTED |
 | REL-04 | Timer recovery uses wall-clock time | Medium | P1 | None | PENDING | VERIFIED |
@@ -152,6 +153,15 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Implementation:** catches `NoCredentialException`, the broader `GetCredentialException`, and unexpected exceptions; logs a class name only and returns null so the login screen never crashes.
 - **Evidence:** Android lint no longer reports `CredentialManagerMisuse`/`RestrictedApi`; app builds.
 - **Status:** IMPLEMENTED (compile/static); no-device-account error copy not exercised
+
+### SEC-10 — Google sign-in collides with an existing password account
+
+- **Root cause:** Firebase rejects `signInWithCredential(Google)` with `ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL` when the Google email already belongs to an email/password account. The app mapped that to a dead-end "different sign-in method" error, so knowing the password did not help.
+- **Implementation:** the login flow keeps the Google ID token, reads the Google email from it, and opens a one-time "connect Google" dialog. Confirming proves ownership with the existing password and performs `signInWithEmailAndPassword` + `linkWithCredential(GoogleAuthProvider)` as one provider operation before publishing the session. From then on both Google and email/password sign in to the same account. The dialog is available from the login and guest-upgrade screens; non-collision Google errors keep their existing handling.
+- **Tests:** `LoginViewModelTest` (collision prompt, typed-email fallback, successful link, wrong password, other errors, cancel), `DefaultAuthRepositoryTest` (only the linked session is published; a failed link stays unauthenticated), `GoogleLinkDialogTest` (device Compose test: dialog appears, email is prefilled, password submit calls the link operation).
+- **Verification:** 32 standard + 5 opt-in adaptive device tests pass (37 total); 134 automated tests pass (4 app unit, 115 Android/KMP host, 15 backend); lint and UI color lint clean.
+- **Status:** VERIFIED
+- **Commit:** `2d6e0b9`
 
 ### SEC-09 — Raw `println` in production code
 
@@ -272,7 +282,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **36 tests, 0 failures** (31 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **126 automated tests** pass (4 app unit, 107 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
+- **Verification:** standard device suite **37 tests, 0 failures** (32 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **134 automated tests** pass (4 app unit, 115 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
 - **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
@@ -425,7 +435,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 
 - **Duration:** activity detail now offers 5/10/15/20/30 minutes plus the activity default. The choice is carried into the session ViewModel through a one-shot `ActivityStartOptions`; deep links/recreation fall back to the activity default. `ActivityFlowTest` starts a 10-minute walk from a 5-minute activity and asserts the timer.
 - **Living water:** Home adds drifting sunbeams, moving surface caustics, pulsing glints, and plankton over the static reef art. The layer is blurred to soften beam edges, uses one animation, respects reduced motion, and renders only in Ocean. The existing fish school and ambient bubbles remain.
-- **Verification:** 31 standard + 5 opt-in adaptive tests pass; 126 host/unit/backend tests pass; lint and UI color lint clean. Device screenshots show the duration chips and the animated water/fish Home.
+- **Verification:** 32 standard + 5 opt-in adaptive tests pass; 134 host/unit/backend tests pass; lint and UI color lint clean. Device screenshots show the duration chips and the animated water/fish Home.
 - **Status:** VERIFIED
 - **Commits:** `2baa12c`, `bb92b28`
 
