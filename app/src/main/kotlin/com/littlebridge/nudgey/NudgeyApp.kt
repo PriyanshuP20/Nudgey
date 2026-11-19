@@ -495,6 +495,7 @@ private fun MainScaffold() {
                         dailyGoalSessions = focusDailyGoal,
                         focusMinutesToday = focusStats.minutesToday,
                         streakDays = focusStats.streakDays,
+                        totalFocusSessions = completedFocusSessions.size,
                         focusDurationMinutes = focusDefaultDuration,
                         bottomContentPadding = contentBottomPadding,
                         onNotificationsClick = {

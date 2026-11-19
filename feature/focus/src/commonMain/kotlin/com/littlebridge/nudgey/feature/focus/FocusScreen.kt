@@ -5,6 +5,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -97,6 +101,9 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.component.drawOceanFish
+import kotlin.math.cos
+import kotlin.math.sin
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
@@ -597,10 +604,24 @@ private fun FocusTimerRing(
     backdrop: Backdrop?,
 ) {
     val palette = nudgeyTheme().palette
+    val reduceMotion = rememberReduceMotion()
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
-        animationSpec = tween(durationMillis = 700, easing = LinearOutSlowInEasing),
+        animationSpec = tween(
+            durationMillis = if (reduceMotion) 0 else 700,
+            easing = LinearOutSlowInEasing,
+        ),
         label = "focusProgress",
+    )
+    val tailTransition = rememberInfiniteTransition(label = "focusFishTail")
+    val tail by tailTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.2832f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "focusFishWiggle",
     )
     val timerDescription = stringResource(Res.string.focus_timer_description)
 
@@ -677,6 +698,23 @@ private fun FocusTimerRing(
                     )
                 }
             }
+            val fishAngle = -90f + 360f * animatedProgress.coerceIn(0f, 1f)
+            val fishRadians = Math.toRadians(fishAngle.toDouble())
+            val fishRadius = (size.minDimension - stroke) / 2f
+            drawOceanFish(
+                center = Offset(
+                    x = size.width / 2f + cos(fishRadians).toFloat() * fishRadius,
+                    y = size.height / 2f + sin(fishRadians).toFloat() * fishRadius,
+                ),
+                length = size.minDimension * 0.12f,
+                bodyColor = palette.danger,
+                finColor = palette.accent,
+                stripeColor = palette.textHigh.copy(alpha = 0.78f),
+                eyeColor = palette.textHigh,
+                pupilColor = palette.backdropGradient.last(),
+                rotationDegrees = fishAngle + 90f,
+                tailPhase = if (reduceMotion) 0.9f else tail,
+            )
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

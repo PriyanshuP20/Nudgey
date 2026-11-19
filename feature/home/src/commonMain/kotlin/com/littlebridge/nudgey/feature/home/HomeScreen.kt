@@ -115,6 +115,7 @@ fun HomeScreen(
     dailyGoalSessions: Int = 4,
     focusMinutesToday: Int = 0,
     streakDays: Int = 0,
+    totalFocusSessions: Int = 0,
     focusDurationMinutes: Int = 25,
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
@@ -132,6 +133,10 @@ fun HomeScreen(
 
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         HomeBackdrop(modifier = Modifier.layerBackdrop(homeBackdrop))
+        OceanHomeAquarium(
+            totalFocusSessions = totalFocusSessions,
+            modifier = Modifier.fillMaxSize(),
+        )
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth > maxHeight && maxWidth >= 700.dp
