@@ -42,9 +42,9 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 47 |
+| Shipped | 48 |
 | Next | 0 |
-| Backlog | 31 |
+| Backlog | 30 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
 
@@ -99,6 +99,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-43 | Pre-focus intention + energy chips and post-focus reflection | Intentional focus | `95bed79` — optional, local-only, survives process death |
 | SHIP-44 | One-tap Home mood check-in with adaptive activity order and a Progress insight | Personalization | `42eec6e` — Low/Steady/High; local per-day storage; no migration |
 | SHIP-45 | Human Progress empty states and first-week guidance | Explain, don’t report blanks | `0961a36` — zero-range banner, specific insight copy, no repeated no-data labels |
+| SHIP-46 | Weekly Tide Report card with a shareable weekly summary | Retention and sharing | `da4cc85` — minutes, best window, top activity, streak, reef stage |
 
 ### Verified snapshot
 
@@ -155,7 +156,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | UX-04 | Feedback & undo: snackbars, undo clear notifications, icon-change confirmation, theme-change haptic | Closure for actions | P1 | S | Shipped | E-07 — `2536f55` |
 | UX-05 | Motion system: 180–240 ms transitions, shared-element activity/garden heroes, predictive back, scroll restoration | Connected navigation | P2 | M | Backlog | E-03 |
 | UX-06 | Garden stage detail sheet + full-screen unlock celebration with the new creature | A payoff for consistency | P1 | S | Shipped | — `100fbea` |
-| UX-07 | Weekly Tide Report + share card (minutes, best window, top activity, streak, reef stage) | Retention and sharing | P2 | M | Backlog | — |
+| UX-07 | Weekly Tide Report + share card (minutes, best window, top activity, streak, reef stage) | Retention and sharing | P2 | M | Shipped | — `da4cc85` |
 | UX-08 | Mood/energy check-in on Home; adapt suggestions and reports | Personalization | P2 | M | Shipped | X-03 — `42eec6e` |
 | UX-09 | Ocean soundscapes (waves, reef, rain) with volume, tied to Ambient Animation | Deeper focus experience | P2 | L | Backlog | X-02 |
 | UX-10 | Ocean companion selection on Profile; reacts to streak; reduced-motion aware | Delight and identity | P3 | M | Backlog | — |
