@@ -66,6 +66,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,8 +82,10 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -98,6 +104,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -1076,6 +1083,38 @@ private fun FocusBreakContent(
 ) {
     val palette = nudgeyTheme().palette
     val themeCopy = nudgeyTheme().copy
+    val reduceMotion = rememberReduceMotion()
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val haptic = LocalHapticFeedback.current
+    val breathScale = remember { mutableFloatStateOf(1f) }
+    var breathPhase by remember { mutableStateOf(BreathPhase.INHALE) }
+
+    LaunchedEffect(state.breakPaused) {
+        if (state.breakPaused) {
+            breathScale.floatValue = 1f
+            return@LaunchedEffect
+        }
+        var startedAtNanos = 0L
+        withFrameNanos { startedAtNanos = it }
+        while (true) {
+            withFrameNanos { frameNanos ->
+                val breath = breathState((frameNanos - startedAtNanos) / 1_000_000L)
+                breathScale.floatValue = breathRingScale(breath)
+                breathPhase = breath.phase
+            }
+        }
+    }
+    LaunchedEffect(breathPhase, state.breakPaused, hapticsEnabled) {
+        if (!state.breakPaused && hapticsEnabled && breathPhase != BreathPhase.HOLD) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+    val breathCue = when {
+        state.breakPaused -> Res.string.focus_breath_paused
+        breathPhase == BreathPhase.INHALE -> Res.string.focus_breath_in
+        breathPhase == BreathPhase.HOLD -> Res.string.focus_breath_hold
+        else -> Res.string.focus_breath_out
+    }
     val closeGlass = if (backdrop != null) {
         Modifier.nudgeyGlassCircle(
             backdrop = backdrop,
@@ -1149,16 +1188,62 @@ private fun FocusBreakContent(
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(if (compact) 18.dp else 28.dp))
-            FocusTimerRing(
-                remainingMillis = state.breakRemainingMillis,
-                progress = state.breakProgress,
-                paused = state.breakPaused,
-                timeLabel = stringResource(Res.string.focus_break_time_label),
-                pausedLabel = stringResource(Res.string.focus_break_paused_label),
-                ringSize = ringSize,
-                backdrop = backdrop,
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(ringSize + 26.dp)
+                        .graphicsLayer {
+                            val scale = if (reduceMotion || state.breakPaused) {
+                                1f
+                            } else {
+                                breathScale.floatValue
+                            }
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = if (state.breakPaused) 0.55f else 1f
+                        }
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    palette.accent.copy(alpha = 0.12f),
+                                    palette.accent.copy(alpha = 0.03f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                            shape = CircleShape,
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = palette.accent.copy(alpha = 0.24f),
+                            shape = CircleShape,
+                        )
+                        .testTag("break_breath_halo"),
+                )
+                FocusTimerRing(
+                    remainingMillis = state.breakRemainingMillis,
+                    progress = state.breakProgress,
+                    paused = state.breakPaused,
+                    timeLabel = stringResource(Res.string.focus_break_time_label),
+                    pausedLabel = stringResource(Res.string.focus_break_paused_label),
+                    ringSize = ringSize,
+                    backdrop = backdrop,
+                )
+            }
+            Spacer(modifier = Modifier.height(if (compact) 10.dp else 14.dp))
+            Text(
+                text = stringResource(breathCue),
+                modifier = Modifier
+                    .heightIn(min = 20.dp)
+                    .testTag("break_breath_cue")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.4.sp,
+                ),
+                color = if (state.breakPaused) palette.textMid else palette.accentInk,
+                textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(if (compact) 20.dp else 30.dp))
+            Spacer(modifier = Modifier.height(if (compact) 10.dp else 16.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -944,6 +944,10 @@
     <string name="focus_break_pause">Pausar descanso</string>
     <string name="focus_break_resume">Reanudar descanso</string>
     <string name="focus_break_skip">Saltar descanso</string>
+    <string name="focus_breath_in">Inhala</string>
+    <string name="focus_breath_hold">Mantén</string>
+    <string name="focus_breath_out">Exhala</string>
+    <string name="focus_breath_paused">Respira con calma</string>
 
     <!-- Data controls -->
     <string name="settings_export_data">Exportar mis datos</string>

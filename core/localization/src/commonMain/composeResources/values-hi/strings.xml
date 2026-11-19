@@ -944,6 +944,10 @@
     <string name="focus_break_pause">ब्रेक रोकें</string>
     <string name="focus_break_resume">ब्रेक फिर शुरू करें</string>
     <string name="focus_break_skip">ब्रेक छोड़ें</string>
+    <string name="focus_breath_in">साँस लें</string>
+    <string name="focus_breath_hold">रोकें</string>
+    <string name="focus_breath_out">साँस छोड़ें</string>
+    <string name="focus_breath_paused">धीरे से साँस लें</string>
 
     <!-- Data controls -->
     <string name="settings_export_data">मेरा डेटा निर्यात करें</string>

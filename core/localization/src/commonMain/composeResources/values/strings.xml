@@ -1006,6 +1006,10 @@
     <string name="focus_break_pause">Pause break</string>
     <string name="focus_break_resume">Resume break</string>
     <string name="focus_break_skip">Skip break</string>
+    <string name="focus_breath_in">Breathe in</string>
+    <string name="focus_breath_hold">Hold</string>
+    <string name="focus_breath_out">Breathe out</string>
+    <string name="focus_breath_paused">Breathe gently</string>
 
     <!-- Data controls -->
     <string name="settings_export_data">Export my data</string>
