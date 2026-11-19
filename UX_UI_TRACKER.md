@@ -4,7 +4,7 @@
 **Owner:** Design + Android  
 **Branch:** `feature/ocean-theme-enhancement`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
-**Latest verified commit:** `6a9225d`  
+**Latest verified commit:** `75c7904`  
 **Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
 
 ## Scope
@@ -42,9 +42,9 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 53 |
+| Shipped | 54 |
 | Next | 0 |
-| Backlog | 25 |
+| Backlog | 24 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
 
@@ -105,6 +105,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-49 | Home-screen tide widget | Glanceable progress | `76218c9` — ring, sessions/goal, streak, Start focus; local snapshot |
 | SHIP-50 | Live focus notification audit | Control without reopening the app | existing 1s refresh + pause/resume/end + progress verified |
 | SHIP-51 | Predictive back + activity hero transitions | Modern navigation feel | `6a9225d` — 180–220 ms nav fades/slides, predictive back preview with intact hero, Home/Landing/All → detail art morph |
+| SHIP-52 | Ocean soundscapes with volume | Deeper focus experience | `75c7904` — generated Ocean/rain/forest Opus loops, 0–100% media volume, fades, pause/resume/completion aware |
 
 ### Verified snapshot
 
@@ -163,7 +164,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | UX-06 | Garden stage detail sheet + full-screen unlock celebration with the new creature | A payoff for consistency | P1 | S | Shipped | — `100fbea` |
 | UX-07 | Weekly Tide Report + share card (minutes, best window, top activity, streak, reef stage) | Retention and sharing | P2 | M | Shipped | — `da4cc85` |
 | UX-08 | Mood/energy check-in on Home; adapt suggestions and reports | Personalization | P2 | M | Shipped | X-03 — `42eec6e` |
-| UX-09 | Ocean soundscapes (waves, reef, rain) with volume, tied to Ambient Animation | Deeper focus experience | P2 | L | Backlog | X-02 |
+| UX-09 | Ocean soundscapes (waves, reef, rain) with volume, tied to Ambient Animation | Deeper focus experience | P2 | L | Shipped | X-02 — `75c7904`; Ocean/rain/forest loops, media volume, pause/resume aware |
 | UX-10 | Ocean companion selection on Profile; reacts to streak; reduced-motion aware | Delight and identity | P3 | M | Shipped | — `6a654dd` |
 | UX-11 | Gentle streak repair flow (“start a new tide today”) | Lower guilt, better retention | P2 | M | Shipped | — `3edc3be` |
 | UX-12 | Human insights and empty states (“Your first week starts here”) replacing “No prior data” | Explain, don’t report blanks | P2 | S | Shipped | — `0961a36` |

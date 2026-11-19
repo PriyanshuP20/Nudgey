@@ -11,7 +11,7 @@
 | Android/KMP host tests (all modules) | 147 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 16 | PASS |
 | **Total automated tests executed** | **167** | **0 failures, 0 errors, 0 skipped** |
-| Android instrumentation (`:app:connectedDebugAndroidTest`) | 37 + 5 opt-in (42 total) | PASS on SM-X115 |
+| Android instrumentation (`:app:connectedDebugAndroidTest`) | 39 + 5 opt-in (44 total) | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
 | Android device smoke | 1 device | PASS (no FATAL/ANR in logcat) |
@@ -77,6 +77,8 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | UX-10 | `CompanionReactionTest` | streak-scaled lift cap and thriving threshold |
 | PLAT-02 | `TideWidgetTest` | widget ring at 50/100%, sessions/streak, rendered preview |
 | ADAPT-02 | `NavigationMotionTest` | activity card → detail → two back pops return to landing and Home |
+| UX-09 | `SoundscapePlaybackTest` | Ocean loop reaches a started MediaPlayer and stops cleanly |
+| UX-09 | `FocusSoundSettingsTest` | sound choice and volume persist, then restore |
 | A11Y-02 | `PaletteContrastTest` | WCAG AA ratios for primary/secondary/tertiary text, nav labels/icons, focus disclaimer |
 
 Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted with its production pipeline (ARCH-01).
@@ -97,7 +99,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Rate limiting | Unit tests | Window, eviction, bound |
 | Backend health semantics | Integration test | `/healthz` DB state `ok` against embedded PostgreSQL |
 | Backend auth/sync/content/deletion | Integration tests | 7 backend integration cases pass; legacy session IDs and rejected-operation retries included |
-| App launch/render smoke | Instrumentation on SM-X115 | 37 standard tests pass (42 with opt-in adaptive) |
+| App launch/render smoke | Instrumentation on SM-X115 | 39 standard tests pass (44 with opt-in adaptive) |
 | Adaptive landscape | Opt-in instrumentation on SM-X115 | 5 tests pass; display override resets to physical 800×1340 |
 | Accessibility targets | Instrumentation on SM-X115 | 48 dp bounds for Home/Focus/Settings/Missions/dialog/calendar/favorite controls |
 | Accessibility contrast | Host test | 4 palette contrast tests pass |
