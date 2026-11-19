@@ -8,9 +8,9 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 156 | PASS |
+| Android/KMP host tests (all modules) | 157 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 19 | PASS |
-| **Total automated tests executed** | **179** | **0 failures, 0 errors, 0 skipped** |
+| **Total automated tests executed** | **180** | **0 failures, 0 errors, 0 skipped** |
 | Android instrumentation (`:app:connectedDebugAndroidTest`) | 40 + 5 opt-in (45 total) | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website Ocean build, CSP/runtime QA (headless Chrome) | 1 scenario + full QA | PASS: 0 console/page/request errors |
