@@ -58,8 +58,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
@@ -74,6 +76,7 @@ fun ActivityDetailScreen(
     onStartActivity: (String) -> Unit,
     onShare: (String, String) -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
     viewModel: ActivityDetailViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
@@ -171,11 +174,22 @@ fun ActivityDetailScreen(
                 val oceanArt = oceanActivityArt(activity.id, OceanActivityArtRole.BANNER)
                     ?: oceanActivityArt(activity.id, OceanActivityArtRole.CARD)
                 Box(modifier = Modifier.fillMaxWidth().height(328.dp)) {
+                    // Keeps the hero populated while the shared element travels
+                    // back to its card during a predictive-back gesture.
                     ActivityImage(
                         resource = activity.image,
                         slot = activity.artSlot,
                         oceanArt = oceanArt,
                         modifier = Modifier.fillMaxSize(),
+                        overlay = false,
+                    )
+                    ActivityImage(
+                        resource = activity.image,
+                        slot = activity.artSlot,
+                        oceanArt = oceanArt,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nudgeySharedElement(sharedTransition, "activity-art-${activity.id}"),
                         overlay = false,
                     )
                     Box(

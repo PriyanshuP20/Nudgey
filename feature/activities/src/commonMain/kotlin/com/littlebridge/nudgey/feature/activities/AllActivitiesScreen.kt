@@ -56,8 +56,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
@@ -69,6 +71,7 @@ fun AllActivitiesScreen(
     onBack: () -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
     viewModel: AllActivitiesViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
@@ -199,6 +202,10 @@ fun AllActivitiesScreen(
                         favorite = activity.id in favorites,
                         onClick = { onOpenActivity(activity.id) },
                         onFavoriteClick = { viewModel.toggleFavorite(activity.id) },
+                        artModifier = Modifier.nudgeySharedElement(
+                            sharedTransition,
+                            "activity-art-${activity.id}",
+                        ),
                     )
                 }
             }

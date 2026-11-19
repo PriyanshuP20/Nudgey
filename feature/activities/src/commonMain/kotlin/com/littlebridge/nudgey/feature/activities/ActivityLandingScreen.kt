@@ -39,7 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -57,6 +59,7 @@ fun ActivityLandingScreen(
     onOpenAll: () -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
     viewModel: ActivityLandingViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
@@ -195,6 +198,10 @@ fun ActivityLandingScreen(
                     FeaturedActivityCard(
                         activity = featured,
                         onClick = { onOpenActivity(featured.id) },
+                        artModifier = Modifier.nudgeySharedElement(
+                            sharedTransition,
+                            "activity-art-${featured.id}",
+                        ),
                         modifier = Modifier.padding(horizontal = 18.dp).testTag("activity_featured"),
                     )
                 } else {

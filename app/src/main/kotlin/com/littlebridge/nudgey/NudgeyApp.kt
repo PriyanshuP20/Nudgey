@@ -5,7 +5,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import android.os.SystemClock
 import androidx.compose.foundation.background
@@ -95,6 +102,8 @@ import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyNavigationRail
@@ -221,12 +230,15 @@ fun NudgeyApp() {
  * flag; disabling one removes its bottom-bar entry, redirects away from it, and
  * blocks deep links to it.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun MainScaffold() {
     val navController = rememberNavController()
     val navBackdrop = rememberLayerBackdrop()
+    val navReduceMotion = LocalReduceMotion.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val canNavigateBack = navController.previousBackStackEntry != null
     var progressDeepLink by remember { mutableStateOf<ProgressDeepLink?>(null) }
 
     val deepLinkController = koinInject<DeepLinkController>()
@@ -502,18 +514,46 @@ private fun MainScaffold() {
                     .fillMaxSize()
                     .padding(start = if (wide && showNavigation) 88.dp else 0.dp),
             ) {
+                SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+                val sharedScope = this
                 NavHost(
                     navController = navController,
                     startDestination = startRoute,
                     modifier = Modifier
                         .fillMaxSize()
                         .layerBackdrop(navBackdrop),
+                    enterTransition = {
+                        val duration = if (navReduceMotion) 0 else NudgeyMotion.StandardMillis
+                        fadeIn(tween(duration, easing = NudgeyMotion.StandardEasing)) +
+                            slideInHorizontally(
+                                animationSpec = tween(duration, easing = NudgeyMotion.StandardEasing),
+                                initialOffsetX = { it / 10 },
+                            )
+                    },
+                    exitTransition = {
+                        val duration = if (navReduceMotion) 0 else NudgeyMotion.FastMillis
+                        fadeOut(tween(duration, easing = NudgeyMotion.StandardEasing))
+                    },
+                    popEnterTransition = {
+                        val duration = if (navReduceMotion) 0 else NudgeyMotion.FastMillis
+                        fadeIn(tween(duration, easing = NudgeyMotion.StandardEasing))
+                    },
+                    popExitTransition = {
+                        val duration = if (navReduceMotion) 0 else NudgeyMotion.StandardMillis
+                        fadeOut(tween(duration, easing = NudgeyMotion.StandardEasing)) +
+                            slideOutHorizontally(
+                                animationSpec = tween(duration, easing = NudgeyMotion.StandardEasing),
+                                targetOffsetX = { it / 10 },
+                            )
+                    },
                 ) {
                 composable(AppRoute.Home.route) {
                     FocusSystemBars()
                     val checkInViewModel: HomeCheckInViewModel = koinViewModel()
                     val checkInState by checkInViewModel.state.collectAsStateWithLifecycle()
+                    val sharedTransition = NudgeySharedTransition(sharedScope, this)
                     HomeScreen(
+                        sharedTransition = sharedTransition,
                         dateLabel = dateLabel,
                         greeting = greeting,
                         sessionsToday = focusStats.sessionsToday,
@@ -569,7 +609,7 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.Notifications.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(startRoute) { launchSingleTop = true }
                         }
@@ -628,7 +668,7 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.GuestUpgrade.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
                         }
@@ -705,7 +745,7 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.Profile.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
                         }
@@ -725,7 +765,7 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.Missions.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(startRoute) { launchSingleTop = true }
                         }
@@ -774,7 +814,7 @@ private fun MainScaffold() {
                     arguments = listOf(navArgument("missionId") { type = NavType.StringType }),
                 ) { entry ->
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Missions.route) { launchSingleTop = true }
                         }
@@ -797,7 +837,7 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.FocusSettings.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
                         }
@@ -812,12 +852,14 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.ActivityLanding.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    val sharedTransition = NudgeySharedTransition(sharedScope, this)
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(startRoute) { launchSingleTop = true }
                         }
                     }
                     ActivityLandingScreen(
+                        sharedTransition = sharedTransition,
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(startRoute) { launchSingleTop = true }
@@ -837,12 +879,14 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.ActivitiesAll.route) {
                     FocusSystemBars()
-                    BackHandler {
+                    val sharedTransition = NudgeySharedTransition(sharedScope, this)
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.ActivityLanding.route) { launchSingleTop = true }
                         }
                     }
                     AllActivitiesScreen(
+                        sharedTransition = sharedTransition,
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(AppRoute.ActivityLanding.route) { launchSingleTop = true }
@@ -860,12 +904,14 @@ private fun MainScaffold() {
                     arguments = listOf(navArgument("activityId") { type = NavType.StringType }),
                 ) { entry ->
                     FocusSystemBars()
-                    BackHandler {
+                    val sharedTransition = NudgeySharedTransition(sharedScope, this)
+                    BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.ActivityLanding.route) { launchSingleTop = true }
                         }
                     }
                     ActivityDetailScreen(
+                        sharedTransition = sharedTransition,
                         activityId = entry.arguments?.getString("activityId"),
                         onBack = {
                             if (!navController.popBackStack()) {
@@ -959,7 +1005,8 @@ private fun MainScaffold() {
                         },
                     )
                 }
-            }
+                }
+                }
             }
 
             if (wide && showNavigation) {

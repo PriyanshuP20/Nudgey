@@ -95,8 +95,10 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
@@ -132,6 +134,7 @@ fun HomeScreen(
     onCheckIn: (DailyMood) -> Unit = {},
     bestStreakDays: Int = 0,
     modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
     bottomContentPadding: Dp = 0.dp,
     onNotificationsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
@@ -224,6 +227,7 @@ fun HomeScreen(
                             HomeActivities(
                                 activities = orderedActivities,
                                 backdrop = homeBackdrop,
+                                sharedTransition = sharedTransition,
                                 onSeeAll = onSeeAllActivities,
                                 onActivityClick = onActivityClick,
                             )
@@ -262,6 +266,7 @@ fun HomeScreen(
                     HomeActivities(
                         activities = orderedActivities,
                         backdrop = homeBackdrop,
+                        sharedTransition = sharedTransition,
                         onSeeAll = onSeeAllActivities,
                         onActivityClick = onActivityClick,
                     )
@@ -557,6 +562,7 @@ private fun TideResetCard(
 private fun HomeActivities(
     activities: List<FeaturedActivity>,
     backdrop: Backdrop,
+    sharedTransition: NudgeySharedTransition?,
     onSeeAll: () -> Unit,
     onActivityClick: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -604,6 +610,10 @@ private fun HomeActivities(
                     backdrop = backdrop,
                     activity = activity,
                     onClick = { onActivityClick(activity.id) },
+                    artModifier = Modifier.nudgeySharedElement(
+                        sharedTransition,
+                        "activity-art-${activity.id}",
+                    ),
                     modifier = Modifier.testTag("home_activity_${activity.id}"),
                 )
             }
@@ -1097,6 +1107,7 @@ private fun ActivityCard(
     backdrop: Backdrop,
     activity: FeaturedActivity,
     onClick: () -> Unit,
+    artModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
@@ -1132,7 +1143,7 @@ private fun ActivityCard(
                 painter = themePainter(activity.artSlot, activity.image),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().then(artModifier),
             )
             Box(
                 modifier = Modifier

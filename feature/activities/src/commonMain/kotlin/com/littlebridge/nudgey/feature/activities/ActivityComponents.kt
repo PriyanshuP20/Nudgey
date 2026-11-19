@@ -608,6 +608,7 @@ internal fun FeaturedActivityCard(
     activity: ResolvedActivity,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    artModifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
     Column(
@@ -645,7 +646,7 @@ internal fun FeaturedActivityCard(
                 slot = activity.artSlot,
                 oceanArt = oceanArt,
                 overlay = oceanArt == null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().then(artModifier),
             )
             ActivityPill(
                 text = activity.durationLabel,
@@ -858,6 +859,7 @@ internal fun GridActivityCard(
     onClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
+    artModifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
     Column(
@@ -870,7 +872,11 @@ internal fun GridActivityCard(
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(132.dp)) {
-            ActivityImage(resource = activity.image, slot = activity.artSlot, modifier = Modifier.fillMaxSize())
+            ActivityImage(
+                resource = activity.image,
+                slot = activity.artSlot,
+                modifier = Modifier.fillMaxSize().then(artModifier),
+            )
             ActivityPill(
                 text = activity.durationLabel,
                 icon = Icons.Outlined.Schedule,
