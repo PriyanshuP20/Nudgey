@@ -626,14 +626,21 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Fixed:** a duplicate mission claim caught `SQLException 23505` and then queried the already-aborted Postgres transaction. `insertClaim` now uses `ON CONFLICT DO NOTHING` and the service returns `already_claimed` without aborting the transaction.
 - **Tests:** backend integration suite covers an in-progress/completed idempotency key and a duplicate `insertClaim`; backend total is 18, automated total 177.
 - **Status:** VERIFIED
-- **Commit:** `2d3f57e` (deployed from main as `d2bd442`)
+- **Commit:** `2d3f57e` (deployed from main as `d2bd442`), `5085641` (deployed from main as `e299dca`)
 
-**Review follow-ups (not blocking, ranked):**
-- Client `SyncCoordinator.pullFeed` does not reset the cursor on `410 E-SYNC-CURSOR-GONE`; a user offline past feed retention retries forever.
-- Several authenticated reads (`/sync/pull`, `/rewards/balance`, `/progress`, `/notifications`, deletion status) use `checkRevoked = false`; a revoked token remains usable until expiry.
-- `ExportManager` and `NudgeyApi.feedback` generate a fresh idempotency key per call, so a retry after a lost response creates a new job instead of returning the prior result.
-- Sync push/pull use the shared 30 s request timeout and 6 pushes/min. Free-tier cold starts can exceed 30 s; smaller batches or a longer sync timeout would improve first-sync reliability.
-- `/sync/push` reads and parses up to 512 KB before authentication; move auth ahead of body parsing to reduce unauthenticated work.
+**Follow-up fixes (all in `5085641`):**
+- `SyncCoordinator.pullFeed` now resets the cursor to 0 once on `410 E-SYNC-CURSOR-GONE` and re-pulls idempotently.
+- Every authenticated API read now uses `checkRevoked = true`, including sync pull, progress, balance, notifications, and deletion status.
+- `ExportManager` persists its idempotency key across retries and clears it only after a completed download or terminal export failure.
+- Sync calls use a 60 s timeout; the client sends 10 operations per batch and the server allows 30 pushes/min.
+- `/sync/push` authenticates and rate-limits before reading or parsing the body.
+- `/v1/metrics` compares the internal token with `MessageDigest.isEqual`.
+- `NudgeyApi.preferences()` sends `If-None-Match` and serves the cached response on `304`.
+
+**Remaining (not blocking the current single-instance deployment):**
+- The rate limiter is process-local; a shared store is needed when Render runs more than one instance.
+- Content ETag responses are still unused by the client; local content caching already avoids most fetches.
+- FCM delivery remains external until a service-account secret is configured.
 
 ### TEST-02 — Coverage, performance, load, and security gates
 
