@@ -282,7 +282,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **37 tests, 0 failures** (32 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **148 automated tests** pass (4 app unit, 129 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
+- **Verification:** standard device suite **37 tests, 0 failures** (32 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **150 automated tests** pass (4 app unit, 131 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
 - **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
@@ -432,7 +432,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Home:** a school swims slowly through the open header water. One fish joins per five completed focus sessions, capped at six; colors cycle through Ocean coral/teal/aqua/white. The count is derived from the full completed-session history, so focusing is the only way to grow the school.
 - **Efficiency:** one shared infinite transition per surface, code-drawn fish (no bitmaps). Four focus fish are still cheap because every fish shares the same paths and palette.
 - **Tests:** `FocusFishSchoolTest` (growth thresholds, trailing order, fade-in, clamped progress), `HomeAquariumTest` (fish-count growth/cap), `OceanAquariumTest` (school follows the Ocean theme).
-- **Verification:** 32 standard + 5 opt-in adaptive device tests pass (37 total); 148 host/unit/backend tests pass (4 app unit, 129 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the four-fish Focus school, the Home school, and the Tide Garden aquarium; Forest renders no fish in Focus or the Tide Garden. Two Missions frames 3 seconds apart confirm the turtle glides inside its porthole, and two Settings frames show the hero gear and glints turning.
+- **Verification:** 32 standard + 5 opt-in adaptive device tests pass (37 total); 150 host/unit/backend tests pass (4 app unit, 131 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the four-fish Focus school, the Home school, and the Tide Garden aquarium; Forest renders no fish in Focus or the Tide Garden. Two Missions frames 3 seconds apart confirm the turtle glides inside its porthole, and two Settings frames show the hero gear and glints turning.
 - **Status:** VERIFIED
 - **Commits:** `d6520a6`, `23438d2`, `9ce5f35`, `a65dcfe`, `fbacef7`, `b158787`, `5ac9db5`
 
@@ -440,7 +440,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 
 - **Duration:** activity detail now offers 5/10/15/20/30 minutes plus the activity default. The choice is carried into the session ViewModel through a one-shot `ActivityStartOptions`; deep links/recreation fall back to the activity default. `ActivityFlowTest` starts a 10-minute walk from a 5-minute activity and asserts the timer.
 - **Living water:** Home adds drifting sunbeams, moving surface caustics, pulsing glints, and plankton over the static reef art. The layer is blurred to soften beam edges, uses one animation, respects reduced motion, and renders only in Ocean. The existing fish school and ambient bubbles remain.
-- **Verification:** 32 standard + 5 opt-in adaptive tests pass; 148 host/unit/backend tests pass; lint and UI color lint clean. Device screenshots show the duration chips and the animated water/fish Home.
+- **Verification:** 32 standard + 5 opt-in adaptive tests pass; 150 host/unit/backend tests pass; lint and UI color lint clean. Device screenshots show the duration chips and the animated water/fish Home.
 - **Status:** VERIFIED
 - **Commits:** `2baa12c`, `bb92b28`
 
@@ -449,9 +449,19 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Guide:** the break ring now runs a 4-second inhale, 4-second hold, and 6-second exhale. A halo behind the timer expands from 0.94× to 1.06× and settles back, while the cue reads "Breathe in", "Hold", or "Breathe out". Pausing the break freezes the halo and shows "Breathe gently"; resuming starts a fresh cycle.
 - **Accessibility:** phase changes are a polite live region, and inhale/exhale transitions give one light haptic when haptics are enabled. Reduced motion keeps the halo static and relies on the text/haptic cues.
 - **Tests:** `BreathingGuideTest` covers 4/4/6 timing, phase boundaries, scale bounds, cycle wrap, and negative elapsed clamping.
-- **Verification:** 32 standard + 5 opt-in adaptive device tests pass (37 total); 148 automated tests pass (4 app unit, 129 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the inhale halo at rest, the expanded hold, the exhale settle, and the paused state.
+- **Verification:** 32 standard + 5 opt-in adaptive device tests pass (37 total); 150 automated tests pass (4 app unit, 131 Android/KMP host, 15 backend); lint and UI color lint clean. Device screenshots show the inhale halo at rest, the expanded hold, the exhale settle, and the paused state.
 - **Status:** VERIFIED
 - **Commits:** `db1c917`, `ce10403`
+
+### Focus intention + post-focus reflection
+
+- **Pre-focus:** the Focus ready screen asks "What are you focusing on?" with a single-line intention and Low/Steady/High energy chips. The intention is optional; tapping Start begins the session as before. The running screen shows a compact "Focusing on …" pill, and the completion screen repeats "You focused on …".
+- **Post-focus:** the completion screen adds an optional "How did that feel?" reflection (Distracted / Okay / Focused). Selecting a chip saves immediately and is preselected if the completion is reopened.
+- **Storage:** a new local `focus_reflection` table (schema v7, migration `6.sqm`) keyed by session id stores intention, energy, and mood. It is deleted with the rest of the user's data and is intentionally local-only for now (not synced/exported).
+- **Tests:** `FocusViewModelTest` covers storing the trimmed intention/energy at start, loading an existing reflection on completion, and persisting a new mood. `CriticalFlowTest`, `AccessibilityTargetTest`, and `TalkBackSemanticsTest` now start the session from the ready screen.
+- **Verification:** 32 standard + 5 opt-in adaptive device tests pass (37 total); 150 automated tests pass (4 app unit, 131 Android/KMP host, 15 backend); lint and UI color lint clean. Device E2E: entered an intention, selected High energy, verified the running pill and completion line, and persisted a Focused reflection. The existing v6 database migrated to v7 on the SM-X115.
+- **Status:** VERIFIED
+- **Commit:** `95bed79`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 
