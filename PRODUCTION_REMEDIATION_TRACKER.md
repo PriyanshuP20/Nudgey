@@ -624,7 +624,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 
 - **Fixed:** `IdempotencyService.find` read the nullable `response` column through a non-null helper, so retrying an in-progress export/feedback/claim returned a 500 instead of `InProgress`. It now uses `jsonOrNull`.
 - **Fixed:** a duplicate mission claim caught `SQLException 23505` and then queried the already-aborted Postgres transaction. `insertClaim` now uses `ON CONFLICT DO NOTHING` and the service returns `already_claimed` without aborting the transaction.
-- **Tests:** backend integration suite covers an in-progress/completed idempotency key and a duplicate `insertClaim`; backend total is 18, automated total 177.
+- **Tests:** backend integration suite covers an in-progress/completed idempotency key, a duplicate `insertClaim`, and strong/weak ETag matching; backend total is 19, automated total 178.
 - **Status:** VERIFIED
 - **Commit:** `2d3f57e` (deployed from main as `d2bd442`), `5085641` (deployed from main as `e299dca`)
 
@@ -636,6 +636,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - `/sync/push` authenticates and rate-limits before reading or parsing the body.
 - `/v1/metrics` compares the internal token with `MessageDigest.isEqual`.
 - `NudgeyApi.preferences()` sends `If-None-Match` and serves the cached response on `304`.
+- `AccountService.etagMatches` now accepts weak ETags (`W/"pref-N"`); the production proxy gzips responses and weakens the strong ETag, which made the new conditional-preference cache miss on every request.
 
 **Remaining (not blocking the current single-instance deployment):**
 - The rate limiter is process-local; a shared store is needed when Render runs more than one instance.

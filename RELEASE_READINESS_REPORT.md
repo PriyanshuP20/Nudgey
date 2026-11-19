@@ -47,7 +47,7 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 | TEST-02 | IMPLEMENTED | PR dependency review, k6 load smoke, backend JaCoCo gate, website audit; coverage floor/soak still missing |
 | UX-01 | IMPLEMENTED | Reduced motion honoured across all infinite decorative animations; tablet layout still missing |
 
-**Automated suite:** 177 tests, 0 failures, 0 errors, 0 skipped (4 app unit, 155 Android/KMP host, 18 backend) plus **40 standard + 5 opt-in adaptive instrumentation tests** (45 total) on the SM-X115.
+**Automated suite:** 178 tests, 0 failures, 0 errors, 0 skipped (4 app unit, 155 Android/KMP host, 19 backend) plus **40 standard + 5 opt-in adaptive instrumentation tests** (45 total) on the SM-X115.
 **Android lint:** 67 warnings, 0 errors (baseline 80 warnings, 0 errors).
 **Release artifact:** `app-release-unsigned.apk`, 63 MB; `apksigner verify` → `DOES NOT VERIFY`. The env-driven signing path was separately verified with a throwaway keystore (`CN=Nudgey Test`, valid V2 signer), then the throwaway key and artifact were deleted.
 **Device:** Samsung SM-X115, Android 16/API 36 — install, launch, no FATAL/ANR; encrypted session confirmed.

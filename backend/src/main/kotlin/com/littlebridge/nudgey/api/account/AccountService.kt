@@ -138,8 +138,13 @@ class AccountService(
 
     fun etag(rowVersion: Long): String = "\"pref-$rowVersion\""
 
-    fun etagMatches(header: String?, rowVersion: Long): Boolean =
-        header?.split(',')?.map { it.trim() }?.any { it == etag(rowVersion) || it == "*" } == true
+    fun etagMatches(header: String?, rowVersion: Long): Boolean {
+        val target = etag(rowVersion)
+        // Proxies and compression may weaken strong ETags (`W/"pref-1"`), and
+        // If-None-Match on a GET uses weak comparison by spec.
+        return header?.split(',')?.map { it.trim().removePrefix("W/") }
+            ?.any { it == target || it == "*" } == true
+    }
 
     fun submitFeedback(userId: UUID, request: FeedbackRequest): UUID {
         val validated = request.validated()
