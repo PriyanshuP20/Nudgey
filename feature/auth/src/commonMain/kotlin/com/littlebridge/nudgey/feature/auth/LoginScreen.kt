@@ -264,6 +264,19 @@ fun LoginScreen(
             Spacer(Modifier.height(24.dp))
         }
     }
+
+    if (uiState.googleLinkRequired) {
+        GoogleLinkDialog(
+            email = uiState.email,
+            password = uiState.password,
+            loading = uiState.isLoading,
+            error = uiState.error,
+            onEmailChange = viewModel::onEmailChange,
+            onPasswordChange = viewModel::onPasswordChange,
+            onConfirm = viewModel::connectGoogleToPasswordAccount,
+            onCancel = viewModel::cancelGoogleLink,
+        )
+    }
 }
 
 @Composable
@@ -1223,6 +1236,19 @@ fun GuestUpgradeScreen(
             },
         )
     }
+
+    if (uiState.googleLinkRequired) {
+        GoogleLinkDialog(
+            email = uiState.email,
+            password = uiState.password,
+            loading = uiState.isLoading,
+            error = uiState.error,
+            onEmailChange = viewModel::onEmailChange,
+            onPasswordChange = viewModel::onPasswordChange,
+            onConfirm = viewModel::connectGoogleToPasswordAccount,
+            onCancel = viewModel::cancelGoogleLink,
+        )
+    }
 }
 
 @Composable
@@ -1437,6 +1463,171 @@ private fun GuestProgressOption(
             tint = accent,
             modifier = Modifier.size(18.dp),
         )
+    }
+}
+
+@Composable
+private fun GoogleLinkDialog(
+    email: String,
+    password: String,
+    loading: Boolean,
+    error: AppError?,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    var passwordVisible by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    Dialog(onDismissRequest = { if (!loading) onCancel() }) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+                .nudgeyStaticGlass(
+                    shape = RoundedCornerShape(24.dp),
+                    tintTop = palette.glassTintTop,
+                    tintBottom = palette.glassTintBottom,
+                    borderBrush = Brush.verticalGradient(
+                        listOf(palette.glassBorderTop, palette.glassBorderBottom),
+                    ),
+                    shadowRadius = 20.dp,
+                    sheenAlpha = palette.glassSheen.alpha,
+                )
+                .padding(20.dp)
+                .verticalScroll(rememberScrollState())
+                .testTag("google_link_dialog"),
+        ) {
+            Text(
+                text = stringResource(Res.string.auth_google_link_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = palette.textHigh,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(Res.string.auth_google_link_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textMid,
+            )
+            Spacer(Modifier.height(16.dp))
+            AuthField(
+                value = email,
+                onValueChange = onEmailChange,
+                placeholder = stringResource(Res.string.auth_email),
+                leading = {
+                    Icon(
+                        imageVector = Icons.Outlined.MailOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next,
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                ),
+                enabled = !loading,
+                modifier = Modifier.testTag("google_link_email"),
+            )
+            Spacer(Modifier.height(10.dp))
+            AuthField(
+                value = password,
+                onValueChange = onPasswordChange,
+                placeholder = stringResource(Res.string.auth_password),
+                leading = {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                trailing = {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            imageVector = if (passwordVisible) {
+                                Icons.Outlined.Visibility
+                            } else {
+                                Icons.Outlined.VisibilityOff
+                            },
+                            contentDescription = stringResource(
+                                if (passwordVisible) {
+                                    Res.string.auth_hide_password
+                                } else {
+                                    Res.string.auth_show_password
+                                },
+                            ),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        focusManager.clearFocus()
+                        onConfirm()
+                    },
+                ),
+                visualTransformation = if (passwordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                enabled = !loading,
+                modifier = Modifier.testTag("google_link_password"),
+            )
+            if (error != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = authErrorText(error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.danger,
+                    modifier = Modifier.testTag("google_link_error"),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = onConfirm,
+                enabled = !loading,
+                shape = PillShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = palette.accent,
+                    contentColor = palette.onAccent,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("google_link_confirm"),
+            ) {
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = palette.onAccent,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(Res.string.auth_google_link_action),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            TextButton(
+                onClick = onCancel,
+                enabled = !loading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("google_link_cancel"),
+                colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
+            ) {
+                Text(stringResource(Res.string.auth_google_link_cancel))
+            }
+        }
     }
 }
 

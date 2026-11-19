@@ -27,6 +27,8 @@ data class LoginUiState(
     val onDevice: Boolean = false,
     val completed: Boolean = false,
     val linkCollision: Boolean = false,
+    val googleLinkRequired: Boolean = false,
+    val googleLinkEmail: String? = null,
     val guestProgress: LocalProgressSummary? = null,
 ) {
     val isLoading: Boolean get() = action != null
@@ -40,6 +42,10 @@ class LoginViewModel(
 
     private val _uiState = MutableStateFlow(LoginUiState(onDevice = authMode == AuthMode.ON_DEVICE))
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    /** Kept across the link prompt so confirming can finish the original Google attempt. */
+    private var pendingGoogleToken: String? = null
+    private var pendingGooglePolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD
 
     init {
         viewModelScope.launch {
@@ -147,9 +153,94 @@ class LoginViewModel(
         guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,
     ) {
         if (_uiState.value.isLoading) return
+        pendingGoogleToken = idToken
+        pendingGooglePolicy = guestProgressPolicy
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    action = LoginAction.GOOGLE,
+                    error = null,
+                    googleLinkRequired = false,
+                )
+            }
+            val result = authRepository.signInWithGoogle(idToken, guestProgressPolicy)
+            val error = (result as? ApiState.Error)?.error
+            if (error is AuthError.DifferentSignInMethod) {
+                // This email belongs to a password account. Keep the Google
+                // token and ask for the password once so the two identities
+                // can be linked instead of failing the sign-in.
+                val email = error.email?.takeIf { it.isNotBlank() }
+                    ?: _uiState.value.email.trim().takeIf { it.isNotBlank() }
+                _uiState.update {
+                    it.copy(
+                        action = null,
+                        error = null,
+                        email = email ?: it.email,
+                        googleLinkRequired = true,
+                        googleLinkEmail = email,
+                    )
+                }
+            } else {
+                pendingGoogleToken = null
+                finish(result)
+            }
+        }
+    }
+
+    /**
+     * Completes the interrupted Google attempt: proves ownership of the
+     * existing password account, then links Google to it so either method works
+     * on every future sign-in.
+     */
+    fun connectGoogleToPasswordAccount() {
+        val state = _uiState.value
+        if (state.isLoading) return
+        val token = pendingGoogleToken ?: return
+        val email = state.email.trim()
+        if (email.isBlank() || state.password.isBlank()) {
+            _uiState.update { it.copy(error = AuthError.Validation) }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(action = LoginAction.GOOGLE, error = null) }
-            finish(authRepository.signInWithGoogle(idToken, guestProgressPolicy))
+            when (
+                val result = authRepository.connectGoogle(
+                    email = email,
+                    password = state.password,
+                    idToken = token,
+                    guestProgressPolicy = pendingGooglePolicy,
+                )
+            ) {
+                is ApiState.Success -> {
+                    pendingGoogleToken = null
+                    _uiState.update {
+                        it.copy(
+                            action = null,
+                            error = null,
+                            completed = true,
+                            googleLinkRequired = false,
+                            googleLinkEmail = null,
+                            password = "",
+                        )
+                    }
+                }
+                is ApiState.Error -> _uiState.update {
+                    it.copy(action = null, error = result.error)
+                }
+                ApiState.Idle, ApiState.Loading -> Unit
+            }
+        }
+    }
+
+    fun cancelGoogleLink() {
+        pendingGoogleToken = null
+        _uiState.update {
+            it.copy(
+                googleLinkRequired = false,
+                googleLinkEmail = null,
+                password = "",
+                error = null,
+            )
         }
     }
 
@@ -166,7 +257,14 @@ class LoginViewModel(
     }
 
     fun resetCompletion() {
-        _uiState.update { it.copy(completed = false, linkCollision = false) }
+        _uiState.update {
+            it.copy(
+                completed = false,
+                linkCollision = false,
+                googleLinkRequired = false,
+                googleLinkEmail = null,
+            )
+        }
     }
 
     private fun validate(state: LoginUiState, requireName: Boolean = false): Boolean {
@@ -190,6 +288,8 @@ class LoginViewModel(
                     error = null,
                     completed = true,
                     linkCollision = false,
+                    googleLinkRequired = false,
+                    googleLinkEmail = null,
                 )
                 is ApiState.Error -> it.copy(
                     action = null,

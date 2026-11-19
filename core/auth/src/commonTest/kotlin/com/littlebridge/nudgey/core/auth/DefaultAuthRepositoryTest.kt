@@ -4,6 +4,7 @@ import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.auth.model.AuthSession
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.model.AuthUser
+import com.littlebridge.nudgey.core.auth.model.GoogleLinkOutcome
 import com.littlebridge.nudgey.core.auth.provider.AuthProvider
 import com.littlebridge.nudgey.core.auth.provider.AuthProviderException
 import com.littlebridge.nudgey.core.auth.repository.DefaultAuthRepository
@@ -71,6 +72,49 @@ class DefaultAuthRepositoryTest {
     }
 
     @Test
+    fun connectGooglePublishesOnlyTheLinkedSession() = runTest {
+        provider.connectGoogleOutcome = GoogleLinkOutcome(
+            session = AuthSession(
+                user = AuthUser(id = "linked-uid", email = "user@example.com"),
+                accessToken = "linked-token",
+            ),
+            googleLinked = true,
+        )
+        repository.restore()
+
+        val result = repository.connectGoogle(
+            email = "user@example.com",
+            password = "secret",
+            idToken = "google-token",
+            guestProgressPolicy = GuestProgressPolicy.MERGE,
+        )
+
+        assertIs<ApiState.Success<GoogleLinkOutcome>>(result)
+        assertEquals(
+            Triple("user@example.com", "secret", "google-token"),
+            provider.connectGoogleCall,
+        )
+        assertEquals("linked-token", store.stored?.accessToken)
+        assertEquals("linked-token", repository.accessToken())
+        assertIs<AuthState.Authenticated>(repository.authState.value)
+    }
+
+    @Test
+    fun connectGoogleFailureStaysUnauthenticated() = runTest {
+        provider.failWith = AuthProviderException(AuthError.DifferentSignInMethod())
+        repository.restore()
+
+        val result = repository.connectGoogle("user@example.com", "secret", "google-token")
+
+        assertEquals(
+            AuthError.DifferentSignInMethod(),
+            assertIs<ApiState.Error>(result).error,
+        )
+        assertEquals(AuthState.Unauthenticated, repository.authState.value)
+        assertNull(store.stored)
+    }
+
+    @Test
     fun signOutClearsSessionAndToken() = runTest {
         repository.restore()
         repository.signIn("user@example.com", "password")
@@ -106,6 +150,19 @@ class DefaultAuthRepositoryTest {
 
         override suspend fun signUp(displayName: String, email: String, password: String): AuthSession =
             session(email)
+        var connectGoogleCall: Triple<String, String, String>? = null
+        var connectGoogleOutcome: GoogleLinkOutcome? = null
+
+        override suspend fun connectGoogle(
+            email: String,
+            password: String,
+            idToken: String,
+        ): GoogleLinkOutcome? {
+            connectGoogleCall = Triple(email, password, idToken)
+            failWith?.let { throw it }
+            return connectGoogleOutcome
+        }
+
 
         override suspend fun refresh(session: AuthSession): AuthSession {
             if (failRefresh) throw AuthProviderException(AuthError.SessionExpired)

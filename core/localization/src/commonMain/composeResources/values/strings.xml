@@ -1034,6 +1034,10 @@
     <string name="auth_signup_caption">Your name and email will be shown on your profile.</string>
     <string name="auth_or">OR</string>
     <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_google_link_title">Connect Google to your account</string>
+    <string name="auth_google_link_body">This email already has a Nudgey password account. Enter that password once to connect Google. After this, you can sign in with either method.</string>
+    <string name="auth_google_link_action">Connect Google</string>
+    <string name="auth_google_link_cancel">Not now</string>
     <string name="auth_continue_guest">Continue as Guest</string>
     <string name="auth_progress_synced">Progress synced</string>
     <string name="auth_across_devices">Use across your devices</string>

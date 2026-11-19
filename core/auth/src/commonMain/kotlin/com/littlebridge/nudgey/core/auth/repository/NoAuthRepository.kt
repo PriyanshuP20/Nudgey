@@ -4,6 +4,7 @@ import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.auth.model.AuthSession
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.model.AuthUser
+import com.littlebridge.nudgey.core.auth.model.GoogleLinkOutcome
 import com.littlebridge.nudgey.core.common.ApiState
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.common.asError
@@ -46,6 +47,14 @@ class NoAuthRepository : AuthRepository {
         idToken: String,
         guestProgressPolicy: GuestProgressPolicy,
     ): ApiState<AuthSession> =
+        AuthError.Unknown().asError()
+
+    override suspend fun connectGoogle(
+        email: String,
+        password: String,
+        idToken: String,
+        guestProgressPolicy: GuestProgressPolicy,
+    ): ApiState<GoogleLinkOutcome> =
         AuthError.Unknown().asError()
 
     override suspend fun updateDisplayName(displayName: String): ApiState<AuthSession> =

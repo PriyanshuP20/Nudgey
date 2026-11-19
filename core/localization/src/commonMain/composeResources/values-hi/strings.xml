@@ -1038,6 +1038,10 @@
     <string name="auth_signup_caption">आपका नाम और ईमेल आपकी प्रोफ़ाइल पर दिखाई देंगे।</string>
     <string name="auth_or">या</string>
     <string name="auth_continue_google">Google के साथ जारी रखें</string>
+    <string name="auth_google_link_title">Google को अपने खाते से जोड़ें</string>
+    <string name="auth_google_link_body">इस ईमेल पर पहले से Nudgey का पासवर्ड वाला खाता है। Google जोड़ने के लिए एक बार वह पासवर्ड डालें। इसके बाद आप किसी भी तरीके से साइन इन कर सकते हैं।</string>
+    <string name="auth_google_link_action">Google जोड़ें</string>
+    <string name="auth_google_link_cancel">अभी नहीं</string>
     <string name="auth_continue_guest">अतिथि के रूप में जारी रखें</string>
     <string name="auth_progress_synced">प्रगति सिंक हुई</string>
     <string name="auth_across_devices">अपने सभी डिवाइस पर उपयोग करें</string>

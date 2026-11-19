@@ -1038,6 +1038,10 @@
     <string name="auth_signup_caption">Tu nombre y correo aparecerán en tu perfil.</string>
     <string name="auth_or">O</string>
     <string name="auth_continue_google">Continuar con Google</string>
+    <string name="auth_google_link_title">Conecta Google a tu cuenta</string>
+    <string name="auth_google_link_body">Este correo ya tiene una cuenta de Nudgey con contraseña. Escribe esa contraseña una vez para conectar Google. Después podrás iniciar sesión con cualquiera de los dos métodos.</string>
+    <string name="auth_google_link_action">Conectar Google</string>
+    <string name="auth_google_link_cancel">Ahora no</string>
     <string name="auth_continue_guest">Continuar como invitado</string>
     <string name="auth_progress_synced">Progreso sincronizado</string>
     <string name="auth_across_devices">Úsalo en todos tus dispositivos</string>

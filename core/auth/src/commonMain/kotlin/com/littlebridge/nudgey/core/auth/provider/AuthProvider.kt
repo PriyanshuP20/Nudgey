@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.core.auth.provider
 
 import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.auth.model.AuthSession
+import com.littlebridge.nudgey.core.auth.model.GoogleLinkOutcome
 
 /**
  * The **plug-in seam**. Implement this once per auth vendor and bind it in DI:
@@ -28,6 +29,13 @@ interface AuthProvider {
 
     /** Optional federated sign-in using a Google ID token. */
     suspend fun signInWithGoogle(idToken: String): AuthSession? = null
+
+    /**
+     * Resolves a Google/password collision: signs in with the existing
+     * email/password identity, then links the Google credential to that same
+     * account so both sign-in methods work from then on.
+     */
+    suspend fun connectGoogle(email: String, password: String, idToken: String): GoogleLinkOutcome? = null
 
     /** Updates the current account's display name. */
     suspend fun updateDisplayName(displayName: String): AuthSession? = null

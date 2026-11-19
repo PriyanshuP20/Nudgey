@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.core.auth.repository
 import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.auth.model.AuthSession
 import com.littlebridge.nudgey.core.auth.model.AuthState
+import com.littlebridge.nudgey.core.auth.model.GoogleLinkOutcome
 import com.littlebridge.nudgey.core.auth.provider.AuthProvider
 import com.littlebridge.nudgey.core.auth.provider.AuthProviderException
 import com.littlebridge.nudgey.core.auth.session.SessionStore
@@ -87,6 +88,17 @@ class DefaultAuthRepository(
             provider.signInWithGoogle(idToken) ?: error("Google sign-in is unavailable")
         }
 
+    override suspend fun connectGoogle(
+        email: String,
+        password: String,
+        idToken: String,
+        guestProgressPolicy: GuestProgressPolicy,
+    ): ApiState<GoogleLinkOutcome> =
+        authenticateOutcome(guestProgressPolicy, GoogleLinkOutcome::session) {
+            provider.connectGoogle(email.trim(), password, idToken)
+                ?: error("Google linking is unavailable")
+        }
+
     override suspend fun linkWithEmail(
         displayName: String,
         email: String,
@@ -147,15 +159,23 @@ class DefaultAuthRepository(
         guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,
         block: suspend () -> AuthSession,
     ): ApiState<AuthSession> =
+        authenticateOutcome(guestProgressPolicy, { it }, block)
+
+    private suspend fun <T> authenticateOutcome(
+        guestProgressPolicy: GuestProgressPolicy,
+        sessionOf: (T) -> AuthSession,
+        block: suspend () -> T,
+    ): ApiState<T> =
         withContext(dispatchers.io) {
             try {
-                val session = block()
+                val value = block()
+                val session = sessionOf(value)
                 runCatching { sessionStore.save(session) }
                 runCatching {
                     sessionDataCleaner?.onAuthenticated(session.user.id, guestProgressPolicy)
                 }
                 _authState.value = AuthState.Authenticated(session)
-                session.asSuccess()
+                value.asSuccess()
             } catch (e: AuthProviderException) {
                 e.error.asError()
             } catch (t: Throwable) {

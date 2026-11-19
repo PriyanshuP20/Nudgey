@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.core.auth.repository
 
 import com.littlebridge.nudgey.core.auth.model.AuthSession
 import com.littlebridge.nudgey.core.auth.model.AuthState
+import com.littlebridge.nudgey.core.auth.model.GoogleLinkOutcome
 import com.littlebridge.nudgey.core.common.ApiState
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.common.TokenProvider
@@ -32,6 +33,18 @@ interface AuthRepository : TokenProvider {
         idToken: String,
         guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,
     ): ApiState<AuthSession>
+
+    /**
+     * Connects Google to an existing email/password account. This is the
+     * recovery path when Google sign-in reports that the email already uses a
+     * password: the user proves the password once and both methods then work.
+     */
+    suspend fun connectGoogle(
+        email: String,
+        password: String,
+        idToken: String,
+        guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,
+    ): ApiState<GoogleLinkOutcome>
 
     /** Updates the current account's display name. */
     suspend fun updateDisplayName(displayName: String): ApiState<AuthSession>
