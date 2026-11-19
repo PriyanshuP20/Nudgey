@@ -21,14 +21,17 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -65,6 +68,7 @@ internal fun ProgressOverviewTab(
     onSelectTab: (ProgressTab) -> Unit,
     onOpenProfile: (() -> Unit)?,
     onOpenGarden: () -> Unit,
+    onShareReport: (String, String) -> Unit,
     onInfo: (String, String) -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
@@ -136,6 +140,10 @@ internal fun ProgressOverviewTab(
                     .testTag("progress_right_column"),
             ) {
                 FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
+                overview.weeklyReport?.let { report ->
+                    Spacer(modifier = Modifier.height(14.dp))
+                    WeeklyTideReportCard(report = report, onShareReport = onShareReport)
+                }
                 Spacer(modifier = Modifier.height(14.dp))
                 KeyInsightsCard(
                     state = state,
@@ -158,6 +166,10 @@ internal fun ProgressOverviewTab(
         ProgressMetricGrid(metrics = metrics, modifier = modifier, showChangeNote = !showFirstWeek)
         Spacer(modifier = Modifier.height(14.dp))
         FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
+        overview.weeklyReport?.let { report ->
+            Spacer(modifier = Modifier.height(14.dp))
+            WeeklyTideReportCard(report = report, onShareReport = onShareReport)
+        }
         Spacer(modifier = Modifier.height(14.dp))
         OverviewChartCard(
             state = state,
@@ -212,6 +224,171 @@ private fun FirstWeekCard(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+@Composable
+private fun WeeklyTideReportCard(
+    report: WeeklyTideReport,
+    onShareReport: (String, String) -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val duration = progressDuration(report.focusMinutes)
+    val bestWindow = progressTimeRange(report.bestStartHour, report.bestEndHour)
+        ?: stringResource(Res.string.progress_report_none)
+    val topActivity = activityReportLabel(report.topActivityId)
+    val stage = progressTreeStageLabel(report.reefStage)
+    val shareTitle = stringResource(Res.string.progress_report_share_title)
+    val shareBody = stringResource(
+        Res.string.progress_report_share_body,
+        duration,
+        report.sessions,
+        bestWindow,
+        topActivity,
+        report.streakDays,
+        report.reefLevel,
+        stage,
+    )
+
+    ProgressGlassCard(modifier = Modifier.testTag("progress_weekly_report")) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.progress_report_title),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = ProgressColors.Text,
+                    )
+                    Text(
+                        text = stringResource(Res.string.progress_report_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ProgressColors.TextMuted,
+                    )
+                }
+                IconButton(
+                    onClick = { onShareReport(shareTitle, shareBody) },
+                    modifier = Modifier.testTag("progress_weekly_share"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Share,
+                        contentDescription = stringResource(Res.string.progress_report_share),
+                        tint = ProgressColors.Lime,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = duration,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                ),
+                color = ProgressColors.Text,
+            )
+            Text(
+                text = stringResource(Res.string.progress_report_sessions, report.sessions),
+                style = MaterialTheme.typography.labelMedium,
+                color = ProgressColors.TextMuted,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                WeeklyReportStat(
+                    icon = Icons.Outlined.WbSunny,
+                    label = stringResource(Res.string.progress_report_best_window),
+                    value = bestWindow,
+                    tint = ProgressColors.Gold,
+                    modifier = Modifier.weight(1f),
+                )
+                WeeklyReportStat(
+                    icon = Icons.Outlined.DirectionsWalk,
+                    label = stringResource(Res.string.progress_report_top_activity),
+                    value = topActivity,
+                    tint = ProgressColors.Lime,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                WeeklyReportStat(
+                    icon = Icons.Outlined.LocalFireDepartment,
+                    label = stringResource(Res.string.progress_report_streak),
+                    value = stringResource(Res.string.progress_report_days, report.streakDays),
+                    tint = ProgressColors.Coral,
+                    modifier = Modifier.weight(1f),
+                )
+                WeeklyReportStat(
+                    icon = Icons.Outlined.Eco,
+                    label = stringResource(Res.string.progress_report_reef),
+                    value = stringResource(
+                        Res.string.progress_report_reef_value,
+                        report.reefLevel,
+                        stage,
+                    ),
+                    tint = ProgressColors.Lime,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeeklyReportStat(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    value: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.glassTintTop.copy(alpha = 0.34f))
+            .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(14.dp))
+            .padding(horizontal = 9.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(15.dp),
+        )
+        Spacer(modifier = Modifier.width(7.dp))
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                color = ProgressColors.TextMuted,
+                maxLines = 1,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = ProgressColors.Text,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun activityReportLabel(id: String?): String = when {
+    id == null -> stringResource(Res.string.progress_report_no_activity)
+    id == "go-for-a-walk" -> stringResource(Res.string.home_activity_walk)
+    id == "read-a-book" -> stringResource(Res.string.home_activity_read)
+    id == "listen-to-music" -> stringResource(Res.string.home_activity_music)
+    id == "stretch" -> stringResource(Res.string.home_activity_stretch)
+    id == "journal" -> stringResource(Res.string.activity_journal_title)
+    else -> stringResource(Res.string.progress_report_activity_other)
 }
 
 @Composable

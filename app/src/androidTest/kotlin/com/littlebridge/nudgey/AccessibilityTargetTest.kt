@@ -100,7 +100,7 @@ class AccessibilityTargetTest {
         waitForTag("progress_date_chip")
         assertMinTarget("progress_date_chip")
 
-        composeRule.onNodeWithText("Streak").performClick()
+        node("progress_tab_streak").performClick()
         waitForTag("calendar_arrow")
         assertMinTarget("calendar_arrow")
     }

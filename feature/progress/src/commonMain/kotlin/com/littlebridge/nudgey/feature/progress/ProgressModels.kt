@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.progress
 
+import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 
 internal enum class ProgressTab {
@@ -75,6 +76,17 @@ internal data class MetricChange(
         }
 }
 
+internal data class WeeklyTideReport(
+    val focusMinutes: Int,
+    val sessions: Int,
+    val bestStartHour: Int?,
+    val bestEndHour: Int?,
+    val topActivityId: String?,
+    val streakDays: Int,
+    val reefLevel: Int,
+    val reefStage: ProgressTreeStage,
+)
+
 internal data class OverviewData(
     val focusSessions: Int = 0,
     val focusMinutes: Int = 0,
@@ -95,6 +107,7 @@ internal data class OverviewData(
     val activeDays: Int = 0,
     val rangeDays: Int = 0,
     val dailyMood: DailyMood? = null,
+    val weeklyReport: WeeklyTideReport? = null,
 )
 
 internal enum class FocusBand {
@@ -234,3 +247,14 @@ internal data class ProgressUiState(
     val loaded: Boolean = false,
     val error: Boolean = false,
 )
+
+/** The activity completed most often inside a span, or null when there was none. */
+internal fun topActivityId(
+    sessions: List<CompletedActivitySession>,
+    span: DateSpan,
+): String? = sessions
+    .filter { it.completedEpochDay in span.start..span.end }
+    .groupingBy { it.activityId }
+    .eachCount()
+    .maxByOrNull { it.value }
+    ?.key

@@ -726,6 +726,7 @@ private fun MainScaffold() {
                     ProgressScreen(
                         contentBottomPadding = contentBottomPadding,
                         deepLinkDestination = progressDeepLink,
+                        onShareReport = shareActivity,
                         onDeepLinkHandled = { progressDeepLink = null },
                         onOpenProfile = if (settingsEnabled) {
                             {

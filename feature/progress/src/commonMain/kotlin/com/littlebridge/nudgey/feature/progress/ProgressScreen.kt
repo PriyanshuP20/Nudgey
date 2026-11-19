@@ -58,6 +58,7 @@ fun ProgressScreen(
     contentBottomPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
     onOpenProfile: (() -> Unit)? = null,
+    onShareReport: (String, String) -> Unit = { _, _ -> },
     deepLinkDestination: ProgressDeepLink? = null,
     onDeepLinkHandled: () -> Unit = {},
 ) {
@@ -107,6 +108,7 @@ fun ProgressScreen(
                         onChartMode = viewModel::setOverviewChartMode,
                         onSelectTab = viewModel::selectTab,
                         onOpenProfile = onOpenProfile,
+                        onShareReport = onShareReport,
                         onOpenGarden = { overlay = ProgressOverlay.Garden },
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
                         wide = wide,

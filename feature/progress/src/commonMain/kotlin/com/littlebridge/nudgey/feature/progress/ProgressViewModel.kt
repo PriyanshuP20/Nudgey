@@ -2,6 +2,8 @@ package com.littlebridge.nudgey.feature.progress
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.littlebridge.nudgey.core.domain.activity.ActivityStore
+import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
@@ -29,6 +31,7 @@ private const val HISTORY_MONTHS = 6
 internal class ProgressViewModel(
     private val focusRepository: FocusRepository,
     private val dailyMoodRepository: DailyMoodRepository,
+    private val activityStore: ActivityStore,
     private val preferencesRepository: FocusPreferencesRepository,
     private val dayProvider: CurrentDayProvider,
 ) : ViewModel() {
@@ -40,6 +43,7 @@ internal class ProgressViewModel(
 
     private val saveMutex = Mutex()
     private var sessions: List<CompletedFocusSession> = emptyList()
+    private var activitySessions: List<CompletedActivitySession> = emptyList()
     private var dailyGoal = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS
     private var sessionsLoaded = false
     private var preferencesLoaded = false
@@ -51,6 +55,12 @@ internal class ProgressViewModel(
             focusRepository.observeCompletedSessions().collect { completed ->
                 sessions = completed
                 sessionsLoaded = true
+                recompute()
+            }
+        }
+        viewModelScope.launch {
+            activityStore.observeCompletedSessions().collect { completed ->
+                activitySessions = completed
                 recompute()
             }
         }
@@ -179,6 +189,24 @@ internal class ProgressViewModel(
         val bestFocus = bestFocusWindow(currentSessions)
         val calendar = buildCalendar(state.calendarMonth, completedDays, today)
         val goalPeriod = goalPeriod(state.goalListRange, today)
+        val weekStart = ProgressDates.startOfWeek(today)
+        val weekSpan = DateSpan(weekStart, weekStart + 6)
+        val weekSessions = sessionsIn(weekSpan)
+        val weekBestWindow = bestFocusWindow(weekSessions)
+        val weeklyReport = if (weekSessions.isEmpty()) {
+            null
+        } else {
+            WeeklyTideReport(
+                focusMinutes = weekSessions.sumOf { it.minutes },
+                sessions = weekSessions.size,
+                bestStartHour = weekBestWindow?.first,
+                bestEndHour = weekBestWindow?.second,
+                topActivityId = topActivityId(activitySessions, weekSpan),
+                streakDays = currentStreak,
+                reefLevel = treeLevel,
+                reefStage = treeStage(treeLevel),
+            )
+        }
 
         _uiState.update {
             it.copy(
@@ -205,6 +233,7 @@ internal class ProgressViewModel(
                     activeDays = currentDays,
                     rangeDays = resolved.data.days,
                     dailyMood = dailyMood,
+                    weeklyReport = weeklyReport,
                 ),
                 focus = FocusData(
                     totalMinutes = currentMinutes,
