@@ -74,6 +74,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -604,6 +605,7 @@ private fun FocusTimerRing(
     backdrop: Backdrop?,
 ) {
     val palette = nudgeyTheme().palette
+    val isOcean = nudgeyTheme().id == ThemeId.OCEAN
     val reduceMotion = rememberReduceMotion()
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
@@ -698,23 +700,56 @@ private fun FocusTimerRing(
                     )
                 }
             }
-            val fishAngle = -90f + 360f * animatedProgress.coerceIn(0f, 1f)
-            val fishRadians = Math.toRadians(fishAngle.toDouble())
             val fishRadius = (size.minDimension - stroke) / 2f
-            drawOceanFish(
-                center = Offset(
-                    x = size.width / 2f + cos(fishRadians).toFloat() * fishRadius,
-                    y = size.height / 2f + sin(fishRadians).toFloat() * fishRadius,
-                ),
-                length = size.minDimension * 0.12f,
-                bodyColor = palette.danger,
-                finColor = palette.accent,
-                stripeColor = palette.textHigh.copy(alpha = 0.78f),
-                eyeColor = palette.textHigh,
-                pupilColor = palette.backdropGradient.last(),
-                rotationDegrees = fishAngle + 90f,
-                tailPhase = if (reduceMotion) 0.9f else tail,
-            )
+            if (isOcean) {
+                focusFishSchool(animatedProgress).forEach { fish ->
+                    val fishAngle = -90f + 360f * fish.progress
+                    val fishRadians = Math.toRadians(fishAngle.toDouble())
+                    val body = when (fish.color) {
+                        FocusFishColor.CORAL -> palette.danger
+                        FocusFishColor.AQUA -> lerp(
+                            palette.accentSecondary,
+                            palette.backdropGradient.first(),
+                            0.30f,
+                        )
+                        FocusFishColor.GOLD -> lerp(
+                            palette.accentTertiary,
+                            palette.danger,
+                            0.25f,
+                        )
+                        FocusFishColor.TEAL -> lerp(
+                            palette.accent,
+                            palette.backdropGradient.first(),
+                            0.22f,
+                        )
+                    }
+                    val fin = lerp(body, palette.textHigh, 0.15f)
+                    val stripe = when (fish.color) {
+                        FocusFishColor.CORAL, FocusFishColor.GOLD -> palette.textHigh
+                        FocusFishColor.AQUA, FocusFishColor.TEAL -> palette.backdropGradient.last()
+                    }
+                    drawOceanFish(
+                        center = Offset(
+                            x = size.width / 2f + cos(fishRadians).toFloat() * fishRadius,
+                            y = size.height / 2f + sin(fishRadians).toFloat() * fishRadius,
+                        ),
+                        length = size.minDimension * fish.lengthFraction,
+                        bodyColor = body.copy(alpha = body.alpha * fish.alpha),
+                        finColor = fin.copy(alpha = fin.alpha * fish.alpha),
+                        stripeColor = stripe.copy(alpha = stripe.alpha * fish.alpha * 0.85f),
+                        eyeColor = palette.textHigh.copy(
+                            alpha = palette.textHigh.alpha * fish.alpha,
+                        ),
+                        pupilColor = palette.backdropGradient.first().copy(alpha = fish.alpha),
+                        rotationDegrees = fishAngle + 90f,
+                        tailPhase = if (reduceMotion) {
+                            0.9f + fish.tailPhaseOffset
+                        } else {
+                            tail + fish.tailPhaseOffset
+                        },
+                    )
+                }
+            }
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
