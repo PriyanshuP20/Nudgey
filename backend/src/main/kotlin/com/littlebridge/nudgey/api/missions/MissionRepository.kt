@@ -44,6 +44,7 @@ class MissionRepository {
             )
         }
 
+    /** Returns false when a concurrent claim already owns this period. */
     fun insertClaim(
         connection: Connection,
         userId: UUID,
@@ -51,14 +52,14 @@ class MissionRepository {
         periodKey: String,
         timezone: String,
         xpDelta: Int,
-    ) {
+    ): Boolean =
         connection.prepareStatement(
             """
             INSERT INTO mission_claims (user_id, mission_id, period_key, claim_timezone, xp_delta)
             VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT (user_id, mission_id, period_key) DO NOTHING
             """.trimIndent(),
-        ).bind(userId, missionId, periodKey, timezone, xpDelta).update()
-    }
+        ).bind(userId, missionId, periodKey, timezone, xpDelta).update() > 0
 
     fun balance(connection: Connection, userId: UUID, forUpdate: Boolean = false): BalanceRow {
         connection.prepareStatement(

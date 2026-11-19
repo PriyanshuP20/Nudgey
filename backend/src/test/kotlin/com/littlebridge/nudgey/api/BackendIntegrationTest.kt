@@ -3,6 +3,8 @@ package com.littlebridge.nudgey.api
 import com.littlebridge.nudgey.api.account.AccountService
 import com.littlebridge.nudgey.api.account.DevicePatchRequest
 import com.littlebridge.nudgey.api.account.DeviceRegistrationRequest
+import com.littlebridge.nudgey.api.idempotency.IdempotencyResult
+import com.littlebridge.nudgey.api.missions.MissionRepository
 import com.littlebridge.nudgey.api.auth.AuthPrincipal
 import com.littlebridge.nudgey.api.config.AppConfig
 import com.littlebridge.nudgey.api.http.ApiException
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -143,6 +146,38 @@ class BackendIntegrationTest {
         }
         assertEquals("done", exportStatus.status)
         assertTrue(services.export.download(user.id, exportJob).contains("focusSessions"))
+    }
+
+    @Test
+    fun `in-progress idempotency keys are safe to retry`() {
+        val principal = AuthPrincipal("idem-user", "idem@example.com", true, null, false)
+        val user = services.account.resolveActiveUser(principal)
+        val key = UUID.randomUUID().toString()
+
+        val first = services.idempotency.begin(user.id, key, "export")
+        assertTrue(first is IdempotencyResult.Proceed)
+        val second = services.idempotency.begin(user.id, key, "export")
+        assertTrue(second is IdempotencyResult.InProgress)
+
+        services.idempotency.complete(
+            user.id,
+            (first as IdempotencyResult.Proceed).key,
+            buildJsonObject { put("ok", true) },
+        )
+        val third = services.idempotency.begin(user.id, key, "export")
+        assertTrue(third is IdempotencyResult.Existing)
+    }
+
+    @Test
+    fun `mission claim insert is conflict safe`() {
+        val principal = AuthPrincipal("claim-race-user", "claim-race@example.com", true, null, false)
+        val user = services.account.resolveActiveUser(principal)
+        val repository = MissionRepository()
+
+        services.database.transaction { connection ->
+            assertTrue(repository.insertClaim(connection, user.id, "focus_25", "race-period", "UTC", 50))
+            assertFalse(repository.insertClaim(connection, user.id, "focus_25", "race-period", "UTC", 50))
+        }
     }
 
     @Test
