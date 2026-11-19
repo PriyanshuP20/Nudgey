@@ -84,6 +84,7 @@ import com.littlebridge.nudgey.feature.focus.di.focusModule
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionAnchorStore
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.feature.home.di.homeModule
 import com.littlebridge.nudgey.feature.missions.di.missionsModule
 import com.littlebridge.nudgey.feature.notifications.di.notificationsModule
 import com.littlebridge.nudgey.feature.progress.di.progressModule
@@ -222,6 +223,7 @@ val appModules: List<Module> = listOf(
     authFeatureModule,
     settingsModule,
     focusModule,
+    homeModule,
     missionsModule,
     progressModule,
     activitiesModule,

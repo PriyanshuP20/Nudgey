@@ -7,6 +7,9 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.profile.DailyMood
+import com.littlebridge.nudgey.core.domain.profile.DailyMoodRepository
+import kotlinx.coroutines.Job
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +28,7 @@ private const val HISTORY_MONTHS = 6
 
 internal class ProgressViewModel(
     private val focusRepository: FocusRepository,
+    private val dailyMoodRepository: DailyMoodRepository,
     private val preferencesRepository: FocusPreferencesRepository,
     private val dayProvider: CurrentDayProvider,
 ) : ViewModel() {
@@ -39,6 +43,8 @@ internal class ProgressViewModel(
     private var dailyGoal = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS
     private var sessionsLoaded = false
     private var preferencesLoaded = false
+    private var dailyMood: DailyMood? = null
+    private var dailyMoodJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -49,10 +55,22 @@ internal class ProgressViewModel(
             }
         }
         loadPreferences()
+        loadDailyMood()
     }
 
     fun refresh() {
         recompute()
+        loadDailyMood()
+    }
+
+    private fun loadDailyMood() {
+        dailyMoodJob?.cancel()
+        dailyMoodJob = viewModelScope.launch {
+            dailyMood = runCatching {
+                dailyMoodRepository.mood(dayProvider.currentEpochDay())
+            }.getOrNull()
+            recompute()
+        }
     }
 
     fun selectTab(tab: ProgressTab) {
@@ -186,6 +204,7 @@ internal class ProgressViewModel(
                     bestFocusEndHour = bestFocus?.second,
                     activeDays = currentDays,
                     rangeDays = resolved.data.days,
+                    dailyMood = dailyMood,
                 ),
                 focus = FocusData(
                     totalMinutes = currentMinutes,

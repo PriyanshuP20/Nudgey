@@ -106,6 +106,14 @@
     <string name="home_headline_top">Haz espacio</string>
     <string name="home_headline_bottom">para la vida.</string>
     <string name="home_subtitle">Pequeños pasos hoy, un mañana más brillante.</string>
+    <string name="home_check_in_title">¿Cómo llegas hoy?</string>
+    <string name="home_check_in_hint">Toca una opción para ajustar las ideas de hoy.</string>
+    <string name="home_check_in_hint_low">Un plan más suave para hoy.</string>
+    <string name="home_check_in_hint_steady">Un plan equilibrado para hoy.</string>
+    <string name="home_check_in_hint_high">Un plan con más energía para hoy.</string>
+    <string name="home_mood_low">Baja</string>
+    <string name="home_mood_steady">Estable</string>
+    <string name="home_mood_high">Alta</string>
     <string name="home_greeting_morning">Buenos días</string>
     <string name="home_greeting_afternoon">Buenas tardes</string>
     <string name="home_greeting_evening">Buenas noches</string>
@@ -578,6 +586,12 @@
     <string name="progress_chart_time">Tiempo</string>
     <string name="progress_chart_sessions">Sesiones</string>
     <string name="progress_key_insights">Ideas clave</string>
+    <string name="progress_insight_mood_low_title">Marea baja hoy</string>
+    <string name="progress_insight_mood_low_body">Un plan más suave: música, lectura y un estiramiento suave.</string>
+    <string name="progress_insight_mood_steady_title">Estable hoy</string>
+    <string name="progress_insight_mood_steady_body">Un plan equilibrado con espacio para concentrarte.</string>
+    <string name="progress_insight_mood_high_title">Marea alta hoy</string>
+    <string name="progress_insight_mood_high_body">Un plan con más energía: caminar o estirarte.</string>
     <string name="progress_see_all">Ver todo</string>
     <string name="progress_view_all">Ver todo</string>
     <string name="progress_insight_more_time">%1$d% más tiempo de enfoque</string>

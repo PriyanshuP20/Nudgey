@@ -11,6 +11,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.ui.semantics.Role
+import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -117,6 +123,8 @@ fun HomeScreen(
     streakDays: Int = 0,
     totalFocusSessions: Int = 0,
     focusDurationMinutes: Int = 25,
+    checkInMood: DailyMood? = null,
+    onCheckIn: (DailyMood) -> Unit = {},
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
     onNotificationsClick: () -> Unit = {},
@@ -128,6 +136,9 @@ fun HomeScreen(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val activities = rememberFeaturedActivities()
+    val orderedActivities = remember(activities, checkInMood) {
+        personalizeFeaturedActivities(activities, checkInMood)
+    }
 
     val homeBackdrop = rememberLayerBackdrop()
 
@@ -151,7 +162,8 @@ fun HomeScreen(
                     )
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
-                    .padding(top = 8.dp, bottom = 24.dp + bottomContentPadding),
+                    .padding(top = 8.dp, bottom = 24.dp + bottomContentPadding)
+                    .testTag("home_scroll"),
             ) {
                 HomeHeader(
                     greeting = greeting,
@@ -173,6 +185,12 @@ fun HomeScreen(
                         Column(modifier = Modifier.weight(1.1f)) {
                             HomeIntro(dateLabel = dateLabel)
                             Spacer(modifier = Modifier.height(16.dp))
+                            HomeCheckInCard(
+                                mood = checkInMood,
+                                onCheckIn = onCheckIn,
+                                backdrop = homeBackdrop,
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
                             FocusCard(
                                 onStartFocus = onStartFocus,
                                 focusDurationMinutes = focusDurationMinutes,
@@ -186,7 +204,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             HomeActivities(
-                                activities = activities,
+                                activities = orderedActivities,
                                 backdrop = homeBackdrop,
                                 onSeeAll = onSeeAllActivities,
                                 onActivityClick = onActivityClick,
@@ -196,6 +214,12 @@ fun HomeScreen(
                 } else {
                     Spacer(modifier = Modifier.height(14.dp))
                     HomeIntro(dateLabel = dateLabel)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HomeCheckInCard(
+                        mood = checkInMood,
+                        onCheckIn = onCheckIn,
+                        backdrop = homeBackdrop,
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     FocusCard(
                         onStartFocus = onStartFocus,
@@ -209,7 +233,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     HomeActivities(
-                        activities = activities,
+                        activities = orderedActivities,
                         backdrop = homeBackdrop,
                         onSeeAll = onSeeAllActivities,
                         onActivityClick = onActivityClick,
@@ -217,6 +241,130 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeCheckInCard(
+    mood: DailyMood?,
+    onCheckIn: (DailyMood) -> Unit,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(22.dp)
+    val hint = when (mood) {
+        DailyMood.LOW -> stringResource(Res.string.home_check_in_hint_low)
+        DailyMood.STEADY -> stringResource(Res.string.home_check_in_hint_steady)
+        DailyMood.HIGH -> stringResource(Res.string.home_check_in_hint_high)
+        null -> stringResource(Res.string.home_check_in_hint)
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .nudgeyGlassSurface(
+                backdrop = backdrop,
+                shape = shape,
+                tintTop = palette.glassTintTop.copy(alpha = 0.32f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.34f),
+                blurRadius = 10.dp,
+                lensHeight = 14.dp,
+                lensAmount = 18.dp,
+                shadowRadius = 12.dp,
+                shadowColor = Color.Black.copy(alpha = 0.24f),
+                sheenAlpha = palette.glassSheen.alpha,
+            )
+            .padding(14.dp)
+            .testTag("home_check_in"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Outlined.WbSunny,
+                contentDescription = null,
+                tint = palette.accentInk,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.home_check_in_title),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = palette.textHigh,
+                )
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMid,
+                    modifier = Modifier.testTag("home_check_in_hint"),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            HomeMoodChip(
+                label = stringResource(Res.string.home_mood_low),
+                selected = mood == DailyMood.LOW,
+                tag = "home_mood_low",
+            ) { onCheckIn(DailyMood.LOW) }
+            HomeMoodChip(
+                label = stringResource(Res.string.home_mood_steady),
+                selected = mood == DailyMood.STEADY,
+                tag = "home_mood_steady",
+            ) { onCheckIn(DailyMood.STEADY) }
+            HomeMoodChip(
+                label = stringResource(Res.string.home_mood_high),
+                selected = mood == DailyMood.HIGH,
+                tag = "home_mood_high",
+            ) { onCheckIn(DailyMood.HIGH) }
+        }
+    }
+}
+
+@Composable
+private fun HomeMoodChip(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .testTag(tag)
+            .clip(shape)
+            .background(
+                if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.45f),
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) {
+                    palette.accent
+                } else {
+                    palette.glassBorderTop.copy(alpha = 0.24f)
+                },
+                shape = shape,
+            )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(horizontal = 13.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (selected) palette.onAccent else palette.textHigh,
+            maxLines = 1,
+        )
     }
 }
 

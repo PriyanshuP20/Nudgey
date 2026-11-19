@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
+import com.littlebridge.nudgey.core.domain.profile.DailyMood
+
 internal enum class ProgressTab {
     OVERVIEW,
     FOCUS_TIME,
@@ -92,6 +94,7 @@ internal data class OverviewData(
     val bestFocusEndHour: Int? = null,
     val activeDays: Int = 0,
     val rangeDays: Int = 0,
+    val dailyMood: DailyMood? = null,
 )
 
 internal enum class FocusBand {

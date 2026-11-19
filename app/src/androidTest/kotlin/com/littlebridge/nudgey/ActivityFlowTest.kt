@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -150,6 +151,9 @@ class ActivityFlowTest {
     }
 
     private fun openFeaturedDetail() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("home_scroll", useUnmergedTree = true)
+            .performTouchInput { swipeUp() }
         composeRule.waitForIdle()
         node("home_activity_go-for-a-walk").performClick()
         waitForTag("activity_detail")

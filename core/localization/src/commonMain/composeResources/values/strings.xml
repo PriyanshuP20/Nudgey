@@ -149,6 +149,14 @@
     <string name="home_headline_top">Make room</string>
     <string name="home_headline_bottom">for life.</string>
     <string name="home_subtitle">Small steps today, a brighter tomorrow.</string>
+    <string name="home_check_in_title">How are you arriving?</string>
+    <string name="home_check_in_hint">Tap one to tune today's ideas.</string>
+    <string name="home_check_in_hint_low">A softer plan today.</string>
+    <string name="home_check_in_hint_steady">A balanced plan today.</string>
+    <string name="home_check_in_hint_high">A bolder plan today.</string>
+    <string name="home_mood_low">Low</string>
+    <string name="home_mood_steady">Steady</string>
+    <string name="home_mood_high">High</string>
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
@@ -640,6 +648,12 @@
     <string name="progress_chart_time">Time</string>
     <string name="progress_chart_sessions">Sessions</string>
     <string name="progress_key_insights">Key Insights</string>
+    <string name="progress_insight_mood_low_title">Low tide today</string>
+    <string name="progress_insight_mood_low_body">A softer plan: music, reading, and a gentle stretch.</string>
+    <string name="progress_insight_mood_steady_title">Steady today</string>
+    <string name="progress_insight_mood_steady_body">A balanced plan with room to focus.</string>
+    <string name="progress_insight_mood_high_title">High tide today</string>
+    <string name="progress_insight_mood_high_body">A bolder plan: a walk or a stretch.</string>
     <string name="progress_see_all">See all</string>
     <string name="progress_view_all">View all</string>
     <string name="progress_insight_more_time">%1$d% more focus time</string>

@@ -117,6 +117,7 @@ import com.littlebridge.nudgey.feature.focus.FocusRoute
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.feature.home.HomeCheckInViewModel
 import com.littlebridge.nudgey.feature.home.HomeScreen
 import com.littlebridge.nudgey.feature.missions.MissionDetailScreen
 import com.littlebridge.nudgey.feature.notifications.NotificationsScreen
@@ -488,6 +489,8 @@ private fun MainScaffold() {
                 ) {
                 composable(AppRoute.Home.route) {
                     FocusSystemBars()
+                    val checkInViewModel: HomeCheckInViewModel = koinViewModel()
+                    val checkInState by checkInViewModel.state.collectAsStateWithLifecycle()
                     HomeScreen(
                         dateLabel = dateLabel,
                         greeting = greeting,
@@ -497,6 +500,8 @@ private fun MainScaffold() {
                         streakDays = focusStats.streakDays,
                         totalFocusSessions = completedFocusSessions.size,
                         focusDurationMinutes = focusDefaultDuration,
+                        checkInMood = checkInState.mood,
+                        onCheckIn = checkInViewModel::checkIn,
                         bottomContentPadding = contentBottomPadding,
                         onNotificationsClick = {
                             if (notificationsEnabled) {

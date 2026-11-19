@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -452,6 +453,30 @@ private fun KeyInsightsCard(
                 container = palette.accent.copy(alpha = 0.14f),
                 onClick = { onInfo(consistencyTitle, consistencyBody) },
             )
+            state.overview.dailyMood?.let { mood ->
+                val moodTitle = stringResource(
+                    when (mood) {
+                        DailyMood.LOW -> Res.string.progress_insight_mood_low_title
+                        DailyMood.STEADY -> Res.string.progress_insight_mood_steady_title
+                        DailyMood.HIGH -> Res.string.progress_insight_mood_high_title
+                    },
+                )
+                val moodBody = stringResource(
+                    when (mood) {
+                        DailyMood.LOW -> Res.string.progress_insight_mood_low_body
+                        DailyMood.STEADY -> Res.string.progress_insight_mood_steady_body
+                        DailyMood.HIGH -> Res.string.progress_insight_mood_high_body
+                    },
+                )
+                InsightRow(
+                    title = moodTitle,
+                    body = moodBody,
+                    icon = Icons.Outlined.WbSunny,
+                    tint = ProgressColors.Gold,
+                    container = palette.accent.copy(alpha = 0.14f),
+                    onClick = { onInfo(moodTitle, moodBody) },
+                )
+            }
         }
     }
 }

@@ -106,6 +106,14 @@
     <string name="home_headline_top">ज़िंदगी के लिए</string>
     <string name="home_headline_bottom">जगह बनाएँ।</string>
     <string name="home_subtitle">आज छोटे कदम, कल एक बेहतर सुबह।</string>
+    <string name="home_check_in_title">आज आप कैसा महसूस कर रहे हैं?</string>
+    <string name="home_check_in_hint">आज के सुझाव बदलने के लिए एक चुनें।</string>
+    <string name="home_check_in_hint_low">आज की हल्की योजना।</string>
+    <string name="home_check_in_hint_steady">आज की संतुलित योजना।</string>
+    <string name="home_check_in_hint_high">आज की ऊर्जावान योजना।</string>
+    <string name="home_mood_low">कम</string>
+    <string name="home_mood_steady">स्थिर</string>
+    <string name="home_mood_high">ज़्यादा</string>
     <string name="home_greeting_morning">सुप्रभात</string>
     <string name="home_greeting_afternoon">नमस्कार</string>
     <string name="home_greeting_evening">शुभ संध्या</string>
@@ -578,6 +586,12 @@
     <string name="progress_chart_time">समय</string>
     <string name="progress_chart_sessions">सेशन</string>
     <string name="progress_key_insights">मुख्य जानकारी</string>
+    <string name="progress_insight_mood_low_title">आज कम ऊर्जा</string>
+    <string name="progress_insight_mood_low_body">हल्की योजना: संगीत, पढ़ना और हल्का स्ट्रेच।</string>
+    <string name="progress_insight_mood_steady_title">आज संतुलित</string>
+    <string name="progress_insight_mood_steady_body">ध्यान के लिए जगह के साथ संतुलित योजना।</string>
+    <string name="progress_insight_mood_high_title">आज ज़्यादा ऊर्जा</string>
+    <string name="progress_insight_mood_high_body">थोड़ी तेज़ योजना: टहलें या स्ट्रेच करें।</string>
     <string name="progress_see_all">सभी देखें</string>
     <string name="progress_view_all">सभी देखें</string>
     <string name="progress_insight_more_time">%1$d% अधिक फ़ोकस समय</string>
