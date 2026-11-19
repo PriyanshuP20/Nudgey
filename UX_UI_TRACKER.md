@@ -42,8 +42,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 45 |
-| Next | 1 |
+| Shipped | 46 |
+| Next | 0 |
 | Backlog | 32 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
@@ -97,6 +97,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-41 | Tide Garden aquarium: eight fish swim through the reef hero | Ocean identity | `5ac9db5` — detailed vector fish, staggered paths, rising bubbles; Forest static; reduced-motion freeze |
 | SHIP-42 | Guided Tidal Pause breathing: inhale/hold/exhale ring halo, haptics, paused/reduced-motion fallbacks | Ocean identity | `db1c917`, `ce10403` — 4s in / 4s hold / 6s out |
 | SHIP-43 | Pre-focus intention + energy chips and post-focus reflection | Intentional focus | `95bed79` — optional, local-only, survives process death |
+| SHIP-44 | One-tap Home mood check-in with adaptive activity order and a Progress insight | Personalization | `42eec6e` — Low/Steady/High; local per-day storage; no migration |
 
 ### Verified snapshot
 
@@ -154,7 +155,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | UX-05 | Motion system: 180–240 ms transitions, shared-element activity/garden heroes, predictive back, scroll restoration | Connected navigation | P2 | M | Backlog | E-03 |
 | UX-06 | Garden stage detail sheet + full-screen unlock celebration with the new creature | A payoff for consistency | P1 | S | Shipped | — `100fbea` |
 | UX-07 | Weekly Tide Report + share card (minutes, best window, top activity, streak, reef stage) | Retention and sharing | P2 | M | Backlog | — |
-| UX-08 | Mood/energy check-in on Home; adapt suggestions and reports | Personalization | P2 | M | Next | X-03 |
+| UX-08 | Mood/energy check-in on Home; adapt suggestions and reports | Personalization | P2 | M | Shipped | X-03 — `42eec6e` |
 | UX-09 | Ocean soundscapes (waves, reef, rain) with volume, tied to Ambient Animation | Deeper focus experience | P2 | L | Backlog | X-02 |
 | UX-10 | Ocean companion selection on Profile; reacts to streak; reduced-motion aware | Delight and identity | P3 | M | Backlog | — |
 | UX-11 | Gentle streak repair flow (“start a new tide today”) | Lower guilt, better retention | P2 | M | Backlog | — |
