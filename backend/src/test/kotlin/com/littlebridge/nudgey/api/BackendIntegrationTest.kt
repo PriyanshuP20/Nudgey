@@ -206,6 +206,22 @@ class BackendIntegrationTest {
         val afterDelete = services.sync.pull(user.id, 0, 50)
         assertTrue(afterDelete.data.tombstones.any { it.targetId == focusId })
         assertEquals(0, services.progress.progress(user.id, "UTC").focus.sessionsToday)
+
+        // A retried rejected operation must return its stored rejection, not fail.
+        val invalid = focusOp.copy(
+            operationId = UUID.randomUUID().toString(),
+            payload = buildJsonObject {
+                put("sessionId", "${now}-bad")
+                put("startedAtEpochMillis", now - 60_000)
+                put("completedAtEpochMillis", now)
+                put("timezone", "UTC")
+                put("durationSeconds", 999_999)
+            },
+        )
+        assertEquals("rejected", services.sync.push(user.id, listOf(invalid)).single().status)
+        val retried = services.sync.push(user.id, listOf(invalid)).single()
+        assertEquals("rejected", retried.status)
+        assertEquals("E-VALIDATION", retried.reason)
     }
 
     @Test

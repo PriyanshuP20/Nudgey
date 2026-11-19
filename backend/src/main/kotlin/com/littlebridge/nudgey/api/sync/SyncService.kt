@@ -341,11 +341,12 @@ class SyncService(
             return ApplyResult.Terminal("E-VALIDATION")
         }
         val targetId = Validation.sessionId(payload.targetId, "targetId")
+        val targetUuid = Validation.sessionUuid(targetId)
         ApiTime.requireSaneInstant(payload.deletedAtEpochMillis)
         val day = if (payload.kind == "focus_session") {
-            syncRepository.deleteFocusSession(connection, userId, targetId)
+            syncRepository.deleteFocusSession(connection, userId, targetUuid)
         } else {
-            syncRepository.deleteActivitySession(connection, userId, targetId)
+            syncRepository.deleteActivitySession(connection, userId, targetUuid)
         }
         if (day != null) {
             if (payload.kind == "focus_session") {
