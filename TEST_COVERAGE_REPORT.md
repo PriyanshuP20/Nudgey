@@ -8,10 +8,10 @@
 | Surface | Automated tests | Result |
 |---|---:|---|
 | Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 151 | PASS |
+| Android/KMP host tests (all modules) | 155 | PASS |
 | Backend (JVM, embedded PostgreSQL) | 16 | PASS |
-| **Total automated tests executed** | **171** | **0 failures, 0 errors, 0 skipped** |
-| Android instrumentation (`:app:connectedDebugAndroidTest`) | 39 + 5 opt-in (44 total) | PASS on SM-X115 |
+| **Total automated tests executed** | **175** | **0 failures, 0 errors, 0 skipped** |
+| Android instrumentation (`:app:connectedDebugAndroidTest`) | 40 + 5 opt-in (45 total) | PASS on SM-X115 |
 | Website build/lint/audit | 3 checks | PASS |
 | Website CSP/runtime smoke (headless Chrome) | 1 scenario | PASS |
 | Android device smoke | 1 device | PASS (no FATAL/ANR in logcat) |
@@ -30,7 +30,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | `backend` (`BackendIntegrationTest`, `AppConfigTest`, `RateLimiterTest`, `MetricsRegistryTest`) | 16 |
 | `:core:auth` (`AuthModuleTest`, `DefaultAuthRepositoryTest`, `EncryptedPayloadCodecTest`, PBKDF2/migration) | 16 |
 | `:core:data` (`BackendUpdatePolicyRepositoryTest`; dead `PostRepositoryImplTest` removed) | 5 |
-| `:core:designsystem` | 20 |
+| `:core:designsystem` | 24 |
 | `:core:featureflags` | 8 |
 | `:core:localization` | 5 |
 | `:core:navigation` | 6 |
@@ -48,6 +48,9 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | REL-08 | `BackendIntegrationTest` | `/healthz` reports live DB state; `/readyz` reports DB + auth |
 | VIS-02 | `RadiusTest` | 12/16/20/24/28 tokens and named shape corners |
 | VIS-06 | `ArtSizeTest` | 132/190/210/220 art sizes and ordered ring weights |
+| VIS-01 | `SpacingTest` | 4/8/12/16/20/24 spacing scale |
+| VIS-05 | `GlassLevelTest` | glass depth ordering and pill tightness |
+| PLAT-04 | `LauncherIconResourcesTest` | Classic/Ocean adaptive and round icons render |
 | Sync IDs | `BackendIntegrationTest` | legacy focus/activity IDs are mapped to stable UUIDs, pulled back verbatim, and tombstoned; rejected ops retry without 500 |
 | REL-09 | `RateLimiterTest` | limit/window reset, independent buckets, idle eviction, bounded churn |
 | SEC-01 | `EncryptedPayloadCodecTest` | encrypted round-trip, legacy plaintext migration, corrupt payload fails closed, wrong key fails closed |
@@ -102,7 +105,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Rate limiting | Unit tests | Window, eviction, bound |
 | Backend health semantics | Integration test | `/healthz` DB state `ok` against embedded PostgreSQL |
 | Backend auth/sync/content/deletion | Integration tests | 7 backend integration cases pass; legacy session IDs and rejected-operation retries included |
-| App launch/render smoke | Instrumentation on SM-X115 | 39 standard tests pass (44 with opt-in adaptive) |
+| App launch/render smoke | Instrumentation on SM-X115 | 40 standard tests pass (45 with opt-in adaptive) |
 | Adaptive landscape | Opt-in instrumentation on SM-X115 | 5 tests pass; display override resets to physical 800×1340 |
 | Accessibility targets | Instrumentation on SM-X115 | 48 dp bounds for Home/Focus/Settings/Missions/dialog/calendar/favorite controls |
 | Accessibility contrast | Host test | 4 palette contrast tests pass |

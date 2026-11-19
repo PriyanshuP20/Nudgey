@@ -583,6 +583,32 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commits:** `089a95c`, `8bdec3f`
 
+### VIS-01 — Spacing scale
+
+- **Tokens:** `NudgeySpacing` defines 4/8/12/16/20/24 dp.
+- **Mapping:** 590 padding, spacer, `PaddingValues`, and `spacedBy` values across 34 files now use the scale. Off-scale 14/18/22 values were normalized to 16/20/24; tighter 6/10 control values stay local.
+- **Tests:** `SpacingTest` verifies the scale.
+- **Verification:** 40 standard + 5 opt-in adaptive device tests pass (45 total); 175 automated tests pass (4 app unit, 155 Android/KMP host, 16 backend); lint and UI color lint clean. Home, Settings, and Focus screenshots show the normalized gutters, card padding, and section gaps without clipping.
+- **Status:** VERIFIED
+- **Commit:** `57b5b19`
+
+### VIS-05 — Glass hierarchy
+
+- **Tokens:** `NudgeyGlassLevel` defines Page, Card, Control, and Pill recipes for blur, lens, shadow, inner shadow, highlight, sheen, and veil.
+- **Mapping:** dialogs use Page; sampled cards use Card; circular controls and pills use Control/Pill. Navigation chrome and hero art keep their bespoke recipes.
+- **Tests:** `GlassLevelTest` verifies depth ordering, pill tightness, and the Page recipe.
+- **Verification:** included in the 45 device / 175 automated pass above; Settings dialog, controls, and cards render without clipping or depth regressions.
+- **Status:** VERIFIED
+- **Commit:** `57b5b19`
+
+### PLAT-04 — Classic adaptive launcher icon
+
+- **Implementation:** Classic now has a 108 dp adaptive foreground, a monochrome layer, and an adaptive round icon. The Ocean adaptive icon was already shipped.
+- **Tests:** `LauncherIconResourcesTest` asserts Classic, Classic round, Ocean, and Ocean round all resolve to `AdaptiveIconDrawable`, and renders the Classic icon to a PNG for inspection.
+- **Verification:** rendered Classic icon shows the lime n/leaf mark on the dark-green background; included in the 45 device / 175 automated pass above.
+- **Status:** VERIFIED
+- **Commit:** `2eb8968`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.

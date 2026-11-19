@@ -4,7 +4,7 @@
 **Owner:** Design + Android  
 **Branch:** `feature/ocean-theme-enhancement`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
-**Latest verified commit:** `8bdec3f`  
+**Latest verified commit:** `57b5b19`  
 **Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
 
 ## Scope
@@ -42,9 +42,9 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 57 |
+| Shipped | 60 |
 | Next | 0 |
-| Backlog | 21 |
+| Backlog | 18 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
 
@@ -109,6 +109,9 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-53 | Shared radius scale | Consistent shapes | `d697701` — 12/16/20/24/28 tokens; cards 24, dialogs 28, controls 16–20, compact tiles 12 |
 | SHIP-54 | Tide Garden stage shared hero | Connected motion | `51acc58` — stage row art morphs into the detail medallion; in-window swap; back closes detail then garden |
 | SHIP-55 | Illustration and ring size tokens | Scalable artwork | `089a95c` — 132/190/210/220 art sizes and 1.2/1.5/1.8/2 dp ring weights; clear illustration cases mapped |
+| SHIP-56 | Spacing scale | Predictable rhythm | `57b5b19` — 4/8/12/16/20/24 tokens; 590 values normalized across 34 files |
+| SHIP-57 | Glass hierarchy | Depth consistency | `57b5b19` — Page/Card/Control/Pill recipes; dialogs use Page, circles/pills use Control/Pill |
+| SHIP-58 | Classic adaptive launcher icon | Visual consistency | `2eb8968` — foreground, monochrome and round adaptive layers; rendered preview verified |
 
 ### Verified snapshot
 
@@ -185,7 +188,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | PLAT-01 | App shortcuts: Start 25-min focus, Tide Garden, Streak | Habit access from the launcher | P2 | S | Shipped | `f131230`, `1e34f0f` |
 | PLAT-02 | Home-screen widget: tide ring, streak, Start Focus | Glanceable progress | P2 | M | Shipped | X-08 — `76218c9` |
 | PLAT-03 | Live focus notification with pause/skip and tide progress | Control without reopening the app | P2 | M | Shipped | E-09 — audited (existing) |
-| PLAT-04 | Themed monochrome launcher icon (Android 13+) | Visual consistency | P3 | S | Partial | Ocean layer in `693e320`; Classic needs an adaptive foreground |
+| PLAT-04 | Themed monochrome launcher icon (Android 13+) | Visual consistency | P3 | S | Shipped | `2eb8968` — Classic adaptive foreground, round icon and monochrome layer; Ocean already shipped |
 
 ## 5. Accessibility
 
@@ -204,11 +207,11 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | ID | Item | UX outcome | Priority | Effort | Status | Maps to |
 |---|---|---|---|---|---|---|
-| VIS-01 | Spacing scale (4/8/12/16/20/24) applied to cards, sections, dialogs | Predictable rhythm | P2 | M | Backlog | — |
+| VIS-01 | Spacing scale (4/8/12/16/20/24) applied to cards, sections, dialogs | Predictable rhythm | P2 | M | Shipped | `57b5b19` — `NudgeySpacing`; 590 padding/spacer/section values normalized across 34 files |
 | VIS-02 | Radius scale (12/16/20/24/28) mapped to components | Consistent shapes | P2 | S | Shipped | `d697701` — tokens in `Radius.kt`; 139 card/dialog/tile/chip call sites mapped |
 | VIS-03 | Type floor: no labels below 10–11 sp; chart labels 10–11 sp | Readability | P1 | S | Shipped | E-01 — Progress labels raised to 10 sp in `c83ad0c` |
 | VIS-04 | Palette discipline: remove violet/amber decorative tiles from Ocean; amber reserved for warnings | Cohesive theme | P1 | M | Shipped | E-03 — `608c63c` |
-| VIS-05 | Glass hierarchy: page/card/control levels with fixed blur, tint, shadow | Depth consistency | P2 | M | Backlog | E-03 |
+| VIS-05 | Glass hierarchy: page/card/control levels with fixed blur, tint, shadow | Depth consistency | P2 | M | Shipped | `57b5b19` — `NudgeyGlassLevel` Page/Card/Control/Pill; dialog, cards, controls mapped |
 | VIS-06 | Illustration/medallion size system (132/190/210/220) and ring weight | Scalable artwork | P2 | S | Shipped | `089a95c` — `NudgeyArtSize` + `NudgeyRingWeight`; profile/empty-state/hero art mapped |
 | VIS-07 | Medallion ring quality: thicker stroke, no aliasing at small sizes | Premium finish | P3 | S | Shipped | `110781a` |
 | VIS-08 | Replace baked English duration/icon chips in activity art with native overlays or localized assets | Correct ES/HI cards | P2 | M | Shipped | E-05 — `c389cfb` |
