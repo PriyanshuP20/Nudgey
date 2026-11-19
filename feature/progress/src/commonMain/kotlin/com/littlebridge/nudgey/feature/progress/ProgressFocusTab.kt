@@ -44,18 +44,18 @@ internal fun ProgressFocusTab(
 ) {
     val focus = state.focus
     val palette = nudgeyTheme().palette
-    val noData = stringResource(Res.string.progress_insight_no_data)
+    val emptyValue = stringResource(Res.string.progress_empty_value)
     val bestFocusTitle = stringResource(Res.string.progress_best_focus_time)
     val bestFocusBody = if (focus.bestFocusStartHour != null) {
         stringResource(Res.string.progress_best_focus_time_desc)
     } else {
-        noData
+        stringResource(Res.string.progress_empty_best_time)
     }
     val longestTitle = stringResource(Res.string.progress_longest_session)
     val longestBody = if (focus.longestSessionMinutes > 0) {
         stringResource(Res.string.progress_longest_session_desc)
     } else {
-        noData
+        stringResource(Res.string.progress_empty_longest)
     }
     val metrics = listOf(
         ProgressMetricSpec(
@@ -118,7 +118,7 @@ internal fun ProgressFocusTab(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     FocusDetailTile(
                         title = bestFocusTitle,
-                        value = progressTimeRange(focus.bestFocusStartHour, focus.bestFocusEndHour) ?: noData,
+                        value = progressTimeRange(focus.bestFocusStartHour, focus.bestFocusEndHour) ?: emptyValue,
                         description = stringResource(Res.string.progress_best_focus_time_desc),
                         icon = Icons.Outlined.WbSunny,
                         tint = ProgressColors.Gold,
@@ -132,7 +132,7 @@ internal fun ProgressFocusTab(
                         value = if (focus.longestSessionMinutes > 0) {
                             progressDuration(focus.longestSessionMinutes)
                         } else {
-                            noData
+                            emptyValue
                         },
                         description = stringResource(Res.string.progress_longest_session_desc),
                         icon = Icons.Outlined.EmojiEvents,
@@ -170,7 +170,7 @@ internal fun ProgressFocusTab(
         Row(modifier = Modifier.fillMaxWidth()) {
             FocusDetailTile(
                 title = bestFocusTitle,
-                value = progressTimeRange(focus.bestFocusStartHour, focus.bestFocusEndHour) ?: noData,
+                value = progressTimeRange(focus.bestFocusStartHour, focus.bestFocusEndHour) ?: emptyValue,
                 description = stringResource(Res.string.progress_best_focus_time_desc),
                 icon = Icons.Outlined.WbSunny,
                 tint = ProgressColors.Gold,
@@ -184,7 +184,7 @@ internal fun ProgressFocusTab(
                 value = if (focus.longestSessionMinutes > 0) {
                     progressDuration(focus.longestSessionMinutes)
                 } else {
-                    noData
+                    emptyValue
                 },
                 description = stringResource(Res.string.progress_longest_session_desc),
                 icon = Icons.Outlined.EmojiEvents,

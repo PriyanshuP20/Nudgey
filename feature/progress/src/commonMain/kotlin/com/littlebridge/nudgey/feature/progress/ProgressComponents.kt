@@ -614,6 +614,7 @@ internal fun ProgressMetricGrid(
     metrics: List<ProgressMetricSpec>,
     modifier: Modifier = Modifier,
     columns: Int? = null,
+    showChangeNote: Boolean = true,
 ) {
     val fontScale = LocalDensity.current.fontScale
     val resolvedColumns = columns ?: if (fontScale > 1.15f) 2 else 4
@@ -638,7 +639,7 @@ internal fun ProgressMetricGrid(
                 }
             }
         }
-        if (shareNoPriorNote) {
+        if (shareNoPriorNote && showChangeNote) {
             Text(
                 text = stringResource(Res.string.progress_change_unavailable_note),
                 modifier = Modifier

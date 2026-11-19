@@ -52,25 +52,29 @@ internal fun ProgressStreakTab(
     val palette = nudgeyTheme().palette
     val fullBestDay = streak.bestDayMondayIndex?.let { progressWeekdayFull(it) }
     val commonTime = progressTimeRange(streak.mostCommonStartHour, streak.mostCommonEndHour)
-    val noData = stringResource(Res.string.progress_insight_no_data)
+    val emptyValue = stringResource(Res.string.progress_empty_value)
     val bestDayTitle = stringResource(Res.string.progress_best_day)
     val bestDayBody = if (fullBestDay != null) {
         stringResource(Res.string.progress_best_day_desc)
     } else {
-        noData
+        stringResource(Res.string.progress_empty_best_day)
     }
     val commonTimeTitle = stringResource(Res.string.progress_common_time)
     val commonTimeBody = if (commonTime != null) {
         stringResource(Res.string.progress_common_time_desc)
     } else {
-        noData
+        stringResource(Res.string.progress_empty_common_time)
     }
     val activeDaysTitle = stringResource(Res.string.progress_active_days)
-    val activeDaysBody = stringResource(
-        Res.string.progress_active_days_desc,
-        streak.activeDays,
-        streak.rangeDays,
-    )
+    val activeDaysBody = if (streak.activeDays > 0 && streak.rangeDays > 0) {
+        stringResource(
+            Res.string.progress_active_days_desc,
+            streak.activeDays,
+            streak.rangeDays,
+        )
+    } else {
+        stringResource(Res.string.progress_empty_active_days)
+    }
     val streakInsightsTitle = stringResource(Res.string.progress_streak_insights)
     val streakInsightsBody = listOfNotNull(
         fullBestDay?.let { "$bestDayTitle: $it" },
@@ -197,25 +201,29 @@ private fun StreakInsightsCard(
     onInfo: (String, String) -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val noData = stringResource(Res.string.progress_insight_no_data)
+    val emptyValue = stringResource(Res.string.progress_empty_value)
     val bestDayTitle = stringResource(Res.string.progress_best_day)
     val bestDayBody = if (bestDay != null) {
         stringResource(Res.string.progress_best_day_desc)
     } else {
-        noData
+        stringResource(Res.string.progress_empty_best_day)
     }
     val commonTimeTitle = stringResource(Res.string.progress_common_time)
     val commonTimeBody = if (commonTime != null) {
         stringResource(Res.string.progress_common_time_desc)
     } else {
-        noData
+        stringResource(Res.string.progress_empty_common_time)
     }
     val activeDaysTitle = stringResource(Res.string.progress_active_days)
-    val activeDaysBody = stringResource(
-        Res.string.progress_active_days_desc,
-        activeDays,
-        rangeDays,
-    )
+    val activeDaysBody = if (activeDays > 0 && rangeDays > 0) {
+        stringResource(
+            Res.string.progress_active_days_desc,
+            activeDays,
+            rangeDays,
+        )
+    } else {
+        stringResource(Res.string.progress_empty_active_days)
+    }
     ProgressGlassCard {
         Column(modifier = Modifier.padding(13.dp)) {
             ProgressSectionHeader(
@@ -227,7 +235,7 @@ private fun StreakInsightsCard(
             Row(modifier = Modifier.fillMaxWidth()) {
                 StreakInsightTile(
                     title = bestDayTitle,
-                    value = bestDay ?: noData,
+                    value = bestDay ?: emptyValue,
                     description = stringResource(Res.string.progress_best_day_desc),
                     icon = Icons.Outlined.LocalFireDepartment,
                     tint = ProgressColors.Coral,
@@ -238,7 +246,7 @@ private fun StreakInsightsCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 StreakInsightTile(
                     title = commonTimeTitle,
-                    value = commonTime ?: noData,
+                    value = commonTime ?: emptyValue,
                     description = stringResource(Res.string.progress_common_time_desc),
                     icon = Icons.Outlined.Schedule,
                     tint = ProgressColors.Gold,

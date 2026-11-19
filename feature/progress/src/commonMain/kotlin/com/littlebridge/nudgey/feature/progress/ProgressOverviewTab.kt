@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Schedule
@@ -54,6 +55,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
 
+/** Shown when the selected range has no sessions at all. */
+internal fun shouldShowFirstWeekBanner(focusSessions: Int): Boolean = focusSessions == 0
+
 @Composable
 internal fun ProgressOverviewTab(
     state: ProgressUiState,
@@ -67,6 +71,7 @@ internal fun ProgressOverviewTab(
 ) {
     val overview = state.overview
     val palette = nudgeyTheme().palette
+    val showFirstWeek = shouldShowFirstWeekBanner(overview.focusSessions)
     val metrics = listOf(
         ProgressMetricSpec(
             label = stringResource(Res.string.progress_metric_focus_sessions),
@@ -102,18 +107,23 @@ internal fun ProgressOverviewTab(
         ),
     )
     if (wide) {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .testTag("progress_wide"),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
+        Column(modifier = modifier.fillMaxWidth()) {
+            if (showFirstWeek) {
+                FirstWeekCard()
+                Spacer(modifier = Modifier.height(14.dp))
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("progress_wide"),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .testTag("progress_left_column"),
             ) {
-                ProgressMetricGrid(metrics = metrics, columns = 2)
+                ProgressMetricGrid(metrics = metrics, columns = 2, showChangeNote = !showFirstWeek)
                 Spacer(modifier = Modifier.height(14.dp))
                 OverviewChartCard(
                     state = state,
@@ -138,9 +148,14 @@ internal fun ProgressOverviewTab(
                     body = stringResource(Res.string.progress_quote_overview_body),
                 )
             }
+            }
         }
     } else {
-        ProgressMetricGrid(metrics = metrics, modifier = modifier)
+        if (showFirstWeek) {
+            FirstWeekCard()
+            Spacer(modifier = Modifier.height(14.dp))
+        }
+        ProgressMetricGrid(metrics = metrics, modifier = modifier, showChangeNote = !showFirstWeek)
         Spacer(modifier = Modifier.height(14.dp))
         FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
         Spacer(modifier = Modifier.height(14.dp))
@@ -159,6 +174,43 @@ internal fun ProgressOverviewTab(
             title = stringResource(Res.string.progress_quote_overview_title),
             body = stringResource(Res.string.progress_quote_overview_body),
         )
+    }
+}
+
+@Composable
+private fun FirstWeekCard(modifier: Modifier = Modifier) {
+    val palette = nudgeyTheme().palette
+    ProgressGlassCard(modifier = modifier.testTag("progress_first_week")) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProgressIconTile(
+                icon = Icons.Outlined.Eco,
+                tint = ProgressColors.Lime,
+                container = palette.accent.copy(alpha = 0.14f),
+                size = 36.dp,
+                iconSize = 18.dp,
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.progress_first_week_title),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = ProgressColors.Text,
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = stringResource(Res.string.progress_first_week_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ProgressColors.TextMuted,
+                )
+            }
+        }
     }
 }
 
@@ -412,11 +464,14 @@ private fun KeyInsightsCard(
     )
     val mostProductiveTitle = stringResource(Res.string.progress_insight_most_productive)
     val consistencyTitle = stringResource(Res.string.progress_insight_consistency)
-    val noData = stringResource(Res.string.progress_insight_no_data)
     val mostProductiveBody = bestTime?.let {
         stringResource(Res.string.progress_insight_most_productive_body)
-    } ?: noData
-    val consistencyBody = if (state.overview.rangeDays > 0) consistencyText else noData
+    } ?: stringResource(Res.string.progress_empty_best_time)
+    val consistencyBody = if (state.overview.rangeDays > 0 && state.overview.activeDays > 0) {
+        consistencyText
+    } else {
+        stringResource(Res.string.progress_empty_consistency)
+    }
     ProgressGlassCard {
         Column(modifier = Modifier.padding(13.dp)) {
             ProgressSectionHeader(
@@ -439,7 +494,7 @@ private fun KeyInsightsCard(
             )
             InsightRow(
                 title = mostProductiveTitle,
-                body = bestTime ?: noData,
+                body = mostProductiveBody,
                 icon = Icons.Outlined.WbSunny,
                 tint = ProgressColors.Gold,
                 container = palette.accent.copy(alpha = 0.14f),
