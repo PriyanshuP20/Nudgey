@@ -534,6 +534,16 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Status:** VERIFIED
 - **Commits:** `03902c0` (main), `d016600` (feature)
 
+### ADAPT-02 — Predictive back and activity hero transitions
+
+- **Navigation:** the `NavHost` now uses 180–220 ms fade/slide enter, exit, pop-enter, and pop-exit transitions. Reduced-motion users get zero-duration transitions.
+- **Predictive back:** simple `BackHandler` fallbacks now enable only when there is no previous destination, so Navigation Compose can drive the system predictive-back preview. Intentional interceptors (active focus and activity sessions) still consume back.
+- **Shared element:** Home, Activity landing, and All Activities cards share the activity artwork with the detail hero via `SharedTransitionLayout` and `sharedBounds`. The detail screen keeps a static hero underlay so the preview never leaves a dark hole while the shared image travels.
+- **Tests:** `NavigationMotionTest` opens the featured activity from Home, verifies the detail screen, and proves both back steps return to landing and Home.
+- **Verification:** 37 standard + 5 opt-in adaptive device tests pass (42 total); 167 automated tests pass (4 app unit, 147 Android/KMP host, 16 backend); lint and UI color lint clean. Slow-motion device capture shows the card art morphing into the detail hero and the predictive-back preview scaling the detail screen over Home.
+- **Status:** VERIFIED
+- **Commit:** `6a9225d`
+
 ### TEST-02 — Coverage, performance, load, and security gates
 
 - **Implementation:** added a PR `dependency-review` job (fails on high severity), a k6 smoke-load profile for public backend endpoints, JaCoCo backend coverage with a 45% instruction gate (measured 48.7% instruction / 64.5% line / 26.7% branch), and the existing website production audit/build/lint plus Android/backend test jobs.
