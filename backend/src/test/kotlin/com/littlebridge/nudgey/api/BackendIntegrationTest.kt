@@ -149,6 +149,19 @@ class BackendIntegrationTest {
     }
 
     @Test
+    fun `preference etags match weak and strong forms`() {
+        val service = services.account
+        val strong = service.etag(7)
+        assertEquals("\"pref-7\"", strong)
+        assertTrue(service.etagMatches(strong, 7))
+        assertTrue(service.etagMatches("W/$strong", 7))
+        assertTrue(service.etagMatches("\"other\", W/$strong", 7))
+        assertTrue(service.etagMatches("*", 7))
+        assertFalse(service.etagMatches(strong, 8))
+        assertFalse(service.etagMatches(null, 7))
+    }
+
+    @Test
     fun `in-progress idempotency keys are safe to retry`() {
         val principal = AuthPrincipal("idem-user", "idem@example.com", true, null, false)
         val user = services.account.resolveActiveUser(principal)

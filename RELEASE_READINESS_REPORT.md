@@ -1,6 +1,6 @@
 # Nudgey — Release Readiness Report
 
-**Date:** 17 November 2026
+**Date:** 17 November 2026 · TEST-01a evidence added 18 November 2026
 **Baseline:** `0173110` + existing uncommitted working tree
 **Reference documents:** `PRODUCTION_READINESS_AUDIT.md`, `PRODUCTION_REMEDIATION_TRACKER.md`
 
@@ -15,10 +15,9 @@ The release is still blocked by external and structural gaps that code changes a
 1. **No signed release artifact or Play signing path** (REL-01).
 2. **No staging backend/Firebase project; debug builds still point at production** (OPS-02).
 3. **No backup/restore, rollback, or high-availability plan** (OPS-03).
-4. **Only a launch instrumentation smoke test; no critical-flow UI/E2E suite** (TEST-01/TEST-02).
+4. **Critical-flow UI coverage is partial** — 40 standard instrumentation tests cover onboarding, focus, activity, accessibility targets/preferences, landscape Home/Focus, two-pane Settings/Progress/Missions, theme/icon preferences, notification undo, Tide Garden details, predictive back, soundscape playback/volume, layout, and completion; 5 opt-in adaptive tests also pass. Automated runtime-permission transitions and screenshot regression are still missing (TEST-01/TEST-02).
 5. **No backend dashboards, trace export, or alert routing** (OBS-01); the local `/v1/metrics` foundation now exists.
 6. **Server-side FCM delivery is unverified** (FEAT-05).
-7. **The marketing website is still untracked and has not been deployed with the new headers/upgrade** (WEB-04 / WEB-01 deployment).
 
 A **limited internal dogfood build** can proceed only if it is clearly labelled, uses non-production data, and is not distributed through the Play Store.
 
@@ -44,11 +43,11 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 | TEST-04 | VERIFIED | Stable AGP 9.5.1; full suite and lint pass |
 | REL-10 | IMPLEMENTED | Bounded job retries with due-time sweep; kill/restart injection not run |
 | OBS-01 | PARTIAL / EXTERNAL | `/v1/metrics` golden signals added; dashboards/alert routing need a provider |
-| TEST-01 | IMPLEMENTED | Launch instrumentation test passes on SM-X115; critical-flow UI/E2E still missing |
+| TEST-01 | IMPLEMENTED | 40 standard + 5 opt-in adaptive tests (45 total) pass on SM-X115 (onboarding/focus/activity/accessibility/landscape Home+Focus + two-pane Settings/Progress/Missions/theme+icon preferences/notification undo/Tide Garden/layout/completion); plus 155 Android/KMP host tests for permission state, auth linking, activity completion, celebration thresholds, and timer progression. Automated runtime permission transitions and screenshot regression still missing |
 | TEST-02 | IMPLEMENTED | PR dependency review, k6 load smoke, backend JaCoCo gate, website audit; coverage floor/soak still missing |
 | UX-01 | IMPLEMENTED | Reduced motion honoured across all infinite decorative animations; tablet layout still missing |
 
-**Automated suite:** 102 tests, 0 failures, 0 errors, 0 skipped (4 app unit, 83 Android/KMP host, 15 backend) plus 1 instrumentation launch test on the SM-X115.
+**Automated suite:** 178 tests, 0 failures, 0 errors, 0 skipped (4 app unit, 155 Android/KMP host, 19 backend) plus **40 standard + 5 opt-in adaptive instrumentation tests** (45 total) on the SM-X115.
 **Android lint:** 67 warnings, 0 errors (baseline 80 warnings, 0 errors).
 **Release artifact:** `app-release-unsigned.apk`, 63 MB; `apksigner verify` → `DOES NOT VERIFY`. The env-driven signing path was separately verified with a throwaway keystore (`CN=Nudgey Test`, valid V2 signer), then the throwaway key and artifact were deleted.
 **Device:** Samsung SM-X115, Android 16/API 36 — install, launch, no FATAL/ANR; encrypted session confirmed.
@@ -61,7 +60,7 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 |---|---|---|
 | REL-01 | **External:** Unsigned release / no Play signing | No production keystore or Play Console access; the env-driven signing path was verified with a throwaway key, but a Play-signed AAB was not produced |
 | OPS-02 | **External:** Debug builds use the production backend/Firebase | Requires a staging project; not created here |
-| TEST-01 | Only launch instrumentation; no critical-flow UI/E2E | `AppLaunchTest` passes, but onboarding/focus/activity/theme flows have no device regression suite |
+| TEST-01 | Critical-flow UI coverage partial | 40 standard + 5 opt-in adaptive tests cover launch, onboarding, focus, activity, accessibility/preferences, landscape Home/Focus, two-pane Settings/Progress/Missions, theme/icon preferences, notification undo, Tide Garden details, layout, and completion; 130%/200% large text is device-verified; runtime permission transitions and screenshot regression still have no device suite |
 | TEST-02 | Partial coverage/perf/load/security gates | PR dependency review, k6 smoke, lint/tests exist; no coverage floor, Macrobenchmark, or backend soak |
 
 ### 3.2 P1 — required before public traffic
@@ -75,14 +74,13 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 | SEC-02 | Analytics consent opt-in path not network-verified | Default-off and manifest are verified; provider-level capture after opt-in needs a production Firebase project |
 | SEC-04 | Revoked-token behaviour not integration-tested | Requires a real Firebase user/token; route policy is implemented |
 | REL-02/03/05 | Platform restriction/reboot paths not exercised on-device | Code/build/manifest verified; device-state tests remain |
-| WEB-04 | ~~Website not under version control~~ **Fixed locally** | `website/` is tracked on `main`; remote push/deploy remains a release action |
+| WEB-04 | ~~Website not under version control~~ **Fixed locally** | `website/` is tracked on `main` and the Ocean build is deployed |
 
 ### 3.3 P2/P3 — pending or deferred by scope
 
 - FEAT-04 notification taxonomy (product decision).
 - UX-01 tablet/foldable adaptive layout (reduced-motion handling now implemented).
 - FEAT-02 onboarding goal/Today and FEAT-03 activity-progress integration (product decisions).
-- WEB-03 Ocean theme on the website (missing 1080×2400 captures and tokens).
 - FEAT-01 (iOS shell) is **externally blocked**: no Xcode install, Apple account, or iOS device.
 
 ## 4. Residual risk assessment
@@ -95,7 +93,7 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 | Backend correctness | Medium | Integration suite green; revocation and FCM unverified; jobs lack durable retries |
 | Observability | Medium/High | `/v1/metrics` exposes golden signals locally, but there are no dashboards, trace export, or alerts; incidents are still user-discovered |
 | Release integrity | High | No signed artifact, staging, or rollback |
-| Web | Low/Medium | Upgrade and headers verified locally; site untracked and not deployed with changes |
+| Web | Low | Ocean-first site deployed; build/lint, live QA, and CSP/HSTS verified at the Firebase edge |
 | Test confidence | Medium | Strong host/backend coverage; no UI/E2E/load/security gates |
 
 ## 5. Conditions for a future GO
@@ -105,7 +103,7 @@ A **limited internal dogfood build** can proceed only if it is clearly labelled,
 3. Execute and document a database restore, a production rollback, and an FCM delivery on a physical device.
 4. Add critical-flow UI/instrumentation tests to CI (onboarding, focus, activity, theme, notification permission).
 5. Add backend metrics/alerts with a tested failure injection.
-6. Commit the website (or approve its repository policy), deploy the 16.4.6 build, and verify CSP/HSTS at the production edge.
+6. Keep the website build and CSP/HSTS checks in CI, and redeploy the Ocean build with each release.
 7. Re-run this report’s checks from a clean clone with the release keystore present.
 
 Until then: **NO-GO**, internal dogfood only.
