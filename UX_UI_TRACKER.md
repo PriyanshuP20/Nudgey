@@ -4,7 +4,7 @@
 **Owner:** Design + Android  
 **Branch:** `feature/ocean-theme-enhancement`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
-**Latest verified commit:** `5ac9db5`  
+**Latest verified commit:** `ce10403`  
 **Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
 
 ## Scope
@@ -42,8 +42,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 43 |
-| Next | 0 |
+| Shipped | 44 |
+| Next | 2 |
 | Backlog | 32 |
 | Fixed review findings | 18 |
 | Blocked | 0 |
@@ -95,6 +95,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-39 | Ocean whirlpools rotate behind Settings icon tiles | Ocean identity | `a65dcfe`, `fbacef7` — one shared 7s clock per page with moving glints; icons stay upright; reduced-motion freeze; other themes static |
 | SHIP-40 | Settings hero gear turns inside a small whirlpool | Ocean identity | `b158787` — 16s gear turn and 8s water arcs/glints; Forest static; reduced-motion freeze |
 | SHIP-41 | Tide Garden aquarium: eight fish swim through the reef hero | Ocean identity | `5ac9db5` — detailed vector fish, staggered paths, rising bubbles; Forest static; reduced-motion freeze |
+| SHIP-42 | Guided Tidal Pause breathing: inhale/hold/exhale ring halo, haptics, paused/reduced-motion fallbacks | Ocean identity | `db1c917`, `ce10403` — 4s in / 4s hold / 6s out |
 
 ### Verified snapshot
 
@@ -146,7 +147,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | ID | Item | UX outcome | Priority | Effort | Status | Maps to |
 |---|---|---|---|---|---|---|
 | UX-01 | Pre-focus intention (“What are you focusing on?”) + energy chips; post-focus reflection | Intentional sessions, richer insights | P1 | M | Next | X-03 |
-| UX-02 | Guided breathing on Tidal Pause (ring expands/contracts, haptics, reduced-motion fallback) | A break that actively helps | P1 | S | Next | — |
+| UX-02 | Guided breathing on Tidal Pause (ring expands/contracts, haptics, reduced-motion fallback) | A break that actively helps | P1 | S | Shipped | `db1c917`, `ce10403` |
 | UX-03 | Permission/setup UX: benefit sheet + “Set up” actions for notifications, DND, keep-in-focus; remember “Not now” | Remove dead-ends | P1 | S | Shipped | E-09 — `2536f55` |
 | UX-04 | Feedback & undo: snackbars, undo clear notifications, icon-change confirmation, theme-change haptic | Closure for actions | P1 | S | Shipped | E-07 — `2536f55` |
 | UX-05 | Motion system: 180–240 ms transitions, shared-element activity/garden heroes, predictive back, scroll restoration | Connected navigation | P2 | M | Backlog | E-03 |
