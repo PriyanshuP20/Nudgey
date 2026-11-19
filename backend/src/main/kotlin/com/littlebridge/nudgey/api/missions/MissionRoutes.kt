@@ -58,13 +58,13 @@ fun Route.missionRoutes(services: AppServices) {
     }
 
     get("/rewards/balance") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "balance", 120, 60)
         call.respondData(services.mission.balance(authenticated.user.id))
     }
 
     get("/progress") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "progress", 30, 60)
         call.respondData(services.progress.progress(authenticated.user.id, call.request.queryParameters["timezone"]))
     }

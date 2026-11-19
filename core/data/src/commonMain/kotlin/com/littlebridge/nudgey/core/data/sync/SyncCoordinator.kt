@@ -241,7 +241,7 @@ class SyncCoordinator(
         // Keep each request short: backend applies operations serially and a
         // large batch can exceed the 30s client timeout on slow instances.
         repeat(25) {
-            val ops = store.pending(20)
+            val ops = store.pending(10)
             if (ops.isEmpty()) return
             AppLog.debug("NudgeySync: push ${ops.size} operation(s)")
             val response = api.push(
@@ -298,8 +298,22 @@ class SyncCoordinator(
 
     private suspend fun pullFeed() {
         var cursor = store.state(SyncStore.KEY_CURSOR)
-        repeat(10) {
-            val page = api.pull(cursor)
+        var resetForExpiry = false
+        var pages = 0
+        while (pages < 10) {
+            pages++
+            val page = try {
+                api.pull(cursor)
+            } catch (e: ApiException) {
+                if (!resetForExpiry && e.status == 410 && e.code == "E-SYNC-CURSOR-GONE") {
+                    resetForExpiry = true
+                    AppLog.debug("NudgeySync: cursor expired; re-pulling from the start")
+                    cursor = "0"
+                    store.putState(SyncStore.KEY_CURSOR, "0")
+                    continue
+                }
+                throw e
+            }
             AppLog.debug("NudgeySync: pull ${page.response.results.size} entry(ies)")
             page.response.results.forEach { applyEntry(it) }
             page.response.tombstones.forEach { tombstone ->

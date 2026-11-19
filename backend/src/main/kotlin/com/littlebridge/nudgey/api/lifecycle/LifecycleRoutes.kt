@@ -77,7 +77,7 @@ fun Route.lifecycleRoutes(services: AppServices) {
     }
 
     get("/me/deletion/{jobId}") {
-        val principal = call.requirePrincipal(services.auth)
+        val principal = call.requirePrincipal(services.auth, checkRevoked = true)
         val jobId = Validation.uuid(call.parameters["jobId"], "jobId")
         call.respondData(services.deletion.status(principal, jobId))
     }

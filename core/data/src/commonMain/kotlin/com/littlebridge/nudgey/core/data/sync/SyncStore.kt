@@ -212,6 +212,7 @@ class SyncStore(
         const val KEY_DEVICE_VERSION = "device_version"
         const val KEY_BACKFILL_DONE = "backfill_done"
         const val KEY_FCM_TOKEN = "fcm_token"
+        const val KEY_EXPORT_IDEMPOTENCY = "export_idempotency_key"
 
         fun randomUuid(): String {
             val hex = "0123456789abcdef"

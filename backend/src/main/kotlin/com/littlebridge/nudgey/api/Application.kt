@@ -44,6 +44,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.slf4j.event.Level
+import java.security.MessageDigest
 
 fun main() {
     val config = AppConfig.fromEnv()
@@ -159,7 +160,9 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
         get("/v1/metrics") {
             val token = config.internalJobsToken
             if (token.isNullOrBlank()) notFound()
-            if (call.request.headers[HttpHeaders.Authorization] != "Bearer $token") {
+            val supplied = call.request.headers[HttpHeaders.Authorization]
+            val expected = "Bearer $token"
+            if (supplied == null || !MessageDigest.isEqual(expected.toByteArray(), supplied.toByteArray())) {
                 unauthorized("E-UNAUTHORIZED", "A valid internal token is required")
             }
             call.respond(services.metrics.snapshot())
