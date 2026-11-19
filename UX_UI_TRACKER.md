@@ -42,7 +42,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 
 | Bucket | Count |
 |---|---:|
-| Shipped | 36 |
+| Shipped | 38 |
 | Next | 0 |
 | Backlog | 32 |
 | Fixed review findings | 18 |
@@ -88,6 +88,8 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-32 | ADAPT-03: per-tab Progress scroll restoration | Navigation | `529219d` — `ProgressScrollTest` verifies independent tab offsets |
 | SHIP-33 | PLAT-04 (Ocean): themed monochrome launcher layer | Platform | `693e320` — Classic remains its legacy PNG |
 | SHIP-34 | Living Ocean: clownfish swims the Focus ring and a growing Home school appears in the header water | Ocean identity | `d6520a6` — one fish per 5 completed sessions, capped at 6; reduced-motion aware |
+| SHIP-35 | Activity duration picker: 5/10/15/20/30 minutes (plus the activity default) before starting | Activity UX | `2baa12c` — `ActivityFlowTest` starts a 10-minute walk from a 5-minute activity |
+| SHIP-36 | Living water: drifting sunbeams, surface caustics, glints, and plankton on Home | Ocean identity | `bb92b28` — one blurred canvas, reduced-motion aware; Ocean only |
 
 ### Verified snapshot
 
@@ -150,6 +152,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | UX-10 | Ocean companion selection on Profile; reacts to streak; reduced-motion aware | Delight and identity | P3 | M | Backlog | — |
 | UX-11 | Gentle streak repair flow (“start a new tide today”) | Lower guilt, better retention | P2 | M | Backlog | — |
 | UX-12 | Human insights and empty states (“Your first week starts here”) replacing “No prior data” | Explain, don’t report blanks | P2 | S | Backlog | — |
+| UX-13 | Activity duration choice before starting | Respect the user’s time | P1 | S | Shipped | `2baa12c` |
 
 ## 4. Adaptive and platform
 
@@ -192,6 +195,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | VIS-08 | Replace baked English duration/icon chips in activity art with native overlays or localized assets | Correct ES/HI cards | P2 | M | Shipped | E-05 — `c389cfb` |
 | VIS-09 | Ocean ambient bubbles on every screen | Living Ocean identity | P2 | S | Shipped | `21d8b69` |
 | VIS-10 | Focus-ring fish and growable Home aquarium school | Living Ocean identity | P2 | M | Shipped | `d6520a6` |
+| VIS-11 | Living Home water: sunbeams, moving caustics, glints, plankton | Ocean feels alive | P2 | M | Shipped | `bb92b28` |
 
 ## 7. Review findings still open
 

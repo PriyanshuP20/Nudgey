@@ -272,7 +272,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
   - `NotificationFeedbackTest` (1): seeded history → clear all → Undo restores both rows on device.
   - `TideGardenTest` (1): opens the garden from Progress and verifies the stage detail sheet.
 - **TEST-01b host additions:** `NotificationsViewModelTest` (3: undo restore, empty clear, permission reconciliation), `ActivityCompletionViewModelTest` (3: completion load/stats, missing-session fallback, favorite failure), `TideGardenCelebrationTest` (3: no coral celebration, once per threshold, highest reached), and `FocusViewModelTest` timer progression.
-- **Verification:** standard device suite **35 tests, 0 failures** (30 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **126 automated tests** pass (4 app unit, 107 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
+- **Verification:** standard device suite **36 tests, 0 failures** (31 executed + 5 opt-in adaptive skipped); opt-in adaptive suite **5 tests pass**; **126 automated tests** pass (4 app unit, 107 Android/KMP host, 15 backend). Commits `c83ad0c`, `bbdfa51`, `d4d2312`, `bf99695`, `2536f55`, `100fbea`, `7e42372`, `7de9980`, `54f43cd`.
 - **Remaining:** screenshot regression and staging sync E2E. Runtime permission grant/revoke needs an out-of-process harness because it kills the instrumented app process; the ViewModel reconciliation path is covered, the system-dialog transition is manually verified.
 - **Status:** IMPLEMENTED (onboarding/focus/activity/accessibility/layout/completion/theme/icon/permission-state/Tide Garden covered; screenshot and runtime-permission harness pending)
 
@@ -420,6 +420,14 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 - **Verification:** 30 standard + 5 opt-in adaptive tests pass; 126 host/unit/backend tests pass; lint and UI color lint clean. Device screenshots show the focus fish and Home school.
 - **Status:** VERIFIED
 - **Commit:** `d6520a6`
+
+### Activity duration choice + living Home water
+
+- **Duration:** activity detail now offers 5/10/15/20/30 minutes plus the activity default. The choice is carried into the session ViewModel through a one-shot `ActivityStartOptions`; deep links/recreation fall back to the activity default. `ActivityFlowTest` starts a 10-minute walk from a 5-minute activity and asserts the timer.
+- **Living water:** Home adds drifting sunbeams, moving surface caustics, pulsing glints, and plankton over the static reef art. The layer is blurred to soften beam edges, uses one animation, respects reduced motion, and renders only in Ocean. The existing fish school and ambient bubbles remain.
+- **Verification:** 31 standard + 5 opt-in adaptive tests pass; 126 host/unit/backend tests pass; lint and UI color lint clean. Device screenshots show the duration chips and the animated water/fish Home.
+- **Status:** VERIFIED
+- **Commits:** `2baa12c`, `bb92b28`
 
 ### TEST-02 — Coverage, performance, load, and security gates
 
