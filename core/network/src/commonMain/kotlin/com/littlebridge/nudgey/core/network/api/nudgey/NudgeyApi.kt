@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.core.network.api.nudgey
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -14,6 +15,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
 
@@ -29,6 +31,8 @@ class NudgeyApi(
     private val json: Json = Json { ignoreUnknownKeys = true; isLenient = true; encodeDefaults = true },
 ) {
     private val root = baseUrl.trimEnd('/') + "/v1"
+    private var preferencesEtag: String? = null
+    private var preferencesCache: PreferencesResponseDto? = null
 
     suspend fun me(): MeDto = data { client.get("$root/me") }
 
@@ -41,7 +45,22 @@ class NudgeyApi(
             }
         }
 
-    suspend fun preferences(): PreferencesResponseDto = data { client.get("$root/me/preferences") }
+    suspend fun preferences(): PreferencesResponseDto {
+        val cached = preferencesCache
+        val response = try {
+            client.get("$root/me/preferences") {
+                preferencesEtag?.let { header(HttpHeaders.IfNoneMatch, it) }
+            }
+        } catch (e: ResponseException) {
+            if (e.response.status == HttpStatusCode.NotModified && cached != null) return cached
+            throw e.toApiException()
+        }
+        if (response.status == HttpStatusCode.NotModified && cached != null) return cached
+        val body = response.body<ApiEnvelope<PreferencesResponseDto>>().data
+        preferencesEtag = response.headers[HttpHeaders.ETag]
+        preferencesCache = body
+        return body
+    }
 
     suspend fun registerDevice(request: DeviceRegistrationDto): DeviceDto =
         data {
@@ -62,6 +81,7 @@ class NudgeyApi(
     suspend fun push(operations: List<SyncOperationDto>): PushResponseDto =
         data {
             client.post("$root/sync/push") {
+                timeout { requestTimeoutMillis = 60_000 }
                 contentType(ContentType.Application.Json)
                 setBody(PushRequestDto(operations))
             }
@@ -70,6 +90,7 @@ class NudgeyApi(
     suspend fun pull(cursor: String?): PullPage {
         val envelope = envelope<PullResponseDto> {
             client.get("$root/sync/pull") {
+                timeout { requestTimeoutMillis = 60_000 }
                 cursor?.takeIf { it.isNotBlank() }?.let { parameter("cursor", it) }
                 parameter("limit", 50)
             }

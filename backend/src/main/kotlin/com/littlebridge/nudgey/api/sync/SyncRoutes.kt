@@ -23,6 +23,8 @@ import kotlinx.serialization.json.put
 
 fun Route.syncRoutes(services: AppServices) {
     post("/sync/push") {
+        val authenticated = call.authUser(services, checkRevoked = true)
+        call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "sync-push", 30, 60)
         val raw = call.receiveText()
         if (raw.toByteArray(Charsets.UTF_8).size > 512 * 1024) {
             throw ApiException(HttpStatusCode.PayloadTooLarge, "E-PAYLOAD-TOO-LARGE", "Payload too large", "Split the batch below 512 KB.")
@@ -35,14 +37,12 @@ fun Route.syncRoutes(services: AppServices) {
         if (request.operations.size > 100) {
             throw ApiException(HttpStatusCode.PayloadTooLarge, "E-PAYLOAD-TOO-LARGE", "Payload too large", "At most 100 operations per batch.")
         }
-        val authenticated = call.authUser(services, checkRevoked = true)
-        call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "sync-push", 6, 60)
         val results = services.sync.push(authenticated.user.id, request.operations)
         call.respondData(PushResponseData(results))
     }
 
     get("/sync/pull") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "sync-pull", 30, 60)
         val cursor = Validation.cursor(call.request.queryParameters["cursor"])
         val limit = Validation.pageLimit(call.request.queryParameters["limit"], default = 50, max = 50)
@@ -63,7 +63,7 @@ fun Route.syncRoutes(services: AppServices) {
 
     get("/sync/outbox-status") {
         if (services.config.appEnv != "dev") notFound()
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.respondData(
             buildJsonObject {
                 put("mode", "client-side")

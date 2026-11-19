@@ -34,7 +34,7 @@ import org.koin.dsl.module
 val dataModule: Module = module {
     single { Json { ignoreUnknownKeys = true; isLenient = true } }
     single { SyncStore(get(), get(), get(), get()) }
-    single { ExportManager(get(), get(), get()) }
+    single { ExportManager(get(), get(), get(), get()) }
     single { AccountLifecycleManager(get(), get(), get(), get(), get()) }
     single { SyncCoordinator(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single<SyncScheduler> { get<SyncCoordinator>() }

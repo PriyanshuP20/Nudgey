@@ -17,7 +17,7 @@ import io.ktor.server.routing.post
 
 fun Route.notificationRoutes(services: AppServices) {
     get("/notifications") {
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "notifications", 120, 60)
         val limit = Validation.pageLimit(call.request.queryParameters["limit"], default = 50, max = 50)
         val page = services.notifications.list(
@@ -37,7 +37,7 @@ fun Route.notificationRoutes(services: AppServices) {
 
     post("/notifications/test") {
         if (services.config.appEnv != "dev") forbidden("Test notifications are dev-only")
-        val authenticated = call.authUser(services)
+        val authenticated = call.authUser(services, checkRevoked = true)
         call.enforceRate(services.rateLimiter, authenticated.user.id.toString(), "notification-test", 5, 86_400)
         val response = services.notifications.sendTest(authenticated.user.id)
         call.respond(HttpStatusCode.Accepted, Envelope(response, Meta(call.requestId())))
