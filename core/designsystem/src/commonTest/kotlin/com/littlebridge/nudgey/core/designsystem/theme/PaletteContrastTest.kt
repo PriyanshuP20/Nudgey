@@ -19,6 +19,7 @@ class PaletteContrastTest {
         "Forest" to FOREST_PALETTE,
         "Ocean" to OCEAN_PALETTE,
         "Ocean Light" to OCEAN_LIGHT_PALETTE,
+        "Simple Light" to LIGHT_PALETTE,
         "Dark" to DARK_PALETTE,
     )
 

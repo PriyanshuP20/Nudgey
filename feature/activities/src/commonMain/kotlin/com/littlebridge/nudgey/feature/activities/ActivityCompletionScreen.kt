@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -55,6 +56,7 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHo
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -337,7 +339,7 @@ private fun CompletionMetrics(durationMinutes: Int, streakDays: Int) {
         )
         CompletionDivider()
         CompletionMetric(
-            icon = Icons.Outlined.Spa,
+            icon = themeMotif(Icons.Outlined.Spa, Icons.Outlined.WaterDrop),
             value = pluralStringResource(Res.plurals.activity_streak_days, streakDays, streakDays),
             label = stringResource(Res.string.activity_completed_streak),
         )

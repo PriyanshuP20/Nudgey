@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
             val resolvedTheme = themeChoice.resolve(isSystemInDarkTheme())
             val darkTheme = when (resolvedTheme) {
                 ThemeId.FOREST, ThemeId.OCEAN, ThemeId.DARK -> true
-                ThemeId.WHITE -> false
+                ThemeId.OCEAN_LIGHT, ThemeId.LIGHT -> false
             }
             var showSplash by rememberSaveable { mutableStateOf(showSplashOnStart) }
             var showValueProps by rememberSaveable { mutableStateOf(!hasSeenValueProps) }
@@ -106,7 +106,8 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 window.navigationBarColor = when (resolvedTheme) {
                     ThemeId.FOREST -> 0xFF071A16.toInt()
                     ThemeId.OCEAN -> 0xFF02121F.toInt()
-                    ThemeId.WHITE -> 0xFFF4FCFD.toInt()
+                    ThemeId.OCEAN_LIGHT -> 0xFFF4FCFD.toInt()
+                    ThemeId.LIGHT -> 0xFFFAFAFA.toInt()
                     ThemeId.DARK -> 0xFF0B0C0B.toInt()
                 }
                 window.isNavigationBarContrastEnforced = false
@@ -152,7 +153,8 @@ class MainActivity : ComponentActivity(), KoinComponent {
             when (resolved) {
                 ThemeId.FOREST -> R.style.Theme_Nudgey_WindowBg_Forest
                 ThemeId.OCEAN -> R.style.Theme_Nudgey_WindowBg_Ocean
-                ThemeId.WHITE -> R.style.Theme_Nudgey_WindowBg_White
+                ThemeId.OCEAN_LIGHT -> R.style.Theme_Nudgey_WindowBg_OceanLight
+                ThemeId.LIGHT -> R.style.Theme_Nudgey_WindowBg_Light
                 ThemeId.DARK -> R.style.Theme_Nudgey_WindowBg_Dark
             },
         )

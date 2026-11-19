@@ -98,6 +98,7 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
@@ -129,10 +130,12 @@ internal object SettingsColors {
         @Composable get() = nudgeyTheme().palette.accent
     /** Success hue: aqua in Ocean identities, brand green elsewhere. */
     val Green: Color
-        @Composable get() = if (nudgeyTheme().id.isOcean) {
-            nudgeyTheme().palette.accent
-        } else {
-            Color(0xFF22C55E) // theme-allow: Forest semantic hue
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isOcean || theme.id == ThemeId.LIGHT -> theme.palette.accent
+                else -> Color(0xFF22C55E) // theme-allow: Forest semantic hue
+            }
         }
     val Text: Color
         @Composable get() = nudgeyTheme().palette.textHigh
@@ -142,16 +145,19 @@ internal object SettingsColors {
         @Composable get() = nudgeyTheme().palette.textLow
     /** Secondary accent: aqua in Ocean identities, mint elsewhere. */
     val Teal: Color
-        @Composable get() = if (nudgeyTheme().id.isOcean) {
-            nudgeyTheme().palette.accent
-        } else {
-            Color(0xFF34D399) // theme-allow: Forest semantic hue
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isOcean || theme.id == ThemeId.LIGHT -> theme.palette.accent
+                else -> Color(0xFF34D399) // theme-allow: Forest semantic hue
+            }
         }
     /** Warm highlight: sand in Ocean Light, aqua in Ocean, gold in Forest. */
     val Gold: Color
         @Composable get() {
             val theme = nudgeyTheme()
             return when {
+                theme.id == ThemeId.LIGHT -> theme.palette.accentTertiary
                 !theme.id.isOcean -> ForestGold
                 theme.isDark -> theme.palette.accentSecondary
                 else -> theme.palette.accentTertiary
@@ -159,19 +165,24 @@ internal object SettingsColors {
         }
     /** Violet highlight for Forest; Ocean identities use their aqua token. */
     val Purple: Color
-        @Composable get() = if (nudgeyTheme().id.isOcean) {
-            nudgeyTheme().palette.accent
-        } else {
-            ForestPurple
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id == ThemeId.LIGHT -> theme.palette.accentSecondary
+                theme.id.isOcean -> theme.palette.accent
+                else -> ForestPurple
+            }
         }
     private val ForestGold = Color(0xFFFFD34D) // theme-allow: Forest semantic hue
     private val ForestPurple = Color(0xFFC7A2FF) // theme-allow: Forest semantic hue
     /** Cool highlight: ocean blue in Ocean identities, sky blue elsewhere. */
     val Blue: Color
-        @Composable get() = if (nudgeyTheme().id.isOcean) {
-            nudgeyTheme().palette.accentSecondary
-        } else {
-            Color(0xFF8FC7FF) // theme-allow: Forest semantic hue
+        @Composable get() {
+            val theme = nudgeyTheme()
+            return when {
+                theme.id.isOcean || theme.id == ThemeId.LIGHT -> theme.palette.accentSecondary
+                else -> Color(0xFF8FC7FF) // theme-allow: Forest semantic hue
+            }
         }
     val Coral: Color
         @Composable get() = nudgeyTheme().palette.danger

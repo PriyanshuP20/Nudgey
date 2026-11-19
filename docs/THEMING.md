@@ -1,7 +1,7 @@
 # Theming — packs, art slots, and Ocean
 
-> **Current build:** System, Forest, Ocean, Ocean Light, and Dark; default **Forest**. System resolves
-> to Ocean Light on a light OS and Dark on a dark OS. Current status: [`STATUS.md`](STATUS.md).
+> **Current build:** System, Forest, Ocean, Ocean Light, Simple Light, and Dark; default **Forest**.
+> System resolves to Simple Light on a light OS and Dark on a dark OS. Current status: [`STATUS.md`](STATUS.md).
 
 Nudgey treats a theme as a small bundle of **color + copy + art**, not just a color scheme.
 
@@ -16,7 +16,7 @@ NudgeyThemeBundle
   └─ theme assets           ThemeAssetSlot → drawable
 ```
 
-`NudgeyPalette` also exposes `accentSecondary` and `accentTertiary` for gradients, progress rings, and glows. Ocean maps these to aqua and coral; Ocean Light swaps in deep teal, ocean blue, sand, and coral on pale surfaces; Forest/Dark keep the existing green stops. Theme-aware components change with the identity instead of importing Forest constants.
+`NudgeyPalette` also exposes `accentSecondary` and `accentTertiary` for gradients, progress rings, and glows. Ocean maps these to aqua and coral; Ocean Light swaps in deep teal, ocean blue, sand, and coral on pale surfaces; Simple Light uses charcoal and zinc only; Forest/Dark keep the existing green stops. Theme-aware components change with the identity instead of importing Forest constants.
 
 ## Shipped identities
 
@@ -24,7 +24,8 @@ NudgeyThemeBundle
 |---|---|---|---|
 | Forest | Bundled PNGs | Bundled PNGs | Focus Tree |
 | Ocean | Procedural deep-water painter | Generated Ocean PNGs | Tide Garden / reef copy |
-| Ocean Light (`WHITE`) | Bright aqua palette gradient | Shipped Ocean PNG pack | Tide Garden / reef copy |
+| Ocean Light (`OCEAN_LIGHT`) | Bright aqua palette gradient | Shipped Ocean PNG pack | Tide Garden / reef copy |
+| Simple Light (`LIGHT`) | Neutral paper gradient | Generated neutral line-art pack | Focus journey copy |
 | Dark | Palette gradient | Forest fallbacks | Focus Tree |
 
 ## Adding art
@@ -64,12 +65,23 @@ Output: `core/designsystem/src/commonMain/composeResources/drawable/ocean_*.png`
 Android notification art and wave icons live in `app/src/main/res/drawable-nodpi/` and
 `app/src/main/res/drawable/ocean_ic_*.xml`.
 
+### Generated Simple Light assets
+
+Simple Light uses a separate neutral line-art pack, also deterministic:
+
+```bash
+python3 scripts/generate_light_art.py
+```
+
+Output: `core/designsystem/src/commonMain/composeResources/drawable/light_*.png`.
+The pack is grayscale geometry only — rings, glyphs, and paper gradients.
+
 ## Backdrops
 `themedBackdrop(slot, forestPainter)` now resolves:
 
 - **Forest** → the bundled PNG passed by the feature
 - **Ocean** → bundled deep-water scene (`ocean_backdrop.jpg`: surface rays + reef floor), with the glass overlays preserving text contrast
-- **Ocean Light / Dark** → `palette.backdropGradient`
+- **Ocean Light / Simple Light / Dark** → `palette.backdropGradient`
 
 All full-screen surfaces that already call `themedBackdrop` get Ocean automatically:
 login, home, focus, missions, progress, settings, splash.
@@ -84,7 +96,7 @@ login, home, focus, missions, progress, settings, splash.
 
 Add fields here when a new theme needs different wording rather than duplicating whole screens.
 
-Ocean and Ocean Light share both the growth journey (“Your Tide Garden”) and the break flow (“Tidal pause”, “Let the tide reset”, “Drift a little longer”). `ThemeId.isOcean` is the identity check; `ThemeId.WHITE` is the light member of that family.
+Ocean and Ocean Light share both the growth journey (“Your Tide Garden”) and the break flow (“Tidal pause”, “Let the tide reset”, “Drift a little longer”). `ThemeId.isOcean` is the identity check; `ThemeId.OCEAN_LIGHT` is the light member of that family. `ThemeId.LIGHT` is the separate neutral theme.
 
 ## Adding another theme
 

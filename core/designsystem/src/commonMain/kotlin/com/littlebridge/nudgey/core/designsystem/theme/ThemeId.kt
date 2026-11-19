@@ -7,14 +7,15 @@ package com.littlebridge.nudgey.core.designsystem.theme
 enum class ThemeId {
     FOREST,
     OCEAN,
-    WHITE,
+    OCEAN_LIGHT,
+    LIGHT,
     DARK;
 
     /**
-     * Ocean and Ocean Light (WHITE) share one identity: artwork, copy, motifs,
-     * and feature accents. Brightness still comes from the bundle's isDark.
+     * Ocean and Ocean Light share one identity: artwork, copy, motifs, and
+     * feature accents. Brightness still comes from the bundle's isDark.
      */
-    val isOcean: Boolean get() = this == OCEAN || this == WHITE
+    val isOcean: Boolean get() = this == OCEAN || this == OCEAN_LIGHT
 }
 
 /**
@@ -26,14 +27,16 @@ enum class ThemeChoice {
     SYSTEM,
     FOREST,
     OCEAN,
-    WHITE,
+    OCEAN_LIGHT,
+    LIGHT,
     DARK;
 
     fun resolve(systemDark: Boolean): ThemeId = when (this) {
-        SYSTEM -> if (systemDark) ThemeId.DARK else ThemeId.WHITE
+        SYSTEM -> if (systemDark) ThemeId.DARK else ThemeId.LIGHT
         FOREST -> ThemeId.FOREST
         OCEAN -> ThemeId.OCEAN
-        WHITE -> ThemeId.WHITE
+        OCEAN_LIGHT -> ThemeId.OCEAN_LIGHT
+        LIGHT -> ThemeId.LIGHT
         DARK -> ThemeId.DARK
     }
 
@@ -43,12 +46,13 @@ enum class ThemeChoice {
          * shipped identity (the old v1 default of LIGHT was accidental).
          */
         fun fromStored(raw: String?): ThemeChoice = when (raw) {
-            "LIGHT" -> WHITE   // v1 schema: LIGHT meant the neutral light scheme
-            "DARK" -> DARK     // v1 schema: DARK meant the dark scheme
+            "WHITE" -> OCEAN_LIGHT // previous enum name for the Ocean light theme
+            "OCEAN_LIGHT" -> OCEAN_LIGHT
+            "LIGHT" -> LIGHT        // v1 and current neutral light
+            "DARK" -> DARK
             "SYSTEM" -> SYSTEM
             "FOREST" -> FOREST
             "OCEAN" -> OCEAN
-            "WHITE" -> WHITE
             else -> FOREST
         }
     }

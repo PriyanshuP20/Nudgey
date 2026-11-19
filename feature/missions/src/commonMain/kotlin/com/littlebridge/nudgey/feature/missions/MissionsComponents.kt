@@ -86,6 +86,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
@@ -734,7 +735,7 @@ internal fun MissionLevelCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MissionIconTile(
-                icon = if (nudgeyTheme().id.isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco,
+                icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
                 tint = palette.accentInk,
                 container = palette.accentInk.copy(alpha = 0.16f),
                 size = 42.dp,

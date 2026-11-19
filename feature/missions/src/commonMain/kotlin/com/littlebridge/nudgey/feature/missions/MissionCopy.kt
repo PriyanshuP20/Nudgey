@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -41,17 +43,17 @@ internal data class MissionVisual(
 internal fun missionVisual(definition: MissionDefinition): MissionVisual {
     val theme = nudgeyTheme()
     val palette = theme.palette
-    val isOcean = theme.id.isOcean
+    val neutral = theme.id == ThemeId.LIGHT
     return when (definition.rule) {
         MissionId.FOCUS_25 -> MissionVisual(
-            icon = if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco,
+            icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
             tint = palette.accentInk,
             container = palette.accentInk.copy(alpha = 0.16f),
         )
         MissionId.SHORT_BREAK -> MissionVisual(
-            icon = if (isOcean) Icons.Outlined.WaterDrop else Icons.Outlined.Spa,
-            tint = WarmAmber,
-            container = WarmAmber.copy(alpha = 0.18f),
+            icon = themeMotif(Icons.Outlined.Spa, Icons.Outlined.WaterDrop),
+            tint = if (neutral) palette.accentSecondary else WarmAmber,
+            container = (if (neutral) palette.accentSecondary else WarmAmber).copy(alpha = 0.18f),
         )
         MissionId.SOCIAL_FREE -> MissionVisual(
             icon = Icons.Outlined.MenuBook,
@@ -75,11 +77,11 @@ internal fun missionVisual(definition: MissionDefinition): MissionVisual {
         )
         MissionId.SEVEN_DAY_CHALLENGE -> MissionVisual(
             icon = Icons.Outlined.Star,
-            tint = WarmAmber,
-            container = WarmAmber.copy(alpha = 0.18f),
+            tint = if (neutral) palette.accentSecondary else WarmAmber,
+            container = (if (neutral) palette.accentSecondary else WarmAmber).copy(alpha = 0.18f),
         )
         null -> MissionVisual(
-            icon = if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco,
+            icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
             tint = palette.accent,
             container = palette.accent.copy(alpha = 0.16f),
         )
@@ -184,13 +186,23 @@ internal fun missionPeriodLabel(period: MissionPeriod): String = when (period) {
 
 @Composable
 internal fun missionLevelStageLabel(stage: MissionLevelStage): String {
-    if (nudgeyTheme().id.isOcean) {
+    val id = nudgeyTheme().id
+    if (id.isOcean) {
         return when (stage) {
             MissionLevelStage.SEEDLING -> stringResource(Res.string.progress_garden_stage_coral)
             MissionLevelStage.GROWING -> stringResource(Res.string.progress_garden_stage_jellyfish)
             MissionLevelStage.FLOURISHING -> stringResource(Res.string.progress_garden_stage_manta)
             MissionLevelStage.BLOOMING, MissionLevelStage.ROOTED ->
                 stringResource(Res.string.progress_garden_stage_turtle)
+        }
+    }
+    if (id == ThemeId.LIGHT) {
+        return when (stage) {
+            MissionLevelStage.SEEDLING -> stringResource(Res.string.progress_light_stage_starter)
+            MissionLevelStage.GROWING -> stringResource(Res.string.progress_light_stage_building)
+            MissionLevelStage.FLOURISHING -> stringResource(Res.string.progress_light_stage_steady)
+            MissionLevelStage.BLOOMING -> stringResource(Res.string.progress_light_stage_focused)
+            MissionLevelStage.ROOTED -> stringResource(Res.string.progress_light_stage_consistent)
         }
     }
     return when (stage) {

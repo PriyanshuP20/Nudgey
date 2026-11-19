@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.activity.RemoteActivity
@@ -137,7 +138,9 @@ private val seeds = listOf(
 
 @Composable
 internal fun rememberFeaturedActivities(): List<FeaturedActivity> {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val neutral = theme.id == ThemeId.LIGHT
     val repository = koinInject<ActivityContentRepository>()
     val snapshot by repository.snapshot.collectAsState()
     val language by koinInject<LocaleController>().current.collectAsState()
@@ -151,17 +154,18 @@ internal fun rememberFeaturedActivities(): List<FeaturedActivity> {
                 title = stringResource(value.title),
                 duration = stringResource(value.duration),
                 icon = value.icon,
-                tint = seedTint(index, palette.accent, palette.danger),
+                tint = if (neutral) palette.accent else seedTint(index, palette.accent, palette.danger),
                 image = value.image,
                 artSlot = value.artSlot,
             )
         }
     }
 
-    return snapshot.items
+    val items = snapshot.items
         .sortedByDescending { it.popularity }
         .take(4)
         .mapNotNull { remote -> remote.toFeatured(language.tag, palette.accent, palette.danger) }
+    return if (neutral) items.map { it.copy(tint = palette.accent) } else items
 }
 
 private fun seedTint(index: Int, accent: Color, danger: Color): Color = when (index) {

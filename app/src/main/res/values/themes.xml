@@ -17,8 +17,12 @@
         <item name="android:windowBackground">@color/nudgey_window_background_ocean</item>
     </style>
 
-    <style name="Theme.Nudgey.WindowBg.White" parent="Theme.Nudgey">
-        <item name="android:windowBackground">@color/nudgey_window_background_white</item>
+    <style name="Theme.Nudgey.WindowBg.OceanLight" parent="Theme.Nudgey">
+        <item name="android:windowBackground">@color/nudgey_window_background_ocean_light</item>
+    </style>
+
+    <style name="Theme.Nudgey.WindowBg.Light" parent="Theme.Nudgey">
+        <item name="android:windowBackground">@color/nudgey_window_background_light</item>
     </style>
 
     <style name="Theme.Nudgey.WindowBg.Dark" parent="Theme.Nudgey">

@@ -184,6 +184,59 @@ val OCEAN_LIGHT_PALETTE = NudgeyPalette(
 )
 
 // ---------------------------------------------------------------------------
+// LIGHT — plain neutral surfaces. Charcoal accent, grayscale glass, no
+// green/blue identity tint. Intentionally the quietest theme.
+// ---------------------------------------------------------------------------
+
+val LIGHT_PALETTE = NudgeyPalette(
+    accent = Color(0xFF18181B),
+    accentInk = Color(0xFF3F3F46),
+    onAccent = Color.White,
+    accentGlow = Color(0xFF71717A),
+    danger = Color(0xFFB91C1C),
+    onDanger = Color.White,
+    accentSecondary = Color(0xFF52525B),
+    accentTertiary = Color(0xFF71717A),
+
+    textHigh = Color(0xFF18181B).copy(alpha = 0.92f),
+    textMid = Color(0xFF18181B).copy(alpha = 0.72f),
+    textLow = Color(0xFF18181B).copy(alpha = 0.62f),
+    textFaint = Color(0xFF18181B).copy(alpha = 0.46f),
+
+    glassTintTop = Color(0xF2FFFFFF),
+    glassTintBottom = Color(0xEEF7F7F8),
+    glassBorderTop = Color(0xFF18181B).copy(alpha = 0.18f),
+    glassBorderBottom = Color(0xFF18181B).copy(alpha = 0.05f),
+    glassSheen = Color.White.copy(alpha = 0.42f),
+    glassOverlaySolid = Color(0xF7FFFFFF),
+
+    screenOverlayTop = Color(0x8AFFFFFF),
+    screenOverlayMid = Color(0xB3F7F7F8),
+    screenOverlayBottom = Color(0xE6EFEFF1),
+
+    nav = NavPillTokens(
+        barTop = Color(0xD9FFFFFF),
+        barBottom = Color(0xEEF4F4F5),
+        barMid = Color(0xE3FAFAFA),
+        borderTop = Color(0x3318181B),
+        borderBottom = Color(0x1418181B),
+        glassHighlight = Color(0x55FFFFFF),
+        glassTint = Color(0x1A18181B),
+        activeIcon = Color.White,
+        activeLabel = Color.White,
+        activeBorder = Color(0xFF18181B),
+        activeFillTop = Color(0xF027272A),
+        activeFillBottom = Color(0xF018181B),
+        inactiveIcon = Color(0xFF52525B),
+        inactiveLabel = Color(0xFF3F3F46),
+        badge = Color(0xFFB91C1C),
+        glow = Color(0xFFA1A1AA),
+    ),
+
+    backdropGradient = listOf(Color(0xFFFAFAFA), Color(0xFFF4F4F5), Color(0xFFEFEFF1)),
+)
+
+// ---------------------------------------------------------------------------
 // DARK — neutral charcoal (deliberately not green), lime accent.
 // ---------------------------------------------------------------------------
 

@@ -8,6 +8,13 @@ import com.littlebridge.nudgey.localization.focus_break_title_short
 import com.littlebridge.nudgey.localization.focus_settings_ambient_desc
 import com.littlebridge.nudgey.localization.progress_focus_tree
 import com.littlebridge.nudgey.localization.progress_focus_tree_desc
+import com.littlebridge.nudgey.localization.theme_light_ambient_desc
+import com.littlebridge.nudgey.localization.theme_light_break_body
+import com.littlebridge.nudgey.localization.theme_light_break_eyebrow
+import com.littlebridge.nudgey.localization.theme_light_break_title_long
+import com.littlebridge.nudgey.localization.theme_light_break_title_short
+import com.littlebridge.nudgey.localization.theme_light_focus_journey_body
+import com.littlebridge.nudgey.localization.theme_light_focus_journey_title
 import com.littlebridge.nudgey.localization.theme_ocean_ambient_desc
 import com.littlebridge.nudgey.localization.theme_ocean_break_body
 import com.littlebridge.nudgey.localization.theme_ocean_break_eyebrow
@@ -50,4 +57,14 @@ internal val OCEAN_COPY = NudgeyThemeCopy(
     breakTitleShort = Res.string.theme_ocean_break_title_short,
     breakTitleLong = Res.string.theme_ocean_break_title_long,
     breakBody = Res.string.theme_ocean_break_body,
+)
+
+internal val LIGHT_COPY = NudgeyThemeCopy(
+    focusJourneyTitle = Res.string.theme_light_focus_journey_title,
+    focusJourneyBody = Res.string.theme_light_focus_journey_body,
+    ambientDescription = Res.string.theme_light_ambient_desc,
+    breakEyebrow = Res.string.theme_light_break_eyebrow,
+    breakTitleShort = Res.string.theme_light_break_title_short,
+    breakTitleLong = Res.string.theme_light_break_title_long,
+    breakBody = Res.string.theme_light_break_body,
 )

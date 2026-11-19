@@ -970,7 +970,8 @@ private fun themeChoiceLabel(choice: ThemeChoice): String = when (choice) {
     ThemeChoice.SYSTEM -> stringResource(Res.string.theme_system)
     ThemeChoice.FOREST -> stringResource(Res.string.theme_forest)
     ThemeChoice.OCEAN -> stringResource(Res.string.theme_ocean)
-    ThemeChoice.WHITE -> stringResource(Res.string.theme_white)
+    ThemeChoice.OCEAN_LIGHT -> stringResource(Res.string.theme_ocean_light)
+    ThemeChoice.LIGHT -> stringResource(Res.string.theme_light)
     ThemeChoice.DARK -> stringResource(Res.string.theme_dark)
 }
 

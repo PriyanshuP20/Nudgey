@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
 import androidx.compose.runtime.Composable
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
@@ -219,13 +220,23 @@ internal fun progressMilestoneName(milestone: StreakMilestone): String = when (m
 
 @Composable
 internal fun progressTreeStageLabel(stage: ProgressTreeStage): String {
-    if (nudgeyTheme().id.isOcean) {
+    val id = nudgeyTheme().id
+    if (id.isOcean) {
         return when (stage) {
             ProgressTreeStage.SEEDLING -> stringResource(Res.string.progress_garden_stage_coral)
             ProgressTreeStage.GROWING -> stringResource(Res.string.progress_garden_stage_jellyfish)
             ProgressTreeStage.FLOURISHING -> stringResource(Res.string.progress_garden_stage_manta)
             ProgressTreeStage.BLOOMING, ProgressTreeStage.ROOTED ->
                 stringResource(Res.string.progress_garden_stage_turtle)
+        }
+    }
+    if (id == ThemeId.LIGHT) {
+        return when (stage) {
+            ProgressTreeStage.SEEDLING -> stringResource(Res.string.progress_light_stage_starter)
+            ProgressTreeStage.GROWING -> stringResource(Res.string.progress_light_stage_building)
+            ProgressTreeStage.FLOURISHING -> stringResource(Res.string.progress_light_stage_steady)
+            ProgressTreeStage.BLOOMING -> stringResource(Res.string.progress_light_stage_focused)
+            ProgressTreeStage.ROOTED -> stringResource(Res.string.progress_light_stage_consistent)
         }
     }
     return when (stage) {

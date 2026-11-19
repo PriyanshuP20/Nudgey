@@ -39,12 +39,21 @@ object NudgeyThemeBundles {
     )
 
     /** Ocean Light: the bright half of the Ocean identity. */
-    val WHITE = NudgeyThemeBundle(
-        id = ThemeId.WHITE,
+    val OCEAN_LIGHT = NudgeyThemeBundle(
+        id = ThemeId.OCEAN_LIGHT,
         isDark = false,
         material = OceanLightColorScheme,
         palette = OCEAN_LIGHT_PALETTE,
         copy = OCEAN_COPY,
+    )
+
+    /** Plain neutral light: no forest or ocean identity. */
+    val LIGHT = NudgeyThemeBundle(
+        id = ThemeId.LIGHT,
+        isDark = false,
+        material = NeutralLightColorScheme,
+        palette = LIGHT_PALETTE,
+        copy = LIGHT_COPY,
     )
 
     /** Neutral charcoal surfaces ("Basic Dark"). */
@@ -58,7 +67,8 @@ object NudgeyThemeBundles {
     fun of(id: ThemeId): NudgeyThemeBundle = when (id) {
         ThemeId.FOREST -> FOREST
         ThemeId.OCEAN -> OCEAN
-        ThemeId.WHITE -> WHITE
+        ThemeId.OCEAN_LIGHT -> OCEAN_LIGHT
+        ThemeId.LIGHT -> LIGHT
         ThemeId.DARK -> DARK
     }
 }

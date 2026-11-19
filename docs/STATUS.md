@@ -14,7 +14,7 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 |---|---|
 | Android app | ✅ Builds, installs, and runs on the connected Samsung SM-X115 (Android 16 / API 36) |
 | Core daily loop | ✅ Home, Focus, Activities, Missions, Progress, Profile, Notifications, Settings |
-| Themes | ✅ System, Forest, Ocean, Ocean Light, Dark; default **Forest**; Ocean Light uses the Ocean palette, artwork, and copy |
+| Themes | ✅ System, Forest, Ocean, Ocean Light, Simple Light, Dark; default **Forest**; Ocean Light uses the Ocean palette/art/copy, Simple Light is neutral |
 | Auth | ✅ `nudgey.authMode=provider` with Firebase; guest mode available |
 | Backend | ✅ Live at `https://nudgey.onrender.com`; database and auth ready |
 | Server-driven content | ✅ Activities, missions, quotes, reminder templates, config, update policy, feature flags |
@@ -44,11 +44,11 @@ Production-readiness remediation is tracked in [`../PRODUCTION_REMEDIATION_TRACK
 | **System** | Light OS → Ocean Light, dark OS → Dark, matching the app's `ThemeChoice.resolve` |
 | **Forest** | Default; shipped Nudgey identity |
 | **Ocean** | Deep-water identity with a bundled rays-and-reef backdrop, coral sapling art, Tide Garden copy, Tidal-pause break copy, and aqua/coral gradients |
-| **Ocean Light** (`WHITE`) | Bright aqua surfaces with the Ocean palette, Ocean artwork, and Tide Garden copy |
+| **Ocean Light** (`OCEAN_LIGHT`) | Bright aqua surfaces with the Ocean palette, Ocean artwork, and Tide Garden copy |
+| **Simple Light** (`LIGHT`) | Plain neutral surfaces, charcoal accent, grayscale line art; no forest or ocean identity |
 | **Dark** | Neutral charcoal palette |
 
-The theme picker is in Settings → Personalization → Appearance. The Android app and website now
-expose the same five themes; the website uses the supplied Ocean screen set and an Ocean art pack.
+The theme picker is in Settings → Personalization → Appearance. The Android app exposes six themes; the website currently mirrors the original five with the supplied Ocean screen set and an Ocean art pack.
 
 ---
 
