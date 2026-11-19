@@ -7,15 +7,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.graphicsLayer
-import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
-import kotlin.math.cos
-import kotlin.math.sin
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,27 +24,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.MailOutline
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.Logout
+import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,8 +57,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -81,16 +78,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
-import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.common.LauncherIcon
 import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyThemeBundles
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
@@ -101,6 +100,8 @@ import com.littlebridge.nudgey.feature.settings.resources.app_icon_classic
 import com.littlebridge.nudgey.feature.settings.resources.app_icon_ocean
 import com.littlebridge.nudgey.feature.settings.resources.settings_hero_bell
 import com.littlebridge.nudgey.localization.*
+import kotlin.math.cos
+import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -823,7 +824,7 @@ private fun SettingsNotificationsDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(NudgeyRadius.Medium),
                     tintTop = palette.glassBorderTop.copy(alpha = 0.08f),
                     tintBottom = palette.glassBorderBottom.copy(alpha = 0.04f),
                     borderBrush = Brush.verticalGradient(
@@ -981,7 +982,7 @@ private fun ThemePreviewTile(
     val palette = preview.palette
     val hapticsEnabled = LocalHapticsEnabled.current
     val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Medium)
     Column(
         modifier = modifier
             .testTag("theme_${choice.name.lowercase()}")
@@ -1090,7 +1091,7 @@ private fun LauncherIconOption(
     val palette = nudgeyTheme().palette
     val hapticsEnabled = LocalHapticsEnabled.current
     val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = modifier
@@ -1102,7 +1103,7 @@ private fun LauncherIconOption(
                     shape = shape,
                 )
                 .padding(4.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(NudgeyRadius.Medium))
                 .clickable(role = Role.RadioButton) {
                     if (hapticsEnabled) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

@@ -57,14 +57,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -81,8 +81,9 @@ import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.common.AppError
 import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.common.AppLog
-import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
+import com.littlebridge.nudgey.core.common.UrlOpener
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -91,10 +92,10 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
-import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.auth.resources.Res as AuthRes
 import com.littlebridge.nudgey.feature.auth.resources.auth_background
 import com.littlebridge.nudgey.feature.auth.resources.google_g
+import com.littlebridge.nudgey.localization.*
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -102,7 +103,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-private val CardShape = RoundedCornerShape(28.dp)
+private val CardShape = RoundedCornerShape(NudgeyRadius.XXLarge)
 private val FieldShape = RoundedCornerShape(17.dp)
 private val PillShape = RoundedCornerShape(50)
 private val GoogleWhite = Color(0xFFF2F4F1) // theme-allow: Google-branded button surface
@@ -175,11 +176,11 @@ fun LoginScreen(
                 modifier = Modifier
                     .shadow(
                         elevation = 18.dp,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(NudgeyRadius.Large),
                         ambientColor = palette.accent.copy(alpha = 0.30f),
                         spotColor = palette.accent.copy(alpha = 0.18f),
                     )
-                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(20.dp)),
+                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(NudgeyRadius.Large)),
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -409,7 +410,7 @@ private fun AuthCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .nudgeyStaticGlass(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(NudgeyRadius.Small),
                         tintTop = palette.danger.copy(alpha = 0.13f),
                         tintBottom = palette.danger.copy(alpha = 0.05f),
                         sheenAlpha = palette.glassSheen.alpha,
@@ -903,11 +904,11 @@ fun GuestUpgradeScreen(
                 modifier = Modifier
                     .shadow(
                         elevation = 16.dp,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(NudgeyRadius.Large),
                         ambientColor = palette.accent.copy(alpha = 0.28f),
                         spotColor = palette.accent.copy(alpha = 0.16f),
                     )
-                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(18.dp)),
+                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(NudgeyRadius.Large)),
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -940,7 +941,7 @@ fun GuestUpgradeScreen(
                         .fillMaxWidth()
                         .widthIn(max = 430.dp)
                         .nudgeyStaticGlass(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(NudgeyRadius.Medium),
                             tintTop = palette.danger.copy(alpha = 0.14f),
                             tintBottom = palette.danger.copy(alpha = 0.05f),
                             sheenAlpha = palette.glassSheen.alpha,
@@ -1085,7 +1086,7 @@ fun GuestUpgradeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .nudgeyStaticGlass(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(NudgeyRadius.Small),
                                 tintTop = palette.danger.copy(alpha = 0.13f),
                                 tintBottom = palette.danger.copy(alpha = 0.05f),
                                 sheenAlpha = palette.glassSheen.alpha,
@@ -1266,7 +1267,7 @@ private fun GuestProgressChoiceDialog(
                 .fillMaxWidth()
                 .padding(20.dp)
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassTintTop,
                     tintBottom = palette.glassTintBottom,
                     borderBrush = Brush.verticalGradient(
@@ -1329,9 +1330,9 @@ private fun GuestProgressGist(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(palette.glassBorderBottom)
-            .border(1.dp, palette.glassBorderBottom.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+            .border(1.dp, palette.glassBorderBottom.copy(alpha = 0.10f), RoundedCornerShape(NudgeyRadius.Large))
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1435,9 +1436,9 @@ private fun GuestProgressOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(accent.copy(alpha = 0.10f))
-            .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(18.dp))
+            .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(NudgeyRadius.Large))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1486,7 +1487,7 @@ private fun GoogleLinkDialog(
                 .fillMaxWidth()
                 .padding(20.dp)
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassTintTop,
                     tintBottom = palette.glassTintBottom,
                     borderBrush = Brush.verticalGradient(
@@ -1649,7 +1650,7 @@ private fun GuestConfirmDialog(
                 .fillMaxWidth()
                 .padding(20.dp)
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassTintTop,
                     tintBottom = palette.glassTintBottom,
                     borderBrush = Brush.verticalGradient(

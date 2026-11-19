@@ -4,13 +4,13 @@ package com.littlebridge.nudgey.feature.progress
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -54,17 +54,17 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,22 +73,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.drawOceanFish
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
-import com.littlebridge.nudgey.core.domain.progress.GardenCelebrationStore
-import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
+import com.littlebridge.nudgey.core.domain.progress.GardenCelebrationStore
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_forest_bg
 import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
+import kotlin.math.max
+import kotlin.math.sin
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import kotlin.math.max
-import kotlin.math.sin
 
 private data class GardenStage(
     val title: StringResource,
@@ -356,7 +357,7 @@ private fun ReefHero(
         label = "tideGardenFishPhase",
     )
     val schoolPhase = if (reduceMotion) 0.36f else fishPhase
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XXLarge)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -595,7 +596,7 @@ private fun ReefProgressCard(
 ) {
     val palette = nudgeyTheme().palette
     val progressLabel = stringResource(Res.string.progress_garden_progress, sessions, target)
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -672,7 +673,7 @@ private fun GardenStageRow(
     } else {
         stringResource(Res.string.progress_garden_sessions_to_unlock, remaining)
     }
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
     Row(
         modifier = Modifier
             .fillMaxWidth()

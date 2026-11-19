@@ -88,6 +88,7 @@ import coil3.compose.AsyncImage
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
@@ -187,9 +188,9 @@ internal fun ProfileAvatarImage(
     }
 }
 
-internal val SettingsCardShape = RoundedCornerShape(22.dp)
-internal val SettingsTileShape = RoundedCornerShape(14.dp)
-internal val SettingsPillShape = RoundedCornerShape(16.dp)
+internal val SettingsCardShape = RoundedCornerShape(NudgeyRadius.XLarge)
+internal val SettingsTileShape = RoundedCornerShape(NudgeyRadius.Medium)
+internal val SettingsPillShape = RoundedCornerShape(NudgeyRadius.Medium)
 
 internal val LocalSettingsGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
@@ -927,7 +928,7 @@ internal fun NudgeySettingsDialog(
     val closeLabel = stringResource(Res.string.settings_close)
     val palette = nudgeyTheme().palette
     val backdrop = LocalSettingsGlassBackdrop.current
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XXLarge)
     val surfaceModifier = if (backdrop != null) {
         Modifier.settingsGlassSurface(
             backdrop = backdrop,
@@ -1093,7 +1094,7 @@ internal fun SettingsDialogAction(
     modifier: Modifier = Modifier,
     primary: Boolean = true,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Medium)
     val palette = nudgeyTheme().palette
     val backdrop = LocalSettingsGlassBackdrop.current
     val surfaceModifier = if (!primary && backdrop != null) {
@@ -1163,7 +1164,7 @@ internal fun SettingsChoiceRow(
             .then(
                 if (selected) {
                     Modifier.nudgeyStaticGlass(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(NudgeyRadius.Medium),
                         tintTop = palette.accent.copy(alpha = 0.10f),
                         tintBottom = palette.accent.copy(alpha = 0.05f),
                         borderBrush = Brush.verticalGradient(
@@ -1179,7 +1180,7 @@ internal fun SettingsChoiceRow(
                     Modifier
                 },
             )
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,

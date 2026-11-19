@@ -6,21 +6,19 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.ui.semantics.Role
-import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -34,12 +32,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -55,18 +53,18 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,6 +83,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,7 +93,7 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
-import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -107,6 +106,8 @@ import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
+import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
 import com.littlebridge.nudgey.feature.home.resources.home_activity_music
 import com.littlebridge.nudgey.feature.home.resources.home_activity_read
@@ -285,7 +286,7 @@ private fun HomeCheckInCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
     val hint = when (mood) {
         DailyMood.LOW -> stringResource(Res.string.home_check_in_hint_low)
         DailyMood.STEADY -> stringResource(Res.string.home_check_in_hint_steady)
@@ -483,7 +484,7 @@ private fun TideResetCard(
     backdrop: Backdrop,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1045,7 +1046,7 @@ private fun StatCard(
             .heightIn(min = 82.dp)
             .homeGlassCard(
                 backdrop = backdrop,
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
                 tintTop = palette.glassTintTop.copy(alpha = 0.22f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.30f),
                 blurRadius = 10.dp,
@@ -1054,7 +1055,7 @@ private fun StatCard(
                 shadowRadius = 10.dp,
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
@@ -1063,7 +1064,7 @@ private fun StatCard(
                         palette.glassBorderBottom,
                     ),
                 ),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
             )
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1116,7 +1117,7 @@ private fun ActivityCard(
             .width(84.dp)
             .homeGlassCard(
                 backdrop = backdrop,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
                 tintTop = palette.glassTintBottom.copy(alpha = 0.14f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.26f),
                 blurRadius = 8.dp,
@@ -1125,7 +1126,7 @@ private fun ActivityCard(
                 shadowRadius = 8.dp,
                 sheenAlpha = palette.glassSheen.alpha,
             )
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
@@ -1134,7 +1135,7 @@ private fun ActivityCard(
                         palette.glassBorderBottom,
                     ),
                 ),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
             )
             .clickable(onClick = onClick),
     ) {

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
@@ -89,7 +90,7 @@ fun NudgeyGlassPulse(
 @Composable
 fun NudgeyShimmer(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = RoundedCornerShape(NudgeyRadius.Small),
 ) {
     val palette = nudgeyTheme().palette
     val reduceMotion = rememberReduceMotion()

@@ -52,8 +52,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
@@ -74,9 +75,9 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
-import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
+import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
@@ -136,8 +137,8 @@ internal object ProgressColors {
     private val ForestPurple = Color(0xFFC7A2FF) // theme-allow: Forest semantic hue
 }
 
-internal val ProgressCardShape = RoundedCornerShape(22.dp)
-internal val ProgressTileShape = RoundedCornerShape(13.dp)
+internal val ProgressCardShape = RoundedCornerShape(NudgeyRadius.XLarge)
+internal val ProgressTileShape = RoundedCornerShape(NudgeyRadius.Small)
 
 internal val LocalProgressGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
@@ -314,7 +315,7 @@ private fun ProgressDateChip(
     modifier: Modifier = Modifier,
 ) {
     val backdrop = LocalProgressGlassBackdrop.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
@@ -374,7 +375,7 @@ internal fun ProgressTabs(
     val tabHeight = if (fontScale > 1.15f) 56.dp else 44.dp
     val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
     val track = if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
@@ -404,7 +405,7 @@ internal fun ProgressTabs(
                     .weight(1f)
                     .height(tabHeight)
                     .testTag("progress_tab_${tab.name.lowercase()}")
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
                     .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
                     .selectable(
                         selected = isSelected,
@@ -548,7 +549,7 @@ internal fun ProgressSegmentedControl(
 ) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Medium)
     val track = if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
@@ -574,7 +575,7 @@ internal fun ProgressSegmentedControl(
             Box(
                 modifier = Modifier
                     .height(30.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(NudgeyRadius.Small))
                     .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
                     .selectable(
                         selected = isSelected,
@@ -985,9 +986,9 @@ internal fun ProgressQuoteCard(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(NudgeyRadius.Small))
                     .background(palette.accent.copy(alpha = 0.16f))
-                    .border(1.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
+                    .border(1.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(NudgeyRadius.Small)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -1073,7 +1074,7 @@ internal fun ProgressDialogAction(
     Box(
         modifier = modifier
             .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(
                 if (enabled) {
                     Brush.horizontalGradient(listOf(palette.accent, palette.accent))
@@ -1109,12 +1110,12 @@ internal fun ProgressOptionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(if (selected) ProgressColors.Lime.copy(alpha = 0.10f) else ProgressColors.GlassSoft.copy(alpha = 0.025f))
             .border(
                 1.dp,
                 if (selected) ProgressColors.Lime.copy(alpha = 0.35f) else ProgressColors.BorderSoft,
-                RoundedCornerShape(14.dp),
+                RoundedCornerShape(NudgeyRadius.Medium),
             )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 13.dp),
@@ -1179,9 +1180,9 @@ internal fun ProgressError(
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
                     .background(ProgressColors.Lime.copy(alpha = 0.14f))
-                    .border(1.dp, ProgressColors.Lime.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                    .border(1.dp, ProgressColors.Lime.copy(alpha = 0.35f), RoundedCornerShape(NudgeyRadius.Medium))
                     .clickable(role = Role.Button, onClick = onRetry)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1208,9 +1209,9 @@ internal fun ProgressEmptyMessage(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(ProgressColors.GlassSoft.copy(alpha = 0.035f))
-            .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(16.dp))
+            .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(NudgeyRadius.Medium))
             .padding(16.dp),
     ) {
         Text(

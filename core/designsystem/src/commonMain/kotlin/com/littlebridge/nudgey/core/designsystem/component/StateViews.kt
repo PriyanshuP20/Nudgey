@@ -24,11 +24,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.retry
 import org.jetbrains.compose.resources.stringResource
 
-private val StateCardShape = RoundedCornerShape(22.dp)
+private val StateCardShape = RoundedCornerShape(NudgeyRadius.XLarge)
 
 @Composable
 private fun GlassStateCard(

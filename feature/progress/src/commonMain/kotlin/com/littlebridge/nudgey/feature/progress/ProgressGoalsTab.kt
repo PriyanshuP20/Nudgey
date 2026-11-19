@@ -36,11 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ProgressGoalsTab(
@@ -197,7 +198,7 @@ private fun GoalRow(
         modifier = Modifier
             .fillMaxWidth()
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Medium),
                 tintTop = palette.glassBorderTop.copy(alpha = 0.055f),
                 tintBottom = palette.glassBorderBottom.copy(alpha = 0.025f),
                 borderBrush = Brush.verticalGradient(
@@ -307,9 +308,9 @@ private fun GoalCategoryTile(
     val palette = nudgeyTheme().palette
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(palette.glassBorderTop.copy(alpha = 0.028f))
-            .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(16.dp))
+            .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(NudgeyRadius.Medium))
             .padding(10.dp),
     ) {
         ProgressIconTile(

@@ -23,6 +23,7 @@ import com.kashif_e.backdrop.effects.vibrancy
 import com.kashif_e.backdrop.highlight.Highlight
 import com.kashif_e.backdrop.shadow.InnerShadow
 import com.kashif_e.backdrop.shadow.Shadow
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 
 /**
  * Shared backdrop-sampled glass shell.
@@ -164,7 +165,7 @@ fun Modifier.nudgeyGlassCircle(
  */
 fun Modifier.nudgeyGlassPill(
     backdrop: Backdrop,
-    shape: Shape = RoundedCornerShape(18.dp),
+    shape: Shape = RoundedCornerShape(NudgeyRadius.Large),
     tintTop: Color,
     tintBottom: Color,
     blurRadius: Dp = 6.dp,

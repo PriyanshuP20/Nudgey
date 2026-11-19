@@ -25,9 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 /**
@@ -83,7 +84,7 @@ fun NudgeyNavigationRail(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(64.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(NudgeyRadius.Large))
                         .background(
                             if (selected) {
                                 palette.accent.copy(alpha = 0.16f)
@@ -98,7 +99,7 @@ fun NudgeyNavigationRail(
                             } else {
                                 Color.Transparent
                             },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(NudgeyRadius.Large),
                         )
                         .selectable(
                             selected = selected,

@@ -54,13 +54,13 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -373,7 +374,7 @@ private fun CategoryTile(
     )
     val width = if (compact) 74.dp else 82.dp
     val height = if (compact) 78.dp else 92.dp
-    val shape = RoundedCornerShape(if (compact) 20.dp else 24.dp)
+    val shape = RoundedCornerShape(if (compact) NudgeyRadius.Large else NudgeyRadius.XLarge)
     Column(
         modifier = Modifier
             .width(width)
@@ -615,7 +616,7 @@ internal fun FeaturedActivityCard(
         modifier = modifier
             .fillMaxWidth()
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(NudgeyRadius.XLarge),
                 tintTop = palette.glassTintTop.copy(alpha = 0.86f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.92f),
                 borderBrush = Brush.verticalGradient(
@@ -725,7 +726,7 @@ internal fun QuickPickCard(
         modifier = modifier
             .width(156.dp)
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
                 tintTop = palette.glassTintTop.copy(alpha = 0.82f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.88f),
                 borderBrush = Brush.verticalGradient(
@@ -866,9 +867,9 @@ internal fun GridActivityCard(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 268.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(palette.glassTintTop)
-            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.6f), RoundedCornerShape(20.dp))
+            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.6f), RoundedCornerShape(NudgeyRadius.Large))
             .clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(132.dp)) {
@@ -997,7 +998,7 @@ internal fun ActivityEmptyState(
         modifier = modifier
             .fillMaxWidth()
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(NudgeyRadius.XLarge),
                 tintTop = palette.glassTintTop.copy(alpha = 0.78f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.84f),
                 borderBrush = Brush.verticalGradient(

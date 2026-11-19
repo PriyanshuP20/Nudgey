@@ -3,8 +3,8 @@ package com.littlebridge.nudgey
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -54,6 +54,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
@@ -215,7 +216,7 @@ fun ValuePropositionScreen(
             Button(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().height(56.dp).testTag("onboarding_continue"),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Medium),
                 border = BorderStroke(1.dp, palette.glassBorderTop.copy(alpha = 0.34f)),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = palette.accent,

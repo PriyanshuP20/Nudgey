@@ -32,9 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -324,12 +325,12 @@ private fun MilestonesDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
                     .background(if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.08f) else ProgressColors.GlassSoft.copy(alpha = 0.025f))
                     .border(
                         1.dp,
                         if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.24f) else ProgressColors.BorderSoft,
-                        RoundedCornerShape(14.dp),
+                        RoundedCornerShape(NudgeyRadius.Medium),
                     )
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,

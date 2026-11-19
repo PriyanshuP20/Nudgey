@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -517,9 +518,9 @@ private fun EmptyMissionMessage(text: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(palette.glassTintTop.copy(alpha = 0.035f))
-            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.12f), RoundedCornerShape(NudgeyRadius.Large))
             .padding(16.dp),
     ) {
         Text(

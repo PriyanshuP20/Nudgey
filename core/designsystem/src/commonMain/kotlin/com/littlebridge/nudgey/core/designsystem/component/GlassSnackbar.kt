@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 /** Shared glass snackbar host used above the floating navigation bar. */
@@ -22,7 +23,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 fun NudgeyGlassSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(18.dp),
+    shape: Shape = RoundedCornerShape(NudgeyRadius.Large),
 ) {
     val palette = nudgeyTheme().palette
     SnackbarHost(

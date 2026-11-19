@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,10 +32,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ArrowBack
@@ -85,16 +85,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.theme.GrowthGreen
-import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
@@ -323,7 +324,7 @@ private fun NotificationTopBar(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                     modifier = Modifier.nudgeyStaticGlass(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(NudgeyRadius.Large),
                         tintTop = palette.glassTintTop.copy(alpha = 0.96f),
                         tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
                         borderBrush = Brush.verticalGradient(
@@ -500,7 +501,7 @@ private fun PermissionBanner(
     backdrop: Backdrop?,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassSurface(
             backdrop = backdrop,
@@ -658,7 +659,7 @@ private fun NotificationCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 5.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(
                 if (notification.read) {
                     Brush.verticalGradient(
@@ -677,7 +678,7 @@ private fun NotificationCard(
                 1.dp,
                 if (notification.read) palette.accent.copy(alpha = 0.28f * 0.4f)
                 else palette.accent.copy(alpha = 0.40f),
-                RoundedCornerShape(20.dp),
+                RoundedCornerShape(NudgeyRadius.Large),
             )
             .clickable(onClick = onOpen)
             .padding(13.dp),
@@ -747,7 +748,7 @@ private fun NotificationCard(
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false },
                             modifier = Modifier.nudgeyStaticGlass(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(NudgeyRadius.Large),
                         tintTop = palette.glassTintTop.copy(alpha = 0.96f),
                         tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
                         borderBrush = Brush.verticalGradient(
@@ -902,7 +903,7 @@ private fun BenefitCard() {
         modifier = Modifier
             .fillMaxWidth()
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
                 tintTop = palette.glassTintTop.copy(alpha = 0.84f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.76f),
                 borderBrush = Brush.verticalGradient(
@@ -987,7 +988,7 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .size(190.dp)
-                .clip(RoundedCornerShape(28.dp)),
+                .clip(RoundedCornerShape(NudgeyRadius.XXLarge)),
         )
         Text(
             text = stringResource(Res.string.notifications_all_caught_up_title),
@@ -1007,7 +1008,7 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(NudgeyRadius.Large),
                     tintTop = palette.glassTintTop.copy(alpha = 0.84f),
                     tintBottom = palette.glassTintBottom.copy(alpha = 0.76f),
                     borderBrush = Brush.verticalGradient(
@@ -1064,7 +1065,7 @@ private fun RecommendationCard(
         modifier = Modifier
             .width(122.dp)
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Medium),
                 tintTop = palette.glassTintTop.copy(alpha = 0.92f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.94f),
                 borderBrush = Brush.verticalGradient(
@@ -1120,7 +1121,7 @@ private fun NotificationsOffState(
             modifier = Modifier
                 .fillMaxWidth()
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(NudgeyRadius.XLarge),
                     tintTop = palette.glassTintTop.copy(alpha = 0.84f),
                     tintBottom = palette.glassTintBottom.copy(alpha = 0.78f),
                     borderBrush = Brush.verticalGradient(
@@ -1175,7 +1176,7 @@ private fun CategoryEmptyState(category: NotificationCategory?, onViewAll: () ->
             .fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 20.dp)
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(NudgeyRadius.Large),
                 tintTop = palette.glassTintTop.copy(alpha = 0.82f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.78f),
                 borderBrush = Brush.verticalGradient(

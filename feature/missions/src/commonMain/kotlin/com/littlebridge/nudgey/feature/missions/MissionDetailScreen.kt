@@ -40,9 +40,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
-import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
@@ -74,7 +75,7 @@ fun MissionDetailScreen(
         bottomContentPadding = 96.dp,
         bottomBar = {
             val dockBackdrop = LocalMissionGlassBackdrop.current
-            val dockShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            val dockShape = RoundedCornerShape(topStart = NudgeyRadius.XLarge, topEnd = NudgeyRadius.XLarge)
             val dockSurface = if (dockBackdrop != null) {
                 Modifier.nudgeyGlassSurface(
                     backdrop = dockBackdrop,
@@ -280,9 +281,9 @@ private fun MissionCompletedCard(rewardXp: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(palette.accent.copy(alpha = 0.08f))
-            .border(1.dp, palette.accent.copy(alpha = 0.32f), RoundedCornerShape(18.dp))
+            .border(1.dp, palette.accent.copy(alpha = 0.32f), RoundedCornerShape(NudgeyRadius.Large))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
