@@ -39,11 +39,9 @@ class AppServices(val config: AppConfig) : AutoCloseable {
     val clientPolicy = ClientPolicyService(database, apiJson)
     val adminConfig = AdminConfigService(database, apiJson) { revision ->
         clientPolicy.invalidate()
-        runCatching {
-            pushSender.sendData(
-                topic = "announcements",
-                data = mapOf("type" to "config_changed", "revision" to revision.toString()),
-            )
+        val data = mapOf("type" to "config_changed", "revision" to revision.toString())
+        listOf("announcements", "config").forEach { topic ->
+            runCatching { pushSender.sendData(topic, data) }
         }
     }
     val sync = SyncService(database, apiJson, missionService = mission)

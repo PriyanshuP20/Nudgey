@@ -454,6 +454,6 @@ class SyncCoordinator(
         this[key]?.jsonPrimitive?.longOrNull
 
     private companion object {
-        val PUSH_TOPICS = listOf("announcements", "reminders", "missions")
+        val PUSH_TOPICS = listOf("announcements", "reminders", "missions", "config")
     }
 }
