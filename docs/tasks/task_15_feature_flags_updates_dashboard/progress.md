@@ -46,7 +46,8 @@ Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and 
 
 ## Phase 4 — Android integration
 
-⬜ Not started. Next app work: FCM data handler, maintenance/update gates, parameter consumption, feature wiring per inventory.
+🟡 Started: silent `config_changed` FCM handler in `NudgeyMessagingService` (`8655dd1`); backend `PushSender.sendData` added (`853bd85`).
+Next: wire publish → data ping, maintenance/update screens, Play in-app updates, parameter consumption, feature wiring per inventory.
 
 ## Phase 5 — QA/E2E
 
