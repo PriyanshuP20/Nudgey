@@ -49,13 +49,15 @@ Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and 
 | P3.1 Auth shell | ✅ | `/admin` static route, Firebase Google + email sign-in, ID token to the API, backend admin gate with denied/error/re-auth states |
 | P3.2 API client | ✅ | Typed client for me/config/history/audit/registry/roles/draft, envelope + problem errors, bearer token, refresh |
 | P3.3 Overview | ✅ | Real revision/state/env, flag and value counts, kill switches, update + maintenance status, recent publishes, managed admins, draft banner |
-| P3.4 Features | 🟡 | Read-only searchable registry + effective values/rules; typed editors, diff preview, publish pending |
-| P3.5 Update page | 🟡 | Read-only policy summary in overview; editor, reminders, channels, history pending |
-| P3.6 Maintenance page | 🟡 | Read-only status in overview; toggle/edit/confirmation pending |
-| P3.7 History/audit | 🟡 | Read-only revision and audit views with before/after JSON; diff/rollback actions pending |
-| P3.8 Tests | 🟡 | `npm run lint` and `npm run build` green; `/admin` login renders with no console errors; authenticated E2E pending |
+| P3.4 Features | ✅ | Searchable typed editors (bool/int/long/double/string/enum/list/JSON), rollout, allowlist, prerequisites, version/platform/channel bounds, kill switch, draft save, diff preview, publish |
+| P3.5 Update page | ✅ | Version codes/names, force/soft, store URL, localized copy, reminders, max prompts, channels; publish/rollback through the shared review flow |
+| P3.6 Maintenance page | ✅ | Toggle, localized message, recovery ETA, retry seconds, publish confirmation |
+| P3.7 History/audit | ✅ | Revision and audit views with before/after JSON, live-vs-revision diff, and one-click audited rollback |
+| P3.8 Tests | ✅ | Lint/build green; authenticated local E2E: sign-in, load r2, toggle flag, preview, publish r3, diff r2→live, rollback r4, save + discard draft. Test user deleted, local DB disposed |
 
-**Environment:** created Firebase web app `Nudgey Admin` (`1:418159175369:web:91b172f3cadaee03dc0f18`); public config lives in `website/.env.example`, local values in `.env.local`. Backend CORS defaults now include the Firebase Hosting site and auth domain.
+**Verified (local E2E):** dashboard at `localhost:3000/admin` against the local Ktor backend + local Postgres + a temporary Firebase user. Publish changed the public config revision to r3 (`feature.themes=false`); rollback produced r4 from r2. CORS DELETE preflight fixed and re-tested. Production data untouched.
+
+**Environment:** created Firebase web app `Nudgey Admin` (`1:418159175369:web:91b172f3cadaee03dc0f18`); public config lives in `website/.env.example`, local values in `.env.local`. Backend CORS defaults now include the Firebase Hosting site and auth domain. Editing saves a server draft or publishes directly; invalid payloads are rejected by both preview and publish.
 
 ## Phase 4 — Android integration
 

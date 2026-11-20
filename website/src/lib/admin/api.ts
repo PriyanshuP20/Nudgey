@@ -74,6 +74,21 @@ export interface DraftEnvelope {
   draft: ConfigDraft | null;
 }
 
+export interface ConfigDiffEntry {
+  path: string;
+  kind: "added" | "removed" | "changed" | string;
+  before?: unknown;
+  after?: unknown;
+}
+
+export interface ConfigPreview {
+  valid: boolean;
+  baseRevision: number;
+  proposedRevision: number;
+  errors: string[];
+  diff: ConfigDiffEntry[];
+}
+
 export class AdminApiError extends Error {
   constructor(
     readonly status: number,
@@ -97,14 +112,21 @@ function parseJson(text: string): unknown {
   }
 }
 
-async function request<T>(token: string, path: string): Promise<T> {
+async function request<T>(
+  token: string,
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE}/v1${path}`, {
+      method: init.method ?? "GET",
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
+        ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
       },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
       cache: "no-store",
     });
   } catch {
@@ -143,6 +165,30 @@ export function adminApi(token: string) {
     registry: () => request<ItemsResponse<RegistryEntry>>(token, "/admin/registry"),
     roles: () => request<ItemsResponse<AdminRole>>(token, "/admin/roles"),
     draft: () => request<DraftEnvelope>(token, "/admin/config/draft"),
+    revision: (revision: number) =>
+      request<AdminConfig>(token, `/admin/config/revisions/${revision}`),
+    saveDraft: (expectedRevision: number, payload: JsonObject) =>
+      request<ConfigDraft>(token, "/admin/config/draft", {
+        method: "PUT",
+        body: { expectedRevision, payload },
+      }),
+    discardDraft: () =>
+      request<DraftEnvelope>(token, "/admin/config/draft", { method: "DELETE" }),
+    preview: (payload: JsonObject, baseRevision?: number) =>
+      request<ConfigPreview>(token, "/admin/config/preview", {
+        method: "POST",
+        body: { payload, baseRevision },
+      }),
+    publish: (expectedRevision: number, payload: JsonObject, notes?: string) =>
+      request<AdminConfig>(token, "/admin/config/publish", {
+        method: "POST",
+        body: { expectedRevision, payload, notes },
+      }),
+    rollback: (expectedRevision: number, targetRevision: number, notes?: string) =>
+      request<AdminConfig>(token, "/admin/config/rollback", {
+        method: "POST",
+        body: { expectedRevision, targetRevision, notes },
+      }),
   };
 }
 

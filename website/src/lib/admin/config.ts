@@ -1,4 +1,4 @@
-import type { JsonObject, RegistryEntry } from "@/lib/admin/api";
+import type { ConfigDiffEntry, JsonObject, RegistryEntry } from "@/lib/admin/api";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -170,4 +170,130 @@ export function formatValue(value: unknown): string {
   } catch {
     return String(value);
   }
+}
+
+export function clonePayload(payload: JsonObject): JsonObject {
+  return JSON.parse(JSON.stringify(payload)) as JsonObject;
+}
+
+export function payloadFingerprint(payload: JsonObject): string {
+  return JSON.stringify(payload);
+}
+
+export function withFlag(payload: JsonObject, key: string, enabled: boolean): JsonObject {
+  const next = clonePayload(payload);
+  const flags = { ...record(next.flags), [key]: enabled };
+  next.flags = flags;
+  return next;
+}
+
+export function withValue(payload: JsonObject, key: string, value: unknown): JsonObject {
+  const next = clonePayload(payload);
+  const values = { ...record(next.values) };
+  if (value === undefined) delete values[key];
+  else values[key] = value;
+  if (Object.keys(values).length) next.values = values;
+  else delete next.values;
+  return next;
+}
+
+export function withRuleField(
+  payload: JsonObject,
+  key: string,
+  field: string,
+  value: unknown,
+): JsonObject {
+  const next = clonePayload(payload);
+  const rules = { ...record(next.rules) };
+  const current = isRecord(rules[key]) ? { ...rules[key] } : {};
+  if (value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) {
+    delete current[field];
+  } else {
+    current[field] = value;
+  }
+  if (Object.keys(current).length) rules[key] = current;
+  else delete rules[key];
+  if (Object.keys(rules).length) next.rules = rules;
+  else delete next.rules;
+  return next;
+}
+
+export function withUpdatePolicy(
+  payload: JsonObject,
+  patch: Record<string, unknown>,
+): JsonObject {
+  const next = clonePayload(payload);
+  const policy = { ...record(next.updatePolicy) };
+  const android = { ...record(policy.android), ...patch };
+  for (const [key, value] of Object.entries(android)) {
+    if (value === undefined || value === "") delete android[key];
+  }
+  policy.android = android;
+  next.updatePolicy = policy;
+  return next;
+}
+
+export function withMaintenance(
+  payload: JsonObject,
+  patch: Record<string, unknown>,
+): JsonObject {
+  const next = clonePayload(payload);
+  const maintenance = { ...record(next.maintenance) };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined || value === "") delete maintenance[key];
+    else maintenance[key] = value;
+  }
+  if (Object.keys(maintenance).length) next.maintenance = maintenance;
+  else delete next.maintenance;
+  return next;
+}
+
+export function withUpdateCopy(
+  payload: JsonObject,
+  field: "title" | "message",
+  locale: string,
+  text: string,
+): JsonObject {
+  const next = clonePayload(payload);
+  const policy = { ...record(next.updatePolicy) };
+  const android = { ...record(policy.android) };
+  const copy = { ...record(android[field]) };
+  if (text.trim()) copy[locale] = text;
+  else delete copy[locale];
+  if (Object.keys(copy).length) android[field] = copy;
+  else delete android[field];
+  policy.android = android;
+  next.updatePolicy = policy;
+  return next;
+}
+
+export function withMaintenanceMessage(payload: JsonObject, text: string): JsonObject {
+  const next = clonePayload(payload);
+  const maintenance = { ...record(next.maintenance) };
+  if (text.trim()) maintenance.message = { en: text };
+  else delete maintenance.message;
+  next.maintenance = maintenance;
+  return next;
+}
+
+export function diffPayloads(before: JsonObject, after: JsonObject): ConfigDiffEntry[] {
+  const entries: ConfigDiffEntry[] = [];
+  const walk = (left: unknown, right: unknown, path: string) => {
+    if (isRecord(left) && isRecord(right)) {
+      const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort();
+      for (const key of keys) {
+        walk(left[key], right[key], path ? `${path}.${key}` : key);
+      }
+      return;
+    }
+    if (JSON.stringify(left) === JSON.stringify(right)) return;
+    entries.push({
+      path: path || "$",
+      kind: left === undefined ? "added" : right === undefined ? "removed" : "changed",
+      before: left,
+      after: right,
+    });
+  };
+  walk(before, after, "");
+  return entries;
 }

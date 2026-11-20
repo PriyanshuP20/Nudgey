@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, History as HistoryIcon, ScrollText } from "lucide-react";
-import { Badge, Card, CardTitle, EmptyState } from "@/components/admin/admin-ui";
+import { ChevronDown, GitCompareArrows, History as HistoryIcon, RotateCcw, ScrollText } from "lucide-react";
+import { Badge, Card, CardTitle, EmptyState, Spinner } from "@/components/admin/admin-ui";
 import {
   formatDateTime,
   formatRelative,
   type AuditEntry,
+  type ConfigDiffEntry,
   type ConfigVersionSummary,
 } from "@/lib/admin/api";
+import { formatValue } from "@/lib/admin/config";
 import { cn } from "@/lib/utils";
 
 type Tab = "revisions" | "audit";
@@ -16,11 +18,40 @@ type Tab = "revisions" | "audit";
 export function AdminHistory({
   history,
   audit,
+  currentRevision,
+  onRollback,
+  onDiff,
 }: {
   history: ConfigVersionSummary[];
   audit: AuditEntry[];
+  currentRevision: number;
+  onRollback: (revision: number) => void;
+  onDiff: (revision: number) => Promise<ConfigDiffEntry[]>;
 }) {
   const [tab, setTab] = useState<Tab>("revisions");
+  const [diffFor, setDiffFor] = useState<number | null>(null);
+  const [diff, setDiff] = useState<ConfigDiffEntry[] | null>(null);
+  const [diffBusy, setDiffBusy] = useState(false);
+  const [diffError, setDiffError] = useState<string | null>(null);
+
+  async function toggleDiff(revision: number) {
+    if (diffFor === revision) {
+      setDiffFor(null);
+      setDiff(null);
+      return;
+    }
+    setDiffFor(revision);
+    setDiff(null);
+    setDiffBusy(true);
+    setDiffError(null);
+    try {
+      setDiff(await onDiff(revision));
+    } catch (caught) {
+      setDiffError(caught instanceof Error ? caught.message : "Could not load the diff.");
+    } finally {
+      setDiffBusy(false);
+    }
+  }
 
   return (
     <Card>
@@ -62,7 +93,8 @@ export function AdminHistory({
 
       {tab === "revisions" ? (
         history.length ? (
-          <div className="overflow-x-auto rounded-xl border border-white/[0.07]">
+          <>
+            <div className="overflow-x-auto rounded-xl border border-white/[0.07]">
             <table className="w-full min-w-[640px] border-collapse text-left text-sm">
               <thead className="bg-white/[0.03] text-[0.66rem] uppercase tracking-[0.14em] text-sage-dim">
                 <tr>
@@ -71,6 +103,7 @@ export function AdminHistory({
                   <th className="px-3 py-2.5 font-medium">Notes</th>
                   <th className="px-3 py-2.5 font-medium">Author</th>
                   <th className="px-3 py-2.5 font-medium">Published</th>
+                  <th className="px-3 py-2.5 font-medium" />
                 </tr>
               </thead>
               <tbody>
@@ -99,11 +132,49 @@ export function AdminHistory({
                     <td className="px-3 py-3 text-xs text-sage">
                       {formatDateTime(version.publishedAtEpochMillis ?? version.createdAtEpochMillis)}
                     </td>
+                    <td className="px-3 py-3 text-right">
+                      {version.revision !== currentRevision ? (
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void toggleDiff(version.revision)}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition",
+                              diffFor === version.revision
+                                ? "border-lime/40 text-lime"
+                                : "border-white/10 text-sage hover:border-white/25 hover:text-cream",
+                            )}
+                          >
+                            <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+                            Diff
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onRollback(version.revision)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs font-medium text-sage transition hover:border-lime/40 hover:text-lime"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            Roll back
+                          </button>
+                        </div>
+                      ) : (
+                        <Badge tone="lime">live</Badge>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+            {diffFor !== null ? (
+              <DiffPanel
+                revision={diffFor}
+                diff={diff}
+                busy={diffBusy}
+                error={diffError}
+              />
+            ) : null}
+          </>
         ) : (
           <EmptyState>No config versions yet.</EmptyState>
         )
@@ -142,6 +213,61 @@ export function AdminHistory({
         <EmptyState>No audit entries yet.</EmptyState>
       )}
     </Card>
+  );
+}
+
+function DiffPanel({
+  revision,
+  diff,
+  busy,
+  error,
+}: {
+  revision: number;
+  diff: ConfigDiffEntry[] | null;
+  busy: boolean;
+  error: string | null;
+}) {
+  return (
+    <div className="mt-3 rounded-xl border border-white/[0.07] bg-black/15 p-3">
+      <p className="flex items-center gap-2 text-xs font-medium text-cream/85">
+        <GitCompareArrows className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
+        Changes from r{revision} to live
+        {busy ? <Spinner /> : null}
+      </p>
+      {error ? <p className="mt-2 text-xs text-red-300">{error}</p> : null}
+      {diff ? (
+        diff.length ? (
+          <ul className="mt-2 max-h-64 space-y-1.5 overflow-auto pr-1">
+            {diff.slice(0, 100).map((entry) => (
+              <li
+                key={`${entry.path}-${entry.kind}`}
+                className="rounded-lg border border-white/[0.06] bg-black/20 px-2.5 py-2 text-xs"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    tone={
+                      entry.kind === "added"
+                        ? "lime"
+                        : entry.kind === "removed"
+                          ? "danger"
+                          : "warn"
+                    }
+                  >
+                    {entry.kind}
+                  </Badge>
+                  <code className="text-cream/85">{entry.path}</code>
+                </div>
+                <p className="mt-1 truncate text-sage-dim">
+                  {formatValue(entry.before)} → {formatValue(entry.after)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-xs text-sage">No differences.</p>
+        )
+      ) : null}
+    </div>
   );
 }
 
