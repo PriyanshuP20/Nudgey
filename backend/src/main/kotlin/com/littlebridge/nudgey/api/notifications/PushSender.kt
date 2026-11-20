@@ -39,6 +39,25 @@ class PushSender(private val config: AppConfig) {
         }
     }
 
+    /**
+     * Data-only config refresh ping. Best-effort: returns null when FCM is not
+     * configured or delivery fails; callers must never block a publish on it.
+     */
+    fun sendData(topic: String, data: Map<String, String>): String? {
+        if (!enabled) return null
+        val messaging = messaging() ?: return null
+        val message = Message.builder()
+            .setTopic(topic)
+            .putAllData(data)
+            .build()
+        return try {
+            messaging.send(message)
+        } catch (t: Throwable) {
+            log.warn("FCM data send failed: {}", t.message)
+            null
+        }
+    }
+
     @Volatile
     private var messagingInstance: FirebaseMessaging? = null
 
