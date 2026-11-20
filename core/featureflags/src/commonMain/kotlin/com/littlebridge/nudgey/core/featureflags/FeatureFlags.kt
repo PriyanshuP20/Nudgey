@@ -19,6 +19,12 @@ interface FeatureFlags {
     /** Fetches remote config (best-effort) and re-evaluates. */
     suspend fun refresh(): ConfigRefreshResult
 
+    /** Last-known pipeline health for the debug diagnostics panel. */
+    fun diagnostics(): FeatureFlagDiagnostics = FeatureFlagDiagnostics()
+
+    /** Stable, non-PII rollout id; empty when a store does not expose one. */
+    fun anonymousId(): String = ""
+
     /** Debug-only local override (wins over remote rules, never over kill switches). */
     fun setOverride(feature: Feature, enabled: Boolean)
 

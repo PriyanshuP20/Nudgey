@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /**
  * Default evaluation engine.
@@ -16,6 +18,7 @@ import kotlinx.coroutines.withContext
  * offline, distinguishes "unchanged" from "valid empty", and never keeps removed
  * rules after a successful refresh.
  */
+@OptIn(ExperimentalTime::class)
 class DefaultFeatureFlags(
     private val provider: FeatureFlagProvider,
     private val store: FeatureFlagLocalStore,
@@ -25,24 +28,62 @@ class DefaultFeatureFlags(
     },
 ) : FeatureFlags {
 
-    private val _snapshot = MutableStateFlow(evaluate(store.cachedConfig()))
+    private val initialCache = store.cachedConfig()
+    private val _snapshot = MutableStateFlow(evaluate(initialCache))
     override val snapshot: StateFlow<FeatureFlagSnapshot> = _snapshot.asStateFlow()
 
+    private val diagnostics = MutableStateFlow(
+        FeatureFlagDiagnostics(
+            revision = initialCache?.revision ?: 0,
+            etag = initialCache?.etag,
+            source = if (initialCache != null) "cache" else "default",
+            fetchedAtEpochMillis = initialCache?.fetchedAtEpochMillis,
+            lastCheckedAtEpochMillis = initialCache?.fetchedAtEpochMillis,
+        ),
+    )
+
+    override fun diagnostics(): FeatureFlagDiagnostics = diagnostics.value
+
+    override fun anonymousId(): String = store.anonymousId()
+
     override suspend fun refresh(): ConfigRefreshResult = withContext(dispatchers.io) {
+        val now = Clock.System.now().toEpochMilliseconds()
         val cached = store.cachedConfig()
         val context = contextProvider.current()
         val fetch = runCatching { provider.fetchConfig(context, cached?.etag) }
-            .getOrElse { return@withContext ConfigRefreshResult.Failed(it) }
+            .getOrElse {
+                diagnostics.value = diagnostics.value.copy(
+                    lastCheckedAtEpochMillis = now,
+                    lastResult = "failed",
+                    lastError = it.message ?: it::class.simpleName,
+                )
+                return@withContext ConfigRefreshResult.Failed(it)
+            }
 
         when (fetch) {
             FeatureFlagFetch.NotModified -> {
                 _snapshot.value = evaluate(cached)
+                diagnostics.value = diagnostics.value.copy(
+                    revision = cached?.revision ?: 0,
+                    etag = cached?.etag,
+                    source = if (cached != null) "cache" else "default",
+                    lastCheckedAtEpochMillis = now,
+                    lastResult = "not-modified",
+                    lastError = null,
+                )
                 ConfigRefreshResult.NotModified
             }
 
             is FeatureFlagFetch.Payload -> {
                 val payload = fetch.payload
-                validate(payload)?.let { return@withContext ConfigRefreshResult.Invalid(it) }
+                validate(payload)?.let { reason ->
+                    diagnostics.value = diagnostics.value.copy(
+                        lastCheckedAtEpochMillis = now,
+                        lastResult = "invalid",
+                        lastError = reason,
+                    )
+                    return@withContext ConfigRefreshResult.Invalid(reason)
+                }
                 val config = CachedFeatureConfig(
                     schemaVersion = payload.schemaVersion,
                     revision = payload.revision,
@@ -50,17 +91,22 @@ class DefaultFeatureFlags(
                     rules = payload.rules,
                     values = payload.values,
                     killSwitches = payload.killSwitches,
+                    fetchedAtEpochMillis = now,
                 )
                 store.saveConfig(config)
                 _snapshot.value = evaluate(config)
-                if (payload.rules.isEmpty() &&
+                val empty = payload.rules.isEmpty() &&
                     payload.values.isEmpty() &&
                     payload.killSwitches.isEmpty()
-                ) {
-                    ConfigRefreshResult.Empty
-                } else {
-                    ConfigRefreshResult.Updated(payload.revision)
-                }
+                diagnostics.value = FeatureFlagDiagnostics(
+                    revision = payload.revision,
+                    etag = payload.etag,
+                    source = "network",
+                    fetchedAtEpochMillis = now,
+                    lastCheckedAtEpochMillis = now,
+                    lastResult = if (empty) "valid-empty" else "updated",
+                )
+                if (empty) ConfigRefreshResult.Empty else ConfigRefreshResult.Updated(payload.revision)
             }
         }
     }
@@ -124,6 +170,7 @@ class DefaultFeatureFlags(
             configValues = cached.values,
             killSwitches = killSwitches,
             revision = cached.revision,
+            rules = rules,
         )
     }
 

@@ -21,6 +21,7 @@ data class CachedFeatureConfig(
     val rules: List<FeatureFlagRule> = emptyList(),
     val values: Map<String, JsonElement> = emptyMap(),
     val killSwitches: Set<String> = emptySet(),
+    val fetchedAtEpochMillis: Long = 0L,
 )
 
 /**

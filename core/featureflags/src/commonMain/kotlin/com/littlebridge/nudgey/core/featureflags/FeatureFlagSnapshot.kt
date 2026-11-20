@@ -9,6 +9,7 @@ data class FeatureFlagSnapshot(
     val configValues: Map<String, JsonElement> = emptyMap(),
     val killSwitches: Set<String> = emptySet(),
     val revision: Long = 0,
+    val rules: Map<String, FeatureFlagRule> = emptyMap(),
 ) {
     fun isEnabled(feature: Feature): Boolean =
         values[feature.key] ?: feature.defaultValue

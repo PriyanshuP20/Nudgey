@@ -38,11 +38,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.Button
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -140,6 +142,7 @@ import com.littlebridge.nudgey.feature.settings.ProfileScreen
 import com.littlebridge.nudgey.feature.settings.SettingsScreen
 import com.littlebridge.nudgey.focus.FocusSystemBars
 import com.littlebridge.nudgey.localization.*
+import com.littlebridge.nudgey.ui.FeatureDiagnosticsDialog
 import com.littlebridge.nudgey.widget.TideWidgetProvider
 import com.littlebridge.nudgey.widget.TideWidgetSnapshot
 import com.littlebridge.nudgey.widget.TideWidgetStore
@@ -245,6 +248,7 @@ private fun MainScaffold() {
     val currentRoute = backStackEntry?.destination?.route
     val canNavigateBack = navController.previousBackStackEntry != null
     var progressDeepLink by remember { mutableStateOf<ProgressDeepLink?>(null) }
+    var showFeatureDiagnostics by remember { mutableStateOf(false) }
 
     val deepLinkController = koinInject<DeepLinkController>()
     val deepLinkTarget by deepLinkController.pending.collectAsStateWithLifecycle()
@@ -501,6 +505,19 @@ private fun MainScaffold() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = {
+            if (BuildConfig.DEBUG && currentRoute == AppRoute.Settings.route) {
+                FloatingActionButton(
+                    onClick = { showFeatureDiagnostics = true },
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.BugReport,
+                        contentDescription = "Remote config diagnostics",
+                    )
+                }
+            }
+        },
         snackbarHost = {
             NudgeyGlassSnackbarHost(
                 hostState = snackbarHostState,
@@ -1033,6 +1050,10 @@ private fun MainScaffold() {
                 )
             }
         }
+    }
+
+    if (showFeatureDiagnostics) {
+        FeatureDiagnosticsDialog { showFeatureDiagnostics = false }
     }
 }
 
