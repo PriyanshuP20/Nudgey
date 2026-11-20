@@ -8,6 +8,7 @@ import com.littlebridge.nudgey.api.db.queryList
 import com.littlebridge.nudgey.api.db.queryOne
 import com.littlebridge.nudgey.api.db.update
 import com.littlebridge.nudgey.api.db.uuid
+import com.littlebridge.nudgey.api.http.ApiException
 import com.littlebridge.nudgey.api.http.badRequest
 import com.littlebridge.nudgey.api.http.conflict
 import com.littlebridge.nudgey.api.http.notFound
@@ -184,18 +185,15 @@ class AdminConfigService(
             ).update()
             val after = registryEntry(connection, normalizedKey)
                 ?: error("Registry entry missing after upsert")
-            connection.prepareStatement(
-                """
-                INSERT INTO audit_log (id, actor_uid, action, entity, entity_id, before, after)
-                VALUES (?, ?, 'registry.upsert', 'flag_registry', ?, ?, ?)
-                """.trimIndent(),
-            ).bind(
-                UUID.randomUUID(),
-                actorUid,
-                normalizedKey,
-                before?.let { connection.jsonb(it.toJson().toString()) },
-                connection.jsonb(after.toJson().toString()),
-            ).update()
+            writeAudit(
+                connection = connection,
+                actorUid = actorUid,
+                action = "registry.upsert",
+                entity = "flag_registry",
+                entityId = normalizedKey,
+                before = before?.toJson(),
+                after = after.toJson(),
+            )
             after.toResponse()
         }
     }
@@ -227,6 +225,119 @@ class AdminConfigService(
                 notes = version?.notes,
                 publishedAtEpochMillis = version?.publishedAtEpochMillis,
                 payload = json.parseToJsonElement(payload).jsonObject,
+            )
+        }
+    }
+
+    fun draft(env: String = DEFAULT_ENV): ConfigDraftEnvelope {
+        database.requireOperational()
+        return database.withConnection { connection ->
+            ConfigDraftEnvelope(readDraft(connection, env)?.toResponse())
+        }
+    }
+
+    fun saveDraft(
+        actorUid: String,
+        request: SaveConfigDraftRequest,
+        env: String = DEFAULT_ENV,
+    ): ConfigDraftResponse {
+        database.requireOperational()
+        return database.transaction { connection ->
+            val currentRevision = currentRevision(connection)
+            if (request.expectedRevision != currentRevision) {
+                conflict(
+                    "Expected config revision ${request.expectedRevision} but the current revision is $currentRevision",
+                )
+            }
+            validatePayload(request.payload, registry(connection))
+            val before = readDraft(connection, env)
+            connection.prepareStatement(
+                """
+                INSERT INTO config_drafts (env, payload, base_revision, updated_by, updated_at)
+                VALUES (?, ?, ?, ?, now())
+                ON CONFLICT (env) DO UPDATE
+                SET payload = EXCLUDED.payload,
+                    base_revision = EXCLUDED.base_revision,
+                    updated_by = EXCLUDED.updated_by,
+                    updated_at = now()
+                """.trimIndent(),
+            ).bind(
+                env,
+                connection.jsonb(request.payload.toString()),
+                request.expectedRevision,
+                actorUid,
+            ).update()
+            val after = readDraft(connection, env)
+                ?: error("Config draft missing after save")
+            writeAudit(
+                connection = connection,
+                actorUid = actorUid,
+                action = "config.draft.save",
+                entity = "config_draft",
+                entityId = env,
+                before = before?.toJson(),
+                after = after.toJson(),
+            )
+            after.toResponse()
+        }
+    }
+
+    fun discardDraft(actorUid: String, env: String = DEFAULT_ENV): ConfigDraftEnvelope {
+        database.requireOperational()
+        return database.transaction { connection ->
+            val before = readDraft(connection, env)
+            if (before != null) {
+                connection.prepareStatement("DELETE FROM config_drafts WHERE env = ?")
+                    .bind(env)
+                    .update()
+                writeAudit(
+                    connection = connection,
+                    actorUid = actorUid,
+                    action = "config.draft.discard",
+                    entity = "config_draft",
+                    entityId = env,
+                    before = before.toJson(),
+                    after = null,
+                )
+            }
+            ConfigDraftEnvelope(null)
+        }
+    }
+
+    fun preview(
+        request: PreviewConfigRequest,
+        env: String = DEFAULT_ENV,
+    ): ConfigPreviewResponse {
+        database.requireOperational()
+        return database.withConnection { connection ->
+            val currentRevision = currentRevision(connection)
+            val baseRevision = request.baseRevision ?: currentRevision
+            val errors = mutableListOf<String>()
+            if (baseRevision != currentRevision) {
+                errors += "baseRevision $baseRevision is stale; the published revision is $currentRevision"
+            }
+            try {
+                validatePayload(request.payload, registry(connection))
+            } catch (e: ApiException) {
+                errors += e.detail
+            }
+            val currentPayload = connection.prepareStatement(
+                """
+                SELECT p.payload
+                FROM content_revisions c
+                JOIN content_payloads p ON p.kind = c.kind AND p.revision = c.revision
+                WHERE c.kind = 'config'
+                """.trimIndent(),
+            ).queryOne { it.getString("payload") }
+                ?.let { json.parseToJsonElement(it).jsonObject }
+                ?: JsonObject(emptyMap())
+            val diff = diffPayload(currentPayload, request.payload)
+            ConfigPreviewResponse(
+                valid = errors.isEmpty(),
+                baseRevision = baseRevision,
+                proposedRevision = baseRevision + 1,
+                errors = errors,
+                diff = diff,
             )
         }
     }
@@ -371,6 +482,9 @@ class AdminConfigService(
             connection.jsonb(payload.toString()),
         ).update()
 
+        // A successful publish consumes any server-side draft for this env.
+        connection.prepareStatement("DELETE FROM config_drafts WHERE env = ?").bind(env).update()
+
         return AdminConfigResponse(
             revision = newRevision,
             env = env,
@@ -379,6 +493,113 @@ class AdminConfigService(
             notes = notes,
             publishedAtEpochMillis = OffsetDateTime.now().toInstant().toEpochMilli(),
             payload = payload,
+        )
+    }
+
+    private fun currentRevision(connection: Connection): Int =
+        connection.prepareStatement(
+            "SELECT revision FROM content_revisions WHERE kind = 'config'",
+        ).queryOne { it.getInt("revision") } ?: 0
+
+    private fun readDraft(connection: Connection, env: String): ConfigDraftRow? =
+        connection.prepareStatement(
+            """
+            SELECT env, payload, base_revision, updated_by, updated_at
+            FROM config_drafts
+            WHERE env = ?
+            """.trimIndent(),
+        ).bind(env).queryOne { rs ->
+            ConfigDraftRow(
+                env = rs.getString("env"),
+                payload = json.parseToJsonElement(rs.getString("payload")).jsonObject,
+                baseRevision = rs.getInt("base_revision"),
+                updatedBy = rs.getString("updated_by"),
+                updatedAt = rs.getObject("updated_at", OffsetDateTime::class.java),
+            )
+        }
+
+    private data class ConfigDraftRow(
+        val env: String,
+        val payload: JsonObject,
+        val baseRevision: Int,
+        val updatedBy: String,
+        val updatedAt: OffsetDateTime?,
+    ) {
+        fun toResponse() = ConfigDraftResponse(
+            env = env,
+            baseRevision = baseRevision,
+            updatedBy = updatedBy,
+            updatedAtEpochMillis = updatedAt?.toInstant()?.toEpochMilli(),
+            payload = payload,
+        )
+
+        fun toJson() = buildJsonObject {
+            put("baseRevision", baseRevision)
+            put("updatedBy", updatedBy)
+            put("updatedAt", updatedAt?.toString())
+            put("payload", payload)
+        }
+    }
+
+    private fun writeAudit(
+        connection: Connection,
+        actorUid: String,
+        action: String,
+        entity: String,
+        entityId: String,
+        before: JsonElement?,
+        after: JsonElement?,
+    ) {
+        connection.prepareStatement(
+            """
+            INSERT INTO audit_log (id, actor_uid, action, entity, entity_id, before, after)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """.trimIndent(),
+        ).bind(
+            UUID.randomUUID(),
+            actorUid,
+            action,
+            entity,
+            entityId,
+            before?.let { connection.jsonb(it.toString()) },
+            after?.let { connection.jsonb(it.toString()) },
+        ).update()
+    }
+
+    private fun diffPayload(before: JsonObject, after: JsonObject): List<ConfigDiffEntry> {
+        val entries = mutableListOf<ConfigDiffEntry>()
+        diffValue(before, after, "", entries)
+        return entries
+    }
+
+    private fun diffValue(
+        before: JsonElement?,
+        after: JsonElement?,
+        path: String,
+        out: MutableList<ConfigDiffEntry>,
+    ) {
+        if (before is JsonObject && after is JsonObject) {
+            (before.keys + after.keys).sorted().forEach { key ->
+                diffValue(
+                    before = before[key],
+                    after = after[key],
+                    path = if (path.isEmpty()) key else "$path.$key",
+                    out = out,
+                )
+            }
+            return
+        }
+        if (before == after) return
+        val kind = when {
+            before == null -> "added"
+            after == null -> "removed"
+            else -> "changed"
+        }
+        out += ConfigDiffEntry(
+            path = path.ifEmpty { "$" },
+            kind = kind,
+            before = before,
+            after = after,
         )
     }
 

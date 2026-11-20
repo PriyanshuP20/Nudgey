@@ -4,8 +4,10 @@ import com.littlebridge.nudgey.api.account.AccountService
 import com.littlebridge.nudgey.api.account.DevicePatchRequest
 import com.littlebridge.nudgey.api.account.DeviceRegistrationRequest
 import com.littlebridge.nudgey.api.admin.ClientPolicyDecision
+import com.littlebridge.nudgey.api.admin.PreviewConfigRequest
 import com.littlebridge.nudgey.api.admin.PublishConfigRequest
 import com.littlebridge.nudgey.api.admin.RollbackConfigRequest
+import com.littlebridge.nudgey.api.admin.SaveConfigDraftRequest
 import com.littlebridge.nudgey.api.admin.UpsertRegistryEntryRequest
 import com.littlebridge.nudgey.api.idempotency.IdempotencyResult
 import com.littlebridge.nudgey.api.missions.MissionRepository
@@ -718,6 +720,60 @@ class BackendIntegrationTest {
                 connection.prepareStatement("DELETE FROM audit_log WHERE entity_id = ?").apply {
                     setString(1, key)
                 }.executeUpdate()
+            }
+        }
+    }
+
+    @Test
+    fun `admin config draft previews and is consumed by publish`() {
+        val current = services.adminConfig.current()
+        val payload = JsonObject(current.payload + ("draftProbe" to JsonPrimitive("yes")))
+        try {
+            services.adminConfig.discardDraft("admin-test")
+
+            val saved = services.adminConfig.saveDraft(
+                "admin-test",
+                SaveConfigDraftRequest(expectedRevision = current.revision, payload = payload),
+            )
+            assertEquals(current.revision, saved.baseRevision)
+            assertEquals("yes", saved.payload["draftProbe"]?.jsonPrimitive?.content)
+            assertTrue(services.adminConfig.audit(limit = 500).items.any {
+                it.action == "config.draft.save" && it.entityId == "prod"
+            })
+
+            val stale = assertFailsWith<ApiException> {
+                services.adminConfig.saveDraft(
+                    "admin-test",
+                    SaveConfigDraftRequest(current.revision + 7, payload),
+                )
+            }
+            assertEquals(HttpStatusCode.Conflict, stale.status)
+
+            val preview = services.adminConfig.preview(
+                PreviewConfigRequest(payload = payload, baseRevision = current.revision),
+            )
+            assertTrue(preview.valid)
+            assertEquals(current.revision + 1, preview.proposedRevision)
+            assertTrue(preview.diff.any { it.path == "draftProbe" && it.kind == "added" })
+
+            val invalid = services.adminConfig.preview(
+                PreviewConfigRequest(
+                    payload = JsonObject(current.payload + ("schemaVersion" to JsonPrimitive(99))),
+                ),
+            )
+            assertFalse(invalid.valid)
+            assertTrue(invalid.errors.isNotEmpty())
+
+            services.adminConfig.publish(
+                "admin-test",
+                PublishConfigRequest(current.revision, "draft consumption test", current.payload),
+            )
+            assertNull(services.adminConfig.draft().draft)
+        } finally {
+            services.adminConfig.discardDraft("admin-test")
+            services.database.withConnection { connection ->
+                connection.prepareStatement("DELETE FROM audit_log WHERE entity = 'config_draft'")
+                    .executeUpdate()
             }
         }
     }

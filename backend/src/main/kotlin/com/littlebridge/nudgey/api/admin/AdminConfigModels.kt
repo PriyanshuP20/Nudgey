@@ -47,6 +47,49 @@ data class RollbackConfigRequest(
 )
 
 @Serializable
+data class ConfigDraftResponse(
+    val env: String,
+    val baseRevision: Int,
+    val updatedBy: String,
+    val updatedAtEpochMillis: Long? = null,
+    val payload: JsonObject,
+)
+
+@Serializable
+data class ConfigDraftEnvelope(
+    val draft: ConfigDraftResponse? = null,
+)
+
+@Serializable
+data class SaveConfigDraftRequest(
+    val expectedRevision: Int,
+    val payload: JsonObject,
+)
+
+@Serializable
+data class PreviewConfigRequest(
+    val payload: JsonObject,
+    val baseRevision: Int? = null,
+)
+
+@Serializable
+data class ConfigDiffEntry(
+    val path: String,
+    val kind: String,
+    val before: JsonElement? = null,
+    val after: JsonElement? = null,
+)
+
+@Serializable
+data class ConfigPreviewResponse(
+    val valid: Boolean,
+    val baseRevision: Int,
+    val proposedRevision: Int,
+    val errors: List<String> = emptyList(),
+    val diff: List<ConfigDiffEntry> = emptyList(),
+)
+
+@Serializable
 data class AuditEntry(
     val id: String,
     val actorUid: String,

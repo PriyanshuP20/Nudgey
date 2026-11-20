@@ -47,6 +47,32 @@ fun Route.adminConfigRoutes(services: AppServices) {
             call.respondData(services.adminConfig.current())
         }
 
+        get("/config/draft") {
+            val principal = call.requireAdmin(services)
+            call.enforceAdminRead(services, principal.uid)
+            call.respondData(services.adminConfig.draft())
+        }
+
+        put("/config/draft") {
+            val principal = call.requireAdmin(services)
+            call.enforceAdminWrite(services, principal.uid)
+            val request = call.receive<SaveConfigDraftRequest>()
+            call.respondData(services.adminConfig.saveDraft(principal.uid, request))
+        }
+
+        delete("/config/draft") {
+            val principal = call.requireAdmin(services)
+            call.enforceAdminWrite(services, principal.uid)
+            call.respondData(services.adminConfig.discardDraft(principal.uid))
+        }
+
+        post("/config/preview") {
+            val principal = call.requireAdmin(services)
+            call.enforceAdminRead(services, principal.uid)
+            val request = call.receive<PreviewConfigRequest>()
+            call.respondData(services.adminConfig.preview(request))
+        }
+
         get("/config/history") {
             val principal = call.requireAdmin(services)
             call.enforceAdminRead(services, principal.uid)

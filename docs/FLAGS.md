@@ -75,6 +75,10 @@ The launch scope has one role: `admin`.
   The script writes the role and audit entry directly, so it works before any admin exists.
 - `PUT /v1/admin/registry/{key}` creates or updates a flag/value definition; `kind` and `type` are
   immutable for an existing key, and every write is audited (`registry.upsert`).
+- Drafts: `GET/PUT/DELETE /v1/admin/config/draft` store one validated draft per env with the
+  published revision it was based on (`expectedRevision`, 409 when stale). `POST /v1/admin/config/preview`
+  returns `{valid, errors, diff}` without persisting. Publish/rollback consume the draft atomically;
+  save/discard are audited (`config.draft.save` / `config.draft.discard`).
 
 ## Wiring and cache
 
