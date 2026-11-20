@@ -52,6 +52,29 @@ firebase deploy --only hosting --project nudgey-littlebridge
 The legal pages are deployed separately from `../web/legal` to the
 `nudgey-littlebridge-privacy` and `nudgey-littlebridge-terms` sites.
 
+## Admin dashboard
+
+`/admin` is a client-only Firebase-authenticated dashboard for the remote config
+platform. It reads the backend admin API; the backend, not the UI, is the
+authorization boundary.
+
+1. Copy the public config template:
+   ```bash
+   cp .env.example .env.local
+   ```
+   `NEXT_PUBLIC_FIREBASE_*` is public client configuration. Point
+   `NEXT_PUBLIC_API_BASE_URL` at `http://localhost:8080` for a local backend.
+2. The signed-in Firebase user needs an active `admin` role. Grant the first one
+   from the repository root:
+   ```bash
+   DATABASE_URL=... scripts/grant_admin.sh <firebase-uid>
+   ```
+3. Add the dashboard origins to the backend allowlist if you use a custom
+   domain: `DASHBOARD_ORIGINS=https://your-origin.example`. The defaults already
+   include `localhost:3000`, the Firebase Hosting site, and the auth domain.
+4. Deploy with `npm run deploy`. Environment variables are inlined at build
+   time for a static export, so they must be present before building.
+
 ## Project structure
 
 ```text

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # firebase
 .firebase
+
+# Commit the public template (Firebase web config is public).
+!.env.example
