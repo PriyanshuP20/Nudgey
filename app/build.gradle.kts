@@ -103,9 +103,16 @@ android {
                 "\"$releaseApiBaseUrl\"",
             )
             signingConfig = signingConfigs.findByName("release")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             optimization {
+                // packageScope is experimental: it applies aggressive R8
+                // optimizations that override library consumer keep rules and
+                // broke Kotlin facades and WorkManager/Room at runtime. Use
+                // standard full-mode R8 (default scope) instead.
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
