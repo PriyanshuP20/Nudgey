@@ -6,6 +6,8 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.mission.MissionStore
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
+import com.littlebridge.nudgey.core.featureflags.FeatureFlags
+import com.littlebridge.nudgey.core.featureflags.FeatureParams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +29,7 @@ class MissionCenter(
     private val dayProvider: CurrentDayProvider,
     private val contentRepository: StaticContentRepository,
     private val scope: CoroutineScope,
+    private val featureFlags: FeatureFlags? = null,
 ) {
     private val _state = MutableStateFlow(MissionsUiState())
     val state: StateFlow<MissionsUiState> = _state.asStateFlow()
@@ -154,9 +157,16 @@ class MissionCenter(
         weekly: WeeklyMetrics,
         currentStreak: Int,
         bestStreak: Int,
-    ): List<MissionProgress> = definitions
+    ): List<MissionProgress> {
+        val dailyLimit = if (period == MissionPeriod.DAILY && featureFlags != null) {
+            featureFlags.value(FeatureParams.MISSIONS_DAILY_COUNT)
+        } else {
+            Int.MAX_VALUE
+        }
+        return definitions
         .filter { it.period == period }
         .sortedBy { it.sortKey }
+        .take(dailyLimit)
         .map { definition ->
             val completed = claimKey(definition, cycleKey(definition, dayProvider.currentEpochDay())) in claims
             MissionProgress(
@@ -171,6 +181,7 @@ class MissionCenter(
                     (definition.rule == null || daily.sessionCount > 0),
             )
         }
+    }
 
     private fun currentProgress(
         definition: MissionDefinition,

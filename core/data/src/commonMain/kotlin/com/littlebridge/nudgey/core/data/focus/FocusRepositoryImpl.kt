@@ -16,6 +16,9 @@ import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
 import com.littlebridge.nudgey.core.domain.focus.FocusReflection
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.featureflags.FeatureFlags
+import com.littlebridge.nudgey.core.featureflags.FeatureParam
+import com.littlebridge.nudgey.core.featureflags.FeatureParams
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
@@ -33,6 +36,7 @@ class FocusRepositoryImpl(
     private val syncStore: SyncStore? = null,
     private val syncScheduler: (() -> SyncScheduler)? = null,
     private val clock: ActivityClock? = null,
+    private val featureFlags: FeatureFlags? = null,
 ): FocusRepository, FocusPreferencesRepository, BreakRepository {
 
     override suspend fun getActiveSession(): ActiveFocusSession? = withContext(dispatchers.io) {
@@ -223,21 +227,24 @@ class FocusRepositoryImpl(
         }
 
     override suspend fun load(): FocusPreferences = withContext(dispatchers.io) {
-        val duration = preferenceInt(
+        val duration = preferenceIntOrRemote(
             KEY_DURATION_MINUTES,
+            FeatureParams.FOCUS_DEFAULT_MINUTES,
             FocusPreferences.DEFAULT_DURATION_MINUTES,
             FocusPreferences.MIN_DURATION_MINUTES,
             FocusPreferences.MAX_DURATION_MINUTES,
         )
         val keep = preferenceBoolean(KEY_KEEP_ME_IN_FOCUS, false)
-        val shortBreak = preferenceInt(
+        val shortBreak = preferenceIntOrRemote(
             KEY_SHORT_BREAK_MINUTES,
+            FeatureParams.FOCUS_SHORT_BREAK_MINUTES,
             FocusPreferences.DEFAULT_SHORT_BREAK_MINUTES,
             FocusPreferences.MIN_SHORT_BREAK_MINUTES,
             FocusPreferences.MAX_SHORT_BREAK_MINUTES,
         )
-        val longBreak = preferenceInt(
+        val longBreak = preferenceIntOrRemote(
             KEY_LONG_BREAK_INTERVAL,
+            FeatureParams.FOCUS_LONG_BREAK_INTERVAL,
             FocusPreferences.DEFAULT_LONG_BREAK_INTERVAL,
             FocusPreferences.MIN_LONG_BREAK_INTERVAL,
             FocusPreferences.MAX_LONG_BREAK_INTERVAL,
@@ -247,10 +254,19 @@ class FocusRepositoryImpl(
             keepMeInFocus = keep,
             shortBreakMinutes = shortBreak,
             longBreakIntervalSessions = longBreak,
-            autoStartBreak = preferenceBoolean(KEY_AUTO_START_BREAK, true),
-            focusSound = preferenceEnum(KEY_FOCUS_SOUND, FocusSound.FOREST),
-            focusSoundVolume = preferenceInt(
+            autoStartBreak = preferenceBooleanOrRemote(
+                KEY_AUTO_START_BREAK,
+                FeatureParams.FOCUS_AUTO_START_BREAK,
+                true,
+            ),
+            focusSound = preferenceEnumOrRemote(
+                KEY_FOCUS_SOUND,
+                FocusSound.FOREST,
+                FeatureParams.FOCUS_SOUND,
+            ),
+            focusSoundVolume = preferenceIntOrRemote(
                 KEY_FOCUS_SOUND_VOLUME,
+                FeatureParams.FOCUS_VOLUME,
                 FocusPreferences.DEFAULT_FOCUS_SOUND_VOLUME,
                 FocusPreferences.MIN_FOCUS_SOUND_VOLUME,
                 FocusPreferences.MAX_FOCUS_SOUND_VOLUME,
@@ -261,8 +277,9 @@ class FocusRepositoryImpl(
             autoStartScheduledSession = preferenceBoolean(KEY_AUTO_START_SCHEDULED, false),
             schedule = preferenceEnum(KEY_FOCUS_SCHEDULE, FocusSchedule.OFF),
             endSessionOnAppExit = preferenceBoolean(KEY_END_ON_EXIT, false),
-            dailyGoalSessions = preferenceInt(
+            dailyGoalSessions = preferenceIntOrRemote(
                 KEY_DAILY_GOAL_SESSIONS,
+                FeatureParams.HOME_DAILY_GOAL,
                 FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS,
                 FocusPreferences.MIN_DAILY_GOAL_SESSIONS,
                 FocusPreferences.MAX_DAILY_GOAL_SESSIONS,
@@ -340,11 +357,46 @@ class FocusRepositoryImpl(
     }
 
     private fun preferenceInt(key: String, default: Int, min: Int, max: Int): Int =
-        database.focusQueries.selectPreference(key)
-            .executeAsOneOrNull()
+        preferenceValue(key)
             ?.toIntOrNull()
             ?.coerceIn(min, max)
             ?: default
+
+    private fun preferenceIntOrRemote(
+        key: String,
+        param: FeatureParam<Int>,
+        default: Int,
+        min: Int,
+        max: Int,
+    ): Int = preferenceValue(key)
+        ?.toIntOrNull()
+        ?.coerceIn(min, max)
+        ?: featureFlags?.value(param)?.coerceIn(min, max)
+        ?: default
+
+    private fun preferenceBooleanOrRemote(
+        key: String,
+        param: FeatureParam<Boolean>,
+        default: Boolean,
+    ): Boolean = preferenceValue(key)
+        ?.toBooleanStrictOrNull()
+        ?: featureFlags?.value(param)
+        ?: default
+
+    private inline fun <reified T : Enum<T>> preferenceEnumOrRemote(
+        key: String,
+        default: T,
+        param: FeatureParam<String>,
+    ): T {
+        preferenceValue(key)?.let { stored ->
+            enumValues<T>().firstOrNull { it.name == stored }?.let { return it }
+        }
+        val remote = featureFlags?.value(param)
+        return enumValues<T>().firstOrNull { it.name.equals(remote, true) } ?: default
+    }
+
+    private fun preferenceValue(key: String): String? =
+        database.focusQueries.selectPreference(key).executeAsOneOrNull()
 
     private fun preferenceBoolean(key: String, default: Boolean): Boolean =
         database.focusQueries.selectPreference(key)

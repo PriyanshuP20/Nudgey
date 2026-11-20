@@ -57,7 +57,7 @@ val dataModule: Module = module {
             now = { get<com.littlebridge.nudgey.core.domain.activity.ActivityClock>().epochMillis() },
         )
     }
-    single { FocusRepositoryImpl(get(), get(), get(), { get() }, get()) }
+    single { FocusRepositoryImpl(get(), get(), get(), { get() }, get(), featureFlags = get()) }
     single<FocusRepository> { get<FocusRepositoryImpl>() }
     single<FocusPreferencesRepository> { get<FocusRepositoryImpl>() }
     single<BreakRepository> { get<FocusRepositoryImpl>() }

@@ -63,7 +63,7 @@ Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and 
 
 | Work package | Status | Evidence |
 |---|---|---|
-| P4.1 Feature wiring | 🟡 | Availability gates live; typed parameter consumption and remaining inventory rows pending |
+| P4.1 Feature wiring | 🟡 | Availability gates live; typed parameters wired for focus duration/break/interval/auto-start/sound/volume, home daily goal, missions daily count, sync batch size; notification cadence and remaining inventory rows pending |
 | P4.2 Force update | ✅ | `versionCode` enforcement (name fallback), full-screen themed card over a scrim, back/gesture block, retry, support mailto, store/fallback URL |
 | P4.3 Soft update | ✅ | Themed bottom sheet (hero backdrop, app mark, feature row), Update/Later, per-version prompt cap, reminder interval, persisted dismissal, reset on policy revision |
 | P4.4 Play in-app updates | ✅ | `AppUpdateProvider` + `PlayAppUpdateProvider` (immediate for force, flexible for soft, auto-complete on download), store-URL fallback when Play is unavailable; fake provider test double |

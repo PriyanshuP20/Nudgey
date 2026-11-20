@@ -20,6 +20,7 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
+import com.littlebridge.nudgey.core.featureflags.FeatureParams
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.network.api.nudgey.ApiException
 import com.littlebridge.nudgey.core.network.api.nudgey.DevicePatchDto
@@ -241,7 +242,7 @@ class SyncCoordinator(
         // Keep each request short: backend applies operations serially and a
         // large batch can exceed the 30s client timeout on slow instances.
         repeat(25) {
-            val ops = store.pending(10)
+            val ops = store.pending(featureFlags.value(FeatureParams.SYNC_BATCH_OPS))
             if (ops.isEmpty()) return
             AppLog.debug("NudgeySync: push ${ops.size} operation(s)")
             val response = api.push(

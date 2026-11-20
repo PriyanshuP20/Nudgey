@@ -13,6 +13,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:common"))
             implementation(project(":core:domain"))
+            implementation(project(":core:featureflags"))
             implementation(project(":core:designsystem"))
             implementation(project(":core:navigation"))
             implementation(project(":core:localization"))
