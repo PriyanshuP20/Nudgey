@@ -2,25 +2,39 @@ package com.littlebridge.nudgey.update
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,19 +44,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.BuildConfig
 import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
-import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.NudgeyThemeBundle
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
 import com.littlebridge.nudgey.core.domain.content.AppUpdatePolicy
 import com.littlebridge.nudgey.core.domain.content.MaintenancePolicy
 import com.littlebridge.nudgey.core.domain.content.MaintenanceRepository
@@ -53,6 +75,9 @@ import com.littlebridge.nudgey.localization.maintenance_eta
 import com.littlebridge.nudgey.localization.maintenance_retry
 import com.littlebridge.nudgey.localization.maintenance_support
 import com.littlebridge.nudgey.localization.maintenance_title
+import com.littlebridge.nudgey.localization.update_feature_fixes
+import com.littlebridge.nudgey.localization.update_feature_improvements
+import com.littlebridge.nudgey.localization.update_feature_smooth
 import com.littlebridge.nudgey.localization.update_later
 import com.littlebridge.nudgey.localization.update_latest
 import com.littlebridge.nudgey.localization.update_now
@@ -64,6 +89,7 @@ import com.littlebridge.nudgey.localization.update_soft_title
 import com.littlebridge.nudgey.localization.update_support
 import com.littlebridge.nudgey.web.AndroidUrlOpener
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import java.text.DateFormat
@@ -119,14 +145,12 @@ private fun UpdatePrompt(
     onRetry: (suspend () -> AppUpdatePolicy?)?,
 ) {
     val context = LocalContext.current
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     val opener = remember(context) { AndroidUrlOpener(context) }
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
 
-    // Soft prompts are bounded by dismissal, per-version prompt count and the
-    // reminder interval. Keys include the policy revision, so publishing a new
-    // policy resets the soft-prompt lifecycle.
     val softKey = "${policy.revision}:${policy.softPromptVersionCode ?: policy.softPromptVersion}"
     val prefs = remember(context) {
         context.getSharedPreferences(UPDATE_PREFS, Context.MODE_PRIVATE)
@@ -167,136 +191,280 @@ private fun UpdatePrompt(
         dismissed = true
     }
 
+    fun retry() {
+        if (onRetry == null) return
+        scope.launch {
+            refreshing = true
+            runCatching { onRetry() }
+            refreshing = false
+        }
+    }
+
     if (force) {
-        BackHandler(enabled = true) { }
-        Box(
+        ForceUpdateOverlay(
+            title = title,
+            message = message,
+            policy = policy,
+            theme = theme,
+            palette = palette,
+            refreshing = refreshing,
+            onUpdate = { opener.open(storeUrl) },
+            onRetry = onRetry?.let { ::retry },
+            onSupport = { opener.open(AppLinks.supportMailto()) },
+        )
+    } else {
+        SoftUpdateSheet(
+            title = title,
+            message = message,
+            theme = theme,
+            palette = palette,
+            onUpdate = { opener.open(storeUrl) },
+            onDismiss = ::dismiss,
+        )
+    }
+}
+
+@Composable
+private fun ForceUpdateOverlay(
+    title: String,
+    message: String,
+    policy: AppUpdatePolicy,
+    theme: NudgeyThemeBundle,
+    palette: NudgeyPalette,
+    refreshing: Boolean,
+    onUpdate: () -> Unit,
+    onRetry: (() -> Unit)?,
+    onSupport: () -> Unit,
+) {
+    BackHandler(enabled = true) { }
+    val sheet = MaterialTheme.colorScheme.surface
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.55f))
+            .systemBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .systemBarsPadding()
-                .padding(NudgeySpacing.XLarge),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .heightIn(max = 760.dp)
+                .clip(RoundedCornerShape(32.dp))
+                .background(sheet)
+                .border(1.dp, palette.glassBorderTop, RoundedCornerShape(32.dp))
+                .verticalScroll(rememberScrollState()),
         ) {
+            UpdateHero(theme = theme, force = true, sheetColor = sheet)
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NudgeySpacing.XXLarge)
+                    .padding(top = 4.dp, bottom = NudgeySpacing.XXLarge),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                UpdateCopy(title = title, message = message, policy = policy, palette = palette)
-                Spacer(Modifier.height(22.dp))
-                Button(
-                    onClick = { opener.open(storeUrl) },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = palette.accent,
-                        contentColor = palette.onAccent,
-                    ),
-                ) {
-                    Text(stringResource(Res.string.update_now))
-                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textHigh,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.textMid,
+                    textAlign = TextAlign.Center,
+                )
+                UpdateLatest(policy = policy, palette = palette)
+                Spacer(Modifier.height(24.dp))
+                UpdateButton(
+                    palette = palette,
+                    arrow = true,
+                    onClick = onUpdate,
+                )
                 if (onRetry != null) {
-                    Spacer(Modifier.height(8.dp))
                     TextButton(
-                        onClick = {
-                            scope.launch {
-                                refreshing = true
-                                runCatching { onRetry() }
-                                refreshing = false
-                            }
-                        },
+                        onClick = onRetry,
                         enabled = !refreshing,
                         colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
                     ) {
-                        if (refreshing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                                color = palette.textMid,
-                            )
-                        }
                         Text(stringResource(Res.string.update_retry))
                     }
                 }
                 TextButton(
-                    onClick = { opener.open(AppLinks.supportMailto()) },
+                    onClick = onSupport,
                     colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
                 ) {
                     Text(stringResource(Res.string.update_support))
                 }
             }
         }
-        return
     }
+}
 
-    Dialog(
-        onDismissRequest = ::dismiss,
-        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
+@Composable
+private fun SoftUpdateSheet(
+    title: String,
+    message: String,
+    theme: NudgeyThemeBundle,
+    palette: NudgeyPalette,
+    onUpdate: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    BackHandler(onBack = onDismiss)
+    val sheet = MaterialTheme.colorScheme.surface
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(onClick = onDismiss),
     ) {
         Column(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(NudgeySpacing.XLarge)
-                .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(NudgeyRadius.XLarge),
-                    tintTop = palette.glassOverlaySolid,
-                    tintBottom = palette.glassTintBottom,
-                    borderBrush = Brush.verticalGradient(
-                        listOf(palette.glassBorderTop, palette.glassBorderBottom),
-                    ),
-                    shadowRadius = 20.dp,
-                    sheenAlpha = palette.glassSheen.alpha,
-                )
-                .background(
-                    Brush.verticalGradient(
-                        listOf(palette.accent.copy(alpha = 0.04f), palette.glassTintBottom),
-                    ),
-                )
-                .border(1.dp, palette.glassBorderBottom, RoundedCornerShape(NudgeyRadius.XLarge))
-                .padding(NudgeySpacing.XXLarge),
+                .heightIn(max = 820.dp)
+                .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                .background(sheet)
+                .clickable(onClick = {})
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState()),
         ) {
-            UpdateCopy(title = title, message = message, policy = policy, palette = palette)
-            Spacer(Modifier.height(18.dp))
-            Button(
-                onClick = { opener.open(storeUrl) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = palette.accent,
-                    contentColor = palette.onAccent,
-                ),
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(Res.string.update_now))
+                Box(
+                    modifier = Modifier
+                        .width(44.dp)
+                        .height(5.dp)
+                        .clip(CircleShape)
+                        .background(palette.textHigh.copy(alpha = 0.35f)),
+                )
             }
-            Spacer(Modifier.height(6.dp))
-            TextButton(
-                onClick = ::dismiss,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
+            UpdateHero(theme = theme, force = false, sheetColor = sheet)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NudgeySpacing.XXLarge)
+                    .padding(bottom = NudgeySpacing.XXLarge),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(Res.string.update_later))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textHigh,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textMid,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(20.dp))
+                UpdateFeatureRow(palette = palette)
+                Spacer(Modifier.height(24.dp))
+                UpdateButton(palette = palette, arrow = false, onClick = onUpdate)
+                Spacer(Modifier.height(6.dp))
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
+                ) {
+                    Text(stringResource(Res.string.update_later))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun UpdateCopy(
-    title: String,
-    message: String,
-    policy: AppUpdatePolicy,
-    palette: com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette,
+private fun UpdateHero(
+    theme: NudgeyThemeBundle,
+    force: Boolean,
+    sheetColor: Color,
 ) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-        color = palette.textHigh,
-    )
-    Spacer(Modifier.height(10.dp))
-    Text(
-        text = message,
-        style = MaterialTheme.typography.bodyMedium,
-        color = palette.textMid,
-    )
+    val backdrop = themePainterOrNull(ThemeAssetSlot.UPDATE_HERO)
+    val iconPainter = themePainterOrNull(ThemeAssetSlot.LOGO)
+    val heroHeight = if (force) 236.dp else 268.dp
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(heroHeight),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = backdrop ?: ColorPainter(sheetColor),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.BottomCenter,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to Color.Transparent,
+                            0.55f to Color.Transparent,
+                            0.82f to sheetColor.copy(alpha = 0.78f),
+                            1f to sheetColor,
+                        ),
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier.size(if (force) 92.dp else 116.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(if (force) 88.dp else 100.dp)
+                    .shadow(28.dp, RoundedCornerShape(26.dp), ambientColor = Color.Black)
+                    .clip(RoundedCornerShape(26.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (iconPainter != null) {
+                    Image(
+                        painter = iconPainter,
+                        contentDescription = null,
+                        modifier = Modifier.size(if (force) 62.dp else 72.dp),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
+            }
+            if (!force) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(theme.palette.accent)
+                        .border(2.dp, sheetColor, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ArrowDownward,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = theme.palette.onAccent,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateLatest(policy: AppUpdatePolicy, palette: NudgeyPalette) {
     val latest = policy.latestVersionName ?: policy.latestVersion
     if (latest.isNotBlank() && latest != "0.0.0") {
         Spacer(Modifier.height(8.dp))
@@ -306,16 +474,116 @@ private fun UpdateCopy(
             color = palette.textLow,
         )
     }
-    if (policy.releaseNotes.isNotEmpty()) {
-        Spacer(Modifier.height(10.dp))
-        policy.releaseNotes.take(4).forEach { note ->
-            Text(
-                text = "• $note",
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textLow,
+}
+
+@Composable
+private fun UpdateButton(
+    palette: NudgeyPalette,
+    arrow: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .shadow(18.dp, RoundedCornerShape(50), ambientColor = palette.accent.copy(alpha = 0.4f))
+            .clip(RoundedCornerShape(50))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(palette.accentSecondary, palette.accent, palette.accentSecondary),
+                ),
             )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(Res.string.update_now),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = palette.onAccent,
+            )
+            if (arrow) {
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Outlined.ArrowForward,
+                    contentDescription = null,
+                    tint = palette.onAccent,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun UpdateFeatureRow(palette: NudgeyPalette) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        UpdateFeature(
+            icon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = palette.accent) },
+            label = stringResource(Res.string.update_feature_smooth),
+            palette = palette,
+            modifier = Modifier.weight(1f),
+        )
+        FeatureDivider(palette)
+        UpdateFeature(
+            icon = { Icon(Icons.Outlined.BugReport, contentDescription = null, tint = palette.accent) },
+            label = stringResource(Res.string.update_feature_fixes),
+            palette = palette,
+            modifier = Modifier.weight(1f),
+        )
+        FeatureDivider(palette)
+        UpdateFeature(
+            icon = { Icon(Icons.Outlined.BarChart, contentDescription = null, tint = palette.accent) },
+            label = stringResource(Res.string.update_feature_improvements),
+            palette = palette,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun UpdateFeature(
+    icon: @Composable () -> Unit,
+    label: String,
+    palette: NudgeyPalette,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(palette.textHigh.copy(alpha = 0.06f))
+                .border(1.dp, palette.glassBorderTop, RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            icon()
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.textMid,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun FeatureDivider(palette: NudgeyPalette) {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(48.dp)
+            .background(palette.glassBorderTop),
+    )
 }
 
 @Composable
@@ -326,13 +594,15 @@ private fun MaintenanceGate(
     BackHandler(enabled = true) { }
     val context = LocalContext.current
     val opener = remember(context) { AndroidUrlOpener(context) }
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
     val message = localized(policy.message) ?: stringResource(Res.string.maintenance_body)
     val recovery = policy.recoveryAtEpochMillis?.let {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))
     }
+    val sheet = MaterialTheme.colorScheme.surface
 
     Box(
         modifier = Modifier
@@ -343,65 +613,74 @@ private fun MaintenanceGate(
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(32.dp))
+                .background(sheet)
+                .border(1.dp, palette.glassBorderTop, RoundedCornerShape(32.dp))
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = stringResource(Res.string.maintenance_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = palette.textHigh,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textMid,
-                textAlign = TextAlign.Center,
-            )
-            if (recovery != null) {
-                Spacer(Modifier.height(12.dp))
+            UpdateHero(theme = theme, force = true, sheetColor = sheet)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NudgeySpacing.XXLarge)
+                    .padding(bottom = NudgeySpacing.XXLarge),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(
-                    text = stringResource(Res.string.maintenance_eta, recovery),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.textLow,
+                    text = stringResource(Res.string.maintenance_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.textHigh,
                     textAlign = TextAlign.Center,
                 )
-            }
-            Spacer(Modifier.height(24.dp))
-            Button(
-                onClick = {
-                    scope.launch {
-                        refreshing = true
-                        runCatching { onRetry() }
-                        refreshing = false
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(50),
-                enabled = !refreshing,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = palette.accent,
-                    contentColor = palette.onAccent,
-                ),
-            ) {
-                if (refreshing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textMid,
+                    textAlign = TextAlign.Center,
+                )
+                if (recovery != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(Res.string.maintenance_eta, recovery),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.textLow,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Spacer(Modifier.height(24.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Brush.horizontalGradient(listOf(palette.accentSecondary, palette.accent)))
+                        .clickable(enabled = !refreshing) {
+                            scope.launch {
+                                refreshing = true
+                                runCatching { onRetry() }
+                                refreshing = false
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.maintenance_retry),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         color = palette.onAccent,
                     )
-                } else {
-                    Text(stringResource(Res.string.maintenance_retry))
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            TextButton(
-                onClick = { opener.open(AppLinks.supportMailto()) },
-                colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
-            ) {
-                Text(stringResource(Res.string.maintenance_support))
+                TextButton(
+                    onClick = { opener.open(AppLinks.supportMailto()) },
+                    colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
+                ) {
+                    Text(stringResource(Res.string.maintenance_support))
+                }
             }
         }
     }
@@ -432,10 +711,6 @@ internal fun evaluateUpdate(
     return UpdateDecision(force = forced, soft = soft)
 }
 
-/**
- * Version-code enforcement is authoritative when present. Legacy policies
- * only carry dotted version names, so those fall back to name comparison.
- */
 private fun isBelow(
     requiredCode: Int?,
     requiredName: String,

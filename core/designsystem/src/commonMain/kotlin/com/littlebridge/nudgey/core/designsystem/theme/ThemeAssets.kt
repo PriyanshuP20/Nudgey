@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import com.littlebridge.nudgey.core.designsystem.resources.Res
 import com.littlebridge.nudgey.core.designsystem.resources.forest_settings_hero_gear
+import com.littlebridge.nudgey.core.designsystem.resources.forest_update_backdrop
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_forest
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_leaves
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling
@@ -12,6 +13,7 @@ import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_saplin
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling_glow
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_stones
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_walk
+import com.littlebridge.nudgey.core.designsystem.resources.nudgey_logo
 import com.littlebridge.nudgey.core.designsystem.resources.plain_backdrop
 import com.littlebridge.nudgey.core.designsystem.resources.plain_focus_sapling
 import com.littlebridge.nudgey.core.designsystem.resources.plain_focus_settings_hero_leaves
@@ -136,6 +138,7 @@ enum class ThemeAssetSlot {
     GARDEN_MANTA,
     GARDEN_TURTLE,
     GARDEN_BACKDROP,
+    UPDATE_HERO,
 }
 
 internal object OceanThemeAssets {
@@ -171,6 +174,7 @@ internal object OceanThemeAssets {
         ThemeAssetSlot.GARDEN_MANTA to Res.drawable.ocean_garden_manta,
         ThemeAssetSlot.GARDEN_TURTLE to Res.drawable.ocean_missions_sapling,
         ThemeAssetSlot.GARDEN_BACKDROP to Res.drawable.ocean_backdrop,
+        ThemeAssetSlot.UPDATE_HERO to Res.drawable.ocean_backdrop,
     )
 
     fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]
@@ -210,6 +214,7 @@ internal object LightThemeAssets {
         ThemeAssetSlot.GARDEN_MANTA to Res.drawable.light_garden_manta,
         ThemeAssetSlot.GARDEN_TURTLE to Res.drawable.light_garden_turtle,
         ThemeAssetSlot.GARDEN_BACKDROP to Res.drawable.light_backdrop,
+        ThemeAssetSlot.UPDATE_HERO to Res.drawable.light_backdrop,
     )
 
     fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]
@@ -248,6 +253,7 @@ internal object PlainThemeAssets {
         ThemeAssetSlot.GARDEN_MANTA to Res.drawable.plain_garden_manta,
         ThemeAssetSlot.GARDEN_TURTLE to Res.drawable.plain_garden_turtle,
         ThemeAssetSlot.GARDEN_BACKDROP to Res.drawable.plain_backdrop,
+        ThemeAssetSlot.UPDATE_HERO to Res.drawable.plain_backdrop,
     )
 
     fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]
@@ -256,6 +262,8 @@ internal object PlainThemeAssets {
 internal object ForestThemeAssets {
     private val drawables: Map<ThemeAssetSlot, DrawableResource> = mapOf(
         ThemeAssetSlot.SETTINGS_HERO_GEAR to Res.drawable.forest_settings_hero_gear,
+        ThemeAssetSlot.UPDATE_HERO to Res.drawable.forest_update_backdrop,
+        ThemeAssetSlot.LOGO to Res.drawable.nudgey_logo,
     )
 
     fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]

@@ -64,15 +64,15 @@ Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and 
 | Work package | Status | Evidence |
 |---|---|---|
 | P4.1 Feature wiring | 🟡 | Availability gates live; typed parameter consumption and remaining inventory rows pending |
-| P4.2 Force update | ✅ | `versionCode` enforcement (name fallback for legacy), full-screen non-dismissible gate, back/gesture block, retry, support mailto, store/fallback URL |
-| P4.3 Soft update | ✅ | Update/Later, per-version prompt cap, reminder interval, persisted dismissal, reset on policy revision |
+| P4.2 Force update | ✅ | `versionCode` enforcement (name fallback), full-screen themed card over a scrim, back/gesture block, retry, support mailto, store/fallback URL |
+| P4.3 Soft update | ✅ | Themed bottom sheet (hero backdrop, app mark, feature row), Update/Later, per-version prompt cap, reminder interval, persisted dismissal, reset on policy revision |
 | P4.4 Play in-app updates | ⬜ | `AppUpdateProvider`, immediate/flexible PlayCore flow and fake provider not started |
-| P4.5 Maintenance | ✅ | Blocking screen with localized message, recovery ETA, retry, support; precedence update → maintenance → soft; 24 h offline TTL fails open |
+| P4.5 Maintenance | ✅ | Themed blocking card with localized message, recovery ETA, retry, support; precedence update → maintenance → soft; 24 h offline TTL fails open |
 | P4.6 Refresh/reliability | 🟡 | FCM data ping (`8655dd1`), publish→ping (`d409d72`), config topic (`d77fe8a`), launch/foreground refresh incl. maintenance; coalescing/backoff inherited from engine |
 | P4.7 Diagnostics | ⬜ | Debug revision/ETag/age/evaluation panel not started |
-| P4.8 Tests | 🟡 | `UpdateDecisionTest` + `BackendMaintenanceRepositoryTest` green; signed release installed and launched on LM_F100 (Koin 95 definitions, no crash). Gate visuals still need an on-device policy fixture |
+| P4.8 Tests | ✅ | Unit tests green; on-device fixture against a local backend verified soft sheet and force card on LM_F100 in Ocean. Test-only cleartext exception reverted |
 
-**Implemented:** `AppPolicyGate` orchestrates mandatory update → maintenance → soft prompt. Update policy now carries version codes, toggles, localized copy, fallback URL, reminder/prompt limits, channels and revision; caches migrate old v1 values. Maintenance policy is parsed from `config.maintenance`, cached with fetch time, and expires after 24 h offline. Signed release build installed over the LM_F100 build and launched normally.
+**Implemented:** `AppPolicyGate` orchestrates mandatory update → maintenance → soft prompt. Update policy now carries version codes, toggles, localized copy, fallback URL, reminder/prompt limits, channels and revision; caches migrate old v1 values. Both prompts use theme art from `ThemeAssetSlot.UPDATE_HERO` + the themed app mark, with Ocean/Forest/Light/Plain variants. Maintenance is cached with fetch time and expires after 24 h offline. Signed release installed and launched normally with no crash.
 
 ## Phase 5 — QA/E2E
 
