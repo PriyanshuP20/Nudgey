@@ -1,0 +1,59 @@
+# Build Progress — Task 15 (v2)
+
+Updated: 20 November 2026 · Branch: `development`
+
+## Phase 0 — Inventory & architecture
+
+| Item | Status | Notes |
+|---|---|---|
+| Feature inventory draft | ✅ | [feature_inventory.md](feature_inventory.md) — rows verified during Phase 1; remaining rows to confirm at each wiring PR |
+| Wire/schema frozen | ✅ | `schemaVersion`, `rules`, `values`, `killSwitches`, `maintenance`, `updatePolicy`, version headers, ETag |
+| Flag guide | ✅ | [docs/FLAGS.md](../../FLAGS.md) |
+| Coverage baseline | 🟡 | 13 flags / 0 typed / 0 kill-switch / 0 update / 0 maintenance at start; updated as features wire |
+| Owner/lifecycle fields | 🟡 | Being filled per row during Phase 4 wiring |
+
+## Phase 1 — Engine, wire & cache
+
+Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and ETag cache`
+
+| Work package | Status | Evidence |
+|---|---|---|
+| P1.1 Typed registry | ✅ | `FeatureParam.kt`, `FeatureParams` (12 params), constraints |
+| P1.2 Rule model + precedence | ✅ | `FeatureFlagRule` (kill/version/platform/channel), `DefaultFeatureFlags` |
+| P1.3 Wire DTOs + headers | ✅ | `ContentConfigDto`, `FeatureRuleDto`, `MaintenancePolicyDto`, `PlatformUpdateDto`, `NudgeyApi.configFetch` |
+| P1.4 Cache state machine | ✅ | `CachedFeatureConfig`, revision + ETag, valid-empty clears, LKG on failure/invalid |
+| P1.5 Provider mapping | ✅ | `ApiFeatureFlagProvider` + legacy aliases; explicit rules win |
+| P1.6 Tests | ✅ | 17 engine host tests + 4 app mapping tests; all host tests green |
+
+**Verified:** `./gradlew :core:featureflags:testAndroidHostTest`, `:app:testDebugUnitTest`, `testAndroidHostTest`, `:app:compileDebugKotlin`; debug APK installs and launches without Koin/flag crash.
+
+## Phase 2 — Backend config platform
+
+| Work package | Status |
+|---|---|
+| P2.1 Flyway V5 | ⬜ next |
+| P2.2 Domain + validation | ⬜ |
+| P2.3 Admin auth + roles | ⬜ |
+| P2.4 Admin API (draft/publish/rollback/audit) | ⬜ |
+| P2.5 Config API extensions | ⬜ |
+| P2.6 Force-update/maintenance enforcement | ⬜ |
+| P2.7 CORS/rate limits | ⬜ |
+| P2.8 Tests | ⬜ |
+
+## Phase 3 — Dashboard
+
+⬜ Not started.
+
+## Phase 4 — Android integration
+
+⬜ Not started. Next app work: FCM data handler, maintenance/update gates, parameter consumption, feature wiring per inventory.
+
+## Phase 5 — QA/E2E
+
+⬜ Not started.
+
+## Environment notes
+
+- Production Supabase is **read-only** (38 users / 65 sessions). All migrations/tests run on local Postgres.
+- Flyway is the only migration source; do not use Supabase `apply_migration`.
+- Connected devices: LG Wing (1080×2460), SM-X115 tablet (800×1340 native).

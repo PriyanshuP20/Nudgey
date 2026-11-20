@@ -11,6 +11,7 @@ Backlog: [`../BACKLOG.md`](../BACKLOG.md)
 | This file | Scope, locked decisions, requirements, eligibility rules, DoD |
 | [implementation_plan.md](implementation_plan.md) | Phased dev plan, work packages, estimates, dependencies, test matrix, checkpoints |
 | [feature_inventory.md](feature_inventory.md) | Feature inventory and coverage baseline (Phase 0 working document) |
+| [progress.md](progress.md) | Build progress and evidence by phase |
 
 ## 1. Objective
 
