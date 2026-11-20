@@ -47,22 +47,23 @@
         </aapt:attr>
     </path>
 
-    <!-- Leaf -->
-    <path android:pathData="M70,42 C74,30 84,26 90,27 C90,35 84,47 70,50 C68,48 68,45 70,42 Z">
+    <!-- Leaf. Kept inside the adaptive-icon safe zone (radius 33 of 108) so
+         launcher masks do not crop the tip on a fresh install. -->
+    <path android:pathData="M64,48 C65,40 70,35 78,34 C78,42 72,48 64,48 Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:endColor="#3BD97A"
-                android:endX="82"
+                android:endX="66"
                 android:endY="46"
                 android:startColor="#D8FF72"
-                android:startX="76"
-                android:startY="28"
+                android:startX="77"
+                android:startY="35"
                 android:type="linear" />
         </aapt:attr>
     </path>
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M71,47 C78,42 84,35 88,29"
+        android:pathData="M66,47 C69,43 73,39 77,35"
         android:strokeColor="#1E8F52"
         android:strokeLineCap="round"
         android:strokeWidth="1.2" />
