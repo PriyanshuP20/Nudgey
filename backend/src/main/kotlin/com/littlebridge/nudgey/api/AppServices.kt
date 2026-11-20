@@ -35,15 +35,23 @@ class AppServices(val config: AppConfig) : AutoCloseable {
     val account = AccountService(database)
     val mission = MissionService(database)
     val content = ContentService(database, apiJson)
+    private val pushSender = PushSender(config)
     val clientPolicy = ClientPolicyService(database, apiJson)
-    val adminConfig = AdminConfigService(database, apiJson, clientPolicy::invalidate)
+    val adminConfig = AdminConfigService(database, apiJson) { revision ->
+        clientPolicy.invalidate()
+        runCatching {
+            pushSender.sendData(
+                topic = "announcements",
+                data = mapOf("type" to "config_changed", "revision" to revision.toString()),
+            )
+        }
+    }
     val sync = SyncService(database, apiJson, missionService = mission)
     val progress = ProgressService(database)
     val idempotency = IdempotencyService(database, apiJson)
     val rateLimiter = RateLimiter()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val storage = SupabaseStorage(config)
-    private val pushSender = PushSender(config)
     val notifications = NotificationService(database, pushSender, apiJson)
     val maintenance = MaintenanceService(database, storage)
     val export = ExportService(database, config, apiJson, scope, storage = storage)
