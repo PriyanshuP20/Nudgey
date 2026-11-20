@@ -62,7 +62,7 @@ Pick one per pair to avoid duplicate effort.
 | M-09 | P2 | Remove dead surface (`FocusSystemBars`, hidden sound/schedule fields) | S | cleanup | — |
 | M-12 | P1 | Sharing/deep links: `nudgey://` + HTTPS App Links | S | growth | B-05, X-06 |
 
-## D. Enhancements (10)
+## D. Enhancements (12)
 
 | ID | P | Task | Effort | Area | Pairs with |
 |---|---|---|---|---|---|
@@ -70,12 +70,14 @@ Pick one per pair to avoid duplicate effort.
 | E-02 | P1 | Asset/performance: WebP/downscale/dedupe (~35 MB), baseline profile, cold start | M | perf | — |
 | E-03 | P1 | Theme polish: white/dark notification art, light-glass sheen token, reduced motion | S | theming | M-04 |
 | E-04 | P1 | Testing: Compose UI/screenshot per theme+locale, content/sync fakes, migration tests | M | quality | H-05 |
+| E-12 | P1 | [Feature flags, updates & admin dashboard](../tasks/task_15_feature_flags_updates_dashboard/instruction.md) | L | flags/ops | F-07, B-08/F-09, X-10 |
 | E-05 | P2 | Localization: RTL, plurals, locale-aware search/sort, server hi/es payloads | M | i18n | M-02 |
 | E-06 | P1 | Observability: structured logs, release Crashlytics verification, backend metrics/alerts | M | ops | H-07 |
 | E-07 | P2 | Content UX: pull-to-refresh, offline/stale badge, “what’s new”, quote links | S | content | — |
 | E-08 | P2 | Dev tooling: ThemeGallery, content simulator, payload inspector | M | tooling | — |
 | E-09 | P2 | Notification UX: snooze/quick actions, per-category toggles, permission rationale | M | notifications | M-04 |
 | E-10 | P2 | Backup/restore: JSON import, scheduled export | M | data | X-05 |
+| E-11 | P2 | [Dynamic theme pack download](../tasks/task_14_dynamic_theme_packs/instruction.md) | L | theming/perf | E-02 |
 
 ## E. Must-haves (10)
 
