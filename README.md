@@ -234,6 +234,7 @@ Build the APK:
 ## Documentation
 
 - [Current status](docs/STATUS.md)
+- [Branching & release flow](docs/BRANCHING_STRATEGY.md)
 - [Documentation home](docs/README.md)
 - [Product requirements](docs/Nudgey_Documentation_Pack/01_PRODUCT/PRD.md)
 - [Product brief](docs/Nudgey_Documentation_Pack/01_PRODUCT/PRODUCT_BRIEF.md)

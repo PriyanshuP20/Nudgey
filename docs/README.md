@@ -11,6 +11,7 @@ retired and must not be used as a product name, package name, store title, or as
 | Document | Purpose |
 |---|---|
 | [STATUS.md](STATUS.md) | **Current** implementation, backend, test, and release status |
+| [BRANCHING_STRATEGY.md](BRANCHING_STRATEGY.md) | Branch model, versioning, release PR checklist, and post-release merges |
 | [START_HERE.md](START_HERE.md) | Codebase tour and adoption checklist |
 | [Nudgey_Documentation_Pack/README.md](Nudgey_Documentation_Pack/README.md) | Product, design, engineering, and release documentation |
 | [AUTH.md](AUTH.md) | Authentication modes, Firebase provider, and session handling |
