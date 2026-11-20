@@ -126,7 +126,7 @@ export function buildFeatureRows(
   const kills = new Set(readKillSwitches(payload));
   const registryByKey = new Map(registry.map((entry) => [entry.key, entry]));
   const keys = new Set<string>([
-    ...Object.keys(registryByKey),
+    ...registryByKey.keys(),
     ...Object.keys(flags),
     ...Object.keys(values),
     ...Object.keys(rules),

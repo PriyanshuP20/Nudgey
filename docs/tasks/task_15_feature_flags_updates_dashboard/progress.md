@@ -76,7 +76,15 @@ Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and 
 
 ## Phase 5 — QA/E2E
 
-⬜ Not started.
+| Item | Status | Evidence |
+|---|---|---|
+| 15-step E2E | ✅ | Local Postgres + Ktor + Next.js + Firebase test users; see [coverage_matrix.md](coverage_matrix.md) |
+| Coverage matrix | ✅ | [coverage_matrix.md](coverage_matrix.md) — requirement coverage + known gaps |
+| Runbook | ✅ | [runbook.md](runbook.md) — deploy, publish, rollback, kill switch, maintenance, force-update incident |
+| Production deploy | ✅ | Backend `084df4e` live on Render, schema v6, `/v1/readyz` ready; dashboard live at `/admin` |
+| Remaining gaps | ⚠️ | Real Play immediate/flexible flow (sideloaded build), FCM data-only delivery, production config untouched |
+
+**Deploy note:** the first production migration attempt failed with `permission denied for schema public` (`nudgey_api`). Service was restored by disabling migrations, then `nudgey_api` was granted `CREATE` on `public` and membership in the table-owning role; the second deploy applied V5+V6 (`schema now at 6`). The owner Firebase account was granted the production `admin` role (audited).
 
 ## Environment notes
 
