@@ -210,6 +210,10 @@ class AccountRepository {
         fcmToken: String?,
         topics: List<String>?,
     ): Instant? {
+        val exists = connection.prepareStatement(
+            "SELECT 1 FROM user_devices WHERE user_id = ? AND client_id = ?",
+        ).bind(userId, clientId).queryOne { true } != null
+        if (!exists) return null
         if (fcmToken != null) {
             // One token belongs to one app installation. Legacy reinstall rows
             // for this user are duplicates of the same install, and a token
