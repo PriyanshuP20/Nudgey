@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_classic_background" />
-    <foreground android:drawable="@drawable/ic_launcher_classic_foreground" />
+    <foreground>
+        <!-- Use the approved forest artwork exactly as provided. The inset maps
+             the 48dp image onto the adaptive viewport, so the launcher mask does
+             not crop the mark. -->
+        <inset
+            android:drawable="@drawable/ic_launcher_classic_art"
+            android:inset="16.6667%" />
+    </foreground>
     <monochrome android:drawable="@drawable/ic_launcher_classic_monochrome" />
 </adaptive-icon>
