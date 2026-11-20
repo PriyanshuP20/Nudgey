@@ -46,7 +46,7 @@ Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and 
 
 ## Phase 4 — Android integration
 
-🟡 Started: silent `config_changed` FCM handler in `NudgeyMessagingService` (`8655dd1`); backend `PushSender.sendData` added (`853bd85`).
+🟡 Started: silent `config_changed` FCM handler (`8655dd1`); backend `PushSender.sendData` (`853bd85`); publish→ping wiring (`d409d72`); dedicated `config` topic dual-send (`d77fe8a`).
 Next: wire publish → data ping, maintenance/update screens, Play in-app updates, parameter consumption, feature wiring per inventory.
 
 ## Phase 5 — QA/E2E
