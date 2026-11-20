@@ -13,6 +13,8 @@ import com.littlebridge.nudgey.api.idempotency.IdempotencyResult
 import com.littlebridge.nudgey.api.missions.MissionRepository
 import com.littlebridge.nudgey.api.auth.AuthPrincipal
 import com.littlebridge.nudgey.api.config.AppConfig
+import com.littlebridge.nudgey.api.db.bind
+import com.littlebridge.nudgey.api.db.queryOne
 import com.littlebridge.nudgey.api.http.ApiException
 import com.littlebridge.nudgey.api.http.apiJson
 import com.littlebridge.nudgey.api.sync.SyncOperation
@@ -420,6 +422,62 @@ class BackendIntegrationTest {
             DevicePatchRequest(fcmToken = "test-fcm", topics = listOf("announcements")),
         )
         assertEquals(device.clientId, patched.clientId)
+
+        // A reinstall gets a new client id but the same FCM token. The legacy
+        // row must collapse instead of leaving another device entry.
+        val reinstall = services.account.registerDevice(
+            principal,
+            DeviceRegistrationRequest(
+                clientId = UUID.randomUUID().toString(),
+                platform = "android",
+                appVersion = "1.0.0",
+                locale = "en-US",
+                timezone = "UTC",
+            ),
+        )
+        services.account.patchDevice(
+            principal,
+            reinstall.clientId,
+            DevicePatchRequest(fcmToken = "test-fcm"),
+        )
+        val deviceRows = services.database.transaction { connection ->
+            connection.prepareStatement(
+                "SELECT COUNT(*) AS rows FROM user_devices WHERE user_id = ?",
+            ).bind(user.id).queryOne { it.getInt("rows") } ?: 0
+        }
+        assertEquals(1, deviceRows)
+
+        // Signing the same installation into another account must release the
+        // token from the previous account instead of leaking notifications.
+        val otherPrincipal = AuthPrincipal("notify-user-2", "notify2@example.com", true, null, false)
+        val otherUser = services.account.resolveActiveUser(otherPrincipal)
+        val otherDevice = services.account.registerDevice(
+            otherPrincipal,
+            DeviceRegistrationRequest(
+                clientId = UUID.randomUUID().toString(),
+                platform = "android",
+                appVersion = "1.0.0",
+                locale = "en-US",
+                timezone = "UTC",
+            ),
+        )
+        services.account.patchDevice(
+            otherPrincipal,
+            otherDevice.clientId,
+            DevicePatchRequest(fcmToken = "test-fcm"),
+        )
+        val oldAccountBound = services.database.transaction { connection ->
+            connection.prepareStatement(
+                "SELECT COUNT(*) AS rows FROM user_devices WHERE user_id = ? AND fcm_token = ?",
+            ).bind(user.id, "test-fcm").queryOne { it.getInt("rows") } ?: 0
+        }
+        assertEquals(0, oldAccountBound)
+        val newAccountBound = services.database.transaction { connection ->
+            connection.prepareStatement(
+                "SELECT COUNT(*) AS rows FROM user_devices WHERE user_id = ? AND fcm_token = ?",
+            ).bind(otherUser.id, "test-fcm").queryOne { it.getInt("rows") } ?: 0
+        }
+        assertEquals(1, newAccountBound)
 
         val maintenance = services.maintenance.run()
         assertTrue(maintenance.containsKey("syncOperationsPruned"))

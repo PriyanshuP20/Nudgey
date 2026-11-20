@@ -157,13 +157,18 @@ class SyncCoordinator(
     }
 
     private suspend fun ensureDevice() {
-        val clientId = store.state(SyncStore.KEY_CLIENT_ID)
-            ?: SyncStore.randomUuid().also { store.putState(SyncStore.KEY_CLIENT_ID, it) }
+        val storedClientId = store.state(SyncStore.KEY_CLIENT_ID)
+        // Prefer the platform-stable id so reinstalls reuse the same device row
+        // instead of creating a new entry on every install.
+        val clientId = deviceInfo.stableDeviceId
+            ?: storedClientId
+            ?: SyncStore.randomUuid()
+        val identityChanged = storedClientId != clientId
         // Refresh the profile on every sync so backend guest/registration
         // changes after an account link are reflected promptly.
         val me = api.me()
         store.putState(SyncStore.KEY_USER_ID, me.userId)
-        if (store.state(SyncStore.KEY_DEVICE_VERSION) != deviceInfo.appVersion) {
+        if (identityChanged || store.state(SyncStore.KEY_DEVICE_VERSION) != deviceInfo.appVersion) {
             api.registerDevice(
                 DeviceRegistrationDto(
                     clientId = clientId,
@@ -174,7 +179,11 @@ class SyncCoordinator(
                     deviceModel = deviceInfo.deviceModel,
                 ),
             )
+            store.putState(SyncStore.KEY_CLIENT_ID, clientId)
             store.putState(SyncStore.KEY_DEVICE_VERSION, deviceInfo.appVersion)
+            // Force the push token onto the (possibly new) device row. If the
+            // token cannot be read yet, the empty marker retries next sync.
+            store.putState(SyncStore.KEY_FCM_TOKEN, "")
         }
         syncPushToken(clientId)
         AppLog.debug("NudgeySync: device ready $clientId version=${deviceInfo.appVersion}")

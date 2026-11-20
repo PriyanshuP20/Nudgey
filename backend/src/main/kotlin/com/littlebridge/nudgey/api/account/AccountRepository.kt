@@ -210,6 +210,21 @@ class AccountRepository {
         fcmToken: String?,
         topics: List<String>?,
     ): Instant? {
+        if (fcmToken != null) {
+            // One token belongs to one app installation. Legacy reinstall rows
+            // for this user are duplicates of the same install, and a token
+            // bound to another account must be released so a sign-in switch
+            // cannot deliver the previous user's notifications here.
+            connection.prepareStatement(
+                """
+                DELETE FROM user_devices
+                WHERE user_id = ? AND client_id <> ? AND fcm_token = ?
+                """.trimIndent(),
+            ).bind(userId, clientId, fcmToken).update()
+            connection.prepareStatement(
+                "UPDATE user_devices SET fcm_token = NULL WHERE fcm_token = ? AND user_id <> ?",
+            ).bind(fcmToken, userId).update()
+        }
         val token = fcmToken ?: connection.prepareStatement(
             "SELECT fcm_token FROM user_devices WHERE user_id = ? AND client_id = ?",
         ).bind(userId, clientId).queryOne { it.getString("fcm_token") }

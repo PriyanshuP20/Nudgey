@@ -206,7 +206,7 @@ private val platformModule: Module = module {
     single<FocusSessionClock> { AndroidFocusClock(androidContext()) }
     single<CurrentDayProvider> { AndroidFocusClock(androidContext()) }
     single<ActivityClock> { AndroidFocusClock(androidContext()) }
-    single<DeviceInfoProvider> { AndroidDeviceInfoProvider() }
+    single<DeviceInfoProvider> { AndroidDeviceInfoProvider(androidContext()) }
     single<PushTokenProvider> { FirebasePushTokenProvider() }
     single<FocusSystemController> { AndroidFocusSystemController(androidContext()) }
     // --------------------------------------------------------------------------
