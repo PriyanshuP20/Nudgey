@@ -1,0 +1,855 @@
+# Nudgey — 100 Post-Launch Tasks: UI Improvements + New Features
+
+**Created:** 21 November 2026  
+**Branch:** `feature/app-improvements-ui-smoothing`  
+**Baseline:** Nudgey `1.0.0` (`versionCode 3`), live on Play, tag `v1.0.0`  
+**Scope:** Android app (`app/`, `core/*`, `feature/*`), backend (`backend/`), admin dashboard (`website/`)
+
+This document contains **100 new tasks** — 50 UI improvements (`UI-01`…`UI-50`) and 50 new features
+(`FEAT-01`…`FEAT-50`). Tasks are new work against the 1.0.0 baseline; shipped features (themes, Tide
+Garden, the Tide widget, remote config, update/maintenance gates, notifications, admin config
+dashboard, device identity, etc.) are excluded. Tasks that extend an existing surface say so
+explicitly.
+
+## How to read a task
+
+- **Priority:** P0 = next sprint, P1 = high, P2 = medium, P3 = later / needs a decision.
+- **Effort:** S = ≤1 day, M = 2–4 days, L = 1–2 weeks, XL = >2 weeks or multi-team.
+- **Accept:** the minimum evidence required to close the task.
+- **Touch / Scope:** where the work lands. Files are indicative, not exhaustive.
+
+### Definition of done (applies to every task)
+
+- Works on phone (Pixel-class) and tablet (SM-X115, 800×1340), portrait and landscape.
+- Verified in all seven themes; Forest and Ocean at minimum; Ocean Light and Plain Dark checked for contrast.
+- Verified at 130% and 200% font scale; TalkBack labels present for new interactive elements.
+- Reduced-motion path implemented where the task animates.
+- Unit test for logic; Compose/UI test or a recorded manual script for UI; screenshots attached.
+- Shipping behind a feature flag when the task changes a default or has rollout risk.
+- Changelog entry + relevant doc update (`docs/STATUS.md`, `docs/FLAGS.md`, runbook) in the same PR.
+
+## Summary
+
+| Group | Count | P0 | P1 | P2 | P3 |
+|---|---:|---:|---:|---:|---:|
+| UI improvements | 50 | 9 | 25 | 16 | 0 |
+| New features | 50 | 4 | 19 | 17 | 10 |
+| **Total** | **100** | **13** | **44** | **33** | **10** |
+
+### Suggested waves
+
+1. **Wave 1 — foundation + quick wins:** `UI-01`, `UI-03`, `UI-04`, `UI-06`, `UI-10`, `UI-11`,
+   `UI-15`, `UI-43`; `FEAT-01`, `FEAT-02`, `FEAT-04`, `FEAT-24`, `FEAT-34`, `FEAT-36`.
+2. **Wave 2 — focus, wellbeing, personalization:** `UI-02`, `UI-07`, `UI-08`, `UI-18`, `UI-23`,
+   `FEAT-03`, `FEAT-05`, `FEAT-06`, `FEAT-08`, `FEAT-09`, `FEAT-18`, `FEAT-22`.
+3. **Wave 3 — data, platform, trust:** `FEAT-25`–`FEAT-32`, `FEAT-12`–`FEAT-14`, `FEAT-47`–`FEAT-50`.
+4. **Wave 4 — growth and monetization:** `FEAT-37`–`FEAT-46`, plus remaining polish.
+
+---
+
+# Part A — 50 UI improvements
+
+## Motion & transitions
+
+### UI-01 — Motion token system
+**P0 · M · Motion**  
+Define shared duration, easing and distance tokens, then replace ad-hoc `tween`/`spring` values across
+Home, Focus, Sheets and Navigation so motion feels like one product.
+**Accept:** tokens documented in `core/designsystem`; ≥80% of animations use them; reduced-motion
+collapses durations to zero consistently.  
+**Touch:** `core/designsystem` animation tokens, `app/NudgeyApp.kt`, `feature/home`, `feature/focus`.
+
+### UI-02 — Focus flow shared-element transitions
+**P1 · M · Motion**  
+Extend the existing activity-hero shared element to the Home → Focus → Completion flow: the timer
+ring, session title and app mark morph instead of cutting.
+**Accept:** no white flash between the three destinations; back reverses the morph; predictive back
+shows the same target.  
+**Touch:** `feature/home`, `feature/focus`, `core/navigation`.
+
+### UI-03 — Complete predictive back coverage
+**P0 · M · Motion**  
+Audit every destination and dialog for predictive back. Add the missing progress callbacks and
+consistent fallback animations where the system gesture is not supported.
+**Accept:** swipe-back previews the previous screen on Home, Focus, Activities, Missions, Progress,
+Settings, Tide Garden and all sheets; no destination exits the app unexpectedly.  
+**Touch:** `app/NudgeyApp.kt`, all `feature/*` destinations.
+
+### UI-04 — Skeleton loaders for remote content
+**P0 · M · States**  
+Replace blank frames and spinners on Activities, Missions, Notifications and config-driven Home cards
+with shape-matched skeletons that keep layout stable.
+**Accept:** first paint shows skeletons, not empty space; content swaps without layout shift; cached
+content skips skeletons.  
+**Touch:** `feature/activities`, `feature/missions`, `feature/notifications`, `feature/home`.
+
+### UI-05 — Pull-to-refresh pattern
+**P1 · S · States**  
+Add a consistent pull-to-refresh affordance to Notifications, Progress and config-backed content, with
+theme-aware indicators and an accessible “Refresh” action.
+**Accept:** refresh respects ETag/304 and offline cache; TalkBack exposes the action; no duplicate
+requests while one is in flight.  
+**Touch:** `feature/notifications`, `feature/progress`, shared pull-refresh component.
+
+### UI-06 — Offline / error banner system
+**P0 · M · States**  
+Create one banner component for offline, degraded backend, maintenance and sync errors, with retry and
+“details” affordances, replacing one-off error text.
+**Accept:** every data surface uses the component; severity colour meets contrast; retry is idempotent;
+banner is announced by TalkBack.  
+**Touch:** shared UI in `core/designsystem`; `feature/home`, `feature/progress`, `feature/notifications`.
+
+### UI-07 — Unified undo snackbar
+**P1 · S · Feedback**  
+Standardise undo for notification clear, local data deletion, habit uncheck and similar destructive
+actions, with a single timeout policy and placement above the nav bar.
+**Accept:** one component; undo restores state exactly; timeout is paused while TalkBack is focused.  
+**Touch:** `feature/notifications`, `feature/settings`, shared snackbar host.
+
+### UI-08 — Empty-state illustration system
+**P1 · M · States**  
+Design a small family of theme-aware empty-state illustrations and copy slots for Activities, Missions,
+Progress, Notifications, Search, Tide Garden and the journal.
+**Accept:** each empty state has one clear next action; art follows the active theme; no bitmap loading
+jank on first open.  
+**Touch:** `core/designsystem` art slots, `feature/*` empty states.
+
+## Layout & responsiveness
+
+### UI-09 — Haptic feedback map
+**P2 · S · Feedback**  
+Define intentional haptics for timer start/pause, completion, mission claim, streak milestone and
+destructive confirmation; respect the existing haptics preference.
+**Accept:** patterns documented; no haptic fires during scrolling or background sync; setting disables
+all app haptics.  
+**Touch:** `core/designsystem`, `feature/focus`, `feature/missions`.
+
+### UI-10 — Reduced-motion coverage audit
+**P0 · M · Accessibility**  
+Audit every animation, parallax and ambient layer for the reduced-motion preference. Replace missing
+branches with static alternatives and ensure state changes remain legible.
+**Accept:** automated check enumerates animated composables; manual pass on SM-X115 with animator scale
+0 shows no movement beyond essential fades.  
+**Touch:** `core/designsystem`, `feature/home`, `feature/focus`, `feature/progress`.
+
+### UI-11 — 200% font layout pass
+**P0 · L · Accessibility**  
+Complete the large-text pass on the screens not covered in the previous audit: Tide Garden, Missions,
+Notification detail, Auth, Onboarding, About and all dialogs.
+**Accept:** no clipped text, overlapping controls or unreachable buttons at 130%/200% on phone and
+tablet; screenshots for each screen.  
+**Touch:** all `feature/*` modules; token-level typography first.
+
+### UI-12 — Two-pane tablet layouts for remaining screens
+**P1 · L · Adaptive**  
+Extend the two-pane pattern to Notifications (list + detail), Profile (summary + history) and About
+(sections + content), matching the existing Settings/Progress behaviour.
+**Accept:** ≥840 dp width uses two panes; selection survives rotation; back returns to the list, not
+Home.  
+**Touch:** `feature/notifications`, `feature/settings`, `feature/progress`, shared adaptive scaffold.
+
+### UI-13 — Foldable hinge and posture support
+**P2 · L · Adaptive**  
+Handle foldable postures: avoid placing controls across the hinge, switch to tabletop layouts for Focus
+and Tide Garden, and test split-screen resizing.
+**Accept:** verified on a foldable emulator and SM-X115 split-screen; no content under the hinge;
+timer remains usable in tabletop.  
+**Touch:** adaptive scaffold, `feature/focus`, `feature/progress`.
+
+### UI-14 — Edge-to-edge and inset audit
+**P1 · M · Layout**  
+Audit status bar, navigation bar, cutout and IME insets on every destination; remove double padding and
+ensure sheets and dialogs respect the keyboard.
+**Accept:** no content under system bars; IME never covers the focused field or primary CTA; gesture and
+3-button navigation both pass.  
+**Touch:** `app/MainActivity`, shared scaffolds, `feature/settings`, `feature/auth`.
+
+### UI-15 — Contrast pass for all seven themes
+**P0 · M · Theming**  
+Run WCAG AA checks on text, icons, borders, disabled states and chart series across all themes, then fix
+tokens rather than one-off colours.
+**Accept:** automated contrast test covers primary/secondary/tertiary text and controls; Ocean Light and
+Plain Dark have zero AA failures.  
+**Touch:** `core/designsystem` palette tokens, `PaletteContrastTest`.
+
+### UI-16 — Tablet typography scale
+**P1 · M · Layout**  
+Introduce a tablet type scale with adjusted display sizes, line lengths and section spacing so large
+screens stop looking like stretched phones.
+**Accept:** max line length respected on Home/Progress/Settings; no regression at 200% font; tokens are
+shared.  
+**Touch:** `core/designsystem` typography, `feature/home`, `feature/progress`.
+
+## Navigation, search & settings
+
+### UI-17 — Settings search and information architecture
+**P1 · M · Navigation**  
+Add a searchable Settings index with synonyms (“dark mode”, “notifications”, “delete data”), and
+regroup sections so related controls sit together.
+**Accept:** search returns the right row for every setting; empty query shows recents; deep link opens
+the exact row.  
+**Touch:** `feature/settings`, navigation deep links.
+
+### UI-18 — Focus one-handed control dock
+**P1 · M · Layout**  
+Move start/pause/end and the timer’s primary controls into a bottom dock that is reachable one-handed,
+while keeping the ring and session context above.
+**Accept:** all primary actions are within the bottom third on a 6.1" phone; tablet keeps the current
+layout; drag-to-end still requires confirmation.  
+**Touch:** `feature/focus`.
+
+### UI-19 — Timer ring easing and interpolation
+**P2 · S · Motion**  
+Replace per-second snapping with interpolated ring progress and a soft easing curve; sync the numeric
+label to the same frame.
+**Accept:** no visible jump at second boundaries; pause/resume does not overshoot; reduced-motion keeps
+a static ring.  
+**Touch:** `feature/focus`.
+
+### UI-20 — Break screen morph and breathing sync
+**P2 · M · Motion**  
+Make the focus → break transition continuous: ring relaxes into the breathing guide, copy crossfades,
+and the break timer shares the same visual rhythm.
+**Accept:** no intermediate blank frame; breathing animation respects reduced motion; skip/end remain
+immediate.  
+**Touch:** `feature/focus`, breathing guide composable.
+
+### UI-21 — Pointer hover, press and focus states
+**P1 · S · Input**  
+Add hover, pressed, focused and disabled states to cards, pills and icon buttons so tablets, Chromebooks
+and mice feel native.
+**Accept:** every interactive component has four distinct states; focus ring is visible in all themes;
+no hover-only information.  
+**Touch:** `core/designsystem` components.
+
+### UI-22 — Navigation selection animation and labels
+**P2 · S · Navigation**  
+Animate the active tab/rail indicator with the motion tokens and ensure labels remain visible at large
+font scales and in landscape.
+**Accept:** indicator follows selection without lag; labels never truncate at 200%; TalkBack announces
+the selected tab.  
+**Touch:** `core/navigation`, `app/NudgeyApp.kt`.
+
+## Data visualisation & progress
+
+### UI-23 — Chart scrub and tooltips
+**P1 · M · Progress**  
+Add drag-to-scrub on focus-time and session charts with a crosshair, value bubble and haptic tick; keep
+tap targets accessible.
+**Accept:** values readable without precise tapping; scrub releases cleanly; works at 200% font and in
+both chart themes.  
+**Touch:** `feature/progress` chart components.
+
+### UI-24 — Chart screen-reader table fallback
+**P1 · M · Accessibility**  
+Provide a “View as table” alternative for every chart and expose summary values through semantics, so
+TalkBack users get the same data.
+**Accept:** table is reachable from the chart; rows are ordered and labelled; no duplicate announcements
+during scrubbing.  
+**Touch:** `feature/progress`, `TalkBackSemanticsTest`.
+
+### UI-25 — Streak calendar month swipe
+**P2 · S · Progress**  
+Let the streak calendar swipe between months with a month picker, a “today” affordance and preserved
+scroll position.
+**Accept:** swipe and buttons both work; range selection is stable; today is always reachable in one
+action.  
+**Touch:** `feature/progress` calendar.
+
+### UI-26 — Tide Garden stage transition polish
+**P2 · M · Progress**  
+Animate stage unlock and stage-detail transitions with the shared motion tokens; add a subtle progress
+fill and a clear “next stage” hint.
+**Accept:** unlock animation plays once; returning from detail restores the exact scroll position;
+reduced motion uses a crossfade.  
+**Touch:** `feature/progress` Tide Garden.
+
+### UI-27 — Celebration particle budget
+**P1 · M · Performance**  
+Cap particle counts, reuse draw objects and provide a low-power path for celebrations so mid-range
+devices keep 60 fps.
+**Accept:** frame-time budget met on SM-X115 and a mid-range phone; no allocation in the draw loop;
+reduced motion uses a static celebratory state.  
+**Touch:** celebration composables, `feature/focus`, `feature/missions`.
+
+## Components & feedback
+
+### UI-28 — Notification swipe actions
+**P1 · M · Components**  
+Add swipe-to-read/unread and swipe-to-delete with clear iconography, thresholds and undo, matching the
+existing detail actions.
+**Accept:** actions are discoverable without swiping; TalkBack exposes them; undo restores position and
+read state.  
+**Touch:** `feature/notifications`.
+
+### UI-29 — Sticky headers and animated grouping
+**P2 · S · Components**  
+Keep Today/Yesterday/Earlier headers sticky while scrolling notifications, and animate items between
+groups when read/unread changes.
+**Accept:** headers never overlap content; grouping changes animate without losing scroll position.  
+**Touch:** `feature/notifications`.
+
+### UI-30 — Profile edit inline validation
+**P1 · S · Forms**  
+Replace post-submit errors with inline validation for display name and avatar, including character
+count, whitespace rules and a clear save state.
+**Accept:** errors appear next to the field; save is disabled only when invalid; success returns to the
+profile with the new value.  
+**Touch:** `feature/settings` profile.
+
+### UI-31 — Auth error copy and field-level errors
+**P1 · M · Forms**  
+Unify Firebase and local auth errors into human copy with field-level messages, retry guidance and no
+raw exception strings.
+**Accept:** every error maps to a documented message; email/password and Google flows share the same
+component; no error reveals account existence.  
+**Touch:** `feature/auth`, `core/auth`.
+
+### UI-32 — Google sign-in progress and cancel
+**P1 · S · Forms**  
+Show an explicit progress state while the Google sheet is open, allow cancel without leaving the screen,
+and recover cleanly from a dismissed sheet.
+**Accept:** button shows progress and is not double-tappable; cancel restores the form; timeout returns a
+retryable message.  
+**Touch:** `feature/auth`.
+
+### UI-33 — Onboarding progress, back and skip
+**P1 · S · Onboarding**  
+Add a progress indicator, consistent back/skip placement and a “resume where you left off” behaviour to
+the first-run carousel.
+**Accept:** back never exits the app; skip is available on every page; returning after a kill restores
+the last page.  
+**Touch:** `feature/auth` onboarding.
+
+### UI-34 — Notification permission second-chance rationale
+**P0 · M · Permissions**  
+After a denial, show a themed rationale screen with what notifications are for and a one-tap route to
+system settings, instead of repeating the system prompt.
+**Accept:** rationale appears only after denial; “Not now” is persisted; enabling notifications from
+settings is detected on return.  
+**Touch:** `feature/notifications`, `core/notification`.
+
+### UI-35 — DND access explanation and deep link
+**P1 · S · Permissions**  
+Explain why Nudgey needs Do Not Disturb access, show current grant state, and link directly to the
+system screen with a return-state refresh.
+**Accept:** state is accurate after returning; denial does not block focus; copy matches the permission
+name.  
+**Touch:** `feature/settings`, `feature/focus`.
+
+## Theming & visual polish
+
+### UI-36 — Theme picker live previews
+**P1 · M · Theming**  
+Replace colour swatches with miniature live previews (Home card, timer, chart) rendered with the actual
+theme tokens.
+**Accept:** previews match the applied theme; selection is instant; no heavy bitmaps; works at 200% font.  
+**Touch:** `feature/settings` appearance, `core/designsystem`.
+
+### UI-37 — Icon picker preview and confirmation
+**P2 · S · Theming**  
+Show both launcher icons at real mask shapes (circle, squircle, rounded square) before applying, with a
+brief confirmation after the platform switch succeeds.
+**Accept:** preview reflects the provided artwork; failure to switch shows a recoverable error; no
+duplicate launcher entry.  
+**Touch:** `feature/settings`, `launcher/AndroidLauncherIconController`.
+
+### UI-38 — Language picker search and native names
+**P2 · S · Localization**  
+Add search, native language names and a sample sentence preview to the language picker; persist the
+choice before recreating the UI.
+**Accept:** search matches native and English names; switching does not lose navigation state; RTL
+languages are clearly marked when added.  
+**Touch:** `feature/settings`, `core/localization`.
+
+### UI-39 — About and legal redesign
+**P2 · M · Content**  
+Rebuild About/Legal with version, build number, open-source licences, privacy policy, terms, support and
+a copyable diagnostics block.
+**Accept:** all links open correctly; diagnostics contain no PII; layout works on tablet and at 200%.  
+**Touch:** `feature/settings` about/legal.
+
+### UI-40 — Splash → Home seamless transition
+**P1 · M · Platform**  
+Align the Android 12 splash icon, background and first Home frame so the launch does not flash or
+rescale the mark.
+**Accept:** cold and warm launch show one continuous transition; no black frame; verified on SM-X115 and
+a mid-range device.  
+**Touch:** `app/MainActivity`, splash theme, `feature/home`.
+
+### UI-41 — Deferred heavy art on first frame
+**P1 · M · Performance**  
+Defer non-critical backdrop layers, shimmer and ambient particles until after the first frame, and
+preload them during idle.
+**Accept:** first-frame time improves measurably; no layout shift when art appears; low-RAM path skips
+particles.  
+**Touch:** `feature/home`, `feature/focus`, `core/designsystem`.
+
+### UI-42 — Image placeholders and crossfade
+**P2 · S · Performance**  
+Add dominant-colour placeholders and a short crossfade for activity and theme art, with a shared image
+loader configuration.
+**Accept:** no blank white boxes; crossfade respects reduced motion; cache hits render immediately.  
+**Touch:** shared image component, `feature/activities`, `feature/home`.
+
+## Performance & platform polish
+
+### UI-43 — Scroll jank audit and baseline profiles
+**P0 · M · Performance**  
+Profile Home, Activities, Progress and Notifications, fix the worst jank, and add baseline profiles for
+release builds.
+**Accept:** frame-time traces attached; no frame >32 ms on the reference device during normal scroll;
+baseline profile included in the release build.  
+**Touch:** app startup, list composables, Gradle baseline profile config.
+
+### UI-44 — Bottom sheet consistency
+**P1 · S · Components**  
+Standardise drag handles, corner radii, scrim opacity, dismiss behaviour and edge-to-edge padding across
+all modal sheets.
+**Accept:** one sheet scaffold; back and scrim dismiss consistently; sheets respect IME and nav insets.  
+**Touch:** shared sheet component, `feature/settings`, `feature/focus`.
+
+### UI-45 — Dialog consistency and destructive styling
+**P1 · S · Components**  
+Unify dialog button order, title/body spacing, destructive colour use and confirmation copy; require
+explicit confirmation for irreversible actions.
+**Accept:** one dialog scaffold; destructive action is never the default focus; TalkBack order matches
+visual order.  
+**Touch:** shared dialog component, `feature/settings`, `feature/focus`.
+
+### UI-46 — Form validation pattern library
+**P1 · M · Forms**  
+Create shared validators and field states (pristine, valid, error, loading) for auth, profile, feedback
+and future journal forms.
+**Accept:** validators are unit-tested; errors are announced; forms cannot submit invalid data.  
+**Touch:** `core/common` validation, `feature/auth`, `feature/settings`.
+
+### UI-47 — Hover tooltips for icon-only controls
+**P2 · S · Input**  
+Add tooltips for icon-only buttons on pointer devices and long-press on touch, with accessible labels
+always present.
+**Accept:** every icon-only action has a label; tooltip does not cover the target; long-press does not
+trigger the action.  
+**Touch:** shared icon button component.
+
+### UI-48 — RTL mirroring readiness audit
+**P2 · M · Localization**  
+Audit layouts, icons, charts and gestures for RTL, add mirrored drawables where direction matters, and
+document the checklist for the first RTL language.
+**Accept:** pseudo-RTL locale renders without clipped or reversed-intent UI; charts keep time direction;
+gesture semantics are documented.  
+**Touch:** `core/designsystem`, `core/localization`, all destinations.
+
+### UI-49 — Keyboard focus ring and navigation
+**P2 · M · Input**  
+Add a visible focus ring and logical tab order across tablets, Chromebooks and keyboard-driven
+configurations.
+**Accept:** every action is reachable by keyboard; focus never gets trapped; Enter/Space activate the
+focused control.  
+**Touch:** shared components, `app/NudgeyApp.kt`.
+
+### UI-50 — Focus notification visual polish
+**P2 · M · Platform**  
+Refine the ongoing focus notification: theme-aware colours, clearer progress, compact/expanded layouts,
+and consistent Pause/End affordances.
+**Accept:** progress updates without notification churn; actions work from lock screen; compact layout
+stays under the system limit.  
+**Touch:** `feature/focus` notification, `notification_focus_*` layouts.
+
+---
+
+# Part B — 50 new features
+
+## Focus & wellbeing
+
+### FEAT-01 — Goal selection and a Today screen
+**P0 · L · Onboarding/Home**  
+Add a goal step to onboarding (focus less, build a habit, sleep better, reduce scrolling) and a Today
+destination that shows one recommended focus session, one activity and the day’s mission.
+**Accept:** goal persists and personalizes recommendations; Today has empty/complete states; can be
+dismissed back to Home without losing the old flow (flag-gated).  
+**Scope:** onboarding, `feature/home`, missions/activities selectors, config-driven copy.
+
+### FEAT-02 — Focus presets
+**P0 · M · Focus**  
+Add named presets (Classic 25/5, Deep 50/10, Sprint 15/3, Custom) with a one-tap switcher on the Focus
+screen and in Settings.
+**Accept:** presets persist; custom values validate against config bounds; the active preset is visible
+before starting.  
+**Scope:** `feature/focus`, preferences, typed config defaults.
+
+### FEAT-03 — Focus tags and projects
+**P1 · L · Focus/Progress**  
+Let users tag sessions (Study, Work, Creative, Reading, Custom) and see per-tag time in Progress.
+**Accept:** tags are optional; sessions sync with tags; Progress adds a tag breakdown with an “all tags”
+view; deletion of a tag preserves history.  
+**Scope:** session model, sync payload, `feature/focus`, `feature/progress`, export.
+
+### FEAT-04 — Searchable focus journal
+**P0 · M · Focus/Profile**  
+Turn post-focus reflections into a searchable journal with date, duration, intention, mood and tag
+filters, plus an entry detail view.
+**Accept:** entries sync; search works offline; edit/delete is reflected in export; no PII leaves the
+device unless sync is enabled.  
+**Scope:** reflection storage, `feature/focus`, `feature/progress`/Profile, export.
+
+### FEAT-05 — Ambient sound mixer
+**P1 · L · Focus**  
+Replace the single sound choice with a mixer that layers forest, rain, ocean and new textures with
+independent volumes and saved mixes.
+**Accept:** mixes persist; audio focuses on the app lifecycle; battery/audio-focus behaviour verified;
+free tier keeps one layer, premium unlocks more (if billing ships).  
+**Scope:** audio engine, `feature/focus`, settings, asset pipeline.
+
+### FEAT-06 — Breathwork library
+**P1 · M · Wellbeing**  
+Add selectable breathing patterns (box, 4-7-8, coherent, energize) with duration, voice/haptic cues and
+a post-session check-in, extending the existing Tidal Pause guide.
+**Accept:** patterns validate; reduced motion uses haptics/text; sessions record in history.  
+**Scope:** `feature/focus` breathing components, content config, journal.
+
+### FEAT-07 — Guided audio packs
+**P2 · L · Wellbeing**  
+Offer downloadable guided sessions (focus intro, wind-down, reset) with offline caching, playback
+controls and completion tracking.
+**Accept:** downloads are resumable; playback survives screen-off; storage can be cleared; content is
+versioned remotely.  
+**Scope:** media player, storage, content delivery, `feature/activities` or a new library.
+
+### FEAT-08 — Bedtime wind-down mode
+**P1 · L · Wellbeing**  
+Add a scheduled wind-down experience: dimmed palette, breathing or journal prompt, notification mute
+and a sleep reminder, with an optional morning check-in.
+**Accept:** schedule respects time zone/DST; DND is optional and explained; exiting restores the normal
+theme.  
+**Scope:** settings, notifications, theme override, `feature/home`.
+
+### FEAT-09 — Quiet-hours schedule
+**P1 · M · Notifications**  
+Let users define quiet hours per weekday with exceptions for streaks or missions, enforced locally and
+respected by server sends where possible.
+**Accept:** local notifications are suppressed inside the window; server payloads carry a send-time hint;
+changes apply without restart.  
+**Scope:** notification scheduler, preferences, backend notification metadata.
+
+### FEAT-10 — Calendar integration
+**P2 · L · Focus**  
+Read the device calendar (with permission) and suggest focus blocks around meetings; optionally write
+completed focus sessions as calendar events.
+**Accept:** permission is optional and revocable; no calendar content leaves the device; suggestions are
+dismissible.  
+**Scope:** Android calendar provider, `feature/focus`, privacy copy.
+
+### FEAT-11 — Focus task list
+**P1 · L · Focus**  
+Add a lightweight task list where a session can be linked to one task; completed sessions update task
+progress and appear in the journal.
+**Accept:** tasks work offline; optional sync; completing a session marks the task’s time; no duplicate
+tasks after sync.  
+**Scope:** local DB, sync, `feature/focus`, `feature/home`.
+
+### FEAT-12 — Focus timer widget
+**P1 · M · Platform**  
+Add a home-screen widget with remaining time, start/pause and a deep link into Focus, distinct from the
+existing Tide Garden widget.
+**Accept:** countdown uses the system chronometer (no per-second app wakeups); actions work from the
+widget; respects theme; no battery drain.  
+**Scope:** `app/widget`, WorkManager/Glance, `feature/focus`.
+
+### FEAT-13 — Streak widget
+**P2 · M · Platform**  
+Add a compact streak/sessions-today widget with a deep link to Progress.
+**Accept:** reflects local state within a minute of change; supports light/dark; resize-safe.  
+**Scope:** widget provider, local data source.
+
+### FEAT-14 — Quick Settings tile
+**P2 · S · Platform**  
+Add a Quick Settings tile that starts a default focus session or opens Focus when a session is active.
+**Accept:** tile state reflects the session; starting requires the app’s normal confirmation; no
+background service leaks.  
+**Scope:** `TileService`, `feature/focus`.
+
+### FEAT-15 — Wear OS companion
+**P3 · XL · Platform**  
+Ship a Wear OS app for starting/pausing sessions, viewing the timer and streak, with phone sync.
+**Accept:** pairing and auth handoff work; offline sessions reconcile; battery target met.  
+**Scope:** new Wear module, data layer, auth bridge.
+
+### FEAT-16 — Lock-screen focus controls
+**P3 · L · Platform**  
+Expose media-style focus controls on the lock screen through a MediaSession, with progress and
+pause/end actions.
+**Accept:** controls appear only during a session; actions are idempotent; no sensitive copy on the lock
+screen.  
+**Scope:** `MediaSession`, `feature/focus` notification.
+
+## Personalization & expression
+
+### FEAT-17 — Home layout personalization
+**P2 · M · Home**  
+Let users reorder or hide Home cards (focus, streak, activities, mood, quote) with a preview and reset.
+**Accept:** layout persists and syncs per user; hidden cards remain reachable elsewhere; defaults
+unchanged for existing users.  
+**Scope:** `feature/home`, preferences, sync.
+
+### FEAT-18 — Dynamic colour (Material You)
+**P1 · M · Theming**  
+Add an optional “Device colours” theme derived from the Android wallpaper palette, with contrast
+correction and a fallback to Forest.
+**Accept:** works on Android 12+; contrast meets AA; theme picker previews it; disabling restores the
+previous theme.  
+**Scope:** `core/designsystem`, `feature/settings`, theme controller.
+
+### FEAT-19 — Theme packs and theme editor
+**P2 · L · Theming**  
+Introduce downloadable theme packs (e.g. Sunset, Space) and an editor for accent, surface and mood
+within brand constraints.
+**Accept:** packs are versioned and cached; custom themes export/import; no inaccessible combinations.  
+**Scope:** theme model, asset delivery, `feature/settings`, admin registry.
+
+### FEAT-20 — Font packs
+**P2 · M · Theming**  
+Offer a small set of bundled font packs (Manrope, Inter, a serif option) with size and weight controls.
+**Accept:** fonts apply app-wide; 200% scale remains readable; choice persists across themes.  
+**Scope:** `core/designsystem`, settings, font assets.
+
+### FEAT-21 — Seasonal icon packs
+**P3 · M · Theming**  
+Add opt-in seasonal launcher icons (e.g. winter, spring) using the approved artwork system and the
+existing alias picker.
+**Accept:** one launcher entry at a time; each pack is previewed; uninstall-safe.  
+**Scope:** launcher aliases, icon assets, settings.
+
+### FEAT-22 — Shareable progress cards
+**P1 · M · Growth**  
+Generate privacy-safe share cards for weekly focus, streak milestones and Tide Garden stages, with a
+preview and explicit “include numbers” toggle.
+**Accept:** no email/UID in the image; share sheet works with common apps; reduced-motion preview.  
+**Scope:** `feature/progress`, Android share intents, image rendering.
+
+### FEAT-23 — PDF weekly/monthly report
+**P2 · M · Progress**  
+Export a designed PDF report (sessions, focus time, streak, tags) alongside the existing JSON export.
+**Accept:** generated on-device; shares via FileProvider; handles empty weeks.  
+**Scope:** `feature/progress`, export service.
+
+### FEAT-24 — CSV export + import/restore
+**P0 · M · Data**  
+Add CSV export for sessions and a validated import that restores local data from a previous export
+(JSON or CSV), with a preview and conflict policy.
+**Accept:** round-trip preserves IDs/timestamps; invalid files rejected with row-level errors; import is
+idempotent.  
+**Scope:** `core/data`, export/import UI, `feature/settings`.
+
+### FEAT-25 — Encrypted cloud backup
+**P1 · L · Data**  
+Offer an opt-in encrypted backup of local data (sessions, journal, preferences) independent of account
+sync, with restore-on-new-device.
+**Accept:** client-side encryption; key never leaves the device unencrypted; restore is all-or-nothing and
+versioned.  
+**Scope:** `core/data`, backend storage, settings.
+
+### FEAT-26 — Manage devices and sessions
+**P1 · M · Account**  
+Show signed-in devices (model, app version, last seen, push status) with the ability to revoke a device
+and sign out remotely.
+**Accept:** uses the existing device rows; revocation invalidates refresh tokens; current device is
+clearly marked.  
+**Scope:** backend device API, `feature/settings`, auth.
+
+### FEAT-27 — Biometric app lock
+**P1 · M · Privacy**  
+Add optional biometric/PIN lock on app foreground, with a grace period and “unlock with device
+credentials” fallback.
+**Accept:** lock respects background/foreground timing; notifications do not reveal content when locked;
+accessibility path supported.  
+**Scope:** `app/MainActivity`, auth, settings.
+
+### FEAT-28 — Data retention controls
+**P1 · M · Privacy**  
+Let users choose how long notifications, journal entries and focus history are kept, with automatic
+cleanup and an export-before-delete prompt.
+**Accept:** retention applies locally and to synced data; UI shows next cleanup; deletion is audited.  
+**Scope:** local DB, sync, backend retention, settings.
+
+### FEAT-29 — Privacy dashboard
+**P2 · M · Privacy**  
+Show what is stored locally, what is synced, what telemetry is sent, and every permission in one
+readable screen with links to revoke.
+**Accept:** states match actual settings; changing a toggle takes effect immediately; no hidden network
+calls.  
+**Scope:** settings, telemetry, sync.
+
+### FEAT-30 — Granular analytics consent
+**P1 · M · Privacy**  
+Split the current analytics toggle into product analytics, crash reports and diagnostics, with
+per-purpose copy and a re-consent path.
+**Accept:** each purpose is independent; disabling stops collection; consent state syncs with the
+backend policy.  
+**Scope:** `core/analytics`, settings, backend privacy policy.
+
+## Insights & automation
+
+### FEAT-31 — Usage Access insights
+**P2 · L · Wellbeing**  
+With optional Usage Access, show screen-time vs focus-time trends and suggest a focus window; all
+analysis stays on-device.
+**Accept:** permission is optional and revocable; no app-usage data leaves the device; data can be
+deleted independently.  
+**Scope:** Android UsageStats, `feature/progress`, privacy dashboard.
+
+### FEAT-32 — App interruption experiment
+**P3 · XL · Wellbeing**  
+Prototype an opt-in interruption flow (pause before opening a chosen app) behind a flag, with a
+breathing/focus prompt and a strict policy review.
+**Accept:** only user-selected apps; emergency/allowlist bypass; measured outcomes; can be disabled
+instantly via kill switch.  
+**Scope:** Accessibility/Usage Access, flags, policy review.
+
+### FEAT-33 — Smart notification timing
+**P3 · L · Notifications**  
+Learn each user’s active hours locally and schedule reminders inside them, with a transparent “why now”
+explanation.
+**Accept:** timing is on-device; quiet hours always win; users can pin preferred times.  
+**Scope:** local scheduler, feature flag, notifications.
+
+### FEAT-34 — Notification digest
+**P1 · M · Notifications**  
+Offer a daily or weekly digest that bundles missions, streak and announcements into one notification.
+**Accept:** per-category controls; digest respects quiet hours; tapping opens the relevant destination.  
+**Scope:** notification scheduler, backend announcement metadata.
+
+### FEAT-35 — Per-category notification schedules
+**P2 · M · Notifications**  
+Let users set days/times per category (reminders, missions, announcements) instead of one global toggle.
+**Accept:** schedules persist; server sends respect the metadata; UI shows the next scheduled send.  
+**Scope:** settings, notification scheduler, backend payload.
+
+### FEAT-36 — Help center and FAQ
+**P1 · M · Support**  
+Add an in-app help center with searchable articles (focus, sync, notifications, privacy, account) and a
+contact path that attaches non-PII diagnostics.
+**Accept:** articles are remote-updatable; search works offline; contact includes app version/device
+model with consent.  
+**Scope:** settings, content delivery, support mailbox.
+
+### FEAT-37 — NPS and feedback prompts
+**P2 · S · Growth**  
+Add consent-aware, frequency-capped micro-surveys after meaningful milestones, with a route to the
+feedback form.
+**Accept:** never shown during focus; capped per version; results stored without PII.  
+**Scope:** feature flags, analytics, settings.
+
+## Social & growth
+
+### FEAT-38 — Referral programme
+**P3 · L · Growth**  
+Add invite links/codes that grant a cosmetic or premium trial to both sides, with abuse limits.
+**Accept:** codes are single-use per account; attribution is auditable; no contact-list access.  
+**Scope:** backend, deep links, premium entitlements.
+
+### FEAT-39 — Friend accountability streaks
+**P3 · XL · Social**  
+Let two consenting users share a weekly focus goal and see each other’s completion status without
+sharing session details.
+**Accept:** mutual opt-in; revoke removes access immediately; no precise timestamps shared.  
+**Scope:** backend social graph, notifications, privacy review.
+
+### FEAT-40 — Community challenges
+**P3 · XL · Social**  
+Run time-boxed community challenges (e.g. “10 focus hours this week”) with progress, badges and an
+opt-in leaderboard.
+**Accept:** enrollment is explicit; progress is aggregated; moderation and reporting paths exist.  
+**Scope:** backend, admin dashboard, `feature/missions`.
+
+### FEAT-41 — Opt-in leaderboards
+**P3 · L · Social**  
+Provide friend or global leaderboards for focus minutes with pseudonymous names and an easy opt-out.
+**Accept:** off by default; no PII shown; leaving removes the user from rankings.  
+**Scope:** backend, `feature/progress`, privacy review.
+
+### FEAT-42 — XP shop and rewards
+**P2 · L · Progression**  
+Spend XP on cosmetic themes, icon packs, sound packs and streak freezes, with a clear balance and
+history.
+**Accept:** purchases are atomic; refunds on failure; no pay-to-win on wellbeing features.  
+**Scope:** backend rewards, `feature/missions`/Profile, inventory.
+
+### FEAT-43 — Achievement collections
+**P2 · M · Progression**  
+Group existing achievements into collections with progress, rare badges and a shareable completion
+card.
+**Accept:** retroactive progress computed correctly; hidden achievements don’t leak; collection completion
+is idempotent.  
+**Scope:** achievements, Profile, progress sync.
+
+### FEAT-44 — Custom missions and goals
+**P1 · M · Progression**  
+Let users create personal missions (e.g. “focus 20 minutes after lunch”) with schedules, reminders and
+completion tracking.
+**Accept:** custom missions respect quiet hours; can be edited/paused; reward rules are explicit.  
+**Scope:** missions, notifications, local DB/sync.
+
+## Monetization & content
+
+### FEAT-45 — Premium subscription
+**P2 · XL · Monetization**  
+Introduce an optional subscription (advanced themes, sound mixer layers, cloud backup, reports) using
+Play Billing, with entitlement checks and a restore flow.
+**Accept:** purchase/restore works on a licensed test track; server verifies receipts; all core wellbeing
+features stay free.  
+**Scope:** Play Billing, backend entitlements, paywall UI, settings.
+
+### FEAT-46 — Content marketplace
+**P3 · XL · Content**  
+Let creators publish guided audio, theme packs and mission sets through the admin dashboard, with
+versioning, review and rollout controls.
+**Accept:** content is signed/validated; takedown works; offline caches expire; no executable payloads.  
+**Scope:** backend content service, admin dashboard, app downloader.
+
+## Admin & backend
+
+### FEAT-47 — Admin content editor
+**P2 · L · Admin**  
+Add CRUD editors for activities, missions, quotes and reminder templates in the dashboard, with
+validation, preview and publish/rollback.
+**Accept:** edits are versioned and audited; preview renders the app payload; invalid content cannot
+publish.  
+**Scope:** `backend/api/admin`, `website/src/components/admin`.
+
+### FEAT-48 — Admin push composer
+**P1 · L · Admin**  
+Compose announcement pushes with audience filters (platform, app version, channel, tag), schedule,
+preview and send, with delivery reporting.
+**Accept:** test send to one device; quiet-hours metadata respected; send is audited and cancelable before
+dispatch.  
+**Scope:** backend push service, admin dashboard, FCM.
+
+### FEAT-49 — Admin experiment and cohort analytics
+**P2 · L · Admin**  
+Show flag exposure, rollout cohorts and outcome metrics (retention, sessions) for config experiments,
+with CSV export.
+**Accept:** no PII; cohorts reproducible; metrics match the analytics source; data retention documented.  
+**Scope:** backend analytics, admin dashboard, telemetry.
+
+### FEAT-50 — Admin user/device lookup and audit export
+**P1 · M · Admin**  
+Search a user by Firebase UID or device by client id, view device/session status, and export audit
+history for compliance.
+**Accept:** access is admin-only and rate-limited; every lookup is audited; exports are redacted and
+time-boxed.  
+**Scope:** backend admin API, admin dashboard, audit log.
+
+---
+
+## Task intake checklist
+
+When picking up a task:
+
+1. Confirm it is still new against `main` (no shipped equivalent).
+2. Add the feature flag key (if user-visible default changes) to `Feature` and the registry.
+3. Write the acceptance test first; add the unit/UI test in the same PR.
+4. Capture phone + tablet screenshots in Forest and Ocean (plus Ocean Light/Plain Dark for contrast work).
+5. Update `docs/STATUS.md`, `docs/FLAGS.md`, the runbook, and the changelog.
+6. For backend/admin tasks: run `backend/./gradlew test` and the website lint/build; update
+   `docs/api/CURRENT_API_STATUS.md` when routes change.

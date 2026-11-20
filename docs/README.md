@@ -21,6 +21,7 @@ retired and must not be used as a product name, package name, store title, or as
 | [api/CURRENT_API_STATUS.md](api/CURRENT_API_STATUS.md) | Live backend status and route inventory |
 | [screenshots/README.md](screenshots/README.md) | Latest screenshots and update policy |
 | [tasks/BACKLOG.md](tasks/BACKLOG.md) | Open, prioritized work |
+| [APP_IMPROVEMENTS_100.md](APP_IMPROVEMENTS_100.md) | 100 post-launch UI improvements and new feature tasks |
 | [archive/README.md](archive/README.md) | Completed task records and historical audits |
 | [Production readiness audit](../PRODUCTION_READINESS_AUDIT.md) | Evidence-based audit and findings register |
 | [Remediation tracker](../PRODUCTION_REMEDIATION_TRACKER.md) | Issue-by-issue fix, test, and verification record |
