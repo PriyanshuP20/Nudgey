@@ -174,10 +174,10 @@ export function AdminOverview({
           {maintenance.enabled ? (
             <div className="space-y-2 text-sm text-cream/85">
               <p>{maintenance.message ?? "Maintenance is enabled without a message."}</p>
-              {maintenance.recoveryAt ? (
+              {maintenance.recoveryAtEpochMillis ? (
                 <p className="flex items-center gap-2 text-xs text-sage">
                   <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Recovery: {maintenance.recoveryAt}
+                  Recovery: {formatDateTime(maintenance.recoveryAtEpochMillis)}
                 </p>
               ) : null}
               {maintenance.retryAfterSeconds ? (

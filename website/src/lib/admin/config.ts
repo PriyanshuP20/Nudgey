@@ -83,7 +83,7 @@ export function readUpdatePolicy(payload: JsonObject): UpdateSummary | null {
 export interface MaintenanceSummary {
   enabled: boolean;
   message?: string;
-  recoveryAt?: string;
+  recoveryAtEpochMillis?: number;
   retryAfterSeconds?: number;
 }
 
@@ -92,8 +92,10 @@ export function readMaintenance(payload: JsonObject): MaintenanceSummary {
   return {
     enabled: maintenance.enabled === true,
     message: localizedText(maintenance.message),
-    recoveryAt:
-      typeof maintenance.recoveryAt === "string" ? maintenance.recoveryAt : undefined,
+    recoveryAtEpochMillis:
+      typeof maintenance.recoveryAtEpochMillis === "number"
+        ? maintenance.recoveryAtEpochMillis
+        : undefined,
     retryAfterSeconds:
       typeof maintenance.retryAfterSeconds === "number"
         ? maintenance.retryAfterSeconds

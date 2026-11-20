@@ -174,11 +174,10 @@ export function AdminRelease({
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField
-              label="Recovery at (ISO)"
-              value={maintenance.recoveryAt}
-              placeholder="2026-11-21T10:00:00Z"
-              onChange={(value) => setMaintenance({ recoveryAt: value })}
+            <NumberField
+              label="Recovery at (epoch ms)"
+              value={maintenance.recoveryAtEpochMillis}
+              onChange={(value) => setMaintenance({ recoveryAtEpochMillis: value })}
             />
             <NumberField
               label="Retry after seconds"
