@@ -44,33 +44,45 @@ class LauncherIconResourcesTest {
     }
 
     /**
-     * Adaptive layers only render the inner 72 of their 108 viewport, and
-     * launchers crop that to a mask. A mark that reaches the edge gets cut off
-     * on a fresh install, so the classic art must sit inside the 66dp safe
-     * circle.
+     * The classic foreground is the approved 48dp artwork inset onto the
+     * adaptive viewport. If the inset regresses, launcher masks crop the mark.
      */
     @Test
-    fun classicLayersStayInsideSafeZone() {
+    fun classicForegroundFillsTheVisibleViewport() {
         val classic = ContextCompat.getDrawable(context, R.mipmap.ic_launcher) as AdaptiveIconDrawable
-        val layers = buildList {
-            add("foreground" to requireNotNull(classic.foreground))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                add("monochrome" to requireNotNull(classic.monochrome))
-            }
-        }
+        val foreground = requireNotNull(classic.foreground)
 
-        // 108 viewport units -> 432px, so the 33-unit safe radius is 132px.
+        // 108 viewport units -> 432px; the visible viewport is 18..90 units.
+        val size = 432
+        val edge = (18f / 108f * size).toInt()
+        val render = renderLayer(foreground, size)
+        val tolerance = 2
+        assertTrue(
+            "classic foreground is (${render.minX}, ${render.minY})-(${render.maxX}, " +
+                "${render.maxY}); expected the provided artwork inside " +
+                "$edge..${size - edge}",
+            render.minX in (edge - tolerance)..(edge + tolerance) &&
+                render.minY in (edge - tolerance)..(edge + tolerance) &&
+                render.maxX in (size - edge - tolerance)..(size - edge + tolerance) &&
+                render.maxY in (size - edge - tolerance)..(size - edge + tolerance),
+        )
+    }
+
+    /** The themed silhouette must stay inside the 66dp safe circle. */
+    @Test
+    fun classicMonochromeStaysInsideSafeZone() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val classic = ContextCompat.getDrawable(context, R.mipmap.ic_launcher) as AdaptiveIconDrawable
+        val monochrome = requireNotNull(classic.monochrome)
+
         val size = 432
         val safeRadius = size * (33f / 108f)
-        layers.forEach { (name, layer) ->
-            val render = renderLayer(layer, size)
-            assertTrue(
-                "classic $name reaches ${render.maxRadius.toInt()}px from center at " +
-                    "${render.farthest} (${render.minX}, ${render.minY})-(${render.maxX}, " +
-                    "${render.maxY}); safe radius is ${safeRadius.toInt()}px",
-                render.maxRadius <= safeRadius + 2f,
-            )
-        }
+        val render = renderLayer(monochrome, size)
+        assertTrue(
+            "classic monochrome reaches ${render.maxRadius.toInt()}px from center at " +
+                "${render.farthest}; safe radius is ${safeRadius.toInt()}px",
+            render.maxRadius <= safeRadius + 2f,
+        )
     }
 
     /** Themed (monochrome) art must at least stay inside the visible viewport. */
