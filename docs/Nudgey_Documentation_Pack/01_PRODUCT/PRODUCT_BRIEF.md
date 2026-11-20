@@ -76,9 +76,9 @@ completion >= 60% of installs, D1 >= 35%, D7 >= 15%, D30 >= 8%.
 The Android app implements the core loop: value-proposition onboarding, Home, Focus with breaks and
 completion, Activities, Missions, Progress, Profile, Notifications, Settings, themes, localization,
 auth, optional sync, remote content, and local export/delete. The backend is live and `1.0.0`
-(`versionCode 3`) is signed and uploaded to Play Console. The main remaining gaps are the iOS app
-shell, Play rollout/monitoring, staging separation, server-side FCM delivery, onboarding goal
-selection/Today, Usage Access, and CI as the release gate. See [`../../STATUS.md`](../../STATUS.md)
+(`versionCode 3`) is live on Play, tagged `v1.0.0`. The main remaining gaps are the iOS app shell,
+staging separation, server-side FCM delivery, onboarding goal selection/Today, Usage Access,
+backup/restore, observability, and CI as the release gate. See [`../../STATUS.md`](../../STATUS.md)
 for the authoritative status.
 
 ## Risks

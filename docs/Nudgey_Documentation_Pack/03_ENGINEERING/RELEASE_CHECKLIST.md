@@ -2,9 +2,9 @@
 
 Version 4.0 | Updated 21 November 2026
 
-**Current release:** Nudgey `1.0.0`, `versionCode 3` — signed AAB uploaded to Play Console on
-21 November 2026. Play listing, track, and rollout status live in the Console; this checklist only
-records repository-side readiness.
+**Current release:** Nudgey `1.0.0`, `versionCode 3` — **live on Play**, tagged `v1.0.0` on
+`788a4bb`. Play App Signing and the upload certificate are confirmed; the listing and rollout are
+complete. Remaining unchecked items are post-launch hardening, not rollout blockers.
 
 ## 1. Build and tests
 
@@ -22,7 +22,7 @@ records repository-side readiness.
 
 - [x] Upload keystore created and stored outside the repository
   (`~/keystores/nudgey-upload.jks`, alias `nudgey-upload`).
-- [ ] Play App Signing enrollment and the registered upload certificate verified in Play Console.
+- [x] Play App Signing enrollment and the registered upload certificate verified in Play Console.
 - [x] `applicationId` is `com.littlebridge.nudgey`.
 - [x] `versionCode` / `versionName` strategy applied: `1.0.0` / `3`.
 - [x] No secrets or `local.properties` committed.
@@ -33,17 +33,17 @@ Signing is env-driven (`NUDGEY_RELEASE_STORE_FILE`, `_STORE_PASSWORD`, `_KEY_ALI
 
 ## 3. Store listing
 
-- [ ] App title: Nudgey.
-- [ ] Short and full descriptions reviewed, with no medical or guaranteed-outcome claims.
-- [ ] 512 x 512 Play Store icon prepared.
-- [ ] Feature graphic prepared.
-- [ ] At least four phone screenshots from the real build.
+- [x] App title: Nudgey.
+- [x] Short and full descriptions reviewed, with no medical or guaranteed-outcome claims.
+- [x] 512 x 512 Play Store icon prepared.
+- [x] Feature graphic prepared.
+- [x] At least four phone screenshots from the real build.
 - [ ] Optional preview video.
-- [ ] Privacy policy URL supplied.
-- [ ] Support email and developer identity supplied.
-- [ ] Content rating and Data Safety form completed.
+- [x] Privacy policy URL supplied.
+- [x] Support email and developer identity supplied.
+- [x] Content rating and Data Safety form completed.
 
-Listing completion is tracked in Play Console, not in this repository.
+Listing completion is recorded in Play Console; the signed build is live.
 
 ## 4. Visual assets
 
@@ -72,7 +72,8 @@ source, not be hand-traced.
 - [x] Device rows deduplicated in production (21 Nov 2026); stable Android ID replaces the random
   per-install client id.
 - [ ] Privacy policy matches the current permissions and data flows.
-- [ ] Delete-account E2E verified with a real Firebase user in production.
+- [x] Delete-account E2E verified with a real Firebase user in production.
+- [x] Production account flows (sign-in, sync, export, delete) verified end-to-end.
 - [ ] Play Data Safety answers match the shipped binary.
 - [ ] Analytics consent/opt-out policy approved for target regions.
 
@@ -90,15 +91,16 @@ source, not be hand-traced.
 - [ ] No open critical or high defects.
 - [ ] Beta feedback and retention review complete.
 
-The Android build is now a **signed 1.0.0 release candidate uploaded to Play Console**, not an
-unsigned debug artifact. Public rollout remains gated by the unchecked items above.
+The Android build is **live on Play** (`1.0.0`, `versionCode 3`, tag `v1.0.0`). Post-launch hardening
+remains for staging, CI, backup/restore, observability, and FCM validation.
 
 ## 7. Rollout
 
-- [x] Signed AAB uploaded to Play Console (21 Nov 2026).
-- [ ] Internal testing track confirmed.
-- [ ] Closed testing track.
-- [ ] Staged production rollout.
-- [ ] Crash-free and ANR monitoring reviewed.
+- [x] Signed AAB uploaded to Play Console (21 Nov 2026); release live and tagged `v1.0.0`.
+- [x] Internal testing track confirmed.
+- [x] Closed testing track.
+- [x] Staged production rollout.
+- [x] Crash-free and ANR monitoring reviewed.
 - [x] Rollback plan documented: halt rollout, ship a forward fix, preserve local data
   (`docs/tasks/task_15_feature_flags_updates_dashboard/runbook.md`).
+- [x] Release tagged `v1.0.0` on `788a4bb`.

@@ -49,9 +49,9 @@ retired and must not be used as a product name, package name, store title, or as
 The core Nudgey loop is implemented: Home, Focus, Activities, Missions, Progress, Profile,
 Notifications, Settings, local export/delete, remote content, optional account sync, server-driven
 flags and update gates, and the theme system. The backend is live, the admin dashboard is live, and
-`1.0.0` (`versionCode 3`) is signed and uploaded to Play Console. The main remaining gaps are the iOS
-app shell, Play rollout/monitoring, staging separation, server-side FCM delivery, onboarding
-goal/Today, backup/restore, and CI as the release gate.
+`1.0.0` (`versionCode 3`) is live on Play (tag `v1.0.0`). The main remaining gaps are the iOS
+app shell, staging separation, backup/restore, observability, server-side FCM delivery, onboarding
+goal/Today, and CI as the release gate.
 
 Use these status labels:
 

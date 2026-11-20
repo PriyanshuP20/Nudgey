@@ -36,7 +36,7 @@ Run against **local Postgres 14 + local Ktor + local Next.js dashboard + Firebas
 | Maintenance | ✅ | server 503 + exemptions + device blocking/retry |
 | Typed parameter consumption | ✅ | focus defaults, home goal, missions count, sync batch; seeded only when unset |
 | Production deploy | ✅ | Backend `788a4bb` live on Render, schema v6, `/v1/readyz` ready; dashboard live at `/admin` |
-| Release build | ✅ | `1.0.0` code 3 signed APK/AAB; release APK smoke-tested on SM-X115; AAB uploaded to Play Console |
+| Release build | ✅ | `1.0.0` code 3 live on Play, tagged `v1.0.0`; release APK smoke-tested on SM-X115; production account flows verified |
 | Runbook | ✅ | [runbook.md](runbook.md) |
 
 ## Known gaps / follow-ups
@@ -45,7 +45,7 @@ Run against **local Postgres 14 + local Ktor + local Next.js dashboard + Firebas
 2. **FCM data-only ping** — Firebase MCP cannot send data-only messages. Polling and launch/foreground refresh are verified; add a device test with a backend publish once a real token is available.
 3. **Production config changes** — deliberately untouched. The dashboard is live and the owner account has the admin role, but no flags/policies were published in production during this task.
 4. **Production migration permissions** — `nudgey_api` now has `CREATE` on `public` and membership in the table-owning role; future migrations should keep using Flyway and be validated on a staging branch first.
-5. **Play Console update policy** — `versionCode 3` (`versionName 1.0.0`) signed and uploaded on 21 Nov 2026; verify the rollout and Play App Signing certificate before promoting beyond the current track.
+5. **Play Console update policy** — ✅ Verified: `versionCode 3` (`versionName 1.0.0`) is live on Play and tagged `v1.0.0`.
 
 ## Commands
 

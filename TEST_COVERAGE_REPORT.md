@@ -14,6 +14,7 @@
 | Android instrumentation (`:app:connectedDebugAndroidTest`) | 45 baseline (18 Nov) | PASS on SM-X115 |
 | Launcher icon + device identity suites | 6 | PASS on SM-X115 (21 Nov) |
 | Release build smoke | 1 build | PASS: signed APK installed; Home/Settings/Progress; no FATAL/ANR |
+| Play release E2E (sign-in, sync, export, delete account) | 1 sign-off | PASS (21 Nov) |
 | Website build/lint/audit | 3 checks | PASS |
 | Website Ocean build, CSP/runtime QA (headless Chrome) | 1 scenario + full QA | PASS: 0 console/page/request errors |
 
@@ -116,6 +117,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Backend health semantics | Integration test | `/healthz` DB state `ok` against embedded PostgreSQL |
 | Backend auth/sync/content/deletion | Integration tests | 30 backend integration cases pass; idempotency retry, claim-conflict, weak ETag, admin roles/registry/drafts/publish/rollback, force-update/maintenance, and device token rebinding included |
 | App launch/render smoke | Instrumentation on SM-X115 | 45-test baseline passed 18 Nov; 21 Nov full re-run blocked by the tablet sleeping on the lock screen; 6 targeted icon/device tests pass |
+| Production account E2E | Release sign-off against production | Sign-in, sync, export, and delete-account passed with a real Firebase user (21 Nov) |
 | Adaptive landscape | Opt-in instrumentation on SM-X115 | 5 tests pass; display override resets to physical 800×1340 |
 | Accessibility targets | Instrumentation on SM-X115 | 48 dp bounds for Home/Focus/Settings/Missions/dialog/calendar/favorite controls |
 | Accessibility contrast | Host test | 4 palette contrast tests pass |
@@ -153,4 +155,4 @@ adb shell run-as com.littlebridge.nudgey cat shared_prefs/nudgey_auth.xml
 
 ## 7. Residual quality risk
 
-The automated suite is strong on domain logic and backend integration but still thin on UI/platform behaviour. Version `1.0.0` (`versionCode 3`) is signed and uploaded to Play Console; keep the remaining UI/platform gaps in the release decision until a clean device re-run and a staging E2E path exist.
+The automated suite is strong on domain logic and backend integration but still thin on UI/platform behaviour. `1.0.0` (`versionCode 3`) is live on Play (tag `v1.0.0`); keep the remaining UI/platform gaps in the post-launch hardening plan until a clean device re-run and a staging E2E path exist.

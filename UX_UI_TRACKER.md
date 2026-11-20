@@ -5,7 +5,7 @@
 **Branch:** `feature/app-improvements-ui-smoothing`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
 **Latest verified commit:** `788a4bb` (release 1.0.0 / code 3; icon and device-identity suites re-run on SM-X115)  
-**Release status:** `1.0.0` (`versionCode 3`) signed and uploaded to Play Console; rollout pending. This tracker covers UX/UI only — release, backend, and infrastructure state lives in [`docs/STATUS.md`](docs/STATUS.md).
+**Release status:** `1.0.0` (`versionCode 3`) is **live on Play**, tagged `v1.0.0`. This tracker covers UX/UI only — post-launch hardening state lives in [`docs/STATUS.md`](docs/STATUS.md).
 
 ## Scope
 

@@ -25,18 +25,16 @@ Not shipped:
 - Onboarding goal selection and a separate Today destination
 - Usage Access insights and app interruption experiments
 - Premium, backgrounds, widgets, cloud backup
-- Play rollout beyond the uploaded `1.0.0` build
 
-## Now — release hardening
+## Now — post-launch hardening
 
-1. Confirm Play App Signing and the registered upload certificate; promote the uploaded `1.0.0` build through the Play tracks.
-2. Verify Firebase Auth providers in the console (Email/Password + Anonymous).
-3. Restore CI as the release gate: Android build/tests, backend tests, lint, localization checks.
-4. Create a staging backend/Firebase environment so debug builds stop pointing at production.
+1. Create a staging backend/Firebase environment so debug builds stop pointing at production.
+2. Restore CI as the release gate: Android build/tests, backend tests, lint, localization checks.
+3. Rehearse backup/restore and rollback; add alert routing and trace export.
+4. Validate server-side FCM delivery end-to-end.
 5. Decide on onboarding goal selection / Today, or remove those commitments from product docs.
 6. Decide whether activity completions feed focus stats/missions/progress.
-7. Verify production account flows (sign-in, sync, export, delete) with a real Firebase user.
-8. Re-run the full instrumentation suite on an unlocked SM-X115 and record the result.
+7. Re-run the full instrumentation suite on an unlocked SM-X115 and record the result.
 
 ## Next — product completeness
 
@@ -64,4 +62,4 @@ Not shipped:
 - **Phase 3 — Progress and privacy controls:** complete for local export/delete and progress.
 - **Phase 4 — Optional insights:** not started.
 - **Phase 5 — Quality and beta:** partially complete; device QA and UI/screenshot tests remain.
-- **Phase 6 — Launch:** in progress. Release signing and version automation are done; `1.0.0` (`versionCode 3`) is signed and uploaded to Play Console. Play rollout, staging, backup/restore, monitoring, and CI gates remain.
+- **Phase 6 — Launch:** complete. `1.0.0` (`versionCode 3`) is live on Play, tagged `v1.0.0`. Post-launch hardening: staging, CI, backup/restore, observability, FCM validation.

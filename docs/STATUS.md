@@ -22,26 +22,28 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 | Account sync | ✅ Verified for authenticated users (`test@nudgey.app`: 48 sessions in the cloud); guest mode remains local-only |
 | Device identity | ✅ Stable Android ID (`UUIDv5`) replaces the per-install random client id; one FCM token maps to one installation |
 | iOS | ⚠️ Shared targets exist; no runnable iOS app shell or notification bridge |
-| Release | ✅ `1.0.0` (`versionCode 3`) signed APK/AAB; **AAB uploaded to Play Console on 21 Nov 2026**; rollout pending |
+| Release | ✅ `1.0.0` (`versionCode 3`) **live on Play**; Play App Signing confirmed; tag `v1.0.0` |
 | Website | ✅ Live at `https://nudgey-littlebridge.web.app`; Ocean default, all themes, admin dashboard, CSP allows Firebase Auth/API |
 
 ---
 
 ## Release snapshot — 2026-11-21
 
-- **Release line:** `release/1.0.0-v2` at `788a4bb`. `main`, `development`, and both release branches
-  are aligned at the same commit.
+- **Release line:** `release/1.0.0-v2` at `788a4bb`, tagged **`v1.0.0`**. `main`, `development`, and both
+  release branches are aligned at the same commit.
 - **Artifact:** signed with the upload key at `~/keystores/nudgey-upload.jks`
   (certificate SHA-256 `EC:55:A1:11:…:4F:C7`); `versionName=1.0.0`, `versionCode=3`.
+- **Live:** Play App Signing/upload certificate confirmed, listing complete, and the build promoted
+  through the Play tracks. Rollout monitoring reviewed.
 - **Device smoke test:** cold launch, Home, Settings, and Progress on the SM-X115; no FATAL/ANR.
+- **Production E2E:** account sign-in, sync, export, and delete-account completed with a real user.
 - **Launcher icon:** the forest/default icon now uses the provided DPI artwork, inset so launchers do
   not crop the mark. The hand-drawn foreground vector was removed.
 - **Backend:** `main` at `788a4bb` redeployed to Render, so the stable-device and one-token-per-install
   cleanup is live. Schema v6 and `/v1/readyz` verified.
-- **Remaining release risks:** Play App Signing confirmation, rollout monitoring, staging separation,
-  backup/restore and rollback exercise, observability/alerting, FCM service credentials, and CI as the
-  release gate. `RELEASE_READINESS_REPORT.md` remains the historical assessment; its signing blocker is
-  now closed.
+- **Remaining risks:** staging separation, backup/restore and rollback exercise, observability/alerting,
+  FCM service credentials, and CI as the release gate. These are post-launch hardening items, not
+  rollout blockers.
 
 ---
 
@@ -95,7 +97,6 @@ The theme picker is in Settings → Personalization → Appearance. The Android 
 | Usage Access / interruption | Not implemented; on hold |
 | Premium / Backgrounds / cloud backup | Not implemented; surfaces hidden |
 | Deep links | Limited allowlist: Home, Settings, Focus |
-| Play rollout | AAB uploaded; track promotion and Play App Signing verification pending |
 | CI | Workflow exists but is not the release gate; tests run locally |
 
 ## Backend
@@ -135,10 +136,9 @@ falls back to Postgres for export artifacts.
 
 ## Next priorities
 
-1. Confirm Play App Signing and the upload certificate, then promote the uploaded 1.0.0 build through the Play tracks.
-2. Exercise the signed release on a Play-distributed install (in-app update flows and notification delivery).
-3. Create a staging backend/Firebase environment so debug builds stop pointing at production.
-4. Rehearse backup/restore and rollback; add alert routing and trace export.
-5. Validate server-side FCM delivery with real credentials.
-6. Restore CI as the release gate (Android, backend, website, lint, localization).
-7. Continue app improvements and UI smoothing on `feature/app-improvements-ui-smoothing`.
+1. Create a staging backend/Firebase environment so debug builds stop pointing at production.
+2. Restore CI as the release gate (Android, backend, website, lint, localization).
+3. Rehearse backup/restore and rollback; add alert routing and trace export.
+4. Validate server-side FCM delivery with real credentials and a real token.
+5. Re-run the full instrumentation suite on an unlocked SM-X115 and record the result.
+6. Continue app improvements and UI smoothing on `feature/app-improvements-ui-smoothing`.

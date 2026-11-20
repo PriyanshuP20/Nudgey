@@ -149,8 +149,8 @@ See [TEST_PLAN.md](TEST_PLAN.md) for commands and coverage.
 - Server-side FCM delivery requires a Firebase service account; the test route is dev-only.
 - Onboarding goal selection/Today and Usage Access are not implemented.
 - Activity completions are tracked separately from focus stats/missions/progress.
-- Release signing uses an external upload key; `1.0.0` (`versionCode 3`) is signed and uploaded, but
-  Play App Signing confirmation and the rollout are still pending.
+- Release signing uses the external upload key; `1.0.0` (`versionCode 3`) is live on Play and tagged
+  `v1.0.0`. Staging, CI, backup/restore, and observability remain post-launch work.
 - CI is not currently the release gate.
 - The forest default icon uses the provided PNG artwork inset into an adaptive icon; the hand-drawn
   foreground was removed. The themed (monochrome) silhouette remains a derived vector.

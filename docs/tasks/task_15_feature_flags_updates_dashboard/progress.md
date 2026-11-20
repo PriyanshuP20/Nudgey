@@ -82,12 +82,12 @@ Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and 
 | Coverage matrix | ✅ | [coverage_matrix.md](coverage_matrix.md) — requirement coverage + known gaps |
 | Runbook | ✅ | [runbook.md](runbook.md) — deploy, publish, rollback, kill switch, maintenance, force-update incident |
 | Production deploy | ✅ | Backend `788a4bb` live on Render, schema v6, `/v1/readyz` ready; dashboard live at `/admin` |
-| Release build | ✅ | `1.0.0` (`versionCode 3`) signed APK/AAB; release APK smoke-tested on SM-X115; AAB uploaded to Play Console on 21 Nov 2026 |
-| Remaining gaps | ⚠️ | Play rollout and Play App Signing verification, real Play immediate/flexible flow, FCM data-only delivery |
+| Release build | ✅ | `1.0.0` (`versionCode 3`) live on Play, tagged `v1.0.0`; release APK smoke-tested on SM-X115; production account flows verified |
+| Remaining gaps | ⚠️ | Play in-app update flow on a Play-distributed install, FCM data-only delivery, staging separation, CI gate |
 
 **Deploy note:** the first production migration attempt failed with `permission denied for schema public` (`nudgey_api`). Service was restored by disabling migrations, then `nudgey_api` was granted `CREATE` on `public` and membership in the table-owning role; the second deploy applied V5+V6 (`schema now at 6`). The owner Firebase account was granted the production `admin` role (audited).
 
-**Release note:** on 21 November the release line (`release/1.0.0-v2`, `788a4bb`) was merged into `main`. Render redeployed `main`, so the backend device-token cleanup (stable Android ID + one-token-to-one-installation) is live in production. The signed `1.0.0` AAB (`versionCode 3`) was uploaded to Play Console.
+**Release note:** on 21 November the release line (`release/1.0.0-v2`, `788a4bb`) was merged into `main`. Render redeployed `main`, so the backend device-token cleanup (stable Android ID + one-token-to-one-installation) is live in production. `1.0.0` (`versionCode 3`) is live on Play and tagged `v1.0.0`; Play App Signing, the listing, and the rollout are complete.
 
 ## Environment notes
 

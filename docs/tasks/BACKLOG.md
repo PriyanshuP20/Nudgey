@@ -84,7 +84,7 @@ Pick one per pair to avoid duplicate effort.
 | ID | P | Task | Effort | Area | Pairs with |
 |---|---|---|---|---|---|
 | H-01 | P0 | Verify Firebase Auth providers (Email/Password + Anonymous) in console | XS | release gate | — |
-| H-02 | P0 | ~~Signed reproducible release + Play App Signing + version strategy + CI secret config~~ **signed code 3 AAB uploaded 21 Nov; confirm Play App Signing** | M | release | F-02 |
+| H-02 | P0 | ~~Signed reproducible release + Play App Signing + version strategy + CI secret config~~ **1.0.0 code 3 live on Play 21 Nov; tag v1.0.0** | M | release | F-02 |
 | H-03 | P0 | Legal/Privacy in-app + Play privacy & data-safety + deletion URL + analytics consent | M | compliance | M-06 |
 | H-04 | P0 | Production backend config/secrets audit; close dev-only routes | XS | ops | F-01 |
 | H-05 | P0 | CI restored (build/test/lint) + migration job with DB backup | M | release ops | F-10, E-04 |

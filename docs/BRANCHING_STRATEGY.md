@@ -40,16 +40,16 @@ feature/<name> ──PR──► development ──PR──► release/X.Y.Z ─
 
 | Branch | Commit | Meaning |
 |---|---|---|
-| `release/1.0.0-v2` | `788a4bb` | **Release 1.0.0, `versionCode=3`.** Signed AAB uploaded to Play Console |
+| `release/1.0.0-v2` | `788a4bb` | **Live on Play**, `versionCode=3`, tag `v1.0.0` |
 | `release/1.0.0` | `788a4bb` | Aligned with the current release branch on 21 Nov 2026 |
-| `main` | `788a4bb` | Production mirror updated for the 1.0.0 build-3 release |
+| `main` | `788a4bb` | Production mirror for the live 1.0.0 build |
 | `development` | `788a4bb` | Integration branch; carries the same version metadata after the back-merge |
 | `feature/app-improvements-ui-smoothing` | `788a4bb` | Active branch for app improvements and UI smoothing |
 | `feature/immersive-forest` | `d0cf63b` | Merged into `development`; safe to delete |
 | `feature/ocean-theme-enhancement` | `b336bcb` | Merged via PR #1; safe to delete |
 | `origin/fixes/2026-11-04` | `ea45a52` | Fully merged; safe to delete |
 
-All release-line branches currently point at `788a4bb`. No `v1.0.0` tag has been created yet — tagging waits until the build is live, not merely uploaded.
+All release-line branches currently point at `788a4bb`. **`v1.0.0` is tagged on that commit** and pushed.
 
 A second cut of an already-used version name gets a suffix, e.g. `release/1.0.0-v2`. The suffix is a branch label only; `versionCode` still increases monotonically (1 → 2 → 3).
 

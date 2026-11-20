@@ -111,6 +111,7 @@ All live feature flags are currently `true`, including `feature.backend`, `featu
 ## Deployment notes
 
 - Render service `nudgey` auto-deploys from `main`; the live commit is `788a4bb` and the schema is V6.
+- `1.0.0` (`versionCode 3`) is live on Play, tagged `v1.0.0`.
 - Migrations run through Flyway only. Production needed a one-time privilege fix: `nudgey_api` has
   `CREATE` on schema `public` and membership in the table-owning role (`nudgey_migrator`).
 - The owner Firebase account (`Vp7A2bnbOZgWN8CcP60LN7ICy7C2`) holds the managed production admin role,
@@ -120,9 +121,8 @@ All live feature flags are currently `true`, including `feature.backend`, `featu
 
 ## Known caveats
 
-- **Authenticated production flows** (sync, export, delete, account lifecycle) are verified by the
-  backend integration suite and by the dashboard; deep production E2E with a real user is still a
-  release task.
+- **Authenticated production flows** (sync, export, delete, account lifecycle) passed the release
+  sign-off with a real Firebase user on 21 Nov 2026.
 - **Device rows:** current app builds send a UUIDv5 derived from the Android ID, and the backend keeps
   one FCM token on one installation row. Older random-client-id rows were pruned on 21 Nov 2026.
 - **Server push:** FCM delivery requires `FIREBASE_SERVICE_ACCOUNT_JSON` on Render. The test route is

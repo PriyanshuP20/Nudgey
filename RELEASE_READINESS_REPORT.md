@@ -5,10 +5,10 @@
 **Reference documents:** `PRODUCTION_READINESS_AUDIT.md`, `PRODUCTION_REMEDIATION_TRACKER.md`
 
 > **Status update — 21 November 2026:** Nudgey `1.0.0` (`versionCode 3`) is signed with the upload
-> key (`~/keystores/nudgey-upload.jks`) and its AAB was uploaded to Play Console. **REL-01 is closed.**
+> key (`~/keystores/nudgey-upload.jks`), live on Play, and tagged `v1.0.0`. **REL-01 is closed.**
 > The other blockers below — staging separation, backup/restore, observability, FCM credentials,
-> UI/E2E gates, CI — still apply. The recommendation in this report is the historical 17 Nov
-> assessment; current state lives in `docs/STATUS.md`.
+> UI/E2E gates, CI — still apply as post-launch hardening. The recommendation in this report is the
+> historical 17 Nov assessment; current state lives in `docs/STATUS.md`.
 
 ## 1. Recommendation
 

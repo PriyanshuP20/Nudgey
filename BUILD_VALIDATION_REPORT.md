@@ -4,11 +4,10 @@
 **Baseline:** commit `0173110` + existing uncommitted working tree
 **Host:** macOS 27.0.1 (arm64)
 
-> **Status update — 21 November 2026:** release signing is now configured through
+> **Status update — 21 November 2026:** release signing is configured through
 > `NUDGEY_RELEASE_STORE_FILE` / `_PASSWORD` / `_KEY_ALIAS` / `_KEY_PASSWORD` with the upload keystore
-> at `~/keystores/nudgey-upload.jks`. `1.0.0` (`versionCode 3`) release APK and AAB were built,
-> signature-verified, and the AAB uploaded to Play Console. The unsigned-artifact notes below describe
-> the 17 Nov baseline and are kept for history.
+> at `~/keystores/nudgey-upload.jks`. `1.0.0` (`versionCode 3`) is live on Play, tagged `v1.0.0`.
+> The unsigned-artifact notes below describe the 17 Nov baseline and are kept for history.
 
 ## 1. Toolchain
 

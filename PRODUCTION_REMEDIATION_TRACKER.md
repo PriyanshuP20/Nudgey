@@ -4,10 +4,10 @@
 **Baseline commit:** `0173110` plus the existing uncommitted working tree
 **Reference audit:** `PRODUCTION_READINESS_AUDIT.md`
 
-> **Status update — 21 November 2026:** REL-01 (release signing/versioning) is now implemented and
-> verified. The upload keystore lives outside the repo, `1.0.0` (`versionCode 3`) was built and
-> signature-checked, and the AAB was uploaded to Play Console. The remaining open items in this
-> tracker still apply — see the individual findings below and `docs/STATUS.md`.
+> **Status update — 21 November 2026:** REL-01 (release signing/versioning) is implemented, verified,
+> and live. The upload keystore lives outside the repo; `1.0.0` (`versionCode 3`) is live on Play and
+> tagged `v1.0.0`. The remaining open items in this tracker still apply — see the individual findings
+> below and `docs/STATUS.md`.
 
 ## Status legend
 
@@ -47,7 +47,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 
 | ID | Title | Severity | Pri | Depends on | Initial | Current |
 |---|---|---|---|---|---|---|
-| REL-01 | Unsigned release artifact / no signing or versioning | Blocker | P0 | Play Console, keystore | PENDING | VERIFIED (signed code 3 AAB uploaded 21 Nov) |
+| REL-01 | Unsigned release artifact / no signing or versioning | Blocker | P0 | Play Console, keystore | PENDING | VERIFIED (code 3 live on Play 21 Nov; tag v1.0.0) |
 | OPS-01 | CI disabled and incomplete | Critical | P0 | REL-01, OPS-03 | PENDING | IMPLEMENTED |
 | OPS-02 | Debug builds share production backend/Firebase | Critical | P0 | Staging project | BLOCKED | BLOCKED (external) |
 | OPS-03 | No staging, backups, rollback, or HA | High | P1 | Infrastructure access | BLOCKED | BLOCKED (external) |
@@ -241,9 +241,9 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 ### REL-01 — Release signing/versioning
 
 - **Implementation:** env-driven release signing config (`NUDGEY_RELEASE_STORE_FILE`, `..._PASSWORD`, `..._KEY_ALIAS`, `..._KEY_PASSWORD`); versionCode/versionName overridable via `nudgey.versionCode`/`nudgey.versionName`. Without secrets the release build stays unsigned.
-- **Verification (21 Nov 2026):** built `1.0.0` (`versionCode 3`) with the upload keystore at `~/keystores/nudgey-upload.jks` (alias `nudgey-upload`, cert SHA-256 `EC:55:A1:11:…:4F:C7`); `apksigner` verified the APK V2 signer and `jarsigner` verified the AAB. The release APK was installed and smoke-tested on the SM-X115; the AAB was uploaded to Play Console.
-- **Remaining risk:** confirm the registered upload certificate and Play App Signing in Console, and monitor the rollout.
-- **Status:** VERIFIED (uploaded; rollout pending)
+- **Verification (21 Nov 2026):** built `1.0.0` (`versionCode 3`) with the upload keystore at `~/keystores/nudgey-upload.jks` (alias `nudgey-upload`, cert SHA-256 `EC:55:A1:11:…:4F:C7`); `apksigner` verified the APK V2 signer and `jarsigner` verified the AAB. The release APK was installed and smoke-tested on the SM-X115; the AAB was uploaded, the listing and rollout completed, and the release tagged `v1.0.0`.
+- **Remaining risk:** none for signing; post-launch monitoring continues through the Play Console.
+- **Status:** VERIFIED (live on Play; tag `v1.0.0`)
 
 ### SEC-07 — On-device KDF and fake bearer token
 

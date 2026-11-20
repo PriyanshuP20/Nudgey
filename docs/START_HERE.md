@@ -43,7 +43,7 @@ modular by design, with Clean Architecture + MVVM already wired.
 | **Remote content + feature flags** | ✅ Ready | `:core:network`, `:core:data`, `:core:featureflags`; live `/v1/content/*` + `/v1/content/config` |
 | **Backend + optional sync** | ✅ Ready | `backend/`, `:core:data` `SyncCoordinator`, WorkManager |
 | **Analytics + Crashlytics** (Firebase behind a flag; current build uses Firebase) | ✅ Ready | `:core:analytics`, `:core:analytics-firebase` ([docs/TELEMETRY.md](TELEMETRY.md)) |
-| **Signed release + Play upload** (upload key outside repo, `1.0.0` code 3 AAB) | ✅ Ready | `gradle.properties`, `NUDGEY_RELEASE_*` env vars |
+| **Signed release + Play launch** (upload key outside repo, `1.0.0` code 3 live, tag `v1.0.0`) | ✅ Ready | `gradle.properties`, `NUDGEY_RELEASE_*` env vars |
 | iOS Xcode app shell (runnable iOS app) | ⚠️ Shared code only | add your `iosApp` target |
 | Screenshot tests / Compose UI tests | ⚠️ Add-on | recommended next steps |
 
@@ -255,8 +255,8 @@ adb shell am start -a android.intent.action.VIEW -d "nudgey://settings"
   the `UNUserNotificationCenter` bridge.
 - **Firebase Auth console**: verify Email/Password and Anonymous providers; set
   `nudgey.authMode=provider` for the Firebase adapter. See [AUTH.md](AUTH.md).
-- **Play rollout**: confirm Play App Signing and the upload certificate, then promote the signed
-  `1.0.0` (`versionCode 3`) build through the Play tracks.
+- **Post-launch hardening**: staging environment, CI release gate, backup/restore rehearsal,
+  observability/alerting, and FCM delivery validation.
 - **Testing harness**: expand Compose UI/screenshot, migration, and sync tests.
 - **CI**: restore the workflow as a release gate with Gradle cache, backend tests, and lint.
 - **Server push**: configure `FIREBASE_SERVICE_ACCOUNT_JSON` on Render or scope notifications to
