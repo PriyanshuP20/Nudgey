@@ -36,6 +36,7 @@ import java.util.UUID
 class AdminConfigService(
     private val database: Database,
     private val json: Json,
+    private val onPublished: () -> Unit = {},
 ) {
 
     fun current(env: String = DEFAULT_ENV): AdminConfigResponse {
@@ -114,7 +115,7 @@ class AdminConfigService(
                 notes = request.notes,
                 action = "config.publish",
             )
-        }
+        }.also { onPublished() }
     }
 
     fun rollback(
@@ -140,7 +141,7 @@ class AdminConfigService(
                 notes = request.notes ?: "Rollback to revision ${request.targetRevision}",
                 action = "config.rollback",
             )
-        }
+        }.also { onPublished() }
     }
 
     private fun current(connection: Connection, env: String): AdminConfigResponse {

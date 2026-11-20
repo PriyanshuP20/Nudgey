@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.api
 import com.littlebridge.nudgey.api.account.AccountService
 import com.littlebridge.nudgey.api.account.DevicePatchRequest
 import com.littlebridge.nudgey.api.account.DeviceRegistrationRequest
+import com.littlebridge.nudgey.api.admin.ClientPolicyDecision
 import com.littlebridge.nudgey.api.admin.PublishConfigRequest
 import com.littlebridge.nudgey.api.admin.RollbackConfigRequest
 import com.littlebridge.nudgey.api.idempotency.IdempotencyResult
@@ -22,6 +23,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -33,6 +35,8 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -511,5 +515,98 @@ class BackendIntegrationTest {
         assertTrue(services.content.etagMatches("W/\"config-2\"", "\"config-2\""))
         assertTrue(services.content.etagMatches("\"config-2\", \"other\"", "\"config-2\""))
         assertFalse(services.content.etagMatches("W/\"config-1\"", "\"config-2\""))
+    }
+
+    @Test
+    fun `client policy blocks force updates and maintenance`() {
+        val base = services.adminConfig.current()
+        try {
+            val forcePayload = JsonObject(
+                base.payload + mapOf(
+                    "policyEnforcement" to buildJsonObject { put("enabled", true) },
+                    "updatePolicy" to buildJsonObject {
+                        put("android", buildJsonObject {
+                            put("minSupportedVersionCode", 99)
+                            put("latestVersionCode", 100)
+                            put("forceUpdateEnabled", true)
+                            put("storeUrl", "https://play.google.com/store/apps/details?id=com.littlebridge.nudgey")
+                        })
+                    },
+                ),
+            )
+            val forced = services.adminConfig.publish(
+                "admin-test",
+                PublishConfigRequest(base.revision, "force policy test", forcePayload),
+            )
+            assertIs<ClientPolicyDecision.UpgradeRequired>(services.clientPolicy.evaluate(1))
+            assertNull(services.clientPolicy.evaluate(100))
+
+            val maintenancePayload = JsonObject(
+                forcePayload + mapOf(
+                    "maintenance" to buildJsonObject {
+                        put("enabled", true)
+                        put("message", buildJsonObject { put("en", "Back soon") })
+                        put("retryAfterSeconds", 60)
+                    },
+                ),
+            )
+            services.adminConfig.publish(
+                "admin-test",
+                PublishConfigRequest(forced.revision, "maintenance policy test", maintenancePayload),
+            )
+            assertIs<ClientPolicyDecision.Maintenance>(services.clientPolicy.evaluate(100))
+        } finally {
+            runCatching {
+                services.adminConfig.publish(
+                    "admin-test",
+                    PublishConfigRequest(
+                        services.adminConfig.current().revision,
+                        "policy cleanup",
+                        base.payload,
+                    ),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `server intercepts unsupported clients before routing`() = testApplication {
+        val base = services.adminConfig.current()
+        val forcePayload = JsonObject(
+            base.payload + mapOf(
+                "policyEnforcement" to buildJsonObject { put("enabled", true) },
+                "updatePolicy" to buildJsonObject {
+                    put("android", buildJsonObject {
+                        put("minSupportedVersionCode", 99)
+                        put("latestVersionCode", 100)
+                        put("forceUpdateEnabled", true)
+                    })
+                },
+            ),
+        )
+        services.adminConfig.publish(
+            "admin-test",
+            PublishConfigRequest(base.revision, "interceptor test", forcePayload),
+        )
+        try {
+            application { module(config) }
+            val response = client.get("/v1/me") {
+                header("Authorization", "Bearer dev:policy-user")
+                header("X-App-Version-Code", "1")
+            }
+            assertEquals(HttpStatusCode.UpgradeRequired, response.status)
+            assertContains(response.bodyAsText(), "E-UNSUPPORTED-VERSION")
+        } finally {
+            runCatching {
+                services.adminConfig.publish(
+                    "admin-test",
+                    PublishConfigRequest(
+                        services.adminConfig.current().revision,
+                        "interceptor cleanup",
+                        base.payload,
+                    ),
+                )
+            }
+        }
     }
 }

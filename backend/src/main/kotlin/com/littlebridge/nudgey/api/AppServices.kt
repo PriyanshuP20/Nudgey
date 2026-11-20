@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.api
 
 import com.littlebridge.nudgey.api.account.AccountService
 import com.littlebridge.nudgey.api.admin.AdminConfigService
+import com.littlebridge.nudgey.api.admin.ClientPolicyService
 import com.littlebridge.nudgey.api.auth.AuthService
 import com.littlebridge.nudgey.api.config.AppConfig
 import com.littlebridge.nudgey.api.content.ContentService
@@ -34,7 +35,8 @@ class AppServices(val config: AppConfig) : AutoCloseable {
     val account = AccountService(database)
     val mission = MissionService(database)
     val content = ContentService(database, apiJson)
-    val adminConfig = AdminConfigService(database, apiJson)
+    val clientPolicy = ClientPolicyService(database, apiJson)
+    val adminConfig = AdminConfigService(database, apiJson, clientPolicy::invalidate)
     val sync = SyncService(database, apiJson, missionService = mission)
     val progress = ProgressService(database)
     val idempotency = IdempotencyService(database, apiJson)

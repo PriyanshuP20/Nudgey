@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.api
 
 import com.littlebridge.nudgey.api.account.accountRoutes
+import com.littlebridge.nudgey.api.admin.ClientPolicyDecision
 import com.littlebridge.nudgey.api.admin.adminConfigRoutes
 import com.littlebridge.nudgey.api.config.AppConfig
 import com.littlebridge.nudgey.api.content.contentRoutes
@@ -22,6 +23,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.install
@@ -192,6 +194,29 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
         internalRoutes(services)
 
         route("/v1") {
+            intercept(ApplicationCallPipeline.Call) {
+                val call = context
+                val path = call.request.path()
+                if (call.request.httpMethod == HttpMethod.Options ||
+                    path.startsWith("/v1/admin") ||
+                    path in CLIENT_POLICY_EXEMPT
+                ) {
+                    return@intercept
+                }
+                val versionCode = call.request.headers["X-App-Version-Code"]?.toIntOrNull()
+                when (val decision = services.clientPolicy.evaluate(versionCode)) {
+                    null -> Unit
+                    else -> {
+                        val status = if (decision is ClientPolicyDecision.UpgradeRequired) {
+                            HttpStatusCode.UpgradeRequired
+                        } else {
+                            HttpStatusCode.ServiceUnavailable
+                        }
+                        call.respond(status, decision.toBlockResponse())
+                        finish()
+                    }
+                }
+            }
             accountRoutes(services)
             adminConfigRoutes(services)
             contentRoutes(services)
@@ -235,3 +260,12 @@ data class ReadyResponse(
 )
 
 private val metricsStartKey = AttributeKey<Long>("nudgey-metrics-start")
+
+/** Config/health/admin remain reachable while a client policy is blocking. */
+private val CLIENT_POLICY_EXEMPT = setOf(
+    "/v1",
+    "/v1/healthz",
+    "/v1/readyz",
+    "/v1/content/config",
+    "/v1/metrics",
+)
