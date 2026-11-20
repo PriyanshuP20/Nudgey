@@ -56,7 +56,7 @@ work offline and local data can be exported or deleted.
 | Capability | Priority | Status | Current repository note |
 |---|---|---|---|
 | KMP Android/iOS foundation | P0 | Implemented | Shared modules, Compose UI, DI, navigation; iOS shell absent |
-| App shell, themes, localization | P0 | Implemented | System/Forest/Ocean/White/Dark; English/Hindi/Spanish |
+| App shell, themes, localization | P0 | Implemented | System/Forest/Ocean/Ocean Light/Simple Light/Charcoal/Plain Dark; English/Hindi/Spanish |
 | Value proposition carousel | P0 | Implemented | Three pages, swipe/side-tap, dots, hints, CTA |
 | Auth modes: open/on-device/provider | P0 | Implemented | Current build uses Firebase `provider`; guest mode available |
 | Home | P0 | Implemented | Live focus/streak stats, Start Focus, activity discovery |

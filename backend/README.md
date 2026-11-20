@@ -64,6 +64,7 @@ when `AUTH_DEV_MODE=true`; that flag must remain false in production.
 | Progression | `POST /v1/missions/{missionId}/claim`, `GET /v1/rewards/balance`, `GET /v1/progress` |
 | Lifecycle | `POST /v1/me/export`, `GET /v1/me/export/{jobId}`, `GET /v1/me/export/{jobId}/download`, `DELETE /v1/me`, `GET /v1/me/deletion/{jobId}` |
 | Notifications (G3) | `PATCH /v1/devices/{clientId}`, `GET /v1/notifications`, `POST /v1/notifications/{id}/read`, `POST /v1/notifications/test` |
+| Admin config | `/v1/admin/me`, `/v1/admin/config`, `/draft`, `/preview`, `/history`, `/revisions/{revision}`, `/audit`, `/publish`, `/rollback`, `/registry`, `/roles` |
 | Internal jobs | `POST /internal/jobs/run` (token-guarded; not public OpenAPI) |
 
 The current API status is `docs/api/CURRENT_API_STATUS.md`; the full v1
@@ -75,9 +76,13 @@ download route (safe fallback for local/dev).
 
 Current Supabase project: `vjhqjzcjzkbmzodujrje` (eu-central-1), session-mode
 pooler `aws-1-eu-central-1.pooler.supabase.com:5432`. Runtime role
-`nudgey_api` is DML-only; `nudgey_migrator` owns the schema. Flyway is at
-version 4 (V1 baseline + V2 content + V3 notifications + V4 config flags). `anon`/`authenticated` have no schema or
+`nudgey_api` is used by the API; `nudgey_migrator` owns the schema. Flyway is at
+version 6 (V1 baseline + V2 content + V3 notifications + V4 config flags + V5 remote config
+platform + V6 config drafts). `anon`/`authenticated` have no schema or
 table grants; RLS remains disabled by design while the Data API is unused.
+Production note: on 20 Nov 2026 `nudgey_api` was granted `CREATE` on `public` and membership in
+`nudgey_migrator` so Flyway could finish V5/V6; remove those migration privileges again when a
+separate migration role is available.
 `POST /v1/notifications/test` is dev-only and returns 403 in production; FCM
 delivery itself requires a Firebase service account and returns 503 when it is
 not configured. Announcement list/read routes work without one.

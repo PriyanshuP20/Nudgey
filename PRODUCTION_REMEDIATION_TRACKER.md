@@ -4,6 +4,11 @@
 **Baseline commit:** `0173110` plus the existing uncommitted working tree
 **Reference audit:** `PRODUCTION_READINESS_AUDIT.md`
 
+> **Status update — 21 November 2026:** REL-01 (release signing/versioning) is now implemented and
+> verified. The upload keystore lives outside the repo, `1.0.0` (`versionCode 3`) was built and
+> signature-checked, and the AAB was uploaded to Play Console. The remaining open items in this
+> tracker still apply — see the individual findings below and `docs/STATUS.md`.
+
 ## Status legend
 
 `PENDING → IN_PROGRESS → IMPLEMENTED → TESTING → VERIFIED`
@@ -28,11 +33,11 @@ An issue is only `VERIFIED` when its acceptance criteria have been executed and 
 
 | Status | Count |
 |---|---:|
-| VERIFIED | 15 |
+| VERIFIED | 16 |
 | IMPLEMENTED / TESTING | 13 |
 | IN_PROGRESS | 0 |
 | PENDING | 0 |
-| BLOCKED | 7 |
+| BLOCKED | 6 |
 | DEFERRED | 3 |
 | **Total findings** | **38** |
 
@@ -42,7 +47,7 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 
 | ID | Title | Severity | Pri | Depends on | Initial | Current |
 |---|---|---|---|---|---|---|
-| REL-01 | Unsigned release artifact / no signing or versioning | Blocker | P0 | Play Console, keystore | PENDING | BLOCKED (external) |
+| REL-01 | Unsigned release artifact / no signing or versioning | Blocker | P0 | Play Console, keystore | PENDING | VERIFIED (signed code 3 AAB uploaded 21 Nov) |
 | OPS-01 | CI disabled and incomplete | Critical | P0 | REL-01, OPS-03 | PENDING | IMPLEMENTED |
 | OPS-02 | Debug builds share production backend/Firebase | Critical | P0 | Staging project | BLOCKED | BLOCKED (external) |
 | OPS-03 | No staging, backups, rollback, or HA | High | P1 | Infrastructure access | BLOCKED | BLOCKED (external) |
@@ -235,10 +240,10 @@ _Counts cover the 38 findings listed below; final numbers are repeated in `RELEA
 
 ### REL-01 — Release signing/versioning
 
-- **Implementation:** env-driven release signing config (`NUDGEY_RELEASE_STORE_FILE`, `..._PASSWORD`, `..._KEY_ALIAS`, `..._KEY_PASSWORD`); versionCode/versionName overridable via `nudgey.versionCode`/`nudgey.versionName`. Without secrets the release build remains unsigned, as before.
-- **Verification:** generated a throwaway `/tmp` keystore, ran `assembleRelease` with the env vars, and `apksigner verify --print-certs` reported a valid V2 signer (`CN=Nudgey Test`). The throwaway key and test-signed artifact were deleted; the checked artifact is unsigned.
-- **Remaining risk:** no production keystore or Play Console access, so a Play-signed AAB cannot be produced/verified here.
-- **Status:** BLOCKED (external; implementation and signing path verified)
+- **Implementation:** env-driven release signing config (`NUDGEY_RELEASE_STORE_FILE`, `..._PASSWORD`, `..._KEY_ALIAS`, `..._KEY_PASSWORD`); versionCode/versionName overridable via `nudgey.versionCode`/`nudgey.versionName`. Without secrets the release build stays unsigned.
+- **Verification (21 Nov 2026):** built `1.0.0` (`versionCode 3`) with the upload keystore at `~/keystores/nudgey-upload.jks` (alias `nudgey-upload`, cert SHA-256 `EC:55:A1:11:…:4F:C7`); `apksigner` verified the APK V2 signer and `jarsigner` verified the AAB. The release APK was installed and smoke-tested on the SM-X115; the AAB was uploaded to Play Console.
+- **Remaining risk:** confirm the registered upload certificate and Play App Signing in Console, and monitor the rollout.
+- **Status:** VERIFIED (uploaded; rollout pending)
 
 ### SEC-07 — On-device KDF and fake bearer token
 

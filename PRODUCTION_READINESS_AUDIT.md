@@ -5,6 +5,11 @@
 **Scope:** Android/KMP app, backend, marketing website, build/deployment configuration, tests, and documentation  
 **Audit rule:** this document is evidence-based. No production source code was changed during the audit.
 
+> **Status update — 21 November 2026:** this is the historical 17 Nov audit. Release signing and
+> versioning (REL-01) are now resolved: `1.0.0` (`versionCode 3`) is signed with the upload key and its
+> AAB is uploaded to Play Console. Staging separation, backup/restore, observability, FCM credentials,
+> and CI remain open. Current state: `docs/STATUS.md` and `PRODUCTION_REMEDIATION_TRACKER.md`.
+
 ---
 
 ## 1. Executive Summary

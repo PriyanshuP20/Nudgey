@@ -1,6 +1,6 @@
 # Branching, Versioning & Release Flow
 
-**Updated:** 20 November 2026
+**Updated:** 21 November 2026
 **Applies to:** `PriyanshuP20/Nudgey`
 
 This is the single source of truth for how branches are created, merged, versioned, and
@@ -16,7 +16,7 @@ feature/<name> ──PR──► development ──PR──► release/X.Y.Z ─
 
 | Branch | Role | Created from | Merges into | Direct commits? |
 |---|---|---|---|---|
-| `main` | Production mirror — exactly what is live on Play | — | — | **No.** Release branch only |
+| `main` | Production mirror — latest signed release; live once the rollout completes | — | — | **No.** Release branch only |
 | `release/X.Y.Z` | One branch per store release; owns `versionCode` / `versionName` | **The previous release branch** (never `main` or `development`) | `main` after release; back to `development` | Version bump only |
 | `development` | Integration branch for everything not yet shipped | `release/1.0.0` (initial) | `release/X.Y.Z` via PR | Yes, through merged PRs |
 | `feature/<name>` | Short-lived work | `development` | `development` via PR | Yes |
@@ -25,7 +25,7 @@ feature/<name> ──PR──► development ──PR──► release/X.Y.Z ─
 ### Non-negotiable rules
 
 1. **Never merge `development` into `main`.** `main` only receives a release branch, after that
-   release is live on Play.
+   release has been uploaded to Play and the release owner signs off.
 2. **Never cut a release branch from `main` or `development`.** A new release branch is always
    created from the **previous release branch**. This keeps the release PR diff limited to exactly
    the changes that are not yet on the Play Store.
@@ -36,19 +36,22 @@ feature/<name> ──PR──► development ──PR──► release/X.Y.Z ─
    release branch. Play rejects re-used codes.
 6. **Tag after the release is live**, not before: `vX.Y.Z` on the release branch commit.
 
-## 2. Current state (20 Nov 2026)
+## 2. Current state (21 Nov 2026)
 
 | Branch | Commit | Meaning |
 |---|---|---|
-| `release/1.0.0` | `865674d` | **Live on Open Testing.** `versionCode=1`, `versionName=1.0.0` |
-| `main` | `91c19bb` | Release 1.0.0 + account-deletion legal page |
-| `development` | `2dbbeb7` | Everything not yet on Play: legal page, immersive Forest feature, Ocean notifications, Play assets |
+| `release/1.0.0-v2` | `788a4bb` | **Release 1.0.0, `versionCode=3`.** Signed AAB uploaded to Play Console |
+| `release/1.0.0` | `788a4bb` | Aligned with the current release branch on 21 Nov 2026 |
+| `main` | `788a4bb` | Production mirror updated for the 1.0.0 build-3 release |
+| `development` | `788a4bb` | Integration branch; carries the same version metadata after the back-merge |
+| `feature/app-improvements-ui-smoothing` | `788a4bb` | Active branch for app improvements and UI smoothing |
 | `feature/immersive-forest` | `d0cf63b` | Merged into `development`; safe to delete |
 | `feature/ocean-theme-enhancement` | `b336bcb` | Merged via PR #1; safe to delete |
 | `origin/fixes/2026-11-04` | `ea45a52` | Fully merged; safe to delete |
 
-At the time of writing, `development` is **9 commits ahead of `main`** and contains every commit
-from every other branch.
+All release-line branches currently point at `788a4bb`. No `v1.0.0` tag has been created yet — tagging waits until the build is live, not merely uploaded.
+
+A second cut of an already-used version name gets a suffix, e.g. `release/1.0.0-v2`. The suffix is a branch label only; `versionCode` still increases monotonically (1 → 2 → 3).
 
 ## 3. Daily development flow
 
@@ -86,7 +89,7 @@ If something should not ship, revert it before cutting the release branch.
 ### Step 2 — Cut the new release branch from the previous release
 
 ```bash
-git switch release/1.0.0        # previous release, NOT main
+git switch release/1.0.0-v2     # previous release, NOT main
 git pull --ff-only
 git switch -c release/1.1.0      # new version
 ```
@@ -96,12 +99,12 @@ git switch -c release/1.1.0      # new version
 Edit `gradle.properties`:
 
 ```properties
-nudgey.versionCode=2
+nudgey.versionCode=4
 nudgey.versionName=1.1.0
 ```
 
 ```bash
-git commit -am "chore(release): set version 1.1.0 (code 2)"
+git commit -am "chore(release): set version 1.1.0 (code 4)"
 git push -u origin release/1.1.0
 ```
 
@@ -126,7 +129,7 @@ Copy this checklist into the PR body:
 - [ ] AAB built from `release/X.Y.Z`; version confirmed
 - [ ] Play Console listing, Data Safety, FGS and legal URLs up to date
 - [ ] After rollout: tag `vX.Y.Z`
-- [ ] After rollout: merge release branch into `main`
+- [ ] After upload sign-off: merge release branch into `main`
 - [ ] After rollout: back-merge release branch into `development`
 ```
 
@@ -153,10 +156,10 @@ The release diff must contain **only** the changes that were deliberately merged
 3. Upload to the Play track (Internal → Closed/Open testing → Production).
 4. Complete the release notes and rollout.
 
-### Step 7 — After the release is live
+### Step 7 — After upload sign-off / live
 
 ```bash
-# 1. Tag the shipped commit
+# 1. Tag the shipped commit once the rollout is live
 git switch release/1.1.0
 git tag -a v1.1.0 -m "Nudgey 1.1.0"
 git push origin v1.1.0

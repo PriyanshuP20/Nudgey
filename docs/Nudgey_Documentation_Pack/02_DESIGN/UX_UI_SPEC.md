@@ -80,7 +80,7 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 
 - Full-screen themed hero with back navigation and the Nudgey bell artwork; Forest is the default reference.
 - Grouped backdrop-sampled glass cards: Account (rich profile preview), Focus Experience, Your Journey, Personalization, and Data & Privacy. Icon tiles, selection pills, back controls, and dialogs use the same liquid-glass language.
-- Appearance and Language use branded choice sheets for System/Forest/Ocean/White/Dark and English/Hindi/Spanish.
+- Appearance and Language use branded choice sheets for System/Forest/Ocean/Ocean Light/Simple Light/Charcoal/Plain Dark and English/Hindi/Spanish.
 - Notifications shows permission status, test notification, and a route to system notification settings.
 - Do Not Disturb and Keep Me in Focus open focused detail sheets. Data & Privacy provides local JSON export and confirmed deletion; unsupported premium, backgrounds, widgets, and cloud backup are hidden.
 - Your Journey links to Achievements, Statistics, Focus History, and Goals. The profile preview opens the full profile.

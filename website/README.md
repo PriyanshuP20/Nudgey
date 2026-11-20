@@ -104,8 +104,10 @@ scripts/                 Headed/headless visual QA helpers
   canvas, type, glass, nav, photography scrims, and every phone screen. **System**
   follows the visitor's light/dark OS preference (White or Dark). The choice is
   stored under `nudgey-website-app-theme` and restored before first paint.
-- **Theme parity:** the Android app and website expose the same five themes. Ocean uses the supplied
-  screen set in `public/images/screens/ocean` plus an Ocean art pack in `public/images/art/ocean-*`.
+- **Theme parity:** the website mirrors five of the Android app's seven themes (System, Forest,
+  Ocean, White/Simple Light, Dark/Plain Dark). Ocean uses the supplied screen set in
+  `public/images/screens/ocean` plus an Ocean art pack in `public/images/art/ocean-*`. Ocean Light,
+  Simple Light, Charcoal, and Plain Dark are app-only for now.
 - Themes are data-driven: add an entry to `appThemeChoices`/`appThemeLabels`, a screen folder, a CSS
   token block, and (optionally) an art override. Fire and Space can follow the same pattern.
 - **App artwork** (forest backgrounds, saplings, notification art) is from the

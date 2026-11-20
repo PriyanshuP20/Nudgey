@@ -38,7 +38,7 @@ Not the target:
 - Progress based on transparent measurements, never inflated “time saved” claims.
 - A calm, premium visual system built around the Mindful Pause mark.
 - Local-first defaults; optional account/sync, usage access, and telemetry.
-- Five themes (System, Forest, Ocean, White, Dark) and server-driven content.
+- Seven themes (System, Forest, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark) and server-driven content.
 
 ## Brand personality
 
@@ -75,9 +75,11 @@ completion >= 60% of installs, D1 >= 35%, D7 >= 15%, D30 >= 8%.
 
 The Android app implements the core loop: value-proposition onboarding, Home, Focus with breaks and
 completion, Activities, Missions, Progress, Profile, Notifications, Settings, themes, localization,
-auth, optional sync, remote content, and local export/delete. The backend is live. The main remaining
-gaps are the iOS app shell, server-side FCM delivery, onboarding goal selection/Today, Usage Access,
-release signing, and store rollout. See [`../../STATUS.md`](../../STATUS.md) for the authoritative status.
+auth, optional sync, remote content, and local export/delete. The backend is live and `1.0.0`
+(`versionCode 3`) is signed and uploaded to Play Console. The main remaining gaps are the iOS app
+shell, Play rollout/monitoring, staging separation, server-side FCM delivery, onboarding goal
+selection/Today, Usage Access, and CI as the release gate. See [`../../STATUS.md`](../../STATUS.md)
+for the authoritative status.
 
 ## Risks
 

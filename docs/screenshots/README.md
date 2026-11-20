@@ -2,7 +2,7 @@
 
 Latest verified screenshots of Nudgey screens, captured from the connected device.
 
-Device: Samsung SM-X115 (Android 16, 800 x 1340) for the refreshed Phase 1 captures; earlier captures are from LG Wing (LM-F100, Android 13, 1080 x 2460). The 2026-11-17 device smoke test used the SM-X115 and verified all five themes, but this registry still contains Forest captures unless a screen is explicitly noted otherwise.
+Device: Samsung SM-X115 (Android 16, 800 x 1340) for the refreshed Phase 1 captures; earlier captures are from LG Wing (LM-F100, Android 13, 1080 x 2460). The 2026-11-17 device smoke test used the SM-X115 and verified all seven themes, but this registry still contains Forest captures unless a screen is explicitly noted otherwise.
 
 | Screen | File | Notes |
 |---|---|---|

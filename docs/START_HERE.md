@@ -1,6 +1,6 @@
 # Start Here — Build Your New App On This Codebase
 
-Updated 17 November 2026.
+Updated 21 November 2026.
 
 This document is for teams/developers who want to **start a brand-new Android + iOS app** from
 `Nudgey`. It highlights what you get out of the box, why the architecture is shaped this way,
@@ -34,15 +34,16 @@ modular by design, with Clean Architecture + MVVM already wired.
 | **Notifications** (channel, permission, tap→deep link) | ✅ Ready | `:core:notification` |
 | Version catalog / centralized deps | ✅ Ready | `gradle/libs.versions.toml` |
 | **Authentication** (modes: `open` / `on_device` / `provider`) | ✅ Ready | `:core:auth`, `:feature:auth` ([docs/AUTH.md](AUTH.md)) |
-| **Feature flags** (runtime, provider-agnostic, rollout, overrides, kill-switch) | ✅ Ready | `:core:featureflags` ([steering](../.kiro/steering/feature-flags.md)) |
+| **Feature flags** (runtime, typed values, rollout, overrides, kill-switch) | ✅ Ready | `:core:featureflags` ([steering](../.kiro/steering/feature-flags.md)) |
 | **Localization + in-app language picker** (English/हिन्दी/Español, persisted, instant switch) | ✅ Ready | `:core:localization` ([steering](../.kiro/steering/localization.md)) |
-| **Theme picker** (System / Forest / Ocean / White / Dark, Forest default, persisted) | ✅ Ready | `:core:designsystem` ([docs/THEMING.md](THEMING.md)) |
+| **Theme picker** (System / Forest / Ocean / Ocean Light / Simple Light / Charcoal / Plain Dark, Forest default, persisted) | ✅ Ready | `:core:designsystem` ([docs/THEMING.md](THEMING.md)) |
 | **Nudgey Home + value propositions** | ✅ Ready | `:feature:home`, `NudgeyApp` |
 | **Focus timer + breaks + completion** | ✅ Ready | `:feature:focus`, Android foreground reminder + Do Not Disturb integration |
 | **Activities, Missions, Progress, Profile** | ✅ Ready | `:feature:activities`, `:feature:missions`, `:feature:progress`, `:feature:settings` |
 | **Remote content + feature flags** | ✅ Ready | `:core:network`, `:core:data`, `:core:featureflags`; live `/v1/content/*` + `/v1/content/config` |
 | **Backend + optional sync** | ✅ Ready | `backend/`, `:core:data` `SyncCoordinator`, WorkManager |
 | **Analytics + Crashlytics** (Firebase behind a flag; current build uses Firebase) | ✅ Ready | `:core:analytics`, `:core:analytics-firebase` ([docs/TELEMETRY.md](TELEMETRY.md)) |
+| **Signed release + Play upload** (upload key outside repo, `1.0.0` code 3 AAB) | ✅ Ready | `gradle.properties`, `NUDGEY_RELEASE_*` env vars |
 | iOS Xcode app shell (runnable iOS app) | ⚠️ Shared code only | add your `iosApp` target |
 | Screenshot tests / Compose UI tests | ⚠️ Add-on | recommended next steps |
 
@@ -254,7 +255,8 @@ adb shell am start -a android.intent.action.VIEW -d "nudgey://settings"
   the `UNUserNotificationCenter` bridge.
 - **Firebase Auth console**: verify Email/Password and Anonymous providers; set
   `nudgey.authMode=provider` for the Firebase adapter. See [AUTH.md](AUTH.md).
-- **Release signing**: configure a release keystore, Play App Signing, and version automation.
+- **Play rollout**: confirm Play App Signing and the upload certificate, then promote the signed
+  `1.0.0` (`versionCode 3`) build through the Play tracks.
 - **Testing harness**: expand Compose UI/screenshot, migration, and sync tests.
 - **CI**: restore the workflow as a release gate with Gradle cache, backend tests, and lint.
 - **Server push**: configure `FIREBASE_SERVICE_ACCOUNT_JSON` on Render or scope notifications to

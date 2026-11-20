@@ -22,9 +22,9 @@ symbol. The UI keeps those cues while staying simpler and more readable than the
 - Use the approved Mindful Pause artwork as supplied.
 - Do not stretch, recolor, redraw, crop, or apply extra effects.
 - Keep the mark centered with safe margins.
-- The current launcher strategy preserves the complete rounded-square artwork as PNG resources.
-  Android adaptive icons apply system masks and would change the visible silhouette, so the exact
-  artwork is used instead. Revisit only with a separately approved adaptive composition.
+- The launcher uses the complete rounded-square artwork as PNG resources. The forest adaptive icon
+  insets those exact PNGs to the visible viewport, so the launcher mask only trims the outer plate
+  edge and never crops the mark. Do not hand-trace a replacement foreground.
 
 ## 3. Color palette
 
@@ -92,9 +92,9 @@ crisp. Reserve elevation for meaningful hierarchy.
 
 ## 6. Themes
 
-- Shipped identities: **System, Forest, Ocean, White, Dark**.
+- Shipped identities: **System, Forest, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark**.
 - **Forest is the default** and the core Nudgey identity.
-- **System** follows the OS: light → White, dark → Dark.
+- **System** follows the OS: light → Simple Light, dark → Plain Dark.
 - Ocean adds a deep-water backdrop, Tide Garden copy, and teal accents.
 - Focus mode remains visually quiet; the active theme still applies.
 - Never rely on color alone for success, warning, or completion.

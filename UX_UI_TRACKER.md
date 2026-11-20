@@ -1,11 +1,11 @@
 # Nudgey — UX/UI Tracker
 
-**Updated:** 20 November 2026  
+**Updated:** 21 November 2026  
 **Owner:** Design + Android  
-**Branch:** `feature/ocean-theme-enhancement`  
+**Branch:** `feature/app-improvements-ui-smoothing`  
 **Target device:** Samsung SM-X115, Android 16 / API 36, 800 × 1340  
-**Latest verified commit:** `38509b3` (LM-F100 visual pass; SM-X115 offline)  
-**Release status:** **NO-GO** — this tracker covers UX/UI only. Release, backend, signing, and infrastructure blockers stay in [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md) and [`PRODUCTION_REMEDIATION_TRACKER.md`](PRODUCTION_REMEDIATION_TRACKER.md).
+**Latest verified commit:** `788a4bb` (release 1.0.0 / code 3; icon and device-identity suites re-run on SM-X115)  
+**Release status:** `1.0.0` (`versionCode 3`) signed and uploaded to Play Console; rollout pending. This tracker covers UX/UI only — release, backend, and infrastructure state lives in [`docs/STATUS.md`](docs/STATUS.md).
 
 ## Scope
 
@@ -111,7 +111,7 @@ It does **not** reopen release engineering, backend, auth, sync, or compliance w
 | SHIP-55 | Illustration and ring size tokens | Scalable artwork | `089a95c` — 132/190/210/220 art sizes and 1.2/1.5/1.8/2 dp ring weights; clear illustration cases mapped |
 | SHIP-56 | Spacing scale | Predictable rhythm | `57b5b19` — 4/8/12/16/20/24 tokens; 590 values normalized across 34 files |
 | SHIP-57 | Glass hierarchy | Depth consistency | `57b5b19` — Page/Card/Control/Pill recipes; dialogs use Page, circles/pills use Control/Pill |
-| SHIP-58 | Classic adaptive launcher icon | Visual consistency | `2eb8968` — foreground, monochrome and round adaptive layers; rendered preview verified |
+| SHIP-58 | Classic adaptive launcher icon | Visual consistency | `e475767` — approved DPI artwork inset into the adaptive viewport; hand-drawn foreground removed; monochrome silhouette retained |
 | SHIP-59 | Neutral **Simple Light** theme | Theme | `4ea6e59` — sixth picker option, charcoal/zinc palette, generated grayscale line-art pack, neutral copy and stage names; LM-F100 visual pass |
 | SHIP-60 | Neutral **Plain Dark** theme | Theme | `aa9d56c` — seventh picker option, charcoal/zinc palette, light-gray accent, generated dark line-art pack, neutral copy and stage names; Charcoal retained as the lime-accent dark theme; LM-F100 visual pass |
 | SHIP-61 | Focus Mode simplification | Focus | Removed the pre-focus intention/energy input card; ready state goes straight to the timer and controls. Saved intentions still render as a compact pill; reflection chips unchanged |

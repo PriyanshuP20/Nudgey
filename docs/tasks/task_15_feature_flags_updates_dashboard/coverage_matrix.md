@@ -1,6 +1,6 @@
 # Task 15 — E2E Coverage Matrix
 
-Date: 21 November 2026 · Branch: `development` / `main` at `084df4e`
+Date: 21 November 2026 · Branch: `release/1.0.0-v2` at `788a4bb` · App `1.0.0` (`versionCode 3`)
 
 ## 15-step E2E
 
@@ -35,7 +35,8 @@ Run against **local Postgres 14 + local Ktor + local Next.js dashboard + Firebas
 | Force/soft update | ✅/⚠️ | device force card + soft sheet verified; real Play immediate/flexible flow needs a Play-distributed build |
 | Maintenance | ✅ | server 503 + exemptions + device blocking/retry |
 | Typed parameter consumption | ✅ | focus defaults, home goal, missions count, sync batch; seeded only when unset |
-| Production deploy | ✅ | schema v6, readyz ready, admin route 401, dashboard 200 |
+| Production deploy | ✅ | Backend `788a4bb` live on Render, schema v6, `/v1/readyz` ready; dashboard live at `/admin` |
+| Release build | ✅ | `1.0.0` code 3 signed APK/AAB; release APK smoke-tested on SM-X115; AAB uploaded to Play Console |
 | Runbook | ✅ | [runbook.md](runbook.md) |
 
 ## Known gaps / follow-ups
@@ -44,7 +45,7 @@ Run against **local Postgres 14 + local Ktor + local Next.js dashboard + Firebas
 2. **FCM data-only ping** — Firebase MCP cannot send data-only messages. Polling and launch/foreground refresh are verified; add a device test with a backend publish once a real token is available.
 3. **Production config changes** — deliberately untouched. The dashboard is live and the owner account has the admin role, but no flags/policies were published in production during this task.
 4. **Production migration permissions** — `nudgey_api` now has `CREATE` on `public` and membership in the table-owning role; future migrations should keep using Flyway and be validated on a staging branch first.
-5. **Play Console update policy** — app build still `versionCode 2`; bump for the next upload.
+5. **Play Console update policy** — `versionCode 3` (`versionName 1.0.0`) signed and uploaded on 21 Nov 2026; verify the rollout and Play App Signing certificate before promoting beyond the current track.
 
 ## Commands
 

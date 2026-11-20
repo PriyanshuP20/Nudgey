@@ -37,7 +37,7 @@ Pick one per pair to avoid duplicate effort.
 | ID | P | Task | Effort | Area | Pairs with |
 |---|---|---|---|---|---|
 | F-01 | P0 | Render env: `APP_ENV=production`, verify secrets (`AUTH_DEV_MODE` off, jobs token set) | XS | ops | H-04 |
-| F-02 | P0 | Signed release + Play App Signing + automatic versionCode/versionName | M | build/release | H-02 |
+| F-02 | P0 | ~~Signed release + Play App Signing + automatic versionCode/versionName~~ **signing + versioning done; 1.0.0 code 3 uploaded. Play App Signing confirmation remains** | M | build/release | H-02 |
 | F-03 | P1 | Remove/gate debug `println` logs (sync/content/auth/push) | S | hygiene | — |
 | F-04 | P1 | Channel migration implementation (name/importance, preserve user settings) | M | notifications | B-09 |
 | F-05 | P1 | Retention policy for notification history (90 d / 500 rows) | S | data | B-10 |
@@ -84,7 +84,7 @@ Pick one per pair to avoid duplicate effort.
 | ID | P | Task | Effort | Area | Pairs with |
 |---|---|---|---|---|---|
 | H-01 | P0 | Verify Firebase Auth providers (Email/Password + Anonymous) in console | XS | release gate | — |
-| H-02 | P0 | Signed reproducible release + Play App Signing + version strategy + CI secret config | M | release | F-02 |
+| H-02 | P0 | ~~Signed reproducible release + Play App Signing + version strategy + CI secret config~~ **signed code 3 AAB uploaded 21 Nov; confirm Play App Signing** | M | release | F-02 |
 | H-03 | P0 | Legal/Privacy in-app + Play privacy & data-safety + deletion URL + analytics consent | M | compliance | M-06 |
 | H-04 | P0 | Production backend config/secrets audit; close dev-only routes | XS | ops | F-01 |
 | H-05 | P0 | CI restored (build/test/lint) + migration job with DB backup | M | release ops | F-10, E-04 |
@@ -116,7 +116,7 @@ Pick one per pair to avoid duplicate effort.
 **P0 — unique work packages (9):**
 1. Auth providers verified — **H-01**
 2. Production env + secrets — **F-01 / H-04**
-3. Signed release + versioning — **F-02 / H-02**
+3. Play rollout + Play App Signing confirmation — **H-02 (remaining)**
 4. Legal + consent + data safety — **H-03 / M-06**
 5. CI + migrations + backups hook — **H-05 / F-10 / E-04**
 6. Backups/DR + export/delete E2E — **H-06**

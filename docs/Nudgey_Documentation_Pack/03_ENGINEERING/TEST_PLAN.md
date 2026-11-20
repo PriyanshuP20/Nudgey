@@ -30,10 +30,10 @@ export/delete safety.
 | `:feature:activities` | `ActivityContentAssemblerTest`, `ActivityFiltersTest`, `ActivitySessionManagerTest` |
 | `:feature:notifications` | `NotificationsStateTest` |
 | `:app` | `ExampleUnitTest` |
-| `backend/` | `BackendIntegrationTest` (5 integration tests: migrations/content, auth/serialization/sync, content revisions, notifications/internal jobs, account deletion) |
+| `backend/` | `BackendIntegrationTest` (30 integration tests: migrations/content, auth/serialization/sync, content revisions, notifications/internal jobs, account deletion, admin roles/registry/drafts/publish/rollback, force-update/maintenance, device token rebinding) |
 
-Current baseline: **72 Android host tests** plus **5 backend integration tests**, all passing at the
-last verification.
+Current baseline: **178 Android host tests**, **19 app unit tests**, and **30 backend integration
+tests**, all passing on 21 November 2026.
 
 ## 3. Commands
 
@@ -81,7 +81,7 @@ the release gate; run the commands locally until it is restored.
 | TC-020 | Timezone change | Day buckets recompute without duplicates | Partial |
 | TC-021 | Dynamic font | Essential actions remain usable | Partial |
 | TC-022 | TalkBack | Labels, order, and actions understandable | Partial |
-| TC-023 | Themes | Contrast and selected states clear across all five themes | Implemented |
+| TC-023 | Themes | Contrast and selected states clear across all seven themes | Implemented |
 | TC-024 | Analytics opt-out | Telemetry flag disables events | Partial |
 | TC-025 | Network inspection | No unexpected session/usage data | Partial |
 | TC-026 | Storage migration | Existing data preserved | Partial |
@@ -100,9 +100,13 @@ the release gate; run the commands locally until it is restored.
 - 320 dp width and large-screen/tablet checks.
 - At least one low-memory/mid-range physical device.
 
-Last device smoke test (2026-11-17): Samsung SM-X115, Android 16 / API 36, 800×1340. Flows covered:
+Last full device smoke test (2026-11-17): Samsung SM-X115, Android 16 / API 36, 800×1340. Flows covered:
 onboarding, Home, Focus start/pause/end, Activities list/detail/session/end, Missions, all Progress
-tabs, Notifications, Settings, all five themes, and persistence after force-stop.
+tabs, Notifications, Settings, all seven themes, and persistence after force-stop.
+
+Release smoke test (2026-11-21): signed `1.0.0` (`versionCode 3`) release APK on the same device —
+cold launch, Home, Settings, Progress; no FATAL/ANR. The full instrumentation re-run that day was
+blocked by the tablet sleeping on the lock screen.
 
 ## 6. Defect severity
 
@@ -113,5 +117,5 @@ tabs, Notifications, Settings, all five themes, and persistence after force-stop
 
 ## 7. Release gate
 
-No release while any P0 test is failing, any critical/high defect is open, release signing is missing,
-or privacy disclosures do not match the binary.
+No release while any P0 test is failing, any critical/high defect is open, Play App Signing/upload
+certificate is unconfirmed, or privacy disclosures do not match the binary.

@@ -1,6 +1,6 @@
 # Nudgey Documentation
 
-Updated 17 November 2026.
+Updated 21 November 2026.
 
 Nudgey is an Android-first digital-wellbeing companion built with Kotlin Multiplatform and Compose
 Multiplatform. This directory is the canonical documentation set for the project. `Unscroll` is
@@ -38,7 +38,7 @@ retired and must not be used as a product name, package name, store title, or as
 - Primary promise: **Less mindless scrolling. More life outside your screen.**
 - Platform: Kotlin Multiplatform with Compose Multiplatform
 - Targets: Android (runnable) and iOS shared code (`iosArm64`, `iosSimulatorArm64`; no runnable shell)
-- Themes: **System, Forest, Ocean, White, Dark**; default **Forest**
+- Themes: **System, Forest, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark**; default **Forest**
 - Languages: English, Hindi, Spanish
 - Minimum Android SDK: 29
 - Backend: Ktor on Render, Supabase PostgreSQL, Firebase Auth; `https://nudgey.onrender.com`
@@ -47,9 +47,11 @@ retired and must not be used as a product name, package name, store title, or as
 ## Documentation status
 
 The core Nudgey loop is implemented: Home, Focus, Activities, Missions, Progress, Profile,
-Notifications, Settings, local export/delete, remote content, optional account sync, and the theme
-system. The backend is live. The main remaining gaps are the iOS app shell, server-side FCM delivery,
-onboarding goal/Today, release signing, and a few product decisions.
+Notifications, Settings, local export/delete, remote content, optional account sync, server-driven
+flags and update gates, and the theme system. The backend is live, the admin dashboard is live, and
+`1.0.0` (`versionCode 3`) is signed and uploaded to Play Console. The main remaining gaps are the iOS
+app shell, Play rollout/monitoring, staging separation, server-side FCM delivery, onboarding
+goal/Today, backup/restore, and CI as the release gate.
 
 Use these status labels:
 

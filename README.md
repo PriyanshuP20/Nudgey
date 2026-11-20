@@ -208,7 +208,7 @@ Implemented today:
 - Activity discovery, search, filtering, sorting, favorites, details, timed sessions, and completion
 - Permission-aware in-app notifications with history, filters, grouping, actions, read/delete/clear,
   and four permission/feed states
-- Settings, Focus Mode preferences, five themes, and three languages
+- Settings, Focus Mode preferences, seven themes, and three languages
 - Firebase auth (email/password and Google), guest mode, optional account sync
 - Server-driven activities, missions, quotes, reminder templates, update policy, and feature flags
 - Local JSON export and confirmed local-data deletion; OS backup is disabled for the focus database

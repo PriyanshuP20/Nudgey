@@ -1,6 +1,6 @@
 # Nudgey Documentation Pack
 
-Version 3.0 | 17 November 2026
+Version 4.0 | 21 November 2026
 
 This pack is the product, design, engineering, and release documentation for Nudgey. It replaces the
 former Unscroll documentation package.

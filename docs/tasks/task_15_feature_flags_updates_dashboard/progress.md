@@ -1,6 +1,6 @@
 # Build Progress — Task 15 (v2)
 
-Updated: 20 November 2026 · Branch: `development`
+Updated: 21 November 2026 · Branch: `release/1.0.0-v2` / `development` at `788a4bb`
 
 ## Phase 0 — Inventory & architecture
 
@@ -81,13 +81,16 @@ Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and 
 | 15-step E2E | ✅ | Local Postgres + Ktor + Next.js + Firebase test users; see [coverage_matrix.md](coverage_matrix.md) |
 | Coverage matrix | ✅ | [coverage_matrix.md](coverage_matrix.md) — requirement coverage + known gaps |
 | Runbook | ✅ | [runbook.md](runbook.md) — deploy, publish, rollback, kill switch, maintenance, force-update incident |
-| Production deploy | ✅ | Backend `084df4e` live on Render, schema v6, `/v1/readyz` ready; dashboard live at `/admin` |
-| Remaining gaps | ⚠️ | Real Play immediate/flexible flow (sideloaded build), FCM data-only delivery, production config untouched |
+| Production deploy | ✅ | Backend `788a4bb` live on Render, schema v6, `/v1/readyz` ready; dashboard live at `/admin` |
+| Release build | ✅ | `1.0.0` (`versionCode 3`) signed APK/AAB; release APK smoke-tested on SM-X115; AAB uploaded to Play Console on 21 Nov 2026 |
+| Remaining gaps | ⚠️ | Play rollout and Play App Signing verification, real Play immediate/flexible flow, FCM data-only delivery |
 
 **Deploy note:** the first production migration attempt failed with `permission denied for schema public` (`nudgey_api`). Service was restored by disabling migrations, then `nudgey_api` was granted `CREATE` on `public` and membership in the table-owning role; the second deploy applied V5+V6 (`schema now at 6`). The owner Firebase account was granted the production `admin` role (audited).
 
+**Release note:** on 21 November the release line (`release/1.0.0-v2`, `788a4bb`) was merged into `main`. Render redeployed `main`, so the backend device-token cleanup (stable Android ID + one-token-to-one-installation) is live in production. The signed `1.0.0` AAB (`versionCode 3`) was uploaded to Play Console.
+
 ## Environment notes
 
-- Production Supabase is **read-only** (38 users / 65 sessions). All migrations/tests run on local Postgres.
+- Production writes are limited to deploy/migration fixes and explicit data maintenance (admin bootstrap, duplicate-device cleanup). E2E config work stays on local Postgres.
 - Flyway is the only migration source; do not use Supabase `apply_migration`.
 - Connected devices: LG Wing (1080×2460), SM-X115 tablet (800×1340 native).

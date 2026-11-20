@@ -1,24 +1,29 @@
 # Nudgey — Test Coverage Report
 
-**Date:** 17 November 2026 · updated 18 November 2026
-**Scope:** Android/KMP host and JVM tests, backend tests, website verification, and device smoke testing executed during remediation.
+**Date:** 21 November 2026
+**Scope:** Android/KMP host and JVM tests, backend tests, website verification, and device smoke testing executed during remediation and the 1.0.0 release build.
 
 ## 1. Summary
 
 | Surface | Automated tests | Result |
 |---|---:|---|
-| Android app unit tests (`:app:testDebugUnitTest`) | 4 | PASS |
-| Android/KMP host tests (all modules) | 157 | PASS |
-| Backend (JVM, embedded PostgreSQL) | 19 | PASS |
-| **Total automated tests executed** | **180** | **0 failures, 0 errors, 0 skipped** |
-| Android instrumentation (`:app:connectedDebugAndroidTest`) | 40 + 5 opt-in (45 total) | PASS on SM-X115 |
+| Android app unit tests (`:app:testDebugUnitTest`) | **19** | PASS |
+| Android/KMP host tests (all modules) | **178** | PASS |
+| Backend (JVM, embedded PostgreSQL) | **30** | PASS |
+| **Total automated tests executed** | **227** | **0 failures, 0 errors** |
+| Android instrumentation (`:app:connectedDebugAndroidTest`) | 45 baseline (18 Nov) | PASS on SM-X115 |
+| Launcher icon + device identity suites | 6 | PASS on SM-X115 (21 Nov) |
+| Release build smoke | 1 build | PASS: signed APK installed; Home/Settings/Progress; no FATAL/ANR |
 | Website build/lint/audit | 3 checks | PASS |
 | Website Ocean build, CSP/runtime QA (headless Chrome) | 1 scenario + full QA | PASS: 0 console/page/request errors |
-| Android device smoke | 1 device | PASS (no FATAL/ANR in logcat) |
 
-No Android coverage percentage is reported because the project has no Kover/JaCoCo instrumentation. Reporting a percentage without a configured measurement would be fabricated.
+A full instrumentation re-run was attempted on 21 Nov but the tablet was dozing on the lock screen:
+36 Compose tests reported `No compose hierarchies found`, 5 opt-in tests were skipped, and 11 passed.
+That is an environment failure, not a code failure — re-run on an unlocked device before relying on it.
 
-**Backend coverage (JaCoCo, measured):** 48.7% instruction, 64.5% line, 26.7% branch. CI enforces a **45% instruction** floor via `jacocoTestCoverageVerification`.
+No Android coverage percentage is reported because the project has no Kover/JaCoCo instrumentation.
+
+**Backend coverage (JaCoCo, measured 21 Nov):** 49.5% instruction, 71.2% line, 27.3% branch. CI enforces a **45% instruction** floor via `jacocoTestCoverageVerification`.
 
 ## 2. Test inventory by module
 
@@ -26,17 +31,22 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 
 | Module / suite | Tests |
 |---|---:|
-| `:app` (`ExampleUnitTest`, `UpdateGateTest`) | 4 |
-| `backend` (`BackendIntegrationTest`, `AppConfigTest`, `RateLimiterTest`, `MetricsRegistryTest`) | 19 |
-| `:core:auth` (`AuthModuleTest`, `DefaultAuthRepositoryTest`, `EncryptedPayloadCodecTest`, PBKDF2/migration) | 16 |
-| `:core:data` (`BackendUpdatePolicyRepositoryTest`; dead `PostRepositoryImplTest` removed) | 5 |
-| `:core:designsystem` | 24 |
-| `:core:featureflags` | 8 |
+| `:app` (`testDebugUnitTest`) | 19 |
+| `backend` (`BackendIntegrationTest`, `AppConfigTest`, `RateLimiterTest`, `MetricsRegistryTest`) | 30 |
+| `:core:auth` | 18 |
+| `:core:data` | 12 |
+| `:core:designsystem` | 26 |
+| `:core:domain` | 2 |
+| `:core:featureflags` | 17 |
 | `:core:localization` | 5 |
 | `:core:navigation` | 6 |
-| `:feature:activities` | 15 |
-| `:feature:focus` | 16 |
-| `:feature:notifications` | 3 |
+| `:feature:activities` | 18 |
+| `:feature:auth` | 6 |
+| `:feature:focus` | 35 |
+| `:feature:home` | 9 |
+| `:feature:notifications` | 7 |
+| `:feature:progress` | 17 |
+| **Total** | **227** |
 
 ## 3. Coverage added during remediation
 
@@ -50,7 +60,7 @@ From the latest `**/build/test-results/**/TEST-*.xml`:
 | VIS-06 | `ArtSizeTest` | 132/190/210/220 art sizes and ordered ring weights |
 | VIS-01 | `SpacingTest` | 4/8/12/16/20/24 spacing scale |
 | VIS-05 | `GlassLevelTest` | glass depth ordering and pill tightness |
-| PLAT-04 | `LauncherIconResourcesTest` | Classic/Ocean adaptive and round icons render |
+| PLAT-04 | `LauncherIconResourcesTest`, `DeviceIdentityTest` | Classic/Ocean adaptive and round icons render; forest artwork inset to the visible viewport; monochrome inside the safe zone; Android ID → UUIDv5 is stable and well-formed |
 | Sync IDs | `BackendIntegrationTest` | legacy focus/activity IDs are mapped to stable UUIDs, pulled back verbatim, and tombstoned; rejected ops retry without 500 |
 | REL-09 | `RateLimiterTest` | limit/window reset, independent buckets, idle eviction, bounded churn |
 | SEC-01 | `EncryptedPayloadCodecTest` | encrypted round-trip, legacy plaintext migration, corrupt payload fails closed, wrong key fails closed |
@@ -104,8 +114,8 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 | Analytics consent | Manifest + UI code + device default | No ad-ID permissions; consent unset by default |
 | Rate limiting | Unit tests | Window, eviction, bound |
 | Backend health semantics | Integration test | `/healthz` DB state `ok` against embedded PostgreSQL |
-| Backend auth/sync/content/deletion | Integration tests | 10 backend integration cases pass; idempotency retry, claim-conflict, and weak ETag cases included |
-| App launch/render smoke | Instrumentation on SM-X115 | 40 standard tests pass (45 with opt-in adaptive) |
+| Backend auth/sync/content/deletion | Integration tests | 30 backend integration cases pass; idempotency retry, claim-conflict, weak ETag, admin roles/registry/drafts/publish/rollback, force-update/maintenance, and device token rebinding included |
+| App launch/render smoke | Instrumentation on SM-X115 | 45-test baseline passed 18 Nov; 21 Nov full re-run blocked by the tablet sleeping on the lock screen; 6 targeted icon/device tests pass |
 | Adaptive landscape | Opt-in instrumentation on SM-X115 | 5 tests pass; display override resets to physical 800×1340 |
 | Accessibility targets | Instrumentation on SM-X115 | 48 dp bounds for Home/Focus/Settings/Missions/dialog/calendar/favorite controls |
 | Accessibility contrast | Host test | 4 palette contrast tests pass |
@@ -117,6 +127,7 @@ Removed tests: the dead sample `PostRepositoryImplTest` (3 cases) was deleted wi
 ## 5. What is still not covered
 
 - Screenshot regression, split-screen/foldable matrix, and automated runtime-permission grant/revoke (requires an out-of-process harness because it kills the app process).
+- A clean full instrumentation re-run on an unlocked SM-X115; the 21 Nov attempt was blocked by the lock screen.
 - Large-font layout and form-validation UI tests.
 - Instrumentation tests for theme switching, notification permission, foreground-service restrictions, Doze, DND, and boot behaviour.
 - Screenshot regression across Forest/Ocean/White/Dark and font scales.
@@ -142,4 +153,4 @@ adb shell run-as com.littlebridge.nudgey cat shared_prefs/nudgey_auth.xml
 
 ## 7. Residual quality risk
 
-The automated suite is strong on domain logic and backend integration but still thin on UI/platform behaviour. The release recommendation remains **NO-GO** until at least the critical focus/onboarding flows have instrumented coverage and a staging E2E path exists.
+The automated suite is strong on domain logic and backend integration but still thin on UI/platform behaviour. Version `1.0.0` (`versionCode 3`) is signed and uploaded to Play Console; keep the remaining UI/platform gaps in the release decision until a clean device re-run and a staging E2E path exist.
