@@ -1,231 +1,183 @@
-# Task 15 — Backend-Driven Feature Flags, Updates & Admin Dashboard (instruction record)
+# Task 15 — Remote Config Platform, Admin Dashboard & Update Management (instruction record)
 
-Date: 2026-11-20 · Status: **Backlog — spec reviewed 20 Nov 2026, not scheduled**
-Backlog ID: **E-12** · P1 · Effort: **L (3–5 d, likely 5–7 after review)** · Area: flags/ops · Pairs with: F-07, B-08/F-09, X-10 (absorbs), M-03, H-10 (touches)
+Date: 2026-11-20 · Status: **Backlog — v2 scope locked, implementation not started**
+Backlog ID: **E-12** · P1 · Effort: **XL (30–40 dev-days)** · Area: flags/ops · Pairs with: F-07, B-08/F-09, X-10 (absorbs), M-03, H-10 (touches), M-05 (absorbs)
 Backlog: [`../BACKLOG.md`](../BACKLOG.md)
 
-## Objective
-
-Make every remote capability — feature toggles, soft/force updates, maintenance mode — controllable from a web dashboard by authorized admins, without an app release. Ships: versioned flag/update config model + admin API, admin roles (Firebase claims + DB table), a `website/admin` dashboard, FCM flag-change propagation, and a documented add-a-flag workflow scoped to app-side flag-dependent feature handling.
-
-## Canonical documents
+**Canonical documents**
 
 | Document | Contents |
 |---|---|
-| This file | Scope, review findings, decision ledger + amendments, ground truth, phase plan P0–P5, acceptance criteria, test matrix, risks, open questions |
-| (on start) `planning.md` | DB schema DDL, admin API contract (OpenAPI-ish), dashboard route map, flag registry payload, FCM ping payload |
+| This file | Scope, locked decisions, requirements, eligibility rules, DoD |
+| [implementation_plan.md](implementation_plan.md) | Phased dev plan, work packages, estimates, dependencies, test matrix, checkpoints |
+| [feature_inventory.md](feature_inventory.md) | Feature inventory and coverage baseline (Phase 0 working document) |
 
-## Review findings (2026-11-20)
+## 1. Objective
 
-The flag engine and config pipeline were re-read end-to-end. Most of the original plan holds; four assumptions were wrong and three gaps change the work estimate.
+Make every **eligible** app capability remotely controllable through one typed, versioned, auditable configuration platform:
 
-### Verified as built
+- Admin dashboard → backend publish → Android evaluation → runtime behavior → verification/rollback.
+- Feature availability, typed parameters, rollouts, allowlists, prerequisites, kill switches.
+- Force/soft update policy with Play in-app updates and a store fallback.
+- Maintenance mode with server-side enforcement.
+- Config delivery that is reliable offline, versioned, ETagged, and revision-aware.
 
-| Area | Evidence |
+Reuse the existing flag engine and `content_payloads` / `content_revisions` / Flyway. Do not introduce a competing config source.
+
+## 2. Locked decisions (v2, 20 Nov 2026)
+
+| ID | Decision |
 |---|---|
-| Typed flag contract | `Feature` enum, 13 keys, all `defaultValue = true` (`core/featureflags/.../Feature.kt`) |
-| Evaluation engine | `DefaultFeatureFlags`: local override → remote rule → enum default; allowlist → prerequisites → deterministic rollout (`anonymousId + key` hash bucket) |
-| Local persistence | SharedPreferences (Android) / NSUserDefaults (iOS); cached rules, overrides, stable anonymous ID |
-| Debug overrides | Developer tools dialog is gated by `AppEnvironment(BuildConfig.DEBUG)` — release builds cannot override (`AppModules.kt:107`, `SettingsViewModel.debugTools`) |
-| Engine tests | 8 host tests: defaults, remote disable, override precedence, failed prerequisite, allowlist, rollout 0/100, offline cache fallback, prerequisite cycles |
-| Wire + provider | `GET /v1/content/config` → `{revision, flags, thresholds, latestAppVersion, updatePolicy}` + ETag; `ApiFeatureFlagProvider` maps `flags` onto the enum; legacy aliases `sync.enable` / `backend.enable` still mapped |
-| Backend storage | Flyway `content_payloads` + `content_revisions`; config seeded at revision 2 by `V4__config_feature_flags.sql`; `ContentService.config()` returns revision + payload + ETag |
-| Update policy | `BackendUpdatePolicyRepository` parses `updatePolicy.android` and caches it; `UpdateGate` blocks below `minSupportedVersion`, soft-prompts below `softPromptVersion` once per version; offline cache prevents bypass |
-| Auth | `AuthPrincipal` = uid/email/emailVerified/displayName/isAnonymous — **no roles**; service-account Admin SDK and public-key verifiers exist; dev mode is blocked in production; `firebase-admin` is already a backend dependency |
-| FCM plumbing | Device tokens + topics stored in `user_devices`; app subscribes to `announcements`, `reminders`, `missions`; backend `PushSender` + `NotificationService` exist but server-side delivery is still unverified (FEAT-05) |
-| Dashboard host | `website/` is Next.js 16.4.6 / React 19.3; **no `/admin` route and no `firebase` npm dependency** |
+| S-01 | **Kill switches are in scope** and are first-class: a server kill switch cannot be bypassed by local/debug overrides. |
+| S-02 | **Update policy is in scope** with `versionCode` enforcement, force/soft switches, title/message, destination, reminder intervals, channels, history and rollback. |
+| S-03 | **Play in-app updates are in scope**: immediate for force, flexible for soft, with a store-URL fallback and a fake provider for tests. |
+| S-04 | **Maintenance mode is in scope**: screen, message, ETA, retry, history, and backend enforcement. |
+| S-05 | **Dashboard is fully functional**: overview, typed parameter editor, update and maintenance pages, history/diff/rollback, real backend data. |
+| S-06 | **Single `admin` role** for launch. Least-privilege splitting (`viewer`/`editor`/`publisher`) is deferred, but authorization is enforced server-side. |
+| S-07 | **Precedence:** mandatory update → maintenance → kill switch → debug override → remote rule → default. Soft update prompt comes after feature evaluation. |
+| S-08 | **Typed values** are supported: `BOOL`, `INT`, `LONG`, `DOUBLE`, `STRING`, `ENUM`, `STRING_LIST`, `JSON` (validated, size-capped escape hatch). |
+| S-09 | **Single environment** for now. The schema reserves `env` so staging can be added without a migration. No env tabs in the dashboard until staging exists (OPS-02). |
+| S-10 | **Production DB is read-only for development.** All migrations and destructive tests run against local Postgres or a staging branch. |
+| S-11 | **Version identity:** `versionCode` drives enforcement; `versionName` is display/release-notes metadata. |
+| S-12 | **Server-side enforcement** covers force update and maintenance, but only for requests that carry version headers. Shipped 1.0.0 builds are client-gated only. |
+| S-13 | **Copy localization:** server-supplied update/maintenance text is a per-locale map with an app-localized fallback. |
+| S-14 | **FCM refresh is a data-only message**; it never carries the config payload and never requires notification permission. Polling remains the correctness path. |
+| S-15 | **Audit retention:** 24 months by default; every admin mutation is logged with actor, before/after, and request metadata. |
+| S-16 | **No client flags for security:** auth/authorization, account deletion, privacy consent, legal/age gates, data integrity and accessibility user preferences are never remotely gated. |
 
-### Corrections to the original spec
+Inherited from the v1 review (now requirements): client ETag/304, revision-aware cache, empty-config cache clearing, data-only FCM handler, version/platform headers, CORS, registry, dashboard auth, maintenance/update offline semantics, and no production writes.
 
-1. **Config is already versioned.** `content_payloads(kind, revision, payload)` + `content_revisions` are immutable revisions with a pointer. D-07's "replacing today's single JSON blob" is wrong; the task is to add **lifecycle states, environment, publishing, rollback and audit on top of the existing revision model**.
-2. **Polling is not sync-driven.** `FeatureFlags.refresh()` runs at startup and on `ON_RESUME`, throttled to 60 s (`NudgeyApp.kt:178-193`, `REMOTE_REFRESH_MIN_INTERVAL_MS = 60_000`). There is no sync-triggered refresh.
-3. **ETag is server-only.** The backend emits and honours `If-None-Match` (`ContentRoutes.kt`), but `NudgeyApi.config()` never sends it, so every refresh downloads the full payload.
-4. **The wire carries booleans only.** `ContentConfigDto.flags` is `Map<String, Boolean>`, and `ApiFeatureFlagProvider` constructs `FeatureFlagRule(key, enabled)` with rollout 100 and no allowlist/prerequisites. The engine supports richer rules, but **they cannot be set remotely today**.
-5. **`killSwitches` is dead payload.** `V4__config_feature_flags.sql` includes a `killSwitches` object, but `ContentConfigDto` has no such field and `Json { ignoreUnknownKeys = true }` silently drops it.
-6. **Data-only FCM pings are dropped.** `NudgeyMessagingService.onMessageReceived` returns unless `notification.title/body` or `data["title"]/["body"]` exist (`app/.../push/NudgeyMessagingService.kt:28-37`). A `{type: "config_changed"}` ping needs a handler branch added **before** that check, and `PushSender` only builds notification messages.
-7. **No CORS configuration exists.** The backend has no CORS plugin; a dashboard on the website origin calling `nudgey.onrender.com` with an `Authorization` header will be blocked by the browser.
-8. **The app does not send its version or platform** on `/content/config`; there is no registry and no min/max-version evaluation.
+## 3. Eligibility
 
-### Gaps that change the plan
+A feature is **eligible** if all are true:
 
-- **No admin identity path:** no roles in `AuthPrincipal`, no `requireAdmin`, no admin DB table, no bootstrap script.
-- **No config lifecycle:** revisions are immutable but there is no draft/published/superseded state, author, notes, audit, or transactional publish/rollback.
-- **No maintenance mode:** nothing in the app or config payload blocks the app with a message.
-- **No registry:** the backend has no machine-readable list of flag keys per app version, so the dashboard cannot warn about publishing keys an installed build doesn't understand.
-- **Dashboard needs Firebase auth + CORS:** the website has no Firebase SDK, and the API has no origin allowlist.
+1. Runtime behavior can safely vary between users/builds.
+2. It is not an authorization, security, privacy-consent, legal, or data-integrity control.
+3. It has a safe default that preserves current behavior.
+4. It can be evaluated without a server round-trip per use.
+5. It has an owner and an expected lifecycle.
 
-## Decisions (locked 2026-11-20, owner-approved in chat)
+Group related controls; **do not** create a flag per UI component. Every flag/parameter must be registered, typed, documented, and covered by a test that proves it changes behavior.
 
-| ID | Gist |
-|---|---|
-| D-01 | Dashboard lives in the existing Next.js website as an `/admin` section (shared deps, one deploy) |
-| D-02 | Admin roles: Firebase custom claim `role: admin` enforced server-side (`AuthPrincipal.roles` + `requireAdmin`) **and** a DB `admin_roles` table managed through the admin API; grants sync claims via the Admin SDK |
-| D-03 | First admin bootstrap: one-time script (`scripts/bootstrap_admin.sh`) + console fallback |
-| D-04 | Flag propagation: existing startup/sync polling + ETag stays; a **FCM data ping** on publish gives near-real-time kill switches |
-| D-05 | Maintenance mode is in scope: config entry (message + optional version allowlist) → blocking in-app screen, admin-visible state |
-| D-06 | History: every publish creates a version; dashboard can diff and roll back to any published config; audit log for all admin mutations |
-| D-07 | Config model: versioned documents (`config_versions`: draft → published → superseded) replacing today's single JSON blob; wire format stays backward-compatible (`flags: Map<String,Boolean>` + legacy aliases) so existing app builds keep working |
-| D-08 | Flag definition: key + enabled + env + min/max app version + rollout % (+ segments reserved, **deferred**) — the existing app `FeatureFlagRule` already evaluates rollout deterministically per user |
-| D-09 | Update policy model extends the existing one (minSupported/softPrompt/latest/storeUrl/releaseNotes) with per-env values; `UpdateGate` UI unchanged unless a policy field demands it |
-| D-10 | Registry: backend exposes the flag registry (keys shipped per app version); the dashboard renders unknown keys with a "create flag" affordance |
-| D-11 | Add-a-flag workflow: enum entry in `Feature.kt` → registry auto-discovery → single entry-point gate in app code → conventions doc (default-on UI, default-off risky/network, QA override tag, localized "flag off" states) |
-| D-12 | App flag handling pattern (scoped): entry-point gate only, enum-default fallback, offline last-known snapshot, debug overrides, unknown keys ignored; kill-switch propagation through D-04 |
-| D-13 | First real consumer of the workflow: `feature.theme.packs` gates the dynamic theme-pack downloader (task_14 / E-11) so it rolls out/back without a release |
-| D-14 | Play In-App Updates (M-05) stays out of this task; the update-policy model leaves a seam for it |
+## 4. Requirements
 
-### Review amendments (supersede the rows above where they conflict)
+### 4.1 Config model & evaluation
 
-| ID | Amendment |
-|---|---|
-| **A-01** (supersedes D-04) | Keep startup/resume polling (60 s throttle). Add **client ETag caching** (`If-None-Match` → 304) because the server already supports it. Add an **FCM data-only** `{type: "config_changed", revision}` ping: backend `PushSender` needs a data-message method; app handler must check `data["type"]` before requiring title/body. Use the already-subscribed `announcements` topic for shipped builds and add a dedicated `config` topic for new builds. Ping failure must never block publish; clients still poll. |
-| **A-02** (supersedes D-07) | Do not replace the config store. Keep `content_payloads` + `content_revisions`; add `config_versions` metadata (state, env, author, notes, timestamps) referencing a payload revision. Publish is one transaction: insert payload → bump revision → mark previous published superseded → write metadata + audit. Rollback republishes an old payload as a new revision; history is never mutated. Keep `revision`, ETag, `flags` map and legacy aliases for old builds. |
-| **A-03** (supersedes D-08) | The wire must grow a backward-compatible `rules` array: `{key, enabled, rollout, allowlist, prerequisites, minVersion, maxVersion}`. Keep `flags` as shorthand (bool wins only when no rule exists for the key). App sends `X-App-Version` and `X-App-Platform`; client applies min/max version bounds. Allowlist means **force-on** and bypasses prerequisites by design (matches current engine tests). Anonymous IDs are **per install**, not per account; reinstall re-buckets. |
-| **A-04** (supersedes D-10) | Registry is version-aware. Add `flag_registry(key, platform, description, introduced_in, removed_in, owner, updated_at)` and use the app version header. Dashboard warns when publishing a key not present in the minimum-supported version; old builds ignore unknown keys (already true because `ApiFeatureFlagProvider` filters to the enum). |
-| **A-05** (new) | Dashboard auth: add `firebase` (JS SDK) to `website`, use `NEXT_PUBLIC_FIREBASE_*`; sign in with Firebase, send the ID token to the admin API, call `getIdToken(true)` after role changes. Backend adds a CORS allowlist for the website origin + `Authorization`, and admin routes verify with `checkRevoked = true` + `requireAdmin`. Admin routes must hard-fail when `AUTH_DEV_MODE` is on. |
-| **A-06** (new) | Maintenance semantics: precedence **maintenance > forced update > soft update**. Fail-open when no cached state exists; honour a cached enabled state until its TTL expires; admin can set message + optional min-version allowlist + optional expiry. Blocking screen links to support + update. Scheduled windows are deferred. |
-| **A-07** (new) | Cache correctness: `DefaultFeatureFlags.refresh()` only replaces cached rules when the server returns a non-empty list. Make the cache **revision-aware**: persist the rule-set revision and replace even with an empty set when the revision advances. Prevents zombie rules after a config cleanup. |
-| **A-08** (new) | `killSwitches` is unused. Fold it into `flags` (recommended) and keep it in the payload for old builds until the next schema version; do not build a second switch mechanism. |
-| **A-09** (new) | Developer tools are debug-only; add a "copy anonymous ID" action there so admins can build allowlists without reading logcat. Release builds keep no override path (by design). |
-| **A-10** (new) | `Feature.THEMES` description is stale ("Forest / White / Dark"); the app ships System, Forest, Ocean, White, Dark. Update it when touching `Feature.kt`. |
+- Typed registry: `Feature` (availability) + `FeatureParam<T>` (values) with key, type, default, constraints, description, owner, introduced/removed versions, platform.
+- Rules: `enabled`, `killSwitch`, `rollout` (0–100), `allowlist` (anonymous IDs and/or hashed UIDs), `prerequisites`, `minVersionCode`, `maxVersionCode`, `platforms`, `channels`, optional locale/device-class targeting.
+- Deterministic bucketing per `anonymousId + key`; stable across revisions; document reinstall re-bucketing.
+- Precedence per S-07. Kill switches beat overrides. Debug overrides remain `BuildConfig.DEBUG` only and cannot bypass update/maintenance/authorization.
+- Detect prerequisite cycles; reject invalid config atomically (never partially apply).
+- Unknown keys/rules are ignored by old clients; removed features resolve to defaults.
+- A debug diagnostics view shows the winning rule and the evaluation trace.
 
-## Ground truth (verified 2026-11-20)
+### 4.2 Typed values
 
-- **Already built:** typed `Feature` enum + reactive `FeatureFlags` (rules, rollout %, allowlist, prerequisites, local overrides, local store) in `core/featureflags`; `ApiFeatureFlagProvider` maps `/v1/content/config.flags` onto the enum; `UpdateGate` force/soft dialogs with offline cache (`BackendUpdatePolicyRepository`); backend serves config from DB payloads with revision + ETag (`ContentService.config`, `ContentRoutes`); Firebase token verification yields `AuthPrincipal` — **no roles**; Firebase Admin SDK is a backend dependency; FCM token/topic registration and `PushSender` exist.
-- **Missing:** admin role concept + `requireAdmin` + bootstrap; admin API; dashboard UI; config lifecycle + audit; client ETag caching; data-only FCM ping + handler; maintenance mode; registry; rule-rich wire format; version/platform headers; CORS; documented flag workflow; client revision-aware cache.
+- Server validates type, range, length, enum membership and required values before publish.
+- Client validates again and falls back to the registered default on invalid data.
+- Values are cached with the rule set and exposed through reactive providers.
+- Initial parameter candidates are in [feature_inventory.md](feature_inventory.md) (focus durations, breaks, sound, XP/thresholds, notification cadence, update/maintenance copy, sync limits).
 
-## Scope adjustments from the review
+### 4.3 Backend management
 
-1. **Environment tabs are deferred until staging exists (OPS-02).** There is one deployed backend and debug builds point at production. Keep an `env` column in the schema so a migration is not needed later, but ship the dashboard against a single environment now. Do not let a "dev" tab write config that production clients read.
-2. **Rule-rich config is the core of the task, not a follow-on.** The dashboard's rollout slider and version ranges are meaningless until the wire carries `rules`. This is P0/P4 work, not P5 polish.
-3. **Add CORS + dashboard auth to P2/P3.** Without them the dashboard cannot call the API.
-4. **Sequence D-13 with task_14.** `feature.theme.packs` does not exist in the enum yet and task_14 is planning-only. Add the flag (default **off**) when the downloader lands; do not ship a dead toggle that suggests a capability is present.
+Reuse `content_payloads`, `content_revisions`, Flyway. Add via a single Flyway migration:
 
-## Execution protocol (when implementation starts)
+- `config_versions` (revision, env, state, author, notes, timestamps)
+- `admin_roles` (single `admin` role; uid, granted_by/at, revoked_at)
+- `audit_log` (actor, action, entity, before/after, request metadata)
+- `flag_registry` (key, type, description, platform, introduced/removed, owner)
+- Update/maintenance policies (can live in the config payload with typed validation)
 
-### P0 — Model, lifecycle & wire compatibility
+Admin API (`/v1/admin/*`):
 
-- Flyway migration: `config_versions` (revision FK, state, env, author, notes, timestamps), `flag_registry`, `audit_log`, `admin_roles`.
-- Seed the current config revision as the first published version (rev 2, env `prod`).
-- Extend the payload contract with `rules` (optional) while keeping `flags` + aliases; update `ContentConfigDto` with a nullable `rules` list and ignore unknown keys as today.
-- Transactional publish helper (insert payload + bump `content_revisions` + supersede previous + audit) and rollback-as-new-revision.
-- **Acceptance:** current app builds decode the new payload unchanged (contract test); a publish/rollback test proves atomicity and monotonic revisions; `/content/config` still returns `flags`, `revision`, ETag; empty `rules` → bool map behaviour unchanged.
+- Draft read/write with `If-Match` expected revision; preview/diff; publish; rollback; history; audit; registry; update policy; maintenance.
+- Atomic publish: validate → insert payload → bump revision → supersede previous → metadata + audit, in one transaction.
+- `HTTP 409` on conflicting publishes; rollback creates a new revision from the old payload.
+- `requireAdmin` from verified Firebase claims; revoked-token check; no admin in `AUTH_DEV_MODE`; rate limiting; CORS allowlist for the dashboard origin.
+- Validation rejects min > soft, unknown versions, invalid store URLs, rollout outside 0–100, typed-value mismatches, prerequisite cycles, and critical-flag lockouts.
+- Server middleware enforces unsupported-version (`E-UNSUPPORTED-VERSION`) and maintenance (`E-MAINTENANCE`) with structured recovery payloads; exemptions: health, ready, config, update-policy, auth. Enforcement has its own global kill switch.
 
-### P1 — Admin identity
+### 4.4 Config API & delivery
 
-- Parse `roles` from verified Firebase token claims into `AuthPrincipal`; add `requireAdmin` (403 for missing role).
-- `GET/PUT/DELETE /v1/admin/roles` with DB persistence and Admin SDK claim sync; revoked-token check for admin routes.
-- `scripts/bootstrap_admin.sh` (idempotent; refuses production unless explicitly confirmed); console fallback documented.
-- **Acceptance:** no-role token → 403; admin token → 200; dev mode → 403; revoked token → 401; grant/revoke changes take effect after `getIdToken(true)`; every mutation writes an audit row.
+`GET /v1/content/config` stays backward compatible:
 
-### P2 — Admin API & CORS
+- `schemaVersion`, `revision`, `flags` (legacy booleans), `rules`, `values`, `killSwitches`, `maintenance`, `updatePolicy`.
+- ETag/`If-None-Match` → `304`; on 304 preserve current config.
+- Headers: `X-App-Version-Code`, `X-App-Version-Name`, `X-App-Platform`, `X-App-Channel`, `X-App-Locale`.
+- Valid empty config clears cached rules; invalid config is rejected and the last-known-good config stays.
+- Distinguish: no config / unchanged / valid empty / invalid / network failure.
 
-- Routes: draft read/write (with `If-Match` revision), publish, rollback, history, audit, registry, role management, maintenance toggle.
-- CORS allowlist for the website origin + `Authorization`; preflight test.
-- Validation: semver ordering (`min ≤ soft ≤ latest`), rollout 0–100, keys `feature.*`, message length, store URL.
-- **Acceptance:** two concurrent publishes → one wins via revision guard, the other gets 409; invalid payloads → 422 with field errors; ETag 304 works; audit rows for every mutation; rate-limit admin routes.
+Android delivery:
 
-### P3 — Dashboard
+- Cache: last-known-good, atomic replacement, schema version + migration from the current cache, bounded freshness, retry with backoff.
+- Triggers: launch, foreground, explicit refresh, FCM data event, cache expiry, network recovery; coalesce concurrent requests and keep the 60 s throttle.
+- FCM: data-only `{type:"config_changed", revision}` handled before title/body checks; no notification permission; announcements behavior unchanged; backend data-message support; send failures never block publish.
+- Debug diagnostics: revision, source, ETag, age, last error, evaluation trace.
 
-- `/admin` route with Firebase email sign-in → role gate → 403 state.
-- Flag list/search: env (single for now), enabled, rollout slider, allowlist (paste anonymous IDs), prerequisites, min/max version.
-- Update policy form; maintenance form; publish diff review; history + rollback; audit view; registry warnings.
-- **Acceptance:** no secret env values in the client bundle; expired token → re-auth prompt; publish diff matches the API preview; rollback restores the exact prior payload; dashboard works at phone/tablet widths.
+### 4.5 Update policy & UX
 
-### P4 — App side
+Policy fields (per platform/channel):
 
-- Version/platform headers on `/content/config`; `If-None-Match` + persisted ETag; 304 handling.
-- Map `rules` into `FeatureFlagRule` (rollout/allowlist/prereqs/version bounds); keep bool fallback.
-- Revision-aware rule cache (A-07).
-- Data-only FCM handler: `type=config_changed` → `featureFlags.refresh()` → no user-visible notification; duplicate/stale pings ignored.
-- Maintenance gate with offline TTL and precedence over update dialogs.
-- `feature.theme.packs` enum entry + gate when task_14 lands (default off).
-- Debug tools: copy anonymous ID.
-- **Acceptance:** kill switch reaches a backgrounded app within one ping or one resume; offline start uses cache; maintenance blocks and recovers after the admin clears it; version bounds evaluate correctly (`1.0.0` vs `1.0.1`); old bool-only payloads behave identically.
+- `minSupportedVersionCode`, `softPromptVersionCode`, `latestVersionCode`, `latestVersionName`
+- `forceUpdateEnabled`, `softUpdateEnabled`
+- localized `title`/`message`, `storeUrl`, `fallbackUrl`, `releaseNotes`
+- `remindAfterHours`, `maxPromptsPerVersion`, `channels`
 
-### P5 — QA, docs & security review
+Android:
 
-- Tests per the matrix below; wire-compat fixture from the current release.
-- Docs: flag guide, dashboard runbook, bootstrap + rollback drill, audit retention.
-- Security review: token verification, CORS, rate limits, no admin in dev mode, secret handling, audit coverage.
-- **Acceptance:** CI green on Android + backend + website; runbook tested once end-to-end against the staging/dev setup (when available); no P0/P1 findings.
+- `versionCode` comparisons; force below minimum; soft below soft threshold; force wins.
+- Blocking screen: non-dismissible (back/gesture blocked), reason, working update action, retry policy check, support link, re-evaluate on resume; no unrecoverable dead end.
+- Soft prompt: Update/Later, session limit, interval, persisted dismissal, reset when `policyRevision` changes.
+- Play in-app updates behind `AppUpdateProvider`: immediate for force, flexible for soft, store fallback; fake provider for tests without Play Console.
+- Server-side unsupported-version enforcement per S-12.
 
-## Data model direction
+### 4.6 Maintenance
 
-```text
-admin_roles(uid PK, role, granted_by, granted_at, revoked_at)
-config_versions(id PK, revision FK -> content_payloads, env, state, author_uid,
-                notes, created_at, published_at, superseded_at)
-flag_registry(key, platform, description, introduced_in, removed_in, owner, updated_at)
-audit_log(id PK, actor_uid, action, entity, entity_id, before JSONB, after JSONB,
-          ip, user_agent, created_at)
-```
+- Policy: `enabled`, localized `message`, `recoveryAt`/ETA, `retryAfterSeconds`, optional version/channel allowlist, revision.
+- Precedence per S-07; retry button; ETA display; restore automatically after expiry/clear.
+- Offline: cached state with bounded TTL (default 24 h); expired cache fails open; a cached enabled state is honoured until TTL; never permanently brick an offline user.
+- Backend: `503 E-MAINTENANCE` for protected routes; exemptions as above; explicit admin confirmation; history/audit.
 
-- `content_payloads` / `content_revisions` remain the payload store.
-- Only one `published` row per `(env)` at a time; publish flips states in one transaction.
-- Rollback inserts a new revision copied from the target payload; never mutates old rows.
+### 4.7 Dashboard
 
-## Wire contract direction
+`/admin` in the existing Next.js site, Firebase sign-in, backend ID token, server-side admin gate.
 
-`GET /v1/content/config` (public, unchanged for old builds):
+- **Overview:** published revision, active/inactive flags, active kill switches, rollout summary, force/soft status, maintenance status, recent changes, last successful publish — all real data.
+- **Features:** search/categorized; typed editors with validation; rollout, allowlist, prerequisites, version/channel bounds; kill switch; defaults/effective rule; diff preview before publish.
+- **Update:** all policy fields above, channels, reminder behavior, history, publish/rollback.
+- **Maintenance:** toggle, message, ETA, retry, history, confirmation.
+- **History:** drafts, published revisions, diff, actor, timestamps, rollback, audit.
+- Responsive; explicit loading/error/empty states; no hardcoded statistics; no secrets in the browser.
 
-```json
-{
-  "revision": 3,
-  "flags": { "feature.home": true, "sync.enable": true },
-  "rules": [
-    {
-      "key": "feature.theme.packs",
-      "enabled": true,
-      "rollout": 25,
-      "allowlist": ["<anonymous-id>"],
-      "prerequisites": ["feature.themes"],
-      "minVersion": "1.1.0",
-      "maxVersion": null
-    }
-  ],
-  "maintenance": { "enabled": false, "message": "", "minVersion": null, "expiresAt": null },
-  "updatePolicy": { "android": { "...": "unchanged" }, "ios": { "...": "unchanged" } }
-}
-```
+### 4.8 Testing & evidence
 
-Headers from the app: `X-App-Version: 1.1.0`, `X-App-Platform: android`; `If-None-Match: "config-2"`.
-Backward compatibility: `flags` stays authoritative for keys without a `rules` entry; unknown keys are ignored.
+- Android: precedence, typed values, rollout determinism, prerequisites, kill switches, allowlists, version/channel bounds, ETag/304, cache states, migration, offline, process death, force blocking, soft reminders, maintenance transitions, feature visibility, Play-update provider.
+- Backend: auth/role, atomic publish, 409, rollback, revision integrity, validation, ETag, server enforcement, audit, legacy clients, CORS/rate limits.
+- Dashboard: auth gate, editing, validation, preview/publish, conflicts, rollback, update/maintenance, error/loading.
+- E2E: the doc's 15-step scenario on local backend + local Postgres + Firebase test users + dashboard + device; production remains untouched.
+- Evidence: coverage matrix, test output, revision/audit screenshots, final DoD checklist.
 
-## Test matrix
+## 5. Review history (v1 → v2)
 
-| Layer | Tests |
-|---|---|
-| Engine | rollout boundaries 1/99, determinism across runs, allowlist force-on with failing prerequisite, unknown keys, malformed rule, revision-aware cache, version-bound evaluation |
-| Wire | old bool-only payload → identical behaviour; new `rules` payload; missing/extra fields; legacy aliases; ETag 304 |
-| Backend | publish atomicity + concurrency 409, rollback-as-new-revision, revision monotonicity, audit rows, role gating (no-role/dev/revoked), CORS preflight, validation 422, rate limit |
-| App | maintenance precedence + offline TTL, FCM data-only ping + duplicate/stale, force/soft update boundaries, cache fallback |
-| E2E | dashboard publish → app poll/ping → flag flips; kill switch disables a feature; rollback restores it; maintenance on/off |
+The v1 review verified the engine and corrected four assumptions: config is already revisioned; refresh is launch + foreground, not sync; ETag is server-only; and the wire is boolean-only. It also found dead `killSwitches`, dropped data-only FCM, missing CORS, no version headers, and zombie-rule cache behavior. All are now requirements in §4. The former amendments A-01–A-10 are absorbed by S-01…S-16 and §4.
 
-## Risks
+## 6. Non-goals & never
 
-- **Wire-compat regression:** keep `flags` + aliases and add tests against a current-release fixture before touching the payload.
-- **Admin surface:** new privileged API; require revoked-token checks, rate limits, audit, no dev-mode admin, and CORS allowlisting. Treat a leaked admin token as a full config compromise.
-- **Claims lag:** newly granted admins hold stale tokens until refresh; dashboard must force `getIdToken(true)` and handle 403 without loops.
-- **FCM is unverified (FEAT-05):** the ping is an optimization. Polling must remain the correctness path; a failed send must never fail a publish.
-- **Single environment + debug builds on production:** env tabs can cause a dev publish to hit real users. Defer tabs until staging (OPS-02); keep the schema ready.
-- **Config cache zombies:** revision-aware cache (A-07) prevents removed rules surviving forever.
-- **Dashboard dependency:** adding Firebase JS to the website increases the bundle and auth surface; keep the admin route isolated (no shared secret, no service-account key in the browser).
-- **Rollout fairness:** anonymous ID is per install, so reinstall re-buckets and account-level consistency is not guaranteed; acceptable for feature rollouts, not for billing-like behavior.
+- No flags for auth, authorization, account deletion, privacy consent, legal/age gates, data integrity, or accessibility preferences.
+- No per-UI-component flag sprawl.
+- No competing config store; Flyway is the only migration path (do not use Supabase `apply_migration`).
+- No writes to production config during development/testing.
+- No hardcoded dashboard values.
+- Out of scope: Play Store listing/admin, signing, publishing approval, screenshots, marketing, external staging provisioning.
+- Deferred: experiments/A-B segments, scheduled publishing windows, config signing, GitOps export, rollout automation, viewer/editor/publisher role split.
 
-## Open questions
+## 7. Definition of done
 
-1. **Environment strategy:** single-env now (recommended) vs env tabs before staging exists?
-2. **FCM path:** reuse `announcements` for shipped builds + add `config` topic (recommended) vs device fan-out from `user_devices`?
-3. **Maintenance offline TTL:** how long should a cached "maintenance on" state be honoured without a successful refresh (recommend 24 h)?
-4. **Audit retention:** how long to keep `audit_log` (recommend 24 months) and who can read it?
-5. **Unused config fields:** `latestAppVersion` and `releaseNotes` are parsed but unused by the app; expose them in the dashboard only, or remove them from the wire?
-6. **Role model:** is one `admin` role enough for launch, or do we need `viewer` / `publisher` split now? (Recommend one role, add later.)
-
-## Out of scope
-
-- Play In-App Updates (M-05) — seam only (D-14).
-- Per-user segments / A/B targeting (deferred, A-03).
-- Remote config for copy/content payloads (M-02/M-03 territory).
-- iOS-specific push/UI (Android-first; iOS keeps polling).
-- Rewriting the existing app-side flag engine — it is reused as-is, with the wire/caching additions above.
-- Scheduled maintenance windows (deferred from A-06).
+- Inventory: 100% of eligible features listed, classified, owned, typed, and covered.
+- Dashboard controls persist to the backend; publish/rollback are atomic and audited.
+- Published config reaches Android on launch/foreground/FCM; kill switches and rollouts behave; 304/empty/invalid/offline states are correct.
+- Force update blocks unsupported versions on-device and server-side; soft update is optional with correct reminders; Play in-app updates work with fallback.
+- Maintenance blocks and recovers with backend enforcement.
+- Admin endpoints reject non-admins; CORS/rate limits verified.
+- All test suites pass; the 15-step E2E is evidenced; coverage matrix is published.
+- No production config was modified during development.

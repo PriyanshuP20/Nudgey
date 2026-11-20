@@ -28,7 +28,7 @@ Pick one per pair to avoid duplicate effort.
 | B-05 | P1 | Share activities with a working link | S | activities | M-12, X-06 |
 | B-06 | P2 | Rotate quotes at midnight while app stays open | S | focus | — |
 | B-07 | P2 | `/healthz` should reflect schema readiness (`schemaReady`) | S | backend | F-10 |
-| B-08 | P1 | Update gate: fallback Play URL, periodic re-check, semver+versionCode | M | app shell | F-09, M-05 |
+| B-08 | P1 | ~~Update gate: fallback Play URL, periodic re-check, semver+versionCode~~ **absorbed by E-12** | M | app shell | F-09, M-05 |
 | B-09 | P1 | Migrate legacy `sample_general` channel + FCM default | M | notifications | F-04 |
 | B-10 | P2 | Prune notification history | S | data/notifications | F-05 |
 
@@ -44,7 +44,7 @@ Pick one per pair to avoid duplicate effort.
 | F-06 | P1 | Boot recovery: reschedule break/session alarms after reboot | M | focus/notifications | — |
 | F-07 | P1 | Foreground content/policy refresh + ETag + single config fetch (flags & gate) | M | content/network | — |
 | F-08 | P1 | Manual-mission eligibility/steps rules (server-driven capability) | S | missions | B-02 |
-| F-09 | P1 | Update-gate hardening details (store fallback, re-check, notes) | S | app shell | B-08 |
+| F-09 | P1 | ~~Update-gate hardening details (store fallback, re-check, notes)~~ **absorbed by E-12** | S | app shell | B-08 |
 | F-10 | P2 | Health semantics + remove manual `DB_MIGRATE_ON_START` reliance | S | backend/CI | B-07, H-05 |
 
 ## C. Modifications (10)
@@ -55,7 +55,7 @@ Pick one per pair to avoid duplicate effort.
 | M-02 | P1 | Copy strategy: server-first with localized payloads, bundled fallback; stop target/copy drift | M | content/i18n | B-03, B-04 |
 | M-03 | P1 | Single content repository (activities/missions/quotes/config, `/bootstrap`, ETags) | L | content | F-07 |
 | M-04 | P1 | Notification system overhaul (channel taxonomy, themed art, localized announcements) | L | notifications | B-09, F-04 |
-| M-05 | P1 | Adopt Play In-App Updates (hybrid with server policy) | L | app shell | B-08 |
+| M-05 | P1 | ~~Adopt Play In-App Updates (hybrid with server policy)~~ **absorbed by E-12** | L | app shell | B-08 |
 | M-06 | P1 | Settings: Legal/Privacy/Support, telemetry consent, data usage, sync diagnostics | M | settings | H-03 |
 | M-07 | P1 | Sync robustness: claims/balance pull, backoff/expedited work, error surfacing, outbox compaction | L | sync | B-01 |
 | M-08 | P2 | Unify art/category mappers (activities/home/notifications) | S | content | — |
@@ -70,7 +70,7 @@ Pick one per pair to avoid duplicate effort.
 | E-02 | P1 | Asset/performance: WebP/downscale/dedupe (~35 MB), baseline profile, cold start | M | perf | — |
 | E-03 | P1 | Theme polish: white/dark notification art, light-glass sheen token, reduced motion | S | theming | M-04 |
 | E-04 | P1 | Testing: Compose UI/screenshot per theme+locale, content/sync fakes, migration tests | M | quality | H-05 |
-| E-12 | P1 | [Feature flags, updates & admin dashboard](../tasks/task_15_feature_flags_updates_dashboard/instruction.md) | L | flags/ops | F-07, B-08/F-09, X-10 |
+| E-12 | P1 | [Remote config platform: typed flags, kill switches, admin dashboard, updates & maintenance](../tasks/task_15_feature_flags_updates_dashboard/instruction.md) · [plan](../tasks/task_15_feature_flags_updates_dashboard/implementation_plan.md) · [inventory](../tasks/task_15_feature_flags_updates_dashboard/feature_inventory.md) | XL | flags/ops | F-07, B-08/F-09, X-10, M-05 |
 | E-05 | P2 | Localization: RTL, plurals, locale-aware search/sort, server hi/es payloads | M | i18n | M-02 |
 | E-06 | P1 | Observability: structured logs, release Crashlytics verification, backend metrics/alerts | M | ops | H-07 |
 | E-07 | P2 | Content UX: pull-to-refresh, offline/stale badge, “what’s new”, quote links | S | content | — |
