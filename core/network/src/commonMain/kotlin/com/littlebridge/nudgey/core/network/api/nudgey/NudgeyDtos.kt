@@ -254,6 +254,7 @@ data class PlatformUpdateDto(
     val minSupportedVersion: String = "0.0.0",
     val softPromptVersion: String = "0.0.0",
     val latestVersion: String = "0.0.0",
+    val latestVersionName: String? = null,
     val minSupportedVersionCode: Int? = null,
     val softPromptVersionCode: Int? = null,
     val latestVersionCode: Int? = null,

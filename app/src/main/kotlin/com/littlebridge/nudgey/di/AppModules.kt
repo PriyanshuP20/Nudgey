@@ -37,6 +37,7 @@ import com.littlebridge.nudgey.core.common.SessionDataCleaner
 import com.littlebridge.nudgey.core.data.di.dataModule
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyCache
+import com.littlebridge.nudgey.core.domain.content.MaintenanceCache
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.domain.progress.GardenCelebrationStore
@@ -96,6 +97,7 @@ import com.littlebridge.nudgey.telemetry.GatedAnalyticsService
 import com.littlebridge.nudgey.telemetry.GatedCrashReporter
 import com.littlebridge.nudgey.telemetry.SharedPreferencesTelemetryConsent
 import com.littlebridge.nudgey.update.SharedPreferencesUpdatePolicyCache
+import com.littlebridge.nudgey.update.SharedPreferencesMaintenanceCache
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -149,6 +151,7 @@ private val platformModule: Module = module {
     // --- Web content (browser links: legal docs, help) -------------------------
     single<UrlOpener> { AndroidUrlOpener(androidContext()) }
     single<UpdatePolicyCache> { SharedPreferencesUpdatePolicyCache(androidContext()) }
+    single<MaintenanceCache> { SharedPreferencesMaintenanceCache(androidContext()) }
     // --------------------------------------------------------------------------
 
     // --- Config readout for the Settings showcase ------------------------------

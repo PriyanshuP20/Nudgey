@@ -1135,6 +1135,14 @@
     <string name="update_soft_body">A newer version of Nudgey is available with the latest fixes and improvements.</string>
     <string name="update_now">Update now</string>
     <string name="update_later">Not now</string>
+    <string name="update_retry">Check again</string>
+    <string name="update_support">Contact support</string>
+    <string name="update_latest">Latest version: %1$s</string>
+    <string name="maintenance_title">Back shortly</string>
+    <string name="maintenance_body">Nudgey is taking a short maintenance break. Please try again in a moment.</string>
+    <string name="maintenance_retry">Try again</string>
+    <string name="maintenance_support">Need help?</string>
+    <string name="maintenance_eta">Expected back: %1$s</string>
     <string name="settings_terms_title">Terms of Service</string>
     <string name="settings_terms_subtitle">Read the terms that apply to Nudgey</string>
     <string name="settings_support_title">Contact support</string>

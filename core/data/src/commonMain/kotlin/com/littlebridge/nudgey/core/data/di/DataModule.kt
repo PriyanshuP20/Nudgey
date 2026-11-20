@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.core.data.di
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.activity.SqlDelightActivityStore
+import com.littlebridge.nudgey.core.data.content.BackendMaintenanceRepository
 import com.littlebridge.nudgey.core.data.content.BackendUpdatePolicyRepository
 import com.littlebridge.nudgey.core.data.content.SqlDelightActivityContentRepository
 import com.littlebridge.nudgey.core.data.content.SqlDelightStaticContentRepository
@@ -46,6 +47,14 @@ val dataModule: Module = module {
             fetchConfig = { get<com.littlebridge.nudgey.core.network.api.nudgey.NudgeyApi>().config() },
             featureFlags = get(),
             cache = get(),
+        )
+    }
+    single<com.littlebridge.nudgey.core.domain.content.MaintenanceRepository> {
+        BackendMaintenanceRepository(
+            fetchConfig = { get<com.littlebridge.nudgey.core.network.api.nudgey.NudgeyApi>().config() },
+            featureFlags = get(),
+            cache = get(),
+            now = { get<com.littlebridge.nudgey.core.domain.activity.ActivityClock>().epochMillis() },
         )
     }
     single { FocusRepositoryImpl(get(), get(), get(), { get() }, get()) }

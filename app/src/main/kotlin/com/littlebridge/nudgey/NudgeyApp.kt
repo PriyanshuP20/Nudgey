@@ -103,6 +103,7 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
+import com.littlebridge.nudgey.core.domain.content.MaintenanceRepository
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
@@ -167,6 +168,7 @@ fun NudgeyApp() {
     val hapticsEnabled by motionPreferences.hapticsEnabled.collectAsStateWithLifecycle()
     val contentRepository = koinInject<ActivityContentRepository>()
     val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
+    val maintenanceRepository = koinInject<MaintenanceRepository>()
     val staticContentRepository = koinInject<StaticContentRepository>()
     val context = LocalContext.current
     val googleSignInClient = remember(context) { GoogleSignInClient(context) }
@@ -183,6 +185,7 @@ fun NudgeyApp() {
         // Server-driven activity content: cached snapshot first, then refresh.
         contentRepository.refresh()
         updatePolicyRepository.refresh()
+        maintenanceRepository.refresh()
         staticContentRepository.refresh()
     }
 

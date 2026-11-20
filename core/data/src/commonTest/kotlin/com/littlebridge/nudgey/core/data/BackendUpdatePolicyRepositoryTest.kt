@@ -15,8 +15,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BackendUpdatePolicyRepositoryTest {
 
@@ -74,6 +76,46 @@ class BackendUpdatePolicyRepositoryTest {
 
         assertNull(repository.policy.value)
         assertNull(repository.refresh())
+    }
+
+    @Test
+    fun `refresh maps version codes and policy controls`() = runTest {
+        val repository = repository(FakeFlags(remote = true), cache = null) {
+            ContentConfigDto(
+                revision = 12,
+                updatePolicy = AppUpdatePolicyDto(
+                    android = PlatformUpdateDto(
+                        minSupportedVersionCode = 5,
+                        softPromptVersionCode = 7,
+                        latestVersionCode = 9,
+                        latestVersionName = "1.4.0",
+                        forceUpdateEnabled = true,
+                        softUpdateEnabled = false,
+                        title = mapOf("en" to "Update"),
+                        message = mapOf("en" to "Please update"),
+                        fallbackUrl = "https://example.com",
+                        remindAfterHours = 12,
+                        maxPromptsPerVersion = 2,
+                        channels = listOf("play"),
+                    ),
+                ),
+            )
+        }
+
+        val policy = assertNotNull(repository.refresh())
+
+        assertEquals(5, policy.minSupportedVersionCode)
+        assertEquals(7, policy.softPromptVersionCode)
+        assertEquals(9, policy.latestVersionCode)
+        assertEquals("1.4.0", policy.latestVersionName)
+        assertTrue(policy.forceUpdateEnabled)
+        assertFalse(policy.softUpdateEnabled)
+        assertEquals("Please update", policy.message["en"])
+        assertEquals("https://example.com", policy.fallbackUrl)
+        assertEquals(12, policy.remindAfterHours)
+        assertEquals(2, policy.maxPromptsPerVersion)
+        assertEquals(listOf("play"), policy.channels)
+        assertEquals(12, policy.revision)
     }
 
     private fun repository(

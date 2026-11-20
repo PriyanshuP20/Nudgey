@@ -38,6 +38,19 @@ class BackendUpdatePolicyRepository(
             latestVersion = android.latestVersion,
             storeUrl = android.storeUrl,
             releaseNotes = android.releaseNotes,
+            minSupportedVersionCode = android.minSupportedVersionCode,
+            softPromptVersionCode = android.softPromptVersionCode,
+            latestVersionCode = android.latestVersionCode,
+            latestVersionName = android.latestVersionName,
+            forceUpdateEnabled = android.forceUpdateEnabled,
+            softUpdateEnabled = android.softUpdateEnabled,
+            title = android.title,
+            message = android.message,
+            fallbackUrl = android.fallbackUrl,
+            remindAfterHours = android.remindAfterHours,
+            maxPromptsPerVersion = android.maxPromptsPerVersion,
+            channels = android.channels,
+            revision = config.revision,
         )
         _policy.value = policy
         cache?.save(policy)

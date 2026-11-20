@@ -25,7 +25,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeStore
-import com.littlebridge.nudgey.update.UpdateGate
+import com.littlebridge.nudgey.update.AppPolicyGate
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
@@ -140,7 +140,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                 alphaScale = if (showValueProps) 0.35f else 0.55f,
                             )
                         }
-                        UpdateGate()
+                        AppPolicyGate()
                     }
                 }
             }
