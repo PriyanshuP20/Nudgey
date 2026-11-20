@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.api
 
 import com.littlebridge.nudgey.api.account.accountRoutes
+import com.littlebridge.nudgey.api.admin.adminConfigRoutes
 import com.littlebridge.nudgey.api.config.AppConfig
 import com.littlebridge.nudgey.api.content.contentRoutes
 import com.littlebridge.nudgey.api.http.ApiException
@@ -17,6 +18,7 @@ import com.littlebridge.nudgey.api.notifications.notificationRoutes
 import com.littlebridge.nudgey.api.sync.syncRoutes
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -29,6 +31,7 @@ import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.defaultheaders.DefaultHeaders
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.httpMethod
@@ -63,6 +66,24 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
     install(ContentNegotiation) { json(apiJson) }
     install(DefaultHeaders) {
         header("X-Content-Type-Options", "nosniff")
+    }
+    install(CORS) {
+        allowMethod(HttpMethod.Get)
+        allowMethod(HttpMethod.Post)
+        allowMethod(HttpMethod.Put)
+        allowMethod(HttpMethod.Options)
+        allowHeader(HttpHeaders.Authorization)
+        allowHeader(HttpHeaders.ContentType)
+        allowHeader(HttpHeaders.Accept)
+        allowHeader(HttpHeaders.IfMatch)
+        allowHeader(HttpHeaders.IfNoneMatch)
+        config.dashboardOrigins.forEach { origin ->
+            val uri = runCatching { java.net.URI(origin) }.getOrNull()
+            val scheme = uri?.scheme?.lowercase() ?: "https"
+            val host = uri?.rawAuthority
+                ?: origin.removePrefix("https://").removePrefix("http://").substringBefore('/')
+            allowHost(host, schemes = listOf(scheme))
+        }
     }
     install(CallLogging) {
         level = Level.INFO
@@ -172,6 +193,7 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
 
         route("/v1") {
             accountRoutes(services)
+            adminConfigRoutes(services)
             contentRoutes(services)
             syncRoutes(services)
             missionRoutes(services)

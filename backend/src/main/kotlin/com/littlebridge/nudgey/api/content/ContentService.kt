@@ -85,8 +85,12 @@ class ContentService(
             ContentListResponse(revision, items) to etag(etagName, revision)
         }
 
-    fun etagMatches(header: String?, etag: String): Boolean =
-        header?.split(',')?.map { it.trim() }?.any { it == etag || it == "*" } == true
+    fun etagMatches(header: String?, etag: String): Boolean {
+        val normalizedEtag = etag.removePrefix("W/")
+        return header?.split(',')
+            ?.map { it.trim().removePrefix("W/") }
+            ?.any { it == normalizedEtag || it == "*" } == true
+    }
 
     private fun etag(kind: String, revision: Int): String = "\"$kind-$revision\""
 

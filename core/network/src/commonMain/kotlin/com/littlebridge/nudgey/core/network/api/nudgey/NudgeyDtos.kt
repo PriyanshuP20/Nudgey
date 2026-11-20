@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.core.network.api.nudgey
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
@@ -206,7 +207,8 @@ data class ContentConfigDto(
     val flags: Map<String, Boolean> = emptyMap(),
     val rules: List<FeatureRuleDto> = emptyList(),
     val values: JsonObject = JsonObject(emptyMap()),
-    val killSwitches: List<String> = emptyList(),
+    /** Legacy payloads use an object; new payloads use an array. */
+    val killSwitches: JsonElement? = null,
     val maintenance: MaintenancePolicyDto? = null,
     val thresholds: Map<String, Long> = emptyMap(),
     val latestAppVersion: String? = null,

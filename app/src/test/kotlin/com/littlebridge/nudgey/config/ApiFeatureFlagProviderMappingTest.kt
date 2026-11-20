@@ -3,9 +3,12 @@ package com.littlebridge.nudgey.config
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.network.api.nudgey.ContentConfigDto
 import com.littlebridge.nudgey.core.network.api.nudgey.FeatureRuleDto
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -66,7 +69,7 @@ class ApiFeatureFlagProviderMappingTest {
             schemaVersion = 2,
             revision = 7,
             values = values,
-            killSwitches = listOf(Feature.HOME.key),
+            killSwitches = JsonArray(listOf(JsonPrimitive(Feature.HOME.key))),
         ).toFeatureFlagPayload("etag-7")
 
         assertEquals(2, payload.schemaVersion)
@@ -84,6 +87,28 @@ class ApiFeatureFlagProviderMappingTest {
         assertNull(payload.rules.firstOrNull { it.key == "future.something" })
         assertNotNull(payload.rules.firstOrNull { it.key == Feature.HOME.key })
         assertTrue(payload.rules.all { Feature.fromKey(it.key) != null || it.key in LEGACY_KEYS })
+    }
+
+    @Test
+    fun `live legacy payload shape decodes with object kill switches`() {
+        val raw = """
+            {
+              "revision": 2,
+              "flags": { "feature.home": true, "sync.enable": true },
+              "killSwitches": {},
+              "thresholds": { "syncBatchOps": 100 },
+              "latestAppVersion": "1.0.0"
+            }
+        """.trimIndent()
+
+        val dto = Json { ignoreUnknownKeys = true; isLenient = true }
+            .decodeFromString<ContentConfigDto>(raw)
+        val payload = dto.toFeatureFlagPayload("W/\"config-2\"")
+
+        assertEquals(2, payload.revision)
+        assertTrue(payload.killSwitches.isEmpty())
+        assertEquals(true, payload.rules.single { it.key == Feature.HOME.key }.enabled)
+        assertEquals(true, payload.rules.single { it.key == Feature.SYNC.key }.enabled)
     }
 
     private companion object {

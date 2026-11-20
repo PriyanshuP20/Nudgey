@@ -9,6 +9,12 @@ import com.littlebridge.nudgey.core.featureflags.FeatureFlagRule
 import com.littlebridge.nudgey.core.network.api.nudgey.ConfigFetchResult
 import com.littlebridge.nudgey.core.network.api.nudgey.ContentConfigDto
 import com.littlebridge.nudgey.core.network.api.nudgey.NudgeyApi
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * Maps `/v1/content/config` onto the flag engine.
@@ -80,6 +86,13 @@ internal fun ContentConfigDto.toFeatureFlagPayload(etag: String?): FeatureFlagPa
         etag = etag,
         rules = rules.values.toList(),
         values = values,
-        killSwitches = killSwitches.toSet(),
+        killSwitches = killSwitches.killSwitchKeys(),
     )
+}
+
+/** Accepts the legacy object map and the new string array. */
+internal fun JsonElement?.killSwitchKeys(): Set<String> = when (this) {
+    is JsonArray -> mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
+    is JsonObject -> filterValues { (it as? JsonPrimitive)?.booleanOrNull == true }.keys
+    else -> emptySet()
 }

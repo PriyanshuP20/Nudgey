@@ -17,6 +17,7 @@ data class AppConfig(
     val supabaseStorageKey: String?,
     val exportBucket: String,
     val publicBaseUrl: String,
+    val dashboardOrigins: List<String> = listOf("http://localhost:3000"),
 ) {
     val databaseConfigured: Boolean get() = !databaseUrl.isNullOrBlank()
 
@@ -49,6 +50,11 @@ data class AppConfig(
                 exportBucket = env("EXPORT_BUCKET")?.takeIf { it.isNotBlank() } ?: "nudgey-exports",
                 publicBaseUrl = env("PUBLIC_BASE_URL")?.trim()?.trimEnd('/')?.takeIf { it.isNotBlank() }
                     ?: "https://nudgey.onrender.com",
+                dashboardOrigins = env("DASHBOARD_ORIGINS")
+                    ?.split(',')
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    ?: listOf("http://localhost:3000"),
             )
         }
 

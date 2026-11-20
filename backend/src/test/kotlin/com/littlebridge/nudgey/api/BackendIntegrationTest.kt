@@ -3,6 +3,8 @@ package com.littlebridge.nudgey.api
 import com.littlebridge.nudgey.api.account.AccountService
 import com.littlebridge.nudgey.api.account.DevicePatchRequest
 import com.littlebridge.nudgey.api.account.DeviceRegistrationRequest
+import com.littlebridge.nudgey.api.admin.PublishConfigRequest
+import com.littlebridge.nudgey.api.admin.RollbackConfigRequest
 import com.littlebridge.nudgey.api.idempotency.IdempotencyResult
 import com.littlebridge.nudgey.api.missions.MissionRepository
 import com.littlebridge.nudgey.api.auth.AuthPrincipal
@@ -20,6 +22,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.AfterAll
@@ -28,6 +31,7 @@ import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -433,5 +437,79 @@ class BackendIntegrationTest {
         assertEquals(HttpStatusCode.OK, metrics.status)
         assertContains(metrics.bodyAsText(), "\"requests\"")
         assertContains(metrics.bodyAsText(), "\"routes\"")
+    }
+
+    @Test
+    fun `admin config publishes atomically and rolls back`() {
+        val current = services.adminConfig.current()
+        val published = services.adminConfig.publish(
+            actorUid = "admin-test",
+            request = PublishConfigRequest(
+                expectedRevision = current.revision,
+                notes = "integration publish",
+                payload = current.payload,
+            ),
+        )
+
+        assertEquals(current.revision + 1, published.revision)
+        assertEquals("admin-test", published.authorUid)
+        assertTrue(services.adminConfig.history().items.any {
+            it.revision == published.revision && it.state == "published"
+        })
+        assertTrue(services.adminConfig.audit().items.any {
+            it.action == "config.publish" && it.actorUid == "admin-test"
+        })
+
+        val rollback = services.adminConfig.rollback(
+            actorUid = "admin-test",
+            request = RollbackConfigRequest(
+                expectedRevision = published.revision,
+                targetRevision = current.revision,
+                notes = "integration rollback",
+            ),
+        )
+
+        assertEquals(published.revision + 1, rollback.revision)
+        assertEquals(current.payload, rollback.payload)
+        assertTrue(services.adminConfig.audit().items.any {
+            it.action == "config.rollback" && it.actorUid == "admin-test"
+        })
+    }
+
+    @Test
+    fun `admin config rejects stale revision and invalid values`() {
+        val current = services.adminConfig.current()
+        val stale = assertFailsWith<ApiException> {
+            services.adminConfig.publish(
+                actorUid = "admin-test",
+                request = PublishConfigRequest(
+                    expectedRevision = current.revision - 1,
+                    payload = current.payload,
+                ),
+            )
+        }
+        assertEquals(HttpStatusCode.Conflict, stale.status)
+
+        val invalid = assertFailsWith<ApiException> {
+            services.adminConfig.publish(
+                actorUid = "admin-test",
+                request = PublishConfigRequest(
+                    expectedRevision = current.revision,
+                    payload = buildJsonObject {
+                        put("values", buildJsonObject {
+                            put("config.unknown", JsonPrimitive(1))
+                        })
+                    },
+                ),
+            )
+        }
+        assertEquals(HttpStatusCode.BadRequest, invalid.status)
+    }
+
+    @Test
+    fun `content etag matches weak proxy headers`() {
+        assertTrue(services.content.etagMatches("W/\"config-2\"", "\"config-2\""))
+        assertTrue(services.content.etagMatches("\"config-2\", \"other\"", "\"config-2\""))
+        assertFalse(services.content.etagMatches("W/\"config-1\"", "\"config-2\""))
     }
 }

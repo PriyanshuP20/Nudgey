@@ -29,16 +29,16 @@ Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and 
 
 ## Phase 2 — Backend config platform
 
-| Work package | Status |
-|---|---|
-| P2.1 Flyway V5 | ⬜ next |
-| P2.2 Domain + validation | ⬜ |
-| P2.3 Admin auth + roles | ⬜ |
-| P2.4 Admin API (draft/publish/rollback/audit) | ⬜ |
-| P2.5 Config API extensions | ⬜ |
-| P2.6 Force-update/maintenance enforcement | ⬜ |
-| P2.7 CORS/rate limits | ⬜ |
-| P2.8 Tests | ⬜ |
+| Work package | Status | Notes |
+|---|---|---|
+| P2.1 Flyway V5 | ✅ | `admin_roles`, `config_versions`, `audit_log`, `flag_registry`, device version/channel columns, registry seed |
+| P2.2 Domain + validation | ✅ | Payload, rules, typed values, update policy, maintenance, cycles, registry checks |
+| P2.3 Admin auth + roles | 🟡 | `AuthPrincipal.roles`, `requireAdmin`, dev-mode block; role-management API + bootstrap script pending |
+| P2.4 Admin API | 🟡 | `/v1/admin/me`, config, history, audit, publish, rollback; registry/role endpoints pending |
+| P2.5 Config API extensions | 🟡 | Payload passthrough + weak-ETag fix; 304 verified in unit test; add response schema/headers next |
+| P2.6 Force-update/maintenance enforcement | ⬜ | Next backend slice |
+| P2.7 CORS/rate limits | 🟡 | CORS installed from `DASHBOARD_ORIGINS`; admin rate limits pending |
+| P2.8 Tests | ✅ | Publish/rollback/409/invalid value/weak ETag backend tests green; app live-payload test green |
 
 ## Phase 3 — Dashboard
 
