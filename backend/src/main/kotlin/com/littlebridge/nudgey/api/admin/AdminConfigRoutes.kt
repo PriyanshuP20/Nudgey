@@ -58,6 +58,26 @@ fun Route.adminConfigRoutes(services: AppServices) {
             call.respondData(services.adminConfig.audit(limit = limit))
         }
 
+        get("/config/revisions/{revision}") {
+            val principal = call.requireAdmin(services)
+            call.enforceAdminRead(services, principal.uid)
+            val revision = call.parameters["revision"]?.toIntOrNull()
+                ?: return@get call.respondData(services.adminConfig.current())
+            call.respondData(services.adminConfig.revision(revision))
+        }
+
+        get("/registry") {
+            val principal = call.requireAdmin(services)
+            call.enforceAdminRead(services, principal.uid)
+            call.respondData(services.adminConfig.registry())
+        }
+
+        get("/roles") {
+            val principal = call.requireAdmin(services)
+            call.enforceAdminRead(services, principal.uid)
+            call.respondData(services.adminConfig.roles())
+        }
+
         post("/config/publish") {
             val principal = call.requireAdmin(services)
             call.enforceAdminWrite(services, principal.uid)

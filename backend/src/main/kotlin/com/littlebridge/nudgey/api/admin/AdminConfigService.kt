@@ -99,6 +99,84 @@ class AdminConfigService(
         }
     }
 
+    fun registry(): RegistryResponse {
+        database.requireOperational()
+        return database.withConnection { connection ->
+            val items = connection.prepareStatement(
+                """
+                SELECT key, kind, type, description, platform, introduced_in, removed_in, owner
+                FROM flag_registry
+                ORDER BY kind, key
+                """.trimIndent(),
+            ).queryList { rs ->
+                RegistryEntryResponse(
+                    key = rs.getString("key"),
+                    kind = rs.getString("kind"),
+                    type = rs.getString("type"),
+                    description = rs.getString("description"),
+                    platform = rs.getString("platform"),
+                    introducedIn = rs.getString("introduced_in"),
+                    removedIn = rs.getString("removed_in"),
+                    owner = rs.getString("owner"),
+                )
+            }
+            RegistryResponse(items)
+        }
+    }
+
+    fun roles(): RolesResponse {
+        database.requireOperational()
+        return database.withConnection { connection ->
+            val items = connection.prepareStatement(
+                """
+                SELECT uid, role, granted_by, granted_at, revoked_at
+                FROM admin_roles
+                ORDER BY granted_at DESC
+                """.trimIndent(),
+            ).queryList { rs ->
+                AdminRoleResponse(
+                    uid = rs.getString("uid"),
+                    role = rs.getString("role"),
+                    grantedBy = rs.getString("granted_by"),
+                    grantedAtEpochMillis = rs.epochMillisOrNull("granted_at"),
+                    revokedAtEpochMillis = rs.epochMillisOrNull("revoked_at"),
+                )
+            }
+            RolesResponse(items)
+        }
+    }
+
+    fun revision(revision: Int, env: String = DEFAULT_ENV): AdminConfigResponse {
+        database.requireOperational()
+        return database.withConnection { connection ->
+            val payload = connection.prepareStatement(
+                "SELECT payload FROM content_payloads WHERE kind = 'config' AND revision = ?",
+            ).bind(revision).queryOne { it.getString("payload") }
+                ?: notFound("Config revision $revision does not exist")
+            val version = connection.prepareStatement(
+                "SELECT state, author_uid, notes, published_at FROM config_versions WHERE env = ? AND revision = ?",
+            ).bind(env, revision).queryOne { rs ->
+                ConfigVersionSummary(
+                    revision = revision,
+                    env = env,
+                    state = rs.getString("state"),
+                    authorUid = rs.getString("author_uid"),
+                    notes = rs.getString("notes"),
+                    publishedAtEpochMillis = rs.epochMillisOrNull("published_at"),
+                )
+            }
+            AdminConfigResponse(
+                revision = revision,
+                env = env,
+                state = version?.state ?: "published",
+                authorUid = version?.authorUid,
+                notes = version?.notes,
+                publishedAtEpochMillis = version?.publishedAtEpochMillis,
+                payload = json.parseToJsonElement(payload).jsonObject,
+            )
+        }
+    }
+
     fun publish(
         actorUid: String,
         request: PublishConfigRequest,

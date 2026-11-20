@@ -62,3 +62,34 @@ data class AuditEntry(
 data class AuditResponse(
     val items: List<AuditEntry> = emptyList(),
 )
+
+@Serializable
+data class RegistryEntryResponse(
+    val key: String,
+    val kind: String,
+    val type: String,
+    val description: String? = null,
+    val platform: String? = null,
+    val introducedIn: String? = null,
+    val removedIn: String? = null,
+    val owner: String? = null,
+)
+
+@Serializable
+data class RegistryResponse(
+    val items: List<RegistryEntryResponse> = emptyList(),
+)
+
+@Serializable
+data class AdminRoleResponse(
+    val uid: String,
+    val role: String,
+    val grantedBy: String? = null,
+    val grantedAtEpochMillis: Long? = null,
+    val revokedAtEpochMillis: Long? = null,
+)
+
+@Serializable
+data class RolesResponse(
+    val items: List<AdminRoleResponse> = emptyList(),
+)

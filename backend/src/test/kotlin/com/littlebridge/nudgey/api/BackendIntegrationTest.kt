@@ -584,6 +584,22 @@ class BackendIntegrationTest {
     }
 
     @Test
+    fun `admin registry and historical revision are readable`() {
+        val registry = services.adminConfig.registry()
+        assertTrue(registry.items.size >= 25)
+        assertTrue(registry.items.any { it.key == "feature.home" && it.kind == "flag" })
+        assertTrue(registry.items.any {
+            it.key == "config.focus.defaultMinutes" && it.type == "INT"
+        })
+        assertTrue(services.adminConfig.roles().items.isEmpty())
+
+        val current = services.adminConfig.current()
+        val historical = services.adminConfig.revision(current.revision)
+        assertEquals(current.revision, historical.revision)
+        assertEquals(current.payload, historical.payload)
+    }
+
+    @Test
     fun `server intercepts unsupported clients before routing`() = testApplication {
         val base = services.adminConfig.current()
         val forcePayload = JsonObject(
