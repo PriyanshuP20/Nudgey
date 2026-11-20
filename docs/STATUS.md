@@ -43,7 +43,7 @@ Production-readiness remediation is tracked in [`../PRODUCTION_REMEDIATION_TRACK
 |---|---|
 | **System** | Light OS → Simple Light, dark OS → Plain Dark, matching the app's `ThemeChoice.resolve` |
 | **Forest** | Default; shipped Nudgey identity |
-| **Ocean** | Deep-water identity with a bundled rays-and-reef backdrop, coral sapling art, Tide Garden copy, Tidal-pause break copy, and aqua/coral gradients |
+| **Ocean** | Deep-water identity with a bundled rays-and-reef backdrop, coral sapling art, Tide Garden copy, Tidal-pause break copy, aqua/coral gradients, and Ocean-themed focus/nudge system notifications |
 | **Ocean Light** (`OCEAN_LIGHT`) | Bright aqua surfaces with the Ocean palette, Ocean artwork, and Tide Garden copy |
 | **Simple Light** (`LIGHT`) | Plain neutral surfaces, charcoal accent, grayscale line art; no forest or ocean identity |
 | **Charcoal** (`DARK`) | Charcoal surfaces with the older lime accent and forest artwork |

@@ -11,6 +11,11 @@
     <string name="focus_notification_mode_focus">Focus Mode</string>
     <string name="focus_notification_mode_break">Mindful Break</string>
     <string name="focus_notification_now">now</string>
+    <string name="focus_notification_tide_settling">settling in</string>
+    <string name="focus_notification_tide_riding">riding the tide</string>
+    <string name="focus_notification_tide_deep">deep focus</string>
+    <string name="focus_notification_tide_ashore">almost ashore</string>
+    <string name="focus_notification_tide_drifting">drifting</string>
 
     <string name="focus_notification_active_title">Focus mode is active</string>
     <string name="focus_notification_active_message">A calmer mind. A brighter day.</string>

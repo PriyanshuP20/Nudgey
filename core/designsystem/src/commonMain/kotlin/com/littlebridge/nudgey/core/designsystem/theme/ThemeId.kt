@@ -20,6 +20,9 @@ enum class ThemeId {
 
     /** Simple Light and Plain Dark are the neutral, non-identity themes. */
     val isNeutral: Boolean get() = this == LIGHT || this == DARK_PLAIN
+
+    /** Forest is the shipped growth identity; motion layers key off this. */
+    val isForest: Boolean get() = this == FOREST
 }
 
 /**

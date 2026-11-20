@@ -11,6 +11,11 @@
     <string name="focus_notification_mode_focus">फ़ोकस मोड</string>
     <string name="focus_notification_mode_break">माइंडफुल ब्रेक</string>
     <string name="focus_notification_now">अभी</string>
+    <string name="focus_notification_tide_settling">स्थिर हो रहे हैं</string>
+    <string name="focus_notification_tide_riding">ज्वार के साथ</string>
+    <string name="focus_notification_tide_deep">गहरा फ़ोकस</string>
+    <string name="focus_notification_tide_ashore">किनारे के पास</string>
+    <string name="focus_notification_tide_drifting">बहते हुए</string>
 
     <string name="focus_notification_active_title">फ़ोकस मोड सक्रिय है</string>
     <string name="focus_notification_active_message">शांत मन। बेहतर दिन।</string>
