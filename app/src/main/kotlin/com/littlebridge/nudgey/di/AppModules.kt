@@ -98,6 +98,8 @@ import com.littlebridge.nudgey.telemetry.GatedCrashReporter
 import com.littlebridge.nudgey.telemetry.SharedPreferencesTelemetryConsent
 import com.littlebridge.nudgey.update.SharedPreferencesUpdatePolicyCache
 import com.littlebridge.nudgey.update.SharedPreferencesMaintenanceCache
+import com.littlebridge.nudgey.update.AppUpdateProvider
+import com.littlebridge.nudgey.update.PlayAppUpdateProvider
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -152,6 +154,7 @@ private val platformModule: Module = module {
     single<UrlOpener> { AndroidUrlOpener(androidContext()) }
     single<UpdatePolicyCache> { SharedPreferencesUpdatePolicyCache(androidContext()) }
     single<MaintenanceCache> { SharedPreferencesMaintenanceCache(androidContext()) }
+    single<AppUpdateProvider> { PlayAppUpdateProvider(androidContext()) }
     // --------------------------------------------------------------------------
 
     // --- Config readout for the Settings showcase ------------------------------

@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -149,7 +150,9 @@ private fun UpdatePrompt(
     val palette = theme.palette
     val opener = remember(context) { AndroidUrlOpener(context) }
     val scope = rememberCoroutineScope()
+    val updateProvider = koinInject<AppUpdateProvider>()
     var refreshing by remember { mutableStateOf(false) }
+    var updating by remember { mutableStateOf(false) }
 
     val softKey = "${policy.revision}:${policy.softPromptVersionCode ?: policy.softPromptVersion}"
     val prefs = remember(context) {
@@ -200,6 +203,26 @@ private fun UpdatePrompt(
         }
     }
 
+    fun startUpdate() {
+        if (updating) return
+        scope.launch {
+            updating = true
+            val activity = context.findActivity()
+            val result = runCatching {
+                updateProvider.start(
+                    activity,
+                    if (force) AppUpdateFlow.IMMEDIATE else AppUpdateFlow.FLEXIBLE,
+                )
+            }.getOrElse { AppUpdateResult.Failed(it.message) }
+            if (result !is AppUpdateResult.Started) {
+                // Play unavailable (sideloaded/unsupported) or the flow failed:
+                // never leave Update now with a dead end.
+                opener.open(storeUrl)
+            }
+            updating = false
+        }
+    }
+
     if (force) {
         ForceUpdateOverlay(
             title = title,
@@ -208,7 +231,8 @@ private fun UpdatePrompt(
             theme = theme,
             palette = palette,
             refreshing = refreshing,
-            onUpdate = { opener.open(storeUrl) },
+            updating = updating,
+            onUpdate = ::startUpdate,
             onRetry = onRetry?.let { ::retry },
             onSupport = { opener.open(AppLinks.supportMailto()) },
         )
@@ -218,7 +242,8 @@ private fun UpdatePrompt(
             message = message,
             theme = theme,
             palette = palette,
-            onUpdate = { opener.open(storeUrl) },
+            updating = updating,
+            onUpdate = ::startUpdate,
             onDismiss = ::dismiss,
         )
     }
@@ -232,6 +257,7 @@ private fun ForceUpdateOverlay(
     theme: NudgeyThemeBundle,
     palette: NudgeyPalette,
     refreshing: Boolean,
+    updating: Boolean,
     onUpdate: () -> Unit,
     onRetry: (() -> Unit)?,
     onSupport: () -> Unit,
@@ -282,6 +308,7 @@ private fun ForceUpdateOverlay(
                 UpdateButton(
                     palette = palette,
                     arrow = true,
+                    busy = updating,
                     onClick = onUpdate,
                 )
                 if (onRetry != null) {
@@ -310,6 +337,7 @@ private fun SoftUpdateSheet(
     message: String,
     theme: NudgeyThemeBundle,
     palette: NudgeyPalette,
+    updating: Boolean,
     onUpdate: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -371,7 +399,12 @@ private fun SoftUpdateSheet(
                 Spacer(Modifier.height(20.dp))
                 UpdateFeatureRow(palette = palette)
                 Spacer(Modifier.height(24.dp))
-                UpdateButton(palette = palette, arrow = false, onClick = onUpdate)
+                UpdateButton(
+                    palette = palette,
+                    arrow = false,
+                    busy = updating,
+                    onClick = onUpdate,
+                )
                 Spacer(Modifier.height(6.dp))
                 TextButton(
                     onClick = onDismiss,
@@ -480,6 +513,7 @@ private fun UpdateLatest(policy: AppUpdatePolicy, palette: NudgeyPalette) {
 private fun UpdateButton(
     palette: NudgeyPalette,
     arrow: Boolean,
+    busy: Boolean,
     onClick: () -> Unit,
 ) {
     Box(
@@ -493,23 +527,31 @@ private fun UpdateButton(
                     listOf(palette.accentSecondary, palette.accent, palette.accentSecondary),
                 ),
             )
-            .clickable(onClick = onClick),
+            .clickable(enabled = !busy, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(Res.string.update_now),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+        if (busy) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.dp,
                 color = palette.onAccent,
             )
-            if (arrow) {
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.Outlined.ArrowForward,
-                    contentDescription = null,
-                    tint = palette.onAccent,
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(Res.string.update_now),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.onAccent,
                 )
+                if (arrow) {
+                    Spacer(Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Outlined.ArrowForward,
+                        contentDescription = null,
+                        tint = palette.onAccent,
+                    )
+                }
             }
         }
     }
