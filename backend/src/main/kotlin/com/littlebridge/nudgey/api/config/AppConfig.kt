@@ -1,5 +1,12 @@
 package com.littlebridge.nudgey.api.config
 
+private val defaultDashboardOrigins = listOf(
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "https://nudgey-littlebridge.web.app",
+    "https://nudgey-littlebridge.firebaseapp.com",
+)
+
 data class AppConfig(
     val appEnv: String,
     val port: Int,
@@ -17,7 +24,7 @@ data class AppConfig(
     val supabaseStorageKey: String?,
     val exportBucket: String,
     val publicBaseUrl: String,
-    val dashboardOrigins: List<String> = listOf("http://localhost:3000"),
+    val dashboardOrigins: List<String> = defaultDashboardOrigins,
 ) {
     val databaseConfigured: Boolean get() = !databaseUrl.isNullOrBlank()
 
@@ -54,7 +61,7 @@ data class AppConfig(
                     ?.split(',')
                     ?.map { it.trim() }
                     ?.filter { it.isNotEmpty() }
-                    ?: listOf("http://localhost:3000"),
+                    ?: defaultDashboardOrigins,
             )
         }
 
