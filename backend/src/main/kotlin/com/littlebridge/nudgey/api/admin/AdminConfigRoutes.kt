@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.api.admin
 
 import com.littlebridge.nudgey.api.AppServices
+import com.littlebridge.nudgey.api.http.badRequest
 import com.littlebridge.nudgey.api.http.enforceRate
 import com.littlebridge.nudgey.api.http.respondData
 import com.littlebridge.nudgey.api.requireAdmin
@@ -8,6 +9,7 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.request.receive
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
@@ -75,7 +77,21 @@ fun Route.adminConfigRoutes(services: AppServices) {
         get("/roles") {
             val principal = call.requireAdmin(services)
             call.enforceAdminRead(services, principal.uid)
-            call.respondData(services.adminConfig.roles())
+            call.respondData(services.adminRoles.roles())
+        }
+
+        post("/roles") {
+            val principal = call.requireAdmin(services)
+            call.enforceAdminWrite(services, principal.uid)
+            val request = call.receive<GrantAdminRoleRequest>()
+            call.respondData(services.adminRoles.grant(principal.uid, request.uid))
+        }
+
+        delete("/roles/{uid}") {
+            val principal = call.requireAdmin(services)
+            call.enforceAdminWrite(services, principal.uid)
+            val uid = call.parameters["uid"] ?: badRequest("uid is required")
+            call.respondData(services.adminRoles.revoke(principal.uid, uid))
         }
 
         post("/config/publish") {

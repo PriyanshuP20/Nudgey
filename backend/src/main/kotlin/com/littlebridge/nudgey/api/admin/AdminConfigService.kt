@@ -124,28 +124,6 @@ class AdminConfigService(
         }
     }
 
-    fun roles(): RolesResponse {
-        database.requireOperational()
-        return database.withConnection { connection ->
-            val items = connection.prepareStatement(
-                """
-                SELECT uid, role, granted_by, granted_at, revoked_at
-                FROM admin_roles
-                ORDER BY granted_at DESC
-                """.trimIndent(),
-            ).queryList { rs ->
-                AdminRoleResponse(
-                    uid = rs.getString("uid"),
-                    role = rs.getString("role"),
-                    grantedBy = rs.getString("granted_by"),
-                    grantedAtEpochMillis = rs.epochMillisOrNull("granted_at"),
-                    revokedAtEpochMillis = rs.epochMillisOrNull("revoked_at"),
-                )
-            }
-            RolesResponse(items)
-        }
-    }
-
     fun revision(revision: Int, env: String = DEFAULT_ENV): AdminConfigResponse {
         database.requireOperational()
         return database.withConnection { connection ->

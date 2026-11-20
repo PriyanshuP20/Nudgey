@@ -37,6 +37,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -591,12 +592,60 @@ class BackendIntegrationTest {
         assertTrue(registry.items.any {
             it.key == "config.focus.defaultMinutes" && it.type == "INT"
         })
-        assertTrue(services.adminConfig.roles().items.isEmpty())
+        assertTrue(services.adminRoles.roles().items.isEmpty())
 
         val current = services.adminConfig.current()
         val historical = services.adminConfig.revision(current.revision)
         assertEquals(current.revision, historical.revision)
         assertEquals(current.payload, historical.payload)
+    }
+
+    @Test
+    fun `admin roles grant revoke and tombstone claims`() {
+        val uid = "role-test-user"
+        val actor = "role-test-admin"
+        try {
+            assertFalse(services.adminRoles.resolveAdmin(uid, claimAdmin = false))
+            assertTrue(services.adminRoles.resolveAdmin(uid, claimAdmin = true))
+
+            val granted = services.adminRoles.grant(actor, uid)
+            assertEquals("admin", granted.role)
+            assertNull(granted.revokedAtEpochMillis)
+            assertTrue(services.adminRoles.resolveAdmin(uid, claimAdmin = false))
+            assertTrue(services.adminRoles.roles().items.any {
+                it.uid == uid && it.revokedAtEpochMillis == null
+            })
+
+            val revoked = services.adminRoles.revoke(actor, uid)
+            assertNotNull(revoked.revokedAtEpochMillis)
+            assertFalse(services.adminRoles.resolveAdmin(uid, claimAdmin = false))
+            assertFalse(services.adminRoles.resolveAdmin(uid, claimAdmin = true))
+
+            val regranted = services.adminRoles.grant(actor, uid)
+            assertNull(regranted.revokedAtEpochMillis)
+            assertTrue(services.adminRoles.resolveAdmin(uid, claimAdmin = false))
+
+            val actions = services.adminConfig.audit(limit = 500).items
+                .filter { it.entityId == uid }
+            assertTrue(actions.any { it.action == "admin.role.grant" && it.actorUid == actor })
+            assertTrue(actions.any { it.action == "admin.role.revoke" && it.actorUid == actor })
+        } finally {
+            services.database.withConnection { connection ->
+                connection.prepareStatement("DELETE FROM admin_roles WHERE uid = ?").apply {
+                    setString(1, uid)
+                }.executeUpdate()
+                connection.prepareStatement("DELETE FROM audit_log WHERE entity_id = ?").apply {
+                    setString(1, uid)
+                }.executeUpdate()
+            }
+        }
+    }
+
+    @Test
+    fun `admin role rejects invalid uid`() {
+        assertFailsWith<ApiException> {
+            services.adminRoles.grant("role-test-admin", "   ")
+        }
     }
 
     @Test

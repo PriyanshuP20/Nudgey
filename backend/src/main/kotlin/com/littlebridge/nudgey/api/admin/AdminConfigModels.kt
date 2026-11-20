@@ -90,6 +90,11 @@ data class AdminRoleResponse(
 )
 
 @Serializable
+data class GrantAdminRoleRequest(
+    val uid: String,
+)
+
+@Serializable
 data class RolesResponse(
     val items: List<AdminRoleResponse> = emptyList(),
 )

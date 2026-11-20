@@ -58,6 +58,22 @@ Global safe mode (`kill.global`) disables only `networkBacked` features; local s
 - Cycles are rejected by the engine and must be rejected by the backend.
 - Unknown keys are ignored; old clients never crash on new config.
 
+## Admin access and roles
+
+The launch scope has one role: `admin`.
+
+- `/v1/admin/*` requires a verified Firebase ID token with revocation checking. `AUTH_DEV_MODE`
+  always rejects admin routes.
+- Authorization resolves in this order: an active `admin_roles` row admits; a revoked row blocks
+  even if the token still carries an `admin` claim; a token claim admits only when no row exists
+  (bootstrap path).
+- `POST /v1/admin/roles` with `{"uid":"<firebase-uid>"}` grants/reactivates.
+  `DELETE /v1/admin/roles/{uid}` revokes and leaves a tombstone. `GET /v1/admin/roles` lists all
+  managed roles. Every mutation writes an `audit_log` row (`admin.role.grant` / `admin.role.revoke`).
+- First admin or lockout recovery: run the bootstrap script against the same database:
+  `DATABASE_URL=... scripts/grant_admin.sh <firebase-uid>` (`--revoke`, `--list` also supported).
+  The script writes the role and audit entry directly, so it works before any admin exists.
+
 ## Wiring and cache
 
 - `/v1/content/config` sends `schemaVersion`, `revision`, `flags` (legacy), `rules`, `values`,
