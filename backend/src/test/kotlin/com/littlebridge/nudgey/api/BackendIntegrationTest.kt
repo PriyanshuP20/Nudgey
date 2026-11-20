@@ -19,6 +19,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
@@ -515,6 +516,19 @@ class BackendIntegrationTest {
         assertTrue(services.content.etagMatches("W/\"config-2\"", "\"config-2\""))
         assertTrue(services.content.etagMatches("\"config-2\", \"other\"", "\"config-2\""))
         assertFalse(services.content.etagMatches("W/\"config-1\"", "\"config-2\""))
+    }
+
+    @Test
+    fun `config endpoint returns 304 for weak etags`() = testApplication {
+        application { module(config) }
+        val first = client.get("/v1/content/config")
+        assertEquals(HttpStatusCode.OK, first.status)
+        val etag = first.headers[HttpHeaders.ETag] ?: fail("Missing config ETag")
+        val weak = if (etag.startsWith("W/")) etag else "W/$etag"
+        val second = client.get("/v1/content/config") {
+            header(HttpHeaders.IfNoneMatch, weak)
+        }
+        assertEquals(HttpStatusCode.NotModified, second.status)
     }
 
     @Test

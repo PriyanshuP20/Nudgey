@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.api.content
 
 import com.littlebridge.nudgey.api.AppServices
+import com.littlebridge.nudgey.api.http.Meta
 import com.littlebridge.nudgey.api.http.requestId
 import com.littlebridge.nudgey.api.http.respondData
 import io.ktor.http.HttpHeaders
@@ -9,6 +10,8 @@ import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 fun Route.contentRoutes(services: AppServices) {
     get("/bootstrap") {
@@ -46,7 +49,15 @@ fun Route.contentRoutes(services: AppServices) {
             call.respond(HttpStatusCode.NotModified)
             return@get
         }
-        call.respondData(response)
+        call.respondData(
+            response,
+            Meta(
+                requestId = call.requestId(),
+                revision = response["revision"]?.jsonPrimitive?.intOrNull,
+                schemaVersion = response["schemaVersion"]?.jsonPrimitive?.intOrNull ?: 1,
+                etag = etag,
+            ),
+        )
     }
 }
 

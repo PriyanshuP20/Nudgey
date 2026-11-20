@@ -1,8 +1,10 @@
 package com.littlebridge.nudgey.api.admin
 
 import com.littlebridge.nudgey.api.AppServices
+import com.littlebridge.nudgey.api.http.enforceRate
 import com.littlebridge.nudgey.api.http.respondData
 import com.littlebridge.nudgey.api.requireAdmin
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.request.receive
 import io.ktor.server.routing.Route
@@ -26,6 +28,7 @@ fun Route.adminConfigRoutes(services: AppServices) {
     route("/admin") {
         get("/me") {
             val principal = call.requireAdmin(services)
+            call.enforceAdminRead(services, principal.uid)
             call.respondData(
                 AdminIdentityResponse(
                     uid = principal.uid,
@@ -36,32 +39,45 @@ fun Route.adminConfigRoutes(services: AppServices) {
         }
 
         get("/config") {
-            call.requireAdmin(services)
+            val principal = call.requireAdmin(services)
+            call.enforceAdminRead(services, principal.uid)
             call.respondData(services.adminConfig.current())
         }
 
         get("/config/history") {
-            call.requireAdmin(services)
+            val principal = call.requireAdmin(services)
+            call.enforceAdminRead(services, principal.uid)
             val limit = call.parameters["limit"]?.toIntOrNull() ?: 50
             call.respondData(services.adminConfig.history(limit = limit))
         }
 
         get("/config/audit") {
-            call.requireAdmin(services)
+            val principal = call.requireAdmin(services)
+            call.enforceAdminRead(services, principal.uid)
             val limit = call.parameters["limit"]?.toIntOrNull() ?: 100
             call.respondData(services.adminConfig.audit(limit = limit))
         }
 
         post("/config/publish") {
             val principal = call.requireAdmin(services)
+            call.enforceAdminWrite(services, principal.uid)
             val request = call.receive<PublishConfigRequest>()
             call.respondData(services.adminConfig.publish(principal.uid, request))
         }
 
         post("/config/rollback") {
             val principal = call.requireAdmin(services)
+            call.enforceAdminWrite(services, principal.uid)
             val request = call.receive<RollbackConfigRequest>()
             call.respondData(services.adminConfig.rollback(principal.uid, request))
         }
     }
+}
+
+private suspend fun ApplicationCall.enforceAdminRead(services: AppServices, uid: String) {
+    enforceRate(services.rateLimiter, uid, "admin-read", 120, 60)
+}
+
+private suspend fun ApplicationCall.enforceAdminWrite(services: AppServices, uid: String) {
+    enforceRate(services.rateLimiter, uid, "admin-write", 30, 60)
 }
