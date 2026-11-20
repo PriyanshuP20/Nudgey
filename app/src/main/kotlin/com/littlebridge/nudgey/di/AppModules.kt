@@ -46,9 +46,11 @@ import com.littlebridge.nudgey.core.database.di.databaseModule
 import com.littlebridge.nudgey.core.designsystem.theme.SharedPreferencesThemeStore
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeStore
 import com.littlebridge.nudgey.core.designsystem.theme.di.themeModule
+import com.littlebridge.nudgey.core.featureflags.FeatureContextProvider
 import com.littlebridge.nudgey.core.featureflags.FeatureFlagLocalStore
 import com.littlebridge.nudgey.core.featureflags.FeatureFlagProvider
 import com.littlebridge.nudgey.config.ApiFeatureFlagProvider
+import com.littlebridge.nudgey.config.AndroidFeatureContextProvider
 import com.littlebridge.nudgey.core.featureflags.SharedPreferencesFeatureFlagStore
 import com.littlebridge.nudgey.core.featureflags.di.featureFlagsModule
 import com.littlebridge.nudgey.core.localization.AndroidLocaleProvider
@@ -131,6 +133,7 @@ private val platformModule: Module = module {
     // LaunchDarkly, Unleash or an HTTP provider. Rules are cached locally.
     single<FeatureFlagProvider> { ApiFeatureFlagProvider(get()) }
     single<FeatureFlagLocalStore> { SharedPreferencesFeatureFlagStore(androidContext()) }
+    single<FeatureContextProvider> { AndroidFeatureContextProvider(get(), androidContext()) }
     // --------------------------------------------------------------------------
 
     // --- Localization ----------------------------------------------------------

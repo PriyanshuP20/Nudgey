@@ -1,12 +1,31 @@
 package com.littlebridge.nudgey.core.featureflags
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+
+const val FEATURE_CONFIG_SCHEMA_VERSION: Int = 1
 
 /**
- * Local persistence for flag state: cached remote rules, debug overrides and the
- * stable anonymous id used for deterministic rollout bucketing.
+ * One atomic cache entry: the whole evaluated config plus the ETag used to
+ * revalidate it. Keeping the revision lets the engine distinguish "unchanged"
+ * from "valid empty" and replace stale rules even when the new rule set is empty.
+ */
+@Serializable
+data class CachedFeatureConfig(
+    val schemaVersion: Int = FEATURE_CONFIG_SCHEMA_VERSION,
+    val revision: Long = 0,
+    val etag: String? = null,
+    val rules: List<FeatureFlagRule> = emptyList(),
+    val values: Map<String, JsonElement> = emptyMap(),
+    val killSwitches: Set<String> = emptySet(),
+)
+
+/**
+ * Local persistence for config state: cached rules/values/ETag, debug overrides
+ * and the stable anonymous id used for deterministic rollout bucketing.
  *
  * Implementations are platform-specific (SharedPreferences / NSUserDefaults) and
  * bound via DI — no expect/actual.
@@ -17,6 +36,11 @@ interface FeatureFlagLocalStore {
 
     fun cachedRules(): List<FeatureFlagRule>
     fun saveCachedRules(rules: List<FeatureFlagRule>)
+
+    /** Full cache entry (revision + ETag + typed values + kill switches). */
+    fun cachedConfig(): CachedFeatureConfig?
+
+    fun saveConfig(config: CachedFeatureConfig)
 
     fun overrides(): Map<String, Boolean>
     fun setOverride(key: String, enabled: Boolean)
@@ -32,6 +56,12 @@ internal object FeatureFlagCodec {
 
     fun decodeRules(raw: String): List<FeatureFlagRule> =
         runCatching { json.decodeFromString<List<FeatureFlagRule>>(raw) }.getOrDefault(emptyList())
+
+    fun encodeConfig(config: CachedFeatureConfig): String =
+        json.encodeToString(config)
+
+    fun decodeConfig(raw: String): CachedFeatureConfig? =
+        runCatching { json.decodeFromString<CachedFeatureConfig>(raw) }.getOrNull()
 
     fun encodeOverrides(overrides: Map<String, Boolean>): String =
         json.encodeToString(overrides)

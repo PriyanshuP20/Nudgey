@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.core.data
 import com.littlebridge.nudgey.core.data.content.BackendUpdatePolicyRepository
 import com.littlebridge.nudgey.core.domain.content.AppUpdatePolicy
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyCache
+import com.littlebridge.nudgey.core.featureflags.ConfigRefreshResult
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlagSnapshot
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
@@ -110,7 +111,7 @@ class BackendUpdatePolicyRepositoryTest {
             ),
         )
 
-        override suspend fun refresh() = Unit
+        override suspend fun refresh(): ConfigRefreshResult = ConfigRefreshResult.NotModified
         override fun setOverride(feature: Feature, enabled: Boolean) = Unit
         override fun clearOverride(feature: Feature) = Unit
         override fun clearOverrides() = Unit

@@ -201,11 +201,44 @@ data class ProgressDto(
 
 @Serializable
 data class ContentConfigDto(
+    val schemaVersion: Int = 1,
     val revision: Int = 0,
     val flags: Map<String, Boolean> = emptyMap(),
+    val rules: List<FeatureRuleDto> = emptyList(),
+    val values: JsonObject = JsonObject(emptyMap()),
+    val killSwitches: List<String> = emptyList(),
+    val maintenance: MaintenancePolicyDto? = null,
     val thresholds: Map<String, Long> = emptyMap(),
     val latestAppVersion: String? = null,
     val updatePolicy: AppUpdatePolicyDto? = null,
+)
+
+@Serializable
+data class FeatureRuleDto(
+    val key: String,
+    val enabled: Boolean = true,
+    val killSwitch: Boolean = false,
+    val rollout: Int = 100,
+    val allowlist: List<String> = emptyList(),
+    val prerequisites: List<String> = emptyList(),
+    val minVersionCode: Int? = null,
+    val maxVersionCode: Int? = null,
+    val platforms: List<String> = emptyList(),
+    val channels: List<String> = emptyList(),
+)
+
+sealed interface ConfigFetchResult {
+    data class Updated(val config: ContentConfigDto, val etag: String?) : ConfigFetchResult
+
+    data object NotModified : ConfigFetchResult
+}
+
+@Serializable
+data class MaintenancePolicyDto(
+    val enabled: Boolean = false,
+    val message: Map<String, String> = emptyMap(),
+    val recoveryAtEpochMillis: Long? = null,
+    val retryAfterSeconds: Int = 60,
 )
 
 @Serializable
@@ -219,8 +252,19 @@ data class PlatformUpdateDto(
     val minSupportedVersion: String = "0.0.0",
     val softPromptVersion: String = "0.0.0",
     val latestVersion: String = "0.0.0",
+    val minSupportedVersionCode: Int? = null,
+    val softPromptVersionCode: Int? = null,
+    val latestVersionCode: Int? = null,
+    val forceUpdateEnabled: Boolean = true,
+    val softUpdateEnabled: Boolean = true,
+    val title: Map<String, String> = emptyMap(),
+    val message: Map<String, String> = emptyMap(),
     val storeUrl: String = "",
+    val fallbackUrl: String = "",
     val releaseNotes: List<String> = emptyList(),
+    val remindAfterHours: Int = 24,
+    val maxPromptsPerVersion: Int = 3,
+    val channels: List<String> = emptyList(),
 )
 
 @Serializable

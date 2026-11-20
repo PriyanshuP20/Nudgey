@@ -6,11 +6,15 @@ package com.littlebridge.nudgey.core.featureflags
  *
  * `defaultValue` is the safe fallback when no rule/override is available
  * (offline first launch, provider failure, etc.).
+ *
+ * `networkBacked` features are disabled by the global safe-mode kill switch;
+ * local-only screens remain usable so the app cannot brick itself.
  */
 enum class Feature(
     val key: String,
     val defaultValue: Boolean,
     val description: String,
+    val networkBacked: Boolean = false,
 ) {
     HOME("feature.home", true, "Home screen"),
     FOCUS("feature.focus", true, "Focus mode"),
@@ -18,13 +22,13 @@ enum class Feature(
     MISSIONS("feature.missions", true, "Missions screen"),
     PROGRESS("feature.progress", true, "Progress screen"),
     ACTIVITIES("feature.activities", true, "Try something instead activities"),
-    NOTIFICATIONS("feature.notifications", true, "Local notifications"),
+    NOTIFICATIONS("feature.notifications", true, "Local notifications", networkBacked = true),
     DEEP_LINKS("feature.deeplinks", true, "Incoming deep links"),
-    TELEMETRY("feature.telemetry", true, "Analytics and crash reporting"),
-    BACKEND("feature.backend", true, "Remote backend and account sync"),
-    SYNC("feature.sync", true, "Background push/pull synchronization"),
-    THEMES("feature.themes", true, "Dynamic theme selection (Forest / White / Dark)"),
-    CONTENT_REMOTE("feature.content.remote", true, "Server-driven activity content"),
+    TELEMETRY("feature.telemetry", true, "Analytics and crash reporting", networkBacked = true),
+    BACKEND("feature.backend", true, "Remote backend and account sync", networkBacked = true),
+    SYNC("feature.sync", true, "Background push/pull synchronization", networkBacked = true),
+    THEMES("feature.themes", true, "Theme selection (System / Forest / Ocean / White / Dark)"),
+    CONTENT_REMOTE("feature.content.remote", true, "Server-driven activity content", networkBacked = true),
     ;
 
     companion object {

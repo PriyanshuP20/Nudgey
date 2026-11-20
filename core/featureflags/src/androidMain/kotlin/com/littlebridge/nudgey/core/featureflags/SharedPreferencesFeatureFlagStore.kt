@@ -2,7 +2,7 @@ package com.littlebridge.nudgey.core.featureflags
 
 import android.content.Context
 
-/** Android store for cached rules, debug overrides and the anonymous rollout id. */
+/** Android store for cached config, debug overrides and the anonymous rollout id. */
 class SharedPreferencesFeatureFlagStore(
     context: Context,
 ) : FeatureFlagLocalStore {
@@ -16,11 +16,30 @@ class SharedPreferencesFeatureFlagStore(
         return id
     }
 
+    override fun cachedConfig(): CachedFeatureConfig? {
+        prefs.getString(KEY_CONFIG, null)?.let { raw ->
+            FeatureFlagCodec.decodeConfig(raw)?.let { return it }
+        }
+        val legacy = prefs.getString(KEY_RULES, null)?.let(FeatureFlagCodec::decodeRules)
+            ?: return null
+        return CachedFeatureConfig(rules = legacy)
+    }
+
+    override fun saveConfig(config: CachedFeatureConfig) {
+        prefs.edit()
+            .putString(KEY_CONFIG, FeatureFlagCodec.encodeConfig(config))
+            .putString(KEY_RULES, FeatureFlagCodec.encodeRules(config.rules))
+            .apply()
+    }
+
     override fun cachedRules(): List<FeatureFlagRule> =
-        prefs.getString(KEY_RULES, null)?.let(FeatureFlagCodec::decodeRules) ?: emptyList()
+        prefs.getString(KEY_CONFIG, null)?.let(FeatureFlagCodec::decodeConfig)?.rules
+            ?: prefs.getString(KEY_RULES, null)?.let(FeatureFlagCodec::decodeRules)
+            ?: emptyList()
 
     override fun saveCachedRules(rules: List<FeatureFlagRule>) {
-        prefs.edit().putString(KEY_RULES, FeatureFlagCodec.encodeRules(rules)).apply()
+        val current = cachedConfig() ?: CachedFeatureConfig()
+        saveConfig(current.copy(rules = rules))
     }
 
     override fun overrides(): Map<String, Boolean> =
@@ -43,6 +62,7 @@ class SharedPreferencesFeatureFlagStore(
     private companion object {
         const val PREFS_NAME = "nudgey_feature_flags"
         const val KEY_ANONYMOUS_ID = "anonymous_id"
+        const val KEY_CONFIG = "cached_config_v1"
         const val KEY_RULES = "cached_rules"
         const val KEY_OVERRIDES = "overrides"
     }

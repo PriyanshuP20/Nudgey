@@ -125,6 +125,34 @@ class NudgeyApi(
 
     suspend fun config(): ContentConfigDto = data { client.get("$root/content/config") }
 
+    /**
+     * Config fetch with conditional caching + targeting metadata. Returns
+     * [ConfigFetchResult.NotModified] on HTTP 304; the caller keeps its cache.
+     */
+    suspend fun configFetch(
+        etag: String? = null,
+        versionCode: Int? = null,
+        versionName: String? = null,
+        platform: String? = null,
+        channel: String? = null,
+    ): ConfigFetchResult {
+        val response = try {
+            client.get("$root/content/config") {
+                etag?.takeIf { it.isNotBlank() }?.let { header(HttpHeaders.IfNoneMatch, it) }
+                versionCode?.let { header("X-App-Version-Code", it.toString()) }
+                versionName?.let { header("X-App-Version-Name", it) }
+                platform?.let { header("X-App-Platform", it) }
+                channel?.let { header("X-App-Channel", it) }
+            }
+        } catch (e: ResponseException) {
+            if (e.response.status == HttpStatusCode.NotModified) return ConfigFetchResult.NotModified
+            throw e.toApiException()
+        }
+        if (response.status == HttpStatusCode.NotModified) return ConfigFetchResult.NotModified
+        val envelope = response.body<ApiEnvelope<ContentConfigDto>>()
+        return ConfigFetchResult.Updated(envelope.data, response.headers[HttpHeaders.ETag])
+    }
+
     suspend fun contentMissions(): ContentMissionsDto =
         data { client.get("$root/content/missions") }
 
