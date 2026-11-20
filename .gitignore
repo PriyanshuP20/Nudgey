@@ -20,6 +20,10 @@ google-services.json
 app/google-services.json
 app/google-services.json.*
 
+# Design source assets (large binaries, not needed to build the app).
+/Ocean theme/
+.idea
+
 # Project exclude paths
 /build-logic/convention/build/
 /build-logic/convention/build/classes/kotlin/main/
