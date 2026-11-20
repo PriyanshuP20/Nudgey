@@ -73,6 +73,19 @@ data class RegistryEntryResponse(
     val introducedIn: String? = null,
     val removedIn: String? = null,
     val owner: String? = null,
+    val constraints: JsonObject = JsonObject(emptyMap()),
+)
+
+@Serializable
+data class UpsertRegistryEntryRequest(
+    val kind: String,
+    val type: String,
+    val description: String? = null,
+    val platform: String? = null,
+    val introducedIn: String? = null,
+    val removedIn: String? = null,
+    val owner: String? = null,
+    val constraints: JsonObject = JsonObject(emptyMap()),
 )
 
 @Serializable

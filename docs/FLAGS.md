@@ -73,6 +73,8 @@ The launch scope has one role: `admin`.
 - First admin or lockout recovery: run the bootstrap script against the same database:
   `DATABASE_URL=... scripts/grant_admin.sh <firebase-uid>` (`--revoke`, `--list` also supported).
   The script writes the role and audit entry directly, so it works before any admin exists.
+- `PUT /v1/admin/registry/{key}` creates or updates a flag/value definition; `kind` and `type` are
+  immutable for an existing key, and every write is audited (`registry.upsert`).
 
 ## Wiring and cache
 

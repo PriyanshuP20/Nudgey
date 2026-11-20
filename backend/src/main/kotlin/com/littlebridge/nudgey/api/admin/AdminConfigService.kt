@@ -18,11 +18,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 import java.sql.Connection
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -104,23 +106,97 @@ class AdminConfigService(
         return database.withConnection { connection ->
             val items = connection.prepareStatement(
                 """
-                SELECT key, kind, type, description, platform, introduced_in, removed_in, owner
+                SELECT key, kind, type, constraints, description, platform, introduced_in, removed_in, owner
                 FROM flag_registry
                 ORDER BY kind, key
                 """.trimIndent(),
-            ).queryList { rs ->
-                RegistryEntryResponse(
-                    key = rs.getString("key"),
-                    kind = rs.getString("kind"),
-                    type = rs.getString("type"),
-                    description = rs.getString("description"),
-                    platform = rs.getString("platform"),
-                    introducedIn = rs.getString("introduced_in"),
-                    removedIn = rs.getString("removed_in"),
-                    owner = rs.getString("owner"),
+            ).queryList { it.toRegistryEntry().toResponse() }
+            RegistryResponse(items)
+        }
+    }
+
+    /**
+     * Creates or updates a registry entry. `kind` and `type` are immutable for
+     * an existing key: published payload validation depends on them, so a type
+     * change must be a deliberate remove-and-recreate.
+     */
+    fun upsertRegistry(
+        actorUid: String,
+        key: String,
+        request: UpsertRegistryEntryRequest,
+    ): RegistryEntryResponse {
+        val normalizedKey = normalizedRegistryKey(key)
+        val kind = request.kind.trim().lowercase()
+        if (kind !in REGISTRY_KINDS) {
+            badRequest("kind must be one of ${REGISTRY_KINDS.joinToString()}")
+        }
+        val type = request.type.trim().uppercase()
+        if (type !in REGISTRY_TYPES) {
+            badRequest("type must be one of ${REGISTRY_TYPES.joinToString()}")
+        }
+        val entry = RegistryEntry(
+            key = normalizedKey,
+            kind = kind,
+            type = type,
+            constraints = request.constraints,
+            description = request.description?.trim()?.ifBlank { null },
+            platform = request.platform?.trim()?.ifBlank { null },
+            introducedIn = request.introducedIn?.trim()?.ifBlank { null },
+            removedIn = request.removedIn?.trim()?.ifBlank { null },
+            owner = request.owner?.trim()?.ifBlank { null },
+        )
+
+        database.requireOperational()
+        return database.transaction { connection ->
+            val before = registryEntry(connection, normalizedKey)
+            if (before != null && (before.kind != kind || before.type != type)) {
+                conflict(
+                    "Registry key $normalizedKey already exists as ${before.kind}/${before.type}; " +
+                        "remove it before changing kind or type",
                 )
             }
-            RegistryResponse(items)
+            connection.prepareStatement(
+                """
+                INSERT INTO flag_registry
+                    (key, kind, type, constraints, description, platform, introduced_in, removed_in, owner, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now())
+                ON CONFLICT (key) DO UPDATE
+                SET kind = EXCLUDED.kind,
+                    type = EXCLUDED.type,
+                    constraints = EXCLUDED.constraints,
+                    description = EXCLUDED.description,
+                    platform = EXCLUDED.platform,
+                    introduced_in = EXCLUDED.introduced_in,
+                    removed_in = EXCLUDED.removed_in,
+                    owner = EXCLUDED.owner,
+                    updated_at = now()
+                """.trimIndent(),
+            ).bind(
+                entry.key,
+                entry.kind,
+                entry.type,
+                connection.jsonb(entry.constraints.toString()),
+                entry.description,
+                entry.platform,
+                entry.introducedIn,
+                entry.removedIn,
+                entry.owner,
+            ).update()
+            val after = registryEntry(connection, normalizedKey)
+                ?: error("Registry entry missing after upsert")
+            connection.prepareStatement(
+                """
+                INSERT INTO audit_log (id, actor_uid, action, entity, entity_id, before, after)
+                VALUES (?, ?, 'registry.upsert', 'flag_registry', ?, ?, ?)
+                """.trimIndent(),
+            ).bind(
+                UUID.randomUUID(),
+                actorUid,
+                normalizedKey,
+                before?.let { connection.jsonb(it.toJson().toString()) },
+                connection.jsonb(after.toJson().toString()),
+            ).update()
+            after.toResponse()
         }
     }
 
@@ -311,19 +387,75 @@ class AdminConfigService(
         val kind: String,
         val type: String,
         val constraints: JsonObject,
+        val description: String? = null,
+        val platform: String? = null,
+        val introducedIn: String? = null,
+        val removedIn: String? = null,
+        val owner: String? = null,
+    ) {
+        fun toResponse() = RegistryEntryResponse(
+            key = key,
+            kind = kind,
+            type = type,
+            description = description,
+            platform = platform,
+            introducedIn = introducedIn,
+            removedIn = removedIn,
+            owner = owner,
+            constraints = constraints,
+        )
+
+        fun toJson() = buildJsonObject {
+            put("kind", kind)
+            put("type", type)
+            put("constraints", constraints)
+            put("description", description)
+            put("platform", platform)
+            put("introducedIn", introducedIn)
+            put("removedIn", removedIn)
+            put("owner", owner)
+        }
+    }
+
+    private fun java.sql.ResultSet.toRegistryEntry() = RegistryEntry(
+        key = getString("key"),
+        kind = getString("kind"),
+        type = getString("type"),
+        constraints = json.parseToJsonElement(getString("constraints")).jsonObject,
+        description = getString("description"),
+        platform = getString("platform"),
+        introducedIn = getString("introduced_in"),
+        removedIn = getString("removed_in"),
+        owner = getString("owner"),
     )
+
+    private fun registryEntry(connection: Connection, key: String): RegistryEntry? =
+        connection.prepareStatement(
+            """
+            SELECT key, kind, type, constraints, description, platform, introduced_in, removed_in, owner
+            FROM flag_registry
+            WHERE key = ?
+            """.trimIndent(),
+        ).bind(key).queryOne { it.toRegistryEntry() }
+
+    private fun normalizedRegistryKey(raw: String): String {
+        val key = raw.trim()
+        if (key.isEmpty() || key.length > MAX_REGISTRY_KEY_LENGTH) {
+            badRequest("key must be 1-$MAX_REGISTRY_KEY_LENGTH characters")
+        }
+        if (!key.matches(REGISTRY_KEY_PATTERN)) {
+            badRequest("key may contain only letters, digits, dots, underscores, and dashes")
+        }
+        return key
+    }
 
     private fun registry(connection: Connection): Map<String, RegistryEntry> =
         connection.prepareStatement(
-            "SELECT key, kind, type, constraints FROM flag_registry",
-        ).queryList { rs ->
-            RegistryEntry(
-                key = rs.getString("key"),
-                kind = rs.getString("kind"),
-                type = rs.getString("type"),
-                constraints = json.parseToJsonElement(rs.getString("constraints")).jsonObject,
-            )
-        }.associateBy { it.key }
+            """
+            SELECT key, kind, type, constraints, description, platform, introduced_in, removed_in, owner
+            FROM flag_registry
+            """.trimIndent(),
+        ).queryList { it.toRegistryEntry() }.associateBy { it.key }
 
     private fun validatePayload(payload: JsonObject, registry: Map<String, RegistryEntry>) {
         val schemaVersion = payload.int("schemaVersion") ?: 1
@@ -577,5 +709,18 @@ class AdminConfigService(
     private companion object {
         const val DEFAULT_ENV = "prod"
         const val SUPPORTED_SCHEMA_VERSION = 1
+        const val MAX_REGISTRY_KEY_LENGTH = 128
+        val REGISTRY_KEY_PATTERN = Regex("^[A-Za-z0-9._-]+$")
+        val REGISTRY_KINDS = setOf("flag", "value")
+        val REGISTRY_TYPES = setOf(
+            "BOOL",
+            "INT",
+            "LONG",
+            "DOUBLE",
+            "STRING",
+            "ENUM",
+            "STRING_LIST",
+            "JSON",
+        )
     }
 }

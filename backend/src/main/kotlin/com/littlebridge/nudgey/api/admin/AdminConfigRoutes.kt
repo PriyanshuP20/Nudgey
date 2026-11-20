@@ -12,6 +12,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
 
@@ -72,6 +73,14 @@ fun Route.adminConfigRoutes(services: AppServices) {
             val principal = call.requireAdmin(services)
             call.enforceAdminRead(services, principal.uid)
             call.respondData(services.adminConfig.registry())
+        }
+
+        put("/registry/{key}") {
+            val principal = call.requireAdmin(services)
+            call.enforceAdminWrite(services, principal.uid)
+            val key = call.parameters["key"] ?: badRequest("key is required")
+            val request = call.receive<UpsertRegistryEntryRequest>()
+            call.respondData(services.adminConfig.upsertRegistry(principal.uid, key, request))
         }
 
         get("/roles") {

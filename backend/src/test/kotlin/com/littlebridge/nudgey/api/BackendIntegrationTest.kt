@@ -6,6 +6,7 @@ import com.littlebridge.nudgey.api.account.DeviceRegistrationRequest
 import com.littlebridge.nudgey.api.admin.ClientPolicyDecision
 import com.littlebridge.nudgey.api.admin.PublishConfigRequest
 import com.littlebridge.nudgey.api.admin.RollbackConfigRequest
+import com.littlebridge.nudgey.api.admin.UpsertRegistryEntryRequest
 import com.littlebridge.nudgey.api.idempotency.IdempotencyResult
 import com.littlebridge.nudgey.api.missions.MissionRepository
 import com.littlebridge.nudgey.api.auth.AuthPrincipal
@@ -27,6 +28,7 @@ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -645,6 +647,78 @@ class BackendIntegrationTest {
     fun `admin role rejects invalid uid`() {
         assertFailsWith<ApiException> {
             services.adminRoles.grant("role-test-admin", "   ")
+        }
+    }
+
+    @Test
+    fun `admin registry upsert validates and audits`() {
+        val key = "test.registry.flag"
+        try {
+            val created = services.adminConfig.upsertRegistry(
+                "admin-test",
+                key,
+                UpsertRegistryEntryRequest(
+                    kind = "flag",
+                    type = "BOOL",
+                    description = "Test flag",
+                    owner = "tests",
+                ),
+            )
+            assertEquals("flag", created.kind)
+            assertEquals("BOOL", created.type)
+            assertTrue(services.adminConfig.registry().items.any {
+                it.key == key && it.constraints.isEmpty()
+            })
+
+            val updated = services.adminConfig.upsertRegistry(
+                "admin-test",
+                key,
+                UpsertRegistryEntryRequest(
+                    kind = "flag",
+                    type = "BOOL",
+                    description = "Updated flag",
+                    owner = "tests",
+                    constraints = buildJsonObject { put("note", "x") },
+                ),
+            )
+            assertEquals("Updated flag", updated.description)
+            assertEquals("x", updated.constraints["note"]?.jsonPrimitive?.content)
+
+            val conflict = assertFailsWith<ApiException> {
+                services.adminConfig.upsertRegistry(
+                    "admin-test",
+                    key,
+                    UpsertRegistryEntryRequest(kind = "value", type = "INT"),
+                )
+            }
+            assertEquals(HttpStatusCode.Conflict, conflict.status)
+
+            assertFailsWith<ApiException> {
+                services.adminConfig.upsertRegistry(
+                    "admin-test",
+                    "bad key!",
+                    UpsertRegistryEntryRequest(kind = "flag", type = "BOOL"),
+                )
+            }
+            assertFailsWith<ApiException> {
+                services.adminConfig.upsertRegistry(
+                    "admin-test",
+                    "test.registry.badtype",
+                    UpsertRegistryEntryRequest(kind = "flag", type = "BANANA"),
+                )
+            }
+            assertTrue(services.adminConfig.audit(limit = 500).items.any {
+                it.action == "registry.upsert" && it.entityId == key && it.actorUid == "admin-test"
+            })
+        } finally {
+            services.database.withConnection { connection ->
+                connection.prepareStatement("DELETE FROM flag_registry WHERE key = ?").apply {
+                    setString(1, key)
+                }.executeUpdate()
+                connection.prepareStatement("DELETE FROM audit_log WHERE entity_id = ?").apply {
+                    setString(1, key)
+                }.executeUpdate()
+            }
         }
     }
 

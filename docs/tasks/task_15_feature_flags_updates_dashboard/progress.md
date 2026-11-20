@@ -34,13 +34,13 @@ Commit: `8faa40e` — `feat(flags): typed config, targeting, kill switches, and 
 | P2.1 Flyway V5 | ✅ | `admin_roles`, `config_versions`, `audit_log`, `flag_registry`, device version/channel columns, registry seed |
 | P2.2 Domain + validation | ✅ | Payload, rules, typed values, update policy, maintenance, cycles, registry checks |
 | P2.3 Admin auth + roles | ✅ | `AuthPrincipal.roles`, `requireAdmin`, dev-mode block; `AdminRoleService` grants/revokes with audit, DB rows override claims (revocation tombstones), `/admin/roles` grant/revoke, `scripts/grant_admin.sh` bootstrap |
-| P2.4 Admin API | 🟡 | `/v1/admin/me`, config, history, audit, publish, rollback, registry, roles read + grant/revoke, historical revision; registry write pending |
+| P2.4 Admin API | 🟡 | `/v1/admin/me`, config, history, audit, publish, rollback, registry read + **write**, roles read + grant/revoke, historical revision; draft CRUD and preview/diff pending |
 | P2.5 Config API extensions | ✅ | `meta` (revision/schema/etag), weak-ETag 304 route test |
 | P2.6 Force-update/maintenance enforcement | ✅ | `ClientPolicyService` + `/v1` interceptor: 426/E-UNSUPPORTED-VERSION, 503/E-MAINTENANCE, exemptions (config/health/admin), 15s cache, publish invalidation |
 | P2.7 CORS/rate limits | ✅ | CORS from `DASHBOARD_ORIGINS`; admin read 120/min + write 30/min per uid |
 | P2.8 Tests | ✅ | Publish/rollback/409/invalid/weak-ETag/force/maintenance/interceptor tests green |
 
-**Verified:** `cd backend && ./gradlew test` (19 tests, including role grant/revoke/tombstone + audit) and `scripts/grant_admin.sh` against local Postgres 14 (grant → list → revoke → audit rows).
+**Verified:** `cd backend && ./gradlew test` (20 tests, including role grant/revoke/tombstone + registry upsert + audit) and `scripts/grant_admin.sh` against local Postgres 14 (grant → list → revoke → audit rows).
 
 ## Phase 3 — Dashboard
 
