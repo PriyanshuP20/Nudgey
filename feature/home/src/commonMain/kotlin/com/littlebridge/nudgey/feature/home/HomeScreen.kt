@@ -97,6 +97,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeySpring
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedKeys
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
@@ -190,6 +192,7 @@ fun HomeScreen(
                     sessionsToday = sessionsToday,
                     dailyGoalSessions = dailyGoalSessions,
                     backdrop = homeBackdrop,
+                    sharedTransition = sharedTransition,
                     onNotificationsClick = onNotificationsClick,
                     onProfileClick = onProfileClick,
                 )
@@ -214,6 +217,7 @@ fun HomeScreen(
                             FocusCard(
                                 onStartFocus = onStartFocus,
                                 focusDurationMinutes = focusDurationMinutes,
+                                sharedTransition = sharedTransition,
                             )
                         }
                         Column(modifier = Modifier.weight(0.9f)) {
@@ -254,6 +258,7 @@ fun HomeScreen(
                     FocusCard(
                         onStartFocus = onStartFocus,
                         focusDurationMinutes = focusDurationMinutes,
+                        sharedTransition = sharedTransition,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     HomeStats(
@@ -686,6 +691,7 @@ private fun DailyGoalHeader(
     greeting: String,
     sessionsToday: Int,
     dailyGoalSessions: Int,
+    sharedTransition: NudgeySharedTransition?,
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
@@ -701,7 +707,9 @@ private fun DailyGoalHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(ringSize),
+            modifier = Modifier
+                .size(ringSize)
+                .nudgeySharedElement(sharedTransition, NudgeySharedKeys.FocusOrb),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -758,6 +766,7 @@ private fun HomeHeader(
     sessionsToday: Int,
     dailyGoalSessions: Int,
     backdrop: Backdrop,
+    sharedTransition: NudgeySharedTransition?,
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
 ) {
@@ -770,6 +779,7 @@ private fun HomeHeader(
             greeting = greeting,
             sessionsToday = sessionsToday,
             dailyGoalSessions = dailyGoalSessions,
+            sharedTransition = sharedTransition,
             modifier = Modifier.weight(1f),
         )
         Box {
@@ -828,6 +838,7 @@ private fun HomeHeader(
 private fun FocusCard(
     onStartFocus: () -> Unit,
     focusDurationMinutes: Int,
+    sharedTransition: NudgeySharedTransition?,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -881,17 +892,32 @@ private fun FocusCard(
                     ),
             )
             Column(modifier = Modifier.padding(NudgeySpacing.XLarge)) {
-                Text(
-                    text = stringResource(Res.string.home_start_break),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.accentInk,
-                    letterSpacing = 1.4.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(Res.string.home_start_break),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.accentInk,
+                        letterSpacing = 1.4.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    NudgeyLogo(
+                        size = 36.dp,
+                        modifier = Modifier.nudgeySharedElement(
+                            sharedTransition,
+                            NudgeySharedKeys.FocusMark,
+                        ),
+                    )
+                }
                 Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                 Text(
                     text = stringResource(Res.string.home_hero_title, focusDurationMinutes),
-                    modifier = Modifier.widthIn(max = 255.dp),
+                    modifier = Modifier
+                        .widthIn(max = 255.dp)
+                        .nudgeySharedElement(
+                            sharedTransition,
+                            NudgeySharedKeys.FocusTitle,
+                        ),
                     style = MaterialTheme.typography.headlineLarge,
                     color = palette.textHigh,
                 )

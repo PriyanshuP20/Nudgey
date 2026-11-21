@@ -115,6 +115,11 @@ import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
+import com.littlebridge.nudgey.core.designsystem.withScope
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedKeys
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.drawForestLeaf
@@ -152,6 +157,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 fun FocusRoute(
     viewModel: FocusViewModel,
     bottomContentPadding: Dp = 0.dp,
+    sharedTransition: NudgeySharedTransition? = null,
     onExit: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -174,6 +180,7 @@ fun FocusRoute(
     FocusScreen(
         state = state,
         bottomContentPadding = bottomContentPadding,
+        sharedTransition = sharedTransition,
         onClose = viewModel::requestClose,
         onPauseResume = viewModel::pauseOrResume,
         onPauseBreak = viewModel::pauseOrResumeBreak,
@@ -210,6 +217,7 @@ fun FocusScreen(
     onReflect: (FocusReflectionMood) -> Unit,
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
+    sharedTransition: NudgeySharedTransition? = null,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -282,6 +290,7 @@ fun FocusScreen(
                 onSkipBreak = onSkipBreak,
                 bottomContentPadding = bottomContentPadding,
                 backdrop = glassBackdrop,
+                sharedTransition = sharedTransition,
             )
         } else {
             AnimatedContent(
@@ -297,6 +306,7 @@ fun FocusScreen(
                 },
                 label = "focusContent",
             ) { completed ->
+                val contentTransition = sharedTransition?.withScope(this)
                 if (completed) {
                     FocusCompletedContent(
                         state = state,
@@ -305,6 +315,7 @@ fun FocusScreen(
                         onReflect = onReflect,
                         bottomContentPadding = bottomContentPadding,
                         backdrop = glassBackdrop,
+                        sharedTransition = contentTransition,
                     )
                 } else if (state.phase == FocusPhase.ERROR) {
                     FocusErrorContent(
@@ -322,6 +333,7 @@ fun FocusScreen(
                         onToggleKeepMeInFocus = onToggleKeepMeInFocus,
                         bottomContentPadding = bottomContentPadding,
                         backdrop = glassBackdrop,
+                        sharedTransition = contentTransition,
                     )
                 }
             }
@@ -423,6 +435,7 @@ private fun FocusInProgressContent(
     onToggleKeepMeInFocus: () -> Unit,
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
+    sharedTransition: NudgeySharedTransition?,
 ) {
     val palette = nudgeyTheme().palette
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -445,6 +458,7 @@ private fun FocusInProgressContent(
                     onClose = onClose,
                     compact = true,
                     backdrop = backdrop,
+                    sharedTransition = sharedTransition,
                 )
                 Row(
                     modifier = Modifier
@@ -468,6 +482,7 @@ private fun FocusInProgressContent(
                             pausedLabel = stringResource(Res.string.focus_paused_label),
                             ringSize = landscapeRing,
                             backdrop = backdrop,
+                            sharedTransition = sharedTransition,
                         )
                     }
                     Column(
@@ -524,6 +539,7 @@ private fun FocusInProgressContent(
                     onClose = onClose,
                     compact = compact,
                     backdrop = backdrop,
+                    sharedTransition = sharedTransition,
                 )
                 Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
                 if (state.intention.isNotBlank()) {
@@ -540,6 +556,7 @@ private fun FocusInProgressContent(
                     pausedLabel = stringResource(Res.string.focus_paused_label),
                     ringSize = ringSize,
                     backdrop = backdrop,
+                    sharedTransition = sharedTransition,
                 )
                 Spacer(modifier = Modifier.height(if (compact) 14.dp else 30.dp))
                 FocusControlPanel(
@@ -718,6 +735,7 @@ private fun FocusHeader(
     onClose: () -> Unit,
     compact: Boolean,
     backdrop: Backdrop?,
+    sharedTransition: NudgeySharedTransition?,
 ) {
     val palette = nudgeyTheme().palette
     val closeGlass = if (backdrop != null) {
@@ -754,6 +772,12 @@ private fun FocusHeader(
                     modifier = Modifier.size(28.dp),
                 )
             }
+            NudgeyLogo(
+                size = 40.dp,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .nudgeySharedElement(sharedTransition, NudgeySharedKeys.FocusMark),
+            )
         }
         Text(
             text = stringResource(Res.string.focus_mode),
@@ -767,6 +791,7 @@ private fun FocusHeader(
         Spacer(modifier = Modifier.height(if (compact) 4.dp else 8.dp))
         Text(
             text = stringResource(Res.string.focus_title),
+            modifier = Modifier.nudgeySharedElement(sharedTransition, NudgeySharedKeys.FocusTitle),
             style = if (compact) {
                 MaterialTheme.typography.headlineLarge
             } else {
@@ -794,6 +819,7 @@ private fun FocusTimerRing(
     pausedLabel: String,
     ringSize: Dp,
     backdrop: Backdrop?,
+    sharedTransition: NudgeySharedTransition?,
 ) {
     val palette = nudgeyTheme().palette
     val isOcean = nudgeyTheme().id.isOcean
@@ -825,6 +851,7 @@ private fun FocusTimerRing(
     Box(
         modifier = Modifier
             .size(ringSize)
+            .nudgeySharedElement(sharedTransition, NudgeySharedKeys.FocusOrb)
             .testTag("focus_timer_ring")
             .semantics {
                 contentDescription = timerDescription
@@ -1302,6 +1329,7 @@ private fun FocusBreakContent(
     onSkipBreak: () -> Unit,
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
+    sharedTransition: NudgeySharedTransition?,
 ) {
     val palette = nudgeyTheme().palette
     val themeCopy = nudgeyTheme().copy
@@ -1449,6 +1477,7 @@ private fun FocusBreakContent(
                     pausedLabel = stringResource(Res.string.focus_break_paused_label),
                     ringSize = ringSize,
                     backdrop = backdrop,
+                    sharedTransition = sharedTransition,
                 )
             }
             Spacer(modifier = Modifier.height(if (compact) 10.dp else 14.dp))
@@ -1536,6 +1565,7 @@ private fun FocusCompletedContent(
     onReflect: (FocusReflectionMood) -> Unit,
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
+    sharedTransition: NudgeySharedTransition?,
 ) {
     val palette = nudgeyTheme().palette
     val closeGlass = if (backdrop != null) {
@@ -1586,7 +1616,8 @@ private fun FocusCompletedContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(artHeight),
+                    .height(artHeight)
+                    .nudgeySharedElement(sharedTransition, NudgeySharedKeys.FocusOrb),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -1660,9 +1691,18 @@ private fun FocusCompletedContent(
                 }
             }
             Spacer(modifier = Modifier.height(if (compact) 2.dp else 8.dp))
+            NudgeyLogo(
+                size = 44.dp,
+                modifier = Modifier.nudgeySharedElement(
+                    sharedTransition,
+                    NudgeySharedKeys.FocusMark,
+                ),
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Text(
                 text = stringResource(Res.string.focus_completed_title),
                 modifier = Modifier
+                    .nudgeySharedElement(sharedTransition, NudgeySharedKeys.FocusTitle)
                     .testTag("focus_completion")
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 style = if (compact) {

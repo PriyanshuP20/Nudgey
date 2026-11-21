@@ -171,6 +171,22 @@ class NudgeySharedTransition(
 )
 
 /**
+ * Re-targets the same shared-transition layout to a nested animated scope, such
+ * as an `AnimatedContent` branch. Use this when two states inside one
+ * destination (for example focus running → completed) morph into each other.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+fun NudgeySharedTransition.withScope(scope: AnimatedVisibilityScope): NudgeySharedTransition =
+    NudgeySharedTransition(layout, scope)
+
+/** Stable keys for cross-screen shared elements. */
+object NudgeySharedKeys {
+    const val FocusOrb = "focus-flow-orb"
+    const val FocusTitle = "focus-flow-title"
+    const val FocusMark = "focus-flow-mark"
+}
+
+/**
  * Bounds-morphs an image or card between two destinations. Pass `null` when the
  * screen is rendered outside a [SharedTransitionLayout] (tests, previews, or
  * single-pane hosts).

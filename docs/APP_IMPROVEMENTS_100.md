@@ -67,7 +67,9 @@ Extend the existing activity-hero shared element to the Home → Focus → Compl
 ring, session title and app mark morph instead of cutting.
 **Accept:** no white flash between the three destinations; back reverses the morph; predictive back
 shows the same target.  
-**Touch:** `feature/home`, `feature/focus`, `core/navigation`.
+**Touch:** `feature/home`, `feature/focus`, `core/navigation`.  
+**Status:** ✅ Implemented (21 Nov 2026) — Home goal ring, hero title and app mark morph into
+Focus/Completion via shared keys; `NudgeySharedTransition.withScope` handles Focus↔Completion.
 
 ### UI-03 — Complete predictive back coverage
 **P0 · M · Motion**  

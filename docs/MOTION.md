@@ -87,6 +87,29 @@ transitionSpec = {
 }
 ```
 
+## Shared elements
+
+The Focus flow uses stable keys in `NudgeySharedKeys`:
+
+| Key | Path |
+|---|---|
+| `FocusOrb` | Home daily-goal ring → Focus timer ring / break ring → completion art |
+| `FocusTitle` | Home hero title → Focus header title → completion title |
+| `FocusMark` | App mark on the Home card → Focus header → completion |
+
+Inside a destination that changes state (for example the Focus `AnimatedContent` between running
+and completed), re-target the shared layout to that branch:
+
+```kotlin
+AnimatedContent(targetState = completed) { isCompleted ->
+    val contentTransition = sharedTransition?.withScope(this)
+    // pass contentTransition to the branch content
+}
+```
+
+`nudgeySharedElement(transition, key)` accepts `null` for previews, tests and single-pane hosts.
+Shared transitions reverse automatically on back/pop.
+
 ## Adding motion
 
 1. Pick the closest duration/easing token; do not add a new value for one screen.

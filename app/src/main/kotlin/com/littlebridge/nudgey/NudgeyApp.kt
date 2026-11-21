@@ -1020,8 +1020,10 @@ private fun MainScaffold() {
                     val focusViewModel: FocusViewModel = koinViewModel()
                     FocusSystemBars()
                     BackHandler { focusViewModel.requestClose() }
+                    val sharedTransition = NudgeySharedTransition(sharedScope, this)
                     FocusRoute(
                         viewModel = focusViewModel,
+                        sharedTransition = sharedTransition,
                         onExit = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(startRoute) {
