@@ -62,6 +62,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +91,7 @@ import com.littlebridge.nudgey.core.analytics.CrashReporter
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.MotionPreferences
+import com.littlebridge.nudgey.core.common.ConnectivityMonitor
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
@@ -101,6 +103,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyAppHealth
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAppHealth
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyNavigationRail
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -115,6 +119,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
+import com.littlebridge.nudgey.core.featureflags.ConfigRefreshResult
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.navigation.AppRoute
@@ -177,29 +182,51 @@ fun NudgeyApp() {
     val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
     val maintenanceRepository = koinInject<MaintenanceRepository>()
     val staticContentRepository = koinInject<StaticContentRepository>()
+    val connectivityMonitor = koinInject<ConnectivityMonitor>()
+    val isOnline by connectivityMonitor.isOnline.collectAsStateWithLifecycle()
+    val syncStatus by syncCoordinator.status.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val googleSignInClient = remember(context) { GoogleSignInClient(context) }
     val authState by authRepository.authState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val remoteRefreshScope = rememberCoroutineScope()
     var lastRemoteRefreshAt by remember { mutableLongStateOf(0L) }
+    var backendDegraded by remember { mutableStateOf(false) }
+    var healthRetrying by remember { mutableStateOf(false) }
+    var wasOnline by remember { mutableStateOf(isOnline) }
 
     suspend fun refreshRemoteState(force: Boolean) {
         val now = SystemClock.elapsedRealtime()
         if (!force && now - lastRemoteRefreshAt < REMOTE_REFRESH_MIN_INTERVAL_MS) return
         lastRemoteRefreshAt = now
-        featureFlags.refresh()
-        // Server-driven activity content: cached snapshot first, then refresh.
-        contentRepository.refresh()
+        val remoteContent = featureFlags.isEnabled(Feature.CONTENT_REMOTE)
+        val flagsResult = runCatching { featureFlags.refresh() }.getOrNull()
+        // Server-driven content: keep the cached snapshot when a fetch fails.
+        val activityContentOk = runCatching { contentRepository.refresh() }.getOrDefault(false)
         updatePolicyRepository.refresh()
         maintenanceRepository.refresh()
-        staticContentRepository.refresh()
+        val staticContentOk = runCatching { staticContentRepository.refresh() }.getOrDefault(false)
+        if (isOnline) {
+            backendDegraded = flagsResult == null ||
+                flagsResult is ConfigRefreshResult.Failed ||
+                (remoteContent && (!activityContentOk || !staticContentOk))
+        }
     }
 
     LaunchedEffect(Unit) {
         authRepository.restore()
         analytics.logEvent("app_open")
         refreshRemoteState(force = true)
+    }
+
+    LaunchedEffect(isOnline) {
+        if (isOnline && !wasOnline) {
+            // Coming back online: refresh immediately and flush queued work
+            // instead of waiting for the next resume or periodic sync.
+            remoteRefreshScope.launch { refreshRemoteState(force = true) }
+            syncCoordinator.requestSync()
+        }
+        wasOnline = isOnline
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -223,9 +250,44 @@ fun NudgeyApp() {
         }
     }
 
+    val syncError = isOnline &&
+        syncStatus.lastError != null &&
+        syncStatus.pendingOperations > 0
+    val retryHealth: () -> Unit = {
+        if (!healthRetrying) {
+            healthRetrying = true
+            remoteRefreshScope.launch {
+                try {
+                    refreshRemoteState(force = true)
+                    syncCoordinator.syncNow()
+                } finally {
+                    healthRetrying = false
+                }
+            }
+        }
+    }
+    val currentRetryHealth = rememberUpdatedState(retryHealth)
+    val appHealth = remember(
+        isOnline,
+        backendDegraded,
+        syncError,
+        syncStatus.pendingOperations,
+        healthRetrying,
+    ) {
+        NudgeyAppHealth(
+            offline = !isOnline,
+            degraded = isOnline && backendDegraded,
+            syncError = syncError,
+            pendingOperations = syncStatus.pendingOperations,
+            retrying = healthRetrying,
+            onRetry = { currentRetryHealth.value() },
+        )
+    }
+
     CompositionLocalProvider(
         LocalReduceMotion provides reduceMotion,
         LocalHapticsEnabled provides hapticsEnabled,
+        LocalNudgeyAppHealth provides appHealth,
     ) {
         when (authState) {
             AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)

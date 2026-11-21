@@ -7,6 +7,25 @@
 
     <string name="home_title">Home</string>
     <string name="home_refresh">Refresh</string>
+    <!-- Global status banners (UI-06) -->
+    <string name="status_offline_title">You’re offline</string>
+    <string name="status_offline_body">Saved content is still available.</string>
+    <string name="status_offline_details">Focus sessions, history, and settings are stored on this device. Sync resumes automatically when you’re back online.</string>
+    <string name="status_degraded_title">Some updates are delayed</string>
+    <string name="status_degraded_body">Saved content is ready to use. We’ll keep trying in the background.</string>
+    <string name="status_degraded_details">Nudgey couldn’t reach the server just now. Nothing was lost, and the app will retry automatically.</string>
+    <string name="status_maintenance_title">Maintenance in progress</string>
+    <string name="status_maintenance_body">Some online features are unavailable right now.</string>
+    <string name="status_maintenance_details">Your saved data stays on this device. Online features return when maintenance finishes.</string>
+    <string name="status_sync_title">Sync paused</string>
+    <string name="status_sync_body">Your changes are saved on this device and will retry automatically.</string>
+    <string name="status_sync_details">Nudgey will keep trying in the background. No data has been lost.</string>
+    <string name="status_error_title">Something didn’t load</string>
+    <string name="status_error_body">Check your connection and try again.</string>
+    <string name="status_error_details">If this keeps happening, try again in a moment. Your saved data is safe.</string>
+    <string name="status_details">Details</string>
+    <string name="status_hide_details">Hide details</string>
+
     <string name="home_empty">No posts yet.</string>
     <string name="error_generic">Something went wrong</string>
     <string name="error_network">Network error</string>

@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FormatQuote
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -68,6 +67,8 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusBanner
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusKind
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyPullToRefresh
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
@@ -1244,36 +1245,15 @@ internal fun ProgressError(
             .padding(bottom = bottomPadding),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = stringResource(Res.string.progress_error),
-                style = MaterialTheme.typography.bodyMedium,
-                color = ProgressColors.TextMuted,
-            )
-            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                    .background(ProgressColors.Lime.copy(alpha = 0.14f))
-                    .border(1.dp, ProgressColors.Lime.copy(alpha = 0.35f), RoundedCornerShape(NudgeyRadius.Medium))
-                    .clickable(role = Role.Button, onClick = onRetry)
-                    .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = null,
-                    tint = ProgressColors.Lime,
-                    modifier = Modifier.size(17.dp),
-                )
-                Text(
-                    text = stringResource(Res.string.retry),
-                    modifier = Modifier.padding(start = 6.dp),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = ProgressColors.Lime,
-                )
-            }
-        }
+        NudgeyStatusBanner(
+            kind = NudgeyStatusKind.ERROR,
+            title = stringResource(Res.string.error_generic),
+            message = stringResource(Res.string.progress_error),
+            onAction = onRetry,
+            modifier = Modifier
+                .padding(horizontal = NudgeySpacing.XLarge)
+                .widthIn(max = 460.dp),
+        )
     }
 }
 

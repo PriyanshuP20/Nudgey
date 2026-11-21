@@ -7,6 +7,25 @@
 
     <string name="home_title">Inicio</string>
     <string name="home_refresh">Actualizar</string>
+    <!-- Global status banners (UI-06) -->
+    <string name="status_offline_title">Estás sin conexión</string>
+    <string name="status_offline_body">El contenido guardado sigue disponible.</string>
+    <string name="status_offline_details">Las sesiones, el historial y los ajustes se guardan en este dispositivo. La sincronización se reanudará cuando vuelvas a estar en línea.</string>
+    <string name="status_degraded_title">Algunas actualizaciones están tardando</string>
+    <string name="status_degraded_body">El contenido guardado está listo. Seguiremos intentándolo en segundo plano.</string>
+    <string name="status_degraded_details">Nudgey no pudo conectar con el servidor ahora mismo. No se perdió nada y la app volverá a intentarlo automáticamente.</string>
+    <string name="status_maintenance_title">Mantenimiento en curso</string>
+    <string name="status_maintenance_body">Algunas funciones en línea no están disponibles ahora mismo.</string>
+    <string name="status_maintenance_details">Tus datos guardados permanecen en este dispositivo. Las funciones en línea volverán cuando termine el mantenimiento.</string>
+    <string name="status_sync_title">Sincronización en pausa</string>
+    <string name="status_sync_body">Tus cambios se guardan en este dispositivo y se reintentarán automáticamente.</string>
+    <string name="status_sync_details">Nudgey seguirá intentándolo en segundo plano. No se ha perdido ningún dato.</string>
+    <string name="status_error_title">Algo no se cargó</string>
+    <string name="status_error_body">Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="status_error_details">Si sigue ocurriendo, inténtalo de nuevo en un momento. Tus datos guardados están seguros.</string>
+    <string name="status_details">Detalles</string>
+    <string name="status_hide_details">Ocultar detalles</string>
+
     <string name="home_empty">Aún no hay publicaciones.</string>
     <string name="error_generic">Algo salió mal</string>
     <string name="error_network">Error de red</string>

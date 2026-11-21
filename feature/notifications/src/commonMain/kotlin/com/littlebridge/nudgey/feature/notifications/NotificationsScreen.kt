@@ -95,6 +95,9 @@ import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusBanner
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusKind
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyPullToRefresh
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
@@ -201,6 +204,12 @@ fun NotificationsScreen(
                 onClearAll = viewModel::requestClearAll,
                 backdrop = glassBackdrop,
             )
+            NudgeyGlobalStatusBanner(
+                modifier = Modifier.padding(
+                    horizontal = NudgeySpacing.XLarge,
+                    vertical = NudgeySpacing.XSmall,
+                ),
+            )
 
             if (twoPane) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -225,53 +234,67 @@ fun NotificationsScreen(
                                 onRefresh = viewModel::refreshFromPull,
                                 modifier = Modifier.fillMaxSize(),
                             ) {
-                                if (!state.permissionGranted) {
-                                    PermissionFeed(
-                                        state = state,
-                                        listState = listState,
-                                        backdrop = glassBackdrop,
-                                        onDismissBanner = viewModel::dismissPermissionBanner,
-                                        onEnable = viewModel::enableNotifications,
-                                        onOpenSettings = viewModel::openNotificationSettings,
-                                        onOpen = { notification ->
-                                            onSelectedNotificationChange(notification.id)
-                                            viewModel.setRead(notification.id, true)
-                                        },
-                                        onAction = viewModel::performAction,
-                                        onDismissAction = viewModel::dismissAction,
-                                        onSetRead = viewModel::setRead,
-                                        onDelete = { id ->
-                                            viewModel.delete(id)
-                                            if (id == selectedNotificationId) {
-                                                onSelectedNotificationChange(null)
-                                            }
-                                        },
-                                        onViewAll = { viewModel.selectCategory(null) },
-                                    )
-                                } else if (state.visibleNotifications.isEmpty()) {
-                                    CategoryEmptyState(
-                                        category = state.selectedCategory,
-                                        onViewAll = { viewModel.selectCategory(null) },
-                                    )
-                                } else {
-                                    NotificationFeed(
-                                        state = state,
-                                        listState = listState,
-                                        selectedId = selectedNotificationId,
-                                        onOpen = { notification ->
-                                            onSelectedNotificationChange(notification.id)
-                                            viewModel.setRead(notification.id, true)
-                                        },
-                                        onAction = viewModel::performAction,
-                                        onDismissAction = viewModel::dismissAction,
-                                        onSetRead = viewModel::setRead,
-                                        onDelete = { id ->
-                                            viewModel.delete(id)
-                                            if (id == selectedNotificationId) {
-                                                onSelectedNotificationChange(null)
-                                            }
-                                        },
-                                    )
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    if (state.failed && state.hasNotifications) {
+                                        NotificationsErrorBanner(
+                                            onRetry = viewModel::retry,
+                                            isRetrying = state.refreshing,
+                                            modifier = Modifier.padding(
+                                                horizontal = NudgeySpacing.XLarge,
+                                                vertical = NudgeySpacing.XSmall,
+                                            ),
+                                        )
+                                    }
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        if (!state.permissionGranted) {
+                                            PermissionFeed(
+                                                state = state,
+                                                listState = listState,
+                                                backdrop = glassBackdrop,
+                                                onDismissBanner = viewModel::dismissPermissionBanner,
+                                                onEnable = viewModel::enableNotifications,
+                                                onOpenSettings = viewModel::openNotificationSettings,
+                                                onOpen = { notification ->
+                                                    onSelectedNotificationChange(notification.id)
+                                                    viewModel.setRead(notification.id, true)
+                                                },
+                                                onAction = viewModel::performAction,
+                                                onDismissAction = viewModel::dismissAction,
+                                                onSetRead = viewModel::setRead,
+                                                onDelete = { id ->
+                                                    viewModel.delete(id)
+                                                    if (id == selectedNotificationId) {
+                                                        onSelectedNotificationChange(null)
+                                                    }
+                                                },
+                                                onViewAll = { viewModel.selectCategory(null) },
+                                            )
+                                        } else if (state.visibleNotifications.isEmpty()) {
+                                            CategoryEmptyState(
+                                                category = state.selectedCategory,
+                                                onViewAll = { viewModel.selectCategory(null) },
+                                            )
+                                        } else {
+                                            NotificationFeed(
+                                                state = state,
+                                                listState = listState,
+                                                selectedId = selectedNotificationId,
+                                                onOpen = { notification ->
+                                                    onSelectedNotificationChange(notification.id)
+                                                    viewModel.setRead(notification.id, true)
+                                                },
+                                                onAction = viewModel::performAction,
+                                                onDismissAction = viewModel::dismissAction,
+                                                onSetRead = viewModel::setRead,
+                                                onDelete = { id ->
+                                                    viewModel.delete(id)
+                                                    if (id == selectedNotificationId) {
+                                                        onSelectedNotificationChange(null)
+                                                    }
+                                                },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -310,64 +333,79 @@ fun NotificationsScreen(
                     onRefresh = viewModel::refreshFromPull,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    when {
-                        !state.loaded -> NotificationsLoading()
-                        state.failed && !state.hasNotifications -> NotificationsError(onRetry = viewModel::retry)
-                        !state.permissionGranted && !state.hasNotifications -> {
-                            if (state.permissionPromptDismissed) {
-                                NotificationsOffState(
-                                    canRequest = state.canRequestPermission,
-                                    onEnable = viewModel::enableNotifications,
-                                    onOpenSettings = viewModel::openNotificationSettings,
-                                )
-                            } else {
-                                PermissionEmptyState(
-                                    canRequest = state.canRequestPermission,
-                                    onEnable = viewModel::enableNotifications,
-                                    onOpenSettings = viewModel::openNotificationSettings,
-                                    onMaybeLater = viewModel::maybeLater,
-                                )
-                            }
-                        }
-                        !state.permissionGranted -> {
-                            PermissionFeed(
-                                state = state,
-                                listState = listState,
-                                backdrop = glassBackdrop,
-                                onDismissBanner = viewModel::dismissPermissionBanner,
-                                onEnable = viewModel::enableNotifications,
-                                onOpenSettings = viewModel::openNotificationSettings,
-                                onOpen = viewModel::openNotification,
-                                onAction = viewModel::performAction,
-                                onDismissAction = viewModel::dismissAction,
-                                onSetRead = viewModel::setRead,
-                                onDelete = viewModel::delete,
-                                onViewAll = { viewModel.selectCategory(null) },
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (state.failed && state.hasNotifications) {
+                            NotificationsErrorBanner(
+                                onRetry = viewModel::retry,
+                                isRetrying = state.refreshing,
+                                modifier = Modifier.padding(
+                                    horizontal = NudgeySpacing.XLarge,
+                                    vertical = NudgeySpacing.XSmall,
+                                ),
                             )
                         }
-                        state.visibleNotifications.isEmpty() -> {
-                            if (state.notifications.isEmpty()) {
-                                AllCaughtUpState(
-                                    onOpenRecommendation = onOpenRecommendation,
-                                )
-                            } else {
-                                CategoryEmptyState(
-                                    category = state.selectedCategory,
-                                    onViewAll = { viewModel.selectCategory(null) },
-                                )
+                        Box(modifier = Modifier.weight(1f)) {
+                            when {
+                                !state.loaded -> NotificationsLoading()
+                                state.failed && !state.hasNotifications ->
+                                    NotificationsError(onRetry = viewModel::retry)
+                                !state.permissionGranted && !state.hasNotifications -> {
+                                    if (state.permissionPromptDismissed) {
+                                        NotificationsOffState(
+                                            canRequest = state.canRequestPermission,
+                                            onEnable = viewModel::enableNotifications,
+                                            onOpenSettings = viewModel::openNotificationSettings,
+                                        )
+                                    } else {
+                                        PermissionEmptyState(
+                                            canRequest = state.canRequestPermission,
+                                            onEnable = viewModel::enableNotifications,
+                                            onOpenSettings = viewModel::openNotificationSettings,
+                                            onMaybeLater = viewModel::maybeLater,
+                                        )
+                                    }
+                                }
+                                !state.permissionGranted -> {
+                                    PermissionFeed(
+                                        state = state,
+                                        listState = listState,
+                                        backdrop = glassBackdrop,
+                                        onDismissBanner = viewModel::dismissPermissionBanner,
+                                        onEnable = viewModel::enableNotifications,
+                                        onOpenSettings = viewModel::openNotificationSettings,
+                                        onOpen = viewModel::openNotification,
+                                        onAction = viewModel::performAction,
+                                        onDismissAction = viewModel::dismissAction,
+                                        onSetRead = viewModel::setRead,
+                                        onDelete = viewModel::delete,
+                                        onViewAll = { viewModel.selectCategory(null) },
+                                    )
+                                }
+                                state.visibleNotifications.isEmpty() -> {
+                                    if (state.notifications.isEmpty()) {
+                                        AllCaughtUpState(
+                                            onOpenRecommendation = onOpenRecommendation,
+                                        )
+                                    } else {
+                                        CategoryEmptyState(
+                                            category = state.selectedCategory,
+                                            onViewAll = { viewModel.selectCategory(null) },
+                                        )
+                                    }
+                                }
+                                else -> {
+                                    NotificationFeed(
+                                        state = state,
+                                        listState = listState,
+                                        selectedId = null,
+                                        onOpen = viewModel::openNotification,
+                                        onAction = viewModel::performAction,
+                                        onDismissAction = viewModel::dismissAction,
+                                        onSetRead = viewModel::setRead,
+                                        onDelete = viewModel::delete,
+                                    )
+                                }
                             }
-                        }
-                        else -> {
-                            NotificationFeed(
-                                state = state,
-                                listState = listState,
-                                selectedId = null,
-                                onOpen = viewModel::openNotification,
-                                onAction = viewModel::performAction,
-                                onDismissAction = viewModel::dismissAction,
-                                onSetRead = viewModel::setRead,
-                                onDelete = viewModel::delete,
-                            )
                         }
                     }
                 }
@@ -1564,36 +1602,33 @@ private fun NotificationsLoading() {
 
 @Composable
 private fun NotificationsError(onRetry: () -> Unit) {
-    val palette = nudgeyTheme().palette
-    Column(
-        modifier = Modifier.fillMaxSize().padding(NudgeySpacing.XXLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(NudgeySpacing.XXLarge),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Outlined.NotificationsOff,
-            contentDescription = null,
-            tint = palette.danger,
-            modifier = Modifier.size(40.dp),
+        NotificationsErrorBanner(
+            onRetry = onRetry,
+            modifier = Modifier.widthIn(max = 460.dp),
         )
-        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-        Text(
-            text = stringResource(Res.string.notifications_error_title),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = palette.textHigh,
-        )
-        Spacer(modifier = Modifier.height(5.dp))
-        Text(
-            text = stringResource(Res.string.notifications_error_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textMid,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-        TextButton(onClick = onRetry) {
-            Text(stringResource(Res.string.retry), color = palette.accentInk)
-        }
     }
+}
+
+@Composable
+private fun NotificationsErrorBanner(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    isRetrying: Boolean = false,
+) {
+    NudgeyStatusBanner(
+        kind = NudgeyStatusKind.ERROR,
+        title = stringResource(Res.string.notifications_error_title),
+        message = stringResource(Res.string.notifications_error_body),
+        onAction = onRetry,
+        isRetrying = isRetrying,
+        modifier = modifier,
+    )
 }
 
 @Composable

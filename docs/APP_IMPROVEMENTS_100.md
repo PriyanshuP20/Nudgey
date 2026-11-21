@@ -114,6 +114,17 @@ Create one banner component for offline, degraded backend, maintenance and sync 
 **Accept:** every data surface uses the component; severity colour meets contrast; retry is idempotent;
 banner is announced by TalkBack.  
 **Touch:** shared UI in `core/designsystem`; `feature/home`, `feature/progress`, `feature/notifications`.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — the shared `NudgeyStatusBanner` covers OFFLINE,
+DEGRADED, MAINTENANCE, SYNC and ERROR with retry and expandable details. Retry is disabled while a
+request is in flight, and the title is a polite live region. `AndroidConnectivityMonitor` tracks a
+validated internet connection (`ACCESS_NETWORK_STATE`), while the shell provides
+`LocalNudgeyAppHealth` to Home, Progress and Notifications; failed remote config/content refreshes
+mark the backend degraded, and sync errors surface only when queued work exists. Notifications and
+Progress load errors now use the same banner. Maintenance stays a blocking gate, which is stronger
+than a banner. Real airplane-mode transitions showed the banner appear and clear on Home and
+Progress; Notifications placement was verified with an injected offline state because Samsung’s build
+blocks ADB Wi-Fi control. Checked at 200% text. `AppHealthTest` 4/4 and `StatusBannerTest` 3/3 cover
+priority order, live-region announcement, details expansion, retry idempotence, and Home wiring.
 
 ### UI-07 — Unified undo snackbar
 **P1 · S · Feedback**  

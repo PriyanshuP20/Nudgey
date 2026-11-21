@@ -97,6 +97,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeySpring
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedKeys
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -187,6 +188,9 @@ fun HomeScreen(
                     .padding(top = NudgeySpacing.Small, bottom = NudgeySpacing.XXLarge + bottomContentPadding)
                     .testTag("home_scroll"),
             ) {
+                NudgeyGlobalStatusBanner(
+                    modifier = Modifier.padding(bottom = NudgeySpacing.Small),
+                )
                 HomeHeader(
                     greeting = greeting,
                     sessionsToday = sessionsToday,
