@@ -57,9 +57,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -94,7 +92,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyUndoHost
+import com.littlebridge.nudgey.core.designsystem.component.rememberNudgeyUndoController
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusKind
@@ -141,21 +140,19 @@ fun NotificationsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
+    val undoController = rememberNudgeyUndoController(snackbar)
     val clearedMessage = stringResource(Res.string.notifications_cleared)
-    val undoLabel = stringResource(Res.string.notifications_undo)
+    val deletedMessage = stringResource(Res.string.notifications_deleted)
 
     LaunchedEffect(viewModel) {
         viewModel.actions.collect(onAction)
     }
-    LaunchedEffect(viewModel) {
-        viewModel.undoEvents.collect { cleared ->
-            val result = snackbar.showSnackbar(
-                message = clearedMessage,
-                actionLabel = undoLabel,
-                duration = SnackbarDuration.Long,
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                viewModel.restoreCleared(cleared)
+    LaunchedEffect(viewModel, undoController) {
+        viewModel.undoEvents.collect { removed ->
+            undoController.show(
+                message = if (removed.size == 1) deletedMessage else clearedMessage,
+            ) {
+                viewModel.restoreCleared(removed)
             }
         }
     }
@@ -411,7 +408,7 @@ fun NotificationsScreen(
                 }
             }
         }
-        NudgeyGlassSnackbarHost(
+        NudgeyUndoHost(
             hostState = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -919,7 +916,9 @@ private fun NotificationCard(
                     Box {
                         IconButton(
                             onClick = { menuExpanded = true },
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("notification_options_${notification.id}"),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.MoreVert,

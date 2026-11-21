@@ -1,5 +1,6 @@
 <resources>
     <string name="retry">Retry</string>
+    <string name="undo">Undo</string>
     <string name="refresh">Refresh</string>
 
     <string name="nav_home">Home</string>
@@ -1065,6 +1066,7 @@
     <string name="notifications_mark_read">Mark as read</string>
     <string name="notifications_mark_unread">Mark as unread</string>
     <string name="notifications_delete">Delete</string>
+    <string name="notifications_deleted">Notification deleted</string>
     <string name="notifications_action_open">Open</string>
     <string name="notifications_action_start">Start now</string>
     <string name="notifications_action_view_progress">View progress</string>

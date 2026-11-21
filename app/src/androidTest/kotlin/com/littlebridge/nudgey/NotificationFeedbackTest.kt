@@ -16,6 +16,7 @@ import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -45,7 +46,7 @@ class NotificationFeedbackTest {
         runCatching {
             runBlocking {
                 val repository = GlobalContext.get().get<NotificationHistoryRepository>()
-                SEEDED_IDS.forEach { repository.delete(it) }
+                (SEEDED_IDS + SINGLE_ID).forEach { repository.delete(it) }
             }
         }
     }
@@ -86,6 +87,36 @@ class NotificationFeedbackTest {
         assertTrue(restoredIds.containsAll(SEEDED_IDS))
     }
 
+
+    @Test
+    fun singleDeleteShowsUndoAndRestoresTheNotification() {
+        launchApp()
+        val repository = GlobalContext.get().get<NotificationHistoryRepository>()
+        runBlocking {
+            repository.delete(SINGLE_ID)
+            repository.add(seedVisible(SINGLE_ID, "Single undo coverage"))
+        }
+
+        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        waitForTag("notifications_screen")
+        waitForTag("notification_options_$SINGLE_ID")
+        composeRule.onNodeWithTag("notification_options_$SINGLE_ID", useUnmergedTree = true)
+            .performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+
+        composeRule.waitUntil(15_000) {
+            composeRule.onAllNodesWithText("Notification deleted")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Undo").performClick()
+
+        composeRule.waitUntil(15_000) {
+            runBlocking {
+                repository.observeAll().first().any { it.id == SINGLE_ID && !it.read }
+            }
+        }
+    }
+
     private fun launchApp() {
         context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
             .edit()
@@ -94,6 +125,17 @@ class NotificationFeedbackTest {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         waitForTag("home_start_focus")
     }
+
+    private fun seedVisible(id: String, title: String) = AppNotification(
+        id = id,
+        category = NotificationCategory.REMINDER,
+        title = title,
+        description = "Created by NotificationFeedbackTest",
+        createdAtEpochMillis = System.currentTimeMillis() + 10_000L,
+        createdEpochDay = LocalDate.now().toEpochDay(),
+        read = false,
+        action = NotificationAction.None,
+    )
 
     private fun seed(id: String, title: String) = AppNotification(
         id = id,
@@ -116,6 +158,7 @@ class NotificationFeedbackTest {
 
     private companion object {
         val SEEDED_IDS = listOf("undo-1", "undo-2")
+        const val SINGLE_ID = "undo-single"
         const val ONBOARDING_PREFS = "nudgey_onboarding"
         const val KEY_VALUE_PROPS_SEEN = "value_props_seen"
     }

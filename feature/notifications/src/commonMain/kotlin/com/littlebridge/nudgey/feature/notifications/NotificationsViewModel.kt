@@ -54,7 +54,10 @@ class NotificationsViewModel(
     private val _actions = MutableSharedFlow<NotificationAction>(extraBufferCapacity = 1)
     val actions: SharedFlow<NotificationAction> = _actions.asSharedFlow()
 
-    /** Emits the cleared snapshot so the UI can offer an undo action. */
+    /**
+     * Emits the removed notification(s) so the UI can restore them exactly.
+     * A single delete emits one item; clear-all emits the whole snapshot.
+     */
     private val _undoEvents = MutableSharedFlow<List<AppNotification>>(extraBufferCapacity = 1)
     val undoEvents: SharedFlow<List<AppNotification>> = _undoEvents.asSharedFlow()
 
@@ -136,8 +139,10 @@ class NotificationsViewModel(
     }
 
     fun delete(id: String) {
+        val removed = _state.value.notifications.firstOrNull { it.id == id } ?: return
         viewModelScope.launch {
             runCatching { history.delete(id) }
+                .onSuccess { _undoEvents.emit(listOf(removed)) }
                 .onFailure { _state.update { it.copy(failed = true) } }
         }
     }

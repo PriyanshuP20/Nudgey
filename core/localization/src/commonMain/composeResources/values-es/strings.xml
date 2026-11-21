@@ -1,5 +1,6 @@
 <resources>
     <string name="retry">Reintentar</string>
+    <string name="undo">Deshacer</string>
     <string name="refresh">Actualizar</string>
 
     <string name="nav_home">Inicio</string>
@@ -1003,6 +1004,7 @@
     <string name="notifications_mark_read">Marcar como leído</string>
     <string name="notifications_mark_unread">Marcar como no leído</string>
     <string name="notifications_delete">Eliminar</string>
+    <string name="notifications_deleted">Notificación eliminada</string>
     <string name="notifications_action_open">Abrir</string>
     <string name="notifications_action_start">Empezar ahora</string>
     <string name="notifications_action_view_progress">Ver progreso</string>

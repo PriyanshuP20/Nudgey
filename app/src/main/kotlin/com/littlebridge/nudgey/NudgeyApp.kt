@@ -2,6 +2,7 @@ package com.littlebridge.nudgey
 
 import android.content.Intent
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -104,8 +105,9 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyAppHealth
+import com.littlebridge.nudgey.core.designsystem.component.LocalScreenReaderActive
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAppHealth
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyUndoHost
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyNavigationRail
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
@@ -187,6 +189,24 @@ fun NudgeyApp() {
     val syncStatus by syncCoordinator.status.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val googleSignInClient = remember(context) { GoogleSignInClient(context) }
+    val accessibilityManager = remember(context) {
+        context.getSystemService(AccessibilityManager::class.java)
+    }
+    var screenReaderActive by remember {
+        mutableStateOf(accessibilityManager?.isTouchExplorationEnabled == true)
+    }
+    DisposableEffect(accessibilityManager) {
+        val manager = accessibilityManager
+        if (manager == null) {
+            onDispose { }
+        } else {
+            val listener = AccessibilityManager.TouchExplorationStateChangeListener { active ->
+                screenReaderActive = active
+            }
+            manager.addTouchExplorationStateChangeListener(listener)
+            onDispose { manager.removeTouchExplorationStateChangeListener(listener) }
+        }
+    }
     val authState by authRepository.authState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val remoteRefreshScope = rememberCoroutineScope()
@@ -288,6 +308,7 @@ fun NudgeyApp() {
         LocalReduceMotion provides reduceMotion,
         LocalHapticsEnabled provides hapticsEnabled,
         LocalNudgeyAppHealth provides appHealth,
+        LocalScreenReaderActive provides screenReaderActive,
     ) {
         when (authState) {
             AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)
@@ -585,7 +606,7 @@ private fun MainScaffold() {
             }
         },
         snackbarHost = {
-            NudgeyGlassSnackbarHost(
+            NudgeyUndoHost(
                 hostState = snackbarHostState,
                 modifier = Modifier.padding(bottom = FloatingNavSnackbarPadding + navigationBarsBottom),
             )

@@ -132,6 +132,15 @@ Standardise undo for notification clear, local data deletion, habit uncheck and 
 actions, with a single timeout policy and placement above the nav bar.
 **Accept:** one component; undo restores state exactly; timeout is paused while TalkBack is focused.  
 **Touch:** `feature/notifications`, `feature/settings`, shared snackbar host.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — one `NudgeyUndoHost` + `NudgeyUndoController`
+implements the undo policy: 10 seconds normally, and indefinite with an explicit dismiss action while
+TalkBack/touch exploration is active so the timeout cannot expire mid-navigation. Notifications now
+restore both a single deleted item and a clear-all snapshot exactly (id, read state, timestamp and
+action intact), and both use the shared host. The app-level host used by Settings feedback keeps the
+same glass styling and sits above the floating navigation bar. Irreversible “Delete all local data”
+remains behind its confirmation dialog instead of pretending to be undoable; the shipped app has no
+habit-uncheck surface. Unit tests cover the timeout policy and exact restore; device tests cover the
+empty-host action, the TalkBack dismiss affordance, clear-all undo, and single-delete undo.
 
 ### UI-08 — Empty-state illustration system
 **P1 · M · States**  

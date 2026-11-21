@@ -155,6 +155,40 @@ class NotificationsViewModelTest {
         }
     }
 
+    @Test
+    fun `deleting one notification restores it exactly`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val history = FakeHistory()
+            val original = notification("a").copy(title = "Exact copy", read = true)
+            history.seed(original, notification("b"))
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+
+            val undoSnapshots = mutableListOf<List<AppNotification>>()
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.undoEvents.collect { undoSnapshots += it }
+            }
+            advanceUntilIdle()
+
+            viewModel.delete("a")
+            advanceUntilIdle()
+
+            assertEquals(1, undoSnapshots.size)
+            assertEquals(original, undoSnapshots.single().single())
+            assertEquals(listOf("b"), history.items.value.map { it.id })
+
+            viewModel.restoreCleared(undoSnapshots.single())
+            advanceUntilIdle()
+
+            assertEquals(setOf("a", "b"), history.items.value.map { it.id }.toSet())
+            assertEquals(original, history.items.value.first { it.id == "a" })
+
+            collector.cancel()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     private fun notification(id: String) = AppNotification(
         id = id,
         category = NotificationCategory.REMINDER,

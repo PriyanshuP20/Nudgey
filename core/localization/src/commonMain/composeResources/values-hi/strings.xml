@@ -1,5 +1,6 @@
 <resources>
     <string name="retry">पुनः प्रयास करें</string>
+    <string name="undo">पूर्ववत करें</string>
     <string name="refresh">ताज़ा करें</string>
 
     <string name="nav_home">होम</string>
@@ -1003,6 +1004,7 @@
     <string name="notifications_mark_read">पढ़ा हुआ करें</string>
     <string name="notifications_mark_unread">बिना पढ़ा करें</string>
     <string name="notifications_delete">हटाएँ</string>
+    <string name="notifications_deleted">सूचना हटा दी गई</string>
     <string name="notifications_action_open">खोलें</string>
     <string name="notifications_action_start">अभी शुरू करें</string>
     <string name="notifications_action_view_progress">प्रगति देखें</string>
