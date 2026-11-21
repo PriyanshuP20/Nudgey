@@ -65,6 +65,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -82,6 +85,7 @@ import com.littlebridge.nudgey.core.common.AppError
 import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.common.AppLog
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
+import com.littlebridge.nudgey.core.common.validation.ValidationError
 import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
@@ -97,12 +101,17 @@ import com.littlebridge.nudgey.feature.auth.resources.auth_background
 import com.littlebridge.nudgey.feature.auth.resources.google_g
 import com.littlebridge.nudgey.localization.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+
+/** A dismissed or stalled Google sheet should never leave the form spinning. */
+private const val GOOGLE_PROMPT_TIMEOUT_MS = 90_000L
 
 private val CardShape = RoundedCornerShape(NudgeyRadius.XXLarge)
 private val FieldShape = RoundedCornerShape(17.dp)
@@ -237,15 +246,21 @@ fun LoginScreen(
                 loading = uiState.action == LoginAction.GOOGLE,
                 enabled = !uiState.isLoading,
                 onClick = {
-                    if (!uiState.isLoading) {
+                    if (viewModel.beginGooglePrompt()) {
                         scope.launch {
                             val token = try {
-                                onRequestGoogleIdToken()
+                                withTimeoutOrNull(GOOGLE_PROMPT_TIMEOUT_MS) {
+                                    onRequestGoogleIdToken()
+                                }
                             } catch (_: Throwable) {
                                 viewModel.onGoogleError()
                                 null
                             }
-                            if (token != null) viewModel.signInWithGoogle(token)
+                            if (token != null) {
+                                viewModel.signInWithGoogle(token)
+                            } else {
+                                viewModel.onGoogleCancelled()
+                            }
                         }
                     }
                 },
@@ -339,6 +354,11 @@ private fun AuthCard(
                     onNext = { focusManager.moveFocus(FocusDirection.Down) },
                 ),
                 enabled = !state.isLoading,
+                error = when (state.nameError) {
+                    ValidationError.BLANK -> stringResource(Res.string.validation_name_required)
+                    ValidationError.TOO_LONG -> stringResource(Res.string.validation_name_long)
+                    else -> null
+                },
             )
             Spacer(Modifier.height(10.dp))
         }
@@ -361,6 +381,11 @@ private fun AuthCard(
                 onNext = { focusManager.moveFocus(FocusDirection.Down) },
             ),
             enabled = !state.isLoading,
+            error = when (state.emailError) {
+                ValidationError.BLANK -> stringResource(Res.string.validation_email_required)
+                ValidationError.INVALID_EMAIL -> stringResource(Res.string.validation_email_invalid)
+                else -> null
+            },
         )
         Spacer(Modifier.height(10.dp))
         AuthField(
@@ -455,6 +480,7 @@ private fun AuthField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     enabled: Boolean = true,
+    error: String? = null,
 ) {
     val palette = nudgeyTheme().palette
     OutlinedTextField(
@@ -462,6 +488,19 @@ private fun AuthField(
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
+        isError = error != null,
+        supportingText = if (error != null) {
+            {
+                Text(
+                    text = error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        } else {
+            null
+        },
         placeholder = {
             Text(
                 text = placeholder,
@@ -488,6 +527,8 @@ private fun AuthField(
             focusedBorderColor = palette.accent.copy(alpha = 0.55f),
             unfocusedBorderColor = palette.glassBorderTop,
             disabledBorderColor = palette.glassBorderBottom,
+            errorBorderColor = MaterialTheme.colorScheme.error,
+            errorContainerColor = palette.glassTintTop.copy(alpha = 0.20f),
             focusedLeadingIconColor = palette.textHigh,
             unfocusedLeadingIconColor = palette.textLow,
             disabledLeadingIconColor = palette.textFaint,
@@ -765,7 +806,8 @@ private fun authErrorText(error: AppError): String = when (error) {
     is AuthError.EmailInUse -> stringResource(Res.string.error_email_in_use)
     is AuthError.DifferentSignInMethod -> stringResource(Res.string.error_different_sign_in_method)
     is AuthError.WeakPassword -> stringResource(Res.string.error_weak_password)
-    is AuthError.UserNotFound -> stringResource(Res.string.error_user_not_found)
+    // Sign-in must not disclose whether an account exists.
+    is AuthError.UserNotFound -> stringResource(Res.string.error_invalid_credentials)
     is AuthError.SessionExpired -> stringResource(Res.string.error_session_expired)
     is AuthError.Network -> stringResource(Res.string.error_network)
     is AuthError.Unknown -> stringResource(Res.string.error_generic)
@@ -812,10 +854,12 @@ fun GuestUpgradeScreen(
     }
 
     fun requestGoogle(signIn: Boolean) {
-        if (uiState.isLoading) return
+        if (!viewModel.beginGooglePrompt()) return
         scope.launch {
             val token = try {
-                onRequestGoogleIdToken()
+                withTimeoutOrNull(GOOGLE_PROMPT_TIMEOUT_MS) {
+                    onRequestGoogleIdToken()
+                }
             } catch (_: Throwable) {
                 viewModel.onGoogleError()
                 null
@@ -827,6 +871,8 @@ fun GuestUpgradeScreen(
                 } else {
                     viewModel.linkWithGoogle(token)
                 }
+            } else {
+                viewModel.onGoogleCancelled()
             }
         }
     }
@@ -1015,6 +1061,11 @@ fun GuestUpgradeScreen(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) },
                         ),
                         enabled = !uiState.isLoading,
+                        error = when (uiState.nameError) {
+                            ValidationError.BLANK -> stringResource(Res.string.validation_name_required)
+                            ValidationError.TOO_LONG -> stringResource(Res.string.validation_name_long)
+                            else -> null
+                        },
                     )
                     Spacer(Modifier.height(10.dp))
                 }
@@ -1037,6 +1088,11 @@ fun GuestUpgradeScreen(
                         onNext = { focusManager.moveFocus(FocusDirection.Down) },
                     ),
                     enabled = !uiState.isLoading,
+                    error = when (uiState.emailError) {
+                        ValidationError.BLANK -> stringResource(Res.string.validation_email_required)
+                        ValidationError.INVALID_EMAIL -> stringResource(Res.string.validation_email_invalid)
+                        else -> null
+                    },
                 )
                 Spacer(Modifier.height(10.dp))
                 AuthField(
@@ -1197,6 +1253,7 @@ fun GuestUpgradeScreen(
             onCancel = {
                 showGoogleChoice = false
                 pendingGoogleToken = null
+                viewModel.onGoogleCancelled()
             },
         )
     }
@@ -1674,18 +1731,14 @@ private fun GuestConfirmDialog(
                 color = palette.textMid,
             )
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = onConfirm,
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (destructive) palette.danger else palette.accent,
-                    contentColor = if (destructive) palette.onDanger else palette.onAccent,
-                ),
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+            TextButton(
+                onClick = onCancel,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
             ) {
-                Text(confirmLabel, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(Res.string.auth_cancel))
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             if (secondaryLabel != null && onSecondary != null) {
                 TextButton(
                     onClick = onSecondary,
@@ -1696,12 +1749,16 @@ private fun GuestConfirmDialog(
                 }
                 Spacer(Modifier.height(4.dp))
             }
-            TextButton(
-                onClick = onCancel,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
+            Button(
+                onClick = onConfirm,
+                shape = PillShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (destructive) palette.danger else palette.accent,
+                    contentColor = if (destructive) palette.onDanger else palette.onAccent,
+                ),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
-                Text(stringResource(Res.string.auth_cancel))
+                Text(confirmLabel, fontWeight = FontWeight.SemiBold)
             }
         }
     }

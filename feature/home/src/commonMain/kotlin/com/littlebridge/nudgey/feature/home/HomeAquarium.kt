@@ -1,6 +1,5 @@
 package com.littlebridge.nudgey.feature.home
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -14,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.component.drawOceanFish
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import kotlin.math.sin
@@ -44,7 +44,10 @@ internal fun OceanHomeAquarium(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 26000, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.MaxDrift,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "homeAquariumSwim",

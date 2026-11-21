@@ -98,7 +98,7 @@
                 android:contentDescription="@null"
                 android:src="@drawable/ocean_ic_notification_wave" />
 
-            <TextView
+            <Chronometer
                 android:id="@+id/notification_expanded_remaining"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -107,7 +107,8 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#4FE3D0"
-                android:textSize="21sp" />
+                android:textSize="21sp"
+                    android:countDown="true" />
 
             <TextView
                 android:id="@+id/notification_expanded_remaining_label"

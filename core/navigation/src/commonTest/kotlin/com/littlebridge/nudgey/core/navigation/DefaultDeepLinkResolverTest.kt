@@ -40,6 +40,19 @@ class DefaultDeepLinkResolverTest {
     }
 
     @Test
+    fun settingsRowIsCarriedAsAnArgument() {
+        assertEquals(
+            DeepLinkTarget(
+                AppRoute.Settings.route,
+                arguments = mapOf("settings_row" to "notifications"),
+            ),
+            assertIs<DeepLinkResolution.Allowed>(
+                resolver.resolve("nudgey://settings/notifications"),
+            ).target,
+        )
+    }
+
+    @Test
     fun unknownSchemeIsRejected() {
         assertIs<DeepLinkResolution.Unknown>(resolver.resolve("https://example.com/home"))
     }

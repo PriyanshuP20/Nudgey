@@ -66,6 +66,62 @@ class PaletteContrastTest {
         }
     }
 
+
+    @Test
+    fun `all text roles meet aa on both glass stops`() {
+        palettes.forEach { (name, palette) ->
+            val base = palette.backdropGradient.first()
+            listOf(
+                "glassTop" to palette.glassTintTop,
+                "glassBottom" to palette.glassTintBottom,
+                "glassOverlay" to palette.glassOverlaySolid,
+            ).forEach { (surfaceName, tint) ->
+                val background = tint.compositeOver(base)
+                assertAtLeast(name, "textHigh/$surfaceName", palette.textHigh, background, 4.5)
+                assertAtLeast(name, "textMid/$surfaceName", palette.textMid, background, 4.5)
+                assertAtLeast(name, "textLow/$surfaceName", palette.textLow, background, 4.5)
+            }
+        }
+    }
+
+    @Test
+    fun `primary controls and chart series meet contrast`() {
+        palettes.forEach { (name, palette) ->
+            assertAtLeast(name, "onAccent", palette.onAccent, palette.accent, 4.5)
+            assertAtLeast(name, "onDanger", palette.onDanger, palette.danger, 4.5)
+            val base = palette.backdropGradient.first()
+            assertAtLeast(name, "accent icon", palette.accentInk, base, 3.0)
+            assertAtLeast(name, "accent series", palette.accent, base, 3.0)
+            assertAtLeast(name, "secondary series", palette.accentSecondary, base, 3.0)
+            assertAtLeast(name, "tertiary series", palette.accentTertiary, base, 3.0)
+            assertAtLeast(name, "danger icon", palette.danger, base, 3.0)
+        }
+    }
+
+    @Test
+    fun `navigation active state meets contrast on its fill`() {
+        palettes.forEach { (name, palette) ->
+            val nav = palette.nav
+            listOf(nav.activeFillTop, nav.activeFillBottom).forEach { fill ->
+                assertAtLeast(name, "active icon", nav.activeIcon, fill, 3.0)
+                assertAtLeast(name, "active label", nav.activeLabel, fill, 3.0)
+            }
+        }
+    }
+
+
+    @Test
+    fun `disabled text and active control borders meet non-text contrast`() {
+        palettes.forEach { (name, palette) ->
+            val base = palette.backdropGradient.first()
+            val glass = palette.glassTintTop.compositeOver(base)
+            assertAtLeast(name, "textFaint/base", palette.textFaint, base, 3.0)
+            assertAtLeast(name, "textFaint/glass", palette.textFaint, glass, 3.0)
+            val nav = palette.nav
+            assertAtLeast(name, "active border", nav.activeBorder, nav.activeFillTop, 3.0)
+        }
+    }
+
     private fun assertAtLeast(name: String, role: String, fg: Color, bg: Color, minimum: Double) {
         val ratio = contrastRatio(fg, bg)
         assertTrue(

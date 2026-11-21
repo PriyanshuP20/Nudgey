@@ -16,6 +16,8 @@ class AndroidDeviceInfoProvider(context: Context) : DeviceInfoProvider {
     // The backend validates appVersion as semver, while Android versionName is
     // often "1.0". Normalise without changing the manifest value.
     override val appVersion: String = normalizeSemver(BuildConfig.VERSION_NAME)
+    override val appVersionName: String = BuildConfig.VERSION_NAME
+    override val appVersionCode: Long = BuildConfig.VERSION_CODE.toLong()
     override val platform: String = "android"
     override val locale: String = Locale.getDefault().toLanguageTag()
     override val deviceModel: String? = Build.MODEL

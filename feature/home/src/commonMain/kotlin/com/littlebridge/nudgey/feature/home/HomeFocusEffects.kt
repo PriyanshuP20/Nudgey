@@ -1,13 +1,12 @@
 package com.littlebridge.nudgey.feature.home
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -55,7 +54,10 @@ internal fun FocusCardSurface(
         initialValue = 0.17f,
         targetValue = 0.31f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4_200, easing = FastOutSlowInEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.FocusGlow,
+                easing = NudgeyMotion.StandardEasing,
+            ),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "focusGlowAlpha",
@@ -65,7 +67,10 @@ internal fun FocusCardSurface(
         initialValue = 1.0f,
         targetValue = 1.018f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4_200, easing = FastOutSlowInEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.FocusGlow,
+                easing = NudgeyMotion.StandardEasing,
+            ),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "focusGlowScale",
@@ -76,7 +81,10 @@ internal fun FocusCardSurface(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 10_000, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.HomeFocus,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "focusOrbit",

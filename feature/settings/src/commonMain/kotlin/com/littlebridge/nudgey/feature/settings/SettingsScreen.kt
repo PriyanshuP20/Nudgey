@@ -1,6 +1,5 @@
 package com.littlebridge.nudgey.feature.settings
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -31,12 +31,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.Logout
@@ -44,20 +49,32 @@ import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -66,11 +83,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -83,7 +99,11 @@ import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.common.LauncherIcon
 import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.UrlOpener
-import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.common.DeviceInfoProvider
+import com.littlebridge.nudgey.core.domain.backup.CsvImportPreview
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -117,9 +137,19 @@ fun SettingsScreen(
     onBack: () -> Unit = {},
     onFocusModeClick: () -> Unit = {},
     onOpenDndSettings: () -> Unit = {},
+    initialRow: String? = null,
+    onRowHandled: () -> Unit = {},
+    dndAccessGranted: Boolean = false,
+    onRefreshDndAccess: () -> Unit = {},
     onOpenSystemNotificationSettings: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onHelpClick: () -> Unit = {},
     onExportData: () -> Unit = {},
+    onExportCsv: () -> Unit = {},
+    onImportData: () -> Unit = {},
+    importPreview: CsvImportPreview? = null,
+    onConfirmImport: () -> Unit = {},
+    onCancelImport: () -> Unit = {},
     onDeleteData: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
     onUpgradeGuest: () -> Unit = {},
@@ -130,16 +160,31 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshNotificationPermission()
+        onRefreshDndAccess()
     }
     SettingsContent(
         state = uiState,
         onBack = onBack,
         onFocusModeClick = onFocusModeClick,
         onOpenDndSettings = onOpenDndSettings,
+        initialRow = initialRow,
+        onRowHandled = onRowHandled,
+        dndAccessGranted = dndAccessGranted,
         onOpenSystemNotificationSettings = onOpenSystemNotificationSettings,
         onRequestNotificationPermission = viewModel::requestNotificationPermission,
+        onDigestEnabledChange = viewModel::setDigestEnabled,
+        onDigestFrequencyChange = viewModel::setDigestFrequency,
+        onDigestRemindersChange = viewModel::setDigestReminders,
+        onDigestUpdatesChange = viewModel::setDigestUpdates,
+        onDigestTipsChange = viewModel::setDigestTips,
         onProfileClick = onProfileClick,
+        onHelpClick = onHelpClick,
         onExportData = onExportData,
+        onExportCsv = onExportCsv,
+        onImportData = onImportData,
+        importPreview = importPreview,
+        onConfirmImport = onConfirmImport,
+        onCancelImport = onCancelImport,
         onDeleteData = onDeleteData,
         onDeleteAccount = onDeleteAccount,
         onUpgradeGuest = onUpgradeGuest,
@@ -165,10 +210,24 @@ private fun SettingsContent(
     onBack: () -> Unit,
     onFocusModeClick: () -> Unit,
     onOpenDndSettings: () -> Unit,
+    initialRow: String?,
+    onRowHandled: () -> Unit,
+    dndAccessGranted: Boolean,
     onOpenSystemNotificationSettings: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
+    onDigestEnabledChange: (Boolean) -> Unit,
+    onDigestFrequencyChange: (com.littlebridge.nudgey.core.domain.notification.NotificationDigestFrequency) -> Unit,
+    onDigestRemindersChange: (Boolean) -> Unit,
+    onDigestUpdatesChange: (Boolean) -> Unit,
+    onDigestTipsChange: (Boolean) -> Unit,
     onProfileClick: () -> Unit,
+    onHelpClick: () -> Unit,
     onExportData: () -> Unit,
+    onExportCsv: () -> Unit,
+    onImportData: () -> Unit,
+    importPreview: CsvImportPreview?,
+    onConfirmImport: () -> Unit,
+    onCancelImport: () -> Unit,
     onDeleteData: () -> Unit,
     onDeleteAccount: () -> Unit,
     onUpgradeGuest: () -> Unit,
@@ -187,21 +246,197 @@ private fun SettingsContent(
     modifier: Modifier = Modifier,
 ) {
     val urlOpener = koinInject<UrlOpener>()
+    val deviceInfo = koinInject<DeviceInfoProvider>()
 
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
     var showDeleteDataDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showLogOutDialog by remember { mutableStateOf(false) }
     val palette = nudgeyTheme().palette
+    val haptics = rememberNudgeyHaptics()
     val accountName = state.accountName?.takeIf { it.isNotBlank() }
         ?: state.accountEmail?.substringBefore('@')?.takeIf { it.isNotBlank() }
         ?: stringResource(Res.string.profile_guest_name)
+    var query by rememberSaveable { mutableStateOf("") }
+    var recentIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
+
+    val openRow: (String) -> Unit = { id ->
+        recentIds = (listOf(id) + recentIds).distinct().take(3)
+        when (id) {
+            "appearance" -> dialog = SettingsDialog.Appearance
+            "language" -> dialog = SettingsDialog.Language
+            "notifications" -> dialog = SettingsDialog.Notifications
+            "dnd" -> dialog = SettingsDialog.Dnd
+            "about", "licences", "privacy", "terms", "support" -> dialog = SettingsDialog.About
+            "accessibility" -> dialog = SettingsDialog.Accessibility
+            "developer" -> if (state.debugTools) dialog = SettingsDialog.Developer
+            "profile" -> onProfileClick()
+            "help" -> onHelpClick()
+            "focus" -> onFocusModeClick()
+            "export" -> onExportData()
+            "exportCsv" -> onExportCsv()
+            "import" -> onImportData()
+            "deleteData" -> showDeleteDataDialog = true
+            "deleteAccount" -> showDeleteAccountDialog = true
+            "logout" -> showLogOutDialog = true
+        }
+    }
+    val searchEntries = listOf(
+        SettingsSearchEntry(
+            id = "appearance",
+            title = stringResource(Res.string.settings_appearance),
+            synonyms = "theme dark mode light mode colours colors color icon launcher",
+            action = { openRow("appearance") },
+        ),
+        SettingsSearchEntry(
+            id = "language",
+            title = stringResource(Res.string.settings_language),
+            synonyms = "language locale English Hindi Spanish translation",
+            action = { openRow("language") },
+        ),
+        SettingsSearchEntry(
+            id = "notifications",
+            title = stringResource(Res.string.settings_notifications_title),
+            synonyms = "notifications alerts reminders permission digest quiet hours",
+            action = { openRow("notifications") },
+        ),
+        SettingsSearchEntry(
+            id = "dnd",
+            title = stringResource(Res.string.settings_dnd_title),
+            synonyms = "do not disturb silence focus interruptions",
+            action = { openRow("dnd") },
+        ),
+        SettingsSearchEntry(
+            id = "focus",
+            title = stringResource(Res.string.settings_focus_mode),
+            synonyms = "focus mode timer session goals",
+            action = { openRow("focus") },
+        ),
+        SettingsSearchEntry(
+            id = "profile",
+            title = stringResource(Res.string.profile_details_title),
+            synonyms = "profile account name avatar photo email",
+            action = { openRow("profile") },
+        ),
+        SettingsSearchEntry(
+            id = "accessibility",
+            title = stringResource(Res.string.settings_accessibility),
+            synonyms = "reduce motion animation haptics vibration accessibility",
+            action = { openRow("accessibility") },
+        ),
+        SettingsSearchEntry(
+            id = "export",
+            title = stringResource(Res.string.settings_export_data),
+            synonyms = "export backup download data json",
+            action = { openRow("export") },
+        ),
+        SettingsSearchEntry(
+            id = "exportCsv",
+            title = stringResource(Res.string.settings_export_csv),
+            synonyms = "csv spreadsheet sessions journal export backup",
+            action = { openRow("exportCsv") },
+        ),
+        SettingsSearchEntry(
+            id = "import",
+            title = stringResource(Res.string.settings_import_data),
+            synonyms = "import restore csv json backup upload",
+            action = { openRow("import") },
+        ),
+        SettingsSearchEntry(
+            id = "deleteData",
+            title = stringResource(Res.string.settings_delete_data_title),
+            synonyms = "delete data erase clear remove all",
+            action = { openRow("deleteData") },
+        ),
+        SettingsSearchEntry(
+            id = "deleteAccount",
+            title = stringResource(Res.string.settings_delete_account_title),
+            synonyms = "delete account close remove",
+            action = { openRow("deleteAccount") },
+        ),
+        SettingsSearchEntry(
+            id = "logout",
+            title = stringResource(Res.string.settings_log_out),
+            synonyms = "log out sign out leave account",
+            action = { openRow("logout") },
+        ),
+        SettingsSearchEntry(
+            id = "help",
+            title = stringResource(Res.string.help_title),
+            synonyms = "help faq support article how to sync privacy",
+            action = { openRow("help") },
+        ),
+        SettingsSearchEntry(
+            id = "about",
+            title = stringResource(Res.string.settings_about_row),
+            synonyms = "about version build licences legal privacy terms support diagnostics",
+            action = { openRow("about") },
+        ),
+    )
+    val allEntries = searchEntries + if (state.debugTools) {
+        listOf(
+            SettingsSearchEntry(
+                id = "developer",
+                title = stringResource(Res.string.settings_developer),
+                synonyms = "developer debug feature flags diagnostics test events",
+                action = { openRow("developer") },
+            ),
+        )
+    } else {
+        emptyList()
+    }
+    val filteredEntries = if (query.isBlank()) {
+        emptyList()
+    } else {
+        allEntries.filter { it.matches(query) }
+    }
+    val recentEntries = recentIds.mapNotNull { id -> allEntries.firstOrNull { it.id == id } }
+    LaunchedEffect(initialRow) {
+        val row = initialRow ?: return@LaunchedEffect
+        openRow(row)
+        onRowHandled()
+    }
 
     SettingsPage(modifier = modifier, bottomContentPadding = bottomContentPadding) {
         SettingsHero(onBack = onBack)
         val wide = LocalWideContent.current
-        Box(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
-            if (wide) {
+        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+            SettingsSearchField(
+                query = query,
+                onQueryChange = { query = it },
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            if (query.isNotBlank()) {
+                SettingsSearchResults(
+                    entries = filteredEntries,
+                    query = query,
+                )
+            } else {
+                if (recentEntries.isNotEmpty()) {
+                    SettingsSectionLabel(stringResource(Res.string.settings_recent))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                    GlassSection(modifier = Modifier.fillMaxWidth()) {
+                        recentEntries.forEachIndexed { index, entry ->
+                            SettingsRow(
+                                title = entry.title,
+                                onClick = entry.action,
+                                leading = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Search,
+                                        contentDescription = null,
+                                        tint = SettingsColors.TextMuted,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                                modifier = Modifier.testTag("settings_recent_${entry.id}"),
+                            )
+                            if (index != recentEntries.lastIndex) SettingsDivider()
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                }
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    if (wide) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -226,6 +461,7 @@ private fun SettingsContent(
                             onFocusModeClick = onFocusModeClick,
                             onNotificationsClick = { dialog = SettingsDialog.Notifications },
                             onDndClick = { dialog = SettingsDialog.Dnd },
+                            dndAccessGranted = dndAccessGranted,
                         )
                         Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                         SettingsPersonalizationSection(
@@ -251,12 +487,15 @@ private fun SettingsContent(
                             telemetryConsentGranted = state.telemetryConsentGranted,
                             onTelemetryConsentChange = onTelemetryConsentChange,
                             onExportData = onExportData,
+                            onExportCsv = onExportCsv,
+                            onImportData = onImportData,
                             onDeleteDataRequest = { showDeleteDataDialog = true },
                             onDeleteAccountRequest = { showDeleteAccountDialog = true },
                         )
                         Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                         SettingsAboutSection(
                             debugTools = state.debugTools,
+                            onHelpClick = onHelpClick,
                             onAboutClick = { dialog = SettingsDialog.About },
                             onDeveloperClick = { dialog = SettingsDialog.Developer },
                         )
@@ -280,6 +519,7 @@ private fun SettingsContent(
                         onFocusModeClick = onFocusModeClick,
                         onNotificationsClick = { dialog = SettingsDialog.Notifications },
                         onDndClick = { dialog = SettingsDialog.Dnd },
+                        dndAccessGranted = dndAccessGranted,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     SettingsPersonalizationSection(
@@ -299,12 +539,15 @@ private fun SettingsContent(
                         telemetryConsentGranted = state.telemetryConsentGranted,
                         onTelemetryConsentChange = onTelemetryConsentChange,
                         onExportData = onExportData,
+                        onExportCsv = onExportCsv,
+                        onImportData = onImportData,
                         onDeleteDataRequest = { showDeleteDataDialog = true },
                         onDeleteAccountRequest = { showDeleteAccountDialog = true },
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     SettingsAboutSection(
                         debugTools = state.debugTools,
+                        onHelpClick = onHelpClick,
                         onAboutClick = { dialog = SettingsDialog.About },
                         onDeveloperClick = { dialog = SettingsDialog.Developer },
                     )
@@ -313,6 +556,55 @@ private fun SettingsContent(
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 }
             }
+        }
+                }
+            }
+        }
+
+    if (importPreview != null) {
+        NudgeySettingsDialog(
+            title = stringResource(Res.string.settings_import_preview_title),
+            onDismiss = onCancelImport,
+        ) {
+            SettingsDialogBody(
+                stringResource(
+                    Res.string.settings_import_preview_body,
+                    importPreview.format,
+                    importPreview.sessions,
+                    importPreview.reflections,
+                    importPreview.duplicates,
+                    importPreview.invalid,
+                ),
+            )
+            if (importPreview.issues.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                importPreview.issues.take(3).forEach { issue ->
+                    Text(
+                        text = stringResource(
+                            Res.string.settings_import_issue,
+                            issue.row,
+                            issue.message,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SettingsColors.Coral,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            SettingsDialogAction(
+                label = stringResource(Res.string.settings_cancel),
+                onClick = onCancelImport,
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            SettingsDialogAction(
+                label = stringResource(Res.string.settings_import_confirm),
+                onClick = onConfirmImport,
+                modifier = Modifier.fillMaxWidth(),
+                primary = true,
+                enabled = importPreview.canImport,
+            )
         }
     }
 
@@ -324,20 +616,22 @@ private fun SettingsContent(
             SettingsDialogBody(stringResource(Res.string.settings_delete_data_body))
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             SettingsDialogAction(
-                label = stringResource(Res.string.settings_delete_data_confirm),
-                onClick = {
-                    showDeleteDataDialog = false
-                    onDeleteData()
-                },
+                label = stringResource(Res.string.settings_cancel),
+                onClick = { showDeleteDataDialog = false },
                 modifier = Modifier.fillMaxWidth(),
                 primary = false,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             SettingsDialogAction(
-                label = stringResource(Res.string.settings_cancel),
-                onClick = { showDeleteDataDialog = false },
+                label = stringResource(Res.string.settings_delete_data_confirm),
+                onClick = {
+                    haptics.perform(NudgeyHaptic.DESTRUCTIVE_CONFIRM)
+                    showDeleteDataDialog = false
+                    onDeleteData()
+                },
                 modifier = Modifier.fillMaxWidth(),
-                primary = false,
+                primary = true,
+                destructive = true,
             )
         }
     }
@@ -363,6 +657,13 @@ private fun SettingsContent(
                 ),
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            SettingsDialogAction(
+                label = stringResource(Res.string.settings_cancel),
+                onClick = { showLogOutDialog = false },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             if (state.isGuest) {
                 SettingsDialogAction(
                     label = stringResource(Res.string.settings_guest_logout_create),
@@ -382,6 +683,7 @@ private fun SettingsContent(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     primary = false,
+                    destructive = true,
                 )
             } else {
                 SettingsDialogAction(
@@ -394,13 +696,6 @@ private fun SettingsContent(
                     primary = true,
                 )
             }
-            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-            SettingsDialogAction(
-                label = stringResource(Res.string.settings_cancel),
-                onClick = { showLogOutDialog = false },
-                modifier = Modifier.fillMaxWidth(),
-                primary = false,
-            )
         }
     }
 
@@ -412,20 +707,22 @@ private fun SettingsContent(
             SettingsDialogBody(stringResource(Res.string.settings_delete_account_body))
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             SettingsDialogAction(
-                label = stringResource(Res.string.settings_delete_account_confirm),
-                onClick = {
-                    showDeleteAccountDialog = false
-                    onDeleteAccount()
-                },
+                label = stringResource(Res.string.settings_cancel),
+                onClick = { showDeleteAccountDialog = false },
                 modifier = Modifier.fillMaxWidth(),
                 primary = false,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             SettingsDialogAction(
-                label = stringResource(Res.string.settings_cancel),
-                onClick = { showDeleteAccountDialog = false },
+                label = stringResource(Res.string.settings_delete_account_confirm),
+                onClick = {
+                    haptics.perform(NudgeyHaptic.DESTRUCTIVE_CONFIRM)
+                    showDeleteAccountDialog = false
+                    onDeleteAccount()
+                },
                 modifier = Modifier.fillMaxWidth(),
-                primary = false,
+                primary = true,
+                destructive = true,
             )
         }
     }
@@ -436,12 +733,24 @@ private fun SettingsContent(
             requestable = state.notificationPermissionRequestable,
             onRequestPermission = onRequestNotificationPermission,
             onOpenSystemSettings = onOpenSystemNotificationSettings,
+            digest = state.notificationDigest,
+            onDigestEnabledChange = onDigestEnabledChange,
+            onDigestFrequencyChange = onDigestFrequencyChange,
+            onDigestRemindersChange = onDigestRemindersChange,
+            onDigestUpdatesChange = onDigestUpdatesChange,
+            onDigestTipsChange = onDigestTipsChange,
             onDismiss = { dialog = null },
         )
         SettingsDialog.Dnd -> SettingsActionInfoDialog(
             title = stringResource(Res.string.settings_dnd_dialog_title),
-            body = stringResource(Res.string.settings_dnd_dialog_body),
-            actionLabel = stringResource(Res.string.settings_dnd_open),
+            body = stringResource(
+                if (dndAccessGranted) Res.string.settings_dnd_dialog_granted
+                else Res.string.settings_dnd_dialog_body,
+            ),
+            actionLabel = stringResource(
+                if (dndAccessGranted) Res.string.settings_dnd_open
+                else Res.string.settings_dnd_open_denied,
+            ),
             onAction = {
                 onOpenDndSettings()
                 dialog = null
@@ -456,6 +765,13 @@ private fun SettingsContent(
             },
             onDismiss = { dialog = null },
         )
+        SettingsDialog.Accessibility -> SettingsAccessibilityDialog(
+            reduceMotion = state.reduceMotion,
+            hapticsEnabled = state.hapticsEnabled,
+            onReduceMotionChange = onReduceMotionChange,
+            onHapticsChange = onHapticsChange,
+            onDismiss = { dialog = null },
+        )
         SettingsDialog.Language -> SettingsLanguageDialog(
             languages = state.languages,
             selectedTag = state.selectedLanguageTag,
@@ -466,6 +782,14 @@ private fun SettingsContent(
             onDismiss = { dialog = null },
         )
         SettingsDialog.About -> SettingsAboutDialog(
+            versionName = deviceInfo.appVersionName,
+            versionCode = deviceInfo.appVersionCode,
+            platform = deviceInfo.platform,
+            locale = deviceInfo.locale,
+            theme = themeChoiceLabel(state.themeChoice),
+            onPrivacy = { urlOpener.open(AppLinks.PRIVACY) },
+            onTerms = { urlOpener.open(AppLinks.TERMS) },
+            onSupport = { urlOpener.open(AppLinks.supportMailto()) },
             onDismiss = { dialog = null },
         )
         SettingsDialog.Developer -> SettingsDeveloperDialog(
@@ -485,9 +809,145 @@ private enum class SettingsDialog {
     Notifications,
     Dnd,
     Appearance,
+    Accessibility,
     Language,
     About,
     Developer,
+}
+
+private data class SettingsSearchEntry(
+    val id: String,
+    val title: String,
+    val synonyms: String,
+    val action: () -> Unit,
+) {
+    fun matches(query: String): Boolean {
+        val q = query.trim()
+        return q.isNotBlank() &&
+            (title.contains(q, ignoreCase = true) || synonyms.contains(q, ignoreCase = true))
+    }
+}
+
+@Composable
+private fun SettingsSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_search"),
+        singleLine = true,
+        shape = RoundedCornerShape(NudgeyRadius.Medium),
+        placeholder = {
+            Text(
+                text = stringResource(Res.string.settings_search_hint),
+                color = SettingsColors.TextFaint,
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = null,
+                tint = SettingsColors.TextMuted,
+            )
+        },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(Res.string.settings_search_clear),
+                        tint = SettingsColors.TextMuted,
+                    )
+                }
+            }
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
+private fun SettingsSearchResults(
+    entries: List<SettingsSearchEntry>,
+    query: String,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_search_results"),
+    ) {
+        if (entries.isEmpty()) {
+            SettingsDialogBody(stringResource(Res.string.settings_search_empty))
+        } else {
+            GlassSection(modifier = Modifier.fillMaxWidth()) {
+                entries.forEachIndexed { index, entry ->
+                    SettingsRow(
+                        title = entry.title,
+                        onClick = entry.action,
+                        leading = {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = SettingsColors.TextMuted,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        modifier = Modifier.testTag("settings_result_${entry.id}"),
+                    )
+                    if (index != entries.lastIndex) SettingsDivider()
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+    }
+}
+
+@Composable
+private fun SettingsAccessibilityDialog(
+    reduceMotion: Boolean,
+    hapticsEnabled: Boolean,
+    onReduceMotionChange: (Boolean) -> Unit,
+    onHapticsChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NudgeySettingsDialog(
+        title = stringResource(Res.string.settings_accessibility),
+        onDismiss = onDismiss,
+    ) {
+        SettingsToggleRow(
+            title = stringResource(Res.string.settings_reduce_motion),
+            subtitle = stringResource(Res.string.settings_reduce_motion_desc),
+            checked = reduceMotion,
+            onCheckedChange = onReduceMotionChange,
+            leading = {
+                Icon(
+                    imageVector = Icons.Outlined.AccessibilityNew,
+                    contentDescription = null,
+                    tint = SettingsColors.Teal,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsToggleRow(
+            title = stringResource(Res.string.settings_haptics),
+            subtitle = stringResource(Res.string.settings_haptics_desc),
+            checked = hapticsEnabled,
+            onCheckedChange = onHapticsChange,
+            leading = {
+                Icon(
+                    imageVector = Icons.Outlined.TouchApp,
+                    contentDescription = null,
+                    tint = SettingsColors.Lime,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+        )
+    }
 }
 
 @Composable
@@ -630,7 +1090,10 @@ private fun SettingsHeroGear(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 16000, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.Drift,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "settingsHeroGearRotation",
@@ -639,7 +1102,10 @@ private fun SettingsHeroGear(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 8000, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.MediumLoop,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "settingsHeroWhirlpool",
@@ -703,12 +1169,14 @@ private fun ProfilePreviewRow(
     photoUrl: String?,
     onClick: () -> Unit,
 ) {
+    val largeText = LocalDensity.current.fontScale > 1.15f
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(104.dp)
+            .heightIn(min = 104.dp)
+            .testTag("settings_profile_preview")
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = NudgeySpacing.Large),
+            .padding(horizontal = NudgeySpacing.Large, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -751,7 +1219,7 @@ private fun ProfilePreviewRow(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = SettingsColors.Text,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -759,7 +1227,7 @@ private fun ProfilePreviewRow(
                 modifier = Modifier.padding(top = 3.dp),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
                 color = SettingsColors.TextMuted,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -809,6 +1277,12 @@ private fun SettingsNotificationsDialog(
     requestable: Boolean,
     onRequestPermission: () -> Unit,
     onOpenSystemSettings: () -> Unit,
+    digest: com.littlebridge.nudgey.core.domain.notification.NotificationDigestPreferences,
+    onDigestEnabledChange: (Boolean) -> Unit,
+    onDigestFrequencyChange: (com.littlebridge.nudgey.core.domain.notification.NotificationDigestFrequency) -> Unit,
+    onDigestRemindersChange: (Boolean) -> Unit,
+    onDigestUpdatesChange: (Boolean) -> Unit,
+    onDigestTipsChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
@@ -856,6 +1330,90 @@ private fun SettingsNotificationsDialog(
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = if (granted) SettingsColors.Lime else SettingsColors.Coral,
+            )
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+        SettingsDivider()
+        SettingsToggleRow(
+            title = stringResource(Res.string.settings_digest_title),
+            subtitle = stringResource(Res.string.settings_digest_desc),
+            checked = digest.enabled,
+            onCheckedChange = onDigestEnabledChange,
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.MarkEmailUnread,
+                    tint = SettingsColors.Gold,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        if (digest.enabled) {
+            SettingsDivider()
+            SettingsChoiceRow(
+                label = stringResource(Res.string.settings_digest_daily),
+                selected = digest.frequency == com.littlebridge.nudgey.core.domain.notification.NotificationDigestFrequency.DAILY,
+                onClick = {
+                    onDigestFrequencyChange(
+                        com.littlebridge.nudgey.core.domain.notification.NotificationDigestFrequency.DAILY,
+                    )
+                },
+            )
+            SettingsChoiceRow(
+                label = stringResource(Res.string.settings_digest_weekly),
+                selected = digest.frequency == com.littlebridge.nudgey.core.domain.notification.NotificationDigestFrequency.WEEKLY,
+                onClick = {
+                    onDigestFrequencyChange(
+                        com.littlebridge.nudgey.core.domain.notification.NotificationDigestFrequency.WEEKLY,
+                    )
+                },
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(Res.string.settings_digest_reminders),
+                subtitle = stringResource(Res.string.settings_digest_reminders_desc),
+                checked = digest.includeReminders,
+                onCheckedChange = onDigestRemindersChange,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.NotificationsActive,
+                        tint = SettingsColors.Gold,
+                        container = palette.accent.copy(alpha = 0.12f),
+                    )
+                },
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(Res.string.settings_digest_updates),
+                subtitle = stringResource(Res.string.settings_digest_updates_desc),
+                checked = digest.includeUpdates,
+                onCheckedChange = onDigestUpdatesChange,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.BarChart,
+                        tint = SettingsColors.Blue,
+                        container = palette.accent.copy(alpha = 0.12f),
+                    )
+                },
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(Res.string.settings_digest_tips),
+                subtitle = stringResource(Res.string.settings_digest_tips_desc),
+                checked = digest.includeTips,
+                onCheckedChange = onDigestTipsChange,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.Lightbulb,
+                        tint = SettingsColors.Green,
+                        container = palette.accent.copy(alpha = 0.12f),
+                    )
+                },
+            )
+            Text(
+                text = stringResource(Res.string.settings_digest_quiet_hours),
+                modifier = Modifier.padding(top = NudgeySpacing.Small),
+                style = MaterialTheme.typography.labelSmall,
+                color = SettingsColors.TextMuted,
             )
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
@@ -957,7 +1515,8 @@ private fun SettingsThemeDialog(
                 ),
                 modifier = Modifier
                     .padding(top = 10.dp)
-                    .testTag("app_icon_status"),
+                    .testTag("app_icon_status")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (succeeded) palette.accentInk else palette.danger,
             )
@@ -985,8 +1544,8 @@ private fun ThemePreviewTile(
 ) {
     val preview = NudgeyThemeBundles.of(choice.resolve(isSystemInDarkTheme()))
     val palette = preview.palette
-    val hapticsEnabled = LocalHapticsEnabled.current
-    val haptic = LocalHapticFeedback.current
+    val largeText = LocalDensity.current.fontScale > 1.15f
+    val haptics = rememberNudgeyHaptics()
     val shape = RoundedCornerShape(NudgeyRadius.Medium)
     Column(
         modifier = modifier
@@ -999,9 +1558,7 @@ private fun ThemePreviewTile(
                 shape = shape,
             )
             .clickable(role = Role.RadioButton) {
-                if (hapticsEnabled) {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                }
+                haptics.perform(NudgeyHaptic.SELECTION)
                 onClick()
             }
             .padding(6.dp),
@@ -1013,53 +1570,10 @@ private fun ThemePreviewTile(
                 .clip(RoundedCornerShape(11.dp))
                 .background(Brush.verticalGradient(palette.backdropGradient)),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(palette.accent.copy(alpha = 0.32f)),
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Box(
-                    modifier = Modifier
-                        .size(5.dp)
-                        .clip(CircleShape)
-                        .background(palette.textHigh.copy(alpha = 0.45f)),
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 9.dp, end = 9.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(58.dp)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(palette.textHigh.copy(alpha = 0.82f)),
-                )
-                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
-                Box(
-                    modifier = Modifier
-                        .width(42.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(palette.textMid.copy(alpha = 0.55f)),
-                )
-                Spacer(modifier = Modifier.height(7.dp))
-                Box(
-                    modifier = Modifier
-                        .width(34.dp)
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(palette.accent),
-                )
-            }
+            ThemeMiniPreview(
+                palette = palette,
+                modifier = Modifier.fillMaxSize().padding(6.dp),
+            )
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp, end = 2.dp),
@@ -1070,7 +1584,7 @@ private fun ThemePreviewTile(
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
                 color = palette.textHigh,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (selected) {
@@ -1086,6 +1600,75 @@ private fun ThemePreviewTile(
 }
 
 @Composable
+private fun ThemeMiniPreview(
+    palette: com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val cardWidth = w * 0.56f
+        val cardHeight = h * 0.60f
+        drawRoundRect(
+            color = palette.glassTintTop.copy(alpha = 0.82f),
+            topLeft = Offset(0f, h * 0.12f),
+            size = Size(cardWidth, cardHeight),
+            cornerRadius = CornerRadius(6.dp.toPx()),
+        )
+        drawCircle(
+            color = palette.accent,
+            radius = h * 0.10f,
+            center = Offset(w * 0.10f, h * 0.31f),
+            style = Stroke(width = 2.dp.toPx()),
+        )
+        drawRoundRect(
+            color = palette.textHigh.copy(alpha = 0.82f),
+            topLeft = Offset(w * 0.20f, h * 0.22f),
+            size = Size(w * 0.25f, 3.dp.toPx()),
+            cornerRadius = CornerRadius(1.5.dp.toPx()),
+        )
+        drawRoundRect(
+            color = palette.textMid.copy(alpha = 0.55f),
+            topLeft = Offset(w * 0.20f, h * 0.33f),
+            size = Size(w * 0.18f, 2.dp.toPx()),
+            cornerRadius = CornerRadius(1.dp.toPx()),
+        )
+        drawRoundRect(
+            color = palette.accent,
+            topLeft = Offset(w * 0.08f, h * 0.52f),
+            size = Size(w * 0.24f, 5.dp.toPx()),
+            cornerRadius = CornerRadius(2.5.dp.toPx()),
+        )
+        val timerCenter = Offset(w * 0.79f, h * 0.40f)
+        val timerRadius = h * 0.22f
+        drawCircle(
+            color = palette.glassBorderTop.copy(alpha = 0.35f),
+            radius = timerRadius,
+            center = timerCenter,
+            style = Stroke(width = 3.dp.toPx()),
+        )
+        drawArc(
+            color = palette.accentSecondary,
+            startAngle = -90f,
+            sweepAngle = 235f,
+            useCenter = false,
+            topLeft = Offset(timerCenter.x - timerRadius, timerCenter.y - timerRadius),
+            size = Size(timerRadius * 2f, timerRadius * 2f),
+            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+        )
+        val barBase = h * 0.86f
+        listOf(0.55f, 0.82f, 0.68f).forEachIndexed { index, height ->
+            drawRoundRect(
+                color = if (index == 1) palette.accent else palette.accentTertiary.copy(alpha = 0.55f),
+                topLeft = Offset(w * (0.62f + index * 0.11f), barBase - h * 0.16f * height),
+                size = Size(w * 0.07f, h * 0.16f * height),
+                cornerRadius = CornerRadius(2.dp.toPx()),
+            )
+        }
+    }
+}
+
+@Composable
 private fun LauncherIconOption(
     label: String,
     drawable: org.jetbrains.compose.resources.DrawableResource,
@@ -1094,8 +1677,7 @@ private fun LauncherIconOption(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
-    val hapticsEnabled = LocalHapticsEnabled.current
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberNudgeyHaptics()
     val shape = RoundedCornerShape(NudgeyRadius.Large)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -1110,9 +1692,7 @@ private fun LauncherIconOption(
                 .padding(NudgeySpacing.XSmall)
                 .clip(RoundedCornerShape(NudgeyRadius.Medium))
                 .clickable(role = Role.RadioButton) {
-                    if (hapticsEnabled) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
+                    haptics.perform(NudgeyHaptic.SELECTION)
                     onClick()
                 },
         ) {
@@ -1141,6 +1721,27 @@ private fun LauncherIconOption(
                 }
             }
         }
+        Row(
+            modifier = Modifier.padding(top = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            listOf(
+                CircleShape to "circle",
+                RoundedCornerShape(percent = 30) to "squircle",
+                RoundedCornerShape(percent = 18) to "rounded_square",
+            ).forEach { (mask, name) ->
+                Image(
+                    painter = painterResource(drawable),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(mask)
+                        .border(1.dp, SettingsColors.Border, mask)
+                        .testTag("launcher_mask_$name"),
+                )
+            }
+        }
         Text(
             text = label,
             modifier = Modifier.padding(top = 5.dp),
@@ -1157,38 +1758,119 @@ private fun SettingsLanguageDialog(
     onSelect: (AppLanguage) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val filtered = languages.filter { it.matches(query) }
     NudgeySettingsDialog(title = stringResource(Res.string.settings_language_dialog_title), onDismiss = onDismiss) {
-        languages.forEach { language ->
-            SettingsChoiceRow(
-                label = if (language.tag == null) {
-                    stringResource(Res.string.language_system)
-                } else {
-                    language.displayName
-                },
-                supportingText = language.tag?.uppercase(),
-                selected = selectedTag == language.tag,
-                onClick = { onSelect(language) },
-                modifier = Modifier.testTag("language_${language.tag ?: "system"}"),
-            )
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("language_search"),
+            singleLine = true,
+            placeholder = {
+                Text(
+                    text = stringResource(Res.string.settings_language_search),
+                    color = SettingsColors.TextFaint,
+                )
+            },
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        if (filtered.isEmpty()) {
+            SettingsDialogBody(stringResource(Res.string.settings_language_search))
+        } else {
+            filtered.forEach { language ->
+                SettingsChoiceRow(
+                    label = if (language.tag == null) {
+                        stringResource(Res.string.language_system)
+                    } else {
+                        language.displayName
+                    },
+                    supportingText = buildString {
+                        append(language.englishName)
+                        if (language.isRtl) append(" · RTL")
+                        if (language.sample.isNotBlank()) append(" · ${language.sample}")
+                    },
+                    selected = selectedTag == language.tag,
+                    onClick = { onSelect(language) },
+                    modifier = Modifier.testTag("language_${language.tag ?: "system"}"),
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun SettingsAboutDialog(
+    versionName: String,
+    versionCode: Long,
+    platform: String,
+    locale: String,
+    theme: String,
+    onPrivacy: () -> Unit,
+    onTerms: () -> Unit,
+    onSupport: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    val diagnostics = "Nudgey $versionName ($versionCode)\nplatform=$platform\nlocale=$locale\ntheme=$theme"
     NudgeySettingsDialog(title = stringResource(Res.string.settings_about_dialog_title), onDismiss = onDismiss) {
         SettingsDialogBody(stringResource(Res.string.settings_about_dialog_body))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        Text(
+            text = stringResource(Res.string.settings_about_version, versionName, versionCode.toString()),
+            style = MaterialTheme.typography.labelLarge,
+            color = SettingsColors.Text,
+        )
         Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+        Text(
+            text = stringResource(Res.string.settings_about_licences),
+            style = MaterialTheme.typography.labelMedium,
+            color = SettingsColors.TextMuted,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+        Text(
+            text = stringResource(Res.string.settings_about_licences_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = SettingsColors.TextMuted,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+        listOf(
+            stringResource(Res.string.settings_legal_privacy_title) to onPrivacy,
+            stringResource(Res.string.settings_terms_title) to onTerms,
+            stringResource(Res.string.settings_support_title) to onSupport,
+        ).forEach { (label, action) ->
+            SettingsDialogAction(
+                label = label,
+                onClick = action,
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        SettingsDialogAction(
+            label = stringResource(
+                if (copied) Res.string.settings_diagnostics_copied
+                else Res.string.settings_copy_diagnostics,
+            ),
+            onClick = {
+                clipboard.setText(AnnotatedString(diagnostics))
+                copied = true
+            },
+            modifier = Modifier.fillMaxWidth(),
+            primary = false,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth(),
+            primary = true,
         )
     }
 }
-
 @Composable
 private fun AboutLine(label: String, value: String) {
     Row(
@@ -1366,6 +2048,7 @@ private fun SettingsFocusExperienceSection(
     onFocusModeClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onDndClick: () -> Unit,
+    dndAccessGranted: Boolean,
 ) {
     val palette = nudgeyTheme().palette
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -1401,7 +2084,10 @@ private fun SettingsFocusExperienceSection(
             SettingsDivider()
             SettingsRow(
                 title = stringResource(Res.string.settings_dnd_title),
-                subtitle = stringResource(Res.string.settings_dnd_subtitle),
+                subtitle = stringResource(
+                    if (dndAccessGranted) Res.string.settings_dnd_status_granted
+                    else Res.string.settings_dnd_status_denied,
+                ),
                 onClick = onDndClick,
                 leading = {
                     SettingsIconTile(
@@ -1516,6 +2202,8 @@ private fun SettingsDataPrivacySection(
     telemetryConsentGranted: Boolean,
     onTelemetryConsentChange: (Boolean) -> Unit,
     onExportData: () -> Unit,
+    onExportCsv: () -> Unit,
+    onImportData: () -> Unit,
     onDeleteDataRequest: () -> Unit,
     onDeleteAccountRequest: () -> Unit,
 ) {
@@ -1583,12 +2271,27 @@ private fun SettingsDataPrivacySection(
 @Composable
 private fun SettingsAboutSection(
     debugTools: Boolean,
+    onHelpClick: () -> Unit,
     onAboutClick: () -> Unit,
     onDeveloperClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
     val urlOpener = koinInject<UrlOpener>()
     GlassSection(modifier = Modifier.fillMaxWidth()) {
+        SettingsRow(
+            title = stringResource(Res.string.help_title),
+            subtitle = stringResource(Res.string.help_subtitle),
+            onClick = onHelpClick,
+            modifier = Modifier.testTag("settings_help"),
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.HelpOutline,
+                    tint = SettingsColors.Teal,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        SettingsDivider()
         SettingsRow(
             title = stringResource(Res.string.settings_about_row),
             subtitle = stringResource(Res.string.settings_about_subtitle),

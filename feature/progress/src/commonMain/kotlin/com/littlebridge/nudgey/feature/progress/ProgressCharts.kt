@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,14 +12,22 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,20 +35,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import kotlin.math.floor
 
 internal data class ProgressBarData(
     val label: String,
@@ -56,6 +72,50 @@ internal fun progressChartHeight(fontScale: Float): Dp = when {
 }
 
 @Composable
+private fun ProgressBreakdownTable(
+    slices: List<FocusBreakdownSlice>,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        slices.forEachIndexed { index, slice ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {}
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = breakdownLabel(slice.band),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ProgressColors.Text,
+                )
+                Text(
+                    text = progressDuration(slice.minutes),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = ProgressColors.TextMuted,
+                )
+                Text(
+                    text = progressPercent(slice.percent),
+                    modifier = Modifier.padding(start = NudgeySpacing.Small),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ProgressColors.TextMuted,
+                )
+            }
+            if (index != slices.lastIndex) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(ProgressColors.BorderSoft.copy(alpha = 0.16f)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 internal fun ProgressBarChart(
     bars: List<ProgressBarData>,
     axisLabels: List<String>,
@@ -69,106 +129,263 @@ internal fun ProgressBarChart(
     val topInset = if (largeText) 30.dp else 18.dp
     val bottomInset = if (largeText) 36.dp else 20.dp
     val axisWidth = if (largeText) 58.dp else 44.dp
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(chartHeight),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Column(
-            modifier = Modifier
-                .width(axisWidth)
-                .fillMaxHeight()
-                .padding(top = topInset, bottom = bottomInset),
-            verticalArrangement = Arrangement.SpaceBetween,
+    val haptics = rememberNudgeyHaptics()
+    var scrubIndex by remember(bars.size) { mutableIntStateOf(-1) }
+    var showTable by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
         ) {
-            axisLabels.forEach { label ->
+            TextButton(
+                onClick = { showTable = !showTable },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("progress_chart_table_toggle"),
+            ) {
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = ProgressColors.TextFaint,
-                    maxLines = 1,
+                    text = stringResource(
+                        if (showTable) Res.string.progress_chart_hide_table
+                        else Res.string.progress_chart_view_table,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ProgressColors.TextMuted,
                 )
             }
         }
-        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            Column(
+        if (showTable) {
+            ProgressChartTable(
+                bars = bars,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = topInset, bottom = bottomInset),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                repeat(3) {
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(ProgressColors.BorderSoft.copy(alpha = 0.07f)))
-                }
-            }
+                    .fillMaxWidth()
+                    .testTag("progress_chart_table"),
+            )
+        } else {
+            // Time always flows left to right, even in an RTL locale.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(chartHeight),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                bars.forEach { bar ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(horizontal = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
+                Column(
+                    modifier = Modifier
+                        .width(axisWidth)
+                        .fillMaxHeight()
+                        .padding(top = topInset, bottom = bottomInset),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    axisLabels.forEach { label ->
                         Text(
-                            text = bar.valueLabel,
+                            text = label,
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = ProgressColors.TextMuted,
+                            color = ProgressColors.TextFaint,
                             maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                            modifier = Modifier.padding(bottom = 2.dp),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .testTag("progress_chart_bar_${bar.label}")
-                                .semantics {
-                                    contentDescription = bar.description
-                                    progressBarRangeInfo = ProgressBarRangeInfo(
-                                        bar.fraction.coerceIn(0f, 1f),
-                                        0f..1f,
-                                    )
-                                },
-                            contentAlignment = Alignment.BottomCenter,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .fillMaxHeight(bar.fraction.coerceIn(0f, 1f))
-                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                    .background(ProgressColors.Lime),
-                            )
-                        }
-                        Text(
-                            text = bar.label,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = ProgressColors.TextMuted,
-                            maxLines = 1,
-                            modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                         )
                     }
                 }
-            }
-            if (empty) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = topInset, bottom = bottomInset)
-                        .background(ProgressColors.Background.copy(alpha = 0.38f)),
-                    contentAlignment = Alignment.Center,
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .pointerInput(bars.size) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { offset ->
+                                    val index = progressScrubIndex(offset.x, size.width.toFloat(), bars.size)
+                                    if (index != scrubIndex) {
+                                        scrubIndex = index
+                                        if (index >= 0) haptics.perform(NudgeyHaptic.SELECTION)
+                                    }
+                                },
+                                onHorizontalDrag = { change, _ ->
+                                    val index = progressScrubIndex(change.position.x, size.width.toFloat(), bars.size)
+                                    if (index != scrubIndex) {
+                                        scrubIndex = index
+                                        if (index >= 0) haptics.perform(NudgeyHaptic.SELECTION)
+                                    }
+                                },
+                                onDragEnd = { scrubIndex = -1 },
+                                onDragCancel = { scrubIndex = -1 },
+                            )
+                        },
                 ) {
-                    Text(
-                        text = emptyText,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = ProgressColors.TextMuted,
-                        modifier = Modifier.padding(horizontal = NudgeySpacing.Small),
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = topInset, bottom = bottomInset),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        repeat(3) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(ProgressColors.BorderSoft.copy(alpha = 0.07f)),
+                            )
+                        }
+                    }
+                    if (scrubIndex in bars.indices) {
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            bars.forEachIndexed { index, _ ->
+                                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                    if (index == scrubIndex) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxHeight()
+                                                .width(1.dp)
+                                                .background(ProgressColors.Lime.copy(alpha = 0.35f)),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        bars.forEach { bar ->
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .padding(horizontal = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = bar.valueLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = ProgressColors.TextMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Clip,
+                                    modifier = Modifier.padding(bottom = 2.dp),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .testTag("progress_chart_bar_${bar.label}")
+                                        .semantics {
+                                            contentDescription = bar.description
+                                            progressBarRangeInfo = ProgressBarRangeInfo(
+                                                bar.fraction.coerceIn(0f, 1f),
+                                                0f..1f,
+                                            )
+                                        },
+                                    contentAlignment = Alignment.BottomCenter,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .fillMaxHeight(bar.fraction.coerceIn(0f, 1f))
+                                            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                                            .background(ProgressColors.Lime),
+                                    )
+                                }
+                                Text(
+                                    text = bar.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = ProgressColors.TextMuted,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(top = NudgeySpacing.XSmall),
+                                )
+                            }
+                        }
+                    }
+                    if (scrubIndex in bars.indices) {
+                        val bar = bars[scrubIndex]
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.TopCenter)
+                                .padding(top = 2.dp),
+                        ) {
+                            bars.forEachIndexed { index, _ ->
+                                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                    if (index == scrubIndex) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .background(ProgressColors.Background.copy(alpha = 0.94f))
+                                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                                .clearAndSetSemantics {},
+                                        ) {
+                                            Text(
+                                                text = bar.valueLabel,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                color = ProgressColors.Lime,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (empty) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = topInset, bottom = bottomInset)
+                                .background(ProgressColors.Background.copy(alpha = 0.38f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = emptyText,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                color = ProgressColors.TextMuted,
+                                modifier = Modifier.padding(horizontal = NudgeySpacing.Small),
+                            )
+                        }
+                    }
                 }
+            }
+            }
+        }
+    }
+}
+
+/** Maps a horizontal position in the plot to a bar index, or -1 when empty. */
+internal fun progressScrubIndex(x: Float, width: Float, count: Int): Int {
+    if (count <= 0 || width <= 0f) return -1
+    return floor((x / width) * count).toInt().coerceIn(0, count - 1)
+}
+
+@Composable
+private fun ProgressChartTable(
+    bars: List<ProgressBarData>,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        bars.forEachIndexed { index, bar ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {}
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = bar.label,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ProgressColors.Text,
+                )
+                Text(
+                    text = bar.valueLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = ProgressColors.TextMuted,
+                )
+            }
+            if (index != bars.lastIndex) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(ProgressColors.BorderSoft.copy(alpha = 0.16f)),
+                )
             }
         }
     }
@@ -192,8 +409,38 @@ internal fun ProgressBreakdownDonut(
         breakdownLabel(slice.band) + " " + progressPercent(slice.percent)
     }
     val breakdownSummary = breakdownTitle + ": " + sliceSummaries.joinToString()
+    var showTable by remember { mutableStateOf(false) }
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = { showTable = !showTable },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("progress_breakdown_table_toggle"),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (showTable) Res.string.progress_chart_hide_table
+                        else Res.string.progress_chart_view_table,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ProgressColors.TextMuted,
+                )
+            }
+        }
+        if (showTable) {
+            ProgressBreakdownTable(
+                slices = slices,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("progress_breakdown_table"),
+            )
+        } else {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -293,6 +540,8 @@ internal fun ProgressBreakdownDonut(
                     }
                 }
             }
+        }
+    }
         }
     }
 }

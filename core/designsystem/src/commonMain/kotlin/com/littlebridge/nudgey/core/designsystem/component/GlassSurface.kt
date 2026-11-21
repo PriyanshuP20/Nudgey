@@ -1,6 +1,11 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +44,15 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
  * [shape] must be a corner-based shape (`RoundedCornerShape`, `CircleShape`, or a
  * custom `CornerBasedShape`); the backdrop lens effect does not support arbitrary shapes.
  */
+/**
+ * Process-wide hint set by a scrolling surface. While true, glass draws a
+ * flat tint instead of a live backdrop blur/lens, which keeps low-end devices
+ * close to 60 fps during drag. It is a performance hint only, not user state.
+ */
+object NudgeyGlassEffects {
+    var simplified: Boolean by mutableStateOf(false)
+}
+
 fun Modifier.nudgeyGlassSurface(
     backdrop: Backdrop,
     shape: Shape,
@@ -60,6 +74,12 @@ fun Modifier.nudgeyGlassSurface(
     veilAlpha: Float = level.veilAlpha,
     border: BorderStroke? = null,
 ): Modifier {
+    if (NudgeyGlassEffects.simplified) {
+        return this
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(tintTop, tintBottom)))
+            .border(1.dp, tintTop.copy(alpha = 0.36f), shape)
+    }
     val glass = drawBackdrop(
         backdrop = backdrop,
         shape = { shape },

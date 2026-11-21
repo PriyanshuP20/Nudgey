@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.Test
@@ -129,6 +130,78 @@ class NotificationsViewModelTest {
         }
     }
 
+    @Test
+    fun `a previously requested permission exposes the rationale state`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val permissions = FakePermissions(granted = false, requestable = false, requested = true)
+            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock())
+            advanceUntilIdle()
+            assertEquals(true, viewModel.state.value.permissionDenied)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `pull to refresh ignores a second pull while in flight`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val history = FakeHistory()
+            history.seed(notification("a"))
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+            advanceUntilIdle()
+            assertEquals(1, history.observeCount)
+
+            viewModel.refreshFromPull()
+            runCurrent()
+            assertTrue(viewModel.state.value.refreshing)
+
+            viewModel.refreshFromPull()
+            advanceUntilIdle()
+
+            assertEquals(2, history.observeCount)
+            assertEquals(false, viewModel.state.value.refreshing)
+            assertEquals(listOf("a"), viewModel.state.value.notifications.map { it.id })
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `deleting one notification restores it exactly`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val history = FakeHistory()
+            val original = notification("a").copy(title = "Exact copy", read = true)
+            history.seed(original, notification("b"))
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+
+            val undoSnapshots = mutableListOf<List<AppNotification>>()
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.undoEvents.collect { undoSnapshots += it }
+            }
+            advanceUntilIdle()
+
+            viewModel.delete("a")
+            advanceUntilIdle()
+
+            assertEquals(1, undoSnapshots.size)
+            assertEquals(original, undoSnapshots.single().single())
+            assertEquals(listOf("b"), history.items.value.map { it.id })
+
+            viewModel.restoreCleared(undoSnapshots.single())
+            advanceUntilIdle()
+
+            assertEquals(setOf("a", "b"), history.items.value.map { it.id }.toSet())
+            assertEquals(original, history.items.value.first { it.id == "a" })
+
+            collector.cancel()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     private fun notification(id: String) = AppNotification(
         id = id,
         category = NotificationCategory.REMINDER,
@@ -142,12 +215,17 @@ class NotificationsViewModelTest {
 
     private class FakeHistory : NotificationHistoryRepository {
         val items = MutableStateFlow<List<AppNotification>>(emptyList())
+        var observeCount = 0
+            private set
 
         fun seed(vararg notifications: AppNotification) {
             items.value = notifications.toList()
         }
 
-        override fun observeAll(): Flow<List<AppNotification>> = items
+        override fun observeAll(): Flow<List<AppNotification>> {
+            observeCount++
+            return items
+        }
 
         override suspend fun add(notification: AppNotification) {
             items.update { current ->
@@ -180,11 +258,13 @@ class NotificationsViewModelTest {
         var granted: Boolean = false,
         var requestable: Boolean = false,
         var promptDismissedState: Boolean = false,
+        var requested: Boolean = false,
     ) : NotificationPermissionController {
         override fun isGranted(): Boolean = granted
         override fun canRequestPermission(): Boolean = requestable && !granted
         override fun requestPermission() = Unit
         override fun openNotificationSettings() = Unit
+        override fun wasRequested(): Boolean = requested
         override fun isPromptDismissed(): Boolean = promptDismissedState
         override fun setPromptDismissed(dismissed: Boolean) {
             promptDismissedState = dismissed

@@ -15,6 +15,8 @@ import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.profile.CompanionRepository
 import com.littlebridge.nudgey.core.domain.profile.OceanCompanion
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
+import com.littlebridge.nudgey.core.common.validation.ValidationResult
+import com.littlebridge.nudgey.core.common.validation.validateDisplayName
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +25,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private const val MAX_DISPLAY_NAME_LENGTH = 80
+private const val RECENT_SESSION_LIMIT = 8
+
+data class ProfileHistoryItem(
+    val id: String,
+    val minutes: Int,
+    val daysAgo: Long,
+)
 
 data class ProfileUiState(
     val accountName: String? = null,
@@ -38,6 +46,7 @@ data class ProfileUiState(
     val totalMinutes: Int = 0,
     val currentStreak: Int = 0,
     val bestStreak: Int = 0,
+    val recentSessions: List<ProfileHistoryItem> = emptyList(),
     val isSavingName: Boolean = false,
     val profileUpdateFailed: Boolean = false,
 )
@@ -110,7 +119,7 @@ class ProfileViewModel(
 
     fun updateDisplayName(rawName: String) {
         val name = rawName.trim()
-        if (name.isBlank() || name.length > MAX_DISPLAY_NAME_LENGTH) {
+        if (validateDisplayName(rawName) is ValidationResult.Invalid) {
             _uiState.update { it.copy(profileUpdateFailed = true) }
             return
         }
@@ -150,13 +159,15 @@ class ProfileViewModel(
     }
 
     private fun applySessions(sessions: List<CompletedFocusSession>) {
-        val stats = FocusStatsCalculator.calculate(sessions, currentDayProvider.currentEpochDay())
+        val today = currentDayProvider.currentEpochDay()
+        val stats = FocusStatsCalculator.calculate(sessions, today)
         _uiState.update {
             it.copy(
                 totalSessions = sessions.size,
                 totalMinutes = sessions.sumOf { session -> (session.durationMillis / 60_000L).toInt() },
                 currentStreak = stats.streakDays,
                 bestStreak = bestStreakDays(sessions),
+                recentSessions = recentFocusHistory(sessions, today),
             )
         }
     }
@@ -174,3 +185,19 @@ class ProfileViewModel(
         return best
     }
 }
+
+/** Most recent sessions, newest first, with a rotation-safe relative day. */
+internal fun recentFocusHistory(
+    sessions: List<CompletedFocusSession>,
+    today: Long,
+    limit: Int = RECENT_SESSION_LIMIT,
+): List<ProfileHistoryItem> = sessions
+    .sortedByDescending { session -> session.completedAtEpochMillis }
+    .take(limit)
+    .map { session ->
+        ProfileHistoryItem(
+            id = session.id,
+            minutes = (session.durationMillis / 60_000L).toInt(),
+            daysAgo = (today - session.completedEpochDay).coerceAtLeast(0),
+        )
+    }

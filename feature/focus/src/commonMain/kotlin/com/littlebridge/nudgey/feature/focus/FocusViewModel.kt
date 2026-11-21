@@ -10,6 +10,7 @@ import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusPreset
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
@@ -96,6 +97,18 @@ class FocusViewModel(
             }.isSuccess
             if (saved) {
                 _uiState.update { it.copy(reflectionMood = mood) }
+            }
+        }
+    }
+
+    fun saveReflectionTag(tag: String?) {
+        val sessionId = _uiState.value.completedSession?.id ?: return
+        viewModelScope.launch {
+            val saved = runCatching {
+                repository.saveFocusReflectionTag(sessionId, tag)
+            }.isSuccess
+            if (saved) {
+                _uiState.update { it.copy(reflectionTag = tag) }
             }
         }
     }
@@ -310,15 +323,55 @@ class FocusViewModel(
         }
     }
 
+    /**
+     * Applies a one-tap rhythm while the timer is still idle. Custom keeps the
+     * current duration/break; fixed presets overwrite both and persist.
+     */
+    fun selectPreset(preset: FocusPreset) {
+        val current = _uiState.value
+        if (current.phase != FocusPhase.READY) return
+        val duration = preset.durationMinutes ?: current.durationMinutes
+        val breakMinutes = preset.breakMinutes ?: current.shortBreakMinutes
+        _uiState.update {
+            it.copy(
+                focusPreset = preset,
+                durationMinutes = duration,
+                remainingMillis = duration * 60_000L,
+                shortBreakMinutes = breakMinutes,
+            )
+        }
+        viewModelScope.launch {
+            runCatching {
+                val prefs = preferences.load()
+                preferences.save(
+                    prefs.copy(
+                        defaultDurationMinutes = duration,
+                        shortBreakMinutes = breakMinutes,
+                        preset = preset,
+                    ),
+                )
+            }
+        }
+    }
+
     private suspend fun initialize() {
         if (initialized) return
         initialized = true
         try {
             val prefs = preferences.load()
+            val requestedDuration = startRequests.consumePendingDuration()
             keepRequested = prefs.keepMeInFocus
             _uiState.update {
                 it.copy(
-                    durationMinutes = prefs.defaultDurationMinutes,
+                    durationMinutes = requestedDuration ?: prefs.defaultDurationMinutes,
+                    focusPreset = if (requestedDuration == null) {
+                        prefs.preset
+                    } else {
+                        com.littlebridge.nudgey.core.domain.focus.FocusPreset.from(
+                            requestedDuration,
+                            prefs.shortBreakMinutes,
+                        )
+                    },
                     showMotivationalQuotes = prefs.showMotivationalQuotes,
                     autoStartBreak = prefs.autoStartBreak,
                     ambientAnimation = prefs.ambientAnimation,
@@ -370,14 +423,15 @@ class FocusViewModel(
                     _uiState.update {
                         it.copy(
                             phase = FocusPhase.READY,
-                            durationMinutes = prefs.defaultDurationMinutes,
-                            remainingMillis = prefs.defaultDurationMinutes * 60_000L,
+                            durationMinutes = _uiState.value.durationMinutes,
+                            remainingMillis = _uiState.value.durationMinutes * 60_000L,
                             progress = 0f,
                             completedSession = null,
                             stats = FocusStats(),
                             intention = "",
                             energy = null,
                             reflectionMood = null,
+                            reflectionTag = null,
                         )
                     }
                 }
@@ -411,6 +465,7 @@ class FocusViewModel(
                             intention = "",
                             energy = null,
                             reflectionMood = null,
+                            reflectionTag = null,
                             error = null,
                             endSessionDialogVisible = false,
                             permissionDialog = null,
@@ -717,6 +772,7 @@ class FocusViewModel(
                 intention = reflection.intention.orEmpty(),
                 energy = reflection.energy,
                 reflectionMood = reflection.mood,
+                reflectionTag = reflection.tag,
             )
         }
     }
@@ -728,7 +784,7 @@ class FocusViewModel(
                 runCatching { repository.acknowledgeCompletion(sessionId) }
             }
             _uiState.update {
-                it.copy(intention = "", energy = null, reflectionMood = null)
+                it.copy(intention = "", energy = null, reflectionMood = null, reflectionTag = null)
             }
             exitAfterCompletion()
         }

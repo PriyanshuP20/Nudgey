@@ -1,7 +1,5 @@
 package com.littlebridge.nudgey.core.designsystem.component.loader
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -25,6 +23,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -66,7 +65,10 @@ fun NudgeyGlassPulse(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.Pulse,
+                easing = NudgeyMotion.StandardEasing,
+            ),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "pulseProgress",
@@ -99,7 +101,10 @@ fun NudgeyShimmer(
         initialValue = -1f,
         targetValue = 1.5f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1250, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.Shimmer,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "shimmerSweep",

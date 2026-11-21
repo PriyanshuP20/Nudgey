@@ -11,25 +11,31 @@
          Applied from MainActivity.onCreate before the first frame. -->
     <style name="Theme.Nudgey.WindowBg.Forest" parent="Theme.Nudgey">
         <item name="android:windowBackground">@color/nudgey_window_background</item>
+        <item name="android:windowSplashScreenBackground">@color/nudgey_window_background</item>
     </style>
 
     <style name="Theme.Nudgey.WindowBg.Ocean" parent="Theme.Nudgey">
         <item name="android:windowBackground">@color/nudgey_window_background_ocean</item>
+        <item name="android:windowSplashScreenBackground">@color/nudgey_window_background_ocean</item>
     </style>
 
     <style name="Theme.Nudgey.WindowBg.OceanLight" parent="Theme.Nudgey">
         <item name="android:windowBackground">@color/nudgey_window_background_ocean_light</item>
+        <item name="android:windowSplashScreenBackground">@color/nudgey_window_background_ocean_light</item>
     </style>
 
     <style name="Theme.Nudgey.WindowBg.Light" parent="Theme.Nudgey">
         <item name="android:windowBackground">@color/nudgey_window_background_light</item>
+        <item name="android:windowSplashScreenBackground">@color/nudgey_window_background_light</item>
     </style>
 
     <style name="Theme.Nudgey.WindowBg.Dark" parent="Theme.Nudgey">
         <item name="android:windowBackground">@color/nudgey_window_background_dark</item>
+        <item name="android:windowSplashScreenBackground">@color/nudgey_window_background_dark</item>
     </style>
 
     <style name="Theme.Nudgey.WindowBg.PlainDark" parent="Theme.Nudgey">
         <item name="android:windowBackground">@color/nudgey_window_background_plain_dark</item>
+        <item name="android:windowSplashScreenBackground">@color/nudgey_window_background_plain_dark</item>
     </style>
 </resources>

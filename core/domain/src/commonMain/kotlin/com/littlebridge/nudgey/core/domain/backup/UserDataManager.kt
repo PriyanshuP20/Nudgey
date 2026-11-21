@@ -14,6 +14,16 @@ data class LocalProgressSummary(
  */
 interface UserDataManager {
     suspend fun exportJson(): String
+
+    /** RFC 4180 CSV with one focus session + reflection per row. */
+    suspend fun exportCsv(): String
+
+    /** Parses CSV or Nudgey JSON and reports counts before anything is written. */
+    suspend fun previewImport(content: String): CsvImportPreview
+
+    /** Imports valid rows idempotently. Never deletes or replaces existing data. */
+    suspend fun importData(content: String): CsvImportResult
+
     suspend fun deleteAll()
 
     /** Summary used to explain what a guest would bring into an account. */

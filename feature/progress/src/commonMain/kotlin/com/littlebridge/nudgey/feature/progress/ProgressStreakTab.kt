@@ -53,6 +53,8 @@ internal fun ProgressStreakTab(
     onInfo: (String, String) -> Unit,
     onMilestones: () -> Unit,
     onStartFocus: () -> Unit,
+    onCurrentMonth: () -> Unit,
+    onMonthClick: () -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
 ) {
@@ -146,8 +148,11 @@ internal fun ProgressStreakTab(
                     data = streak.calendar,
                     currentStreak = streak.currentStreak,
                     canGoNext = canGoNext,
+                    isCurrentMonth = state.calendarMonth == state.currentMonth,
                     onPrevious = onPreviousMonth,
                     onNext = onNextMonth,
+                    onToday = onCurrentMonth,
+                    onMonthClick = onMonthClick,
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -186,8 +191,11 @@ internal fun ProgressStreakTab(
             data = streak.calendar,
             currentStreak = streak.currentStreak,
             canGoNext = canGoNext,
+            isCurrentMonth = state.calendarMonth == state.currentMonth,
             onPrevious = onPreviousMonth,
             onNext = onNextMonth,
+            onToday = onCurrentMonth,
+            onMonthClick = onMonthClick,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         ProgressMilestoneCard(

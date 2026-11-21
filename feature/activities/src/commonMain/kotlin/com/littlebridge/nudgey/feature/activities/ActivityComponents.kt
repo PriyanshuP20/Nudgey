@@ -32,8 +32,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.GridView
@@ -71,6 +71,9 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -78,6 +81,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
+import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
 import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_cook_card
 import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_journal_card
 import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_music_card
@@ -203,7 +207,7 @@ internal fun ActivityTopBar(
         horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
     ) {
         ActivityCircleButton(
-            icon = Icons.Outlined.ArrowBack,
+            icon = Icons.AutoMirrored.Outlined.ArrowBack,
             contentDescription = stringResource(Res.string.activity_back),
             onClick = onBack,
         )
@@ -364,12 +368,12 @@ private fun CategoryTile(
     val palette = nudgeyTheme().palette
     val container by animateColorAsState(
         targetValue = if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.9f),
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "categoryFill",
     )
     val content by animateColorAsState(
         targetValue = if (selected) palette.onAccent else palette.textMid,
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "categoryContent",
     )
     val width = if (compact) 74.dp else 82.dp
@@ -594,7 +598,7 @@ internal fun ActivitySectionHeader(
                     color = palette.accentInk,
                 )
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowRight,
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = palette.accentInk,
                     modifier = Modifier.size(18.dp),
@@ -698,7 +702,7 @@ internal fun FeaturedActivityCard(
                 )
             }
             ActivityCircleButton(
-                icon = Icons.Default.KeyboardArrowRight,
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = activity.title,
                 onClick = onClick,
                 modifier = Modifier
@@ -992,44 +996,16 @@ internal fun ActivityEmptyState(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
-    val palette = nudgeyTheme().palette
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .nudgeyStaticGlass(
-                shape = RoundedCornerShape(NudgeyRadius.XLarge),
-                tintTop = palette.glassTintTop.copy(alpha = 0.78f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.84f),
-                borderBrush = Brush.verticalGradient(
-                    listOf(
-                        palette.glassBorderTop.copy(alpha = 0.18f),
-                        palette.accent.copy(alpha = 0.28f * 0.45f),
-                    ),
-                ),
-                shadowRadius = 12.dp,
-                sheenAlpha = palette.glassSheen.alpha,
-            )
-            .padding(NudgeySpacing.XXLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Star,
-            contentDescription = null,
-            tint = palette.accentInk,
-            modifier = Modifier.size(28.dp),
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = palette.textHigh,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textMid,
-        )
-    }
+    NudgeyEmptyState(
+        title = title,
+        body = body,
+        slot = ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT,
+        fallbackArt = ActivitiesRes.drawable.activity_sapling_bright,
+        actionLabel = actionLabel,
+        onAction = onAction,
+        modifier = modifier,
+    )
 }

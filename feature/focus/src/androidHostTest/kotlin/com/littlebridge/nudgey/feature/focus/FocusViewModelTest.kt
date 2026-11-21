@@ -6,6 +6,7 @@ import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
+import com.littlebridge.nudgey.core.domain.focus.FocusJournalEntry
 import com.littlebridge.nudgey.core.domain.focus.FocusReflection
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
@@ -316,6 +317,14 @@ class FocusViewModelTest {
             val existing = reflections[sessionId] ?: FocusReflection(sessionId)
             reflections[sessionId] = existing.copy(mood = mood)
         }
+
+        override suspend fun saveFocusReflectionTag(sessionId: String, tag: String?) {
+            val existing = reflections[sessionId] ?: FocusReflection(sessionId)
+            reflections[sessionId] = existing.copy(tag = tag)
+        }
+
+        override fun observeJournal(): Flow<List<FocusJournalEntry>> =
+            kotlinx.coroutines.flow.flowOf(emptyList())
 
         override suspend fun focusReflection(sessionId: String): FocusReflection? =
             reflections[sessionId]

@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.view.View
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -39,13 +40,7 @@ class FocusNotificationFactory(private val context: Context) {
         remainingMillis: Long,
     ): Notification {
         val paused = session.status == FocusSessionStatus.PAUSED
-        val progress = if (session.durationMillis > 0L) {
-            (
-                100f - remainingMillis.toFloat() / session.durationMillis.toFloat() * 100f
-                ).roundToInt().coerceIn(0, 100)
-        } else {
-            0
-        }
+        val progress = focusNotificationProgressPercent(session.durationMillis, remainingMillis)
         val ocean = currentNotificationIsOcean(context)
         val content = Content(
             header = activeHeader(progress, paused, ocean),
@@ -94,6 +89,8 @@ class FocusNotificationFactory(private val context: Context) {
             category = NotificationCompat.CATEGORY_PROGRESS,
             priority = NotificationCompat.PRIORITY_LOW,
             silent = true,
+            remainingMillis = remainingMillis.coerceAtLeast(0L),
+            paused = paused,
         )
         return build(content)
     }
@@ -277,6 +274,11 @@ class FocusNotificationFactory(private val context: Context) {
             .setOngoing(content.ongoing)
             .setAutoCancel(!content.ongoing)
             .setSilent(content.silent)
+        // System-provided action buttons, so Pause/Resume and End remain
+        // available on the lock screen and in compact notification layouts
+        // where the custom expanded RemoteViews are not shown.
+        content.primary?.let { builder.addAction(it.icon, it.label, it.pendingIntent) }
+        content.secondary?.let { builder.addAction(it.icon, it.label, it.pendingIntent) }
         return builder.build()
     }
 
@@ -294,7 +296,10 @@ class FocusNotificationFactory(private val context: Context) {
                 setViewVisibility(R.id.notification_collapsed_timer, View.VISIBLE)
                 setViewVisibility(R.id.notification_collapsed_progress, View.VISIBLE)
                 setViewVisibility(R.id.notification_collapsed_message, View.GONE)
-                setTextViewText(R.id.notification_collapsed_remaining, content.remaining)
+                bindCountdown(
+                    viewId = R.id.notification_collapsed_remaining,
+                    content = content,
+                )
                 setTextColor(R.id.notification_collapsed_remaining, currentNotificationAccent(context))
                 setImageViewResource(
                     R.id.notification_collapsed_timer_icon,
@@ -324,7 +329,10 @@ class FocusNotificationFactory(private val context: Context) {
             if (content.remaining != null && content.progress != null) {
                 setViewVisibility(R.id.notification_expanded_timer, View.VISIBLE)
                 setViewVisibility(R.id.notification_expanded_progress, View.VISIBLE)
-                setTextViewText(R.id.notification_expanded_remaining, content.remaining)
+                bindCountdown(
+                    viewId = R.id.notification_expanded_remaining,
+                    content = content,
+                )
                 setTextColor(R.id.notification_expanded_remaining, currentNotificationAccent(context))
                 setTextViewText(
                     R.id.notification_expanded_remaining_label,
@@ -357,6 +365,24 @@ class FocusNotificationFactory(private val context: Context) {
             } else {
                 setViewVisibility(R.id.notification_expanded_actions, View.GONE)
             }
+        }
+    }
+
+    /**
+     * A Chronometer is rendered by SystemUI, so seconds tick without waking
+     * the service. Paused sessions stop the chronometer and pin the static
+     * formatted remaining text; running sessions let SystemUI count down.
+     */
+    private fun android.widget.RemoteViews.bindCountdown(
+        viewId: Int,
+        content: Content,
+    ) {
+        val remaining = content.remainingMillis ?: return
+        val base = SystemClock.elapsedRealtime() + remaining
+        setChronometerCountDown(viewId, true)
+        setChronometer(viewId, base, null, !content.paused)
+        if (content.paused) {
+            setTextViewText(viewId, content.remaining.orEmpty())
         }
     }
 
@@ -538,6 +564,8 @@ class FocusNotificationFactory(private val context: Context) {
         val category: String,
         val priority: Int,
         val silent: Boolean,
+        val remainingMillis: Long? = null,
+        val paused: Boolean = false,
     )
 
     private data class ActionSpec(
@@ -558,4 +586,11 @@ class FocusNotificationFactory(private val context: Context) {
         const val REQUEST_OPEN_COMPLETED = 3118
         const val REQUEST_OPEN_BREAK = 3119
     }
+}
+
+internal fun focusNotificationProgressPercent(durationMillis: Long, remainingMillis: Long): Int {
+    if (durationMillis <= 0L) return 0
+    return (
+        100f - remainingMillis.coerceAtLeast(0L).toFloat() / durationMillis.toFloat() * 100f
+        ).roundToInt().coerceIn(0, 100)
 }

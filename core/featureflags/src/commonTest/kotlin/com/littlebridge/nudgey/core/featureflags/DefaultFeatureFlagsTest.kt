@@ -23,6 +23,7 @@ class DefaultFeatureFlagsTest {
     fun defaultsApplyWhenNoRulesExist() {
         assertTrue(flags.isEnabled(Feature.HOME))
         assertTrue(flags.isEnabled(Feature.SETTINGS))
+        assertFalse(flags.isEnabled(Feature.TODAY))
         assertFalse(flags.isOverridden(Feature.HOME))
     }
 
