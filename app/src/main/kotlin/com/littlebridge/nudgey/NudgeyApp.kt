@@ -128,6 +128,8 @@ import com.littlebridge.nudgey.feature.activities.AllActivitiesScreen
 import com.littlebridge.nudgey.feature.auth.GuestUpgradeScreen
 import com.littlebridge.nudgey.feature.auth.LoginScreen
 import com.littlebridge.nudgey.feature.focus.FocusRoute
+import com.littlebridge.nudgey.feature.focus.FocusPhase
+import com.littlebridge.nudgey.navigation.shouldInterceptFocusBack
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
@@ -1018,8 +1020,14 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.Focus.route) {
                     val focusViewModel: FocusViewModel = koinViewModel()
+                    val focusState by focusViewModel.uiState.collectAsStateWithLifecycle()
                     FocusSystemBars()
-                    BackHandler { focusViewModel.requestClose() }
+                    // Only intercept back while a session is live, where ending
+                    // needs confirmation. An idle Focus screen lets the system
+                    // run the predictive-back preview into Home.
+                    BackHandler(enabled = shouldInterceptFocusBack(focusState.phase)) {
+                        focusViewModel.requestClose()
+                    }
                     val sharedTransition = NudgeySharedTransition(sharedScope, this)
                     FocusRoute(
                         viewModel = focusViewModel,

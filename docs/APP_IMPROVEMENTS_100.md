@@ -78,7 +78,11 @@ Audit every destination and dialog for predictive back. Add the missing progress
 consistent fallback animations where the system gesture is not supported.
 **Accept:** swipe-back previews the previous screen on Home, Focus, Activities, Missions, Progress,
 Settings, Tide Garden and all sheets; no destination exits the app unexpectedly.  
-**Touch:** `app/NudgeyApp.kt`, all `feature/*` destinations.
+**Touch:** `app/NudgeyApp.kt`, all `feature/*` destinations.  
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — predictive-back previews captured for Settings→Home
+and idle Focus→Home. The Focus handler now intercepts only for RUNNING/PAUSED/BREAK, so a live session
+still confirms before leaving; activity sessions and the active-Focus confirmation dialog stay
+intentional non-navigation targets. `BackBehaviorTest` covers the rule.
 
 ### UI-04 — Skeleton loaders for remote content
 **P0 · M · States**  
