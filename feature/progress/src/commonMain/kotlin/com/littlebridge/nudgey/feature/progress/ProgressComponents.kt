@@ -68,6 +68,7 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyPullToRefresh
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
@@ -175,6 +176,8 @@ internal val LocalProgressGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 internal fun ProgressPage(
     bottomPadding: Dp,
     scrollState: ScrollState,
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -226,7 +229,9 @@ internal fun ProgressPage(
             LocalProgressGlassBackdrop provides glassBackdrop,
             LocalWideContent provides wide,
         ) {
-            Box(
+            NudgeyPullToRefresh(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()

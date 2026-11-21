@@ -13,6 +13,7 @@ import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.core.domain.profile.DailyMoodRepository
 import kotlinx.coroutines.Job
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +28,7 @@ private const val ASSUMED_SESSION_MINUTES = 25
 private const val STREAK_GOAL_MONTHLY = 7
 private const val STREAK_GOAL_DAILY_WEEKLY = 3
 private const val HISTORY_MONTHS = 6
+private const val REFRESH_FEEDBACK_MILLIS = 450L
 
 internal class ProgressViewModel(
     private val focusRepository: FocusRepository,
@@ -73,14 +75,35 @@ internal class ProgressViewModel(
         loadDailyMood()
     }
 
+    /**
+     * Pull-to-refresh re-reads the daily mood and recomputes every tab from the
+     * local stores. Concurrent pulls are ignored so only one read is in flight.
+     */
+    fun refreshFromPull() {
+        if (_uiState.value.refreshing) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(refreshing = true) }
+            recompute()
+            dailyMoodJob?.cancel()
+            readDailyMood()
+            recompute()
+            delay(REFRESH_FEEDBACK_MILLIS)
+            _uiState.update { it.copy(refreshing = false) }
+        }
+    }
+
     private fun loadDailyMood() {
         dailyMoodJob?.cancel()
         dailyMoodJob = viewModelScope.launch {
-            dailyMood = runCatching {
-                dailyMoodRepository.mood(dayProvider.currentEpochDay())
-            }.getOrNull()
+            readDailyMood()
             recompute()
         }
+    }
+
+    private suspend fun readDailyMood() {
+        dailyMood = runCatching {
+            dailyMoodRepository.mood(dayProvider.currentEpochDay())
+        }.getOrNull()
     }
 
     fun selectTab(tab: ProgressTab) {

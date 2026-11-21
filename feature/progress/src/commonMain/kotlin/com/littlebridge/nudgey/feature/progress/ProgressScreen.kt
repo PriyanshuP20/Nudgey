@@ -94,6 +94,8 @@ fun ProgressScreen(
         else -> ProgressPage(
             bottomPadding = contentBottomPadding,
             scrollState = tabScrollStates.getValue(state.selectedTab),
+            isRefreshing = state.refreshing,
+            onRefresh = viewModel::refreshFromPull,
             modifier = modifier,
         ) {
             val wide = LocalWideContent.current

@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.Test
@@ -129,6 +130,31 @@ class NotificationsViewModelTest {
         }
     }
 
+    @Test
+    fun `pull to refresh ignores a second pull while in flight`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val history = FakeHistory()
+            history.seed(notification("a"))
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+            advanceUntilIdle()
+            assertEquals(1, history.observeCount)
+
+            viewModel.refreshFromPull()
+            runCurrent()
+            assertTrue(viewModel.state.value.refreshing)
+
+            viewModel.refreshFromPull()
+            advanceUntilIdle()
+
+            assertEquals(2, history.observeCount)
+            assertEquals(false, viewModel.state.value.refreshing)
+            assertEquals(listOf("a"), viewModel.state.value.notifications.map { it.id })
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     private fun notification(id: String) = AppNotification(
         id = id,
         category = NotificationCategory.REMINDER,
@@ -142,12 +168,17 @@ class NotificationsViewModelTest {
 
     private class FakeHistory : NotificationHistoryRepository {
         val items = MutableStateFlow<List<AppNotification>>(emptyList())
+        var observeCount = 0
+            private set
 
         fun seed(vararg notifications: AppNotification) {
             items.value = notifications.toList()
         }
 
-        override fun observeAll(): Flow<List<AppNotification>> = items
+        override fun observeAll(): Flow<List<AppNotification>> {
+            observeCount++
+            return items
+        }
 
         override suspend fun add(notification: AppNotification) {
             items.update { current ->

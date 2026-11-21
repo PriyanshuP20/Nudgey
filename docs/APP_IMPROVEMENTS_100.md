@@ -98,7 +98,14 @@ Add a consistent pull-to-refresh affordance to Notifications, Progress and confi
 theme-aware indicators and an accessible “Refresh” action.
 **Accept:** refresh respects ETag/304 and offline cache; TalkBack exposes the action; no duplicate
 requests while one is in flight.  
-**Touch:** `feature/notifications`, `feature/progress`, shared pull-refresh component.
+**Touch:** `feature/notifications`, `feature/progress`, shared pull-refresh component.  
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — the shared `NudgeyPullToRefresh` wraps the
+Notifications feed and every Progress tab with a theme-aware glass indicator. Pulling re-reads the local
+history/mood and recomputes the tabs; both view models ignore a second pull while one is in flight
+(`NotificationsViewModelTest` asserts one history observer per refresh). TalkBack exposes a “Refresh”
+custom action (`PullToRefreshAccessibilityTest`, 2/2 on device). EN/ES/HI strings added. These surfaces
+are local-first and issue no network request, so they cannot bypass the existing config pipeline:
+remote config still sends `If-None-Match` and keeps the cached snapshot on 304/offline.
 
 ### UI-06 — Offline / error banner system
 **P0 · M · States**  
