@@ -276,6 +276,7 @@ screens stop looking like stretched phones.
 **Accept:** max line length respected on Home/Progress/Settings; no regression at 200% font; tokens are
 shared.  
 **Touch:** `core/designsystem` typography, `feature/home`, `feature/progress`.
+**Status:** ✅ Verified (21 Nov 2026) — `Typography.forTablet()` grows display/headline/body steps above 840 dp while labels stay touch-tuned; `AppTheme(tablet=)` applies it from `MainActivity`. Body copy is capped at `NudgeyReadingMaxWidth` (640 dp) on Home, empty states and notification detail so lines do not run the full tablet width. `TypographyTabletTest` covers the scale and the untouched label steps.
 
 ## Navigation, search & settings
 
@@ -286,6 +287,7 @@ regroup sections so related controls sit together.
 **Accept:** search returns the right row for every setting; empty query shows recents; deep link opens
 the exact row.  
 **Touch:** `feature/settings`, navigation deep links.
+**Status:** 🟡 Not started — Settings search index, grouped information architecture and exact-row deep links remain.
 
 ### UI-18 — Focus one-handed control dock
 **P1 · M · Layout**  
@@ -294,6 +296,7 @@ while keeping the ring and session context above.
 **Accept:** all primary actions are within the bottom third on a 6.1" phone; tablet keeps the current
 layout; drag-to-end still requires confirmation.  
 **Touch:** `feature/focus`.
+**Status:** 🟡 Not started — the one-handed Focus control dock remains.
 
 ### UI-19 — Timer ring easing and interpolation
 **P2 · S · Motion**  
@@ -302,6 +305,7 @@ label to the same frame.
 **Accept:** no visible jump at second boundaries; pause/resume does not overshoot; reduced-motion keeps
 a static ring.  
 **Touch:** `feature/focus`.
+**Status:** ✅ Verified (21 Nov 2026) — `FocusTimerRing` animates ring progress between targets with the Extra-Slow token instead of snapping each second; the numeric label keeps updating from the session clock, pause/resume retargets the animator, and `motionDuration` reduces the tween to a static ring when reduced motion is on.
 
 ### UI-20 — Break screen morph and breathing sync
 **P2 · M · Motion**  
@@ -310,6 +314,7 @@ and the break timer shares the same visual rhythm.
 **Accept:** no intermediate blank frame; breathing animation respects reduced motion; skip/end remain
 immediate.  
 **Touch:** `feature/focus`, breathing guide composable.
+**Status:** 🟡 Not started — the focus-to-break morph and breathing sync remain.
 
 ### UI-21 — Pointer hover, press and focus states
 **P1 · S · Input**  
@@ -318,6 +323,7 @@ and mice feel native.
 **Accept:** every interactive component has four distinct states; focus ring is visible in all themes;
 no hover-only information.  
 **Touch:** `core/designsystem` components.
+**Status:** 🟡 Not started — shared hover/press/focus/disabled states remain.
 
 ### UI-22 — Navigation selection animation and labels
 **P2 · S · Navigation**  
@@ -326,6 +332,7 @@ font scales and in landscape.
 **Accept:** indicator follows selection without lag; labels never truncate at 200%; TalkBack announces
 the selected tab.  
 **Touch:** `core/navigation`, `app/NudgeyApp.kt`.
+**Status:** ✅ Verified (21 Nov 2026) — the bottom navigation bubble offset animates with the shared motion tokens and reduced-motion duration, items expose `selected` plus a full label to TalkBack, and above 150% font scale the bar intentionally switches to icon-only so no label is truncated at 200%.
 
 ## Data visualisation & progress
 
@@ -336,6 +343,7 @@ tap targets accessible.
 **Accept:** values readable without precise tapping; scrub releases cleanly; works at 200% font and in
 both chart themes.  
 **Touch:** `feature/progress` chart components.
+**Status:** ✅ Verified (21 Nov 2026) — both focus-time and session bar charts support horizontal drag scrubbing with a crosshair, a clamped value bubble and a selection haptic per bar change; the bubble is cleared from semantics so it never double-announces. `progressScrubIndex` is unit-tested in `ProgressLayoutTest`.
 
 ### UI-24 — Chart screen-reader table fallback
 **P1 · M · Accessibility**  
@@ -344,6 +352,7 @@ TalkBack users get the same data.
 **Accept:** table is reachable from the chart; rows are ordered and labelled; no duplicate announcements
 during scrubbing.  
 **Touch:** `feature/progress`, `TalkBackSemanticsTest`.
+**Status:** ✅ Verified (21 Nov 2026) — bar charts and the focus-breakdown donut each expose a 48 dp “View as table” toggle with merged, ordered label/value rows (`progress_chart_table_toggle` / `progress_breakdown_table_toggle`); the visual plot is replaced while the table is open, so TalkBack reads each value once.
 
 ### UI-25 — Streak calendar month swipe
 **P2 · S · Progress**  
@@ -352,6 +361,7 @@ scroll position.
 **Accept:** swipe and buttons both work; range selection is stable; today is always reachable in one
 action.  
 **Touch:** `feature/progress` calendar.
+**Status:** ✅ Verified (21 Nov 2026) — the streak calendar accepts horizontal swipes (80 dp threshold) alongside its arrows, the month label opens a 12-month picker, and a Today action appears whenever the user has moved away from the current month. Changing the date range no longer resets the chosen month, and Progress tab scroll states are `rememberSaveable`.
 
 ### UI-26 — Tide Garden stage transition polish
 **P2 · M · Progress**  
@@ -360,6 +370,7 @@ fill and a clear “next stage” hint.
 **Accept:** unlock animation plays once; returning from detail restores the exact scroll position;
 reduced motion uses a crossfade.  
 **Touch:** `feature/progress` Tide Garden.
+**Status:** ✅ Verified (21 Nov 2026) — all three Tide Garden scroll positions are `rememberSaveable`, the reef progress bar/percentage animate with the Emphasized token, the next-stage line is a 48 dp action that opens the stage detail, and the unlock celebration claims its threshold immediately so it plays exactly once even across rotation.
 
 ### UI-27 — Celebration particle budget
 **P1 · M · Performance**  
@@ -368,6 +379,7 @@ devices keep 60 fps.
 **Accept:** frame-time budget met on SM-X115 and a mid-range phone; no allocation in the draw loop;
 reduced motion uses a static celebratory state.  
 **Touch:** celebration composables, `feature/focus`, `feature/missions`.
+**Status:** N/A — the app has no particle system. Unlock and completion celebrations are static art with fades/scales, so there is no particle budget or draw-loop allocation to cap. Revisit if a confetti/particle celebration is ever added.
 
 ## Components & feedback
 
@@ -378,6 +390,7 @@ existing detail actions.
 **Accept:** actions are discoverable without swiping; TalkBack exposes them; undo restores position and
 read state.  
 **Touch:** `feature/notifications`.
+**Status:** ✅ Verified (21 Nov 2026) — notification cards use `SwipeToDismissBox`: start-to-end toggles read/unread and snaps back, end-to-start deletes with the existing undo snackbar; both directions show iconography and labels and tick a selection haptic at the 35% threshold. Custom accessibility actions expose Mark read/unread and Delete without swiping. Device tests cover swipe-read and swipe-delete + undo (`NotificationFeedbackTest`, 4/4).
 
 ### UI-29 — Sticky headers and animated grouping
 **P2 · S · Components**  
@@ -385,6 +398,7 @@ Keep Today/Yesterday/Earlier headers sticky while scrolling notifications, and a
 groups when read/unread changes.
 **Accept:** headers never overlap content; grouping changes animate without losing scroll position.  
 **Touch:** `feature/notifications`.
+**Status:** ✅ Verified (21 Nov 2026) — Today/Yesterday/Earlier headers are `stickyHeader`s with an opaque themed background so cards cannot show through, lists keep stable keys, and notification cards use `animateItem()` for insert/delete/move animation without a scroll jump. Grouping is date-only by design, so read/unread never regroups; that half of the accept is N/A.
 
 ### UI-30 — Profile edit inline validation
 **P1 · S · Forms**  
@@ -393,6 +407,7 @@ count, whitespace rules and a clear save state.
 **Accept:** errors appear next to the field; save is disabled only when invalid; success returns to the
 profile with the new value.  
 **Touch:** `feature/settings` profile.
+**Status:** ✅ Verified (21 Nov 2026) — the profile name dialog validates inline against the shared display-name rules, shows the blank/too-long error and an `n / 80` counter, and disables Save while invalid or saving; the ViewModel applies the same validator before writing.
 
 ### UI-31 — Auth error copy and field-level errors
 **P1 · M · Forms**  
@@ -401,6 +416,7 @@ raw exception strings.
 **Accept:** every error maps to a documented message; email/password and Google flows share the same
 component; no error reveals account existence.  
 **Touch:** `feature/auth`, `core/auth`.
+**Status:** ✅ Verified (21 Nov 2026) — login, sign-up and guest upgrade share `AuthField` with `isError`/supporting text and a polite live region; validation happens per field before any auth call. Auth errors map through one typed copy function, no raw exception message is shown, and `UserNotFound` now collapses to the invalid-credentials message on sign-in so the form does not disclose whether an account exists. Sign-up still explains an existing email because the user needs an actionable next step.
 
 ### UI-32 — Google sign-in progress and cancel
 **P1 · S · Forms**  
@@ -409,6 +425,7 @@ and recover cleanly from a dismissed sheet.
 **Accept:** button shows progress and is not double-tappable; cancel restores the form; timeout returns a
 retryable message.  
 **Touch:** `feature/auth`.
+**Status:** ✅ Verified (21 Nov 2026) — tapping Google claims a single prompt state before the credential request, so the button shows progress and cannot launch a second sheet; dismiss, failure and a 90-second timeout all clear the state and restore the form. Guest upgrade applies the same guard and clears the prompt if the progress-choice dialog is cancelled.
 
 ### UI-33 — Onboarding progress, back and skip
 **P1 · S · Onboarding**  
@@ -417,6 +434,7 @@ the first-run carousel.
 **Accept:** back never exits the app; skip is available on every page; returning after a kill restores
 the last page.  
 **Touch:** `feature/auth` onboarding.
+**Status:** ✅ Verified (21 Nov 2026) — onboarding shows “Page n of N”, a persistent Skip, an explicit Back control, and system back moves one page before it can exit; the settled page is stored in `nudgey_onboarding` so a cold return resumes there. Tap zones are mirrored for RTL. The final page uses the original CTA.
 
 ### UI-34 — Notification permission second-chance rationale
 **P0 · M · Permissions**  
@@ -425,6 +443,7 @@ system settings, instead of repeating the system prompt.
 **Accept:** rationale appears only after denial; “Not now” is persisted; enabling notifications from
 settings is detected on return.  
 **Touch:** `feature/notifications`, `core/notification`.
+**Status:** ✅ Verified (21 Nov 2026) — the permission controller now exposes `wasRequested()`, and the notifications state distinguishes “not asked yet” from “denied”. After a real denial a themed rationale screen appears with the benefit copy, one-tap Open settings and a persisted Not now; returning to the app refreshes the grant state.
 
 ### UI-35 — DND access explanation and deep link
 **P1 · S · Permissions**  
@@ -433,6 +452,7 @@ system screen with a return-state refresh.
 **Accept:** state is accurate after returning; denial does not block focus; copy matches the permission
 name.  
 **Touch:** `feature/settings`, `feature/focus`.
+**Status:** ✅ Verified (21 Nov 2026) — Settings reads `canSilenceNotifications()` into state, refreshes it on every resume, and shows Access granted / Access needed on the DND row and dialog with copy that names Android notification policy access. The dialog opens the exact system screen; denying it never blocks starting or completing focus.
 
 ## Theming & visual polish
 
@@ -442,6 +462,7 @@ Replace colour swatches with miniature live previews (Home card, timer, chart) r
 theme tokens.
 **Accept:** previews match the applied theme; selection is instant; no heavy bitmaps; works at 200% font.  
 **Touch:** `feature/settings` appearance, `core/designsystem`.
+**Status:** ✅ Verified (21 Nov 2026) — theme tiles now render a miniature Home card, timer ring and bar chart from the real palette tokens in a Canvas (no bitmaps), and the tile keeps the existing 72 dp preview so 200% text affects only the label below.
 
 ### UI-37 — Icon picker preview and confirmation
 **P2 · S · Theming**  
@@ -450,6 +471,7 @@ brief confirmation after the platform switch succeeds.
 **Accept:** preview reflects the provided artwork; failure to switch shows a recoverable error; no
 duplicate launcher entry.  
 **Touch:** `feature/settings`, `launcher/AndroidLauncherIconController`.
+**Status:** ✅ Verified (21 Nov 2026) — every launcher option previews the art under circle, squircle and rounded-square masks, and the success/failure status is a polite live region. The controller still enables exactly one activity alias, so switching cannot create a duplicate launcher entry.
 
 ### UI-38 — Language picker search and native names
 **P2 · S · Localization**  
@@ -458,6 +480,7 @@ choice before recreating the UI.
 **Accept:** search matches native and English names; switching does not lose navigation state; RTL
 languages are clearly marked when added.  
 **Touch:** `feature/settings`, `core/localization`.
+**Status:** ✅ Verified (21 Nov 2026) — the language dialog has search matching native names, English names and BCP-47 tags; each row shows the native name, English name and a sample sentence, with an RTL marker reserved for the first RTL language. The existing persist-then-recreate path is unchanged. `AppLanguageTest` covers matching.
 
 ### UI-39 — About and legal redesign
 **P2 · M · Content**  
@@ -465,6 +488,7 @@ Rebuild About/Legal with version, build number, open-source licences, privacy po
 a copyable diagnostics block.
 **Accept:** all links open correctly; diagnostics contain no PII; layout works on tablet and at 200%.  
 **Touch:** `feature/settings` about/legal.
+**Status:** ✅ Verified (21 Nov 2026) — About now shows version name and build number, an open-source licence summary, Privacy/Terms/Support actions, and a Copy diagnostics action containing only version, build, platform, locale and theme (no name, email, account id, device model or stable id). The dialog scrolls on tablets and at 200%.
 
 ### UI-40 — Splash → Home seamless transition
 **P1 · M · Platform**  
@@ -473,6 +497,7 @@ rescale the mark.
 **Accept:** cold and warm launch show one continuous transition; no black frame; verified on SM-X115 and
 a mid-range device.  
 **Touch:** `app/MainActivity`, splash theme, `feature/home`.
+**Status:** 🟡 Not started — splash alignment and the crossfade into Home remain.
 
 ### UI-41 — Deferred heavy art on first frame
 **P1 · M · Performance**  
@@ -481,6 +506,7 @@ preload them during idle.
 **Accept:** first-frame time improves measurably; no layout shift when art appears; low-RAM path skips
 particles.  
 **Touch:** `feature/home`, `feature/focus`, `core/designsystem`.
+**Status:** 🟡 Not started — deferred first-frame art remains.
 
 ### UI-42 — Image placeholders and crossfade
 **P2 · S · Performance**  
@@ -488,6 +514,7 @@ Add dominant-colour placeholders and a short crossfade for activity and theme ar
 loader configuration.
 **Accept:** no blank white boxes; crossfade respects reduced motion; cache hits render immediately.  
 **Touch:** shared image component, `feature/activities`, `feature/home`.
+**Status:** 🟡 Not started — the bundled-art placeholder/crossfade work remains (remote art is absent today).
 
 ## Performance & platform polish
 
@@ -498,6 +525,7 @@ release builds.
 **Accept:** frame-time traces attached; no frame >32 ms on the reference device during normal scroll;
 baseline profile included in the release build.  
 **Touch:** app startup, list composables, Gradle baseline profile config.
+**Status:** 🟡 Not started — the jank profile and baseline-profile module remain.
 
 ### UI-44 — Bottom sheet consistency
 **P1 · S · Components**  
@@ -505,6 +533,7 @@ Standardise drag handles, corner radii, scrim opacity, dismiss behaviour and edg
 all modal sheets.
 **Accept:** one sheet scaffold; back and scrim dismiss consistently; sheets respect IME and nav insets.  
 **Touch:** shared sheet component, `feature/settings`, `feature/focus`.
+**Status:** N/A — there is no modal bottom-sheet surface in the app. The only sheet-like UI is the bespoke `SoftUpdateSheet`, which has no inputs and already handles scrim/back dismissal and navigation insets; there is no shared sheet system to standardise.
 
 ### UI-45 — Dialog consistency and destructive styling
 **P1 · S · Components**  
@@ -513,6 +542,7 @@ explicit confirmation for irreversible actions.
 **Accept:** one dialog scaffold; destructive action is never the default focus; TalkBack order matches
 visual order.  
 **Touch:** shared dialog component, `feature/settings`, `feature/focus`.
+**Status:** 🟡 Not started — dialog scaffold unification and destructive styling remain.
 
 ### UI-46 — Form validation pattern library
 **P1 · M · Forms**  
@@ -520,6 +550,7 @@ Create shared validators and field states (pristine, valid, error, loading) for 
 and future journal forms.
 **Accept:** validators are unit-tested; errors are announced; forms cannot submit invalid data.  
 **Touch:** `core/common` validation, `feature/auth`, `feature/settings`.
+**Status:** ✅ Verified (21 Nov 2026) — `core/common/validation` now owns display-name, email and password rules matching the backend limits, with unit tests. Profile, login, sign-up and guest upgrade all run those validators before submit, surface per-field errors, and cannot submit invalid data; loading state remains on the existing action flags and error text is announced politely.
 
 ### UI-47 — Hover tooltips for icon-only controls
 **P2 · S · Input**  
@@ -528,6 +559,7 @@ always present.
 **Accept:** every icon-only action has a label; tooltip does not cover the target; long-press does not
 trigger the action.  
 **Touch:** shared icon button component.
+**Status:** 🟡 Not started — pointer tooltips for icon-only controls remain.
 
 ### UI-48 — RTL mirroring readiness audit
 **P2 · M · Localization**  
@@ -536,6 +568,7 @@ document the checklist for the first RTL language.
 **Accept:** pseudo-RTL locale renders without clipped or reversed-intent UI; charts keep time direction;
 gesture semantics are documented.  
 **Touch:** `core/designsystem`, `core/localization`, all destinations.
+**Status:** 🟡 Not started — the RTL audit/documentation remains.
 
 ### UI-49 — Keyboard focus ring and navigation
 **P2 · M · Input**  
@@ -544,6 +577,7 @@ configurations.
 **Accept:** every action is reachable by keyboard; focus never gets trapped; Enter/Space activate the
 focused control.  
 **Touch:** shared components, `app/NudgeyApp.kt`.
+**Status:** 🟡 Not started — the shared keyboard focus ring and traversal pass remain.
 
 ### UI-50 — Focus notification visual polish
 **P2 · M · Platform**  
@@ -552,6 +586,7 @@ and consistent Pause/End affordances.
 **Accept:** progress updates without notification churn; actions work from lock screen; compact layout
 stays under the system limit.  
 **Touch:** `feature/focus` notification, `notification_focus_*` layouts.
+**Status:** 🟡 Not started — focus notification polish remains.
 
 ---
 
