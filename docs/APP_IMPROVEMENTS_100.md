@@ -595,6 +595,7 @@ destination that shows one recommended focus session, one activity and the day�
 **Accept:** goal persists and personalizes recommendations; Today has empty/complete states; can be
 dismissed back to Home without losing the old flow (flag-gated).  
 **Scope:** onboarding, `feature/home`, missions/activities selectors, config-driven copy.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — first-run onboarding ends with a goal step (Focus less, Build a habit, Sleep better, Reduce scrolling) with Back/Skip; the choice is stored in `nudgey_onboarding` and survives reinstall/rotation. `Feature.TODAY` is a flag-gated top-level Today destination (default off) with a goal chip, one recommended focus session, one activity and today's daily mission; the recommendation is a pure function of goal, check-in mood, sessions today and daily goal. Today opens the recommended focus length, deep-links the activity and mission, and Dismiss persists for the current epoch day, removes the nav item and returns Home. The legacy Home-only flow is unchanged when the flag is off or no goal was chosen. `TodayPlanTest` covers the recommendation; `CriticalFlowTest` now covers both goal-continue and skip paths.
 
 ### FEAT-02 — Focus presets
 **P0 · M · Focus**  
@@ -603,6 +604,7 @@ screen and in Settings.
 **Accept:** presets persist; custom values validate against config bounds; the active preset is visible
 before starting.  
 **Scope:** `feature/focus`, preferences, typed config defaults.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — `FocusPreset` (Classic 25/5, Deep 50/10, Sprint 15/3, Custom) is persisted in focus preferences and inferred for legacy installs. Focus shows a one-tap rhythm row before starting and updates the timer immediately; Settings has the same preset card and fine-tuning a duration/break switches to Custom. Selecting a preset while a session is active is ignored. Device check: Today recommended 15 minutes, Classic then changed the ring to 25:00. `FocusPresetTest` covers the mapping.
 
 ### FEAT-03 — Focus tags and projects
 **P1 · L · Focus/Progress**  
@@ -618,6 +620,7 @@ filters, plus an entry detail view.
 **Accept:** entries sync; search works offline; edit/delete is reflected in export; no PII leaves the
 device unless sync is enabled.  
 **Scope:** reflection storage, `feature/focus`, `feature/progress`/Profile, export.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — post-focus reflections now include an optional Study/Work/Creative/Reading tag and are queryable as a journal joining session duration/time. The Journal screen has offline search over intention/tag/mood, date (all/7/30 days), duration (<25m/25m+), mood and tag filters, a detail dialog, and is reachable from Profile history; phone Profile now shows the history card and View all, not just the tablet two-pane. Migration 7 adds the tag column, reflections are included in JSON/CSV export, and CSV-seeded entries were verified on device. Reflections stay device-local by design; cross-device reflection sync is not enabled (the backend has no reflection table), so that clause remains a follow-up rather than a hidden server write.
 
 ### FEAT-05 — Ambient sound mixer
 **P1 · L · Focus**  
@@ -766,6 +769,7 @@ Add CSV export for sessions and a validated import that restores local data from
 **Accept:** round-trip preserves IDs/timestamps; invalid files rejected with row-level errors; import is
 idempotent.  
 **Scope:** `core/data`, export/import UI, `feature/settings`.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — added a versioned RFC 4180 CSV codec for completed focus sessions + reflections, CSV export, a validated import preview (valid/duplicate/invalid counts, row-level issues, date span) and an idempotent import that never deletes or overwrites. JSON exports (device or combined) are also accepted for session import. Settings → Data & Privacy has Export CSV and Import data with a confirmation dialog; sessions/timestamps/ids round-trip and duplicate IDs are skipped. Device instrumentation imported the same file twice (2 imported, then 2 skipped) and verified the journal tag; `CsvBackupCodecTest` covers quoting/newlines/unicode and invalid rows.
 
 ### FEAT-25 — Encrypted cloud backup
 **P1 · L · Data**  
@@ -844,6 +848,7 @@ explanation.
 Offer a daily or weekly digest that bundles missions, streak and announcements into one notification.
 **Accept:** per-category controls; digest respects quiet hours; tapping opens the relevant destination.  
 **Scope:** notification scheduler, backend announcement metadata.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — notification digest preferences (daily/weekly, reminders/updates/tips, fixed 22:00–07:00 quiet window) live in the Notifications dialog and are persisted. A WorkManager worker posts one digest of unread eligible history items with `nudgey://notifications` as the deep link, skips quiet hours and disabled notifications, and is re-armed on app start; the device confirmed `NotificationDigestWorker` enqueued. Server pushes carrying a category in their data payload are suppressed when that category is in the digest; payloads without category metadata are left alone rather than silently dropped.
 
 ### FEAT-35 — Per-category notification schedules
 **P2 · M · Notifications**  
@@ -858,6 +863,7 @@ contact path that attaches non-PII diagnostics.
 **Accept:** articles are remote-updatable; search works offline; contact includes app version/device
 model with consent.  
 **Scope:** settings, content delivery, support mailbox.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — added a Help center with six offline articles (focus, notifications, sync, privacy, data, account), search across title/body/keywords, category filters, article detail, empty state, and a contact action that asks for consent before opening email with app version/platform/device model/locale only. Reachable from Settings search, the About group and a dedicated route. The catalog is bundled so search works offline; a remote content overlay is not wired yet because the backend has no help-content kind, so “remote-updatable” remains the documented follow-up.
 
 ### FEAT-37 — NPS and feedback prompts
 **P2 · S · Growth**  
