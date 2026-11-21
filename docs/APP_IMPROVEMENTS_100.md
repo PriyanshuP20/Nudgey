@@ -167,6 +167,15 @@ destructive confirmation; respect the existing haptics preference.
 **Accept:** patterns documented; no haptic fires during scrolling or background sync; setting disables
 all app haptics.  
 **Touch:** `core/designsystem`, `feature/focus`, `feature/missions`.
+**Status:** 🟡 Implemented (21 Nov 2026) — one `NudgeyHaptics` vocabulary (navigation, selection,
+breath cue, timer start/pause/resume, completion, mission claim, streak milestone, destructive
+confirmation) replaces the ad-hoc calls in navigation and settings. Every call is gated by
+`LocalHapticsEnabled`; scrolling, refresh and background sync have no call sites. Wired Home Start
+Focus, Focus timer/break controls, focus completion, mission confirmation, Progress milestone crossings
+and Settings delete-data/delete-account confirmations. Patterns are documented in `docs/HAPTICS.md`.
+`HapticMapTest` 3/3 (mapping, preference gate, exhaustive coverage). A Compose `HapticFeedbackTest`
+asserts the Home action emits `ToggleOn`, but the SM-X115 reports no vibrator capabilities and its
+wireless ADB dropped after a keyguard reboot, so the device run and tactile check are pending.
 
 ### UI-10 — Reduced-motion coverage audit
 **P0 · M · Accessibility**  

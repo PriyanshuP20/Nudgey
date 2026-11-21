@@ -25,8 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -34,7 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
@@ -53,8 +52,7 @@ fun NudgeyNavigationRail(
 ) {
     if (items.isEmpty()) return
     val palette = nudgeyTheme().palette
-    val hapticsEnabled = LocalHapticsEnabled.current
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberNudgeyHaptics()
     val nav = palette.nav
     Box(
         modifier = modifier
@@ -107,9 +105,7 @@ fun NudgeyNavigationRail(
                             enabled = item.enabled,
                             role = Role.Tab,
                             onClick = {
-                                if (hapticsEnabled) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
+                                haptics.perform(NudgeyHaptic.NAVIGATION)
                                 onSelect(item)
                             },
                         )

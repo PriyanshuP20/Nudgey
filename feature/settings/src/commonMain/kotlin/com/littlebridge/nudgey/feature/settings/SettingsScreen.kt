@@ -67,9 +67,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -84,7 +82,8 @@ import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.common.LauncherIcon
 import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.UrlOpener
-import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
@@ -195,6 +194,7 @@ private fun SettingsContent(
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showLogOutDialog by remember { mutableStateOf(false) }
     val palette = nudgeyTheme().palette
+    val haptics = rememberNudgeyHaptics()
     val accountName = state.accountName?.takeIf { it.isNotBlank() }
         ?: state.accountEmail?.substringBefore('@')?.takeIf { it.isNotBlank() }
         ?: stringResource(Res.string.profile_guest_name)
@@ -328,6 +328,7 @@ private fun SettingsContent(
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_delete_data_confirm),
                 onClick = {
+                    haptics.perform(NudgeyHaptic.DESTRUCTIVE_CONFIRM)
                     showDeleteDataDialog = false
                     onDeleteData()
                 },
@@ -416,6 +417,7 @@ private fun SettingsContent(
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_delete_account_confirm),
                 onClick = {
+                    haptics.perform(NudgeyHaptic.DESTRUCTIVE_CONFIRM)
                     showDeleteAccountDialog = false
                     onDeleteAccount()
                 },
@@ -996,8 +998,7 @@ private fun ThemePreviewTile(
     val preview = NudgeyThemeBundles.of(choice.resolve(isSystemInDarkTheme()))
     val palette = preview.palette
     val largeText = LocalDensity.current.fontScale > 1.15f
-    val hapticsEnabled = LocalHapticsEnabled.current
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberNudgeyHaptics()
     val shape = RoundedCornerShape(NudgeyRadius.Medium)
     Column(
         modifier = modifier
@@ -1010,9 +1011,7 @@ private fun ThemePreviewTile(
                 shape = shape,
             )
             .clickable(role = Role.RadioButton) {
-                if (hapticsEnabled) {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                }
+                haptics.perform(NudgeyHaptic.SELECTION)
                 onClick()
             }
             .padding(6.dp),
@@ -1105,8 +1104,7 @@ private fun LauncherIconOption(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
-    val hapticsEnabled = LocalHapticsEnabled.current
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberNudgeyHaptics()
     val shape = RoundedCornerShape(NudgeyRadius.Large)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -1121,9 +1119,7 @@ private fun LauncherIconOption(
                 .padding(NudgeySpacing.XSmall)
                 .clip(RoundedCornerShape(NudgeyRadius.Medium))
                 .clickable(role = Role.RadioButton) {
-                    if (hapticsEnabled) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
+                    haptics.perform(NudgeyHaptic.SELECTION)
                     onClick()
                 },
         ) {

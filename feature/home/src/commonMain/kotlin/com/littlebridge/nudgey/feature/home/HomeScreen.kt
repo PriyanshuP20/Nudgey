@@ -97,6 +97,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeySpring
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedKeys
@@ -1013,6 +1015,7 @@ private fun FocusCard(
 @Composable
 private fun StartFocusButton(onClick: () -> Unit) {
     val palette = nudgeyTheme().palette
+    val haptics = rememberNudgeyHaptics()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -1042,7 +1045,10 @@ private fun StartFocusButton(onClick: () -> Unit) {
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
-                onClick = onClick,
+                onClick = {
+                    haptics.perform(NudgeyHaptic.TIMER_START)
+                    onClick()
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {

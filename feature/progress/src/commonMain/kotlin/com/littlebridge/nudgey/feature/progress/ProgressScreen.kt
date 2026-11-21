@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +44,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -58,6 +61,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 /** Destination requested by a route-aware deep link (launcher shortcut). */
 enum class ProgressDeepLink { STREAK, GARDEN }
 
+private val STREAK_MILESTONE_DAYS = setOf(3, 7, 14, 30, 60)
+
 @Composable
 fun ProgressScreen(
     contentBottomPadding: Dp = 0.dp,
@@ -70,12 +75,26 @@ fun ProgressScreen(
 ) {
     val viewModel: ProgressViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val haptics = rememberNudgeyHaptics()
+    var lastLongestStreak by rememberSaveable { mutableIntStateOf(-1) }
     var overlay by remember { mutableStateOf<ProgressOverlay?>(null) }
     val tabScrollStates = remember {
         ProgressTab.entries.associateWith { ScrollState(initial = 0) }
     }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
+    LaunchedEffect(state.loaded, state.streak.longestStreak) {
+        if (!state.loaded) return@LaunchedEffect
+        val longest = state.streak.longestStreak
+        if (lastLongestStreak == -1) {
+            lastLongestStreak = longest
+            return@LaunchedEffect
+        }
+        if (longest > lastLongestStreak && longest in STREAK_MILESTONE_DAYS) {
+            haptics.perform(NudgeyHaptic.STREAK_MILESTONE)
+        }
+        lastLongestStreak = longest
+    }
     LaunchedEffect(deepLinkDestination, state.loaded) {
         val destination = deepLinkDestination ?: return@LaunchedEffect
         if (!state.loaded) return@LaunchedEffect

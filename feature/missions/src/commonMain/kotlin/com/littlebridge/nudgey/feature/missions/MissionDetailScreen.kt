@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
@@ -63,6 +65,7 @@ fun MissionDetailScreen(
     viewModel: MissionDetailViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
+    val haptics = rememberNudgeyHaptics()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val id = missionId?.takeIf { it.isNotBlank() }
     val mission = id?.let(state::mission)
@@ -158,7 +161,10 @@ fun MissionDetailScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 ManualMissionCard(
                     canConfirm = mission.canConfirm,
-                    onConfirm = { viewModel.confirmHabit(mission.id) },
+                    onConfirm = {
+                        haptics.perform(NudgeyHaptic.MISSION_CLAIM)
+                        viewModel.confirmHabit(mission.id)
+                    },
                 )
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))

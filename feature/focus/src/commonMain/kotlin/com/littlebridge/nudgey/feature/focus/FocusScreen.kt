@@ -88,9 +88,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -111,7 +109,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
-import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
@@ -220,6 +219,7 @@ fun FocusScreen(
     sharedTransition: NudgeySharedTransition? = null,
 ) {
     val theme = nudgeyTheme()
+    val haptics = rememberNudgeyHaptics()
     val palette = theme.palette
     val glassBackdrop = rememberLayerBackdrop()
     val reduceMotion = rememberReduceMotion()
@@ -286,7 +286,12 @@ fun FocusScreen(
             FocusBreakContent(
                 state = state,
                 onClose = onClose,
-                onPauseResume = onPauseBreak,
+                onPauseResume = {
+                    haptics.perform(
+                        if (state.breakPaused) NudgeyHaptic.TIMER_RESUME else NudgeyHaptic.TIMER_PAUSE,
+                    )
+                    onPauseBreak()
+                },
                 onSkipBreak = onSkipBreak,
                 bottomContentPadding = bottomContentPadding,
                 backdrop = glassBackdrop,
@@ -328,7 +333,16 @@ fun FocusScreen(
                     FocusInProgressContent(
                         state = state,
                         onClose = onClose,
-                        onPauseResume = onPauseResume,
+                        onPauseResume = {
+                            haptics.perform(
+                                when (state.phase) {
+                                    FocusPhase.READY -> NudgeyHaptic.TIMER_START
+                                    FocusPhase.PAUSED -> NudgeyHaptic.TIMER_RESUME
+                                    else -> NudgeyHaptic.TIMER_PAUSE
+                                },
+                            )
+                            onPauseResume()
+                        },
                         onToggleNotifications = onToggleNotifications,
                         onToggleKeepMeInFocus = onToggleKeepMeInFocus,
                         bottomContentPadding = bottomContentPadding,
@@ -340,6 +354,12 @@ fun FocusScreen(
         }
     }
 
+    LaunchedEffect(state.phase) {
+        if (state.phase == FocusPhase.COMPLETED) {
+            haptics.perform(NudgeyHaptic.COMPLETION)
+        }
+    }
+
     if (state.endSessionDialogVisible) {
         FocusDialog(
             backdrop = glassBackdrop,
@@ -347,7 +367,10 @@ fun FocusScreen(
             body = stringResource(Res.string.focus_end_session_body),
             confirmLabel = stringResource(Res.string.focus_end_session),
             dismissLabel = stringResource(Res.string.focus_keep_focusing),
-            onConfirm = onConfirmEnd,
+            onConfirm = {
+                haptics.perform(NudgeyHaptic.DESTRUCTIVE_CONFIRM)
+                onConfirmEnd()
+            },
             onDismiss = onDismissEndDialog,
         )
     }
@@ -1334,8 +1357,7 @@ private fun FocusBreakContent(
     val palette = nudgeyTheme().palette
     val themeCopy = nudgeyTheme().copy
     val reduceMotion = rememberReduceMotion()
-    val hapticsEnabled = LocalHapticsEnabled.current
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberNudgeyHaptics()
     val breathScale = remember { mutableFloatStateOf(1f) }
     var breathPhase by remember { mutableStateOf(BreathPhase.INHALE) }
 
@@ -1354,9 +1376,9 @@ private fun FocusBreakContent(
             }
         }
     }
-    LaunchedEffect(breathPhase, state.breakPaused, hapticsEnabled) {
-        if (!state.breakPaused && hapticsEnabled && breathPhase != BreathPhase.HOLD) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    LaunchedEffect(breathPhase, state.breakPaused, haptics) {
+        if (!state.breakPaused && breathPhase != BreathPhase.HOLD) {
+            haptics.perform(NudgeyHaptic.BREATH_CUE)
         }
     }
     val breathCue = when {
