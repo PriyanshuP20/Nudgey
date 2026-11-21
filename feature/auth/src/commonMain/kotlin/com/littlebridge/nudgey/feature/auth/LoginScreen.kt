@@ -1731,18 +1731,14 @@ private fun GuestConfirmDialog(
                 color = palette.textMid,
             )
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = onConfirm,
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (destructive) palette.danger else palette.accent,
-                    contentColor = if (destructive) palette.onDanger else palette.onAccent,
-                ),
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+            TextButton(
+                onClick = onCancel,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
             ) {
-                Text(confirmLabel, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(Res.string.auth_cancel))
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             if (secondaryLabel != null && onSecondary != null) {
                 TextButton(
                     onClick = onSecondary,
@@ -1753,12 +1749,16 @@ private fun GuestConfirmDialog(
                 }
                 Spacer(Modifier.height(4.dp))
             }
-            TextButton(
-                onClick = onCancel,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
+            Button(
+                onClick = onConfirm,
+                shape = PillShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (destructive) palette.danger else palette.accent,
+                    contentColor = if (destructive) palette.onDanger else palette.onAccent,
+                ),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
-                Text(stringResource(Res.string.auth_cancel))
+                Text(confirmLabel, fontWeight = FontWeight.SemiBold)
             }
         }
     }

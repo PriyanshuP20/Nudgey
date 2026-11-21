@@ -1,5 +1,15 @@
 package com.littlebridge.nudgey.feature.home
 
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
+import androidx.compose.animation.core.tween
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassEffects
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -42,7 +52,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.LocalFireDepartment
@@ -97,6 +107,9 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeySpring
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyReadingMaxWidth
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
@@ -162,18 +175,35 @@ fun HomeScreen(
         FocusStatsCalculator.shouldOfferTideReset(streakDays, bestStreakDays)
 
     val homeBackdrop = rememberLayerBackdrop()
+    val homeScroll = rememberScrollState()
+    val scrolling by remember { derivedStateOf { homeScroll.isScrollInProgress } }
+    SideEffect { NudgeyGlassEffects.simplified = scrolling }
+    DisposableEffect(Unit) {
+        onDispose { NudgeyGlassEffects.simplified = false }
+    }
 
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
-        HomeBackdrop(modifier = Modifier.layerBackdrop(homeBackdrop))
-        OceanWaterLighting(modifier = Modifier.fillMaxSize())
-        OceanHomeAquarium(
-            totalFocusSessions = totalFocusSessions,
-            modifier = Modifier.fillMaxSize(),
+        HomeBackdrop(
+            modifier = if (scrolling) Modifier else Modifier.layerBackdrop(homeBackdrop),
         )
-        ForestHomeGrove(
-            totalFocusSessions = totalFocusSessions,
+        AnimatedVisibility(
+            visible = !scrolling,
+            enter = fadeIn(tween(280)),
+            exit = fadeOut(tween(140)),
             modifier = Modifier.fillMaxSize(),
-        )
+        ) {
+            NudgeyDeferredArt(modifier = Modifier.fillMaxSize()) {
+                OceanWaterLighting(modifier = Modifier.fillMaxSize())
+                OceanHomeAquarium(
+                    totalFocusSessions = totalFocusSessions,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                ForestHomeGrove(
+                    totalFocusSessions = totalFocusSessions,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth > maxHeight && maxWidth >= 700.dp
@@ -185,7 +215,7 @@ fun HomeScreen(
                             WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
                         ),
                     )
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(homeScroll)
                     .padding(horizontal = NudgeySpacing.Large)
                     .padding(top = NudgeySpacing.Small, bottom = NudgeySpacing.XXLarge + bottomContentPadding)
                     .testTag("home_scroll"),
@@ -454,6 +484,7 @@ private fun HomeIntro(
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = stringResource(Res.string.home_subtitle),
+            modifier = Modifier.widthIn(max = NudgeyReadingMaxWidth),
             style = MaterialTheme.typography.bodyLarge,
             color = palette.textMid,
         )
@@ -613,7 +644,7 @@ private fun HomeActivities(
                     color = palette.accentInk,
                 )
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowRight,
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = palette.accentInk,
                     modifier = Modifier.size(18.dp),
@@ -841,7 +872,9 @@ private fun HomeHeaderActions(
     val palette = nudgeyTheme().palette
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
-            IconButton(
+            NudgeyIconButton(
+                icon = Icons.Outlined.Notifications,
+                contentDescription = stringResource(Res.string.home_notifications),
                 onClick = onNotificationsClick,
                 modifier = Modifier
                     .size(48.dp)
@@ -852,14 +885,8 @@ private fun HomeHeaderActions(
                     )
                     .clip(CircleShape)
                     .border(1.dp, palette.glassBorderTop, CircleShape),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Notifications,
-                    contentDescription = stringResource(Res.string.home_notifications),
-                    tint = palette.textHigh,
-                    modifier = Modifier.size(23.dp),
-                )
-            }
+                tint = palette.textHigh,
+            )
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -869,25 +896,29 @@ private fun HomeHeaderActions(
             )
         }
         Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .homeGlassCircle(
-                    backdrop = backdrop,
-                    tintTop = palette.glassTintTop.copy(alpha = 0.34f),
-                    tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
+        val profileLabel = stringResource(Res.string.home_profile)
+        NudgeyTooltip(text = profileLabel) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .homeGlassCircle(
+                        backdrop = backdrop,
+                        tintTop = palette.glassTintTop.copy(alpha = 0.34f),
+                        tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
+                    )
+                    .clip(CircleShape)
+                    .border(1.dp, palette.glassBorderTop, CircleShape)
+                    .nudgeyFocusRing(CircleShape)
+                    .clickable(role = Role.Button, onClick = onProfileClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Person,
+                    contentDescription = profileLabel,
+                    tint = palette.textHigh,
+                    modifier = Modifier.size(26.dp),
                 )
-                .clip(CircleShape)
-                .border(1.dp, palette.glassBorderTop, CircleShape)
-                .clickable(onClick = onProfileClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Person,
-                contentDescription = stringResource(Res.string.home_profile),
-                tint = palette.textHigh,
-                modifier = Modifier.size(26.dp),
-            )
+            }
         }
     }
 }
@@ -1044,6 +1075,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
             .shadow(elevation = elevation, shape = RoundedCornerShape(50), clip = false)
             .clip(RoundedCornerShape(50))
             .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
+            .nudgeyFocusRing(RoundedCornerShape(50))
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -1080,7 +1112,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
                 color = palette.onAccent,
             )
             Icon(
-                imageVector = Icons.Default.KeyboardArrowRight,
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = palette.onAccent,
             )

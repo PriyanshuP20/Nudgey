@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
@@ -56,7 +59,7 @@ fun NudgeyNavigationRail(
     val nav = palette.nav
     Box(
         modifier = modifier
-            .width(88.dp)
+            .width(112.dp)
             .fillMaxHeight()
             .statusBarsPadding()
             .navigationBarsPadding()
@@ -73,7 +76,8 @@ fun NudgeyNavigationRail(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = NudgeySpacing.XLarge, horizontal = NudgeySpacing.Small)
-                .selectableGroup(),
+                .selectableGroup()
+                        .focusGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         ) {
@@ -100,6 +104,7 @@ fun NudgeyNavigationRail(
                             },
                             shape = RoundedCornerShape(NudgeyRadius.Large),
                         )
+                        .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Large))
                         .selectable(
                             selected = selected,
                             enabled = item.enabled,
@@ -130,7 +135,7 @@ fun NudgeyNavigationRail(
                     Text(
                         text = item.label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
+                            fontSize = 9.5.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
                         color = when {
@@ -139,6 +144,10 @@ fun NudgeyNavigationRail(
                             else -> nav.inactiveLabel
                         },
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Visible,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }

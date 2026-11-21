@@ -23,6 +23,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -82,6 +83,7 @@ import com.kashif_e.backdrop.effects.vibrancy
 import com.kashif_e.backdrop.highlight.Highlight
 import com.kashif_e.backdrop.shadow.InnerShadow
 import com.kashif_e.backdrop.shadow.Shadow
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
@@ -333,7 +335,8 @@ fun NudgeyBottomNavigationBar(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .selectableGroup(),
+                        .selectableGroup()
+                        .focusGroup(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     items.forEach { item ->
@@ -443,6 +446,7 @@ private fun NavSlot(
     Column(
         modifier = modifier
             .testTag("nav_${item.id}")
+            .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Large))
             .selectable(
                 selected = selected,
                 enabled = item.enabled,

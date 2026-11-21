@@ -248,6 +248,7 @@ private fun StatusAction(
             .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(accent.copy(alpha = if (isRetrying) 0.55f else 1f))
+            .nudgeyFocusRing(CircleShape)
             .clickable(enabled = !isRetrying, role = Role.Button, onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 8.dp)
             .testTag("status_banner_action"),

@@ -42,8 +42,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
@@ -103,7 +103,10 @@ import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyReadingMaxWidth
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyUndoHost
 import com.littlebridge.nudgey.core.designsystem.component.rememberNudgeyUndoController
@@ -468,7 +471,7 @@ private fun NotificationTopBar(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Outlined.ArrowBack,
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = stringResource(Res.string.notifications_back),
                 tint = palette.textHigh,
                 modifier = Modifier.size(23.dp),
@@ -483,6 +486,7 @@ private fun NotificationTopBar(
         )
         if (showOverflow) {
             Box {
+                NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
                 IconButton(
                     onClick = { menuExpanded = true },
                     modifier = Modifier
@@ -501,6 +505,7 @@ private fun NotificationTopBar(
                         contentDescription = stringResource(Res.string.notifications_options),
                         tint = palette.textHigh,
                     )
+                }
                 }
                 DropdownMenu(
                     expanded = menuExpanded,
@@ -755,14 +760,13 @@ private fun PermissionBanner(
                     onClick = if (canRequest) onEnable else onOpenSettings,
                 )
             }
-            IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(Res.string.notifications_dismiss),
-                    tint = palette.textMid,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            NudgeyIconButton(
+                icon = Icons.Outlined.Close,
+                contentDescription = stringResource(Res.string.notifications_dismiss),
+                onClick = onDismiss,
+                modifier = Modifier.size(48.dp),
+                tint = palette.textMid,
+            )
         }
     }
 }
@@ -1008,10 +1012,12 @@ private fun NotificationCard(
                         )
                     }
                     Box {
+                        NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
                         IconButton(
                             onClick = { menuExpanded = true },
                             modifier = Modifier
                                 .size(48.dp)
+                                .nudgeyFocusRing(CircleShape)
                                 .testTag("notification_options_${notification.id}"),
                         ) {
                             Icon(
@@ -1020,6 +1026,7 @@ private fun NotificationCard(
                                 tint = palette.textLow,
                                 modifier = Modifier.size(18.dp),
                             )
+                        }
                         }
                         DropdownMenu(
                             expanded = menuExpanded,
@@ -1204,6 +1211,7 @@ private fun NotificationDetailPane(
                     onClick = onClose,
                     modifier = Modifier
                         .size(48.dp)
+                        .nudgeyFocusRing(CircleShape)
                         .testTag("notification_detail_close"),
                 ) {
                     Icon(
@@ -1292,6 +1300,7 @@ private fun NotificationActionButton(label: String, onClick: () -> Unit) {
             .heightIn(min = 38.dp)
             .clip(RoundedCornerShape(50))
             .background(palette.accent)
+            .nudgeyFocusRing(RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1528,7 +1537,7 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
                     color = palette.textHigh,
                 )
                 Icon(
-                    imageVector = Icons.Filled.KeyboardArrowRight,
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = palette.accentInk,
                 )
@@ -1732,6 +1741,7 @@ private fun NotificationPrimaryButton(label: String, onClick: () -> Unit) {
             .heightIn(min = 54.dp)
             .clip(RoundedCornerShape(50))
             .background(palette.accent)
+            .nudgeyFocusRing(RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large),
         horizontalArrangement = Arrangement.Center,

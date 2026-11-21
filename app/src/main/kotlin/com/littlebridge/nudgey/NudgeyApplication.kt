@@ -1,6 +1,11 @@
 package com.littlebridge.nudgey
 
 import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -22,8 +27,9 @@ import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import java.util.concurrent.TimeUnit
+import okio.Path.Companion.toOkioPath
 
-class NudgeyApplication : Application() {
+class NudgeyApplication : Application(), SingletonImageLoader.Factory {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -43,6 +49,25 @@ class NudgeyApplication : Application() {
         koin.get<CrashReporter>().setCollectionEnabled(telemetryEnabled)
         schedulePeriodicSync()
     }
+
+    /**
+     * One process-wide Coil loader for profile and future remote art, so the
+     * same bitmap is not decoded twice for two surfaces.
+     */
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizePercent(context, 0.15)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("image_cache").toOkioPath())
+                    .maxSizeBytes(64L * 1024 * 1024)
+                    .build()
+            }
+            .build()
 
     private fun schedulePeriodicSync() {
         val constraints = Constraints.Builder()

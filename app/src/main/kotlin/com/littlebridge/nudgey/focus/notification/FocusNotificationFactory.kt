@@ -39,13 +39,7 @@ class FocusNotificationFactory(private val context: Context) {
         remainingMillis: Long,
     ): Notification {
         val paused = session.status == FocusSessionStatus.PAUSED
-        val progress = if (session.durationMillis > 0L) {
-            (
-                100f - remainingMillis.toFloat() / session.durationMillis.toFloat() * 100f
-                ).roundToInt().coerceIn(0, 100)
-        } else {
-            0
-        }
+        val progress = focusNotificationProgressPercent(session.durationMillis, remainingMillis)
         val ocean = currentNotificationIsOcean(context)
         val content = Content(
             header = activeHeader(progress, paused, ocean),
@@ -277,6 +271,11 @@ class FocusNotificationFactory(private val context: Context) {
             .setOngoing(content.ongoing)
             .setAutoCancel(!content.ongoing)
             .setSilent(content.silent)
+        // System-provided action buttons, so Pause/Resume and End remain
+        // available on the lock screen and in compact notification layouts
+        // where the custom expanded RemoteViews are not shown.
+        content.primary?.let { builder.addAction(it.icon, it.label, it.pendingIntent) }
+        content.secondary?.let { builder.addAction(it.icon, it.label, it.pendingIntent) }
         return builder.build()
     }
 
@@ -558,4 +557,11 @@ class FocusNotificationFactory(private val context: Context) {
         const val REQUEST_OPEN_COMPLETED = 3118
         const val REQUEST_OPEN_BREAK = 3119
     }
+}
+
+internal fun focusNotificationProgressPercent(durationMillis: Long, remainingMillis: Long): Int {
+    if (durationMillis <= 0L) return 0
+    return (
+        100f - remainingMillis.coerceAtLeast(0L).toFloat() / durationMillis.toFloat() * 100f
+        ).roundToInt().coerceIn(0, 100)
 }

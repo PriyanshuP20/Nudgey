@@ -122,10 +122,9 @@ fun NudgeySplashScreen(
                 .align(Alignment.Center)
                 .padding(horizontal = 32.dp)
                 .graphicsLayer {
+                    // The system splash icon is transparent; fade the in-app
+                    // mark in at its final size instead of rescaling it.
                     alpha = reveal.value
-                    val scale = 0.92f + (0.08f * reveal.value)
-                    scaleX = scale
-                    scaleY = scale
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

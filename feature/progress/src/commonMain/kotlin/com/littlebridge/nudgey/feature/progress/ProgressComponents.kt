@@ -65,6 +65,7 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusBanner
@@ -1191,6 +1192,7 @@ internal fun ProgressOptionRow(
                 if (selected) ProgressColors.Lime.copy(alpha = 0.35f) else ProgressColors.BorderSoft,
                 RoundedCornerShape(NudgeyRadius.Medium),
             )
+            .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = NudgeySpacing.Large, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,

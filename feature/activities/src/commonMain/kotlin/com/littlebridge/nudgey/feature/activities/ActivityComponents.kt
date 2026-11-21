@@ -32,8 +32,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.GridView
@@ -207,7 +207,7 @@ internal fun ActivityTopBar(
         horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
     ) {
         ActivityCircleButton(
-            icon = Icons.Outlined.ArrowBack,
+            icon = Icons.AutoMirrored.Outlined.ArrowBack,
             contentDescription = stringResource(Res.string.activity_back),
             onClick = onBack,
         )
@@ -598,7 +598,7 @@ internal fun ActivitySectionHeader(
                     color = palette.accentInk,
                 )
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowRight,
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = palette.accentInk,
                     modifier = Modifier.size(18.dp),
@@ -702,7 +702,7 @@ internal fun FeaturedActivityCard(
                 )
             }
             ActivityCircleButton(
-                icon = Icons.Default.KeyboardArrowRight,
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = activity.title,
                 onClick = onClick,
                 modifier = Modifier
