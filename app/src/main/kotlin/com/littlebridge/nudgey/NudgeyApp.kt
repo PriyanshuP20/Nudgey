@@ -1,5 +1,9 @@
 package com.littlebridge.nudgey
 
+import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
+import com.littlebridge.nudgey.feature.appgate.AppGateUsageReader
+import com.littlebridge.nudgey.feature.appgate.AppGateMonitorControl
+import com.littlebridge.nudgey.core.domain.appgate.AppGateRepository
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.littlebridge.nudgey.core.domain.backup.CsvImportResult
@@ -161,6 +165,7 @@ import com.littlebridge.nudgey.feature.missions.MissionsScreen
 import com.littlebridge.nudgey.feature.notifications.NotificationsScreen
 import com.littlebridge.nudgey.feature.progress.ProgressDeepLink
 import com.littlebridge.nudgey.feature.progress.ProgressScreen
+import com.littlebridge.nudgey.feature.appgate.AppLimitsScreen
 import com.littlebridge.nudgey.feature.settings.FocusModeSettingsScreen
 import com.littlebridge.nudgey.feature.settings.HelpScreen
 import com.littlebridge.nudgey.feature.settings.JournalScreen
@@ -366,8 +371,25 @@ private fun MainScaffold() {
     val progressEnabled = flagSnapshot.isEnabled(Feature.PROGRESS)
     val activitiesEnabled = flagSnapshot.isEnabled(Feature.ACTIVITIES)
     val notificationsEnabled = flagSnapshot.isEnabled(Feature.NOTIFICATIONS)
+    val appGateEnabled = flagSnapshot.isEnabled(Feature.APP_GATE)
     val focusRepository = koinInject<FocusRepository>()
     val focusStartRequests = koinInject<FocusStartRequests>()
+    val appGateRepository = koinInject<AppGateRepository>()
+    val appGateMonitor = koinInject<AppGateMonitorControl>()
+    val appGatePermissions = koinInject<AppGatePermissions>()
+    val appGateUsageReader = koinInject<AppGateUsageReader>()
+    val appGateActive = appGateEnabled &&
+        appGatePermissions.usageAccessGranted() &&
+        appGatePermissions.overlayGranted()
+    LaunchedEffect(appGateEnabled) {
+        if (!appGateEnabled) {
+            runCatching { appGateMonitor.stop() }
+        } else if (appGatePermissions.usageAccessGranted() && appGatePermissions.overlayGranted()) {
+            if (appGateRepository.enabledRules().isNotEmpty()) {
+                runCatching { appGateMonitor.start() }
+            }
+        }
+    }
     val missionCenter = koinInject<MissionCenter>()
     val focusPreferences = koinInject<FocusPreferencesRepository>()
     val userDataManager = koinInject<UserDataManager>()
@@ -422,6 +444,41 @@ private fun MainScaffold() {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val appGateRulesFlow = remember(appGateRepository) { appGateRepository.observeRules() }
+    val appGateRules by appGateRulesFlow
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val enabledAppGateRules = remember(appGateRules) { appGateRules.filter { it.enabled } }
+    val appGateTrackedPackages = remember(enabledAppGateRules) {
+        enabledAppGateRules.mapTo(mutableSetOf()) { it.packageName }
+    }
+    var appGateUsage by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    DisposableEffect(lifecycleOwner, appGateEnabled, appGateTrackedPackages) {
+        fun refreshUsage() {
+            if (!appGateEnabled || appGateTrackedPackages.isEmpty()) {
+                appGateUsage = emptyMap()
+                return
+            }
+            scope.launch {
+                appGateUsage = withContext(Dispatchers.IO) {
+                    runCatching { appGateUsageReader.usageTodayMinutes(appGateTrackedPackages) }
+                        .getOrDefault(emptyMap())
+                }
+            }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshUsage()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            refreshUsage()
+        }
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val appLimitsRemainingMinutes = enabledAppGateRules.sumOf { rule ->
+        (rule.dailyLimitMinutes - (appGateUsage[rule.packageName] ?: 0)).coerceAtLeast(0)
+    }
+    val appLimitsTotalMinutes = enabledAppGateRules.sumOf { it.dailyLimitMinutes }
     val comingSoonMessage = stringResource(Res.string.home_coming_soon)
     val allCaughtUpMessage = stringResource(Res.string.home_all_caught_up)
     val exportFailedMessage = stringResource(Res.string.settings_export_failed)
@@ -562,6 +619,7 @@ private fun MainScaffold() {
             AppRoute.Profile.route -> settingsEnabled
             AppRoute.Journal.route -> settingsEnabled
             AppRoute.Help.route -> settingsEnabled
+            AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
             AppRoute.Missions.route -> missionsEnabled
             AppRoute.Progress.route -> progressEnabled
             AppRoute.ActivityLanding.route -> activitiesEnabled
@@ -596,6 +654,7 @@ private fun MainScaffold() {
                 currentRoute == AppRoute.Profile.route ||
                 currentRoute == AppRoute.Journal.route ||
                 currentRoute == AppRoute.Help.route ||
+                currentRoute == AppRoute.AppLimits.route ||
                 currentRoute == AppRoute.Missions.route ||
                 currentRoute == AppRoute.Progress.route ||
                 currentRoute?.startsWith("mission/") == true ||
@@ -620,6 +679,7 @@ private fun MainScaffold() {
                 AppRoute.Profile.route -> settingsEnabled
                 AppRoute.Journal.route -> settingsEnabled
                 AppRoute.Help.route -> settingsEnabled
+                AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
                 AppRoute.Missions.route -> missionsEnabled
                 AppRoute.Progress.route -> progressEnabled
                 else -> false
@@ -693,6 +753,7 @@ private fun MainScaffold() {
         currentRoute != AppRoute.Profile.route &&
         currentRoute != AppRoute.Journal.route &&
         currentRoute != AppRoute.Help.route &&
+        currentRoute != AppRoute.AppLimits.route &&
         currentRoute?.startsWith("mission/") != true &&
         currentRoute?.startsWith("activities") != true &&
         currentRoute != AppRoute.Notifications.route &&
@@ -828,6 +889,14 @@ private fun MainScaffold() {
                                 }
                             } else {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            }
+                        },
+                        appLimitsCount = if (appGateActive) enabledAppGateRules.size else 0,
+                        appLimitsRemainingMinutes = appLimitsRemainingMinutes,
+                        appLimitsTotalMinutes = appLimitsTotalMinutes,
+                        onAppLimitsClick = {
+                            if (appGateEnabled) {
+                                navController.navigate(AppRoute.AppLimits.route) { launchSingleTop = true }
                             }
                         },
                     )
@@ -1002,6 +1071,10 @@ private fun MainScaffold() {
                         onHelpClick = {
                             navController.navigate(AppRoute.Help.route) { launchSingleTop = true }
                         },
+                        appLimitsEnabled = appGateEnabled,
+                        onAppLimitsClick = {
+                            navController.navigate(AppRoute.AppLimits.route) { launchSingleTop = true }
+                        },
                         onExportData = {
                             scope.launch {
                                 val json = runCatching { exportManager.combinedExport() }.getOrNull()
@@ -1118,6 +1191,20 @@ private fun MainScaffold() {
                         }
                     }
                     HelpScreen(
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
+                            }
+                        },
+                    )
+                }
+                composable(AppRoute.AppLimits.route) {
+                    BackHandler(enabled = !canNavigateBack) {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
+                        }
+                    }
+                    AppLimitsScreen(
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }

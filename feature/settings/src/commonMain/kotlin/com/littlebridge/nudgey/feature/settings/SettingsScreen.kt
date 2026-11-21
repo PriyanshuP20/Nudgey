@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.MarkEmailUnread
@@ -144,6 +145,8 @@ fun SettingsScreen(
     onOpenSystemNotificationSettings: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
+    onAppLimitsClick: () -> Unit = {},
+    appLimitsEnabled: Boolean = false,
     onExportData: () -> Unit = {},
     onExportCsv: () -> Unit = {},
     onImportData: () -> Unit = {},
@@ -179,6 +182,8 @@ fun SettingsScreen(
         onDigestTipsChange = viewModel::setDigestTips,
         onProfileClick = onProfileClick,
         onHelpClick = onHelpClick,
+        onAppLimitsClick = onAppLimitsClick,
+        appLimitsEnabled = appLimitsEnabled,
         onExportData = onExportData,
         onExportCsv = onExportCsv,
         onImportData = onImportData,
@@ -222,6 +227,8 @@ private fun SettingsContent(
     onDigestTipsChange: (Boolean) -> Unit,
     onProfileClick: () -> Unit,
     onHelpClick: () -> Unit,
+    onAppLimitsClick: () -> Unit,
+    appLimitsEnabled: Boolean,
     onExportData: () -> Unit,
     onExportCsv: () -> Unit,
     onImportData: () -> Unit,
@@ -272,6 +279,7 @@ private fun SettingsContent(
             "developer" -> if (state.debugTools) dialog = SettingsDialog.Developer
             "profile" -> onProfileClick()
             "help" -> onHelpClick()
+            "appLimits" -> onAppLimitsClick()
             "focus" -> onFocusModeClick()
             "export" -> onExportData()
             "exportCsv" -> onExportCsv()
@@ -373,7 +381,18 @@ private fun SettingsContent(
             action = { openRow("about") },
         ),
     )
-    val allEntries = searchEntries + if (state.debugTools) {
+    val allEntries = searchEntries + if (appLimitsEnabled) {
+        listOf(
+            SettingsSearchEntry(
+                id = "appLimits",
+                title = stringResource(Res.string.app_limits_title),
+                synonyms = "screen time doomscroll block instagram tiktok limits",
+                action = { openRow("appLimits") },
+            ),
+        )
+    } else {
+        emptyList()
+    } + if (state.debugTools) {
         listOf(
             SettingsSearchEntry(
                 id = "developer",
@@ -462,6 +481,8 @@ private fun SettingsContent(
                             onNotificationsClick = { dialog = SettingsDialog.Notifications },
                             onDndClick = { dialog = SettingsDialog.Dnd },
                             dndAccessGranted = dndAccessGranted,
+                            appLimitsEnabled = appLimitsEnabled,
+                            onAppLimitsClick = onAppLimitsClick,
                         )
                         Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                         SettingsPersonalizationSection(
@@ -520,6 +541,8 @@ private fun SettingsContent(
                         onNotificationsClick = { dialog = SettingsDialog.Notifications },
                         onDndClick = { dialog = SettingsDialog.Dnd },
                         dndAccessGranted = dndAccessGranted,
+                        appLimitsEnabled = appLimitsEnabled,
+                        onAppLimitsClick = onAppLimitsClick,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     SettingsPersonalizationSection(
@@ -2049,6 +2072,8 @@ private fun SettingsFocusExperienceSection(
     onNotificationsClick: () -> Unit,
     onDndClick: () -> Unit,
     dndAccessGranted: Boolean,
+    appLimitsEnabled: Boolean,
+    onAppLimitsClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -2097,6 +2122,22 @@ private fun SettingsFocusExperienceSection(
                     )
                 },
             )
+            if (appLimitsEnabled) {
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(Res.string.app_limits_title),
+                    subtitle = stringResource(Res.string.app_limits_subtitle),
+                    onClick = onAppLimitsClick,
+                    modifier = Modifier.testTag("settings_app_limits"),
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.HourglassEmpty,
+                            tint = SettingsColors.Coral,
+                            container = palette.accent.copy(alpha = 0.14f),
+                        )
+                    },
+                )
+            }
         }
     }
 }

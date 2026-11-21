@@ -15,8 +15,33 @@ Documentation for the doomscroll-limits feature (backlog FEAT-32).
 - Branch: `feature/app-limits`
 - Backlog: `docs/APP_IMPROVEMENTS_100.md` → FEAT-32
 - Original plan: `docs/tasks/FEAT-32_app_gate_plan.md`
-- Feature flag: `Feature.APP_GATE` (planned, default off)
-- Current phase: **design complete — implementation not started**
+- Feature flag: `Feature.APP_GATE` (implemented, default off); `Feature.APP_GATE_HARD` gates PREVENT mode
+- Current phase: **v1 implemented and device-verified on SM-X115 (22 Nov 2026)**
+
+### v1 implementation
+
+- **Domain & data** — `AppLimitRule`, `AppGateEvent`, `AppGatePolicyEngine` (open pause, nudge,
+  PREVENT, snooze/grace, focus shield, allowlist), SQLDelight `app_gate_rule` / `app_gate_usage` /
+  `app_gate_event` tables with migration `8.sqm`, repository and Koin wiring.
+- **UI** — App Limits screen (permission cards, monitoring status, rule rows, usage progress),
+  app picker with search, full-height rule editor (mode, 5–240 min limit, open pause, delete),
+  Home summary card, Settings row + search entry, themed nudge/gate/pause overlay with breathing
+  halo and a 5-second open-pause countdown, and `nudgey://app-limits`.
+- **Android platform** — Usage Access reader (system aggregate + event-stream foreground tracker),
+  launchable-app provider (manifest `<queries>`, no `QUERY_ALL_PACKAGES`), special-use foreground
+  monitor (5 s while the screen is on), boot/package-replaced restore, overlay activity in its own
+  task, 10-minute-left and limit-reached local notifications, and delete-all cleanup.
+- **Safety** — no AccessibilityService, no exact alarms, no ads/analytics on app names. All usage
+  data stays on-device. Kill switch is the `Feature.APP_GATE` flag.
+- **Tests** — policy-engine unit matrix, repository round-trip instrumentation test, and overlay
+  instrumentation tests for nudge, PREVENT, snooze persistence and the daily snooze cap. Manual
+  SM-X115 pass covered open pause, nudge, Continue-away, hard gate, Pause & focus, Home card,
+  Settings entry and live usage tracking.
+
+### Deferred
+
+Accessibility fast-detect, the multi-step setup wizard, weekly insight, grouped/per-weekday limits,
+hold-to-confirm Continue in PREVENT, and TalkBack/200% text/large-tablet screenshot passes.
 
 ## One-paragraph summary
 

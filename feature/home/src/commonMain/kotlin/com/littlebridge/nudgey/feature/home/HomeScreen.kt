@@ -163,6 +163,10 @@ fun HomeScreen(
     onStartFocus: () -> Unit = {},
     onSeeAllActivities: () -> Unit = {},
     onActivityClick: (String) -> Unit = {},
+    appLimitsCount: Int = 0,
+    appLimitsRemainingMinutes: Int = 0,
+    appLimitsTotalMinutes: Int = 0,
+    onAppLimitsClick: () -> Unit = {},
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -249,6 +253,16 @@ fun HomeScreen(
                                 onCheckIn = onCheckIn,
                                 backdrop = homeBackdrop,
                             )
+                            if (appLimitsCount > 0) {
+                                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                                HomeAppLimitsCard(
+                                    count = appLimitsCount,
+                                    remainingMinutes = appLimitsRemainingMinutes,
+                                    totalMinutes = appLimitsTotalMinutes,
+                                    onClick = onAppLimitsClick,
+                                    backdrop = homeBackdrop,
+                                )
+                            }
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             FocusCard(
                                 onStartFocus = onStartFocus,
@@ -290,6 +304,16 @@ fun HomeScreen(
                         onCheckIn = onCheckIn,
                         backdrop = homeBackdrop,
                     )
+                    if (appLimitsCount > 0) {
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                        HomeAppLimitsCard(
+                            count = appLimitsCount,
+                            remainingMinutes = appLimitsRemainingMinutes,
+                            totalMinutes = appLimitsTotalMinutes,
+                            onClick = onAppLimitsClick,
+                            backdrop = homeBackdrop,
+                        )
+                    }
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(
                         onStartFocus = onStartFocus,

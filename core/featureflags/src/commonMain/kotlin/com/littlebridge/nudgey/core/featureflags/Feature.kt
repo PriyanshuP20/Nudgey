@@ -17,6 +17,8 @@ enum class Feature(
     val networkBacked: Boolean = false,
 ) {
     TODAY("feature.today", false, "Today destination"),
+    APP_GATE("feature.app_gate", false, "Mindful app limits and app gate"),
+    APP_GATE_HARD("feature.app_gate.hard", true, "Allow PREVENT-hard app limits"),
     HOME("feature.home", true, "Home screen"),
     FOCUS("feature.focus", true, "Focus mode"),
     SETTINGS("feature.settings", true, "Settings screen"),

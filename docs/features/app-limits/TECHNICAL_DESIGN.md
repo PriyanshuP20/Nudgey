@@ -86,7 +86,7 @@ evaluate(rule, minutesUsed, foregroundPackage, now, focusActive, snoozedUntil):
 
 - `FOREGROUND_SERVICE_SPECIAL_USE` (Play-declared with a demo video), shows a pinned "App limits"
   notification.
-- Polls Usage Access every 15–30 s while the screen is on.
+- Polls Usage Access every 5 s while the screen is on (every 30 s while it is off).
 - Emits foreground-package + usage to the engine; overlays are opened by `AppGateOverlayService`.
 - Android 15 order of operations: a background FGS start while holding `SYSTEM_ALERT_WINDOW`
   requires a visible overlay window first — show the overlay before starting/refreshing the

@@ -4,6 +4,21 @@
 > product spec, technical design, and privacy & policy. This file remains the working plan and
 > permission inventory for the task.
 
+## Status (22 Nov 2026)
+
+**v1 implemented** on `feature/app-limits` and device-verified on SM-X115:
+
+- Policy engine, SQLDelight rules/usage/events + migration, repository and Koin wiring.
+- App Limits screen, app picker, rule editor, Home card, Settings row/search and deep link.
+- Usage Access reader, special-use foreground monitor, boot restore, overlay activity, local
+  reminders and data-deletion cleanup.
+- Policy unit tests, repository/overlay instrumentation tests, manual open-pause/nudge/hard-gate
+  and Continue/Snooze flows.
+
+**Deliberately deferred:** AccessibilityService fast-detect (Play policy risk), setup wizard,
+weekly insight, grouped/per-weekday limits, hold-to-confirm Continue, and the full TalkBack,
+200% text, RTL and screenshot passes. See the README for the release-safe v1 scope.
+
 
 ## Goal
 
@@ -32,7 +47,7 @@ The realistic, Play-safe design:
 - **Full-screen overlay (`SYSTEM_ALERT_WINDOW`)** — the intervention screen drawn over the target app;
   this is the "block".
 - **Fallback without Accessibility** — a foreground-service monitor polling `UsageStatsManager`
-  (~15–30 s) for users who decline Accessibility.
+  (~5 s while the screen is on) for users who decline Accessibility.
 
 Flow: window change (or poll) → identify foreground package → match against limits → evaluate policy →
 show overlay or stay silent.
@@ -178,7 +193,7 @@ Every entry point is gated by `Feature.APP_GATE` (default off) and links into th
 **Sources**
 - `UsageStatsManager` daily aggregates per package — source of truth for limit minutes.
 - Optional Accessibility window events — instant foreground-app detection and the open-pause trigger.
-- Foreground-service polling fallback (15–30 s) when Accessibility is off.
+- Foreground-service polling fallback (5 s while the screen is on) when Accessibility is off.
 
 **What is stored (on-device only)**
 - Per-day minutes per limited package (`app_gate_usage`).
