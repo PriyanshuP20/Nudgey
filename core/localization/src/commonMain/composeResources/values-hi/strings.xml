@@ -96,6 +96,10 @@
     <string name="home_demo_notification_body">यह सूचना होम डेमो से आई है। सेटिंग्स खोलने के लिए टैप करें।</string>
 
     <!-- Settings showcase -->
+    <string name="settings_search_hint">सेटिंग्स खोजें</string>
+    <string name="settings_search_clear">खोज साफ़ करें</string>
+    <string name="settings_search_empty">इस खोज से कोई सेटिंग नहीं मिली।</string>
+    <string name="settings_recent">हाल में इस्तेमाल किए गए</string>
     <string name="settings_appearance">रूप-रंग</string>
     <string name="theme_system">सिस्टम</string>
     <string name="theme_forest">फ़ॉरेस्ट</string>

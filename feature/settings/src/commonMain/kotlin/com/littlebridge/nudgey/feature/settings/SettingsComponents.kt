@@ -1,5 +1,10 @@
 package com.littlebridge.nudgey.feature.settings
 
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.hoverable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -405,6 +410,7 @@ internal fun SettingsHeroBackButton(
             .clip(CircleShape)
             .background(SettingsColors.GlassSoft)
     }
+    NudgeyTooltip(text = backLabel) {
     Box(
         modifier = modifier
             .size(48.dp)
@@ -412,6 +418,7 @@ internal fun SettingsHeroBackButton(
             .then(surfaceModifier)
             .clip(CircleShape)
             .border(1.dp, SettingsColors.BorderSoft, CircleShape)
+            .nudgeyFocusRing(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = backLabel },
         contentAlignment = Alignment.Center,
@@ -422,6 +429,7 @@ internal fun SettingsHeroBackButton(
             tint = SettingsColors.Text,
             modifier = Modifier.size(22.dp),
         )
+    }
     }
 }
 
@@ -695,10 +703,20 @@ internal fun SettingsRow(
     trailing: @Composable RowScope.() -> Unit = { SettingsChevron() },
 ) {
     val largeText = LocalDensity.current.fontScale > 1.15f
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val hoverBackground by animateColorAsState(
+        targetValue = if (hovered) SettingsColors.GlassSoft.copy(alpha = 0.30f) else Color.Transparent,
+        animationSpec = tween(120),
+        label = "settingsRowHover",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
+            .background(hoverBackground)
+            .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
+            .hoverable(interactionSource)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
@@ -750,10 +768,20 @@ internal fun SettingsToggleRow(
     modifier: Modifier = Modifier,
 ) {
     val largeText = LocalDensity.current.fontScale > 1.15f
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val hoverBackground by animateColorAsState(
+        targetValue = if (hovered) SettingsColors.GlassSoft.copy(alpha = 0.30f) else Color.Transparent,
+        animationSpec = tween(120),
+        label = "settingsToggleHover",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
+            .background(hoverBackground)
+            .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
+            .hoverable(interactionSource)
             .toggleable(
                 value = checked,
                 role = Role.Switch,
@@ -1129,6 +1157,7 @@ internal fun SettingsDialogAction(
     modifier: Modifier = Modifier,
     primary: Boolean = true,
     enabled: Boolean = true,
+    destructive: Boolean = false,
 ) {
     val shape = RoundedCornerShape(NudgeyRadius.Medium)
     val palette = nudgeyTheme().palette
@@ -1150,7 +1179,9 @@ internal fun SettingsDialogAction(
         Modifier
             .clip(shape)
             .background(
-                if (primary) {
+                if (primary && destructive) {
+                    Brush.horizontalGradient(listOf(palette.danger, palette.danger))
+                } else if (primary) {
                     Brush.horizontalGradient(listOf(palette.accent, palette.accent))
                 } else {
                     Brush.horizontalGradient(
@@ -1171,6 +1202,7 @@ internal fun SettingsDialogAction(
                 if (primary) Color.Transparent else palette.glassBorderBottom,
                 shape,
             )
+            .nudgeyFocusRing(shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.45f)
             .padding(horizontal = NudgeySpacing.XLarge),
@@ -1179,7 +1211,12 @@ internal fun SettingsDialogAction(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = if (primary) palette.onAccent else palette.textHigh,
+            color = when {
+                primary && destructive -> palette.onDanger
+                primary -> palette.onAccent
+                destructive -> palette.danger
+                else -> palette.textHigh
+            },
             maxLines = 1,
         )
     }
@@ -1218,6 +1255,7 @@ internal fun SettingsChoiceRow(
                 },
             )
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
+            .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,

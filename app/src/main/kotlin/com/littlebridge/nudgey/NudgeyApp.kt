@@ -339,6 +339,7 @@ private fun MainScaffold() {
     val currentRoute = backStackEntry?.destination?.route
     val canNavigateBack = navController.previousBackStackEntry != null
     var progressDeepLink by remember { mutableStateOf<ProgressDeepLink?>(null) }
+    var settingsDeepLinkRow by remember { mutableStateOf<String?>(null) }
     var showFeatureDiagnostics by remember { mutableStateOf(false) }
 
     val deepLinkController = koinInject<DeepLinkController>()
@@ -495,6 +496,9 @@ private fun MainScaffold() {
                     "garden" -> ProgressDeepLink.GARDEN
                     else -> null
                 }
+            }
+            if (target.route == AppRoute.Settings.route) {
+                settingsDeepLinkRow = target.arguments["settings_row"]
             }
             navController.navigate(target.route) { launchSingleTop = true }
         }
@@ -836,6 +840,8 @@ private fun MainScaffold() {
                             }
                         },
                         onOpenDndSettings = focusSystemController::openNotificationSilenceSettings,
+                        initialRow = settingsDeepLinkRow,
+                        onRowHandled = { settingsDeepLinkRow = null },
                         dndAccessGranted = dndAccessGranted,
                         onRefreshDndAccess = {
                             dndAccessGranted = focusSystemController.canSilenceNotifications()

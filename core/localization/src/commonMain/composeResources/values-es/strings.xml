@@ -96,6 +96,10 @@
     <string name="home_demo_notification_body">Esta notificación viene de la demo de Inicio. Toca para abrir Ajustes.</string>
 
     <!-- Settings showcase -->
+    <string name="settings_search_hint">Buscar ajustes</string>
+    <string name="settings_search_clear">Borrar búsqueda</string>
+    <string name="settings_search_empty">Ningún ajuste coincide con esa búsqueda.</string>
+    <string name="settings_recent">Usados recientemente</string>
     <string name="settings_appearance">Apariencia</string>
     <string name="theme_system">Sistema</string>
     <string name="theme_forest">Bosque</string>

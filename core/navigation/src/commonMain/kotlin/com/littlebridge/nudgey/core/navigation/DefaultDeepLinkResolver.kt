@@ -22,7 +22,16 @@ class DefaultDeepLinkResolver(
 
         val target = when (host) {
             "home" -> DeepLinkTarget(AppRoute.Home.route)
-            "settings" -> DeepLinkTarget(AppRoute.Settings.route)
+            "settings" -> {
+                val row = remainder.substringAfter('/', "")
+                    .substringBefore('/')
+                    .substringBefore('?')
+                    .trim()
+                DeepLinkTarget(
+                    AppRoute.Settings.route,
+                    arguments = if (row.isBlank()) emptyMap() else mapOf("settings_row" to row),
+                )
+            }
             "focus" -> DeepLinkTarget(AppRoute.Focus.route)
             "garden" -> DeepLinkTarget(
                 AppRoute.Progress.route,

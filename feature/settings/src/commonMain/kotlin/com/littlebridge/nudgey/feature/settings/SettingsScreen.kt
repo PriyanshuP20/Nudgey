@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
@@ -44,13 +45,16 @@ import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -127,6 +131,8 @@ fun SettingsScreen(
     onBack: () -> Unit = {},
     onFocusModeClick: () -> Unit = {},
     onOpenDndSettings: () -> Unit = {},
+    initialRow: String? = null,
+    onRowHandled: () -> Unit = {},
     dndAccessGranted: Boolean = false,
     onRefreshDndAccess: () -> Unit = {},
     onOpenSystemNotificationSettings: () -> Unit = {},
@@ -149,6 +155,8 @@ fun SettingsScreen(
         onBack = onBack,
         onFocusModeClick = onFocusModeClick,
         onOpenDndSettings = onOpenDndSettings,
+        initialRow = initialRow,
+        onRowHandled = onRowHandled,
         dndAccessGranted = dndAccessGranted,
         onOpenSystemNotificationSettings = onOpenSystemNotificationSettings,
         onRequestNotificationPermission = viewModel::requestNotificationPermission,
@@ -179,6 +187,8 @@ private fun SettingsContent(
     onBack: () -> Unit,
     onFocusModeClick: () -> Unit,
     onOpenDndSettings: () -> Unit,
+    initialRow: String?,
+    onRowHandled: () -> Unit,
     dndAccessGranted: Boolean,
     onOpenSystemNotificationSettings: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
@@ -213,12 +223,153 @@ private fun SettingsContent(
     val accountName = state.accountName?.takeIf { it.isNotBlank() }
         ?: state.accountEmail?.substringBefore('@')?.takeIf { it.isNotBlank() }
         ?: stringResource(Res.string.profile_guest_name)
+    var query by rememberSaveable { mutableStateOf("") }
+    var recentIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
+
+    val openRow: (String) -> Unit = { id ->
+        recentIds = (listOf(id) + recentIds).distinct().take(3)
+        when (id) {
+            "appearance" -> dialog = SettingsDialog.Appearance
+            "language" -> dialog = SettingsDialog.Language
+            "notifications" -> dialog = SettingsDialog.Notifications
+            "dnd" -> dialog = SettingsDialog.Dnd
+            "about", "licences", "privacy", "terms", "support" -> dialog = SettingsDialog.About
+            "accessibility" -> dialog = SettingsDialog.Accessibility
+            "developer" -> if (state.debugTools) dialog = SettingsDialog.Developer
+            "profile" -> onProfileClick()
+            "focus" -> onFocusModeClick()
+            "export" -> onExportData()
+            "deleteData" -> showDeleteDataDialog = true
+            "deleteAccount" -> showDeleteAccountDialog = true
+            "logout" -> showLogOutDialog = true
+        }
+    }
+    val searchEntries = listOf(
+        SettingsSearchEntry(
+            id = "appearance",
+            title = stringResource(Res.string.settings_appearance),
+            synonyms = "theme dark mode light mode colours colors color icon launcher",
+            action = { openRow("appearance") },
+        ),
+        SettingsSearchEntry(
+            id = "language",
+            title = stringResource(Res.string.settings_language),
+            synonyms = "language locale English Hindi Spanish translation",
+            action = { openRow("language") },
+        ),
+        SettingsSearchEntry(
+            id = "notifications",
+            title = stringResource(Res.string.settings_notifications_title),
+            synonyms = "notifications alerts reminders permission",
+            action = { openRow("notifications") },
+        ),
+        SettingsSearchEntry(
+            id = "dnd",
+            title = stringResource(Res.string.settings_dnd_title),
+            synonyms = "do not disturb silence focus interruptions",
+            action = { openRow("dnd") },
+        ),
+        SettingsSearchEntry(
+            id = "focus",
+            title = stringResource(Res.string.settings_focus_mode),
+            synonyms = "focus mode timer session goals",
+            action = { openRow("focus") },
+        ),
+        SettingsSearchEntry(
+            id = "profile",
+            title = stringResource(Res.string.profile_details_title),
+            synonyms = "profile account name avatar photo email",
+            action = { openRow("profile") },
+        ),
+        SettingsSearchEntry(
+            id = "accessibility",
+            title = stringResource(Res.string.settings_accessibility),
+            synonyms = "reduce motion animation haptics vibration accessibility",
+            action = { openRow("accessibility") },
+        ),
+        SettingsSearchEntry(
+            id = "export",
+            title = stringResource(Res.string.settings_export_data),
+            synonyms = "export backup download data json",
+            action = { openRow("export") },
+        ),
+        SettingsSearchEntry(
+            id = "deleteData",
+            title = stringResource(Res.string.settings_delete_data_title),
+            synonyms = "delete data erase clear remove all",
+            action = { openRow("deleteData") },
+        ),
+        SettingsSearchEntry(
+            id = "deleteAccount",
+            title = stringResource(Res.string.settings_delete_account_title),
+            synonyms = "delete account close remove",
+            action = { openRow("deleteAccount") },
+        ),
+        SettingsSearchEntry(
+            id = "logout",
+            title = stringResource(Res.string.settings_log_out),
+            synonyms = "log out sign out leave account",
+            action = { openRow("logout") },
+        ),
+        SettingsSearchEntry(
+            id = "about",
+            title = stringResource(Res.string.settings_about_row),
+            synonyms = "about version build licences legal privacy terms support diagnostics",
+            action = { openRow("about") },
+        ),
+    )
+    val filteredEntries = if (query.isBlank()) {
+        emptyList()
+    } else {
+        searchEntries.filter { it.matches(query) }
+    }
+    val recentEntries = recentIds.mapNotNull { id -> searchEntries.firstOrNull { it.id == id } }
+    LaunchedEffect(initialRow) {
+        val row = initialRow ?: return@LaunchedEffect
+        openRow(row)
+        onRowHandled()
+    }
 
     SettingsPage(modifier = modifier, bottomContentPadding = bottomContentPadding) {
         SettingsHero(onBack = onBack)
         val wide = LocalWideContent.current
-        Box(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
-            if (wide) {
+        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+            SettingsSearchField(
+                query = query,
+                onQueryChange = { query = it },
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            if (query.isNotBlank()) {
+                SettingsSearchResults(
+                    entries = filteredEntries,
+                    query = query,
+                )
+            } else {
+                if (recentEntries.isNotEmpty()) {
+                    SettingsSectionLabel(stringResource(Res.string.settings_recent))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                    GlassSection(modifier = Modifier.fillMaxWidth()) {
+                        recentEntries.forEachIndexed { index, entry ->
+                            SettingsRow(
+                                title = entry.title,
+                                onClick = entry.action,
+                                leading = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Search,
+                                        contentDescription = null,
+                                        tint = SettingsColors.TextMuted,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                                modifier = Modifier.testTag("settings_recent_${entry.id}"),
+                            )
+                            if (index != recentEntries.lastIndex) SettingsDivider()
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                }
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    if (wide) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -333,7 +484,9 @@ private fun SettingsContent(
                 }
             }
         }
-    }
+                }
+            }
+        }
 
     if (showDeleteDataDialog) {
         NudgeySettingsDialog(
@@ -343,6 +496,13 @@ private fun SettingsContent(
             SettingsDialogBody(stringResource(Res.string.settings_delete_data_body))
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             SettingsDialogAction(
+                label = stringResource(Res.string.settings_cancel),
+                onClick = { showDeleteDataDialog = false },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            SettingsDialogAction(
                 label = stringResource(Res.string.settings_delete_data_confirm),
                 onClick = {
                     haptics.perform(NudgeyHaptic.DESTRUCTIVE_CONFIRM)
@@ -350,14 +510,8 @@ private fun SettingsContent(
                     onDeleteData()
                 },
                 modifier = Modifier.fillMaxWidth(),
-                primary = false,
-            )
-            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-            SettingsDialogAction(
-                label = stringResource(Res.string.settings_cancel),
-                onClick = { showDeleteDataDialog = false },
-                modifier = Modifier.fillMaxWidth(),
-                primary = false,
+                primary = true,
+                destructive = true,
             )
         }
     }
@@ -383,6 +537,13 @@ private fun SettingsContent(
                 ),
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            SettingsDialogAction(
+                label = stringResource(Res.string.settings_cancel),
+                onClick = { showLogOutDialog = false },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             if (state.isGuest) {
                 SettingsDialogAction(
                     label = stringResource(Res.string.settings_guest_logout_create),
@@ -402,6 +563,7 @@ private fun SettingsContent(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     primary = false,
+                    destructive = true,
                 )
             } else {
                 SettingsDialogAction(
@@ -414,13 +576,6 @@ private fun SettingsContent(
                     primary = true,
                 )
             }
-            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-            SettingsDialogAction(
-                label = stringResource(Res.string.settings_cancel),
-                onClick = { showLogOutDialog = false },
-                modifier = Modifier.fillMaxWidth(),
-                primary = false,
-            )
         }
     }
 
@@ -432,6 +587,13 @@ private fun SettingsContent(
             SettingsDialogBody(stringResource(Res.string.settings_delete_account_body))
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             SettingsDialogAction(
+                label = stringResource(Res.string.settings_cancel),
+                onClick = { showDeleteAccountDialog = false },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            SettingsDialogAction(
                 label = stringResource(Res.string.settings_delete_account_confirm),
                 onClick = {
                     haptics.perform(NudgeyHaptic.DESTRUCTIVE_CONFIRM)
@@ -439,14 +601,8 @@ private fun SettingsContent(
                     onDeleteAccount()
                 },
                 modifier = Modifier.fillMaxWidth(),
-                primary = false,
-            )
-            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-            SettingsDialogAction(
-                label = stringResource(Res.string.settings_cancel),
-                onClick = { showDeleteAccountDialog = false },
-                modifier = Modifier.fillMaxWidth(),
-                primary = false,
+                primary = true,
+                destructive = true,
             )
         }
     }
@@ -481,6 +637,13 @@ private fun SettingsContent(
                 onSelectTheme(it)
                 dialog = null
             },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.Accessibility -> SettingsAccessibilityDialog(
+            reduceMotion = state.reduceMotion,
+            hapticsEnabled = state.hapticsEnabled,
+            onReduceMotionChange = onReduceMotionChange,
+            onHapticsChange = onHapticsChange,
             onDismiss = { dialog = null },
         )
         SettingsDialog.Language -> SettingsLanguageDialog(
@@ -520,9 +683,145 @@ private enum class SettingsDialog {
     Notifications,
     Dnd,
     Appearance,
+    Accessibility,
     Language,
     About,
     Developer,
+}
+
+private data class SettingsSearchEntry(
+    val id: String,
+    val title: String,
+    val synonyms: String,
+    val action: () -> Unit,
+) {
+    fun matches(query: String): Boolean {
+        val q = query.trim()
+        return q.isNotBlank() &&
+            (title.contains(q, ignoreCase = true) || synonyms.contains(q, ignoreCase = true))
+    }
+}
+
+@Composable
+private fun SettingsSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_search"),
+        singleLine = true,
+        shape = RoundedCornerShape(NudgeyRadius.Medium),
+        placeholder = {
+            Text(
+                text = stringResource(Res.string.settings_search_hint),
+                color = SettingsColors.TextFaint,
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = null,
+                tint = SettingsColors.TextMuted,
+            )
+        },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(Res.string.settings_search_clear),
+                        tint = SettingsColors.TextMuted,
+                    )
+                }
+            }
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
+private fun SettingsSearchResults(
+    entries: List<SettingsSearchEntry>,
+    query: String,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_search_results"),
+    ) {
+        if (entries.isEmpty()) {
+            SettingsDialogBody(stringResource(Res.string.settings_search_empty))
+        } else {
+            GlassSection(modifier = Modifier.fillMaxWidth()) {
+                entries.forEachIndexed { index, entry ->
+                    SettingsRow(
+                        title = entry.title,
+                        onClick = entry.action,
+                        leading = {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = SettingsColors.TextMuted,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        modifier = Modifier.testTag("settings_result_${entry.id}"),
+                    )
+                    if (index != entries.lastIndex) SettingsDivider()
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+    }
+}
+
+@Composable
+private fun SettingsAccessibilityDialog(
+    reduceMotion: Boolean,
+    hapticsEnabled: Boolean,
+    onReduceMotionChange: (Boolean) -> Unit,
+    onHapticsChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NudgeySettingsDialog(
+        title = stringResource(Res.string.settings_accessibility),
+        onDismiss = onDismiss,
+    ) {
+        SettingsToggleRow(
+            title = stringResource(Res.string.settings_reduce_motion),
+            subtitle = stringResource(Res.string.settings_reduce_motion_desc),
+            checked = reduceMotion,
+            onCheckedChange = onReduceMotionChange,
+            leading = {
+                Icon(
+                    imageVector = Icons.Outlined.AccessibilityNew,
+                    contentDescription = null,
+                    tint = SettingsColors.Teal,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsToggleRow(
+            title = stringResource(Res.string.settings_haptics),
+            subtitle = stringResource(Res.string.settings_haptics_desc),
+            checked = hapticsEnabled,
+            onCheckedChange = onHapticsChange,
+            leading = {
+                Icon(
+                    imageVector = Icons.Outlined.TouchApp,
+                    contentDescription = null,
+                    tint = SettingsColors.Lime,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+        )
+    }
 }
 
 @Composable

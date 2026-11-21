@@ -139,6 +139,10 @@
     <string name="home_demo_notification_body">This notification came from the Home demo. Tap to open Settings.</string>
 
     <!-- Settings showcase -->
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_clear">Clear search</string>
+    <string name="settings_search_empty">No settings match that search.</string>
+    <string name="settings_recent">Recently used</string>
     <string name="settings_appearance">Appearance</string>
     <string name="theme_system">System</string>
     <string name="theme_forest">Forest</string>
