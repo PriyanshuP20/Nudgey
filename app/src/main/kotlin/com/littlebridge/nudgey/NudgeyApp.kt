@@ -97,7 +97,9 @@ import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.LocalNudgeyPosture
 import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyPosture
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
@@ -180,6 +182,7 @@ fun NudgeyApp() {
     val motionPreferences = koinInject<MotionPreferences>()
     val reduceMotion by motionPreferences.reduceMotion.collectAsStateWithLifecycle()
     val hapticsEnabled by motionPreferences.hapticsEnabled.collectAsStateWithLifecycle()
+    val posture = rememberNudgeyPosture()
     val contentRepository = koinInject<ActivityContentRepository>()
     val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
     val maintenanceRepository = koinInject<MaintenanceRepository>()
@@ -309,6 +312,7 @@ fun NudgeyApp() {
         LocalHapticsEnabled provides hapticsEnabled,
         LocalNudgeyAppHealth provides appHealth,
         LocalScreenReaderActive provides screenReaderActive,
+        LocalNudgeyPosture provides posture,
     ) {
         when (authState) {
             AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)

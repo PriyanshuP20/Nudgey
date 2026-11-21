@@ -22,6 +22,9 @@ kotlin {
             implementation(libs.koin.core)
             api(libs.backdrop)
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.window)
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }

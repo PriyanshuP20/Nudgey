@@ -231,6 +231,14 @@ and Tide Garden, and test split-screen resizing.
 **Accept:** verified on a foldable emulator and SM-X115 split-screen; no content under the hinge;
 timer remains usable in tabletop.  
 **Touch:** adaptive scaffold, `feature/focus`, `feature/progress`.
+**Status:** 🟡 Implemented (21 Nov 2026) — `NudgeyWindowPosture`/`LocalNudgeyPosture` are backed by
+`WindowInfoTracker` and `FoldingFeature` (`androidx.window`). Focus gains a tabletop layout (timer
+above controls with a hinge-thickness gap) and a book layout (side-by-side with a hinge gap); Tide
+Garden splits the reef/progress from the stage list around the hinge in tabletop. `FoldPostureTest`
+2/2 on SM-X115 with injected TABLETOP/BOOK postures verifies stacking/side-by-side and a 20 px+ gap.
+A `--windowingMode 4` freeform resize (402×576) rendered Home without crashing. No foldable emulator
+is installed and the SM-X115 has no folding hardware, so physical hinge detection and the visual
+foldable pass remain pending.
 
 ### UI-14 — Edge-to-edge and inset audit
 **P1 · M · Layout**  

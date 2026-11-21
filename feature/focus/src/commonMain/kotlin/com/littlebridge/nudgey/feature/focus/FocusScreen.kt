@@ -109,6 +109,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.LocalNudgeyPosture
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.motionDuration
@@ -469,87 +470,124 @@ private fun FocusInProgressContent(
             .coerceIn(216.dp, 350.dp)
         val horizontalPadding = if (compact) 18.dp else 24.dp
 
-        if (landscape) {
-            val landscapeRing = (maxHeight * 0.52f).coerceIn(240.dp, 380.dp)
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing),
-                horizontalAlignment = Alignment.CenterHorizontally,
+        val posture = LocalNudgeyPosture.current
+        val landscapeRing = (maxHeight * 0.52f).coerceIn(240.dp, 380.dp)
+        val tabletopRing = (maxHeight * 0.30f).coerceIn(150.dp, 280.dp)
+
+        val timerPane: @Composable (Modifier, Dp) -> Unit = { paneModifier, ring ->
+            Box(
+                modifier = paneModifier.testTag("focus_timer_pane"),
+                contentAlignment = Alignment.Center,
             ) {
-                FocusHeader(
-                    onClose = onClose,
-                    compact = true,
+                FocusTimerRing(
+                    remainingMillis = state.remainingMillis,
+                    progress = state.progress,
+                    paused = state.isPaused,
+                    timeLabel = stringResource(Res.string.focus_time_label),
+                    pausedLabel = stringResource(Res.string.focus_paused_label),
+                    ringSize = ring,
                     backdrop = backdrop,
                     sharedTransition = sharedTransition,
                 )
-                Row(
+            }
+        }
+        val controlsPane: @Composable (Modifier) -> Unit = { paneModifier ->
+            Column(
+                modifier = paneModifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = NudgeySpacing.Large)
+                    .testTag("focus_controls_pane"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (state.intention.isNotBlank()) {
+                    FocusIntentionPill(
+                        text = stringResource(
+                            Res.string.focus_intention_pill,
+                            state.intention,
+                        ),
+                    )
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                }
+                FocusControlPanel(
+                    state = state,
+                    onPauseResume = onPauseResume,
+                    onToggleNotifications = onToggleNotifications,
+                    onToggleKeepMeInFocus = onToggleKeepMeInFocus,
+                    backdrop = backdrop,
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                Text(
+                    text = stringResource(Res.string.focus_controls_note),
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMid,
+                    textAlign = TextAlign.Center,
+                )
+                if (state.showMotivationalQuotes) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                    FocusQuoteCard(backdrop = backdrop)
+                }
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
+            }
+        }
+
+        when {
+            posture.isTabletop -> {
+                Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1.1f)
-                            .fillMaxHeight()
-                            .testTag("focus_timer_pane"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        FocusTimerRing(
-                            remainingMillis = state.remainingMillis,
-                            progress = state.progress,
-                            paused = state.isPaused,
-                            timeLabel = stringResource(Res.string.focus_time_label),
-                            pausedLabel = stringResource(Res.string.focus_paused_label),
-                            ringSize = landscapeRing,
+                    Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        FocusHeader(
+                            onClose = onClose,
+                            compact = true,
                             backdrop = backdrop,
                             sharedTransition = sharedTransition,
                         )
+                        timerPane(
+                            Modifier.weight(1f).fillMaxWidth(),
+                            tabletopRing,
+                        )
                     }
-                    Column(
+                    if (posture.hasHinge) {
+                        Spacer(modifier = Modifier.height(posture.hingeThickness))
+                    }
+                    controlsPane(Modifier.weight(1f).fillMaxWidth())
+                }
+            }
+            posture.isBook || landscape -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    FocusHeader(
+                        onClose = onClose,
+                        compact = true,
+                        backdrop = backdrop,
+                        sharedTransition = sharedTransition,
+                    )
+                    Row(
                         modifier = Modifier
-                            .weight(0.9f)
-                            .fillMaxHeight()
-                            .verticalScroll(rememberScrollState())
-                            .padding(vertical = NudgeySpacing.Large)
-                            .testTag("focus_controls_pane"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = if (posture.isBook) 16.dp else 32.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (state.intention.isNotBlank()) {
-                            FocusIntentionPill(
-                                text = stringResource(
-                                    Res.string.focus_intention_pill,
-                                    state.intention,
-                                ),
-                            )
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-                        }
-                        FocusControlPanel(
-                            state = state,
-                            onPauseResume = onPauseResume,
-                            onToggleNotifications = onToggleNotifications,
-                            onToggleKeepMeInFocus = onToggleKeepMeInFocus,
-                            backdrop = backdrop,
+                        timerPane(
+                            Modifier.weight(1.1f).fillMaxHeight(),
+                            landscapeRing,
                         )
-                        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-                        Text(
-                            text = stringResource(Res.string.focus_controls_note),
-                            modifier = Modifier.padding(horizontal = 6.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = palette.textMid,
-                            textAlign = TextAlign.Center,
-                        )
-                        if (state.showMotivationalQuotes) {
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-                            FocusQuoteCard(backdrop = backdrop)
+                        if (posture.isBook && posture.hasHinge) {
+                            Spacer(modifier = Modifier.width(posture.hingeThickness))
                         }
-                        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
+                        controlsPane(Modifier.weight(0.9f).fillMaxHeight())
                     }
                 }
             }
-        } else {
+            else -> {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -603,6 +641,7 @@ private fun FocusInProgressContent(
                 }
                 Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
             }
+        }
         }
     }
 }
