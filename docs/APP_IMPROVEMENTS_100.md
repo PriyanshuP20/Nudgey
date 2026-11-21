@@ -184,6 +184,14 @@ branches with static alternatives and ensure state changes remain legible.
 **Accept:** automated check enumerates animated composables; manual pass on SM-X115 with animator scale
 0 shows no movement beyond essential fades.  
 **Touch:** `core/designsystem`, `feature/home`, `feature/focus`, `feature/progress`.
+**Status:** 🟡 Implemented (21 Nov 2026) — `./gradlew motionAudit` enumerates 12 animated files and
+14 infinite ambient files; every ambient loop references `rememberReduceMotion`, and every finite
+animation file uses `motionDuration`/`nudgeyTween`/`nudgeySpring` or an explicit reduced-motion branch.
+Fixed the remaining gaps: activity filter expansion, the notification permission banner slide,
+value-proposition and status-detail fades, the Home goal-ring/elevation springs, and the activity
+detail top-bar colour. The Android `rememberReduceMotion` now observes both system animation scales,
+so changing them updates a running app. `MotionTokensTest` and the audit pass. The manual animator-scale
+pass is pending because the SM-X115’s wireless ADB is offline.
 
 ### UI-11 — 200% font layout pass
 **P0 · L · Accessibility**  

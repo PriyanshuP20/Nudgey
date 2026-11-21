@@ -117,3 +117,16 @@ Shared transitions reverse automatically on back/pop.
 3. Verify the reduced-motion path (animator scale 0 and the app toggle) and the 200% font path.
 4. Add or update a test if the motion encodes state (for example completion reveals or repeated
    celebration suppression).
+
+## Reduced-motion audit
+
+Run `./gradlew motionAudit` to enumerate animated sources:
+
+- every file with `rememberInfiniteTransition` / `infiniteRepeatable` must reference
+  `rememberReduceMotion` or `LocalReduceMotion`;
+- every file with `AnimatedVisibility`, `AnimatedContent`, `Crossfade` or
+  `animate*AsState` must use `motionDuration`, `nudgeyTween`, `nudgeySpring` or a reduced-motion
+  branch.
+
+The Android `rememberReduceMotion` also observes both animator scales, so changing the system
+setting updates the UI without restarting the app.

@@ -56,7 +56,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.common.AppLinks
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -139,6 +141,7 @@ fun ActivityDetailScreen(
         }
         val topBarColor by animateColorAsState(
             targetValue = if (scrolled) MaterialTheme.colorScheme.background else Color.Transparent,
+            animationSpec = nudgeyTween(NudgeyMotion.Fast),
             label = "detailTopBar",
         )
         val detailBackdrop = LocalActivityGlassBackdrop.current

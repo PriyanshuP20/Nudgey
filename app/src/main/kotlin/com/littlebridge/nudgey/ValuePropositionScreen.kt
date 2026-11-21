@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
@@ -153,8 +154,8 @@ fun ValuePropositionScreen(
         AnimatedVisibility(
             visible = hintsVisible && pagerState.currentPage > 0,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = NudgeySpacing.Medium),
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(nudgeyTween()),
+            exit = fadeOut(nudgeyTween()),
         ) {
             PagerArrow(pointsLeft = true)
         }
@@ -162,8 +163,8 @@ fun ValuePropositionScreen(
         AnimatedVisibility(
             visible = hintsVisible && pagerState.currentPage < valuePropositions.lastIndex,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = NudgeySpacing.Medium),
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(nudgeyTween()),
+            exit = fadeOut(nudgeyTween()),
         ) {
             PagerArrow(pointsLeft = false)
         }

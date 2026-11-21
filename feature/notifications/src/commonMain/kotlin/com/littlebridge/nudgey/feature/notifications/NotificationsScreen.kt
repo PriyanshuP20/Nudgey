@@ -622,8 +622,8 @@ private fun PermissionFeed(
         item {
             AnimatedVisibility(
                 visible = !state.permissionPromptDismissed,
-                enter = fadeIn() + slideInVertically { -it / 4 },
-                exit = fadeOut() + slideOutVertically { -it / 4 },
+                enter = fadeIn(nudgeyTween()) + slideInVertically(nudgeyTween()) { -it / 4 },
+                exit = fadeOut(nudgeyTween()) + slideOutVertically(nudgeyTween()) { -it / 4 },
             ) {
                 PermissionBanner(
                     canRequest = state.canRequestPermission,

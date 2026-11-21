@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
@@ -189,8 +190,8 @@ fun NudgeyStatusBanner(
             )
             AnimatedVisibility(
                 visible = expanded,
-                enter = fadeIn(),
-                exit = fadeOut(),
+                enter = fadeIn(nudgeyTween()),
+                exit = fadeOut(nudgeyTween()),
             ) {
                 Text(
                     text = detailsText,

@@ -707,6 +707,7 @@ private fun DailyGoalHeader(
     val goal = dailyGoalSessions.coerceAtLeast(1)
     val progress by animateFloatAsState(
         targetValue = (sessionsToday.toFloat() / goal).coerceIn(0f, 1f),
+        animationSpec = nudgeySpring(),
         label = "dailyGoalProgress",
     )
     Row(
@@ -1028,6 +1029,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
     )
     val elevation by animateDpAsState(
         targetValue = if (pressed) 2.dp else 7.dp,
+        animationSpec = nudgeySpring(),
         label = "startFocusElevation",
     )
     Box(
