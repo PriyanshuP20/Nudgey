@@ -84,15 +84,25 @@ evaluate(rule, minutesUsed, foregroundPackage, now, focusActive, snoozedUntil):
 
 ### AppGateMonitor (foreground service)
 
-- `FOREGROUND_SERVICE_SPECIAL_USE` (Play-declared), shows a pinned "App limits" notification.
+- `FOREGROUND_SERVICE_SPECIAL_USE` (Play-declared with a demo video), shows a pinned "App limits"
+  notification.
 - Polls Usage Access every 15–30 s while the screen is on.
 - Emits foreground-package + usage to the engine; overlays are opened by `AppGateOverlayService`.
+- Android 15 order of operations: a background FGS start while holding `SYSTEM_ALERT_WINDOW`
+  requires a visible overlay window first — show the overlay before starting/refreshing the
+  service.
 
-### AppGateAccessibilityService (optional)
+### AppGateAccessibilityService (deferred, not in v1)
 
-- `TYPE_WINDOW_STATE_CHANGED` detects the target app the moment it opens.
-- Only detection; the overlay itself uses `SYSTEM_ALERT_WINDOW`.
-- Disabled by default until Play policy review approves the accessibility declaration.
+- Research (`RESEARCH.md`) shows Android 17.2 + Play policy block non-assistive accessibility use.
+  The service is removed from the v1 build plan and only re-added if Play grants a wellbeing
+  exemption; it stays behind `Feature.APP_GATE_ACCESSIBILITY`.
+
+### Usage Access data source
+
+- `PACKAGE_USAGE_STATS`; day windows computed in UTC from the device timezone.
+- Empty results while the device is locked mean "unknown", never zero.
+- Persist daily totals locally instead of relying on the short-lived event log.
 
 ### AppGateOverlayService
 

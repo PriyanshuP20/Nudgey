@@ -7,6 +7,7 @@ Documentation for the doomscroll-limits feature (backlog FEAT-32).
 | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | Goals, personas, modes, discovery, UX flows, metrics and rollout |
 | [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) | Architecture, data model, policy engine, services and testing |
 | [PRIVACY_AND_POLICY.md](PRIVACY_AND_POLICY.md) | Permissions, data handling, Play policy and kill switch |
+| [RESEARCH.md](RESEARCH.md) | Platform constraints, UsageStats quirks and Play policy findings |
 
 ## Status
 

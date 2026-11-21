@@ -42,7 +42,8 @@
 
 - Usage Access, overlay and accessibility are each treated as sensitive by Google Play and require
   an in-app justification, one-tap settings links and Play Console declarations.
-- Accessibility is optional and gated by `Feature.APP_GATE_ACCESSIBILITY`; it ships only after the
-  accessibility-purpose review is approved. The Usage Access + overlay path works without it.
+- Accessibility is **not part of v1**: Android 17.2 and Play policy restrict non-assistive
+  accessibility use. It is deferred until a wellbeing exemption exists, gated by
+  `Feature.APP_GATE_ACCESSIBILITY`. The Usage Access + overlay path works without it.
 - No permission is used to read or collect the content of other apps — only package identity and
   aggregate screen time.

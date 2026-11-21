@@ -90,7 +90,7 @@ user reports the intervention as helpful.
 - **P0** — policy engine, Usage Access, rules UI, notifications (no overlay).
 - **P1** — overlay nudge/prevent + foreground-service monitor + kill switch.
 - **P2** — open pause, focus shield, missions/streak tie-in, snooze hardening.
-- **P3** — Accessibility fast path + Play policy review + weekly insights.
+- **P3** — weekly usage insights + Play policy review of the FGS declaration.
 
 ## Open questions
 
