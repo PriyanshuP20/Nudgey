@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.appgate
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,12 +54,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
@@ -85,6 +89,9 @@ fun AppLimitsScreen(
     viewModel: AppLimitsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val appsByPackage = remember(state.installedApps) {
+        state.installedApps.associateBy { it.packageName }
+    }
     val palette = nudgeyTheme().palette
     val haptics = rememberNudgeyHaptics()
     var editing by remember { mutableStateOf<AppLimitRule?>(null) }
@@ -209,6 +216,7 @@ fun AppLimitsScreen(
                 state.rules.forEach { rule ->
                     AppLimitRuleCard(
                         rule = rule,
+                        icon = appsByPackage[rule.packageName]?.icon,
                         usageMinutes = state.usageFor(rule),
                         nowEpochMillis = state.nowEpochMillis,
                         onOpen = { editing = rule },
@@ -245,6 +253,7 @@ fun AppLimitsScreen(
     editing?.let { rule ->
         AppLimitEditorOverlay(
             rule = rule,
+            icon = appsByPackage[rule.packageName]?.icon,
             hardModeEnabled = state.hardModeEnabled,
             onSave = {
                 viewModel.save(it)
@@ -349,6 +358,7 @@ private fun PermissionCard(title: String, body: String, onClick: () -> Unit, tes
 @Composable
 private fun AppLimitRuleCard(
     rule: AppLimitRule,
+    icon: ImageBitmap?,
     usageMinutes: Int,
     nowEpochMillis: Long,
     onOpen: () -> Unit,
@@ -367,19 +377,12 @@ private fun AppLimitRuleCard(
             .testTag("app_limit_${rule.packageName}"),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(palette.accent.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = rule.appLabel.take(1).uppercase(),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = palette.accentInk,
-                )
-            }
+            AppBadge(
+                icon = icon,
+                label = rule.appLabel,
+                size = 40.dp,
+                letterStyle = MaterialTheme.typography.titleMedium,
+            )
             Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -470,6 +473,7 @@ private fun AppLimitRuleCard(
 @Composable
 private fun AppLimitEditorOverlay(
     rule: AppLimitRule,
+    icon: ImageBitmap?,
     hardModeEnabled: Boolean,
     onSave: (AppLimitRule) -> Unit,
     onDelete: () -> Unit,
@@ -528,11 +532,23 @@ private fun AppLimitEditorOverlay(
             )
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        Text(
-            text = rule.appLabel,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = palette.textHigh,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AppBadge(
+                icon = icon,
+                label = rule.appLabel,
+                size = 44.dp,
+                letterStyle = MaterialTheme.typography.titleLarge,
+            )
+            Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
+            Text(
+                text = rule.appLabel,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = palette.textHigh,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
@@ -731,19 +747,12 @@ private fun AppPickerDialog(
                             .testTag("app_limit_pick_${app.packageName}"),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(palette.accent.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = app.label.take(1).uppercase(),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = palette.accentInk,
-                            )
-                        }
+                        AppBadge(
+                            icon = app.icon,
+                            label = app.label,
+                            size = 32.dp,
+                            letterStyle = MaterialTheme.typography.labelMedium,
+                        )
                         Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
                         Text(
                             text = app.label,
@@ -755,6 +764,41 @@ private fun AppPickerDialog(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AppBadge(
+    icon: ImageBitmap?,
+    label: String,
+    size: Dp,
+    letterStyle: androidx.compose.ui.text.TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(palette.accent.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (icon != null) {
+            Image(
+                bitmap = icon,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape),
+            )
+        } else {
+            Text(
+                text = label.take(1).uppercase(),
+                style = letterStyle.copy(fontWeight = FontWeight.Bold),
+                color = palette.accentInk,
+            )
         }
     }
 }

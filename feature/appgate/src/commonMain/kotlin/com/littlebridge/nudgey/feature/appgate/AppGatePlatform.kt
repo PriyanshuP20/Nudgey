@@ -1,8 +1,12 @@
 package com.littlebridge.nudgey.feature.appgate
 
+import androidx.compose.ui.graphics.ImageBitmap
+
 data class InstalledApp(
     val packageName: String,
     val label: String,
+    /** Launcher icon scaled for list rows; null when the icon cannot be read. */
+    val icon: ImageBitmap? = null,
 )
 
 /** Apps a user can pick, limited to launchable apps we are allowed to see. */
