@@ -1,6 +1,5 @@
 package com.littlebridge.nudgey.feature.missions
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -45,7 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -133,7 +134,10 @@ fun MissionsScreen(
                             onMissionClick = onMissionClick,
                             onViewAll = null,
                         )
-                        MissionTab.COMPLETED -> CompletedSection(state)
+                        MissionTab.COMPLETED -> CompletedSection(
+                            state = state,
+                            onBrowseActive = { selectedTab = MissionTab.DAILY },
+                        )
                     }
                     Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                 }
@@ -173,7 +177,10 @@ fun MissionsScreen(
                         onMissionClick = onMissionClick,
                         onViewAll = null,
                     )
-                    MissionTab.COMPLETED -> CompletedSection(state)
+                    MissionTab.COMPLETED -> CompletedSection(
+                        state = state,
+                        onBrowseActive = { selectedTab = MissionTab.DAILY },
+                    )
                 }
                 Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
             }
@@ -248,7 +255,10 @@ private fun MissionsHero(
         initialValue = 0f,
         targetValue = 6.2832f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.LongLoop,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "missionsTurtleSwim",
@@ -476,11 +486,37 @@ private fun MissionCardFor(
 }
 
 @Composable
-private fun CompletedSection(state: MissionsUiState) {
+private fun CompletedSection(
+    state: MissionsUiState,
+    onBrowseActive: () -> Unit,
+) {
+    if (state.completedHistory.isEmpty() && state.expiredHistory.isEmpty()) {
+        MissionSectionHeader(title = stringResource(Res.string.missions_completed))
+        Spacer(modifier = Modifier.height(10.dp))
+        NudgeyEmptyState(
+            title = stringResource(Res.string.missions_empty_title),
+            body = stringResource(Res.string.missions_completed_empty),
+            slot = ThemeAssetSlot.MISSIONS_SAPLING,
+            fallbackArt = MissionsRes.drawable.missions_sapling,
+            actionLabel = stringResource(Res.string.missions_view_active),
+            onAction = onBrowseActive,
+            compact = true,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+        return
+    }
     MissionSectionHeader(title = stringResource(Res.string.missions_completed))
     Spacer(modifier = Modifier.height(10.dp))
     if (state.completedHistory.isEmpty()) {
-        EmptyMissionMessage(stringResource(Res.string.missions_completed_empty))
+        NudgeyEmptyState(
+            title = stringResource(Res.string.missions_empty_title),
+            body = stringResource(Res.string.missions_completed_empty),
+            slot = ThemeAssetSlot.MISSIONS_SAPLING,
+            fallbackArt = MissionsRes.drawable.missions_sapling,
+            actionLabel = stringResource(Res.string.missions_view_active),
+            onAction = onBrowseActive,
+            compact = true,
+        )
     } else {
         state.completedHistory.forEach { entry ->
             HistoryRow(entry)
@@ -491,7 +527,15 @@ private fun CompletedSection(state: MissionsUiState) {
     MissionSectionHeader(title = stringResource(Res.string.missions_expired))
     Spacer(modifier = Modifier.height(10.dp))
     if (state.expiredHistory.isEmpty()) {
-        EmptyMissionMessage(stringResource(Res.string.missions_expired_empty))
+        NudgeyEmptyState(
+            title = stringResource(Res.string.missions_empty_title),
+            body = stringResource(Res.string.missions_expired_empty),
+            slot = ThemeAssetSlot.MISSIONS_SAPLING,
+            fallbackArt = MissionsRes.drawable.missions_sapling,
+            actionLabel = stringResource(Res.string.missions_view_active),
+            onAction = onBrowseActive,
+            compact = true,
+        )
     } else {
         state.expiredHistory.forEach { entry ->
             HistoryRow(entry)
@@ -512,23 +556,4 @@ private fun HistoryRow(entry: MissionHistoryEntry) {
         tint = visual.tint,
         container = visual.container,
     )
-}
-
-@Composable
-private fun EmptyMissionMessage(text: String) {
-    val palette = nudgeyTheme().palette
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(NudgeyRadius.Large))
-            .background(palette.glassTintTop.copy(alpha = 0.035f))
-            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.12f), RoundedCornerShape(NudgeyRadius.Large))
-            .padding(NudgeySpacing.Large),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = palette.textMid,
-        )
-    }
 }

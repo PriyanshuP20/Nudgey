@@ -12,20 +12,18 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -64,8 +62,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -76,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.drawBackdrop
@@ -86,8 +83,13 @@ import com.kashif_e.backdrop.effects.vibrancy
 import com.kashif_e.backdrop.highlight.Highlight
 import com.kashif_e.backdrop.shadow.InnerShadow
 import com.kashif_e.backdrop.shadow.Shadow
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
-import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.nudgeySpring
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 /** A top-level destination rendered by [NudgeyBottomNavigationBar]. */
@@ -242,10 +244,7 @@ fun NudgeyBottomNavigationBar(
                 val bubbleHeight = (maxHeight - bubbleVerticalInset * 2).coerceAtLeast(0.dp)
                 val bubbleOffset by animateDpAsState(
                     targetValue = if (selectedIndex >= 0) slotWidth * selectedIndex else 0.dp,
-                    animationSpec = spring(
-                        dampingRatio = 0.84f,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
+                    animationSpec = nudgeySpring<Dp>(),
                     label = "bottomNavBubbleOffset",
                 )
 
@@ -336,7 +335,8 @@ fun NudgeyBottomNavigationBar(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .selectableGroup(),
+                        .selectableGroup()
+                        .focusGroup(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     items.forEach { item ->
@@ -363,7 +363,7 @@ private fun LiquidGlassSheen(modifier: Modifier = Modifier) {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 8_500, easing = LinearEasing),
+            animation = tween(durationMillis = NudgeyMotion.Ambient.NavSheen, easing = NudgeyMotion.Linear),
             repeatMode = RepeatMode.Restart,
         ),
         label = "bottomNavSheenPhase",
@@ -410,13 +410,12 @@ private fun NavSlot(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val hapticsEnabled = LocalHapticsEnabled.current
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberNudgeyHaptics()
     val nav = nudgeyTheme().palette.nav
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && item.enabled) 0.97f else 1f,
-        animationSpec = tween(durationMillis = 130),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "bottomNavPressScale",
     )
     val iconColor by animateColorAsState(
@@ -425,7 +424,7 @@ private fun NavSlot(
             selected -> nav.activeIcon
             else -> nav.inactiveIcon
         },
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
         label = "bottomNavIconColor",
     )
     val labelColor by animateColorAsState(
@@ -434,7 +433,7 @@ private fun NavSlot(
             selected -> nav.activeLabel
             else -> nav.inactiveLabel
         },
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
         label = "bottomNavLabelColor",
     )
     val badgeText = item.badgeCount?.takeIf { it > 0 }?.let { count ->
@@ -442,10 +441,12 @@ private fun NavSlot(
     }
     val badgeDescription = if (badgeText != null) item.badgeContentDescription else null
     val accessibilityLabel = item.label
+    val showLabel = LocalDensity.current.fontScale <= 1.5f
 
     Column(
         modifier = modifier
             .testTag("nav_${item.id}")
+            .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Large))
             .selectable(
                 selected = selected,
                 enabled = item.enabled,
@@ -453,9 +454,7 @@ private fun NavSlot(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = {
-                    if (hapticsEnabled) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
+                    haptics.perform(NudgeyHaptic.NAVIGATION)
                     onClick()
                 },
             )
@@ -508,18 +507,20 @@ private fun NavSlot(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = item.label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 12.sp,
-                    lineHeight = 14.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                ),
-                color = labelColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (showLabel) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = item.label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    ),
+                    color = labelColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

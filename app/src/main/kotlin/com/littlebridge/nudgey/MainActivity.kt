@@ -1,25 +1,32 @@
 package com.littlebridge.nudgey
 
+import android.app.ActivityManager
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.littlebridge.nudgey.core.designsystem.component.ForestAmbientFireflies
-import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
+import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
@@ -47,8 +54,6 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 private const val SPLASH_DURATION_MS = 1_400L
-private const val ONBOARDING_PREFS = "nudgey_onboarding"
-private const val KEY_VALUE_PROPS_SEEN = "value_props_seen"
 
 class MainActivity : ComponentActivity(), KoinComponent {
 
@@ -69,8 +74,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val showSplashOnStart = savedInstanceState == null
-        val hasSeenValueProps = getSharedPreferences(ONBOARDING_PREFS, MODE_PRIVATE)
-            .getBoolean(KEY_VALUE_PROPS_SEEN, false)
+        val hasSeenValueProps = OnboardingPreferences.hasSeen(this)
         handleNotificationAction(intent)
         handleDeepLink(intent)
         setContent {
@@ -81,6 +85,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 ThemeId.FOREST, ThemeId.OCEAN, ThemeId.DARK, ThemeId.DARK_PLAIN -> true
                 ThemeId.OCEAN_LIGHT, ThemeId.LIGHT -> false
             }
+            val reduceMotion = rememberReduceMotion()
             var showSplash by rememberSaveable { mutableStateOf(showSplashOnStart) }
             var showValueProps by rememberSaveable { mutableStateOf(!hasSeenValueProps) }
 
@@ -115,33 +120,41 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 window.isNavigationBarContrastEnforced = false
             }
             localeProvider.Provide(language.tag) {
-                AppTheme(choice = themeChoice) {
+                val lowRam = remember {
+                    (getSystemService(ACTIVITY_SERVICE) as ActivityManager).isLowRamDevice
+                }
+                CompositionLocalProvider(LocalNudgeyLowRam provides lowRam) {
+                AppTheme(
+                    choice = themeChoice,
+                    tablet = resources.configuration.screenWidthDp >= 840,
+                ) {
                     Box(Modifier.fillMaxSize()) {
-                        when {
-                            showSplash -> NudgeySplashScreen()
-                            showValueProps -> ValuePropositionScreen(
-                                onContinue = {
-                                    getSharedPreferences(ONBOARDING_PREFS, MODE_PRIVATE)
-                                        .edit()
-                                        .putBoolean(KEY_VALUE_PROPS_SEEN, true)
-                                        .apply()
-                                    showValueProps = false
-                                },
-                            )
-                            else -> NudgeyApp()
-                        }
-                        if (!showSplash) {
-                            OceanAmbientBubbles(
-                                modifier = Modifier.matchParentSize(),
-                                alphaScale = if (showValueProps) 0.35f else 0.55f,
-                            )
-                            ForestAmbientFireflies(
-                                modifier = Modifier.matchParentSize(),
-                                alphaScale = if (showValueProps) 0.35f else 0.55f,
-                            )
+                        // Keep the launch surface and the first app frame in
+                        // one crossfade so the mark never rescales or hard-cuts.
+                        Crossfade(
+                            targetState = when {
+                                showSplash -> 0
+                                showValueProps -> 1
+                                else -> 2
+                            },
+                            animationSpec = tween(durationMillis = motionDuration(NudgeyMotion.Fast, reduceMotion)),
+                            label = "launchCrossfade",
+                        ) { stage ->
+                            when (stage) {
+                                0 -> NudgeySplashScreen()
+                                1 -> ValuePropositionScreen(
+                                    onContinue = { goal ->
+                                        OnboardingPreferences.markSeen(this@MainActivity)
+                                        goal?.let { OnboardingPreferences.setGoal(this@MainActivity, it) }
+                                        showValueProps = false
+                                    },
+                                )
+                                else -> NudgeyApp()
+                            }
                         }
                         AppPolicyGate()
                     }
+                }
                 }
             }
         }

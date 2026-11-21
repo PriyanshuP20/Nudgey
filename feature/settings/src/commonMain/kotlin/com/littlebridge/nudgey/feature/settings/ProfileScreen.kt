@@ -1,6 +1,5 @@
 package com.littlebridge.nudgey.feature.settings
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -31,15 +30,18 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,17 +72,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
+import com.littlebridge.nudgey.core.common.validation.ValidationError
+import com.littlebridge.nudgey.core.common.validation.ValidationResult
+import com.littlebridge.nudgey.core.common.validation.validateDisplayName
 import com.littlebridge.nudgey.core.domain.profile.OceanCompanion
 import com.littlebridge.nudgey.core.domain.profile.companionIsThriving
 import com.littlebridge.nudgey.core.domain.profile.companionLiftDp
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.sin
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
@@ -94,11 +102,11 @@ fun ProfileScreen(
     onBack: () -> Unit = {},
     onSettingsClick: (() -> Unit)? = null,
     onPickAvatar: () -> Unit = {},
+    onOpenJournal: () -> Unit = {},
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDetails by remember { mutableStateOf(false) }
-    val palette = nudgeyTheme().palette
     val accountName = state.accountName?.takeIf { it.isNotBlank() }
         ?: state.accountEmail?.substringBefore('@')?.takeIf { it.isNotBlank() }
         ?: stringResource(Res.string.profile_guest_name)
@@ -115,33 +123,55 @@ fun ProfileScreen(
             onBack = onBack,
             onSettings = onSettingsClick,
         )
-        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
-            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-            ProfileStatsCard(state)
-            if (nudgeyTheme().id.isOcean) {
+        if (LocalWideContent.current) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NudgeySpacing.XLarge)
+                    .testTag("profile_wide"),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
+            ) {
+                ProfileSummary(
+                    state = state,
+                    bottomPadding = bottomContentPadding,
+                    onEdit = { showDetails = true },
+                    onSelectCompanion = viewModel::selectCompanion,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("profile_summary_column"),
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("profile_history_column"),
+                ) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                    ProfileHistoryCard(
+                        sessions = state.recentSessions,
+                        onViewAll = onOpenJournal,
+                    )
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge + bottomContentPadding))
+                }
+            }
+        } else {
+            Column {
+                ProfileSummary(
+                    state = state,
+                    bottomPadding = 0.dp,
+                    onEdit = { showDetails = true },
+                    onSelectCompanion = viewModel::selectCompanion,
+                    modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
+                )
                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                TideCompanionCard(
-                    selected = state.companion,
-                    streakDays = state.currentStreak,
-                    onSelect = viewModel::selectCompanion,
+                ProfileHistoryCard(
+                    sessions = state.recentSessions,
+                    onViewAll = onOpenJournal,
+                    modifier = Modifier
+                        .padding(horizontal = NudgeySpacing.XLarge)
+                        .testTag("profile_history_phone"),
                 )
+                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge + bottomContentPadding))
             }
-            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-            GlassSection {
-                SettingsRow(
-                    title = stringResource(Res.string.profile_edit_row),
-                    subtitle = stringResource(Res.string.profile_edit_row_desc),
-                    onClick = { showDetails = true },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.PersonOutline,
-                            tint = SettingsColors.Lime,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-            }
-            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge + bottomContentPadding))
         }
     }
 
@@ -158,6 +188,147 @@ fun ProfileScreen(
             onDismiss = { showDetails = false },
         )
     }
+}
+
+@Composable
+private fun ProfileSummary(
+    state: ProfileUiState,
+    bottomPadding: Dp,
+    onEdit: () -> Unit,
+    onSelectCompanion: (OceanCompanion) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = modifier) {
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        ProfileStatsCard(state)
+        if (nudgeyTheme().id.isOcean) {
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+            TideCompanionCard(
+                selected = state.companion,
+                streakDays = state.currentStreak,
+                onSelect = onSelectCompanion,
+            )
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+        GlassSection {
+            SettingsRow(
+                title = stringResource(Res.string.profile_edit_row),
+                subtitle = stringResource(Res.string.profile_edit_row_desc),
+                onClick = onEdit,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.PersonOutline,
+                        tint = SettingsColors.Lime,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
+                },
+            )
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge + bottomPadding))
+    }
+}
+
+@Composable
+private fun ProfileHistoryCard(
+    sessions: List<ProfileHistoryItem>,
+    onViewAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlassSection(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(NudgeySpacing.Large)
+                .testTag("profile_history_card"),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SettingsIconTile(
+                    icon = Icons.Outlined.History,
+                    tint = SettingsColors.Blue,
+                    container = Color(0xFF1A2D45),
+                )
+                Column(modifier = Modifier.padding(start = NudgeySpacing.Medium).weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.profile_history),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = SettingsColors.Text,
+                    )
+                    Text(
+                        text = stringResource(Res.string.profile_history_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SettingsColors.TextMuted,
+                    )
+                }
+                TextButton(
+                    onClick = onViewAll,
+                    modifier = Modifier.testTag("profile_journal_view_all"),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.journal_view_all),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SettingsColors.Lime,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            if (sessions.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.profile_history_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SettingsColors.TextMuted,
+                )
+            } else {
+                sessions.forEachIndexed { index, session ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp)
+                            .testTag("profile_history_row"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Timer,
+                            contentDescription = null,
+                            tint = SettingsColors.Blue,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Column(modifier = Modifier.padding(start = 10.dp).weight(1f)) {
+                            Text(
+                                text = stringResource(
+                                    Res.string.profile_history_duration,
+                                    session.minutes,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = SettingsColors.Text,
+                            )
+                            Text(
+                                text = historyDayLabel(session.daysAgo),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SettingsColors.TextFaint,
+                            )
+                        }
+                    }
+                    if (index != sessions.lastIndex) {
+                        SettingsDivider(startPadding = 28.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun historyDayLabel(daysAgo: Long): String = when {
+    daysAgo <= 0L -> stringResource(Res.string.profile_history_today)
+    daysAgo == 1L -> stringResource(Res.string.profile_history_yesterday)
+    else -> pluralStringResource(
+        Res.plurals.profile_history_days_ago,
+        daysAgo.toInt(),
+        daysAgo.toInt(),
+    )
 }
 
 @Composable
@@ -346,7 +517,10 @@ private fun TideCompanionCard(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6200, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.Profile,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "companionPhase",
@@ -623,6 +797,13 @@ private fun ProfileDetailsDialog(
 ) {
     var draftName by remember(name) { mutableStateOf(state.accountName.orEmpty()) }
     var saveRequested by remember { mutableStateOf(false) }
+    val trimmedName = draftName.trim()
+    val nameError = when ((validateDisplayName(draftName) as? ValidationResult.Invalid)?.error) {
+        ValidationError.BLANK -> stringResource(Res.string.profile_name_blank)
+        ValidationError.TOO_LONG -> stringResource(Res.string.profile_name_too_long)
+        else -> null
+    }
+    val nameCount = stringResource(Res.string.profile_name_count, draftName.length, 80)
     val palette = nudgeyTheme().palette
 
     LaunchedEffect(Unit) { onClearError() }
@@ -704,6 +885,22 @@ private fun ProfileDetailsDialog(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             enabled = !state.isSavingName,
+            isError = nameError != null,
+            supportingText = {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = nameError.orEmpty(),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (nameError != null) SettingsColors.Coral else SettingsColors.TextMuted,
+                    )
+                    Text(
+                        text = nameCount,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SettingsColors.TextMuted,
+                    )
+                }
+            },
             textStyle = MaterialTheme.typography.bodyMedium,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,
@@ -757,11 +954,14 @@ private fun ProfileDetailsDialog(
         SettingsDialogAction(
             label = stringResource(Res.string.profile_save),
             onClick = {
-                saveRequested = true
-                onSaveName(draftName)
+                if (nameError == null) {
+                    saveRequested = true
+                    onSaveName(trimmedName)
+                }
             },
             modifier = Modifier.fillMaxWidth(),
             primary = true,
+            enabled = nameError == null && !state.isSavingName,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(

@@ -15,7 +15,9 @@ import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
 import com.littlebridge.nudgey.core.domain.focus.FocusReflection
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
+import com.littlebridge.nudgey.core.domain.focus.FocusJournalEntry
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusPreset
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.featureflags.FeatureParam
 import com.littlebridge.nudgey.core.featureflags.FeatureParams
@@ -216,15 +218,48 @@ class FocusRepositoryImpl(
     override suspend fun focusReflection(sessionId: String): FocusReflection? =
         withContext(dispatchers.io) {
             database.reflectionsQueries.selectReflection(sessionId) {
-                    _, intention, energy, mood, _ ->
+                    _, intention, energy, mood, tag, _ ->
                 FocusReflection(
                     sessionId = sessionId,
                     intention = intention,
                     energy = energy?.let { runCatching { FocusEnergy.valueOf(it) }.getOrNull() },
                     mood = mood?.let { runCatching { FocusReflectionMood.valueOf(it) }.getOrNull() },
+                    tag = tag,
                 )
             }.executeAsOneOrNull()
         }
+
+    override suspend fun saveFocusReflectionTag(sessionId: String, tag: String?): Unit =
+        withContext(dispatchers.io) {
+            val now = clock?.epochMillis() ?: 0L
+            database.reflectionsQueries.insertReflectionTag(
+                session_id = sessionId,
+                tag = tag,
+                updated_at_epoch_ms = now,
+            )
+            database.reflectionsQueries.updateReflectionTag(
+                tag = tag,
+                updated_at_epoch_ms = now,
+                session_id = sessionId,
+            )
+        }
+
+    override fun observeJournal(): Flow<List<FocusJournalEntry>> =
+        database.reflectionsQueries.selectJournal { sessionId, intention, energy, mood, tag,
+                completedAt, epochDay, durationMs ->
+            FocusJournalEntry(
+                sessionId = sessionId,
+                completedAtEpochMillis = completedAt,
+                completedEpochDay = epochDay,
+                durationMillis = durationMs,
+                intention = intention,
+                energy = energy?.let { runCatching { FocusEnergy.valueOf(it) }.getOrNull() },
+                mood = mood?.let { runCatching { FocusReflectionMood.valueOf(it) }.getOrNull() },
+                tag = tag,
+            )
+        }
+            .asFlow()
+            .mapToList(dispatchers.io)
 
     override suspend fun load(): FocusPreferences = withContext(dispatchers.io) {
         val duration = preferenceIntOrRemote(
@@ -284,6 +319,10 @@ class FocusRepositoryImpl(
                 FocusPreferences.MIN_DAILY_GOAL_SESSIONS,
                 FocusPreferences.MAX_DAILY_GOAL_SESSIONS,
             ),
+            preset = preferenceEnum(
+                KEY_FOCUS_PRESET,
+                FocusPreset.from(duration, shortBreak),
+            ),
         )
     }
 
@@ -305,7 +344,14 @@ class FocusRepositoryImpl(
             FocusPreferences.MIN_FOCUS_SOUND_VOLUME,
             FocusPreferences.MAX_FOCUS_SOUND_VOLUME,
         )
-        persistPreferences(preferences.copy(focusSoundVolume = localVolume))
+        persistPreferences(
+            preferences.copy(
+                focusSoundVolume = localVolume,
+                // Presets are a local convenience and are not part of the
+                // server payload; infer one from the synced durations.
+                preset = FocusPreset.from(preferences.defaultDurationMinutes, preferences.shortBreakMinutes),
+            ),
+        )
     }
 
     private fun persistPreferences(preferences: FocusPreferences) {
@@ -337,6 +383,7 @@ class FocusRepositoryImpl(
             KEY_DAILY_GOAL_SESSIONS to preferences.dailyGoalSessions
                 .coerceIn(FocusPreferences.MIN_DAILY_GOAL_SESSIONS, FocusPreferences.MAX_DAILY_GOAL_SESSIONS)
                 .toString(),
+            KEY_FOCUS_PRESET to preferences.preset.name,
         )
         database.focusQueries.transaction {
             values.forEach { (key, value) ->
@@ -441,5 +488,6 @@ class FocusRepositoryImpl(
         const val KEY_FOCUS_SCHEDULE = "focus_schedule"
         const val KEY_END_ON_EXIT = "end_session_on_app_exit"
         const val KEY_DAILY_GOAL_SESSIONS = "daily_goal_sessions"
+        const val KEY_FOCUS_PRESET = "focus_preset"
     }
 }

@@ -1,6 +1,10 @@
 package com.littlebridge.nudgey.feature.activities
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,10 +40,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -176,7 +182,11 @@ fun ActivityLandingScreen(
                         filterActive = state.category != null,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
-                    AnimatedVisibility(visible = state.filtersVisible) {
+                    AnimatedVisibility(
+                        visible = state.filtersVisible,
+                        enter = fadeIn(nudgeyTween()) + expandVertically(nudgeyTween<IntSize>()),
+                        exit = fadeOut(nudgeyTween()) + shrinkVertically(nudgeyTween<IntSize>()),
+                    ) {
                         Column {
                             ActivityCategoryRail(
                                 selected = state.category,
@@ -212,6 +222,20 @@ fun ActivityLandingScreen(
                         body = stringResource(
                             if (state.favoritesOnly) Res.string.activity_empty_saved_body else Res.string.activity_empty_search_body,
                         ),
+                        actionLabel = stringResource(
+                            when {
+                                state.favoritesOnly -> Res.string.activity_show_all
+                                state.query.isNotBlank() -> Res.string.activity_clear_search
+                                else -> Res.string.activity_clear_filters
+                            },
+                        ),
+                        onAction = {
+                            if (state.favoritesOnly) {
+                                viewModel.setFavoritesOnly(false)
+                            }
+                            viewModel.setQuery("")
+                            viewModel.selectCategory(null)
+                        },
                         modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
                     )
                 }

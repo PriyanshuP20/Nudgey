@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -53,6 +54,7 @@
                 <data android:scheme="nudgey" android:host="home" />
                 <data android:scheme="nudgey" android:host="settings" />
                 <data android:scheme="nudgey" android:host="focus" />
+                <data android:scheme="nudgey" android:host="notifications" />
                 <data android:scheme="nudgey" android:host="garden" />
                 <data android:scheme="nudgey" android:host="streak" />
             </intent-filter>

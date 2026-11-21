@@ -1,7 +1,6 @@
 package com.littlebridge.nudgey
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,6 +31,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.component.ForestAmbientFireflies
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
@@ -52,11 +54,14 @@ fun NudgeySplashScreen(
     animateReveal: Boolean = true,
 ) {
     val reveal = remember(animateReveal) { Animatable(if (animateReveal) 0f else 1f) }
+    val reduceMotion = rememberReduceMotion()
     LaunchedEffect(animateReveal) {
         if (animateReveal) {
             reveal.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+                animationSpec = tween(
+                    durationMillis = motionDuration(NudgeyMotion.ExtraSlow, reduceMotion),
+                ),
             )
         }
     }
@@ -117,10 +122,9 @@ fun NudgeySplashScreen(
                 .align(Alignment.Center)
                 .padding(horizontal = 32.dp)
                 .graphicsLayer {
+                    // The system splash icon is transparent; fade the in-app
+                    // mark in at its final size instead of rescaling it.
                     alpha = reveal.value
-                    val scale = 0.92f + (0.08f * reveal.value)
-                    scaleX = scale
-                    scaleY = scale
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

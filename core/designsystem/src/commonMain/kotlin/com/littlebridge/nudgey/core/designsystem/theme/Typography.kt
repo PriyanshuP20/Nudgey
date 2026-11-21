@@ -126,3 +126,20 @@ fun nudgeyTypography(): Typography {
         )
     }
 }
+
+/**
+ * Editorial tablet scale: display/headline and body steps grow modestly so a
+ * wide screen reads as a larger canvas rather than a stretched phone. Labels
+ * and controls keep their touch-tuned sizes.
+ */
+fun Typography.forTablet(): Typography = copy(
+    displayLarge = displayLarge.copy(fontSize = 44.sp, lineHeight = 50.sp),
+    displayMedium = displayMedium.copy(fontSize = 40.sp, lineHeight = 46.sp),
+    displaySmall = displaySmall.copy(fontSize = 34.sp, lineHeight = 40.sp),
+    headlineLarge = headlineLarge.copy(fontSize = 32.sp, lineHeight = 38.sp),
+    headlineMedium = headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp),
+    headlineSmall = headlineSmall.copy(fontSize = 27.sp, lineHeight = 33.sp),
+    titleLarge = titleLarge.copy(fontSize = 23.sp, lineHeight = 29.sp),
+    bodyLarge = bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
+    bodyMedium = bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp),
+)

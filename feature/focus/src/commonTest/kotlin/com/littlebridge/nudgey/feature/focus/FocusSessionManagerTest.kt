@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.feature.focus
 import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
+import com.littlebridge.nudgey.core.domain.focus.FocusJournalEntry
 import com.littlebridge.nudgey.core.domain.focus.FocusReflection
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
@@ -254,6 +255,11 @@ class FocusSessionManagerTest {
             sessionId: String,
             mood: FocusReflectionMood,
         ) = Unit
+
+        override suspend fun saveFocusReflectionTag(sessionId: String, tag: String?) = Unit
+
+        override fun observeJournal(): Flow<List<FocusJournalEntry>> =
+            kotlinx.coroutines.flow.flowOf(emptyList())
 
         override suspend fun focusReflection(sessionId: String): FocusReflection? = null
     }

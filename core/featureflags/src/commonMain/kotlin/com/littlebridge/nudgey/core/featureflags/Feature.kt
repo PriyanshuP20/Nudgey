@@ -16,6 +16,7 @@ enum class Feature(
     val description: String,
     val networkBacked: Boolean = false,
 ) {
+    TODAY("feature.today", false, "Today destination"),
     HOME("feature.home", true, "Home screen"),
     FOCUS("feature.focus", true, "Focus mode"),
     SETTINGS("feature.settings", true, "Settings screen"),

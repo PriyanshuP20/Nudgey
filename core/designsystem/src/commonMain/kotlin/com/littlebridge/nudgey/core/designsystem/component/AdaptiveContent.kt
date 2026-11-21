@@ -13,5 +13,8 @@ val WideContentMinWidth = 840.dp
 /** Maximum content width used once [WideContentMinWidth] is met. */
 val WideContentMaxWidth = 1120.dp
 
+/** Comfortable reading measure for body copy on wide screens. */
+val NudgeyReadingMaxWidth = 640.dp
+
 /** Set by a page wrapper when its content area is wide enough for two panes. */
 val LocalWideContent = staticCompositionLocalOf { false }

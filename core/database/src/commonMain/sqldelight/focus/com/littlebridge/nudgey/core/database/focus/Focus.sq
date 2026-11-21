@@ -58,6 +58,12 @@ LIMIT 1;
 acknowledgeCompletedSession:
 UPDATE focus_completed_session SET acknowledged = 1 WHERE id = ?;
 
+importCompletedSession:
+INSERT OR IGNORE INTO focus_completed_session(
+    id, duration_ms, started_at_epoch_ms, completed_at_epoch_ms,
+    completed_epoch_day, acknowledged
+) VALUES (?, ?, ?, ?, ?, ?);
+
 selectCompletedSessions:
 SELECT * FROM focus_completed_session ORDER BY completed_at_epoch_ms DESC;
 

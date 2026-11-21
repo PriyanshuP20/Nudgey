@@ -246,6 +246,7 @@ internal data class ProgressUiState(
     val goals: GoalsData = GoalsData(),
     val loaded: Boolean = false,
     val error: Boolean = false,
+    val refreshing: Boolean = false,
 )
 
 /** The activity completed most often inside a span, or null when there was none. */

@@ -1,7 +1,11 @@
 package com.littlebridge.nudgey.feature.settings
 
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.hoverable
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -51,6 +55,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
@@ -60,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -89,6 +96,8 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyGlassLevel
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
@@ -340,16 +349,23 @@ internal fun SettingsPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glassBackdrop = rememberLayerBackdrop()
+    val reduceMotion = rememberReduceMotion()
     val whirlpool = rememberInfiniteTransition(label = "settingsWhirlpool")
-    val whirlpoolPhase = whirlpool.animateFloat(
+    val whirlpoolPhaseRaw = whirlpool.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 7000, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.ShortLoop,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "settingsWhirlpoolRotation",
     )
+    val whirlpoolPhase = remember(reduceMotion, whirlpoolPhaseRaw) {
+        derivedStateOf { if (reduceMotion) 0f else whirlpoolPhaseRaw.value }
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val wide = maxWidth >= WideContentMinWidth
@@ -394,6 +410,7 @@ internal fun SettingsHeroBackButton(
             .clip(CircleShape)
             .background(SettingsColors.GlassSoft)
     }
+    NudgeyTooltip(text = backLabel) {
     Box(
         modifier = modifier
             .size(48.dp)
@@ -401,6 +418,7 @@ internal fun SettingsHeroBackButton(
             .then(surfaceModifier)
             .clip(CircleShape)
             .border(1.dp, SettingsColors.BorderSoft, CircleShape)
+            .nudgeyFocusRing(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = backLabel },
         contentAlignment = Alignment.Center,
@@ -411,6 +429,7 @@ internal fun SettingsHeroBackButton(
             tint = SettingsColors.Text,
             modifier = Modifier.size(22.dp),
         )
+    }
     }
 }
 
@@ -684,10 +703,20 @@ internal fun SettingsRow(
     trailing: @Composable RowScope.() -> Unit = { SettingsChevron() },
 ) {
     val largeText = LocalDensity.current.fontScale > 1.15f
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val hoverBackground by animateColorAsState(
+        targetValue = if (hovered) SettingsColors.GlassSoft.copy(alpha = 0.30f) else Color.Transparent,
+        animationSpec = tween(120),
+        label = "settingsRowHover",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
+            .background(hoverBackground)
+            .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
+            .hoverable(interactionSource)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
@@ -703,7 +732,7 @@ internal fun SettingsRow(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = SettingsColors.Text,
-                maxLines = if (largeText) 2 else 1,
+                maxLines = if (largeText) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
@@ -715,7 +744,7 @@ internal fun SettingsRow(
                         lineHeight = 17.sp,
                     ),
                     color = SettingsColors.TextMuted,
-                    maxLines = if (largeText) 3 else 2,
+                    maxLines = if (largeText) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -738,10 +767,21 @@ internal fun SettingsToggleRow(
     leading: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val largeText = LocalDensity.current.fontScale > 1.15f
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val hoverBackground by animateColorAsState(
+        targetValue = if (hovered) SettingsColors.GlassSoft.copy(alpha = 0.30f) else Color.Transparent,
+        animationSpec = tween(120),
+        label = "settingsToggleHover",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
+            .background(hoverBackground)
+            .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
+            .hoverable(interactionSource)
             .toggleable(
                 value = checked,
                 role = Role.Switch,
@@ -761,7 +801,7 @@ internal fun SettingsToggleRow(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = SettingsColors.Text,
-                maxLines = 1,
+                maxLines = if (largeText) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -772,7 +812,7 @@ internal fun SettingsToggleRow(
                     lineHeight = 17.sp,
                 ),
                 color = SettingsColors.TextMuted,
-                maxLines = 2,
+                maxLines = if (largeText) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -789,17 +829,17 @@ internal fun SettingsSwitchIndicator(
     val palette = nudgeyTheme().palette
     val track by animateColorAsState(
         targetValue = if (checked) palette.accent else palette.glassTintBottom,
-        animationSpec = tween(200),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
         label = "settingsSwitchTrack",
     )
     val border by animateColorAsState(
         targetValue = if (checked) palette.accent.copy(alpha = 0.75f) else palette.glassBorderTop,
-        animationSpec = tween(200),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
         label = "settingsSwitchBorder",
     )
     val offset by animateDpAsState(
         targetValue = if (checked) 24.dp else 3.dp,
-        animationSpec = tween(220),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
         label = "settingsSwitchThumb",
     )
     Box(
@@ -843,7 +883,7 @@ internal fun SelectionPill(
         } else {
             palette.glassBorderTop.copy(alpha = 0.035f)
         },
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "pillBackground",
     )
     val glassTop by animateColorAsState(
@@ -852,7 +892,7 @@ internal fun SelectionPill(
         } else {
             palette.glassBorderTop.copy(alpha = 0.05f)
         },
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "pillGlassTop",
     )
     val glassBottom by animateColorAsState(
@@ -861,12 +901,12 @@ internal fun SelectionPill(
         } else {
             palette.glassBorderBottom.copy(alpha = 0.025f)
         },
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "pillGlassBottom",
     )
     val border by animateColorAsState(
         targetValue = if (selected) palette.accent.copy(alpha = 0.92f) else palette.glassBorderTop.copy(alpha = 0.24f),
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "pillBorder",
     )
     val surfaceModifier = if (backdrop != null) {
@@ -901,7 +941,7 @@ internal fun SelectionPill(
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .widthIn(min = 52.dp)
             .clip(shape)
             .border(if (selected) 1.5.dp else 1.dp, border, shape)
@@ -1116,6 +1156,8 @@ internal fun SettingsDialogAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     primary: Boolean = true,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
 ) {
     val shape = RoundedCornerShape(NudgeyRadius.Medium)
     val palette = nudgeyTheme().palette
@@ -1137,7 +1179,9 @@ internal fun SettingsDialogAction(
         Modifier
             .clip(shape)
             .background(
-                if (primary) {
+                if (primary && destructive) {
+                    Brush.horizontalGradient(listOf(palette.danger, palette.danger))
+                } else if (primary) {
                     Brush.horizontalGradient(listOf(palette.accent, palette.accent))
                 } else {
                     Brush.horizontalGradient(
@@ -1158,14 +1202,21 @@ internal fun SettingsDialogAction(
                 if (primary) Color.Transparent else palette.glassBorderBottom,
                 shape,
             )
-            .clickable(role = Role.Button, onClick = onClick)
+            .nudgeyFocusRing(shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.45f)
             .padding(horizontal = NudgeySpacing.XLarge),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = if (primary) palette.onAccent else palette.textHigh,
+            color = when {
+                primary && destructive -> palette.onDanger
+                primary -> palette.onAccent
+                destructive -> palette.danger
+                else -> palette.textHigh
+            },
             maxLines = 1,
         )
     }
@@ -1204,6 +1255,7 @@ internal fun SettingsChoiceRow(
                 },
             )
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
+            .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,

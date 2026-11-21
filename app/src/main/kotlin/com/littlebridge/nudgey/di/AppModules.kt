@@ -30,6 +30,7 @@ import com.littlebridge.nudgey.core.auth.session.SharedPreferencesSessionStore
 import com.littlebridge.nudgey.core.common.AndroidAppDispatchers
 import com.littlebridge.nudgey.core.common.AppDispatchers
 import com.littlebridge.nudgey.core.common.AppEnvironment
+import com.littlebridge.nudgey.core.common.ConnectivityMonitor
 import com.littlebridge.nudgey.core.common.DeviceInfoProvider
 import com.littlebridge.nudgey.core.common.NetworkConfig
 import com.littlebridge.nudgey.core.common.PushTokenProvider
@@ -65,6 +66,7 @@ import com.littlebridge.nudgey.core.network.OkHttpTooling
 import com.littlebridge.nudgey.web.AndroidUrlOpener
 import com.littlebridge.nudgey.launcher.AndroidLauncherIconController
 import com.littlebridge.nudgey.motion.SharedPreferencesMotionPreferences
+import com.littlebridge.nudgey.network.AndroidConnectivityMonitor
 import com.littlebridge.nudgey.progress.SharedPreferencesGardenCelebrationStore
 import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.MotionPreferences
@@ -75,11 +77,15 @@ import com.littlebridge.nudgey.core.network.di.networkModule
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationService
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestScheduler
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettings
 import com.littlebridge.nudgey.device.AndroidDeviceInfoProvider
 import com.littlebridge.nudgey.deeplink.DeepLinkController
 import com.littlebridge.nudgey.focus.AndroidFocusClock
 import com.littlebridge.nudgey.focus.SharedPreferencesFocusSessionAnchorStore
 import com.littlebridge.nudgey.push.FirebasePushTokenProvider
+import com.littlebridge.nudgey.notification.SharedPreferencesNotificationDigestSettings
+import com.littlebridge.nudgey.notification.WorkManagerNotificationDigestScheduler
 import com.littlebridge.nudgey.push.ThemedNotificationService
 import com.littlebridge.nudgey.focus.AndroidFocusSystemController
 import com.littlebridge.nudgey.feature.activities.di.activitiesModule
@@ -130,6 +136,12 @@ private val platformModule: Module = module {
     }
     single<NotificationPermissionController> {
         AndroidNotificationPermissionController(androidContext())
+    }
+    single<NotificationDigestSettings> {
+        SharedPreferencesNotificationDigestSettings(androidContext())
+    }
+    single<NotificationDigestScheduler> {
+        WorkManagerNotificationDigestScheduler(androidContext())
     }
 
     // --- Feature flags ---------------------------------------------------------
@@ -213,6 +225,7 @@ private val platformModule: Module = module {
 
     single<GardenCelebrationStore> { SharedPreferencesGardenCelebrationStore(androidContext()) }
     single<MotionPreferences> { SharedPreferencesMotionPreferences(androidContext()) }
+    single<ConnectivityMonitor> { AndroidConnectivityMonitor(androidContext()) }
 
     single { DeepLinkController(get(), get()) }
 }

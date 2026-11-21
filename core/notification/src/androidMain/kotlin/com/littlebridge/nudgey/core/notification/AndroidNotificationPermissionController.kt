@@ -87,6 +87,8 @@ class AndroidNotificationPermissionController(
         if (!isGranted()) openNotificationSettings()
     }
 
+    override fun wasRequested(): Boolean = prefs.getBoolean(KEY_REQUESTED, false)
+
     override fun isPromptDismissed(): Boolean = prefs.getBoolean(KEY_PROMPT_DISMISSED, false)
 
     override fun setPromptDismissed(dismissed: Boolean) {

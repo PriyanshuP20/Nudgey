@@ -1,6 +1,11 @@
 package com.littlebridge.nudgey
 
 import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -9,6 +14,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestScheduler
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettings
 import com.littlebridge.nudgey.core.analytics.TelemetryConsent
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.di.appModules
@@ -22,8 +29,9 @@ import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import java.util.concurrent.TimeUnit
+import okio.Path.Companion.toOkioPath
 
-class NudgeyApplication : Application() {
+class NudgeyApplication : Application(), SingletonImageLoader.Factory {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -42,7 +50,31 @@ class NudgeyApplication : Application() {
         koin.get<AnalyticsService>().setCollectionEnabled(telemetryEnabled)
         koin.get<CrashReporter>().setCollectionEnabled(telemetryEnabled)
         schedulePeriodicSync()
+        runCatching {
+            koin.get<NotificationDigestScheduler>().schedule(
+                koin.get<NotificationDigestSettings>().load(),
+            )
+        }
     }
+
+    /**
+     * One process-wide Coil loader for profile and future remote art, so the
+     * same bitmap is not decoded twice for two surfaces.
+     */
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizePercent(context, 0.15)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("image_cache").toOkioPath())
+                    .maxSizeBytes(64L * 1024 * 1024)
+                    .build()
+            }
+            .build()
 
     private fun schedulePeriodicSync() {
         val constraints = Constraints.Builder()

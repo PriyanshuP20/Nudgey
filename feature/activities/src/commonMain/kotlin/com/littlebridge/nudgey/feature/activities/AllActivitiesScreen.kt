@@ -1,6 +1,10 @@
 package com.littlebridge.nudgey.feature.activities
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,10 +57,12 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -150,7 +156,11 @@ fun AllActivitiesScreen(
                         filterActive = state.category != null || state.duration != ActivityDurationFilter.ALL,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                    AnimatedVisibility(visible = state.filtersVisible) {
+                    AnimatedVisibility(
+                        visible = state.filtersVisible,
+                        enter = fadeIn(nudgeyTween()) + expandVertically(nudgeyTween<IntSize>()),
+                        exit = fadeOut(nudgeyTween()) + shrinkVertically(nudgeyTween<IntSize>()),
+                    ) {
                         Column {
                             DurationRail(
                                 selected = state.duration,
@@ -194,6 +204,17 @@ fun AllActivitiesScreen(
                         body = stringResource(
                             if (queryEmpty) Res.string.activity_empty_search_body else Res.string.activity_empty_filter_body,
                         ),
+                        actionLabel = stringResource(
+                            if (queryEmpty) Res.string.activity_clear_search else Res.string.activity_clear_filters,
+                        ),
+                        onAction = {
+                            if (queryEmpty) {
+                                viewModel.setQuery("")
+                            } else {
+                                viewModel.selectCategory(null)
+                                viewModel.selectDuration(ActivityDurationFilter.ALL)
+                            }
+                        },
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }

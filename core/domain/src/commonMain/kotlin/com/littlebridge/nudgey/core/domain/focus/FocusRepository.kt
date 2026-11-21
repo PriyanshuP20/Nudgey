@@ -23,8 +23,14 @@ interface FocusRepository {
     /** Stores the post-focus mood for a session. */
     suspend fun saveFocusReflectionMood(sessionId: String, mood: FocusReflectionMood)
 
+    /** Stores the optional post-session tag. */
+    suspend fun saveFocusReflectionTag(sessionId: String, tag: String?)
+
     /** Returns the intention/reflection for a session, if one was recorded. */
     suspend fun focusReflection(sessionId: String): FocusReflection?
+
+    /** All completed sessions with a stored reflection, newest first. */
+    fun observeJournal(): Flow<List<FocusJournalEntry>>
 }
 
 /** Persisted short/long break lifecycle, separate from the focus session. */

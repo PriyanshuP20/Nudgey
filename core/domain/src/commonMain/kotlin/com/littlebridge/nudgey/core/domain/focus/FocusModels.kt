@@ -44,6 +44,24 @@ enum class FocusSound {
     NONE,
 }
 
+/** One-tap focus rhythms. CUSTOM keeps the user's current duration/break. */
+enum class FocusPreset(
+    val durationMinutes: Int?,
+    val breakMinutes: Int?,
+) {
+    CLASSIC(25, 5),
+    DEEP(50, 10),
+    SPRINT(15, 3),
+    CUSTOM(null, null);
+
+    companion object {
+        fun from(durationMinutes: Int, breakMinutes: Int): FocusPreset =
+            entries.firstOrNull {
+                it.durationMinutes == durationMinutes && it.breakMinutes == breakMinutes
+            } ?: CUSTOM
+    }
+}
+
 enum class FocusSchedule {
     OFF,
     DAILY,
@@ -66,6 +84,7 @@ data class FocusPreferences(
     val schedule: FocusSchedule = FocusSchedule.OFF,
     val endSessionOnAppExit: Boolean = false,
     val dailyGoalSessions: Int = DEFAULT_DAILY_GOAL_SESSIONS,
+    val preset: FocusPreset = FocusPreset.CLASSIC,
 ) {
     companion object {
         const val DEFAULT_DURATION_MINUTES = 25

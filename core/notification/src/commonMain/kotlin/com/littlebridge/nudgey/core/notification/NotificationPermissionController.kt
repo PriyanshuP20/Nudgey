@@ -15,6 +15,9 @@ interface NotificationPermissionController {
 
     fun openNotificationSettings()
 
+    /** True once the runtime permission has been requested at least once. */
+    fun wasRequested(): Boolean
+
     /** Persisted "Not now" choice for the permission prompt. */
     fun isPromptDismissed(): Boolean
     fun setPromptDismissed(dismissed: Boolean)
