@@ -1,5 +1,10 @@
 # FEAT-32 — Mindful App Gate (doomscroll limits)
 
+> Canonical documentation: [`docs/features/app-limits/`](../features/app-limits/README.md) —
+> product spec, technical design, and privacy & policy. This file remains the working plan and
+> permission inventory for the task.
+
+
 ## Goal
 
 Let users pick distracting apps, set daily time limits, and have Nudgey intervene — a themed nudge or
