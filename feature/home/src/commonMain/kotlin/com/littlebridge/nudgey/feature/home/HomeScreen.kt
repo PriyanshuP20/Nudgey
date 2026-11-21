@@ -1148,9 +1148,14 @@ private fun ActivityCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
+    val fontScale = LocalDensity.current.fontScale
+    // Keep the card readable at large font scales instead of breaking words in
+    // a fixed 84dp column; the row scrolls, so extra width is fine.
+    val cardWidth = (84 * fontScale.coerceIn(1f, 1.6f)).dp
+    val titleMaxLines = if (fontScale > 1.2f) 3 else 2
     Column(
         modifier = modifier
-            .width(84.dp)
+            .width(cardWidth)
             .homeGlassCard(
                 backdrop = backdrop,
                 shape = RoundedCornerShape(NudgeyRadius.Large),
@@ -1243,7 +1248,7 @@ private fun ActivityCard(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = palette.textHigh,
-                maxLines = 2,
+                maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.heightIn(min = 30.dp),
             )

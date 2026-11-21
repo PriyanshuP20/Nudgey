@@ -691,10 +691,9 @@ internal fun shouldShareNoPriorNote(noPriorCount: Int): Boolean = noPriorCount >
  * switches to two columns above 1.15x; these heights keep labels and trends
  * from clipping at the 130–200% accessibility range.
  */
-internal fun progressMetricCardHeight(fontScale: Float): Dp = when {
-    fontScale >= 1.6f -> 236.dp
-    fontScale > 1.15f -> 196.dp
-    else -> 154.dp
+internal fun progressMetricCardHeight(fontScale: Float): Dp {
+    val scale = fontScale.coerceIn(1f, 2f)
+    return (154f + (scale - 1f) * 130f).dp
 }
 
 @Composable

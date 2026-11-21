@@ -143,7 +143,11 @@ Complete the large-text pass on the screens not covered in the previous audit: T
 Notification detail, Auth, Onboarding, About and all dialogs.
 **Accept:** no clipped text, overlapping controls or unreachable buttons at 130%/200% on phone and
 tablet; screenshots for each screen.  
-**Touch:** all `feature/*` modules; token-level typography first.
+**Touch:** all `feature/*` modules; token-level typography first.  
+**Status:** 🟡 In progress (21 Nov 2026) — 200% tablet pass fixed Home activity-card titles, Progress
+metric-card heights, and the Focus Tree level/session stack; Settings, Missions, Notifications,
+Focus/Break/Completion verified. Remaining: phone pass, Tide Garden detail, auth/onboarding, About,
+dialogs.
 
 ### UI-12 — Two-pane tablet layouts for remaining screens
 **P1 · L · Adaptive**  

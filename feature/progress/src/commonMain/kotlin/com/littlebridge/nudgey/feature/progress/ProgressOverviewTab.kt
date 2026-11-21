@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -406,10 +407,13 @@ private fun FocusTreeCard(
     val fraction = if (state.treeTargetSessions <= 0) 0f else {
         state.treeSessions.toFloat() / state.treeTargetSessions
     }
+    val fontScale = LocalDensity.current.fontScale
+    // Extra room for the stacked level/session line at large font scales.
+    val cardHeight = (166f + (fontScale.coerceIn(1f, 2f) - 1f) * 70f).dp
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(166.dp)
+            .height(cardHeight)
             .testTag("progress_tide_garden")
             .clip(ProgressCardShape)
             .background(
@@ -484,42 +488,78 @@ private fun FocusTreeCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.weight(1f))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(
-                        Res.string.progress_tree_level,
-                        state.treeLevel,
-                        progressTreeStageLabel(state.treeStage),
-                    ),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = if (state.treeLevel > 1) ProgressColors.Lime else ProgressColors.Text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(
-                        Res.string.progress_tree_sessions,
-                        state.treeSessions,
-                        state.treeTargetSessions,
-                    ),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = ProgressColors.TextMuted,
-                    maxLines = 1,
-                )
-                if (onClick != null) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = ProgressColors.TextMuted,
-                        modifier = Modifier.padding(start = NudgeySpacing.XSmall).size(17.dp),
+            val fontScale = LocalDensity.current.fontScale
+            val levelText = stringResource(
+                Res.string.progress_tree_level,
+                state.treeLevel,
+                progressTreeStageLabel(state.treeStage),
+            )
+            val sessionsText = stringResource(
+                Res.string.progress_tree_sessions,
+                state.treeSessions,
+                state.treeTargetSessions,
+            )
+            if (fontScale > 1.3f) {
+                // Stack the level and session count at large font scales instead
+                // of squeezing both into one ellipsized row.
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = levelText,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = if (state.treeLevel > 1) ProgressColors.Lime else ProgressColors.Text,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = sessionsText,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = ProgressColors.TextMuted,
+                            maxLines = 1,
+                        )
+                        if (onClick != null) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = ProgressColors.TextMuted,
+                                modifier = Modifier.padding(start = NudgeySpacing.XSmall).size(17.dp),
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = levelText,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = if (state.treeLevel > 1) ProgressColors.Lime else ProgressColors.Text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = sessionsText,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = ProgressColors.TextMuted,
+                        maxLines = 1,
+                    )
+                    if (onClick != null) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = ProgressColors.TextMuted,
+                            modifier = Modifier.padding(start = NudgeySpacing.XSmall).size(17.dp),
+                        )
+                    }
                 }
             }
             ProgressTrackBar(

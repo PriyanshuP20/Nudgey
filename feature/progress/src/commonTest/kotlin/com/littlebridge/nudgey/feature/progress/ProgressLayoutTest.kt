@@ -24,8 +24,8 @@ class ProgressLayoutTest {
     @Test
     fun `metric cards grow with font scale`() {
         assertEquals(154.dp, progressMetricCardHeight(1f))
-        assertEquals(154.dp, progressMetricCardHeight(1.15f))
-        assertEquals(196.dp, progressMetricCardHeight(1.3f))
-        assertEquals(236.dp, progressMetricCardHeight(2f))
+        assertEquals(173.5.dp, progressMetricCardHeight(1.15f))
+        assertEquals(193.dp, progressMetricCardHeight(1.3f))
+        assertEquals(284.dp, progressMetricCardHeight(2f))
     }
 }
