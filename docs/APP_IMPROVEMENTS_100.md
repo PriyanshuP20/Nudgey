@@ -149,6 +149,14 @@ Progress, Notifications, Search, Tide Garden and the journal.
 **Accept:** each empty state has one clear next action; art follows the active theme; no bitmap loading
 jank on first open.  
 **Touch:** `core/designsystem` art slots, `feature/*` empty states.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — the shared `NudgeyEmptyState` provides a theme-art
+illustration (resolved synchronously from the theme slots with bundled fallbacks), title/body copy
+slots, compact/full variants and at most one primary action. Migrated Activities/Search (clear
+search/filters, show all for saved, back from a missing detail), Missions completed/expired (view
+active missions), Progress first week (start focus), Notifications category and all-caught-up states
+(view all / recommendations), and Tide Garden with zero sessions (start focus). The journal has no
+separate screen; it is an activity card. Checked Forest at normal and 200% text. `EmptyStateTest`
+passes on device, and `AdaptiveLayoutTest` remains 6/6.
 
 ## Layout & responsiveness
 

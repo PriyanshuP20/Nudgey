@@ -194,6 +194,17 @@ fun AllActivitiesScreen(
                         body = stringResource(
                             if (queryEmpty) Res.string.activity_empty_search_body else Res.string.activity_empty_filter_body,
                         ),
+                        actionLabel = stringResource(
+                            if (queryEmpty) Res.string.activity_clear_search else Res.string.activity_clear_filters,
+                        ),
+                        onAction = {
+                            if (queryEmpty) {
+                                viewModel.setQuery("")
+                            } else {
+                                viewModel.selectCategory(null)
+                                viewModel.selectDuration(ActivityDurationFilter.ALL)
+                            }
+                        },
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }

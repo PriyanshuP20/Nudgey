@@ -122,6 +122,7 @@ fun ProgressScreen(
                         onShareReport = onShareReport,
                         onOpenGarden = { overlay = ProgressOverlay.Garden },
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                        onStartFocus = onStartFocus,
                         wide = wide,
                     )
                     ProgressTab.FOCUS_TIME -> ProgressFocusTab(
@@ -185,6 +186,10 @@ fun ProgressScreen(
         ProgressOverlay.Garden -> TideGardenDialog(
             overview = state.overview,
             onDismiss = { overlay = null },
+            onStartFocus = {
+                overlay = null
+                onStartFocus()
+            },
         )
         null -> Unit
     }

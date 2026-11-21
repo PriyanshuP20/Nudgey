@@ -540,6 +540,14 @@
     </plurals>
 
 
+    <string name="activity_clear_search">Clear search</string>
+    <string name="activity_clear_filters">Clear filters</string>
+    <string name="activity_back_to_list">Back to activities</string>
+    <string name="missions_empty_title">Nothing here yet</string>
+    <string name="missions_view_active">View active missions</string>
+    <string name="progress_garden_empty_title">Your reef is waiting</string>
+    <string name="progress_garden_empty_body">Complete your first focus session to plant the coral.</string>
+
     <!-- Missions -->
     <string name="missions_title">Missions</string>
     <string name="missions_subtitle">Small steps. Big progress.</string>

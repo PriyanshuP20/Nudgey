@@ -114,6 +114,8 @@ fun ActivityDetailScreen(
                 ActivityEmptyState(
                     title = stringResource(Res.string.activity_not_found),
                     body = stringResource(Res.string.activity_not_found_body),
+                    actionLabel = stringResource(Res.string.activity_back_to_list),
+                    onAction = onBack,
                 )
             }
             return@ActivityPage

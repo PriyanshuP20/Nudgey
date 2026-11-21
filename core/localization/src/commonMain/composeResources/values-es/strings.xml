@@ -478,6 +478,14 @@
     </plurals>
 
 
+    <string name="activity_clear_search">Borrar búsqueda</string>
+    <string name="activity_clear_filters">Borrar filtros</string>
+    <string name="activity_back_to_list">Volver a las actividades</string>
+    <string name="missions_empty_title">Aún no hay nada aquí</string>
+    <string name="missions_view_active">Ver misiones activas</string>
+    <string name="progress_garden_empty_title">Tu arrecife te espera</string>
+    <string name="progress_garden_empty_body">Completa tu primera sesión de enfoque para plantar el coral.</string>
+
     <!-- Missions -->
     <string name="missions_title">Misiones</string>
     <string name="missions_subtitle">Pequeños pasos. Gran progreso.</string>

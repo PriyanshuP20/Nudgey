@@ -91,6 +91,7 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyUndoHost
 import com.littlebridge.nudgey.core.designsystem.component.rememberNudgeyUndoController
@@ -1348,34 +1349,20 @@ private fun AllCaughtUpState(onOpenRecommendation: (String) -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium),
+            .padding(vertical = NudgeySpacing.Medium),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            painter = themePainter(ThemeAssetSlot.ALL_CAUGHT_UP, NotificationsRes.drawable.notifications_all_caught_up),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .size(NudgeyArtSize.Standard)
-                .clip(RoundedCornerShape(NudgeyRadius.XXLarge)),
+        NudgeyEmptyState(
+            title = stringResource(Res.string.notifications_all_caught_up_title),
+            body = stringResource(Res.string.notifications_all_caught_up_body),
+            slot = ThemeAssetSlot.ALL_CAUGHT_UP,
+            fallbackArt = NotificationsRes.drawable.notifications_all_caught_up,
+            surface = false,
         )
-        Text(
-            text = stringResource(Res.string.notifications_all_caught_up_title),
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = palette.textHigh,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        Text(
-            text = stringResource(Res.string.notifications_all_caught_up_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textMid,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = NudgeySpacing.XLarge)
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(NudgeyRadius.Large),
                     tintTop = palette.glassTintTop.copy(alpha = 0.84f),
@@ -1539,59 +1526,23 @@ private fun NotificationsOffState(
 
 @Composable
 private fun CategoryEmptyState(category: NotificationCategory?, onViewAll: () -> Unit) {
-    val palette = nudgeyTheme().palette
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XLarge)
-            .nudgeyStaticGlass(
-                shape = RoundedCornerShape(NudgeyRadius.Large),
-                tintTop = palette.glassTintTop.copy(alpha = 0.82f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.78f),
-                borderBrush = Brush.verticalGradient(
-                    listOf(
-                        palette.glassBorderTop.copy(alpha = 0.14f),
-                        palette.accent.copy(alpha = 0.28f * 0.50f),
-                    ),
-                ),
-                shadowRadius = 10.dp,
-                sheenAlpha = palette.glassSheen.alpha,
-            )
-            .padding(NudgeySpacing.XLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.NotificationsOff,
-            contentDescription = null,
-            tint = palette.accentInk,
-            modifier = Modifier.size(30.dp),
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(
-                Res.string.notifications_empty_category_title,
-                category?.let { stringResource(it.label()) } ?: "",
-            ),
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = palette.textHigh,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(5.dp))
-        Text(
-            text = stringResource(Res.string.notifications_empty_category_body),
-            style = MaterialTheme.typography.bodySmall,
-            color = palette.textMid,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        TextButton(onClick = onViewAll) {
-            Text(
-                text = stringResource(Res.string.notifications_view_all),
-                color = palette.accentInk,
-            )
-        }
-    }
+    NudgeyEmptyState(
+        title = stringResource(
+            Res.string.notifications_empty_category_title,
+            category?.let { stringResource(it.label()) } ?: "",
+        ),
+        body = stringResource(Res.string.notifications_empty_category_body),
+        slot = ThemeAssetSlot.ALL_CAUGHT_UP,
+        fallbackArt = NotificationsRes.drawable.notifications_all_caught_up,
+        actionLabel = stringResource(Res.string.notifications_view_all),
+        onAction = onViewAll,
+        compact = true,
+        modifier = Modifier.padding(
+            horizontal = NudgeySpacing.XLarge,
+            vertical = NudgeySpacing.XLarge,
+        ),
+    )
 }
-
 @Composable
 private fun NotificationsLoading() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

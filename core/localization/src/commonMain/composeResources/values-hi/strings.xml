@@ -478,6 +478,14 @@
     </plurals>
 
 
+    <string name="activity_clear_search">खोज साफ़ करें</string>
+    <string name="activity_clear_filters">फ़िल्टर साफ़ करें</string>
+    <string name="activity_back_to_list">गतिविधियों पर वापस जाएँ</string>
+    <string name="missions_empty_title">अभी यहाँ कुछ नहीं है</string>
+    <string name="missions_view_active">सक्रिय मिशन देखें</string>
+    <string name="progress_garden_empty_title">आपका रीफ़ इंतज़ार कर रहा है</string>
+    <string name="progress_garden_empty_body">कोरल लगाने के लिए अपना पहला फ़ोकस सेशन पूरा करें।</string>
+
     <!-- Missions -->
     <string name="missions_title">मिशन</string>
     <string name="missions_subtitle">छोटे कदम। बड़ी प्रगति।</string>

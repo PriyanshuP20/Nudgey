@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -74,6 +75,7 @@ internal fun ProgressOverviewTab(
     onOpenGarden: () -> Unit,
     onShareReport: (String, String) -> Unit,
     onInfo: (String, String) -> Unit,
+    onStartFocus: () -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
 ) {
@@ -116,10 +118,6 @@ internal fun ProgressOverviewTab(
     )
     if (wide) {
         Column(modifier = modifier.fillMaxWidth()) {
-            if (showFirstWeek) {
-                FirstWeekCard()
-                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -131,6 +129,10 @@ internal fun ProgressOverviewTab(
                     .weight(1f)
                     .testTag("progress_left_column"),
             ) {
+                if (showFirstWeek) {
+                    FirstWeekCard(onStartFocus = onStartFocus)
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                }
                 ProgressMetricGrid(metrics = metrics, columns = 2, showChangeNote = !showFirstWeek)
                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 OverviewChartCard(
@@ -164,7 +166,7 @@ internal fun ProgressOverviewTab(
         }
     } else {
         if (showFirstWeek) {
-            FirstWeekCard()
+            FirstWeekCard(onStartFocus = onStartFocus)
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         }
         ProgressMetricGrid(metrics = metrics, modifier = modifier, showChangeNote = !showFirstWeek)
@@ -194,40 +196,20 @@ internal fun ProgressOverviewTab(
 }
 
 @Composable
-private fun FirstWeekCard(modifier: Modifier = Modifier) {
-    val palette = nudgeyTheme().palette
-    ProgressGlassCard(modifier = modifier.testTag("progress_first_week")) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(NudgeySpacing.Large),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ProgressIconTile(
-                icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
-                tint = ProgressColors.Lime,
-                container = palette.accent.copy(alpha = 0.14f),
-                size = 36.dp,
-                iconSize = 18.dp,
-            )
-            Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(Res.string.progress_first_week_title),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = ProgressColors.Text,
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = stringResource(Res.string.progress_first_week_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ProgressColors.TextMuted,
-                )
-            }
-        }
-    }
+private fun FirstWeekCard(
+    onStartFocus: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NudgeyEmptyState(
+        title = stringResource(Res.string.progress_first_week_title),
+        body = stringResource(Res.string.progress_first_week_body),
+        slot = ThemeAssetSlot.PROGRESS_SAPLING,
+        fallbackArt = ProgressRes.drawable.progress_sapling,
+        actionLabel = stringResource(Res.string.home_start_focus),
+        onAction = onStartFocus,
+        compact = true,
+        modifier = modifier.testTag("progress_first_week"),
+    )
 }
 
 @Composable

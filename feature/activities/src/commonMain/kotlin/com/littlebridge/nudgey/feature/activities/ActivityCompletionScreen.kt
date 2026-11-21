@@ -284,6 +284,8 @@ fun ActivityCompletionScreen(
                 ActivityEmptyState(
                     title = stringResource(Res.string.activity_completion_not_found),
                     body = stringResource(Res.string.activity_completion_not_found_body),
+                    actionLabel = stringResource(Res.string.activity_find_another),
+                    onAction = onFindAnother,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(horizontal = NudgeySpacing.XXLarge),

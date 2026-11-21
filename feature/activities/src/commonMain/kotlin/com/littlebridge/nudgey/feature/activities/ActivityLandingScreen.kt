@@ -212,6 +212,20 @@ fun ActivityLandingScreen(
                         body = stringResource(
                             if (state.favoritesOnly) Res.string.activity_empty_saved_body else Res.string.activity_empty_search_body,
                         ),
+                        actionLabel = stringResource(
+                            when {
+                                state.favoritesOnly -> Res.string.activity_show_all
+                                state.query.isNotBlank() -> Res.string.activity_clear_search
+                                else -> Res.string.activity_clear_filters
+                            },
+                        ),
+                        onAction = {
+                            if (state.favoritesOnly) {
+                                viewModel.setFavoritesOnly(false)
+                            }
+                            viewModel.setQuery("")
+                            viewModel.selectCategory(null)
+                        },
                         modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
                     )
                 }

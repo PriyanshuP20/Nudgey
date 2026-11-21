@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
@@ -162,6 +163,7 @@ internal fun nextGardenCelebrationThreshold(
 internal fun TideGardenDialog(
     overview: OverviewData,
     onDismiss: () -> Unit,
+    onStartFocus: () -> Unit,
 ) {
     var selectedStageThreshold by rememberSaveable { mutableStateOf<Int?>(null) }
     Dialog(
@@ -179,6 +181,7 @@ internal fun TideGardenDialog(
             selectedStageThreshold = selectedStageThreshold,
             onStageSelected = { selectedStageThreshold = it },
             onDismiss = onDismiss,
+            onStartFocus = onStartFocus,
         )
     }
 }
@@ -190,6 +193,7 @@ private fun TideGardenContent(
     selectedStageThreshold: Int?,
     onStageSelected: (Int?) -> Unit,
     onDismiss: () -> Unit,
+    onStartFocus: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
     val sessions = overview.treeSessions
@@ -250,6 +254,7 @@ private fun TideGardenContent(
                         bobPhase = bobPhase,
                         sharedTransition = sharedTransition,
                         onDismiss = onDismiss,
+                        onStartFocus = onStartFocus,
                         onStageSelected = onStageSelected,
                     )
                 } else {
@@ -412,6 +417,7 @@ private fun GardenMainContent(
     bobPhase: Float,
     sharedTransition: NudgeySharedTransition,
     onDismiss: () -> Unit,
+    onStartFocus: () -> Unit,
     onStageSelected: (Int?) -> Unit,
 ) {
     val palette = nudgeyTheme().palette
@@ -447,6 +453,18 @@ private fun GardenMainContent(
                 fraction = fraction,
                 nextStage = nextStage,
             )
+            if (sessions == 0) {
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                NudgeyEmptyState(
+                    title = stringResource(Res.string.progress_garden_empty_title),
+                    body = stringResource(Res.string.progress_garden_empty_body),
+                    slot = ThemeAssetSlot.PROGRESS_SAPLING,
+                    fallbackArt = ProgressRes.drawable.progress_sapling,
+                    actionLabel = stringResource(Res.string.home_start_focus),
+                    onAction = onStartFocus,
+                    compact = true,
+                )
+            }
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             Text(
                 text = stringResource(Res.string.progress_garden_stages),
