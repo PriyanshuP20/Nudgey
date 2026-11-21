@@ -28,6 +28,12 @@
     <string name="status_hide_details">Hide details</string>
 
     <string name="home_empty">No posts yet.</string>
+    <string name="validation_name_required">Enter your name.</string>
+    <string name="validation_email_required">Enter your email.</string>
+    <string name="validation_email_invalid">Enter a valid email address.</string>
+    <string name="validation_password_required">Enter your password.</string>
+    <string name="validation_password_short">Use at least 8 characters.</string>
+    <string name="validation_name_long">Use 80 characters or fewer.</string>
     <string name="error_generic">Something went wrong</string>
     <string name="error_network">Network error</string>
     <string name="error_storage">Local storage error</string>
@@ -166,6 +172,9 @@
     <string name="splash_tagline">A little more you</string>
 
     <!-- Value propositions -->
+    <string name="value_prop_skip">Skip</string>
+    <string name="value_prop_next">Next</string>
+    <string name="value_prop_back">Back</string>
     <string name="value_prop_cta">Get started</string>
     <string name="value_prop_page_indicator">Page %1$d of %2$d</string>
     <string name="value_prop_page_1_description">Less mindless scrolling. More life. Limit distractions, build better habits, and feel better daily.</string>
@@ -319,6 +328,10 @@
     <string name="settings_notifications_permission_label">Permission</string>
     <string name="settings_open_system_settings">Open system settings</string>
     <string name="settings_dnd_dialog_title">Do Not Disturb</string>
+    <string name="settings_dnd_status_granted">Access granted</string>
+    <string name="settings_dnd_status_denied">Access needed</string>
+    <string name="settings_dnd_dialog_granted">Nudgey can silence distractions during focus sessions. You can revoke this in Android notification policy access.</string>
+    <string name="settings_dnd_open_denied">Allow access</string>
     <string name="settings_dnd_dialog_body">Allow Nudgey to briefly silence distractions during focus sessions. Android requires notification policy access.</string>
     <string name="settings_dnd_open">Open Do Not Disturb settings</string>
     <string name="settings_keep_dialog_title">Keep Me in Focus</string>
@@ -333,6 +346,11 @@
     <string name="settings_backup_dialog_body">Your progress is stored locally. Cloud backup and cross-device sync are not enabled.</string>
     <string name="settings_about_dialog_title">About Nudgey</string>
     <string name="settings_about_dialog_body">Nudgey helps you make room for a calmer, more intentional day.</string>
+    <string name="settings_about_version">Version %1$s (build %2$s)</string>
+    <string name="settings_about_licences">Open-source licences</string>
+    <string name="settings_about_licences_body">Kotlin, Jetpack Compose, Koin, SQLDelight, Coil, Ktor, and the Manrope and Inter typefaces, used under their respective open-source licences.</string>
+    <string name="settings_copy_diagnostics">Copy diagnostics</string>
+    <string name="settings_diagnostics_copied">Diagnostics copied</string>
     <string name="settings_version_label">Version</string>
     <string name="settings_open_access_short">Open access</string>
     <string name="settings_back">Back</string>
@@ -384,6 +402,7 @@
     <string name="progress_garden_continue">Continue</string>
     <string name="progress_garden_view_stage">View stage details</string>
     <string name="settings_theme_dialog_title">Appearance</string>
+    <string name="settings_language_search">Search languages</string>
     <string name="settings_language_dialog_title">Language</string>
     <string name="focus_settings_title">Focus Mode</string>
     <string name="focus_settings_subtitle">Personalize your focus sessions.</string>
@@ -529,6 +548,9 @@
     <string name="profile_remove_photo">Remove photo</string>
     <string name="profile_save">Save</string>
     <string name="profile_update_failed">Couldn't update your profile. Please try again.</string>
+    <string name="profile_name_blank">Enter a name to save.</string>
+    <string name="profile_name_too_long">Use 80 characters or fewer.</string>
+    <string name="profile_name_count">%1$d / %2$d</string>
     <string name="settings_your_journey">Your Journey</string>
     <plurals name="profile_history_days_ago">
         <item quantity="one">%1$d day ago</item>
@@ -729,6 +751,8 @@
     <string name="progress_insight_most_productive_body">You focus best during this time.</string>
     <string name="progress_insight_consistency">You're consistent</string>
     <string name="progress_insight_consistency_value">You focused on %1$d of %2$d days.</string>
+    <string name="progress_chart_view_table">View as table</string>
+    <string name="progress_chart_hide_table">Hide table</string>
     <string name="progress_chart_empty">Your first focus session will bring this chart to life.</string>
     <string name="progress_duration_hours_minutes">%1$dh %2$dm</string>
     <string name="progress_duration_hours">%1$dh</string>
@@ -821,6 +845,8 @@
     <string name="progress_quote_goals_body">Set meaningful goals. Celebrate your progress.</string>
     <string name="progress_loading">Loading your progress…</string>
     <string name="progress_error">Could not load progress.</string>
+    <string name="progress_calendar_month_picker">Choose a month</string>
+    <string name="progress_calendar_today">Today</string>
     <string name="progress_calendar_previous">Previous month</string>
     <string name="progress_calendar_next">Next month</string>
     <string name="progress_milestone_dialog_title">Streak milestones</string>
@@ -1036,6 +1062,8 @@
     <string name="notifications_enable">Enable</string>
     <string name="notifications_dismiss">Dismiss</string>
     <string name="notifications_open_settings">Open settings</string>
+    <string name="notifications_denied_title">Notifications are off</string>
+    <string name="notifications_denied_body">You turned notifications off. Enable them in Android Settings to get reminders, activity suggestions and progress updates.</string>
     <string name="notifications_permission_blocked">Notifications are blocked. Enable them in Android Settings.</string>
     <string name="notifications_stay_loop_title">Stay in the loop</string>
     <string name="notifications_stay_loop_body">Turn on notifications to get reminders, mindful nudges, activity suggestions and important updates.</string>

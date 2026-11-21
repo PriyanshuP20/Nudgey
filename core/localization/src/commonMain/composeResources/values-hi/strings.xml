@@ -28,6 +28,12 @@
     <string name="status_hide_details">विवरण छिपाएँ</string>
 
     <string name="home_empty">अभी कोई पोस्ट नहीं।</string>
+    <string name="validation_name_required">अपना नाम दर्ज करें।</string>
+    <string name="validation_email_required">अपना ईमेल दर्ज करें।</string>
+    <string name="validation_email_invalid">मान्य ईमेल पता दर्ज करें।</string>
+    <string name="validation_password_required">अपना पासवर्ड दर्ज करें।</string>
+    <string name="validation_password_short">कम से कम 8 अक्षर इस्तेमाल करें।</string>
+    <string name="validation_name_long">80 अक्षर या कम इस्तेमाल करें।</string>
     <string name="error_generic">कुछ गलत हो गया</string>
     <string name="error_network">नेटवर्क त्रुटि</string>
     <string name="error_storage">स्थानीय स्टोरेज त्रुटि</string>
@@ -123,6 +129,9 @@
     <string name="splash_tagline">थोड़ा और आप</string>
 
     <!-- Value propositions -->
+    <string name="value_prop_skip">छोड़ें</string>
+    <string name="value_prop_next">आगे</string>
+    <string name="value_prop_back">पीछे</string>
     <string name="value_prop_cta">शुरू करें</string>
     <string name="value_prop_page_indicator">पेज %1$d / %2$d</string>
     <string name="value_prop_page_1_description">कम बेमतलब स्क्रॉलिंग। ज़्यादा ज़िंदगी। व्यस्तताएँ कम करें, बेहतर आदतें बनाएँ और रोज़ बेहतर महसूस करें।</string>
@@ -275,6 +284,10 @@
     <string name="settings_notifications_permission_label">अनुमति</string>
     <string name="settings_open_system_settings">सिस्टम सेटिंग्स खोलें</string>
     <string name="settings_dnd_dialog_title">परेशान न करें</string>
+    <string name="settings_dnd_status_granted">पहुँच दी गई</string>
+    <string name="settings_dnd_status_denied">पहुँच आवश्यक</string>
+    <string name="settings_dnd_dialog_granted">Nudgey फ़ोकस सत्रों के दौरान ध्यान भटकाने वाली सूचनाएँ शांत कर सकता है। आप इसे Android की सूचना नीति पहुँच में बदल सकते हैं।</string>
+    <string name="settings_dnd_open_denied">पहुँच दें</string>
     <string name="settings_dnd_dialog_body">फ़ोकस के दौरान व्यवधान शांत करने दें। Android को सूचना नीति पहुँच चाहिए।</string>
     <string name="settings_dnd_open">परेशान न करें सेटिंग्स खोलें</string>
     <string name="settings_keep_dialog_title">फ़ोकस में रखें</string>
@@ -289,6 +302,11 @@
     <string name="settings_backup_dialog_body">आपकी प्रगति स्थानीय रूप से संग्रहीत है। क्लाउड बैकअप और सिंक सक्षम नहीं हैं।</string>
     <string name="settings_about_dialog_title">Nudgey के बारे में</string>
     <string name="settings_about_dialog_body">Nudgey आपको एक शांत और सार्थक दिन के लिए जगह बनाने में मदद करता है।</string>
+    <string name="settings_about_version">संस्करण %1$s (बिल्ड %2$s)</string>
+    <string name="settings_about_licences">ओपन-सोर्स लाइसेंस</string>
+    <string name="settings_about_licences_body">Kotlin, Jetpack Compose, Koin, SQLDelight, Coil, Ktor और Manrope/Inter फ़ॉन्ट्स, अपने-अपने ओपन-सोर्स लाइसेंस के तहत।</string>
+    <string name="settings_copy_diagnostics">डायग्नोस्टिक्स कॉपी करें</string>
+    <string name="settings_diagnostics_copied">डायग्नोस्टिक्स कॉपी हो गया</string>
     <string name="settings_version_label">संस्करण</string>
     <string name="settings_open_access_short">खुली पहुँच</string>
     <string name="settings_back">वापस</string>
@@ -340,6 +358,7 @@
     <string name="progress_garden_continue">जारी रखें</string>
     <string name="progress_garden_view_stage">चरण का विवरण देखें</string>
     <string name="settings_theme_dialog_title">रूप-रंग</string>
+    <string name="settings_language_search">भाषाएँ खोजें</string>
     <string name="settings_language_dialog_title">भाषा</string>
     <string name="focus_settings_title">फ़ोकस मोड</string>
     <string name="focus_settings_subtitle">अपने फ़ोकस सेशन अनुकूलित करें।</string>
@@ -667,6 +686,8 @@
     <string name="progress_insight_most_productive_body">आप इस समय सबसे बेहतर फ़ोकस करते हैं।</string>
     <string name="progress_insight_consistency">आप निरंतर हैं</string>
     <string name="progress_insight_consistency_value">आपने %2$d में से %1$d दिन फ़ोकस किया।</string>
+    <string name="progress_chart_view_table">तालिका के रूप में देखें</string>
+    <string name="progress_chart_hide_table">तालिका छिपाएँ</string>
     <string name="progress_chart_empty">आपका पहला फ़ोकस सेशन इस चार्ट को जीवंत करेगा।</string>
     <string name="progress_duration_hours_minutes">%1$dघं %2$dमि</string>
     <string name="progress_duration_hours">%1$dघं</string>
@@ -759,6 +780,8 @@
     <string name="progress_quote_goals_body">सार्थक लक्ष्य बनाएँ। अपनी प्रगति का जश्न मनाएँ।</string>
     <string name="progress_loading">आपकी प्रगति लोड हो रही है…</string>
     <string name="progress_error">प्रगति लोड नहीं हो सकी।</string>
+    <string name="progress_calendar_month_picker">महीना चुनें</string>
+    <string name="progress_calendar_today">आज</string>
     <string name="progress_calendar_previous">पिछला महीना</string>
     <string name="progress_calendar_next">अगला महीना</string>
     <string name="progress_milestone_dialog_title">लय के पड़ाव</string>
@@ -974,6 +997,8 @@
     <string name="notifications_enable">चालू करें</string>
     <string name="notifications_dismiss">हटाएँ</string>
     <string name="notifications_open_settings">सेटिंग खोलें</string>
+    <string name="notifications_denied_title">सूचनाएँ बंद हैं</string>
+    <string name="notifications_denied_body">आपने सूचनाएँ बंद कर दी हैं। रिमाइंडर, गतिविधि सुझाव और प्रगति अपडेट पाने के लिए उन्हें Android सेटिंग्स में चालू करें।</string>
     <string name="notifications_permission_blocked">सूचनाएँ बंद हैं। Android सेटिंग में चालू करें।</string>
     <string name="notifications_stay_loop_title">जुड़े रहें</string>
     <string name="notifications_stay_loop_body">रिमाइंडर, माइंडफुल नज, गतिविधि सुझाव और ज़रूरी अपडेट पाने के लिए सूचनाएँ चालू करें।</string>
@@ -1120,6 +1145,9 @@
     <!-- Profile details and account deletion -->
     <string name="profile_guest_name">अतिथि</string>
     <string name="profile_no_email">कोई ईमेल नहीं</string>
+    <string name="profile_name_blank">सहेजने के लिए नाम दर्ज करें।</string>
+    <string name="profile_name_too_long">80 अक्षर या कम इस्तेमाल करें।</string>
+    <string name="profile_name_count">%1$d / %2$d</string>
     <string name="profile_photo_desc">प्रोफ़ाइल फ़ोटो</string>
     <string name="profile_name_label">नाम</string>
     <string name="profile_email_label">ईमेल</string>

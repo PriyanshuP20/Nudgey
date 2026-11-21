@@ -78,8 +78,8 @@ fun ProgressScreen(
     val haptics = rememberNudgeyHaptics()
     var lastLongestStreak by rememberSaveable { mutableIntStateOf(-1) }
     var overlay by remember { mutableStateOf<ProgressOverlay?>(null) }
-    val tabScrollStates = remember {
-        ProgressTab.entries.associateWith { ScrollState(initial = 0) }
+    val tabScrollStates = ProgressTab.entries.associateWith { tab ->
+        rememberSaveable(tab.name, saver = ScrollState.Saver) { ScrollState(0) }
     }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -157,6 +157,8 @@ fun ProgressScreen(
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
                         onMilestones = { overlay = ProgressOverlay.Milestones },
                         onStartFocus = onStartFocus,
+                        onCurrentMonth = viewModel::showCurrentMonth,
+                        onMonthClick = { overlay = ProgressOverlay.MonthPicker },
                         wide = wide,
                     )
                     ProgressTab.GOALS -> ProgressGoalsTab(
@@ -185,6 +187,15 @@ fun ProgressScreen(
             currentGoal = state.dailyGoalSessions,
             onSave = { goal ->
                 viewModel.setDailyGoal(goal)
+                overlay = null
+            },
+            onDismiss = { overlay = null },
+        )
+        ProgressOverlay.MonthPicker -> MonthPickerDialog(
+            currentMonth = state.currentMonth,
+            selected = state.calendarMonth,
+            onSelect = {
+                viewModel.selectCalendarMonth(it)
                 overlay = null
             },
             onDismiss = { overlay = null },
@@ -218,6 +229,7 @@ private sealed interface ProgressOverlay {
     data object DateRange : ProgressOverlay
     data object ManageGoals : ProgressOverlay
     data object Milestones : ProgressOverlay
+    data object MonthPicker : ProgressOverlay
     data object Garden : ProgressOverlay
     data class Info(val title: String, val body: String) : ProgressOverlay
     data class GoalDetails(val item: GoalItemData) : ProgressOverlay
@@ -342,6 +354,29 @@ private fun GoalStepperButton(
             tint = if (enabled) ProgressColors.Lime else ProgressColors.TextFaint,
             modifier = Modifier.size(20.dp),
         )
+    }
+}
+
+@Composable
+private fun MonthPickerDialog(
+    currentMonth: YearMonth,
+    selected: YearMonth,
+    onSelect: (YearMonth) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ProgressDialog(
+        title = stringResource(Res.string.progress_calendar_month_picker),
+        onDismiss = onDismiss,
+    ) {
+        repeat(12) { offset ->
+            val month = ProgressDates.shiftMonth(currentMonth, -offset)
+            ProgressOptionRow(
+                label = progressMonthYear(month.year, month.month),
+                selected = month == selected,
+                onClick = { onSelect(month) },
+            )
+            Spacer(modifier = Modifier.padding(top = 7.dp))
+        }
     }
 }
 

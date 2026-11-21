@@ -111,14 +111,7 @@ internal class ProgressViewModel(
     }
 
     fun selectDateRange(range: ProgressDateRange) {
-        val today = dayProvider.currentEpochDay()
-        val resolved = resolveRange(range, today)
-        _uiState.update {
-            it.copy(
-                dateRange = range,
-                calendarMonth = ProgressDates.monthStart(resolved.data.end),
-            )
-        }
+        _uiState.update { it.copy(dateRange = range) }
         recompute()
     }
 
@@ -133,6 +126,16 @@ internal class ProgressViewModel(
 
     fun setGoalListRange(range: GoalListRange) {
         _uiState.update { it.copy(goalListRange = range) }
+        recompute()
+    }
+
+    fun selectCalendarMonth(month: YearMonth) {
+        _uiState.update { it.copy(calendarMonth = month) }
+        recompute()
+    }
+
+    fun showCurrentMonth() {
+        _uiState.update { it.copy(calendarMonth = it.currentMonth) }
         recompute()
     }
 
