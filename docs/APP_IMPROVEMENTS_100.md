@@ -167,15 +167,15 @@ destructive confirmation; respect the existing haptics preference.
 **Accept:** patterns documented; no haptic fires during scrolling or background sync; setting disables
 all app haptics.  
 **Touch:** `core/designsystem`, `feature/focus`, `feature/missions`.
-**Status:** 🟡 Implemented (21 Nov 2026) — one `NudgeyHaptics` vocabulary (navigation, selection,
-breath cue, timer start/pause/resume, completion, mission claim, streak milestone, destructive
-confirmation) replaces the ad-hoc calls in navigation and settings. Every call is gated by
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — one `NudgeyHaptics` vocabulary (navigation,
+selection, breath cue, timer start/pause/resume, completion, mission claim, streak milestone,
+destructive confirmation) replaces the ad-hoc calls in navigation and settings. Every call is gated by
 `LocalHapticsEnabled`; scrolling, refresh and background sync have no call sites. Wired Home Start
 Focus, Focus timer/break controls, focus completion, mission confirmation, Progress milestone crossings
 and Settings delete-data/delete-account confirmations. Patterns are documented in `docs/HAPTICS.md`.
-`HapticMapTest` 3/3 (mapping, preference gate, exhaustive coverage). A Compose `HapticFeedbackTest`
-asserts the Home action emits `ToggleOn`, but the SM-X115 reports no vibrator capabilities and its
-wireless ADB dropped after a keyguard reboot, so the device run and tactile check are pending.
+`HapticMapTest` 3/3 (mapping, preference gate, exhaustive coverage); `HapticFeedbackTest` 2/2 on device
+(Home emits `ToggleOn`, and the disabled preference suppresses it). The tablet has no vibrator hardware,
+so the tactile feel itself cannot be assessed there; the Compose fake-sink test verifies the calls.
 
 ### UI-10 — Reduced-motion coverage audit
 **P0 · M · Accessibility**  
@@ -184,14 +184,15 @@ branches with static alternatives and ensure state changes remain legible.
 **Accept:** automated check enumerates animated composables; manual pass on SM-X115 with animator scale
 0 shows no movement beyond essential fades.  
 **Touch:** `core/designsystem`, `feature/home`, `feature/focus`, `feature/progress`.
-**Status:** 🟡 Implemented (21 Nov 2026) — `./gradlew motionAudit` enumerates 12 animated files and
-14 infinite ambient files; every ambient loop references `rememberReduceMotion`, and every finite
-animation file uses `motionDuration`/`nudgeyTween`/`nudgeySpring` or an explicit reduced-motion branch.
-Fixed the remaining gaps: activity filter expansion, the notification permission banner slide,
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — `./gradlew motionAudit` enumerates 12 animated
+files and 14 infinite ambient files; every ambient loop references `rememberReduceMotion`, and every
+finite animation file uses `motionDuration`/`nudgeyTween`/`nudgeySpring` or an explicit reduced-motion
+branch. Fixed the remaining gaps: activity filter expansion, the notification permission banner slide,
 value-proposition and status-detail fades, the Home goal-ring/elevation springs, and the activity
 detail top-bar colour. The Android `rememberReduceMotion` now observes both system animation scales,
-so changing them updates a running app. `MotionTokensTest` and the audit pass. The manual animator-scale
-pass is pending because the SM-X115’s wireless ADB is offline.
+so changing them updates a running app. `ReducedMotionTest` passed on device after changing the scale at
+runtime; with animator scale 0, two Home frames 3 seconds apart were pixel-identical, while the same
+comparison at scale 1 showed ambient motion. `MotionTokensTest` and the audit pass.
 
 ### UI-11 — 200% font layout pass
 **P0 · L · Accessibility**  
