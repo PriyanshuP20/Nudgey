@@ -27,16 +27,21 @@ fun nudgeyTheme(): NudgeyThemeBundle = LocalNudgeyTheme.current
 @Composable
 fun AppTheme(
     choice: ThemeChoice,
+    tablet: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
     val bundle = remember(choice, systemDark) {
         NudgeyThemeBundles.of(choice.resolve(systemDark))
     }
+    val baseTypography = nudgeyTypography()
+    val typography = remember(baseTypography, tablet) {
+        if (tablet) baseTypography.forTablet() else baseTypography
+    }
     CompositionLocalProvider(LocalNudgeyTheme provides bundle) {
         MaterialTheme(
             colorScheme = bundle.material,
-            typography = nudgeyTypography(),
+            typography = typography,
             shapes = NudgeyShapes,
             content = content,
         )

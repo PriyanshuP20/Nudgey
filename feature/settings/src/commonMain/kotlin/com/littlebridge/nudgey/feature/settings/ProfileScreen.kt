@@ -79,6 +79,9 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
+import com.littlebridge.nudgey.core.common.validation.ValidationError
+import com.littlebridge.nudgey.core.common.validation.ValidationResult
+import com.littlebridge.nudgey.core.common.validation.validateDisplayName
 import com.littlebridge.nudgey.core.domain.profile.OceanCompanion
 import com.littlebridge.nudgey.core.domain.profile.companionIsThriving
 import com.littlebridge.nudgey.core.domain.profile.companionLiftDp
@@ -764,6 +767,13 @@ private fun ProfileDetailsDialog(
 ) {
     var draftName by remember(name) { mutableStateOf(state.accountName.orEmpty()) }
     var saveRequested by remember { mutableStateOf(false) }
+    val trimmedName = draftName.trim()
+    val nameError = when ((validateDisplayName(draftName) as? ValidationResult.Invalid)?.error) {
+        ValidationError.BLANK -> stringResource(Res.string.profile_name_blank)
+        ValidationError.TOO_LONG -> stringResource(Res.string.profile_name_too_long)
+        else -> null
+    }
+    val nameCount = stringResource(Res.string.profile_name_count, draftName.length, 80)
     val palette = nudgeyTheme().palette
 
     LaunchedEffect(Unit) { onClearError() }
@@ -845,6 +855,22 @@ private fun ProfileDetailsDialog(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             enabled = !state.isSavingName,
+            isError = nameError != null,
+            supportingText = {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = nameError.orEmpty(),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (nameError != null) SettingsColors.Coral else SettingsColors.TextMuted,
+                    )
+                    Text(
+                        text = nameCount,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SettingsColors.TextMuted,
+                    )
+                }
+            },
             textStyle = MaterialTheme.typography.bodyMedium,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,
@@ -898,11 +924,14 @@ private fun ProfileDetailsDialog(
         SettingsDialogAction(
             label = stringResource(Res.string.profile_save),
             onClick = {
-                saveRequested = true
-                onSaveName(draftName)
+                if (nameError == null) {
+                    saveRequested = true
+                    onSaveName(trimmedName)
+                }
             },
             modifier = Modifier.fillMaxWidth(),
             primary = true,
+            enabled = nameError == null && !state.isSavingName,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(

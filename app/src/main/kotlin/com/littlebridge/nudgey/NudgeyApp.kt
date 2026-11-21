@@ -373,6 +373,9 @@ private fun MainScaffold() {
     val bestStreakDays = remember(completedFocusSessions) {
         FocusStatsCalculator.longestStreak(completedFocusSessions)
     }
+    var dndAccessGranted by remember {
+        mutableStateOf(focusSystemController.canSilenceNotifications())
+    }
     var focusDefaultDuration by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DURATION_MINUTES) }
     var focusDailyGoal by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS) }
     val widgetContext = LocalContext.current
@@ -833,6 +836,10 @@ private fun MainScaffold() {
                             }
                         },
                         onOpenDndSettings = focusSystemController::openNotificationSilenceSettings,
+                        dndAccessGranted = dndAccessGranted,
+                        onRefreshDndAccess = {
+                            dndAccessGranted = focusSystemController.canSilenceNotifications()
+                        },
                         onOpenSystemNotificationSettings = focusSystemController::openNotificationSettings,
                         onProfileClick = {
                             navController.navigate(AppRoute.Profile.route) { launchSingleTop = true }

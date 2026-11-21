@@ -115,7 +115,10 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 window.isNavigationBarContrastEnforced = false
             }
             localeProvider.Provide(language.tag) {
-                AppTheme(choice = themeChoice) {
+                AppTheme(
+                    choice = themeChoice,
+                    tablet = resources.configuration.screenWidthDp >= 840,
+                ) {
                     Box(Modifier.fillMaxSize()) {
                         when {
                             showSplash -> NudgeySplashScreen()

@@ -15,6 +15,8 @@ import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.profile.CompanionRepository
 import com.littlebridge.nudgey.core.domain.profile.OceanCompanion
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
+import com.littlebridge.nudgey.core.common.validation.ValidationResult
+import com.littlebridge.nudgey.core.common.validation.validateDisplayName
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +25,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private const val MAX_DISPLAY_NAME_LENGTH = 80
 private const val RECENT_SESSION_LIMIT = 8
 
 data class ProfileHistoryItem(
@@ -118,7 +119,7 @@ class ProfileViewModel(
 
     fun updateDisplayName(rawName: String) {
         val name = rawName.trim()
-        if (name.isBlank() || name.length > MAX_DISPLAY_NAME_LENGTH) {
+        if (validateDisplayName(rawName) is ValidationResult.Invalid) {
             _uiState.update { it.copy(profileUpdateFailed = true) }
             return
         }

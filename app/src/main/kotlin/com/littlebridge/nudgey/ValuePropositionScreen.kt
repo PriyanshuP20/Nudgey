@@ -3,6 +3,8 @@ package com.littlebridge.nudgey
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.activity.compose.BackHandler
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +36,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,10 +53,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
@@ -61,7 +68,10 @@ import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.value_prop_back
 import com.littlebridge.nudgey.localization.value_prop_cta
+import com.littlebridge.nudgey.localization.value_prop_next
+import com.littlebridge.nudgey.localization.value_prop_skip
 import com.littlebridge.nudgey.localization.value_prop_page_1_description
 import com.littlebridge.nudgey.localization.value_prop_page_2_description
 import com.littlebridge.nudgey.localization.value_prop_page_3_description
@@ -72,6 +82,9 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+
+private const val ONBOARDING_PREFS = "nudgey_onboarding"
+private const val KEY_VALUE_PROPS_PAGE = "value_props_page"
 
 private data class ValueProposition(
     val imageRes: Int,
@@ -89,10 +102,27 @@ fun ValuePropositionScreen(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pagerState = rememberPagerState(pageCount = { valuePropositions.size })
+    val context = LocalContext.current
+    val prefs = remember(context) {
+        context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+    }
+    val lastPage = valuePropositions.lastIndex
+    val savedPage = remember { prefs.getInt(KEY_VALUE_PROPS_PAGE, 0).coerceIn(0, lastPage) }
+    val pagerState = rememberPagerState(
+        initialPage = savedPage,
+        pageCount = { valuePropositions.size },
+    )
     val scope = rememberCoroutineScope()
+    val layoutDirection = LocalLayoutDirection.current
     var hintsVisible by rememberSaveable { mutableStateOf(true) }
     val palette = nudgeyTheme().palette
+
+    BackHandler(enabled = pagerState.currentPage > 0) {
+        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+    }
+    LaunchedEffect(pagerState.settledPage) {
+        prefs.edit().putInt(KEY_VALUE_PROPS_PAGE, pagerState.settledPage).apply()
+    }
 
     LaunchedEffect(Unit) {
         delay(5_000)
@@ -117,7 +147,9 @@ fun ValuePropositionScreen(
                         if (up.position.y > size.height * 0.82f) return@awaitEachGesture
 
                         hintsVisible = false
-                        val target = if (down.position.x < size.width / 2f) {
+                        val isLeft = down.position.x < size.width / 2f
+                        val previousSide = isLeft == (layoutDirection == LayoutDirection.Ltr)
+                        val target = if (previousSide) {
                             pagerState.currentPage - 1
                         } else {
                             pagerState.currentPage + 1
@@ -169,6 +201,35 @@ fun ValuePropositionScreen(
             PagerArrow(pointsLeft = false)
         }
 
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(
+                    Res.string.value_prop_page_indicator,
+                    pagerState.currentPage + 1,
+                    valuePropositions.size,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = ForestNight.copy(alpha = 0.72f),
+            )
+            TextButton(
+                onClick = onContinue,
+                modifier = Modifier.testTag("onboarding_skip"),
+            ) {
+                Text(
+                    text = stringResource(Res.string.value_prop_skip),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ForestNight,
+                )
+            }
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -216,8 +277,39 @@ fun ValuePropositionScreen(
                 }
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (pagerState.currentPage > 0) {
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                            }
+                        },
+                        modifier = Modifier.testTag("onboarding_back"),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.value_prop_back),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = ForestNight,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Button(
-                onClick = onContinue,
+                onClick = {
+                    if (pagerState.currentPage < valuePropositions.lastIndex) {
+                        scope.launch {
+                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                        }
+                    } else {
+                        onContinue()
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().height(56.dp).testTag("onboarding_continue"),
                 shape = RoundedCornerShape(NudgeyRadius.Medium),
                 border = BorderStroke(1.dp, palette.glassBorderTop.copy(alpha = 0.34f)),
@@ -227,7 +319,13 @@ fun ValuePropositionScreen(
                 ),
             ) {
                 Text(
-                    text = stringResource(Res.string.value_prop_cta),
+                    text = stringResource(
+                        if (pagerState.currentPage < valuePropositions.lastIndex) {
+                            Res.string.value_prop_next
+                        } else {
+                            Res.string.value_prop_cta
+                        },
+                    ),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }

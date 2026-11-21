@@ -48,17 +48,24 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -70,6 +77,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -82,6 +90,7 @@ import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.common.LauncherIcon
 import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.UrlOpener
+import com.littlebridge.nudgey.core.common.DeviceInfoProvider
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
@@ -118,6 +127,8 @@ fun SettingsScreen(
     onBack: () -> Unit = {},
     onFocusModeClick: () -> Unit = {},
     onOpenDndSettings: () -> Unit = {},
+    dndAccessGranted: Boolean = false,
+    onRefreshDndAccess: () -> Unit = {},
     onOpenSystemNotificationSettings: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onExportData: () -> Unit = {},
@@ -131,12 +142,14 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshNotificationPermission()
+        onRefreshDndAccess()
     }
     SettingsContent(
         state = uiState,
         onBack = onBack,
         onFocusModeClick = onFocusModeClick,
         onOpenDndSettings = onOpenDndSettings,
+        dndAccessGranted = dndAccessGranted,
         onOpenSystemNotificationSettings = onOpenSystemNotificationSettings,
         onRequestNotificationPermission = viewModel::requestNotificationPermission,
         onProfileClick = onProfileClick,
@@ -166,6 +179,7 @@ private fun SettingsContent(
     onBack: () -> Unit,
     onFocusModeClick: () -> Unit,
     onOpenDndSettings: () -> Unit,
+    dndAccessGranted: Boolean,
     onOpenSystemNotificationSettings: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onProfileClick: () -> Unit,
@@ -188,6 +202,7 @@ private fun SettingsContent(
     modifier: Modifier = Modifier,
 ) {
     val urlOpener = koinInject<UrlOpener>()
+    val deviceInfo = koinInject<DeviceInfoProvider>()
 
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
     var showDeleteDataDialog by remember { mutableStateOf(false) }
@@ -228,6 +243,7 @@ private fun SettingsContent(
                             onFocusModeClick = onFocusModeClick,
                             onNotificationsClick = { dialog = SettingsDialog.Notifications },
                             onDndClick = { dialog = SettingsDialog.Dnd },
+                            dndAccessGranted = dndAccessGranted,
                         )
                         Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                         SettingsPersonalizationSection(
@@ -282,6 +298,7 @@ private fun SettingsContent(
                         onFocusModeClick = onFocusModeClick,
                         onNotificationsClick = { dialog = SettingsDialog.Notifications },
                         onDndClick = { dialog = SettingsDialog.Dnd },
+                        dndAccessGranted = dndAccessGranted,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     SettingsPersonalizationSection(
@@ -444,8 +461,14 @@ private fun SettingsContent(
         )
         SettingsDialog.Dnd -> SettingsActionInfoDialog(
             title = stringResource(Res.string.settings_dnd_dialog_title),
-            body = stringResource(Res.string.settings_dnd_dialog_body),
-            actionLabel = stringResource(Res.string.settings_dnd_open),
+            body = stringResource(
+                if (dndAccessGranted) Res.string.settings_dnd_dialog_granted
+                else Res.string.settings_dnd_dialog_body,
+            ),
+            actionLabel = stringResource(
+                if (dndAccessGranted) Res.string.settings_dnd_open
+                else Res.string.settings_dnd_open_denied,
+            ),
             onAction = {
                 onOpenDndSettings()
                 dialog = null
@@ -470,6 +493,14 @@ private fun SettingsContent(
             onDismiss = { dialog = null },
         )
         SettingsDialog.About -> SettingsAboutDialog(
+            versionName = deviceInfo.appVersionName,
+            versionCode = deviceInfo.appVersionCode,
+            platform = deviceInfo.platform,
+            locale = deviceInfo.locale,
+            theme = themeChoiceLabel(state.themeChoice),
+            onPrivacy = { urlOpener.open(AppLinks.PRIVACY) },
+            onTerms = { urlOpener.open(AppLinks.TERMS) },
+            onSupport = { urlOpener.open(AppLinks.supportMailto()) },
             onDismiss = { dialog = null },
         )
         SettingsDialog.Developer -> SettingsDeveloperDialog(
@@ -969,7 +1000,8 @@ private fun SettingsThemeDialog(
                 ),
                 modifier = Modifier
                     .padding(top = 10.dp)
-                    .testTag("app_icon_status"),
+                    .testTag("app_icon_status")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (succeeded) palette.accentInk else palette.danger,
             )
@@ -1023,53 +1055,10 @@ private fun ThemePreviewTile(
                 .clip(RoundedCornerShape(11.dp))
                 .background(Brush.verticalGradient(palette.backdropGradient)),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(palette.accent.copy(alpha = 0.32f)),
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Box(
-                    modifier = Modifier
-                        .size(5.dp)
-                        .clip(CircleShape)
-                        .background(palette.textHigh.copy(alpha = 0.45f)),
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 9.dp, end = 9.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(58.dp)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(palette.textHigh.copy(alpha = 0.82f)),
-                )
-                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
-                Box(
-                    modifier = Modifier
-                        .width(42.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(palette.textMid.copy(alpha = 0.55f)),
-                )
-                Spacer(modifier = Modifier.height(7.dp))
-                Box(
-                    modifier = Modifier
-                        .width(34.dp)
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(palette.accent),
-                )
-            }
+            ThemeMiniPreview(
+                palette = palette,
+                modifier = Modifier.fillMaxSize().padding(6.dp),
+            )
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp, end = 2.dp),
@@ -1091,6 +1080,75 @@ private fun ThemePreviewTile(
                     modifier = Modifier.size(15.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ThemeMiniPreview(
+    palette: com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val cardWidth = w * 0.56f
+        val cardHeight = h * 0.60f
+        drawRoundRect(
+            color = palette.glassTintTop.copy(alpha = 0.82f),
+            topLeft = Offset(0f, h * 0.12f),
+            size = Size(cardWidth, cardHeight),
+            cornerRadius = CornerRadius(6.dp.toPx()),
+        )
+        drawCircle(
+            color = palette.accent,
+            radius = h * 0.10f,
+            center = Offset(w * 0.10f, h * 0.31f),
+            style = Stroke(width = 2.dp.toPx()),
+        )
+        drawRoundRect(
+            color = palette.textHigh.copy(alpha = 0.82f),
+            topLeft = Offset(w * 0.20f, h * 0.22f),
+            size = Size(w * 0.25f, 3.dp.toPx()),
+            cornerRadius = CornerRadius(1.5.dp.toPx()),
+        )
+        drawRoundRect(
+            color = palette.textMid.copy(alpha = 0.55f),
+            topLeft = Offset(w * 0.20f, h * 0.33f),
+            size = Size(w * 0.18f, 2.dp.toPx()),
+            cornerRadius = CornerRadius(1.dp.toPx()),
+        )
+        drawRoundRect(
+            color = palette.accent,
+            topLeft = Offset(w * 0.08f, h * 0.52f),
+            size = Size(w * 0.24f, 5.dp.toPx()),
+            cornerRadius = CornerRadius(2.5.dp.toPx()),
+        )
+        val timerCenter = Offset(w * 0.79f, h * 0.40f)
+        val timerRadius = h * 0.22f
+        drawCircle(
+            color = palette.glassBorderTop.copy(alpha = 0.35f),
+            radius = timerRadius,
+            center = timerCenter,
+            style = Stroke(width = 3.dp.toPx()),
+        )
+        drawArc(
+            color = palette.accentSecondary,
+            startAngle = -90f,
+            sweepAngle = 235f,
+            useCenter = false,
+            topLeft = Offset(timerCenter.x - timerRadius, timerCenter.y - timerRadius),
+            size = Size(timerRadius * 2f, timerRadius * 2f),
+            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+        )
+        val barBase = h * 0.86f
+        listOf(0.55f, 0.82f, 0.68f).forEachIndexed { index, height ->
+            drawRoundRect(
+                color = if (index == 1) palette.accent else palette.accentTertiary.copy(alpha = 0.55f),
+                topLeft = Offset(w * (0.62f + index * 0.11f), barBase - h * 0.16f * height),
+                size = Size(w * 0.07f, h * 0.16f * height),
+                cornerRadius = CornerRadius(2.dp.toPx()),
+            )
         }
     }
 }
@@ -1148,6 +1206,27 @@ private fun LauncherIconOption(
                 }
             }
         }
+        Row(
+            modifier = Modifier.padding(top = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            listOf(
+                CircleShape to "circle",
+                RoundedCornerShape(percent = 30) to "squircle",
+                RoundedCornerShape(percent = 18) to "rounded_square",
+            ).forEach { (mask, name) ->
+                Image(
+                    painter = painterResource(drawable),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(mask)
+                        .border(1.dp, SettingsColors.Border, mask)
+                        .testTag("launcher_mask_$name"),
+                )
+            }
+        }
         Text(
             text = label,
             modifier = Modifier.padding(top = 5.dp),
@@ -1164,38 +1243,119 @@ private fun SettingsLanguageDialog(
     onSelect: (AppLanguage) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val filtered = languages.filter { it.matches(query) }
     NudgeySettingsDialog(title = stringResource(Res.string.settings_language_dialog_title), onDismiss = onDismiss) {
-        languages.forEach { language ->
-            SettingsChoiceRow(
-                label = if (language.tag == null) {
-                    stringResource(Res.string.language_system)
-                } else {
-                    language.displayName
-                },
-                supportingText = language.tag?.uppercase(),
-                selected = selectedTag == language.tag,
-                onClick = { onSelect(language) },
-                modifier = Modifier.testTag("language_${language.tag ?: "system"}"),
-            )
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("language_search"),
+            singleLine = true,
+            placeholder = {
+                Text(
+                    text = stringResource(Res.string.settings_language_search),
+                    color = SettingsColors.TextFaint,
+                )
+            },
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        if (filtered.isEmpty()) {
+            SettingsDialogBody(stringResource(Res.string.settings_language_search))
+        } else {
+            filtered.forEach { language ->
+                SettingsChoiceRow(
+                    label = if (language.tag == null) {
+                        stringResource(Res.string.language_system)
+                    } else {
+                        language.displayName
+                    },
+                    supportingText = buildString {
+                        append(language.englishName)
+                        if (language.isRtl) append(" · RTL")
+                        if (language.sample.isNotBlank()) append(" · ${language.sample}")
+                    },
+                    selected = selectedTag == language.tag,
+                    onClick = { onSelect(language) },
+                    modifier = Modifier.testTag("language_${language.tag ?: "system"}"),
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun SettingsAboutDialog(
+    versionName: String,
+    versionCode: Long,
+    platform: String,
+    locale: String,
+    theme: String,
+    onPrivacy: () -> Unit,
+    onTerms: () -> Unit,
+    onSupport: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    val diagnostics = "Nudgey $versionName ($versionCode)\nplatform=$platform\nlocale=$locale\ntheme=$theme"
     NudgeySettingsDialog(title = stringResource(Res.string.settings_about_dialog_title), onDismiss = onDismiss) {
         SettingsDialogBody(stringResource(Res.string.settings_about_dialog_body))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        Text(
+            text = stringResource(Res.string.settings_about_version, versionName, versionCode.toString()),
+            style = MaterialTheme.typography.labelLarge,
+            color = SettingsColors.Text,
+        )
         Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+        Text(
+            text = stringResource(Res.string.settings_about_licences),
+            style = MaterialTheme.typography.labelMedium,
+            color = SettingsColors.TextMuted,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+        Text(
+            text = stringResource(Res.string.settings_about_licences_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = SettingsColors.TextMuted,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+        listOf(
+            stringResource(Res.string.settings_legal_privacy_title) to onPrivacy,
+            stringResource(Res.string.settings_terms_title) to onTerms,
+            stringResource(Res.string.settings_support_title) to onSupport,
+        ).forEach { (label, action) ->
+            SettingsDialogAction(
+                label = label,
+                onClick = action,
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        SettingsDialogAction(
+            label = stringResource(
+                if (copied) Res.string.settings_diagnostics_copied
+                else Res.string.settings_copy_diagnostics,
+            ),
+            onClick = {
+                clipboard.setText(AnnotatedString(diagnostics))
+                copied = true
+            },
+            modifier = Modifier.fillMaxWidth(),
+            primary = false,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
             label = stringResource(Res.string.settings_close),
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth(),
+            primary = true,
         )
     }
 }
-
 @Composable
 private fun AboutLine(label: String, value: String) {
     Row(
@@ -1373,6 +1533,7 @@ private fun SettingsFocusExperienceSection(
     onFocusModeClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onDndClick: () -> Unit,
+    dndAccessGranted: Boolean,
 ) {
     val palette = nudgeyTheme().palette
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -1408,7 +1569,10 @@ private fun SettingsFocusExperienceSection(
             SettingsDivider()
             SettingsRow(
                 title = stringResource(Res.string.settings_dnd_title),
-                subtitle = stringResource(Res.string.settings_dnd_subtitle),
+                subtitle = stringResource(
+                    if (dndAccessGranted) Res.string.settings_dnd_status_granted
+                    else Res.string.settings_dnd_status_denied,
+                ),
                 onClick = onDndClick,
                 leading = {
                     SettingsIconTile(
