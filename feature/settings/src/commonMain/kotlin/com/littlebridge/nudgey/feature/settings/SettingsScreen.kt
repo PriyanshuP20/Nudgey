@@ -994,6 +994,7 @@ private fun ThemePreviewTile(
 ) {
     val preview = NudgeyThemeBundles.of(choice.resolve(isSystemInDarkTheme()))
     val palette = preview.palette
+    val largeText = LocalDensity.current.fontScale > 1.15f
     val hapticsEnabled = LocalHapticsEnabled.current
     val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(NudgeyRadius.Medium)
@@ -1079,7 +1080,7 @@ private fun ThemePreviewTile(
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
                 color = palette.textHigh,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (selected) {

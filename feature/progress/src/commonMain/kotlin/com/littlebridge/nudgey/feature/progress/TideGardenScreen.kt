@@ -65,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
@@ -308,6 +309,100 @@ private fun GardenBackdrop(palette: NudgeyPalette) {
 }
 
 @Composable
+private fun GardenHeader(
+    title: String,
+    subtitle: String,
+    level: Int,
+    onDismiss: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val largeText = LocalDensity.current.fontScale > 1.3f
+    val levelText = stringResource(Res.string.progress_garden_level, level)
+    if (largeText) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium),
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                GardenBackButton(onDismiss = onDismiss)
+                Spacer(modifier = Modifier.weight(1f))
+                GardenPill(text = levelText, accent = true)
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 30.sp,
+                ),
+                color = palette.textHigh,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textMid,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = NudgeySpacing.XLarge,
+                    end = NudgeySpacing.XLarge,
+                    top = NudgeySpacing.Medium,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GardenBackButton(onDismiss = onDismiss)
+            Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 30.sp,
+                    ),
+                    color = palette.textHigh,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMid,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            GardenPill(text = levelText, accent = true)
+        }
+    }
+}
+
+@Composable
+private fun GardenBackButton(onDismiss: () -> Unit) {
+    val palette = nudgeyTheme().palette
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(palette.glassTintTop.copy(alpha = 0.30f))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.24f), CircleShape)
+            .clickable(role = Role.Button, onClick = onDismiss),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = stringResource(Res.string.settings_back),
+            tint = palette.textHigh,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
 private fun GardenMainContent(
     overview: OverviewData,
     sessions: Int,
@@ -326,51 +421,12 @@ private fun GardenMainContent(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = NudgeySpacing.XLarge, end = NudgeySpacing.XLarge, top = NudgeySpacing.Medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(palette.glassTintTop.copy(alpha = 0.30f))
-                    .border(1.dp, palette.glassBorderTop.copy(alpha = 0.24f), CircleShape)
-                    .clickable(role = Role.Button, onClick = onDismiss),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(Res.string.settings_back),
-                    tint = palette.textHigh,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(Res.string.progress_garden_title),
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 30.sp,
-                    ),
-                    color = palette.textHigh,
-                )
-                Text(
-                    text = stringResource(Res.string.progress_garden_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textMid,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            GardenPill(
-                text = stringResource(Res.string.progress_garden_level, overview.treeLevel),
-                accent = true,
-            )
-        }
+        GardenHeader(
+            title = stringResource(Res.string.progress_garden_title),
+            subtitle = stringResource(Res.string.progress_garden_subtitle),
+            level = overview.treeLevel,
+            onDismiss = onDismiss,
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()

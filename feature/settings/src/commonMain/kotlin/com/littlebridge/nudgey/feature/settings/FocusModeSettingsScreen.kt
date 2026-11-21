@@ -495,7 +495,9 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
     val split = title.lastIndexOf(' ')
     val titleFirst = if (split > 0) title.substring(0, split) else title
     val titleAccent = if (split > 0) title.substring(split) else ""
-    Box(modifier = Modifier.fillMaxWidth().height(202.dp)) {
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val heroHeight = (202f + (fontScale.coerceIn(1f, 2f) - 1f) * 90f).dp
+    Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)

@@ -713,7 +713,7 @@ internal fun SettingsRow(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = SettingsColors.Text,
-                maxLines = if (largeText) 2 else 1,
+                maxLines = if (largeText) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
@@ -725,7 +725,7 @@ internal fun SettingsRow(
                         lineHeight = 17.sp,
                     ),
                     color = SettingsColors.TextMuted,
-                    maxLines = if (largeText) 3 else 2,
+                    maxLines = if (largeText) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -748,6 +748,7 @@ internal fun SettingsToggleRow(
     leading: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val largeText = LocalDensity.current.fontScale > 1.15f
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -771,7 +772,7 @@ internal fun SettingsToggleRow(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = SettingsColors.Text,
-                maxLines = 1,
+                maxLines = if (largeText) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -782,7 +783,7 @@ internal fun SettingsToggleRow(
                     lineHeight = 17.sp,
                 ),
                 color = SettingsColors.TextMuted,
-                maxLines = 2,
+                maxLines = if (largeText) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -911,7 +912,7 @@ internal fun SelectionPill(
                 role = Role.RadioButton,
                 onClick = onClick,
             )
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .widthIn(min = 52.dp)
             .clip(shape)
             .border(if (selected) 1.5.dp else 1.dp, border, shape)
