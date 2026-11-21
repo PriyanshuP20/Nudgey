@@ -263,6 +263,11 @@ tokens rather than one-off colours.
 **Accept:** automated contrast test covers primary/secondary/tertiary text and controls; Ocean Light and
 Plain Dark have zero AA failures.  
 **Touch:** `core/designsystem` palette tokens, `PaletteContrastTest`.
+**Status:** ✅ Verified (21 Nov 2026) — `PaletteContrastTest` now has 8 cases covering the full text
+ramp on backdrop and glass stops, primary controls (`onAccent`/`onDanger`), chart series and accent
+icons, disabled text, and active/inactive navigation. Fixed Ocean Light and Simple Light `textFaint`
+(2.77:1 → above 3:1) and the invisible active borders in Simple Light and Plain Dark. The seven choices
+are six concrete palettes plus System, which resolves to Light/Dark.
 
 ### UI-16 — Tablet typography scale
 **P1 · M · Layout**  
