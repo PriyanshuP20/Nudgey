@@ -993,6 +993,9 @@
     <string name="notifications_error_title">No se pudieron cargar las notificaciones</string>
     <string name="notifications_error_body">Inténtalo de nuevo.</string>
     <string name="notifications_unread">Notificación sin leer</string>
+    <string name="notifications_select_title">Selecciona una notificación</string>
+    <string name="notifications_select_body">Elige un elemento de la lista para leerlo aquí.</string>
+    <string name="notifications_back_to_list">Volver a la lista</string>
     <string name="notifications_focus_title">Hora de una pausa consciente</string>
     <string name="notifications_focus_body">Te concentraste durante %1$d min. Da un paseo corto o prueba una actividad.</string>
     <string name="notifications_activity_title">Pausa consciente completada</string>

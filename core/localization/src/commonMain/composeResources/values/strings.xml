@@ -1055,6 +1055,9 @@
     <string name="notifications_error_title">Notifications couldn’t load</string>
     <string name="notifications_error_body">Please try again.</string>
     <string name="notifications_unread">Unread notification</string>
+    <string name="notifications_select_title">Select a notification</string>
+    <string name="notifications_select_body">Choose an item from the list to read it here.</string>
+    <string name="notifications_back_to_list">Back to list</string>
     <string name="notifications_focus_title">Time for a mindful break</string>
     <string name="notifications_focus_body">You focused for %1$d min. Take a short walk or try an activity.</string>
     <string name="notifications_activity_title">Mindful pause complete</string>

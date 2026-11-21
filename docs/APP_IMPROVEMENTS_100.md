@@ -170,6 +170,13 @@ Extend the two-pane pattern to Notifications (list + detail), Profile (summary +
 **Accept:** ≥840 dp width uses two panes; selection survives rotation; back returns to the list, not
 Home.  
 **Touch:** `feature/notifications`, `feature/settings`, `feature/progress`, shared adaptive scaffold.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — Notifications splits into a filter/feed pane and a
+detail pane (full copy, primary action, read/unread, delete) once the content area reaches 840 dp.
+Selection is held with `rememberSaveable`, survives rotation, and Back closes the detail before
+leaving the screen. Profile uses summary (stats, companion, edit) beside recent Focus History at the
+same breakpoint; phones keep the existing single column. There is no About destination — Settings
+opens About as a dialog — so there is no third screen to split. `AdaptiveLayoutTest` (6/6 on device)
+covers both splits and the Notifications back behavior; `ProfileHistoryTest` covers history ordering.
 
 ### UI-13 — Foldable hinge and posture support
 **P2 · L · Adaptive**  

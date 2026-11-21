@@ -59,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -638,12 +639,22 @@ private fun MainScaffold() {
                 }
                 composable(AppRoute.Notifications.route) {
                     FocusSystemBars()
+                    var selectedNotificationId by rememberSaveable { mutableStateOf<String?>(null) }
+                    var notificationsTwoPane by remember { mutableStateOf(false) }
                     BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(startRoute) { launchSingleTop = true }
                         }
                     }
+                    // On a two-pane tablet, back first returns to the list
+                    // instead of leaving Notifications.
+                    BackHandler(enabled = notificationsTwoPane && selectedNotificationId != null) {
+                        selectedNotificationId = null
+                    }
                     NotificationsScreen(
+                        selectedNotificationId = selectedNotificationId,
+                        onSelectedNotificationChange = { selectedNotificationId = it },
+                        onTwoPaneChange = { notificationsTwoPane = it },
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(startRoute) { launchSingleTop = true }

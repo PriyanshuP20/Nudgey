@@ -993,6 +993,9 @@
     <string name="notifications_error_title">सूचनाएँ लोड नहीं हो सकीं</string>
     <string name="notifications_error_body">कृपया फिर कोशिश करें।</string>
     <string name="notifications_unread">बिना पढ़ी सूचना</string>
+    <string name="notifications_select_title">एक सूचना चुनें</string>
+    <string name="notifications_select_body">यहाँ पढ़ने के लिए सूची से कोई आइटम चुनें।</string>
+    <string name="notifications_back_to_list">सूची पर वापस जाएँ</string>
     <string name="notifications_focus_title">माइंडफुल ब्रेक का समय</string>
     <string name="notifications_focus_body">आपने %1$d मिनट ध्यान दिया। छोटी सैर करें या कोई गतिविधि आज़माएँ।</string>
     <string name="notifications_activity_title">माइंडफुल ब्रेक पूरा</string>

@@ -30,10 +30,12 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -70,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -81,6 +84,7 @@ import com.littlebridge.nudgey.core.domain.profile.companionIsThriving
 import com.littlebridge.nudgey.core.domain.profile.companionLiftDp
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.sin
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
@@ -98,7 +102,6 @@ fun ProfileScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDetails by remember { mutableStateOf(false) }
-    val palette = nudgeyTheme().palette
     val accountName = state.accountName?.takeIf { it.isNotBlank() }
         ?: state.accountEmail?.substringBefore('@')?.takeIf { it.isNotBlank() }
         ?: stringResource(Res.string.profile_guest_name)
@@ -115,33 +118,41 @@ fun ProfileScreen(
             onBack = onBack,
             onSettings = onSettingsClick,
         )
-        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
-            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-            ProfileStatsCard(state)
-            if (nudgeyTheme().id.isOcean) {
-                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                TideCompanionCard(
-                    selected = state.companion,
-                    streakDays = state.currentStreak,
-                    onSelect = viewModel::selectCompanion,
+        if (LocalWideContent.current) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NudgeySpacing.XLarge)
+                    .testTag("profile_wide"),
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
+            ) {
+                ProfileSummary(
+                    state = state,
+                    bottomPadding = bottomContentPadding,
+                    onEdit = { showDetails = true },
+                    onSelectCompanion = viewModel::selectCompanion,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("profile_summary_column"),
                 )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("profile_history_column"),
+                ) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                    ProfileHistoryCard(sessions = state.recentSessions)
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge + bottomContentPadding))
+                }
             }
-            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-            GlassSection {
-                SettingsRow(
-                    title = stringResource(Res.string.profile_edit_row),
-                    subtitle = stringResource(Res.string.profile_edit_row_desc),
-                    onClick = { showDetails = true },
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.PersonOutline,
-                            tint = SettingsColors.Lime,
-                            container = palette.accent.copy(alpha = 0.14f),
-                        )
-                    },
-                )
-            }
-            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge + bottomContentPadding))
+        } else {
+            ProfileSummary(
+                state = state,
+                bottomPadding = bottomContentPadding,
+                onEdit = { showDetails = true },
+                onSelectCompanion = viewModel::selectCompanion,
+                modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
+            )
         }
     }
 
@@ -158,6 +169,133 @@ fun ProfileScreen(
             onDismiss = { showDetails = false },
         )
     }
+}
+
+@Composable
+private fun ProfileSummary(
+    state: ProfileUiState,
+    bottomPadding: Dp,
+    onEdit: () -> Unit,
+    onSelectCompanion: (OceanCompanion) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = modifier) {
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        ProfileStatsCard(state)
+        if (nudgeyTheme().id.isOcean) {
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+            TideCompanionCard(
+                selected = state.companion,
+                streakDays = state.currentStreak,
+                onSelect = onSelectCompanion,
+            )
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+        GlassSection {
+            SettingsRow(
+                title = stringResource(Res.string.profile_edit_row),
+                subtitle = stringResource(Res.string.profile_edit_row_desc),
+                onClick = onEdit,
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.PersonOutline,
+                        tint = SettingsColors.Lime,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
+                },
+            )
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge + bottomPadding))
+    }
+}
+
+@Composable
+private fun ProfileHistoryCard(sessions: List<ProfileHistoryItem>) {
+    GlassSection {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(NudgeySpacing.Large)
+                .testTag("profile_history_card"),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SettingsIconTile(
+                    icon = Icons.Outlined.History,
+                    tint = SettingsColors.Blue,
+                    container = Color(0xFF1A2D45),
+                )
+                Column(modifier = Modifier.padding(start = NudgeySpacing.Medium).weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.profile_history),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = SettingsColors.Text,
+                    )
+                    Text(
+                        text = stringResource(Res.string.profile_history_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SettingsColors.TextMuted,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            if (sessions.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.profile_history_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SettingsColors.TextMuted,
+                )
+            } else {
+                sessions.forEachIndexed { index, session ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp)
+                            .testTag("profile_history_row"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Timer,
+                            contentDescription = null,
+                            tint = SettingsColors.Blue,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Column(modifier = Modifier.padding(start = 10.dp).weight(1f)) {
+                            Text(
+                                text = stringResource(
+                                    Res.string.profile_history_duration,
+                                    session.minutes,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = SettingsColors.Text,
+                            )
+                            Text(
+                                text = historyDayLabel(session.daysAgo),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SettingsColors.TextFaint,
+                            )
+                        }
+                    }
+                    if (index != sessions.lastIndex) {
+                        SettingsDivider(startPadding = 28.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun historyDayLabel(daysAgo: Long): String = when {
+    daysAgo <= 0L -> stringResource(Res.string.profile_history_today)
+    daysAgo == 1L -> stringResource(Res.string.profile_history_yesterday)
+    else -> pluralStringResource(
+        Res.plurals.profile_history_days_ago,
+        daysAgo.toInt(),
+        daysAgo.toInt(),
+    )
 }
 
 @Composable

@@ -716,6 +716,7 @@ private fun ProfilePreviewRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 104.dp)
+            .testTag("settings_profile_preview")
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = NudgeySpacing.Large, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
