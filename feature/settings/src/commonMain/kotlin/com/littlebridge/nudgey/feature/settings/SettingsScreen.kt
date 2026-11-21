@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -55,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -709,12 +711,13 @@ private fun ProfilePreviewRow(
     photoUrl: String?,
     onClick: () -> Unit,
 ) {
+    val largeText = LocalDensity.current.fontScale > 1.15f
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(104.dp)
+            .heightIn(min = 104.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = NudgeySpacing.Large),
+            .padding(horizontal = NudgeySpacing.Large, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -757,7 +760,7 @@ private fun ProfilePreviewRow(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = SettingsColors.Text,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -765,7 +768,7 @@ private fun ProfilePreviewRow(
                 modifier = Modifier.padding(top = 3.dp),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
                 color = SettingsColors.TextMuted,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(

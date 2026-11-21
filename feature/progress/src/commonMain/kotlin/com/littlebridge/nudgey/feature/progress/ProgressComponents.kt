@@ -402,6 +402,7 @@ internal fun ProgressTabs(
     val labels = ProgressTab.entries.map { it to progressTabLabel(it) }
     val fontScale = LocalDensity.current.fontScale
     val tabHeight = if (fontScale > 1.15f) 56.dp else 44.dp
+    val useGrid = fontScale > 1.4f
     val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
     val shape = RoundedCornerShape(NudgeyRadius.Large)
@@ -418,43 +419,82 @@ internal fun ProgressTabs(
             .clip(shape)
             .background(ProgressColors.GlassSoft)
     }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(track)
-            .clip(shape)
-            .border(1.dp, ProgressColors.Border, shape)
-            .padding(NudgeySpacing.XSmall)
-            .selectableGroup(),
-    ) {
-        labels.forEach { (tab, label) ->
-            val isSelected = tab == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(tabHeight)
-                    .testTag("progress_tab_${tab.name.lowercase()}")
-                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                    .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
-                    .selectable(
-                        selected = isSelected,
-                        role = Role.Tab,
-                        onClick = { onSelect(tab) },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 11.5.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    ),
-                    color = if (isSelected) palette.onAccent else ProgressColors.TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+    val container = modifier
+        .fillMaxWidth()
+        .then(track)
+        .clip(shape)
+        .border(1.dp, ProgressColors.Border, shape)
+        .padding(NudgeySpacing.XSmall)
+        .selectableGroup()
+    if (useGrid) {
+        // Two columns keep every label readable at 200% text on a phone.
+        Column(modifier = container, verticalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall)) {
+            labels.chunked(2).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall),
+                ) {
+                    row.forEach { (tab, label) ->
+                        ProgressTabItem(
+                            label = label,
+                            selected = tab == selected,
+                            onClick = { onSelect(tab) },
+                            tabHeight = tabHeight,
+                            palette = palette,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        Row(modifier = container) {
+            labels.forEach { (tab, label) ->
+                ProgressTabItem(
+                    label = label,
+                    selected = tab == selected,
+                    onClick = { onSelect(tab) },
+                    tabHeight = tabHeight,
+                    palette = palette,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ProgressTabItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    tabHeight: Dp,
+    palette: com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette,
+    modifier: Modifier = Modifier,
+) {
+    val isSelected = selected
+    Box(
+        modifier = modifier
+            .height(tabHeight)
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
+            .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
+            .selectable(
+                selected = isSelected,
+                role = Role.Tab,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = 11.5.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = if (isSelected) palette.onAccent else ProgressColors.TextMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

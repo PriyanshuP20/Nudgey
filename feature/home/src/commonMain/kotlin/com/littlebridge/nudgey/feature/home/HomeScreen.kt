@@ -693,6 +693,7 @@ private fun DailyGoalHeader(
     dailyGoalSessions: Int,
     sharedTransition: NudgeySharedTransition?,
     modifier: Modifier = Modifier,
+    showGreeting: Boolean = true,
 ) {
     val palette = nudgeyTheme().palette
     val fontScale = LocalDensity.current.fontScale
@@ -746,11 +747,13 @@ private fun DailyGoalHeader(
         }
         Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column {
-            Text(
-                text = greeting,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = palette.textHigh,
-            )
+            if (showGreeting) {
+                Text(
+                    text = greeting,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = palette.textHigh,
+                )
+            }
             Text(
                 text = stringResource(Res.string.profile_goal_title),
                 style = MaterialTheme.typography.bodySmall,
@@ -771,17 +774,65 @@ private fun HomeHeader(
     onProfileClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DailyGoalHeader(
-            greeting = greeting,
-            sessionsToday = sessionsToday,
-            dailyGoalSessions = dailyGoalSessions,
-            sharedTransition = sharedTransition,
-            modifier = Modifier.weight(1f),
-        )
+    val fontScale = LocalDensity.current.fontScale
+    if (fontScale > 1.3f) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = greeting,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = palette.textHigh,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                HomeHeaderActions(
+                    backdrop = backdrop,
+                    onNotificationsClick = onNotificationsClick,
+                    onProfileClick = onProfileClick,
+                )
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            DailyGoalHeader(
+                greeting = greeting,
+                sessionsToday = sessionsToday,
+                dailyGoalSessions = dailyGoalSessions,
+                sharedTransition = sharedTransition,
+                showGreeting = false,
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DailyGoalHeader(
+                greeting = greeting,
+                sessionsToday = sessionsToday,
+                dailyGoalSessions = dailyGoalSessions,
+                sharedTransition = sharedTransition,
+                modifier = Modifier.weight(1f),
+            )
+            HomeHeaderActions(
+                backdrop = backdrop,
+                onNotificationsClick = onNotificationsClick,
+                onProfileClick = onProfileClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeHeaderActions(
+    backdrop: Backdrop,
+    onNotificationsClick: () -> Unit,
+    onProfileClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
             IconButton(
                 onClick = onNotificationsClick,

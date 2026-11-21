@@ -144,10 +144,11 @@ Notification detail, Auth, Onboarding, About and all dialogs.
 **Accept:** no clipped text, overlapping controls or unreachable buttons at 130%/200% on phone and
 tablet; screenshots for each screen.  
 **Touch:** all `feature/*` modules; token-level typography first.  
-**Status:** 🟡 In progress (21 Nov 2026) — 200% tablet pass fixed Home activity-card titles, Progress
-metric-card heights, and the Focus Tree level/session stack; Settings, Missions, Notifications,
-Focus/Break/Completion verified. Remaining: phone pass, Tide Garden detail, auth/onboarding, About,
-dialogs.
+**Status:** 🟡 In progress (21 Nov 2026) — 200% tablet and phone-width passes fixed Home activity-card
+titles, the Home header stack, bottom-nav labels (icons-only above 1.5×), the profile preview row,
+Progress metric-card heights, the Focus Tree level/session stack, and Progress tabs (2×2 grid above
+1.4×). Settings, Missions, Notifications, Focus/Break/Completion verified. Remaining: Tide Garden
+detail, auth/onboarding, About, dialogs.
 
 ### UI-12 — Two-pane tablet layouts for remaining screens
 **P1 · L · Adaptive**  
