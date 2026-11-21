@@ -600,6 +600,9 @@ private fun MainScaffold() {
             if (BuildConfig.DEBUG && currentRoute == AppRoute.Settings.route) {
                 FloatingActionButton(
                     onClick = { showFeatureDiagnostics = true },
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(bottom = FloatingNavContentPadding),
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
                     Icon(
@@ -817,7 +820,8 @@ private fun MainScaffold() {
                 composable(AppRoute.Settings.route) {
                     FocusSystemBars()
                     SettingsScreen(
-                        bottomContentPadding = contentBottomPadding,
+                        // SettingsPage adds the navigation-bar inset itself.
+                        bottomContentPadding = FloatingNavContentPadding,
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(startRoute) { launchSingleTop = true }
@@ -898,7 +902,8 @@ private fun MainScaffold() {
                         }
                     }
                     MissionsScreen(
-                        bottomContentPadding = contentBottomPadding,
+                        // MissionsPage adds the navigation-bar inset itself.
+                        bottomContentPadding = FloatingNavContentPadding,
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(startRoute) { launchSingleTop = true }

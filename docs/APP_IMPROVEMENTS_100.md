@@ -247,6 +247,14 @@ ensure sheets and dialogs respect the keyboard.
 **Accept:** no content under system bars; IME never covers the focused field or primary CTA; gesture and
 3-button navigation both pass.  
 **Touch:** `app/MainActivity`, shared scaffolds, `feature/settings`, `feature/auth`.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — edge-to-edge is enabled in `MainActivity`; audited the
+root containers for status/navigation/cutout/IME handling. Fixed double navigation-bar padding in
+Settings and Missions by passing only the floating-nav offset (their page wrappers already add the
+navigation inset), and moved the debug FAB above the 3-button bar. Gesture and 3-button navigation were
+exercised on Home, Settings and Missions with no content under the system bars. The profile edit dialog
+kept the focused name field and Save/Close above the IME; search and login roots already use
+`imePadding`. The SM-X115 has no display cutout, so cutout handling is covered by the `safeDrawing`
+roots (Home/Focus) and status/nav padding used elsewhere rather than a physical notch test.
 
 ### UI-15 — Contrast pass for all seven themes
 **P0 · M · Theming**  
