@@ -147,3 +147,188 @@ declaration.
 `PACKAGE_USAGE_STATS` + `SYSTEM_ALERT_WINDOW` + `POST_NOTIFICATIONS` +
 `FOREGROUND_SERVICE_SPECIAL_USE` + `RECEIVE_BOOT_COMPLETED`. Accessibility, `QUERY_ALL_PACKAGES`,
 battery optimisation and exact alarms are deliberately deferred.
+
+---
+
+# Full product & engineering plan
+
+## 1. Discovery
+
+How a user first meets App Limits:
+
+1. **Settings search** — “app limits”, “block instagram”, “screen time” synonyms resolve to the
+   App Limits destination.
+2. **Home card** — a “Take back your time” card appears when the check-in mood is LOW or when the
+   user has exceeded the daily goal of sessions (reuses Home recommendation slots).
+3. **Post-focus completion** — “Apps that break your focus: set a limit” row on the completion
+   screen after the first few sessions.
+4. **Proactive usage insight** — a one-time weekly notification: “You averaged 2 h 10 m on Shorts
+   this week. Want a limit?” (frequency-capped, consent-aware, never during focus).
+5. **Onboarding (future)** — optional goal-linked step; not in v1.
+
+Every entry point is gated by `Feature.APP_GATE` (default off) and links into the same setup wizard.
+
+## 2. Tracking
+
+**Sources**
+- `UsageStatsManager` daily aggregates per package — source of truth for limit minutes.
+- Optional Accessibility window events — instant foreground-app detection and the open-pause trigger.
+- Foreground-service polling fallback (15–30 s) when Accessibility is off.
+
+**What is stored (on-device only)**
+- Per-day minutes per limited package (`app_gate_usage`).
+- Event log (`app_gate_event`): `LIMIT_REACHED`, `PAUSE_SHOWN`, `PAUSE_COMPLETED`,
+  `CONTINUED_ANYWAY`, `SNOOZED`, `GATE_SKIPPED`, `FOCUS_STARTED`.
+
+**Privacy rules**
+- No package usage data leaves the device.
+- Analytics receives aggregate counts only (rules created, gates shown, outcomes) — never app names.
+- Usage history is deleted with “Delete data” and expires after 60 days.
+
+## 3. Limits
+
+- Per-app rule: `dailyLimitMinutes` (5–240), `mode` (NUDGE/PREVENT), `openPauseSeconds` (0–30),
+  optional active window (`startHour`–`endHour`), cooldown between interventions, snooze duration.
+- Daily rollover at local midnight; timezone changes re-anchor to the new local day.
+- Remaining time is shown on the Home card, Settings rows and the limit-reached notification.
+- Future: shared group limits (e.g. “Social 60 min across Instagram/TikTok”), per-weekday windows
+  (ties into FEAT-09/FEAT-35).
+
+## 4. Nudges (intervention ladder)
+
+| Step | Trigger | Behaviour |
+| --- | --- | --- |
+| Reminder notification | 10 minutes left | Passive, one per day per app |
+| Open pause | App opens and `openPauseSeconds > 0` | 3–5 s themed pause; dismiss or “Pause & breathe” |
+| Limit nudge | NUDGE mode and limit reached | Overlay: time used, 10 s breathing, Start focus, Snooze 5 m, Continue anyway |
+| Hard gate | PREVENT mode and limit reached | Overlay with breathing/focus only; Continue removed or hold-to-confirm |
+| Focus shield | Nudgey focus session running | Selected apps hard-gated until the session ends |
+
+Escalation within a day: after N “Continue anyway”, the overlay copy gets firmer and the breathing
+step becomes required once.
+
+## 5. Blocking & allowlist
+
+- The overlay is a themed full-screen window (`SYSTEM_ALERT_WINDOW`), single instance, with
+  per-app cooldown to avoid spam.
+- Always-allowlisted: dialer, emergency dialer, system settings, launcher, and Nudgey itself.
+- User allowlist: any chosen app can be exempted per rule or globally.
+- Kill switch: `Feature.APP_GATE=false` (or remote flag) stops the monitor, dismisses the overlay
+  immediately, and clears any queued interventions.
+
+## 6. Focus shield
+
+- While a focus session is RUNNING/PAUSED, PREVENT rules for all selected apps are enforced.
+- Reuses the existing Social-Free mission event and DND state; shield ends with the session.
+- A pinned notification states “Focus shield is on — 3 apps gated”.
+
+## 7. Notifications & snooze
+
+- Notification types: 10-minutes-left, limit reached, daily digest line, weekly insight (capped).
+- All respect the notification permission, digest category toggles and quiet hours.
+- Snooze: 5 minutes by default, max N per app per day; persists across reboot; a “Snoozed until
+  14:05” chip is shown inside Settings.
+
+## 8. Permission wizard
+
+1. Explain the feature (one screen, three bullets).
+2. Usage Access → settings intent → detect grant on return.
+3. Display over other apps → settings intent → detect grant on return.
+4. Optional Accessibility (skippable, benefits explained).
+5. Notification permission if not granted.
+6. Pick apps → choose mode → set minutes → done; degraded paths if steps are skipped.
+
+## 9. Data model (SQLDelight)
+
+```sql
+CREATE TABLE app_gate_rule (
+  id TEXT PRIMARY KEY,
+  package_name TEXT NOT NULL UNIQUE,
+  app_label TEXT NOT NULL,
+  mode TEXT NOT NULL,               -- NUDGE | PREVENT
+  daily_limit_minutes INTEGER NOT NULL,
+  open_pause_seconds INTEGER NOT NULL DEFAULT 0,
+  window_start INTEGER,             -- 0-23 or NULL
+  window_end INTEGER,
+  cooldown_minutes INTEGER NOT NULL DEFAULT 15,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE app_gate_usage (
+  day INTEGER NOT NULL,             -- local epoch day
+  package_name TEXT NOT NULL,
+  minutes INTEGER NOT NULL,
+  PRIMARY KEY (day, package_name)
+);
+
+CREATE TABLE app_gate_event (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts INTEGER NOT NULL,
+  day INTEGER NOT NULL,
+  package_name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  outcome TEXT NOT NULL
+);
+```
+
+Snooze state and wizard step live in preferences.
+
+## 10. Architecture
+
+```text
+feature/appgate
+  AppLimitsScreen / AppLimitsWizard / AppGateOverlayScreen / AppLimitsViewModel
+  AppGatePolicyEngine (pure)
+core/domain/appgate
+  AppLimitRule, AppGateEvent, AppLimitRepository, UsageSnapshot
+core/data/appgate
+  SqlDelightAppLimitRepository, UsageAccessDataSource (expect/actual)
+app/android
+  AppGateMonitor (foreground service, polling fallback)
+  AppGateAccessibilityService (optional fast path)
+  AppGateOverlayService (SYSTEM_ALERT_WINDOW)
+  AppGateBootReceiver
+```
+
+Flow: monitor → `AppGatePolicyEngine.evaluate(rule, usage, foregroundPackage, now, focusActive)` →
+overlay/notification/nothing.
+
+## 11. Policy engine priority
+
+1. Kill switch off → allow.
+2. Package allowlisted → allow.
+3. Focus shield active + PREVENT rule → gate.
+4. Open pause due and not snoozed → pause.
+5. Limit reached + mode → nudge or gate.
+6. Otherwise → silent.
+
+## 12. Metrics (on-device, aggregate-only)
+
+- Rules created, per-mode counts.
+- Interventions shown / paused / continued / snoozed / focus-started.
+- Median daily minutes on limited apps before vs after the rule (rolling window).
+- Kill-switch activations (health signal).
+
+## 13. Testing
+
+- Unit: policy-engine matrix — limits, windows, rollover, snooze, allowlist, focus shield,
+  kill switch, escalation.
+- Instrumentation: wizard happy/declined paths, overlay nudge/prevent, hold-to-confirm, snooze,
+  kill switch, TalkBack, 200% text, RTL, reduced motion.
+- Device: SM-X115 + LM-F100; battery check for the monitor service; reboot persistence.
+
+## 14. Rollout
+
+- **P0** — policy engine, usage access, rules UI, notifications, no overlay.
+- **P1** — overlay nudge/prevent + foreground-service monitor + kill switch.
+- **P2** — open pause, focus shield, missions/streak tie-in, snooze hardening.
+- **P3** — Accessibility fast path + Play policy review + weekly insights.
+
+## 15. Open questions
+
+- Hold-to-confirm vs fully removing “Continue anyway” on PREVENT.
+- Default suggested limits per app category (e.g. social 30 m).
+- Max snoozes per day (proposed: 3).
+- Group limits and per-weekday windows (defer to FEAT-09/FEAT-35).
+- Whether PREVENT can be remotely disabled per app by support (kill-switch per rule).
