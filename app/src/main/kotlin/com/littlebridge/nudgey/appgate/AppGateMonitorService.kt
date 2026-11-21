@@ -25,7 +25,9 @@ import com.littlebridge.nudgey.core.domain.appgate.AppLimitRule
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
+import com.littlebridge.nudgey.core.notification.NotificationKind
 import com.littlebridge.nudgey.core.notification.NotificationService
+import com.littlebridge.nudgey.focus.notification.currentNotificationAccent
 import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
 import com.littlebridge.nudgey.feature.appgate.AppGateUsageReader
 import kotlinx.coroutines.CoroutineScope
@@ -142,6 +144,7 @@ class AppGateMonitorService : Service(), KoinComponent {
                         title = getString(R.string.app_gate_ten_min_title, rule.appLabel),
                         body = getString(R.string.app_gate_ten_min_body, remaining),
                         deepLink = "nudgey://app-limits",
+                        kind = NotificationKind.APP_LIMITS,
                     )
                 }
             }
@@ -180,6 +183,7 @@ class AppGateMonitorService : Service(), KoinComponent {
                     title = getString(R.string.app_gate_limit_notification_title, rule.appLabel),
                     body = getString(R.string.app_gate_limit_notification_body, rule.dailyLimitMinutes),
                     deepLink = "nudgey://app-limits",
+                    kind = NotificationKind.APP_LIMITS,
                 )
             }
             launchOverlay(rule, action, usedMinutes)
@@ -237,7 +241,8 @@ class AppGateMonitorService : Service(), KoinComponent {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_focus_notification)
+            .setSmallIcon(R.drawable.ic_app_limits_notification)
+            .setColor(currentNotificationAccent(this))
             .setContentTitle(getString(R.string.app_gate_monitor_title))
             .setContentText(getString(R.string.app_gate_monitor_body))
             .setContentIntent(open)
