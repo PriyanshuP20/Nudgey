@@ -131,6 +131,19 @@ class NotificationsViewModelTest {
     }
 
     @Test
+    fun `a previously requested permission exposes the rationale state`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val permissions = FakePermissions(granted = false, requestable = false, requested = true)
+            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock())
+            advanceUntilIdle()
+            assertEquals(true, viewModel.state.value.permissionDenied)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun `pull to refresh ignores a second pull while in flight`() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
@@ -245,11 +258,13 @@ class NotificationsViewModelTest {
         var granted: Boolean = false,
         var requestable: Boolean = false,
         var promptDismissedState: Boolean = false,
+        var requested: Boolean = false,
     ) : NotificationPermissionController {
         override fun isGranted(): Boolean = granted
         override fun canRequestPermission(): Boolean = requestable && !granted
         override fun requestPermission() = Unit
         override fun openNotificationSettings() = Unit
+        override fun wasRequested(): Boolean = requested
         override fun isPromptDismissed(): Boolean = promptDismissedState
         override fun setPromptDismissed(dismissed: Boolean) {
             promptDismissedState = dismissed

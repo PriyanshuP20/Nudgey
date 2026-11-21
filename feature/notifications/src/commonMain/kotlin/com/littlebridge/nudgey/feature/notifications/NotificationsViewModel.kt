@@ -25,6 +25,7 @@ private const val REFRESH_FEEDBACK_MILLIS = 450L
 data class NotificationsUiState(
     val permissionGranted: Boolean = false,
     val canRequestPermission: Boolean = false,
+    val permissionDenied: Boolean = false,
     val permissionPromptDismissed: Boolean = false,
     val selectedCategory: NotificationCategory? = null,
     val notifications: List<AppNotification> = emptyList(),
@@ -79,6 +80,7 @@ class NotificationsViewModel(
             it.copy(
                 permissionGranted = granted,
                 canRequestPermission = permissionController.canRequestPermission(),
+                permissionDenied = !granted && permissionController.wasRequested(),
                 permissionPromptDismissed = permissionController.isPromptDismissed(),
                 nowEpochMillis = clock.epochMillis(),
                 todayEpochDay = clock.localEpochDay(),

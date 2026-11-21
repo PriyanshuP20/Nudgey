@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,9 +46,12 @@ import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.MarkEmailRead
+import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -58,6 +62,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -74,7 +81,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -88,10 +97,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyReadingMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyUndoHost
 import com.littlebridge.nudgey.core.designsystem.component.rememberNudgeyUndoController
@@ -599,6 +611,7 @@ private fun NotificationFilters(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PermissionFeed(
     state: NotificationsUiState,
@@ -643,13 +656,14 @@ private fun PermissionFeed(
             }
         } else {
             notificationGroups(state) { group, notifications ->
-                item(key = "header-${group.kind}") {
+                stickyHeader(key = "header-${group.kind}") {
                     GroupHeader(group)
                 }
                 items(notifications, key = { it.id }) { notification ->
                     NotificationCard(
                         notification = notification,
                         nowEpochMillis = state.nowEpochMillis,
+                        modifier = Modifier.animateItem(),
                         onOpen = { onOpen(notification) },
                         onAction = { onAction(notification) },
                         onDismissAction = { onDismissAction(notification) },
@@ -753,6 +767,7 @@ private fun PermissionBanner(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NotificationFeed(
     state: NotificationsUiState,
@@ -770,7 +785,7 @@ private fun NotificationFeed(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = NudgeySpacing.XXLarge),
     ) {
         notificationGroups(state) { group, notifications ->
-            item(key = "header-${group.kind}") {
+            stickyHeader(key = "header-${group.kind}") {
                 GroupHeader(group)
             }
             items(notifications, key = { it.id }) { notification ->
@@ -794,7 +809,9 @@ private fun GroupHeader(group: NotificationGroup) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = NudgeySpacing.XLarge, end = NudgeySpacing.XLarge, top = NudgeySpacing.XLarge, bottom = NudgeySpacing.Small),
+            .background(palette.glassTintTop.copy(alpha = 0.96f))
+            .padding(start = NudgeySpacing.XLarge, end = NudgeySpacing.XLarge, top = NudgeySpacing.XLarge, bottom = NudgeySpacing.Small)
+            .testTag("notifications_sticky_header"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -817,6 +834,7 @@ private fun NotificationCard(
     notification: AppNotification,
     nowEpochMillis: Long,
     selected: Boolean = false,
+    modifier: Modifier = Modifier,
     onOpen: () -> Unit,
     onAction: () -> Unit,
     onDismissAction: () -> Unit,
@@ -824,15 +842,92 @@ private fun NotificationCard(
     onDelete: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
+    val haptics = rememberNudgeyHaptics()
     var menuExpanded by remember { mutableStateOf(false) }
     val actionLabel = notification.action.actionLabel()
     val unreadDescription = stringResource(Res.string.notifications_unread)
-    Column(
-        modifier = Modifier
+    val markLabel = stringResource(
+        if (notification.read) Res.string.notifications_mark_unread else Res.string.notifications_mark_read,
+    )
+    val deleteLabel = stringResource(Res.string.notifications_delete)
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { target ->
+            when (target) {
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    haptics.perform(NudgeyHaptic.SELECTION)
+                    onSetRead(!notification.read)
+                    false
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    haptics.perform(NudgeyHaptic.SELECTION)
+                    onDelete()
+                    true
+                }
+                SwipeToDismissBoxValue.Settled -> false
+            }
+        },
+        positionalThreshold = { distance -> distance * 0.35f },
+    )
+    SwipeToDismissBox(
+        state = dismissState,
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = NudgeySpacing.XLarge, vertical = 5.dp)
-            .clip(RoundedCornerShape(NudgeyRadius.Large))
-            .background(
+            .testTag("notification_card_${notification.id}")
+            .semantics {
+                if (selected) this.selected = true
+                customActions = listOf(
+                    CustomAccessibilityAction(markLabel) {
+                        onSetRead(!notification.read)
+                        true
+                    },
+                    CustomAccessibilityAction(deleteLabel) {
+                        onDelete()
+                        true
+                    },
+                )
+            },
+        backgroundContent = {
+            val direction = dismissState.dismissDirection
+            if (direction != SwipeToDismissBoxValue.Settled) {
+                val delete = direction == SwipeToDismissBoxValue.EndToStart
+                val background = if (delete) {
+                    palette.danger.copy(alpha = 0.24f)
+                } else {
+                    palette.accent.copy(alpha = 0.20f)
+                }
+                val contentColor = if (delete) palette.danger else palette.accentInk
+                val label = if (delete) deleteLabel else markLabel
+                val icon = when {
+                    delete -> Icons.Outlined.Delete
+                    notification.read -> Icons.Outlined.MarkEmailUnread
+                    else -> Icons.Outlined.MarkEmailRead
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(NudgeyRadius.Large))
+                        .background(background)
+                        .padding(horizontal = NudgeySpacing.XLarge),
+                    horizontalArrangement = if (delete) Arrangement.End else Arrangement.Start,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = contentColor,
+                    )
+                }
+            }
+        },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(NudgeyRadius.Large))
+                .background(
                 when {
                     selected -> Brush.verticalGradient(
                         listOf(
@@ -861,9 +956,7 @@ private fun NotificationCard(
                 RoundedCornerShape(NudgeyRadius.Large),
             )
             .clickable(onClick = onOpen)
-            .padding(13.dp)
-            .testTag("notification_card_${notification.id}")
-            .semantics { if (selected) this.selected = true },
+            .padding(13.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Box(
@@ -1001,6 +1094,7 @@ private fun NotificationCard(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -1132,6 +1226,7 @@ private fun NotificationDetailPane(
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Text(
                 text = notification.description,
+                modifier = Modifier.widthIn(max = NudgeyReadingMaxWidth),
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
                 color = palette.textMid,
             )
@@ -1206,6 +1301,53 @@ private fun NotificationActionButton(label: String, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = palette.onAccent,
         )
+    }
+}
+
+@Composable
+private fun PermissionRationaleState(
+    onOpenSettings: () -> Unit,
+    onNotNow: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(
+            painter = themePainter(ThemeAssetSlot.NOTIFICATION_BELL, NotificationsRes.drawable.notifications_bell),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(NudgeyArtSize.Standard),
+        )
+        Text(
+            text = stringResource(Res.string.notifications_denied_title),
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            color = palette.textHigh,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        Text(
+            text = stringResource(Res.string.notifications_denied_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.textMid,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+        NotificationPrimaryButton(
+            label = stringResource(Res.string.notifications_open_settings),
+            onClick = onOpenSettings,
+        )
+        TextButton(onClick = onNotNow) {
+            Text(
+                text = stringResource(Res.string.notifications_maybe_later),
+                color = palette.textMid,
+            )
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
     }
 }
 

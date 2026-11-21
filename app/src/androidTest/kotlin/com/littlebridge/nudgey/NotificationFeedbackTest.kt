@@ -9,6 +9,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -46,7 +49,9 @@ class NotificationFeedbackTest {
         runCatching {
             runBlocking {
                 val repository = GlobalContext.get().get<NotificationHistoryRepository>()
-                (SEEDED_IDS + SINGLE_ID).forEach { repository.delete(it) }
+                (SEEDED_IDS + SINGLE_ID + SWIPE_READ_ID + SWIPE_DELETE_ID).forEach {
+                    repository.delete(it)
+                }
             }
         }
     }
@@ -117,6 +122,55 @@ class NotificationFeedbackTest {
         }
     }
 
+
+    @Test
+    fun swipeRightTogglesReadWithoutRemovingTheRow() {
+        launchApp()
+        val repository = GlobalContext.get().get<NotificationHistoryRepository>()
+        runBlocking {
+            repository.delete(SWIPE_READ_ID)
+            repository.add(seedVisible(SWIPE_READ_ID, "Swipe read coverage"))
+        }
+
+        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        waitForTag("notification_card_$SWIPE_READ_ID")
+        composeRule.onNodeWithTag("notification_card_$SWIPE_READ_ID", useUnmergedTree = true)
+            .performTouchInput { swipeRight() }
+
+        composeRule.waitUntil(15_000) {
+            runBlocking {
+                repository.observeAll().first().any { it.id == SWIPE_READ_ID && it.read }
+            }
+        }
+    }
+
+    @Test
+    fun swipeLeftDeletesAndUndoRestoresTheRow() {
+        launchApp()
+        val repository = GlobalContext.get().get<NotificationHistoryRepository>()
+        runBlocking {
+            repository.delete(SWIPE_DELETE_ID)
+            repository.add(seedVisible(SWIPE_DELETE_ID, "Swipe delete coverage"))
+        }
+
+        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        waitForTag("notification_card_$SWIPE_DELETE_ID")
+        composeRule.onNodeWithTag("notification_card_$SWIPE_DELETE_ID", useUnmergedTree = true)
+            .performTouchInput { swipeLeft() }
+
+        composeRule.waitUntil(15_000) {
+            composeRule.onAllNodesWithText("Notification deleted")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Undo").performClick()
+
+        composeRule.waitUntil(15_000) {
+            runBlocking {
+                repository.observeAll().first().any { it.id == SWIPE_DELETE_ID && !it.read }
+            }
+        }
+    }
+
     private fun launchApp() {
         context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
             .edit()
@@ -159,6 +213,8 @@ class NotificationFeedbackTest {
     private companion object {
         val SEEDED_IDS = listOf("undo-1", "undo-2")
         const val SINGLE_ID = "undo-single"
+        const val SWIPE_READ_ID = "swipe-read"
+        const val SWIPE_DELETE_ID = "swipe-delete"
         const val ONBOARDING_PREFS = "nudgey_onboarding"
         const val KEY_VALUE_PROPS_SEEN = "value_props_seen"
     }
