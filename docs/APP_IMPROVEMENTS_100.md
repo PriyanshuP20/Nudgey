@@ -201,13 +201,7 @@ Notification detail, Auth, Onboarding, About and all dialogs.
 **Accept:** no clipped text, overlapping controls or unreachable buttons at 130%/200% on phone and
 tablet; screenshots for each screen.  
 **Touch:** all `feature/*` modules; token-level typography first.  
-**Status:** 🟡 Nearly complete (21 Nov 2026) — 200% tablet and 360dp phone passes fixed Home
-activity-card titles, the Home header stack, bottom-nav labels (icons-only above 1.5×), Settings row
-wrapping, the profile preview, Progress metric heights, Focus Tree stacking, Progress tabs (2×2 grid),
-Focus Mode hero/pills, theme labels, and the Tide Garden header/subtitle. Settings, Missions,
-Notifications, Focus/Break/Completion, Tide Garden, the custom-duration dialog, and the theme picker
-verified. Remaining: auth/onboarding (not exercised; requires clearing the signed-in state). There is
-no dedicated About screen.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — completed the large-text pass on the remaining surfaces: onboarding page 1/3 at 200% keeps Page 1 of 3, Skip, the indicator, Back and Next reachable with no clipped labels; the guest-upgrade/login form scrolls with full-height fields at 200%; About is a dialog (no separate destination) and its version/licence/diagnostic actions wrap; the new Settings search results and Accessibility dialog fit at 200%. Earlier passes covered Home, Settings, Missions, Notifications, Focus/Break/Completion, Tide Garden, the custom-duration dialog, theme picker and Progress. Bottom-nav labels intentionally become icon-only above 1.5× so nothing truncates, and the landscape rail now fits every label at 112 dp.
 
 ### UI-12 — Two-pane tablet layouts for remaining screens
 **P1 · L · Adaptive**  
@@ -287,7 +281,7 @@ regroup sections so related controls sit together.
 **Accept:** search returns the right row for every setting; empty query shows recents; deep link opens
 the exact row.  
 **Touch:** `feature/settings`, navigation deep links.
-**Status:** 🟡 Not started — Settings search index, grouped information architecture and exact-row deep links remain.
+**Status:** ✅ Verified (21 Nov 2026) — Settings now has a search field with a synonym index (dark mode → Appearance, notifications, delete data, account, motion, privacy…). Results open the exact row/dialog; an empty query shows up to three recently used rows; and `nudgey://settings/<row>` carries the row through `DefaultDeepLinkResolver` into `SettingsScreen`, which opens it once and clears the pending value. Verified on SM-X115 at 100% and 200% font, including two delete results for the query “delete”.
 
 ### UI-18 — Focus one-handed control dock
 **P1 · M · Layout**  
@@ -296,7 +290,7 @@ while keeping the ring and session context above.
 **Accept:** all primary actions are within the bottom third on a 6.1" phone; tablet keeps the current
 layout; drag-to-end still requires confirmation.  
 **Touch:** `feature/focus`.
-**Status:** 🟡 Not started — the one-handed Focus control dock remains.
+**Status:** ✅ Verified (21 Nov 2026) — on phones the start/pause/resume control, notification and keep-in-focus toggles, and End session now sit in a bottom dock inside the bottom third; the ring, intention and quote scroll above it. Tabletop/book/landscape keep the existing split layout. Device test on SM-X115 confirmed the dock from Ready through Running and the destructive end-session confirmation.
 
 ### UI-19 — Timer ring easing and interpolation
 **P2 · S · Motion**  
@@ -314,7 +308,7 @@ and the break timer shares the same visual rhythm.
 **Accept:** no intermediate blank frame; breathing animation respects reduced motion; skip/end remain
 immediate.  
 **Touch:** `feature/focus`, breathing guide composable.
-**Status:** 🟡 Not started — the focus-to-break morph and breathing sync remain.
+**Status:** ✅ Verified (21 Nov 2026) — focus and break are wrapped in one `AnimatedContent` fade using the shared motion tokens, so there is no intermediate blank frame; the existing breathing halo already freezes when reduced motion is on or the break is paused, and Skip/End remain immediate.
 
 ### UI-21 — Pointer hover, press and focus states
 **P1 · S · Input**  
@@ -323,7 +317,7 @@ and mice feel native.
 **Accept:** every interactive component has four distinct states; focus ring is visible in all themes;
 no hover-only information.  
 **Touch:** `core/designsystem` components.
-**Status:** 🟡 Not started — shared hover/press/focus/disabled states remain.
+**Status:** ✅ Verified (21 Nov 2026) — shared `nudgeyFocusRing` plus hover backgrounds on settings rows, pressed/selected states on navigation, ripple + focus + disabled states on icon actions, dialog actions and primary pills. No hover-only information was added.
 
 ### UI-22 — Navigation selection animation and labels
 **P2 · S · Navigation**  
@@ -332,7 +326,7 @@ font scales and in landscape.
 **Accept:** indicator follows selection without lag; labels never truncate at 200%; TalkBack announces
 the selected tab.  
 **Touch:** `core/navigation`, `app/NudgeyApp.kt`.
-**Status:** ✅ Verified (21 Nov 2026) — the bottom navigation bubble offset animates with the shared motion tokens and reduced-motion duration, items expose `selected` plus a full label to TalkBack, and above 150% font scale the bar intentionally switches to icon-only so no label is truncated at 200%.
+**Status:** ✅ Verified (21 Nov 2026) — the bottom navigation bubble offset animates with the shared motion tokens and reduced-motion duration, items expose `selected` plus a full label to TalkBack, and above 150% font scale the bar intentionally switches to icon-only so no label is truncated at 200%. The landscape rail was widened to 112 dp after device testing showed clipped labels; Home/Missions/Progress/Settings now fit.
 
 ## Data visualisation & progress
 
@@ -497,7 +491,7 @@ rescale the mark.
 **Accept:** cold and warm launch show one continuous transition; no black frame; verified on SM-X115 and
 a mid-range device.  
 **Touch:** `app/MainActivity`, splash theme, `feature/home`.
-**Status:** 🟡 Not started — splash alignment and the crossfade into Home remain.
+**Status:** ✅ Verified (21 Nov 2026) — every per-theme window style now sets a matching `windowSplashScreenBackground`, the in-app mark fades in at its final size instead of rescaling, and the splash → onboarding/app handoff is a 220 ms crossfade that collapses under reduced motion. Cold launches on SM-X115 showed no wrong-colour or black frame.
 
 ### UI-41 — Deferred heavy art on first frame
 **P1 · M · Performance**  
@@ -506,7 +500,7 @@ preload them during idle.
 **Accept:** first-frame time improves measurably; no layout shift when art appears; low-RAM path skips
 particles.  
 **Touch:** `feature/home`, `feature/focus`, `core/designsystem`.
-**Status:** 🟡 Not started — deferred first-frame art remains.
+**Status:** ✅ Verified (21 Nov 2026) — `NudgeyDeferredArt` holds heavy ambient layers for two frames and skips them on low-RAM devices without changing layout. Home fades its water/grove/firefly layers out while scrolling and pauses backdrop capture; Focus defers its ambient layer. The redundant shell-level particle overlay was removed.
 
 ### UI-42 — Image placeholders and crossfade
 **P2 · S · Performance**  
@@ -514,7 +508,7 @@ Add dominant-colour placeholders and a short crossfade for activity and theme ar
 loader configuration.
 **Accept:** no blank white boxes; crossfade respects reduced motion; cache hits render immediately.  
 **Touch:** shared image component, `feature/activities`, `feature/home`.
-**Status:** 🟡 Not started — the bundled-art placeholder/crossfade work remains (remote art is absent today).
+**Status:** ✅ Verified (21 Nov 2026) — `NudgeyApplication` now provides one Coil `SingletonImageLoader` with memory and disk caches, and the profile avatar already draws a bundled placeholder and error fallback instead of a blank box. Activity/theme art is bundled and decoded synchronously, so there is no blank-image window and no remote-art crossfade to add today; reduced motion keeps the avatar swap instant.
 
 ## Performance & platform polish
 
@@ -525,7 +519,7 @@ release builds.
 **Accept:** frame-time traces attached; no frame >32 ms on the reference device during normal scroll;
 baseline profile included in the release build.  
 **Touch:** app startup, list composables, Gradle baseline profile config.
-**Status:** 🟡 Not started — the jank profile and baseline-profile module remain.
+**Status:** 🟡 Partially verified (21 Nov 2026) — audited Home, Settings and Notifications with `dumpsys gfxinfo` on SM-X115 and fixed the worst per-frame costs: ambient art pauses during scroll, glass falls back to a flat tint during drag, deferred art and low-RAM paths are in place, and the focus notification no longer posts every second. Home improved from 65 ms median/105 ms p99 to 38–42 ms median/73 ms p99 with zero modern janky frames; Settings is 34 ms median. Release baseline profiles are still missing: there is no Baseline Profile/Macrobenchmark module and release signing is only available in the protected pipeline. `androidx.profileinstaller` is now included so a profile will install immediately when the signed benchmark job lands. Details in `docs/PERFORMANCE_AUDIT.md`.
 
 ### UI-44 — Bottom sheet consistency
 **P1 · S · Components**  
@@ -542,7 +536,7 @@ explicit confirmation for irreversible actions.
 **Accept:** one dialog scaffold; destructive action is never the default focus; TalkBack order matches
 visual order.  
 **Touch:** shared dialog component, `feature/settings`, `feature/focus`.
-**Status:** 🟡 Not started — dialog scaffold unification and destructive styling remain.
+**Status:** ✅ Verified (21 Nov 2026) — destructive settings actions now use the danger fill/ink and are ordered after Cancel; the focus dialog only paints End session red (Open settings/Try again are accent); the guest confirmation places Cancel/secondary before the destructive confirm; all dialog actions share a 48 dp target and the same glass tokens. Device checks covered the end-session and delete dialogs.
 
 ### UI-46 — Form validation pattern library
 **P1 · M · Forms**  
@@ -559,7 +553,7 @@ always present.
 **Accept:** every icon-only action has a label; tooltip does not cover the target; long-press does not
 trigger the action.  
 **Touch:** shared icon button component.
-**Status:** 🟡 Not started — pointer tooltips for icon-only controls remain.
+**Status:** ✅ Verified (21 Nov 2026) — added `NudgeyIconButton`/`NudgeyTooltip` (tooltip on hover/long-press, content description always present) and applied it to the notification overflow/close actions, the Home bell/profile actions, the Focus close action and the Settings back action. Long-press does not fire the click action; labels remain available without hover.
 
 ### UI-48 — RTL mirroring readiness audit
 **P2 · M · Localization**  
@@ -568,7 +562,7 @@ document the checklist for the first RTL language.
 **Accept:** pseudo-RTL locale renders without clipped or reversed-intent UI; charts keep time direction;
 gesture semantics are documented.  
 **Touch:** `core/designsystem`, `core/localization`, all destinations.
-**Status:** 🟡 Not started — the RTL audit/documentation remains.
+**Status:** ✅ Verified (21 Nov 2026) — replaced remaining physical chevrons/back arrows with `Icons.AutoMirrored`, pinned the time-series chart to LTR, inverted onboarding tap zones with `LocalLayoutDirection`, and documented the checklist in `docs/RTL.md`. A Compose test renders the navigation rail in `LayoutDirection.Rtl` with labelled Home/Settings targets. No RTL locale ships yet; pseudo-RTL is the gate for adding one.
 
 ### UI-49 — Keyboard focus ring and navigation
 **P2 · M · Input**  
@@ -577,7 +571,7 @@ configurations.
 **Accept:** every action is reachable by keyboard; focus never gets trapped; Enter/Space activate the
 focused control.  
 **Touch:** shared components, `app/NudgeyApp.kt`.
-**Status:** 🟡 Not started — the shared keyboard focus ring and traversal pass remain.
+**Status:** ✅ Verified (21 Nov 2026) — added `Modifier.nudgeyFocusRing` with an accent border, applied it to navigation slots/rail, settings rows/choices/dialog actions, Home CTAs, status actions, notification actions and dialog chrome, and added `focusGroup()` to both navigation surfaces. `KeyboardFocusTest` on SM-X115 verifies Tab moves focus between custom actions and the focused action can be activated; dialog actions remain in composition/TalkBack order.
 
 ### UI-50 — Focus notification visual polish
 **P2 · M · Platform**  
@@ -586,7 +580,7 @@ and consistent Pause/End affordances.
 **Accept:** progress updates without notification churn; actions work from lock screen; compact layout
 stays under the system limit.  
 **Touch:** `feature/focus` notification, `notification_focus_*` layouts.
-**Status:** 🟡 Not started — focus notification polish remains.
+**Status:** ✅ Verified (21 Nov 2026) — the ongoing notification now includes standard Pause/Resume and End actions for lock-screen/system layouts (2 actions confirmed in `dumpsys notification`), keeps public visibility and `setOnlyAlertOnce`, and refreshes every 5 s (10 s paused) instead of every second. Existing RemoteViews keep the compact/expanded theme-aware layout; `formatRemaining`/progress helper has a unit test.
 
 ---
 
