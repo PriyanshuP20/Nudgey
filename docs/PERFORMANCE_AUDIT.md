@@ -30,8 +30,9 @@ reports zero deadline misses after the changes.
   their ambience; the shell no longer draws a second full-screen particle canvas over every route.
 - **Deferred decorative art.** `NudgeyDeferredArt` waits two frames before composing heavy backdrops
   and skips them on low-RAM devices, with no layout shift.
-- **Notification update throttle.** The ongoing focus notification refreshes every 5 s (10 s paused)
-  instead of every second, and keeps `setOnlyAlertOnce`.
+- **Notification update throttle.** The notification’s remaining time is a countdown `Chronometer`
+  rendered by SystemUI, so seconds tick without app wakeups. The service posts every 5 s (10 s paused)
+  only for progress/header/copy and keeps `setOnlyAlertOnce`.
 - **List hygiene.** Notifications use stable keys, sticky headers, `animateItem()` and a single
   `LazyColumn`; redundant observers are cancelled in `refreshFromPull`.
 

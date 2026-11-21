@@ -580,7 +580,7 @@ and consistent Pause/End affordances.
 **Accept:** progress updates without notification churn; actions work from lock screen; compact layout
 stays under the system limit.  
 **Touch:** `feature/focus` notification, `notification_focus_*` layouts.
-**Status:** ✅ Verified (21 Nov 2026) — the ongoing notification now includes standard Pause/Resume and End actions for lock-screen/system layouts (2 actions confirmed in `dumpsys notification`), keeps public visibility and `setOnlyAlertOnce`, and refreshes every 5 s (10 s paused) instead of every second. Existing RemoteViews keep the compact/expanded theme-aware layout; `formatRemaining`/progress helper has a unit test.
+**Status:** ✅ Verified (21 Nov 2026) — the ongoing notification now includes standard Pause/Resume and End actions for lock-screen/system layouts (2 actions confirmed in `dumpsys notification`), keeps public visibility and `setOnlyAlertOnce`, and uses a countdown `Chronometer` rendered by SystemUI so the remaining time ticks every second without waking the service. The service posts every 5 s (10 s paused) only for the progress bar/header and copy; paused sessions pin the static remaining text. Device check showed the notification advancing 1 s at a time while running and staying fixed while paused. Existing RemoteViews keep the compact/expanded theme-aware layout; `formatRemaining`/progress helper has a unit test.
 
 ---
 

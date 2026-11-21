@@ -73,7 +73,7 @@
                     android:contentDescription="@null"
                     android:src="@drawable/ic_notification_leaf" />
 
-                <TextView
+                <Chronometer
                     android:id="@+id/notification_collapsed_remaining"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -83,7 +83,8 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="0dp"
                     android:textColor="#A3F75A"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    android:countDown="true" />
             </LinearLayout>
         </LinearLayout>
 
