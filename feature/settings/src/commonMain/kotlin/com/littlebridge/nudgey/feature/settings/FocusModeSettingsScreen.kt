@@ -4,6 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +78,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusPreset
 import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.focus_settings_hero_leaves
@@ -111,6 +114,11 @@ fun FocusModeSettingsScreen(
         FocusSettingsHero(onBack = onBack)
         Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
             Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+            FocusPresetSettingsCard(
+                selected = state.preset,
+                onSelect = viewModel::setPreset,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             if (isOcean) {
                 DurationCard(
                     icon = Icons.Outlined.Timer,
@@ -485,6 +493,90 @@ private fun Modifier.featheredEdges(): Modifier = this
             blendMode = BlendMode.DstIn,
         )
     }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FocusPresetSettingsCard(
+    selected: FocusPreset,
+    onSelect: (FocusPreset) -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    GlassSection {
+        Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
+            Text(
+                text = stringResource(Res.string.focus_preset_title),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = SettingsColors.Text,
+            )
+            Text(
+                text = stringResource(Res.string.focus_preset_subtitle),
+                modifier = Modifier.padding(top = 2.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = SettingsColors.TextMuted,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+                verticalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall),
+            ) {
+                FocusPreset.entries.forEach { preset ->
+                    val active = preset == selected
+                    val shape = RoundedCornerShape(50)
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 44.dp)
+                            .clip(shape)
+                            .background(
+                                if (active) palette.accent.copy(alpha = 0.16f)
+                                else SettingsColors.GlassSoft.copy(alpha = 0.24f),
+                            )
+                            .border(
+                                1.dp,
+                                if (active) palette.accent.copy(alpha = 0.55f)
+                                else SettingsColors.BorderSoft,
+                                shape,
+                            )
+                            .selectable(
+                                selected = active,
+                                role = Role.RadioButton,
+                                onClick = { onSelect(preset) },
+                            )
+                            .testTag("focus_preset_${preset.name.lowercase()}")
+                            .padding(horizontal = NudgeySpacing.Medium, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = when (preset) {
+                                FocusPreset.CLASSIC -> stringResource(Res.string.focus_preset_classic)
+                                FocusPreset.DEEP -> stringResource(Res.string.focus_preset_deep)
+                                FocusPreset.SPRINT -> stringResource(Res.string.focus_preset_sprint)
+                                FocusPreset.CUSTOM -> stringResource(Res.string.focus_preset_custom)
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (active) SettingsColors.Text else SettingsColors.TextMuted,
+                            maxLines = 1,
+                        )
+                        val presetDuration = preset.durationMinutes
+                        val presetBreak = preset.breakMinutes
+                        if (presetDuration != null && presetBreak != null) {
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(
+                                    Res.string.focus_preset_value,
+                                    presetDuration,
+                                    presetBreak,
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SettingsColors.TextFaint,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun FocusSettingsHero(onBack: () -> Unit) {

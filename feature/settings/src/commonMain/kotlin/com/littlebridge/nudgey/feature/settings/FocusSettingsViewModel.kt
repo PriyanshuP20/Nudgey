@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusPreset
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSchedule
 import com.littlebridge.nudgey.core.domain.focus.FocusSound
@@ -29,6 +30,7 @@ data class FocusSettingsUiState(
     val endSessionOnAppExit: Boolean = false,
     val dailyGoalSessions: Int = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS,
     val keepMeInFocus: Boolean = false,
+    val preset: FocusPreset = FocusPreset.CLASSIC,
     val loaded: Boolean = false,
 )
 
@@ -48,8 +50,17 @@ class FocusSettingsViewModel(
         }
     }
 
+    fun setPreset(preset: FocusPreset) = update {
+        it.copy(
+            preset = preset,
+            defaultDurationMinutes = preset.durationMinutes ?: it.defaultDurationMinutes,
+            shortBreakMinutes = preset.breakMinutes ?: it.shortBreakMinutes,
+        )
+    }
+
     fun setDefaultDuration(minutes: Int) = update {
         it.copy(
+            preset = FocusPreset.CUSTOM,
             defaultDurationMinutes = minutes.coerceIn(
                 FocusPreferences.MIN_DURATION_MINUTES,
                 FocusPreferences.MAX_DURATION_MINUTES,
@@ -59,6 +70,7 @@ class FocusSettingsViewModel(
 
     fun setShortBreak(minutes: Int) = update {
         it.copy(
+            preset = FocusPreset.CUSTOM,
             shortBreakMinutes = minutes.coerceIn(
                 FocusPreferences.MIN_SHORT_BREAK_MINUTES,
                 FocusPreferences.MAX_SHORT_BREAK_MINUTES,
@@ -133,6 +145,7 @@ private fun FocusPreferences.toUiState(loaded: Boolean) = FocusSettingsUiState(
     endSessionOnAppExit = endSessionOnAppExit,
     dailyGoalSessions = dailyGoalSessions,
     keepMeInFocus = keepMeInFocus,
+    preset = preset,
     loaded = loaded,
 )
 
@@ -151,4 +164,5 @@ private fun FocusSettingsUiState.toPreferences() = FocusPreferences(
     schedule = schedule,
     endSessionOnAppExit = endSessionOnAppExit,
     dailyGoalSessions = dailyGoalSessions,
+    preset = preset,
 )

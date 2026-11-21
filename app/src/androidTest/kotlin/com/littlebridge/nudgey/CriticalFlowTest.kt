@@ -52,7 +52,24 @@ class CriticalFlowTest {
         launchApp(seenValueProps = false)
 
         composeRule.onNodeWithTag("onboarding_continue").assertIsDisplayed().performClick()
+        waitForTag("onboarding_continue")
+        composeRule.onNodeWithTag("onboarding_continue").performClick()
+        waitForTag("onboarding_continue")
+        composeRule.onNodeWithTag("onboarding_continue").performClick()
 
+        waitForTag("onboarding_goal_step")
+        composeRule.onNodeWithTag("onboarding_goal_build_habit").performClick()
+        composeRule.onNodeWithTag("onboarding_goal_continue").performClick()
+
+        waitForTag("home_start_focus")
+        composeRule.onNodeWithTag("home_start_focus").assertIsDisplayed()
+    }
+
+    @Test
+    fun onboardingSkipEntersHomeWithoutAGoal() {
+        launchApp(seenValueProps = false)
+
+        composeRule.onNodeWithTag("onboarding_skip").performClick()
         waitForTag("home_start_focus")
         composeRule.onNodeWithTag("home_start_focus").assertIsDisplayed()
     }
@@ -135,7 +152,7 @@ class CriticalFlowTest {
 
         waitForTag("focus_screen")
         composeRule.onAllNodesWithTag("focus_screen").assertCountEquals(1)
-        composeRule.onNodeWithTag("focus_pause_resume").performScrollTo().performClick()
+        composeRule.onNodeWithTag("focus_pause_resume").performClick()
         waitForNoTag("focus_intention_card")
 
         closeAndConfirmEnd()
@@ -145,6 +162,9 @@ class CriticalFlowTest {
         context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_VALUE_PROPS_SEEN, seenValueProps)
+            .remove("value_props_page")
+            .remove("onboarding_goal")
+            .remove("today_dismissed_epoch_day")
             .commit()
 
         scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -177,7 +197,7 @@ class CriticalFlowTest {
     private fun startFocus() {
         composeRule.onNodeWithTag("home_start_focus").performClick()
         waitForTag("focus_screen")
-        composeRule.onNodeWithTag("focus_pause_resume").performScrollTo().performClick()
+        composeRule.onNodeWithTag("focus_pause_resume").performClick()
         waitForNoTag("focus_intention_card")
         waitForState("FOCUS TIME")
     }

@@ -41,6 +41,20 @@ class NudgeyMessagingService : FirebaseMessagingService() {
             return
         }
 
+        val digest = runCatching {
+            koin<com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettings>().load()
+        }.getOrNull()
+        val category = message.data["category"]?.lowercase()
+        if (digest?.enabled == true && category != null) {
+            val included = when (category) {
+                "reminder", "reminders" -> digest.includeReminders
+                "update", "updates", "announcement", "announcements" -> digest.includeUpdates
+                "tip", "tips" -> digest.includeTips
+                else -> false
+            }
+            if (included) return
+        }
+
         val title = message.notification?.title ?: message.data["title"] ?: return
         val body = message.notification?.body ?: message.data["body"] ?: return
         val deepLink = message.data["deepLink"] ?: message.data["deeplink"]

@@ -77,11 +77,15 @@ import com.littlebridge.nudgey.core.network.di.networkModule
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationService
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestScheduler
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettings
 import com.littlebridge.nudgey.device.AndroidDeviceInfoProvider
 import com.littlebridge.nudgey.deeplink.DeepLinkController
 import com.littlebridge.nudgey.focus.AndroidFocusClock
 import com.littlebridge.nudgey.focus.SharedPreferencesFocusSessionAnchorStore
 import com.littlebridge.nudgey.push.FirebasePushTokenProvider
+import com.littlebridge.nudgey.notification.SharedPreferencesNotificationDigestSettings
+import com.littlebridge.nudgey.notification.WorkManagerNotificationDigestScheduler
 import com.littlebridge.nudgey.push.ThemedNotificationService
 import com.littlebridge.nudgey.focus.AndroidFocusSystemController
 import com.littlebridge.nudgey.feature.activities.di.activitiesModule
@@ -132,6 +136,12 @@ private val platformModule: Module = module {
     }
     single<NotificationPermissionController> {
         AndroidNotificationPermissionController(androidContext())
+    }
+    single<NotificationDigestSettings> {
+        SharedPreferencesNotificationDigestSettings(androidContext())
+    }
+    single<NotificationDigestScheduler> {
+        WorkManagerNotificationDigestScheduler(androidContext())
     }
 
     // --- Feature flags ---------------------------------------------------------

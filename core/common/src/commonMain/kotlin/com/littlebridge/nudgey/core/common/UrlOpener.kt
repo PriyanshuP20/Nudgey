@@ -12,5 +12,27 @@ object AppLinks {
     const val SUPPORT_EMAIL = "littlebridge.team@gmail.com"
     const val PLAY_STORE = "https://play.google.com/store/apps/details?id=com.littlebridge.nudgey"
 
-    fun supportMailto(): String = "mailto:$SUPPORT_EMAIL"
+    fun supportMailto(subject: String? = null, body: String? = null): String {
+        val params = buildList {
+            subject?.takeIf { it.isNotBlank() }?.let { add("subject=" + it.urlEncoded()) }
+            body?.takeIf { it.isNotBlank() }?.let { add("body=" + it.urlEncoded()) }
+        }
+        return "mailto:$SUPPORT_EMAIL" + if (params.isEmpty()) "" else "?" + params.joinToString("&")
+    }
+
+    private fun String.urlEncoded(): String = buildString {
+        for (byte in encodeToByteArray()) {
+            val value = byte.toInt() and 0xFF
+            val char = value.toChar()
+            if (char.isLetterOrDigit() && value < 128 || char in "-._~") {
+                append(char)
+            } else {
+                append('%')
+                append(HEX[value shr 4])
+                append(HEX[value and 0x0F])
+            }
+        }
+    }
+
+    private const val HEX = "0123456789ABCDEF"
 }

@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,6 +102,7 @@ fun ProfileScreen(
     onBack: () -> Unit = {},
     onSettingsClick: (() -> Unit)? = null,
     onPickAvatar: () -> Unit = {},
+    onOpenJournal: () -> Unit = {},
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -144,18 +146,32 @@ fun ProfileScreen(
                         .testTag("profile_history_column"),
                 ) {
                     Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-                    ProfileHistoryCard(sessions = state.recentSessions)
+                    ProfileHistoryCard(
+                        sessions = state.recentSessions,
+                        onViewAll = onOpenJournal,
+                    )
                     Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge + bottomContentPadding))
                 }
             }
         } else {
-            ProfileSummary(
-                state = state,
-                bottomPadding = bottomContentPadding,
-                onEdit = { showDetails = true },
-                onSelectCompanion = viewModel::selectCompanion,
-                modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
-            )
+            Column {
+                ProfileSummary(
+                    state = state,
+                    bottomPadding = 0.dp,
+                    onEdit = { showDetails = true },
+                    onSelectCompanion = viewModel::selectCompanion,
+                    modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                ProfileHistoryCard(
+                    sessions = state.recentSessions,
+                    onViewAll = onOpenJournal,
+                    modifier = Modifier
+                        .padding(horizontal = NudgeySpacing.XLarge)
+                        .testTag("profile_history_phone"),
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge + bottomContentPadding))
+            }
         }
     }
 
@@ -214,8 +230,12 @@ private fun ProfileSummary(
 }
 
 @Composable
-private fun ProfileHistoryCard(sessions: List<ProfileHistoryItem>) {
-    GlassSection {
+private fun ProfileHistoryCard(
+    sessions: List<ProfileHistoryItem>,
+    onViewAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlassSection(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -238,6 +258,16 @@ private fun ProfileHistoryCard(sessions: List<ProfileHistoryItem>) {
                         text = stringResource(Res.string.profile_history_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = SettingsColors.TextMuted,
+                    )
+                }
+                TextButton(
+                    onClick = onViewAll,
+                    modifier = Modifier.testTag("profile_journal_view_all"),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.journal_view_all),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SettingsColors.Lime,
                     )
                 }
             }

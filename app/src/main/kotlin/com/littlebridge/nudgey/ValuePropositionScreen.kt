@@ -1,5 +1,9 @@
 package com.littlebridge.nudgey
 
+import androidx.compose.ui.semantics.Role
+import com.littlebridge.nudgey.core.designsystem.theme.BorderMist
+import com.littlebridge.nudgey.core.designsystem.theme.SoftMint
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -60,6 +64,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.text.font.FontWeight
+import com.littlebridge.nudgey.localization.onboarding_goal_build_habit
+import com.littlebridge.nudgey.localization.onboarding_goal_build_habit_desc
+import com.littlebridge.nudgey.localization.onboarding_goal_continue
+import com.littlebridge.nudgey.localization.onboarding_goal_less_focus
+import com.littlebridge.nudgey.localization.onboarding_goal_less_focus_desc
+import com.littlebridge.nudgey.localization.onboarding_goal_reduce_scrolling
+import com.littlebridge.nudgey.localization.onboarding_goal_reduce_scrolling_desc
+import com.littlebridge.nudgey.localization.onboarding_goal_skip
+import com.littlebridge.nudgey.localization.onboarding_goal_sleep_better
+import com.littlebridge.nudgey.localization.onboarding_goal_sleep_better_desc
+import com.littlebridge.nudgey.localization.onboarding_goal_subtitle
+import com.littlebridge.nudgey.localization.onboarding_goal_title
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
@@ -72,6 +90,7 @@ import com.littlebridge.nudgey.localization.value_prop_back
 import com.littlebridge.nudgey.localization.value_prop_cta
 import com.littlebridge.nudgey.localization.value_prop_next
 import com.littlebridge.nudgey.localization.value_prop_skip
+import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.localization.value_prop_page_1_description
 import com.littlebridge.nudgey.localization.value_prop_page_2_description
 import com.littlebridge.nudgey.localization.value_prop_page_3_description
@@ -82,9 +101,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
-
-private const val ONBOARDING_PREFS = "nudgey_onboarding"
-private const val KEY_VALUE_PROPS_PAGE = "value_props_page"
 
 private data class ValueProposition(
     val imageRes: Int,
@@ -99,15 +115,12 @@ private val valuePropositions = listOf(
 
 @Composable
 fun ValuePropositionScreen(
-    onContinue: () -> Unit,
+    onContinue: (OnboardingGoal?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val prefs = remember(context) {
-        context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
-    }
     val lastPage = valuePropositions.lastIndex
-    val savedPage = remember { prefs.getInt(KEY_VALUE_PROPS_PAGE, 0).coerceIn(0, lastPage) }
+    val savedPage = remember { OnboardingPreferences.page(context).coerceIn(0, lastPage) }
     val pagerState = rememberPagerState(
         initialPage = savedPage,
         pageCount = { valuePropositions.size },
@@ -115,13 +128,17 @@ fun ValuePropositionScreen(
     val scope = rememberCoroutineScope()
     val layoutDirection = LocalLayoutDirection.current
     var hintsVisible by rememberSaveable { mutableStateOf(true) }
+    var goalStep by rememberSaveable { mutableStateOf(false) }
+    var selectedGoal by rememberSaveable { mutableStateOf<OnboardingGoal?>(null) }
     val palette = nudgeyTheme().palette
+
+    BackHandler(enabled = goalStep) { goalStep = false }
 
     BackHandler(enabled = pagerState.currentPage > 0) {
         scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
     }
     LaunchedEffect(pagerState.settledPage) {
-        prefs.edit().putInt(KEY_VALUE_PROPS_PAGE, pagerState.settledPage).apply()
+        OnboardingPreferences.setPage(context, pagerState.settledPage)
     }
 
     LaunchedEffect(Unit) {
@@ -220,7 +237,7 @@ fun ValuePropositionScreen(
                 color = ForestNight.copy(alpha = 0.72f),
             )
             TextButton(
-                onClick = onContinue,
+                onClick = { onContinue(null) },
                 modifier = Modifier.testTag("onboarding_skip"),
             ) {
                 Text(
@@ -307,7 +324,7 @@ fun ValuePropositionScreen(
                             pagerState.animateScrollToPage(pagerState.currentPage + 1)
                         }
                     } else {
-                        onContinue()
+                        goalStep = true
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp).testTag("onboarding_continue"),
@@ -330,7 +347,134 @@ fun ValuePropositionScreen(
                 )
             }
         }
+        if (goalStep) {
+            GoalStep(
+                selected = selectedGoal,
+                onSelect = { selectedGoal = it },
+                onContinue = { onContinue(selectedGoal) },
+                onSkip = { onContinue(null) },
+            )
+        }
     }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun GoalStep(
+    selected: OnboardingGoal?,
+    onSelect: (OnboardingGoal) -> Unit,
+    onContinue: () -> Unit,
+    onSkip: () -> Unit,
+) {
+    val context = LocalContext.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(WarmCanvas)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large)
+            .testTag("onboarding_goal_step"),
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Text(
+                text = stringResource(Res.string.onboarding_goal_title),
+                style = MaterialTheme.typography.displaySmall,
+                color = ForestNight,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            Text(
+                text = stringResource(Res.string.onboarding_goal_subtitle),
+                style = MaterialTheme.typography.bodyLarge,
+                color = ForestNight.copy(alpha = 0.72f),
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            OnboardingGoal.entries.forEach { goal ->
+                val active = goal == selected
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 5.dp)
+                        .clip(RoundedCornerShape(NudgeyRadius.Medium))
+                        .background(if (active) SoftMint else Color.White.copy(alpha = 0.72f))
+                        .border(
+                            1.dp,
+                            if (active) NudgeyEmerald else BorderMist,
+                            RoundedCornerShape(NudgeyRadius.Medium),
+                        )
+                        .selectable(
+                            selected = active,
+                            role = Role.RadioButton,
+                            onClick = { onSelect(goal) },
+                        )
+                        .testTag("onboarding_goal_${goal.name.lowercase()}")
+                        .padding(NudgeySpacing.Large),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(goal.titleRes()),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = ForestNight,
+                        )
+                        Text(
+                            text = stringResource(goal.descriptionRes()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ForestNight.copy(alpha = 0.66f),
+                        )
+                    }
+                    if (active) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = NudgeyEmerald,
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Button(
+                onClick = onContinue,
+                enabled = selected != null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .testTag("onboarding_goal_continue"),
+                shape = RoundedCornerShape(NudgeyRadius.Medium),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NudgeyEmerald,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Text(stringResource(Res.string.onboarding_goal_continue))
+            }
+            TextButton(
+                onClick = onSkip,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("onboarding_goal_skip"),
+            ) {
+                Text(
+                    text = stringResource(Res.string.onboarding_goal_skip),
+                    color = ForestNight.copy(alpha = 0.72f),
+                )
+            }
+        }
+    }
+}
+
+private fun OnboardingGoal.titleRes(): StringResource = when (this) {
+    OnboardingGoal.LESS_FOCUS -> Res.string.onboarding_goal_less_focus
+    OnboardingGoal.BUILD_HABIT -> Res.string.onboarding_goal_build_habit
+    OnboardingGoal.SLEEP_BETTER -> Res.string.onboarding_goal_sleep_better
+    OnboardingGoal.REDUCE_SCROLLING -> Res.string.onboarding_goal_reduce_scrolling
+}
+
+private fun OnboardingGoal.descriptionRes(): StringResource = when (this) {
+    OnboardingGoal.LESS_FOCUS -> Res.string.onboarding_goal_less_focus_desc
+    OnboardingGoal.BUILD_HABIT -> Res.string.onboarding_goal_build_habit_desc
+    OnboardingGoal.SLEEP_BETTER -> Res.string.onboarding_goal_sleep_better_desc
+    OnboardingGoal.REDUCE_SCROLLING -> Res.string.onboarding_goal_reduce_scrolling_desc
 }
 
 @Composable

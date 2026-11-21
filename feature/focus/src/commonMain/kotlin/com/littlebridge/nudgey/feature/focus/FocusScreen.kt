@@ -141,6 +141,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.content.RemoteQuote
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusPreset
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.feature.focus.resources.Res as FocusRes
@@ -189,6 +190,7 @@ fun FocusRoute(
         onPauseBreak = viewModel::pauseOrResumeBreak,
         onSkipBreak = viewModel::skipBreak,
         onContinue = viewModel::continueAfterCompletion,
+        onSelectPreset = viewModel::selectPreset,
         onToggleNotifications = viewModel::toggleNotificationSilencing,
         onToggleKeepMeInFocus = viewModel::toggleKeepMeInFocus,
         onDismissEndDialog = viewModel::dismissEndSessionDialog,
@@ -198,6 +200,7 @@ fun FocusRoute(
         onDismissError = viewModel::dismissError,
         onRetry = viewModel::retry,
         onReflect = viewModel::saveReflection,
+        onReflectTag = viewModel::saveReflectionTag,
     )
 }
 
@@ -209,6 +212,7 @@ fun FocusScreen(
     onPauseBreak: () -> Unit,
     onSkipBreak: () -> Unit,
     onContinue: () -> Unit,
+    onSelectPreset: (com.littlebridge.nudgey.core.domain.focus.FocusPreset) -> Unit = {},
     onToggleNotifications: () -> Unit,
     onToggleKeepMeInFocus: () -> Unit,
     onDismissEndDialog: () -> Unit,
@@ -218,6 +222,7 @@ fun FocusScreen(
     onDismissError: () -> Unit,
     onRetry: () -> Unit,
     onReflect: (FocusReflectionMood) -> Unit,
+    onReflectTag: (String?) -> Unit = {},
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
     sharedTransition: NudgeySharedTransition? = null,
@@ -332,6 +337,7 @@ fun FocusScreen(
                         onClose = onClose,
                         onContinue = onContinue,
                         onReflect = onReflect,
+                        onReflectTag = onReflectTag,
                         bottomContentPadding = bottomContentPadding,
                         backdrop = glassBackdrop,
                         sharedTransition = contentTransition,
@@ -357,6 +363,7 @@ fun FocusScreen(
                             )
                             onPauseResume()
                         },
+                        onSelectPreset = onSelectPreset,
                         onToggleNotifications = onToggleNotifications,
                         onToggleKeepMeInFocus = onToggleKeepMeInFocus,
                         bottomContentPadding = bottomContentPadding,
@@ -470,6 +477,7 @@ private fun FocusInProgressContent(
     state: FocusUiState,
     onClose: () -> Unit,
     onPauseResume: () -> Unit,
+    onSelectPreset: (com.littlebridge.nudgey.core.domain.focus.FocusPreset) -> Unit,
     onToggleNotifications: () -> Unit,
     onToggleKeepMeInFocus: () -> Unit,
     bottomContentPadding: Dp,
@@ -514,6 +522,14 @@ private fun FocusInProgressContent(
                     .testTag("focus_controls_pane"),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                if (state.phase == FocusPhase.READY) {
+                    FocusPresetSelector(
+                        selected = state.focusPreset,
+                        onSelect = onSelectPreset,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                }
                 if (state.intention.isNotBlank()) {
                     FocusIntentionPill(
                         text = stringResource(
@@ -623,6 +639,14 @@ private fun FocusInProgressContent(
                             sharedTransition = sharedTransition,
                         )
                         Spacer(modifier = Modifier.height(if (compact) 10.dp else 24.dp))
+                        if (state.phase == FocusPhase.READY) {
+                            FocusPresetSelector(
+                                selected = state.focusPreset,
+                                onSelect = onSelectPreset,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(modifier = Modifier.height(if (compact) 8.dp else 12.dp))
+                        }
                         if (state.intention.isNotBlank()) {
                             FocusIntentionPill(
                                 text = stringResource(Res.string.focus_intention_pill, state.intention),
@@ -671,6 +695,82 @@ private fun FocusInProgressContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FocusPresetSelector(
+    selected: FocusPreset,
+    onSelect: (FocusPreset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = modifier.testTag("focus_presets")) {
+        Text(
+            text = stringResource(Res.string.focus_preset_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.textMid,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall),
+        ) {
+            FocusPreset.entries.forEach { preset ->
+                val active = preset == selected
+                val shape = RoundedCornerShape(50)
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 40.dp)
+                        .clip(shape)
+                        .background(
+                            if (active) palette.accent.copy(alpha = 0.16f)
+                            else palette.glassTintTop.copy(alpha = 0.34f),
+                        )
+                        .border(
+                            1.dp,
+                            if (active) palette.accent.copy(alpha = 0.55f)
+                            else palette.glassBorderTop.copy(alpha = 0.22f),
+                            shape,
+                        )
+                        .selectable(
+                            selected = active,
+                            role = Role.RadioButton,
+                            onClick = { onSelect(preset) },
+                        )
+                        .padding(horizontal = NudgeySpacing.Medium, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = when (preset) {
+                            FocusPreset.CLASSIC -> stringResource(Res.string.focus_preset_classic)
+                            FocusPreset.DEEP -> stringResource(Res.string.focus_preset_deep)
+                            FocusPreset.SPRINT -> stringResource(Res.string.focus_preset_sprint)
+                            FocusPreset.CUSTOM -> stringResource(Res.string.focus_preset_custom)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (active) palette.accentInk else palette.textHigh,
+                        maxLines = 1,
+                    )
+                    val presetDuration = preset.durationMinutes
+                    val presetBreak = preset.breakMinutes
+                    if (presetDuration != null && presetBreak != null) {
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = stringResource(
+                                Res.string.focus_preset_value,
+                                presetDuration,
+                                presetBreak,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.textMid,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun FocusIntentionPill(
     text: String,
@@ -709,7 +809,9 @@ private fun FocusIntentionPill(
 @Composable
 private fun FocusReflectionCard(
     mood: FocusReflectionMood?,
+    tag: String?,
     onReflect: (FocusReflectionMood) -> Unit,
+    onTag: (String?) -> Unit,
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
 ) {
@@ -747,6 +849,30 @@ private fun FocusReflectionCard(
                 selected = mood == FocusReflectionMood.FOCUSED,
                 tag = "focus_reflection_focused",
             ) { onReflect(FocusReflectionMood.FOCUSED) }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(Res.string.focus_tag_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.textMid,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+        ) {
+            listOf<Pair<String, org.jetbrains.compose.resources.StringResource>>(
+                "study" to Res.string.focus_tag_study,
+                "work" to Res.string.focus_tag_work,
+                "creative" to Res.string.focus_tag_creative,
+                "reading" to Res.string.focus_tag_reading,
+            ).forEach { (key, label) ->
+                FocusChoiceChip(
+                    label = stringResource(label),
+                    selected = tag == key,
+                    tag = "focus_tag_$key",
+                ) { onTag(if (tag == key) null else key) }
+            }
         }
     }
 }
@@ -1695,6 +1821,7 @@ private fun FocusCompletedContent(
     onClose: () -> Unit,
     onContinue: () -> Unit,
     onReflect: (FocusReflectionMood) -> Unit,
+    onReflectTag: (String?) -> Unit,
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
     sharedTransition: NudgeySharedTransition?,
@@ -1876,7 +2003,9 @@ private fun FocusCompletedContent(
             Spacer(modifier = Modifier.height(if (compact) 14.dp else 18.dp))
             FocusReflectionCard(
                 mood = state.reflectionMood,
+                tag = state.reflectionTag,
                 onReflect = onReflect,
+                onTag = onReflectTag,
                 backdrop = backdrop,
             )
             Spacer(modifier = Modifier.height(if (compact) 14.dp else 20.dp))

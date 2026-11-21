@@ -54,8 +54,6 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 private const val SPLASH_DURATION_MS = 1_400L
-private const val ONBOARDING_PREFS = "nudgey_onboarding"
-private const val KEY_VALUE_PROPS_SEEN = "value_props_seen"
 
 class MainActivity : ComponentActivity(), KoinComponent {
 
@@ -76,8 +74,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val showSplashOnStart = savedInstanceState == null
-        val hasSeenValueProps = getSharedPreferences(ONBOARDING_PREFS, MODE_PRIVATE)
-            .getBoolean(KEY_VALUE_PROPS_SEEN, false)
+        val hasSeenValueProps = OnboardingPreferences.hasSeen(this)
         handleNotificationAction(intent)
         handleDeepLink(intent)
         setContent {
@@ -146,11 +143,9 @@ class MainActivity : ComponentActivity(), KoinComponent {
                             when (stage) {
                                 0 -> NudgeySplashScreen()
                                 1 -> ValuePropositionScreen(
-                                    onContinue = {
-                                        getSharedPreferences(ONBOARDING_PREFS, MODE_PRIVATE)
-                                            .edit()
-                                            .putBoolean(KEY_VALUE_PROPS_SEEN, true)
-                                            .apply()
+                                    onContinue = { goal ->
+                                        OnboardingPreferences.markSeen(this@MainActivity)
+                                        goal?.let { OnboardingPreferences.setGoal(this@MainActivity, it) }
                                         showValueProps = false
                                     },
                                 )

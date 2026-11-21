@@ -14,6 +14,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestScheduler
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettings
 import com.littlebridge.nudgey.core.analytics.TelemetryConsent
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.di.appModules
@@ -48,6 +50,11 @@ class NudgeyApplication : Application(), SingletonImageLoader.Factory {
         koin.get<AnalyticsService>().setCollectionEnabled(telemetryEnabled)
         koin.get<CrashReporter>().setCollectionEnabled(telemetryEnabled)
         schedulePeriodicSync()
+        runCatching {
+            koin.get<NotificationDigestScheduler>().schedule(
+                koin.get<NotificationDigestSettings>().load(),
+            )
+        }
     }
 
     /**
