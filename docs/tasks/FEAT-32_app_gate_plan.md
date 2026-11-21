@@ -101,3 +101,49 @@ intervene when: hard gate reached, OR openPause enabled (unless snoozed)
 2. Overlay nudge/prevent + foreground-service monitor (no Accessibility).
 3. Open pause + notifications + missions/streak tie-in.
 4. Optional Accessibility fast-detect + Play policy review.
+
+## Permission inventory
+
+### By use case
+
+| Use case | Permission(s) | Android level | How the user grants it | Required? |
+| --- | --- | --- | --- | --- |
+| Read per-app screen time and enforce daily limits | `PACKAGE_USAGE_STATS` | Special app access (appop) | Settings → Usage access | Yes, core |
+| Draw the intervention screen over the target app | `SYSTEM_ALERT_WINDOW` | Special app access | Settings → Display over other apps | Yes for Nudge/Prevent/Open pause |
+| Detect app switches instantly | AccessibilityService (`android.permission.BIND_ACCESSIBILITY_SERVICE`) | Service permission, user opt-in | Settings → Accessibility | No — fast-detect only |
+| Run the background monitor without Accessibility | `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` (API 34+) | Normal declaration + Play Console form | Automatic; Play declaration | Yes for the polling fallback |
+| Show the monitor's foreground notification | `POST_NOTIFICATIONS` | **Runtime dangerous** | Runtime dialog | Yes (API 33+) |
+| “10 minutes left” and limit-reached reminders | `POST_NOTIFICATIONS` | **Runtime dangerous** | Runtime dialog | Yes |
+| Re-arm the monitor after reboot | `RECEIVE_BOOT_COMPLETED` | Normal | Automatic | Yes |
+| List installed apps for the picker | `QUERY_ALL_PACKAGES` | Restricted (Play review) | Play declaration | No — prefer launcher-category query + package visibility |
+| Keep the monitor alive through battery optimisation | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Special app access | User dialog | No — avoid in v1 |
+| Exact snooze / midnight reset timing | `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM` | Special app access | Settings → Alarms & reminders | No — use inexact alarms/WorkManager |
+
+### Dangerous permissions
+
+Only one runtime-dangerous permission is needed:
+
+- **`POST_NOTIFICATIONS`** — reminders and the foreground-service notification. Standard runtime
+  prompt with a rationale screen on denial (reuse the existing notification-permission flow).
+
+Everything else is **normal**, a **special app access** (Usage Access, Display over other apps,
+Alarms & reminders, Battery optimisation) or an **Accessibility opt-in** — no other
+runtime-dangerous permissions are required. Play treats Usage Access, overlay and Accessibility as
+sensitive, so each needs its own in-app explanation, one-tap settings link, and a Play Console
+declaration.
+
+### Degraded paths when permissions are declined
+
+| Declined | Degradation |
+| --- | --- |
+| Usage Access | Timers unavailable; Nudge/Prevent degrade to open-pause only (if Accessibility is on), or the feature is off |
+| Display over other apps | No overlay; degrade to notification nudge after the limit |
+| Accessibility | Slower detection via the foreground-service poll (~15–30 s) |
+| Notifications | Overlay still works; reminders are lost (notify once and continue) |
+| Battery optimisation | Monitor may be killed in the background; Accessibility path is unaffected |
+
+### Minimal v1 permission set
+
+`PACKAGE_USAGE_STATS` + `SYSTEM_ALERT_WINDOW` + `POST_NOTIFICATIONS` +
+`FOREGROUND_SERVICE_SPECIAL_USE` + `RECEIVE_BOOT_COMPLETED`. Accessibility, `QUERY_ALL_PACKAGES`,
+battery optimisation and exact alarms are deliberately deferred.
