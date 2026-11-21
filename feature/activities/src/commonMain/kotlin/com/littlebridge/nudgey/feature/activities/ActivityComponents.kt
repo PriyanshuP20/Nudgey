@@ -71,6 +71,8 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -364,12 +366,12 @@ private fun CategoryTile(
     val palette = nudgeyTheme().palette
     val container by animateColorAsState(
         targetValue = if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.9f),
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "categoryFill",
     )
     val content by animateColorAsState(
         targetValue = if (selected) palette.onAccent else palette.textMid,
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "categoryContent",
     )
     val width = if (compact) 74.dp else 82.dp

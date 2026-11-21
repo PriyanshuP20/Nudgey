@@ -112,6 +112,9 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.drawForestLeaf
@@ -211,6 +214,7 @@ fun FocusScreen(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val glassBackdrop = rememberLayerBackdrop()
+    val reduceMotion = rememberReduceMotion()
     Box(modifier = modifier.fillMaxSize().testTag("focus_screen").background(theme.material.background)) {
         Box(modifier = Modifier.fillMaxSize().layerBackdrop(glassBackdrop)) {
             when (
@@ -249,7 +253,7 @@ fun FocusScreen(
 
         val glow by animateFloatAsState(
             targetValue = if (state.phase == FocusPhase.COMPLETING) 1f else 0f,
-            animationSpec = tween(500, easing = LinearOutSlowInEasing),
+            animationSpec = nudgeyTween(NudgeyMotion.Slow, easing = NudgeyMotion.EnterEasing),
             label = "completionGlow",
         )
         if (glow > 0.01f) {
@@ -283,8 +287,13 @@ fun FocusScreen(
             AnimatedContent(
                 targetState = state.isCompleted,
                 transitionSpec = {
-                    fadeIn(tween(450, easing = FastOutSlowInEasing)) togetherWith
-                        fadeOut(tween(220))
+                    fadeIn(
+                        tween(
+                            motionDuration(NudgeyMotion.Slow, reduceMotion),
+                            easing = NudgeyMotion.EnterEasing,
+                        ),
+                    ) togetherWith
+                        fadeOut(tween(motionDuration(NudgeyMotion.Standard, reduceMotion)))
                 },
                 label = "focusContent",
             ) { completed ->
@@ -380,8 +389,8 @@ private fun FocusAmbientLayer(active: Boolean) {
         targetValue = 0.12f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
             animation = androidx.compose.animation.core.tween(
-                durationMillis = 6_500,
-                easing = LinearOutSlowInEasing,
+                durationMillis = NudgeyMotion.Ambient.Focus,
+                easing = NudgeyMotion.StandardEasing,
             ),
             repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
         ),
@@ -793,8 +802,8 @@ private fun FocusTimerRing(
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = tween(
-            durationMillis = if (reduceMotion) 0 else 700,
-            easing = LinearOutSlowInEasing,
+            durationMillis = motionDuration(NudgeyMotion.ExtraSlow, reduceMotion),
+            easing = NudgeyMotion.StandardEasing,
         ),
         label = "focusProgress",
     )
@@ -803,7 +812,10 @@ private fun FocusTimerRing(
         initialValue = 0f,
         targetValue = 6.2832f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.FishTail,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "focusFishWiggle",
@@ -993,6 +1005,7 @@ private fun FocusControlPanel(
     backdrop: Backdrop?,
 ) {
     val palette = nudgeyTheme().palette
+    val reduceMotion = rememberReduceMotion()
     val centralActionLabel = when {
         state.phase == FocusPhase.READY -> stringResource(Res.string.focus_start)
         state.isPaused -> stringResource(Res.string.focus_resume)
@@ -1077,8 +1090,16 @@ private fun FocusControlPanel(
                     AnimatedContent(
                         targetState = state.isPaused || state.phase == FocusPhase.READY,
                         transitionSpec = {
-                            (fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.78f)) togetherWith
-                                (fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.78f))
+                            (fadeIn(tween(motionDuration(NudgeyMotion.Fast, reduceMotion))) +
+                                scaleIn(
+                                    tween(motionDuration(NudgeyMotion.Fast, reduceMotion)),
+                                    initialScale = 0.78f,
+                                )) togetherWith
+                                (fadeOut(tween(motionDuration(NudgeyMotion.Fast, reduceMotion))) +
+                                    scaleOut(
+                                        tween(motionDuration(NudgeyMotion.Fast, reduceMotion)),
+                                        targetScale = 0.78f,
+                                    ))
                         },
                         label = "panelPauseResumeIcon",
                     ) { paused ->

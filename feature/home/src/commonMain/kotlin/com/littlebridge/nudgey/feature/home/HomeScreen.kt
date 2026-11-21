@@ -94,6 +94,8 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.nudgeySpring
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -934,7 +936,10 @@ private fun StartFocusButton(onClick: () -> Unit) {
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.98f else 1f,
-        animationSpec = spring(stiffness = 600f, dampingRatio = 0.78f),
+        animationSpec = nudgeySpring(
+            dampingRatio = NudgeyMotion.PressSpringDamping,
+            stiffness = NudgeyMotion.PressSpringStiffness,
+        ),
         label = "startFocusScale",
     )
     val elevation by animateDpAsState(

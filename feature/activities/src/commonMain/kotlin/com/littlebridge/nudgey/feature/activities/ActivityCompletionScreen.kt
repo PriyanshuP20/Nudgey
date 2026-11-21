@@ -52,6 +52,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -75,6 +78,7 @@ fun ActivityCompletionScreen(
     viewModel: ActivityCompletionViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
+    val reduceMotion = rememberReduceMotion()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val favoriteError = stringResource(Res.string.activity_favorite_error)
@@ -111,7 +115,7 @@ fun ActivityCompletionScreen(
         var animationPlayed by rememberSaveable(sessionId) { mutableStateOf(false) }
         LaunchedEffect(sessionId) {
             if (!animationPlayed) {
-                checkScale.animateTo(1f, tween(420))
+                checkScale.animateTo(1f, tween(motionDuration(NudgeyMotion.Slow, reduceMotion)))
                 animationPlayed = true
             } else {
                 checkScale.snapTo(1f)

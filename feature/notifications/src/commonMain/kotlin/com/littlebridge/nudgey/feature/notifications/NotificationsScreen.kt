@@ -87,6 +87,8 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
@@ -387,12 +389,12 @@ private fun NotificationFilters(
             val isSelected = selected == category
             val container by animateColorAsState(
                 targetValue = if (isSelected) palette.accent else palette.glassTintTop,
-                animationSpec = tween(180),
+                animationSpec = nudgeyTween(NudgeyMotion.Fast),
                 label = "notificationFilterFill",
             )
             val content by animateColorAsState(
                 targetValue = if (isSelected) palette.onAccent else palette.textMid,
-                animationSpec = tween(180),
+                animationSpec = nudgeyTween(NudgeyMotion.Fast),
                 label = "notificationFilterContent",
             )
             val shape = RoundedCornerShape(50)

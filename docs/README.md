@@ -18,6 +18,7 @@ retired and must not be used as a product name, package name, store title, or as
 | [AUTH.md](AUTH.md) | Authentication modes, Firebase provider, and session handling |
 | [TELEMETRY.md](TELEMETRY.md) | Analytics and crash-reporting configuration |
 | [THEMING.md](THEMING.md) | Theme bundles, Ocean art slots, and adding a theme |
+| [MOTION.md](MOTION.md) | Motion tokens, reduced-motion rules, and animation guidance |
 | [api/CURRENT_API_STATUS.md](api/CURRENT_API_STATUS.md) | Live backend status and route inventory |
 | [screenshots/README.md](screenshots/README.md) | Latest screenshots and update policy |
 | [tasks/BACKLOG.md](tasks/BACKLOG.md) | Open, prioritized work |

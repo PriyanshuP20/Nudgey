@@ -12,15 +12,12 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -88,6 +85,9 @@ import com.kashif_e.backdrop.shadow.InnerShadow
 import com.kashif_e.backdrop.shadow.Shadow
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.nudgeySpring
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 
 /** A top-level destination rendered by [NudgeyBottomNavigationBar]. */
@@ -242,10 +242,7 @@ fun NudgeyBottomNavigationBar(
                 val bubbleHeight = (maxHeight - bubbleVerticalInset * 2).coerceAtLeast(0.dp)
                 val bubbleOffset by animateDpAsState(
                     targetValue = if (selectedIndex >= 0) slotWidth * selectedIndex else 0.dp,
-                    animationSpec = spring(
-                        dampingRatio = 0.84f,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
+                    animationSpec = nudgeySpring<Dp>(),
                     label = "bottomNavBubbleOffset",
                 )
 
@@ -363,7 +360,7 @@ private fun LiquidGlassSheen(modifier: Modifier = Modifier) {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 8_500, easing = LinearEasing),
+            animation = tween(durationMillis = NudgeyMotion.Ambient.NavSheen, easing = NudgeyMotion.Linear),
             repeatMode = RepeatMode.Restart,
         ),
         label = "bottomNavSheenPhase",
@@ -416,7 +413,7 @@ private fun NavSlot(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && item.enabled) 0.97f else 1f,
-        animationSpec = tween(durationMillis = 130),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "bottomNavPressScale",
     )
     val iconColor by animateColorAsState(
@@ -425,7 +422,7 @@ private fun NavSlot(
             selected -> nav.activeIcon
             else -> nav.inactiveIcon
         },
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
         label = "bottomNavIconColor",
     )
     val labelColor by animateColorAsState(
@@ -434,7 +431,7 @@ private fun NavSlot(
             selected -> nav.activeLabel
             else -> nav.inactiveLabel
         },
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
         label = "bottomNavLabelColor",
     )
     val badgeText = item.badgeCount?.takeIf { it > 0 }?.let { count ->

@@ -57,7 +57,9 @@ Define shared duration, easing and distance tokens, then replace ad-hoc `tween`/
 Home, Focus, Sheets and Navigation so motion feels like one product.
 **Accept:** tokens documented in `core/designsystem`; ≥80% of animations use them; reduced-motion
 collapses durations to zero consistently.  
-**Touch:** `core/designsystem` animation tokens, `app/NudgeyApp.kt`, `feature/home`, `feature/focus`.
+**Touch:** `core/designsystem` animation tokens, `app/NudgeyApp.kt`, `feature/home`, `feature/focus`.  
+**Status:** ✅ Implemented (21 Nov 2026) — see `docs/MOTION.md`; 40 explicit specs migrated, 0 raw
+duration literals remain, `MotionTokensTest` covers the scale and reduced-motion collapse.
 
 ### UI-02 — Focus flow shared-element transitions
 **P1 · M · Motion**  

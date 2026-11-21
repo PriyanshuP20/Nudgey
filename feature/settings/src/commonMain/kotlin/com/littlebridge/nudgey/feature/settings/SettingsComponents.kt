@@ -1,7 +1,6 @@
 package com.littlebridge.nudgey.feature.settings
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -51,6 +50,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
@@ -89,6 +90,8 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyGlassLevel
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
@@ -340,16 +343,23 @@ internal fun SettingsPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glassBackdrop = rememberLayerBackdrop()
+    val reduceMotion = rememberReduceMotion()
     val whirlpool = rememberInfiniteTransition(label = "settingsWhirlpool")
-    val whirlpoolPhase = whirlpool.animateFloat(
+    val whirlpoolPhaseRaw = whirlpool.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 7000, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.ShortLoop,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "settingsWhirlpoolRotation",
     )
+    val whirlpoolPhase = remember(reduceMotion, whirlpoolPhaseRaw) {
+        derivedStateOf { if (reduceMotion) 0f else whirlpoolPhaseRaw.value }
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val wide = maxWidth >= WideContentMinWidth
@@ -789,17 +799,17 @@ internal fun SettingsSwitchIndicator(
     val palette = nudgeyTheme().palette
     val track by animateColorAsState(
         targetValue = if (checked) palette.accent else palette.glassTintBottom,
-        animationSpec = tween(200),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
         label = "settingsSwitchTrack",
     )
     val border by animateColorAsState(
         targetValue = if (checked) palette.accent.copy(alpha = 0.75f) else palette.glassBorderTop,
-        animationSpec = tween(200),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
         label = "settingsSwitchBorder",
     )
     val offset by animateDpAsState(
         targetValue = if (checked) 24.dp else 3.dp,
-        animationSpec = tween(220),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
         label = "settingsSwitchThumb",
     )
     Box(
@@ -843,7 +853,7 @@ internal fun SelectionPill(
         } else {
             palette.glassBorderTop.copy(alpha = 0.035f)
         },
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "pillBackground",
     )
     val glassTop by animateColorAsState(
@@ -852,7 +862,7 @@ internal fun SelectionPill(
         } else {
             palette.glassBorderTop.copy(alpha = 0.05f)
         },
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "pillGlassTop",
     )
     val glassBottom by animateColorAsState(
@@ -861,12 +871,12 @@ internal fun SelectionPill(
         } else {
             palette.glassBorderBottom.copy(alpha = 0.025f)
         },
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "pillGlassBottom",
     )
     val border by animateColorAsState(
         targetValue = if (selected) palette.accent.copy(alpha = 0.92f) else palette.glassBorderTop.copy(alpha = 0.24f),
-        animationSpec = tween(180),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "pillBorder",
     )
     val surfaceModifier = if (backdrop != null) {

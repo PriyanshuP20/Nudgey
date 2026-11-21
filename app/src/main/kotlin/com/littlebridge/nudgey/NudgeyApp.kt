@@ -95,6 +95,7 @@ import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
@@ -545,27 +546,31 @@ private fun MainScaffold() {
                         .fillMaxSize()
                         .layerBackdrop(navBackdrop),
                     enterTransition = {
-                        val duration = if (navReduceMotion) 0 else NudgeyMotion.StandardMillis
+                        val duration = motionDuration(NudgeyMotion.Standard, navReduceMotion)
                         fadeIn(tween(duration, easing = NudgeyMotion.StandardEasing)) +
                             slideInHorizontally(
                                 animationSpec = tween(duration, easing = NudgeyMotion.StandardEasing),
-                                initialOffsetX = { it / 10 },
+                                initialOffsetX = {
+                                    (it * NudgeyMotion.NavigationSlideFraction).toInt()
+                                },
                             )
                     },
                     exitTransition = {
-                        val duration = if (navReduceMotion) 0 else NudgeyMotion.FastMillis
+                        val duration = motionDuration(NudgeyMotion.Fast, navReduceMotion)
                         fadeOut(tween(duration, easing = NudgeyMotion.StandardEasing))
                     },
                     popEnterTransition = {
-                        val duration = if (navReduceMotion) 0 else NudgeyMotion.FastMillis
+                        val duration = motionDuration(NudgeyMotion.Fast, navReduceMotion)
                         fadeIn(tween(duration, easing = NudgeyMotion.StandardEasing))
                     },
                     popExitTransition = {
-                        val duration = if (navReduceMotion) 0 else NudgeyMotion.StandardMillis
+                        val duration = motionDuration(NudgeyMotion.Standard, navReduceMotion)
                         fadeOut(tween(duration, easing = NudgeyMotion.StandardEasing)) +
                             slideOutHorizontally(
                                 animationSpec = tween(duration, easing = NudgeyMotion.StandardEasing),
-                                targetOffsetX = { it / 10 },
+                                targetOffsetX = {
+                                    (it * NudgeyMotion.NavigationSlideFraction).toInt()
+                                },
                             )
                     },
                 ) {

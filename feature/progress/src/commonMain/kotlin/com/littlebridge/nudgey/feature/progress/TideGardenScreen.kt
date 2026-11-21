@@ -8,7 +8,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -85,6 +84,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.drawOceanFish
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -200,7 +201,10 @@ private fun TideGardenContent(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 7000, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.ShortLoop,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "tideGardenDrift",
@@ -227,7 +231,10 @@ private fun TideGardenContent(
             val sharedScope = this
             AnimatedContent(
                 targetState = selectedStage,
-                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(180)) },
+                transitionSpec = {
+                    fadeIn(tween(motionDuration(NudgeyMotion.Fast, reduceMotion))) togetherWith
+                        fadeOut(tween(motionDuration(NudgeyMotion.Fast, reduceMotion)))
+                },
                 label = "gardenStage",
                 modifier = Modifier.fillMaxSize(),
             ) { stage ->
@@ -430,7 +437,10 @@ private fun ReefHero(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 26000, easing = LinearEasing),
+            animation = tween(
+                durationMillis = NudgeyMotion.Ambient.MaxDrift,
+                easing = NudgeyMotion.Linear,
+            ),
             repeatMode = RepeatMode.Restart,
         ),
         label = "tideGardenFishPhase",
@@ -994,10 +1004,10 @@ private fun GardenUnlockCelebration(
             )
             AnimatedVisibility(
                 visible = revealed,
-                enter = fadeIn(tween(durationMillis = if (reduceMotion) 0 else 240)) +
+                enter = fadeIn(tween(durationMillis = motionDuration(NudgeyMotion.Standard, reduceMotion))) +
                     scaleIn(
                         initialScale = 0.88f,
-                        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 420),
+                        animationSpec = tween(durationMillis = motionDuration(NudgeyMotion.Slow, reduceMotion)),
                     ),
             ) {
                 Column(
