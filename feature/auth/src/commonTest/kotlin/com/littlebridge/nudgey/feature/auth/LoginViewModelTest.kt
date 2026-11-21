@@ -9,6 +9,7 @@ import com.littlebridge.nudgey.core.auth.model.GoogleLinkOutcome
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.ApiState
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
+import com.littlebridge.nudgey.core.common.validation.ValidationError
 import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import kotlinx.coroutines.Dispatchers
@@ -276,4 +277,40 @@ class LoginViewModelTest {
 
         override suspend fun onAuthenticationLost() = Unit
     }
+    @Test
+    fun `google prompt is single-instance and cancellable`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = viewModel(FakeAuthRepository())
+            advanceUntilIdle()
+
+            assertTrue(viewModel.beginGooglePrompt())
+            assertEquals(LoginAction.GOOGLE, viewModel.uiState.value.action)
+            assertFalse(viewModel.beginGooglePrompt())
+
+            viewModel.onGoogleCancelled()
+            assertNull(viewModel.uiState.value.action)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+    @Test
+    fun `submit exposes field errors before calling auth`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = viewModel(FakeAuthRepository())
+            advanceUntilIdle()
+
+            viewModel.submit(signUp = true)
+            advanceUntilIdle()
+
+            assertEquals(ValidationError.BLANK, viewModel.uiState.value.nameError)
+            assertEquals(ValidationError.BLANK, viewModel.uiState.value.emailError)
+            assertEquals(ValidationError.BLANK, viewModel.uiState.value.passwordError)
+            assertFalse(viewModel.uiState.value.isLoading)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
 }
