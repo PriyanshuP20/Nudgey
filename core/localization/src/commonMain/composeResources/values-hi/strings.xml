@@ -1,12 +1,40 @@
 <resources>
     <string name="retry">पुनः प्रयास करें</string>
+    <string name="undo">पूर्ववत करें</string>
+    <string name="refresh">ताज़ा करें</string>
 
+    <string name="nav_today">आज</string>
     <string name="nav_home">होम</string>
     <string name="nav_settings">सेटिंग्स</string>
 
     <string name="home_title">होम</string>
     <string name="home_refresh">रीफ़्रेश करें</string>
+    <!-- Global status banners (UI-06) -->
+    <string name="status_offline_title">आप ऑफ़लाइन हैं</string>
+    <string name="status_offline_body">सहेजा गया कॉन्टेंट अभी भी उपलब्ध है।</string>
+    <string name="status_offline_details">फ़ोकस सेशन, इतिहास और सेटिंग्स इस डिवाइस पर सहेजे जाते हैं। ऑनलाइन होने पर सिंक अपने आप फिर शुरू हो जाएगा।</string>
+    <string name="status_degraded_title">कुछ अपडेट देर से आ रहे हैं</string>
+    <string name="status_degraded_body">सहेजा गया कॉन्टेंट तैयार है। हम पृष्ठभूमि में प्रयास जारी रखेंगे।</string>
+    <string name="status_degraded_details">Nudgey अभी सर्वर से नहीं जुड़ सका। कुछ भी नहीं खोया है और ऐप अपने आप फिर कोशिश करेगा।</string>
+    <string name="status_maintenance_title">रखरखाव जारी है</string>
+    <string name="status_maintenance_body">कुछ ऑनलाइन सुविधाएँ अभी उपलब्ध नहीं हैं।</string>
+    <string name="status_maintenance_details">आपका सहेजा डेटा इस डिवाइस पर रहता है। रखरखाव पूरा होने पर ऑनलाइन सुविधाएँ फिर उपलब्ध होंगी।</string>
+    <string name="status_sync_title">सिंक रुका हुआ है</string>
+    <string name="status_sync_body">आपके बदलाव इस डिवाइस पर सहेजे गए हैं और अपने आप फिर सिंक होंगे।</string>
+    <string name="status_sync_details">Nudgey पृष्ठभूमि में प्रयास जारी रखेगा। कोई डेटा नहीं खोया है।</string>
+    <string name="status_error_title">कुछ लोड नहीं हुआ</string>
+    <string name="status_error_body">अपना कनेक्शन जाँचें और फिर प्रयास करें।</string>
+    <string name="status_error_details">अगर यह बार-बार हो, तो थोड़ी देर बाद फिर प्रयास करें। आपका सहेजा डेटा सुरक्षित है।</string>
+    <string name="status_details">विवरण</string>
+    <string name="status_hide_details">विवरण छिपाएँ</string>
+
     <string name="home_empty">अभी कोई पोस्ट नहीं।</string>
+    <string name="validation_name_required">अपना नाम दर्ज करें।</string>
+    <string name="validation_email_required">अपना ईमेल दर्ज करें।</string>
+    <string name="validation_email_invalid">मान्य ईमेल पता दर्ज करें।</string>
+    <string name="validation_password_required">अपना पासवर्ड दर्ज करें।</string>
+    <string name="validation_password_short">कम से कम 8 अक्षर इस्तेमाल करें।</string>
+    <string name="validation_name_long">80 अक्षर या कम इस्तेमाल करें।</string>
     <string name="error_generic">कुछ गलत हो गया</string>
     <string name="error_network">नेटवर्क त्रुटि</string>
     <string name="error_storage">स्थानीय स्टोरेज त्रुटि</string>
@@ -69,6 +97,10 @@
     <string name="home_demo_notification_body">यह सूचना होम डेमो से आई है। सेटिंग्स खोलने के लिए टैप करें।</string>
 
     <!-- Settings showcase -->
+    <string name="settings_search_hint">सेटिंग्स खोजें</string>
+    <string name="settings_search_clear">खोज साफ़ करें</string>
+    <string name="settings_search_empty">इस खोज से कोई सेटिंग नहीं मिली।</string>
+    <string name="settings_recent">हाल में इस्तेमाल किए गए</string>
     <string name="settings_appearance">रूप-रंग</string>
     <string name="theme_system">सिस्टम</string>
     <string name="theme_forest">फ़ॉरेस्ट</string>
@@ -102,6 +134,21 @@
     <string name="splash_tagline">थोड़ा और आप</string>
 
     <!-- Value propositions -->
+    <string name="onboarding_goal_title">आप यहाँ क्यों आए हैं?</string>
+    <string name="onboarding_goal_subtitle">हम आपका दैनिक प्लान इसी के अनुसार बनाएँगे। इसे बाद में बदल सकते हैं।</string>
+    <string name="onboarding_goal_less_focus">कम फ़ोकस करना</string>
+    <string name="onboarding_goal_less_focus_desc">फ़ोन के साथ शांत संबंध बनाएँ।</string>
+    <string name="onboarding_goal_build_habit">आदत बनाना</string>
+    <string name="onboarding_goal_build_habit_desc">फ़ोकस को दिन का छोटा, दोहराने योग्य हिस्सा बनाएँ।</string>
+    <string name="onboarding_goal_sleep_better">बेहतर नींद</string>
+    <string name="onboarding_goal_sleep_better_desc">जल्दी शांत हों और अपनी शाम बचाएँ।</string>
+    <string name="onboarding_goal_reduce_scrolling">स्क्रॉलिंग कम करना</string>
+    <string name="onboarding_goal_reduce_scrolling_desc">इच्छा पहचानें और कुछ बेहतर चुनें।</string>
+    <string name="onboarding_goal_continue">जारी रखें</string>
+    <string name="onboarding_goal_skip">अभी छोड़ें</string>
+    <string name="value_prop_skip">छोड़ें</string>
+    <string name="value_prop_next">आगे</string>
+    <string name="value_prop_back">पीछे</string>
     <string name="value_prop_cta">शुरू करें</string>
     <string name="value_prop_page_indicator">पेज %1$d / %2$d</string>
     <string name="value_prop_page_1_description">कम बेमतलब स्क्रॉलिंग। ज़्यादा ज़िंदगी। व्यस्तताएँ कम करें, बेहतर आदतें बनाएँ और रोज़ बेहतर महसूस करें।</string>
@@ -249,11 +296,26 @@
     <string name="settings_premium_benefit_1">उन्नत फ़ोकस जानकारी</string>
     <string name="settings_premium_benefit_2">विशेष फ़ॉरेस्ट वातावरण</string>
     <string name="settings_premium_benefit_3">असीमित कस्टम शेड्यूल</string>
+    <string name="settings_digest_title">सूचना सारांश</string>
+    <string name="settings_digest_desc">कम प्राथमिकता वाले अपडेट एक सूचना में बंडल करें।</string>
+    <string name="settings_digest_daily">रोज़</string>
+    <string name="settings_digest_weekly">साप्ताहिक</string>
+    <string name="settings_digest_reminders">रिमाइंडर शामिल करें</string>
+    <string name="settings_digest_reminders_desc">फ़ोकस और ब्रेक रिमाइंडर।</string>
+    <string name="settings_digest_updates">अपडेट शामिल करें</string>
+    <string name="settings_digest_updates_desc">प्रगति, मिशन और घोषणाएँ।</string>
+    <string name="settings_digest_tips">सुझाव शामिल करें</string>
+    <string name="settings_digest_tips_desc">छोटे वेलबीइंग सुझाव।</string>
+    <string name="settings_digest_quiet_hours">शांत घंटे: 22:00–07:00। इस समय सारांश रुक जाते हैं।</string>
     <string name="settings_notifications_dialog_title">सूचनाएँ</string>
     <string name="settings_notifications_dialog_body">अनुमति प्रबंधित करें और Nudgey के रिमाइंडर देखें।</string>
     <string name="settings_notifications_permission_label">अनुमति</string>
     <string name="settings_open_system_settings">सिस्टम सेटिंग्स खोलें</string>
     <string name="settings_dnd_dialog_title">परेशान न करें</string>
+    <string name="settings_dnd_status_granted">पहुँच दी गई</string>
+    <string name="settings_dnd_status_denied">पहुँच आवश्यक</string>
+    <string name="settings_dnd_dialog_granted">Nudgey फ़ोकस सत्रों के दौरान ध्यान भटकाने वाली सूचनाएँ शांत कर सकता है। आप इसे Android की सूचना नीति पहुँच में बदल सकते हैं।</string>
+    <string name="settings_dnd_open_denied">पहुँच दें</string>
     <string name="settings_dnd_dialog_body">फ़ोकस के दौरान व्यवधान शांत करने दें। Android को सूचना नीति पहुँच चाहिए।</string>
     <string name="settings_dnd_open">परेशान न करें सेटिंग्स खोलें</string>
     <string name="settings_keep_dialog_title">फ़ोकस में रखें</string>
@@ -268,6 +330,11 @@
     <string name="settings_backup_dialog_body">आपकी प्रगति स्थानीय रूप से संग्रहीत है। क्लाउड बैकअप और सिंक सक्षम नहीं हैं।</string>
     <string name="settings_about_dialog_title">Nudgey के बारे में</string>
     <string name="settings_about_dialog_body">Nudgey आपको एक शांत और सार्थक दिन के लिए जगह बनाने में मदद करता है।</string>
+    <string name="settings_about_version">संस्करण %1$s (बिल्ड %2$s)</string>
+    <string name="settings_about_licences">ओपन-सोर्स लाइसेंस</string>
+    <string name="settings_about_licences_body">Kotlin, Jetpack Compose, Koin, SQLDelight, Coil, Ktor और Manrope/Inter फ़ॉन्ट्स, अपने-अपने ओपन-सोर्स लाइसेंस के तहत।</string>
+    <string name="settings_copy_diagnostics">डायग्नोस्टिक्स कॉपी करें</string>
+    <string name="settings_diagnostics_copied">डायग्नोस्टिक्स कॉपी हो गया</string>
     <string name="settings_version_label">संस्करण</string>
     <string name="settings_open_access_short">खुली पहुँच</string>
     <string name="settings_back">वापस</string>
@@ -319,6 +386,7 @@
     <string name="progress_garden_continue">जारी रखें</string>
     <string name="progress_garden_view_stage">चरण का विवरण देखें</string>
     <string name="settings_theme_dialog_title">रूप-रंग</string>
+    <string name="settings_language_search">भाषाएँ खोजें</string>
     <string name="settings_language_dialog_title">भाषा</string>
     <string name="focus_settings_title">फ़ोकस मोड</string>
     <string name="focus_settings_subtitle">अपने फ़ोकस सेशन अनुकूलित करें।</string>
@@ -410,6 +478,72 @@
     <string name="profile_achievements_desc">अपने बैज और पड़ाव देखें</string>
     <string name="profile_statistics">आँकड़े</string>
     <string name="profile_statistics_desc">अपनी फ़ोकस यात्रा की जानकारी</string>
+    <string name="today_title">आज</string>
+    <string name="today_dismiss">आज बंद करें</string>
+    <string name="today_focus_title">एक फ़ोकस सत्र</string>
+    <string name="today_focus_minutes">%1$d मिनट</string>
+    <string name="today_streak">%1$d दिन की लय</string>
+    <string name="today_reason_recover">कम ऊर्जा वाले दिन के लिए छोटा, हल्का सत्र।</string>
+    <string name="today_reason_habit">आदत बनाए रखने के लिए छोटा सत्र।</string>
+    <string name="today_reason_wind_down">शांत होने के लिए एक शांत सत्र।</string>
+    <string name="today_reason_reset">फ़ोन उठाने से पहले छोटा ब्रेक।</string>
+    <string name="today_reason_goal_met">आज का लक्ष्य पूरा हुआ। हल्का रखें।</string>
+    <string name="today_start_focus">फ़ोकस शुरू करें</string>
+    <string name="today_activity_title">कुछ और करें</string>
+    <string name="today_try_activity">इसे आज़माएँ</string>
+    <string name="today_mission_title">आज का मिशन</string>
+    <string name="today_view_mission">मिशन देखें</string>
+    <string name="today_all_missions_done">आज के सभी मिशन पूरे हैं।</string>
+    <string name="help_title">सहायता केंद्र</string>
+    <string name="help_subtitle">फ़ोकस, गोपनीयता, सिंक और खाते के छोटे उत्तर। खोज ऑफ़लाइन काम करती है।</string>
+    <string name="help_search">सहायता खोजें</string>
+    <string name="help_empty_title">कोई सहायता लेख नहीं मिला</string>
+    <string name="help_empty_body">छोटा शब्द आज़माएँ या श्रेणी फ़िल्टर हटाएँ।</string>
+    <string name="help_contact">सहायता से संपर्क करें</string>
+    <string name="help_contact_title">सहायता से संपर्क करें?</string>
+    <string name="help_contact_body">हम आपका ईमेल ऐप ऐप संस्करण और डिवाइस मॉडल के साथ खोलेंगे। खाते का कोई विवरण शामिल नहीं होगा।</string>
+    <string name="help_contact_send">ईमेल खोलें</string>
+    <string name="help_category_all">सभी</string>
+    <string name="help_category_focus">फ़ोकस</string>
+    <string name="help_category_notifications">सूचनाएँ</string>
+    <string name="help_category_sync">सिंक</string>
+    <string name="help_category_privacy">गोपनीयता</string>
+    <string name="help_category_data">आपका डेटा</string>
+    <string name="help_category_account">खाता</string>
+    <string name="help_article_focus_title">फ़ोकस सत्र कैसे काम करते हैं</string>
+    <string name="help_article_focus_body">फ़ोकस सत्र समय का एक छोटा हिस्सा सुरक्षित रखता है। टाइमर पृष्ठभूमि में चलता रहता है और सूचना से आप रोक या समाप्त कर सकते हैं। ब्रेक वैकल्पिक हैं और आपकी सेटिंग्स का पालन करते हैं।</string>
+    <string name="help_article_notifications_title">सूचनाएँ शांत क्यों रहती हैं</string>
+    <string name="help_article_notifications_body">Nudgey केवल वही रिमाइंडर भेजता है जो आप चुनते हैं। डू नॉट डिस्टर्ब पहुँच वैकल्पिक है; इसके बिना सत्र चलता रहता है पर अन्य ऐप्स सूचना दे सकते हैं। इसे Android सेटिंग्स में बदल सकते हैं।</string>
+    <string name="help_article_sync_title">ऑफ़लाइन उपयोग और सिंक</string>
+    <string name="help_article_sync_body">सत्र, मिशन और जर्नल ऑफ़लाइन काम करते हैं। साइन इन और ऑनलाइन होने पर समर्थित प्रगति सिंक होती है। सिंक विफल होने पर स्थानीय डेटा डिवाइस पर रहता है और बाद में पुनः प्रयास होता है।</string>
+    <string name="help_article_privacy_title">इस डिवाइस पर क्या रहता है</string>
+    <string name="help_article_privacy_body">आपके जर्नल विचार, इरादे, मूड और स्थानीय प्राथमिकताएँ इस डिवाइस पर रहती हैं, जब तक आप निर्यात न करें या उस डेटा के लिए सिंक न चालू करें। डायग्नोस्टिक्स में नाम, ईमेल या खाता आईडी नहीं होती।</string>
+    <string name="help_article_data_title">डेटा निर्यात, आयात या मिटाएँ</string>
+    <string name="help_article_data_body">सेटिंग्स → डेटा और गोपनीयता से JSON निर्यात, सत्र CSV निर्यात, पिछला बैकअप आयात या स्थानीय डेटा मिटा सकते हैं। आयात मौजूदा डेटा रखता है, डुप्लिकेट आईडी छोड़ता है और लिखने से पहले अमान्य पंक्तियाँ दिखाता है।</string>
+    <string name="help_article_account_title">अतिथि और साइन-इन खाते</string>
+    <string name="help_article_account_body">आप अतिथि के रूप में Nudgey उपयोग कर सकते हैं। खाता बनाने या साइन इन करने पर अतिथि प्रगति साथ आ सकती है; साइन आउट करने पर वह प्रगति इस डिवाइस से हट जाती है। खाता हटाना स्थायी है और पहले पुष्टि मांगता है।</string>
+    <string name="journal_title">फ़ोकस जर्नल</string>
+    <string name="journal_subtitle">अपने फ़ोकस सत्रों के इरादे और विचार खोजें।</string>
+    <string name="journal_search">इरादे, टैग या मूड खोजें</string>
+    <string name="journal_empty_title">अभी कोई जर्नल प्रविष्टि नहीं</string>
+    <string name="journal_empty_body">सत्र से पहले इरादा जोड़ें या बाद में विचार लिखें, फिर यहाँ देखें।</string>
+    <string name="journal_filter_all">सभी</string>
+    <string name="journal_filter_week">7 दिन</string>
+    <string name="journal_filter_month">30 दिन</string>
+    <string name="journal_filter_short">25 मिनट से कम</string>
+    <string name="journal_filter_long">25 मिनट या अधिक</string>
+    <string name="journal_mood_any">कोई भी मूड</string>
+    <string name="journal_tag_any">कोई भी टैग</string>
+    <string name="journal_date_label">तारीख</string>
+    <string name="journal_duration_label">अवधि</string>
+    <string name="journal_mood_label">मूड</string>
+    <string name="journal_tag_label">टैग</string>
+    <string name="journal_intention">इरादा</string>
+    <string name="journal_energy">ऊर्जा</string>
+    <string name="journal_no_intention">कोई इरादा दर्ज नहीं</string>
+    <string name="journal_view_all">सभी देखें</string>
+    <string name="journal_detail_title">जर्नल प्रविष्टि</string>
+    <string name="journal_count">%1$d प्रविष्टियाँ</string>
     <string name="profile_history">फ़ोकस इतिहास</string>
     <string name="profile_history_desc">आपके पिछले सेशन और प्रगति</string>
     <string name="profile_goals">लक्ष्य</string>
@@ -456,6 +590,14 @@
         <item quantity="other">%1$d सेशन प्रतिदिन</item>
     </plurals>
 
+
+    <string name="activity_clear_search">खोज साफ़ करें</string>
+    <string name="activity_clear_filters">फ़िल्टर साफ़ करें</string>
+    <string name="activity_back_to_list">गतिविधियों पर वापस जाएँ</string>
+    <string name="missions_empty_title">अभी यहाँ कुछ नहीं है</string>
+    <string name="missions_view_active">सक्रिय मिशन देखें</string>
+    <string name="progress_garden_empty_title">आपका रीफ़ इंतज़ार कर रहा है</string>
+    <string name="progress_garden_empty_body">कोरल लगाने के लिए अपना पहला फ़ोकस सेशन पूरा करें।</string>
 
     <!-- Missions -->
     <string name="missions_title">मिशन</string>
@@ -638,6 +780,8 @@
     <string name="progress_insight_most_productive_body">आप इस समय सबसे बेहतर फ़ोकस करते हैं।</string>
     <string name="progress_insight_consistency">आप निरंतर हैं</string>
     <string name="progress_insight_consistency_value">आपने %2$d में से %1$d दिन फ़ोकस किया।</string>
+    <string name="progress_chart_view_table">तालिका के रूप में देखें</string>
+    <string name="progress_chart_hide_table">तालिका छिपाएँ</string>
     <string name="progress_chart_empty">आपका पहला फ़ोकस सेशन इस चार्ट को जीवंत करेगा।</string>
     <string name="progress_duration_hours_minutes">%1$dघं %2$dमि</string>
     <string name="progress_duration_hours">%1$dघं</string>
@@ -730,6 +874,8 @@
     <string name="progress_quote_goals_body">सार्थक लक्ष्य बनाएँ। अपनी प्रगति का जश्न मनाएँ।</string>
     <string name="progress_loading">आपकी प्रगति लोड हो रही है…</string>
     <string name="progress_error">प्रगति लोड नहीं हो सकी।</string>
+    <string name="progress_calendar_month_picker">महीना चुनें</string>
+    <string name="progress_calendar_today">आज</string>
     <string name="progress_calendar_previous">पिछला महीना</string>
     <string name="progress_calendar_next">अगला महीना</string>
     <string name="progress_milestone_dialog_title">लय के पड़ाव</string>
@@ -945,6 +1091,8 @@
     <string name="notifications_enable">चालू करें</string>
     <string name="notifications_dismiss">हटाएँ</string>
     <string name="notifications_open_settings">सेटिंग खोलें</string>
+    <string name="notifications_denied_title">सूचनाएँ बंद हैं</string>
+    <string name="notifications_denied_body">आपने सूचनाएँ बंद कर दी हैं। रिमाइंडर, गतिविधि सुझाव और प्रगति अपडेट पाने के लिए उन्हें Android सेटिंग्स में चालू करें।</string>
     <string name="notifications_permission_blocked">सूचनाएँ बंद हैं। Android सेटिंग में चालू करें।</string>
     <string name="notifications_stay_loop_title">जुड़े रहें</string>
     <string name="notifications_stay_loop_body">रिमाइंडर, माइंडफुल नज, गतिविधि सुझाव और ज़रूरी अपडेट पाने के लिए सूचनाएँ चालू करें।</string>
@@ -983,6 +1131,7 @@
     <string name="notifications_mark_read">पढ़ा हुआ करें</string>
     <string name="notifications_mark_unread">बिना पढ़ा करें</string>
     <string name="notifications_delete">हटाएँ</string>
+    <string name="notifications_deleted">सूचना हटा दी गई</string>
     <string name="notifications_action_open">खोलें</string>
     <string name="notifications_action_start">अभी शुरू करें</string>
     <string name="notifications_action_view_progress">प्रगति देखें</string>
@@ -992,6 +1141,9 @@
     <string name="notifications_error_title">सूचनाएँ लोड नहीं हो सकीं</string>
     <string name="notifications_error_body">कृपया फिर कोशिश करें।</string>
     <string name="notifications_unread">बिना पढ़ी सूचना</string>
+    <string name="notifications_select_title">एक सूचना चुनें</string>
+    <string name="notifications_select_body">यहाँ पढ़ने के लिए सूची से कोई आइटम चुनें।</string>
+    <string name="notifications_back_to_list">सूची पर वापस जाएँ</string>
     <string name="notifications_focus_title">माइंडफुल ब्रेक का समय</string>
     <string name="notifications_focus_body">आपने %1$d मिनट ध्यान दिया। छोटी सैर करें या कोई गतिविधि आज़माएँ।</string>
     <string name="notifications_activity_title">माइंडफुल ब्रेक पूरा</string>
@@ -1019,14 +1171,39 @@
     <string name="focus_energy_low">कम</string>
     <string name="focus_energy_steady">स्थिर</string>
     <string name="focus_energy_high">ज़्यादा</string>
+    <string name="focus_preset_title">सत्र की लय</string>
+    <string name="focus_preset_subtitle">एक लय चुनें, फिर नीचे बदलें।</string>
+    <string name="focus_preset_classic">क्लासिक</string>
+    <string name="focus_preset_deep">गहरा</string>
+    <string name="focus_preset_sprint">स्प्रिंट</string>
+    <string name="focus_preset_custom">कस्टम</string>
+    <string name="focus_preset_value">%1$d / %2$d मिनट</string>
+    <string name="focus_preset_custom_desc">अपनी अवधि और ब्रेक</string>
     <string name="focus_intention_pill">%1$s पर ध्यान</string>
     <string name="focus_intention_completed">आपने %1$s पर ध्यान दिया</string>
+    <string name="focus_tag_title">इस सत्र को टैग करें (वैकल्पिक)</string>
+    <string name="focus_tag_study">पढ़ाई</string>
+    <string name="focus_tag_work">काम</string>
+    <string name="focus_tag_creative">रचनात्मक</string>
+    <string name="focus_tag_reading">पढ़ना</string>
     <string name="focus_reflection_title">कैसा महसूस हुआ?</string>
     <string name="focus_reflection_distracted">ध्यान भटका</string>
     <string name="focus_reflection_okay">ठीक</string>
     <string name="focus_reflection_focused">एकाग्र</string>
 
     <!-- Data controls -->
+    <string name="settings_export_csv">सत्र CSV के रूप में निर्यात करें</string>
+    <string name="settings_export_csv_desc">स्प्रेडशीट के लिए सत्र और जर्नल विचार।</string>
+    <string name="settings_import_data">डेटा आयात करें</string>
+    <string name="settings_import_data_desc">Nudgey CSV या JSON से पुनर्स्थापित करें। मौजूदा डेटा रखा जाएगा।</string>
+    <string name="settings_import_preview_title">आयात की समीक्षा</string>
+    <string name="settings_import_preview_body">%1$s · %2$d सत्र · %3$d विचार · %4$d डुप्लिकेट · %5$d अमान्य।
+
+मौजूदा डेटा रखा जाएगा और डुप्लिकेट छोड़े जाएँगे। कुछ भी नहीं मिटेगा।</string>
+    <string name="settings_import_issue">पंक्ति %1$d: %2$s</string>
+    <string name="settings_import_confirm">मान्य पंक्तियाँ आयात करें</string>
+    <string name="settings_import_done">%1$d सत्र और %2$d विचार आयात हुए, %3$d डुप्लिकेट छोड़े गए।</string>
+    <string name="settings_import_failed">वह बैकअप फ़ाइल पढ़ी नहीं जा सकी।</string>
     <string name="settings_export_data">मेरा डेटा निर्यात करें</string>
     <string name="settings_export_data_desc">अपने स्थानीय Nudgey डेटा की JSON कॉपी डाउनलोड करें।</string>
     <string name="settings_delete_data">सारा स्थानीय डेटा हटाएँ</string>
@@ -1087,6 +1264,9 @@
     <!-- Profile details and account deletion -->
     <string name="profile_guest_name">अतिथि</string>
     <string name="profile_no_email">कोई ईमेल नहीं</string>
+    <string name="profile_name_blank">सहेजने के लिए नाम दर्ज करें।</string>
+    <string name="profile_name_too_long">80 अक्षर या कम इस्तेमाल करें।</string>
+    <string name="profile_name_count">%1$d / %2$d</string>
     <string name="profile_photo_desc">प्रोफ़ाइल फ़ोटो</string>
     <string name="profile_name_label">नाम</string>
     <string name="profile_email_label">ईमेल</string>

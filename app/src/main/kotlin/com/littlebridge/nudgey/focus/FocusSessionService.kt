@@ -169,7 +169,7 @@ class FocusSessionService : Service(), KoinComponent {
 
     private companion object {
         const val TAG = "FocusSessionService"
-        const val ACTIVE_REFRESH_MILLIS = 1_000L
-        const val PAUSED_REFRESH_MILLIS = 2_000L
+        const val ACTIVE_REFRESH_MILLIS = 5_000L
+        const val PAUSED_REFRESH_MILLIS = 10_000L
     }
 }

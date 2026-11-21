@@ -6,15 +6,23 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.notification.AppNotification
+import com.littlebridge.nudgey.core.domain.notification.NotificationAction
+import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
+import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -52,6 +60,12 @@ class AdaptiveLayoutTest {
         // Clear any focus state before touching the display override; a hung
         // reset must not leak an active session into the next test.
         resetFocusState()
+        runCatching {
+            runBlocking {
+                val repository = GlobalContext.get().get<NotificationHistoryRepository>()
+                NOTIFICATION_IDS.forEach { repository.delete(it) }
+            }
+        }
         runCatching { setDisplaySize(reset = true) }
         scenario?.close()
         scenario = null
@@ -64,6 +78,8 @@ class AdaptiveLayoutTest {
 
         waitForTag("home_wide")
         composeRule.onNodeWithTag("home_wide", useUnmergedTree = true).assertIsDisplayed()
+        // The landscape home column can place Start Focus below the fold.
+        composeRule.onNodeWithTag("home_start_focus", useUnmergedTree = true).performScrollTo()
         assertMinTarget("home_start_focus")
         assertMinTarget("home_focus_time_value")
         assertMinTarget("rail_home")
@@ -123,6 +139,51 @@ class AdaptiveLayoutTest {
     }
 
     @Test
+    fun landscapeNotificationsAndProfileUseTwoPanes() {
+        setDisplaySize(width = 1340, height = 800)
+        launchApp()
+
+        runBlocking {
+            val repository = GlobalContext.get().get<NotificationHistoryRepository>()
+            repository.delete(NOTIFICATION_IDS[0])
+            repository.delete(NOTIFICATION_IDS[1])
+            repository.add(seedNotification(NOTIFICATION_IDS[0], "Tablet notification one"))
+            repository.add(seedNotification(NOTIFICATION_IDS[1], "Tablet notification two"))
+        }
+
+        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        waitForTag("notifications_wide")
+        assertSideBySide("notifications_list_pane", "notifications_detail_pane")
+        waitForTag("notification_card_${NOTIFICATION_IDS[0]}")
+
+        composeRule.onNodeWithTag(
+            "notification_card_${NOTIFICATION_IDS[0]}",
+            useUnmergedTree = true,
+        ).performClick()
+        waitForTag("notification_detail")
+        // The title appears in both the selected list card and the detail pane.
+        composeRule.onAllNodesWithText("Tablet notification one").assertCountEquals(2)
+
+        // Back closes the detail pane without leaving Notifications.
+        back()
+        waitForTag("notifications_wide")
+        composeRule.onAllNodesWithTag("notification_detail", useUnmergedTree = true)
+            .assertCountEquals(0)
+        composeRule.onNodeWithTag("notifications_screen", useUnmergedTree = true)
+            .assertIsDisplayed()
+
+        back()
+        waitForTag("home_start_focus")
+
+        composeRule.onNodeWithTag("rail_settings", useUnmergedTree = true).performClick()
+        waitForTag("settings_wide")
+        composeRule.onNodeWithTag("settings_profile_preview", useUnmergedTree = true).performClick()
+        waitForTag("profile_wide")
+        assertSideBySide("profile_summary_column", "profile_history_column")
+        waitForTag("profile_history_card")
+    }
+
+    @Test
     fun landscapeFocusUsesSideBySideTimerAndControls() {
         // Start in the wide window so Focus composes its two panes directly
         // instead of reacting to a mid-session display-size change.
@@ -130,7 +191,9 @@ class AdaptiveLayoutTest {
         launchApp()
         resetFocusState()
 
-        composeRule.onNodeWithTag("home_start_focus").performClick()
+        composeRule.onNodeWithTag("home_start_focus", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
         waitForTag("focus_screen")
         waitForTag("focus_pause_resume")
         waitForTag("focus_timer_pane")
@@ -145,6 +208,26 @@ class AdaptiveLayoutTest {
             "Timer pane $timer should sit left of controls $controls",
             timer.left < controls.left && timer.right <= controls.left + 2f,
         )
+    }
+
+    private fun seedNotification(id: String, title: String) = AppNotification(
+        id = id,
+        category = NotificationCategory.REMINDER,
+        title = title,
+        description = "Created by AdaptiveLayoutTest",
+        // Sort ahead of any history left on the device so the row composes
+        // inside the first viewport.
+        createdAtEpochMillis = System.currentTimeMillis() + 10_000L,
+        createdEpochDay = LocalDate.now().toEpochDay(),
+        read = false,
+        action = NotificationAction.None,
+    )
+
+    private fun back() {
+        scenario!!.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
     }
 
     private fun launchApp() {
@@ -218,5 +301,6 @@ class AdaptiveLayoutTest {
     private companion object {
         const val ONBOARDING_PREFS = "nudgey_onboarding"
         const val KEY_VALUE_PROPS_SEEN = "value_props_seen"
+        val NOTIFICATION_IDS = listOf("ui12-1", "ui12-2")
     }
 }

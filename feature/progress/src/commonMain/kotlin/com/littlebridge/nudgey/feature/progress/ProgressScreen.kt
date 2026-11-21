@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +44,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
@@ -56,6 +60,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 /** Destination requested by a route-aware deep link (launcher shortcut). */
 enum class ProgressDeepLink { STREAK, GARDEN }
+
+private val STREAK_MILESTONE_DAYS = setOf(3, 7, 14, 30, 60)
 
 @Composable
 fun ProgressScreen(
@@ -69,12 +75,26 @@ fun ProgressScreen(
 ) {
     val viewModel: ProgressViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val haptics = rememberNudgeyHaptics()
+    var lastLongestStreak by rememberSaveable { mutableIntStateOf(-1) }
     var overlay by remember { mutableStateOf<ProgressOverlay?>(null) }
-    val tabScrollStates = remember {
-        ProgressTab.entries.associateWith { ScrollState(initial = 0) }
+    val tabScrollStates = ProgressTab.entries.associateWith { tab ->
+        rememberSaveable(tab.name, saver = ScrollState.Saver) { ScrollState(0) }
     }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
+    LaunchedEffect(state.loaded, state.streak.longestStreak) {
+        if (!state.loaded) return@LaunchedEffect
+        val longest = state.streak.longestStreak
+        if (lastLongestStreak == -1) {
+            lastLongestStreak = longest
+            return@LaunchedEffect
+        }
+        if (longest > lastLongestStreak && longest in STREAK_MILESTONE_DAYS) {
+            haptics.perform(NudgeyHaptic.STREAK_MILESTONE)
+        }
+        lastLongestStreak = longest
+    }
     LaunchedEffect(deepLinkDestination, state.loaded) {
         val destination = deepLinkDestination ?: return@LaunchedEffect
         if (!state.loaded) return@LaunchedEffect
@@ -94,6 +114,8 @@ fun ProgressScreen(
         else -> ProgressPage(
             bottomPadding = contentBottomPadding,
             scrollState = tabScrollStates.getValue(state.selectedTab),
+            isRefreshing = state.refreshing,
+            onRefresh = viewModel::refreshFromPull,
             modifier = modifier,
         ) {
             val wide = LocalWideContent.current
@@ -102,6 +124,9 @@ fun ProgressScreen(
                 onRangeClick = { overlay = ProgressOverlay.DateRange },
             )
             Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large)) {
+                NudgeyGlobalStatusBanner(
+                    modifier = Modifier.padding(bottom = NudgeySpacing.Small),
+                )
                 ProgressTabs(
                     selected = state.selectedTab,
                     onSelect = viewModel::selectTab,
@@ -116,6 +141,7 @@ fun ProgressScreen(
                         onShareReport = onShareReport,
                         onOpenGarden = { overlay = ProgressOverlay.Garden },
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                        onStartFocus = onStartFocus,
                         wide = wide,
                     )
                     ProgressTab.FOCUS_TIME -> ProgressFocusTab(
@@ -131,6 +157,8 @@ fun ProgressScreen(
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
                         onMilestones = { overlay = ProgressOverlay.Milestones },
                         onStartFocus = onStartFocus,
+                        onCurrentMonth = viewModel::showCurrentMonth,
+                        onMonthClick = { overlay = ProgressOverlay.MonthPicker },
                         wide = wide,
                     )
                     ProgressTab.GOALS -> ProgressGoalsTab(
@@ -163,6 +191,15 @@ fun ProgressScreen(
             },
             onDismiss = { overlay = null },
         )
+        ProgressOverlay.MonthPicker -> MonthPickerDialog(
+            currentMonth = state.currentMonth,
+            selected = state.calendarMonth,
+            onSelect = {
+                viewModel.selectCalendarMonth(it)
+                overlay = null
+            },
+            onDismiss = { overlay = null },
+        )
         ProgressOverlay.Milestones -> MilestonesDialog(
             milestones = state.streak.milestones,
             onDismiss = { overlay = null },
@@ -179,6 +216,10 @@ fun ProgressScreen(
         ProgressOverlay.Garden -> TideGardenDialog(
             overview = state.overview,
             onDismiss = { overlay = null },
+            onStartFocus = {
+                overlay = null
+                onStartFocus()
+            },
         )
         null -> Unit
     }
@@ -188,6 +229,7 @@ private sealed interface ProgressOverlay {
     data object DateRange : ProgressOverlay
     data object ManageGoals : ProgressOverlay
     data object Milestones : ProgressOverlay
+    data object MonthPicker : ProgressOverlay
     data object Garden : ProgressOverlay
     data class Info(val title: String, val body: String) : ProgressOverlay
     data class GoalDetails(val item: GoalItemData) : ProgressOverlay
@@ -312,6 +354,29 @@ private fun GoalStepperButton(
             tint = if (enabled) ProgressColors.Lime else ProgressColors.TextFaint,
             modifier = Modifier.size(20.dp),
         )
+    }
+}
+
+@Composable
+private fun MonthPickerDialog(
+    currentMonth: YearMonth,
+    selected: YearMonth,
+    onSelect: (YearMonth) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ProgressDialog(
+        title = stringResource(Res.string.progress_calendar_month_picker),
+        onDismiss = onDismiss,
+    ) {
+        repeat(12) { offset ->
+            val month = ProgressDates.shiftMonth(currentMonth, -offset)
+            ProgressOptionRow(
+                label = progressMonthYear(month.year, month.month),
+                selected = month == selected,
+                onClick = { onSelect(month) },
+            )
+            Spacer(modifier = Modifier.padding(top = 7.dp))
+        }
     }
 }
 

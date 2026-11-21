@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FormatQuote
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,8 +65,12 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusBanner
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusKind
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyPullToRefresh
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
@@ -175,6 +178,8 @@ internal val LocalProgressGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 internal fun ProgressPage(
     bottomPadding: Dp,
     scrollState: ScrollState,
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -226,7 +231,9 @@ internal fun ProgressPage(
             LocalProgressGlassBackdrop provides glassBackdrop,
             LocalWideContent provides wide,
         ) {
-            Box(
+            NudgeyPullToRefresh(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth()
@@ -402,6 +409,7 @@ internal fun ProgressTabs(
     val labels = ProgressTab.entries.map { it to progressTabLabel(it) }
     val fontScale = LocalDensity.current.fontScale
     val tabHeight = if (fontScale > 1.15f) 56.dp else 44.dp
+    val useGrid = fontScale > 1.4f
     val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
     val shape = RoundedCornerShape(NudgeyRadius.Large)
@@ -418,43 +426,82 @@ internal fun ProgressTabs(
             .clip(shape)
             .background(ProgressColors.GlassSoft)
     }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(track)
-            .clip(shape)
-            .border(1.dp, ProgressColors.Border, shape)
-            .padding(NudgeySpacing.XSmall)
-            .selectableGroup(),
-    ) {
-        labels.forEach { (tab, label) ->
-            val isSelected = tab == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(tabHeight)
-                    .testTag("progress_tab_${tab.name.lowercase()}")
-                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                    .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
-                    .selectable(
-                        selected = isSelected,
-                        role = Role.Tab,
-                        onClick = { onSelect(tab) },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 11.5.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    ),
-                    color = if (isSelected) palette.onAccent else ProgressColors.TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+    val container = modifier
+        .fillMaxWidth()
+        .then(track)
+        .clip(shape)
+        .border(1.dp, ProgressColors.Border, shape)
+        .padding(NudgeySpacing.XSmall)
+        .selectableGroup()
+    if (useGrid) {
+        // Two columns keep every label readable at 200% text on a phone.
+        Column(modifier = container, verticalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall)) {
+            labels.chunked(2).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall),
+                ) {
+                    row.forEach { (tab, label) ->
+                        ProgressTabItem(
+                            label = label,
+                            selected = tab == selected,
+                            onClick = { onSelect(tab) },
+                            tabHeight = tabHeight,
+                            palette = palette,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        Row(modifier = container) {
+            labels.forEach { (tab, label) ->
+                ProgressTabItem(
+                    label = label,
+                    selected = tab == selected,
+                    onClick = { onSelect(tab) },
+                    tabHeight = tabHeight,
+                    palette = palette,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ProgressTabItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    tabHeight: Dp,
+    palette: com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette,
+    modifier: Modifier = Modifier,
+) {
+    val isSelected = selected
+    Box(
+        modifier = modifier
+            .height(tabHeight)
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
+            .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
+            .selectable(
+                selected = isSelected,
+                role = Role.Tab,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = 11.5.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = if (isSelected) palette.onAccent else ProgressColors.TextMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -691,10 +738,9 @@ internal fun shouldShareNoPriorNote(noPriorCount: Int): Boolean = noPriorCount >
  * switches to two columns above 1.15x; these heights keep labels and trends
  * from clipping at the 130–200% accessibility range.
  */
-internal fun progressMetricCardHeight(fontScale: Float): Dp = when {
-    fontScale >= 1.6f -> 236.dp
-    fontScale > 1.15f -> 196.dp
-    else -> 154.dp
+internal fun progressMetricCardHeight(fontScale: Float): Dp {
+    val scale = fontScale.coerceIn(1f, 2f)
+    return (154f + (scale - 1f) * 130f).dp
 }
 
 @Composable
@@ -1146,6 +1192,7 @@ internal fun ProgressOptionRow(
                 if (selected) ProgressColors.Lime.copy(alpha = 0.35f) else ProgressColors.BorderSoft,
                 RoundedCornerShape(NudgeyRadius.Medium),
             )
+            .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = NudgeySpacing.Large, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1200,36 +1247,15 @@ internal fun ProgressError(
             .padding(bottom = bottomPadding),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = stringResource(Res.string.progress_error),
-                style = MaterialTheme.typography.bodyMedium,
-                color = ProgressColors.TextMuted,
-            )
-            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                    .background(ProgressColors.Lime.copy(alpha = 0.14f))
-                    .border(1.dp, ProgressColors.Lime.copy(alpha = 0.35f), RoundedCornerShape(NudgeyRadius.Medium))
-                    .clickable(role = Role.Button, onClick = onRetry)
-                    .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = null,
-                    tint = ProgressColors.Lime,
-                    modifier = Modifier.size(17.dp),
-                )
-                Text(
-                    text = stringResource(Res.string.retry),
-                    modifier = Modifier.padding(start = 6.dp),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = ProgressColors.Lime,
-                )
-            }
-        }
+        NudgeyStatusBanner(
+            kind = NudgeyStatusKind.ERROR,
+            title = stringResource(Res.string.error_generic),
+            message = stringResource(Res.string.progress_error),
+            onAction = onRetry,
+            modifier = Modifier
+                .padding(horizontal = NudgeySpacing.XLarge)
+                .widthIn(max = 460.dp),
+        )
     }
 }
 

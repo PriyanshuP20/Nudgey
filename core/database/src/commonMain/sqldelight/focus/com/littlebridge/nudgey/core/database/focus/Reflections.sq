@@ -3,6 +3,7 @@ CREATE TABLE focus_reflection (
     intention TEXT,
     energy TEXT,
     mood TEXT,
+    tag TEXT,
     updated_at_epoch_ms INTEGER NOT NULL
 );
 
@@ -14,6 +15,16 @@ INSERT OR IGNORE INTO focus_reflection(
 updateReflectionIntention:
 UPDATE focus_reflection
 SET intention = ?, energy = ?, updated_at_epoch_ms = ?
+WHERE session_id = ?;
+
+insertReflectionTag:
+INSERT OR IGNORE INTO focus_reflection(
+    session_id, intention, energy, mood, tag, updated_at_epoch_ms
+) VALUES (?, NULL, NULL, NULL, ?, ?);
+
+updateReflectionTag:
+UPDATE focus_reflection
+SET tag = ?, updated_at_epoch_ms = ?
 WHERE session_id = ?;
 
 insertReflectionMood:
@@ -28,6 +39,21 @@ WHERE session_id = ?;
 
 selectReflection:
 SELECT * FROM focus_reflection WHERE session_id = ? LIMIT 1;
+
+selectAllReflections:
+SELECT * FROM focus_reflection;
+
+upsertReflection:
+INSERT OR REPLACE INTO focus_reflection(
+    session_id, intention, energy, mood, tag, updated_at_epoch_ms
+) VALUES (?, ?, ?, ?, ?, ?);
+
+selectJournal:
+SELECT r.session_id, r.intention, r.energy, r.mood, r.tag,
+    s.completed_at_epoch_ms, s.completed_epoch_day, s.duration_ms
+FROM focus_reflection r
+JOIN focus_completed_session s ON s.id = r.session_id
+ORDER BY s.completed_at_epoch_ms DESC;
 
 deleteAllReflections:
 DELETE FROM focus_reflection;

@@ -9,3 +9,10 @@ plugins {
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.sqldelight) apply false
 }
+
+tasks.register<Exec>("motionAudit") {
+    group = "verification"
+    description = "Audits animated composables for reduced-motion coverage."
+    workingDir = rootDir
+    commandLine("bash", "scripts/audit_motion.sh")
+}

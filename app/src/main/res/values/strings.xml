@@ -13,4 +13,6 @@
         <item quantity="other">%1$d days streak</item>
     </plurals>
     <string name="widget_start">Start focus</string>
+    <string name="notification_digest_title">Your Nudgey digest</string>
+    <string name="notification_digest_body">%1$d updates waiting (%2$s)</string>
 </resources>

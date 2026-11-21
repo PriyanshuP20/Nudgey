@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,16 +26,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
@@ -53,12 +55,11 @@ fun NudgeyNavigationRail(
 ) {
     if (items.isEmpty()) return
     val palette = nudgeyTheme().palette
-    val hapticsEnabled = LocalHapticsEnabled.current
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberNudgeyHaptics()
     val nav = palette.nav
     Box(
         modifier = modifier
-            .width(88.dp)
+            .width(112.dp)
             .fillMaxHeight()
             .statusBarsPadding()
             .navigationBarsPadding()
@@ -75,7 +76,8 @@ fun NudgeyNavigationRail(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = NudgeySpacing.XLarge, horizontal = NudgeySpacing.Small)
-                .selectableGroup(),
+                .selectableGroup()
+                        .focusGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         ) {
@@ -102,14 +104,13 @@ fun NudgeyNavigationRail(
                             },
                             shape = RoundedCornerShape(NudgeyRadius.Large),
                         )
+                        .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Large))
                         .selectable(
                             selected = selected,
                             enabled = item.enabled,
                             role = Role.Tab,
                             onClick = {
-                                if (hapticsEnabled) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
+                                haptics.perform(NudgeyHaptic.NAVIGATION)
                                 onSelect(item)
                             },
                         )
@@ -134,7 +135,7 @@ fun NudgeyNavigationRail(
                     Text(
                         text = item.label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
+                            fontSize = 9.5.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
                         color = when {
@@ -143,6 +144,10 @@ fun NudgeyNavigationRail(
                             else -> nav.inactiveLabel
                         },
                         maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Visible,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }

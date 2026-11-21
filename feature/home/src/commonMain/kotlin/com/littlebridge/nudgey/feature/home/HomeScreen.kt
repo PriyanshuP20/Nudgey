@@ -1,5 +1,15 @@
 package com.littlebridge.nudgey.feature.home
 
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
+import androidx.compose.animation.core.tween
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassEffects
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -42,7 +52,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.LocalFireDepartment
@@ -94,7 +104,17 @@ import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.nudgeySpring
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyReadingMaxWidth
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedKeys
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
@@ -155,18 +175,35 @@ fun HomeScreen(
         FocusStatsCalculator.shouldOfferTideReset(streakDays, bestStreakDays)
 
     val homeBackdrop = rememberLayerBackdrop()
+    val homeScroll = rememberScrollState()
+    val scrolling by remember { derivedStateOf { homeScroll.isScrollInProgress } }
+    SideEffect { NudgeyGlassEffects.simplified = scrolling }
+    DisposableEffect(Unit) {
+        onDispose { NudgeyGlassEffects.simplified = false }
+    }
 
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
-        HomeBackdrop(modifier = Modifier.layerBackdrop(homeBackdrop))
-        OceanWaterLighting(modifier = Modifier.fillMaxSize())
-        OceanHomeAquarium(
-            totalFocusSessions = totalFocusSessions,
-            modifier = Modifier.fillMaxSize(),
+        HomeBackdrop(
+            modifier = if (scrolling) Modifier else Modifier.layerBackdrop(homeBackdrop),
         )
-        ForestHomeGrove(
-            totalFocusSessions = totalFocusSessions,
+        AnimatedVisibility(
+            visible = !scrolling,
+            enter = fadeIn(tween(280)),
+            exit = fadeOut(tween(140)),
             modifier = Modifier.fillMaxSize(),
-        )
+        ) {
+            NudgeyDeferredArt(modifier = Modifier.fillMaxSize()) {
+                OceanWaterLighting(modifier = Modifier.fillMaxSize())
+                OceanHomeAquarium(
+                    totalFocusSessions = totalFocusSessions,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                ForestHomeGrove(
+                    totalFocusSessions = totalFocusSessions,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth > maxHeight && maxWidth >= 700.dp
@@ -178,16 +215,20 @@ fun HomeScreen(
                             WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
                         ),
                     )
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(homeScroll)
                     .padding(horizontal = NudgeySpacing.Large)
                     .padding(top = NudgeySpacing.Small, bottom = NudgeySpacing.XXLarge + bottomContentPadding)
                     .testTag("home_scroll"),
             ) {
+                NudgeyGlobalStatusBanner(
+                    modifier = Modifier.padding(bottom = NudgeySpacing.Small),
+                )
                 HomeHeader(
                     greeting = greeting,
                     sessionsToday = sessionsToday,
                     dailyGoalSessions = dailyGoalSessions,
                     backdrop = homeBackdrop,
+                    sharedTransition = sharedTransition,
                     onNotificationsClick = onNotificationsClick,
                     onProfileClick = onProfileClick,
                 )
@@ -212,6 +253,7 @@ fun HomeScreen(
                             FocusCard(
                                 onStartFocus = onStartFocus,
                                 focusDurationMinutes = focusDurationMinutes,
+                                sharedTransition = sharedTransition,
                             )
                         }
                         Column(modifier = Modifier.weight(0.9f)) {
@@ -252,6 +294,7 @@ fun HomeScreen(
                     FocusCard(
                         onStartFocus = onStartFocus,
                         focusDurationMinutes = focusDurationMinutes,
+                        sharedTransition = sharedTransition,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     HomeStats(
@@ -441,6 +484,7 @@ private fun HomeIntro(
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
             text = stringResource(Res.string.home_subtitle),
+            modifier = Modifier.widthIn(max = NudgeyReadingMaxWidth),
             style = MaterialTheme.typography.bodyLarge,
             color = palette.textMid,
         )
@@ -600,7 +644,7 @@ private fun HomeActivities(
                     color = palette.accentInk,
                 )
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowRight,
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = palette.accentInk,
                     modifier = Modifier.size(18.dp),
@@ -684,7 +728,9 @@ private fun DailyGoalHeader(
     greeting: String,
     sessionsToday: Int,
     dailyGoalSessions: Int,
+    sharedTransition: NudgeySharedTransition?,
     modifier: Modifier = Modifier,
+    showGreeting: Boolean = true,
 ) {
     val palette = nudgeyTheme().palette
     val fontScale = LocalDensity.current.fontScale
@@ -692,6 +738,7 @@ private fun DailyGoalHeader(
     val goal = dailyGoalSessions.coerceAtLeast(1)
     val progress by animateFloatAsState(
         targetValue = (sessionsToday.toFloat() / goal).coerceIn(0f, 1f),
+        animationSpec = nudgeySpring(),
         label = "dailyGoalProgress",
     )
     Row(
@@ -699,7 +746,9 @@ private fun DailyGoalHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(ringSize),
+            modifier = Modifier
+                .size(ringSize)
+                .nudgeySharedElement(sharedTransition, NudgeySharedKeys.FocusOrb),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -736,11 +785,13 @@ private fun DailyGoalHeader(
         }
         Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column {
-            Text(
-                text = greeting,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = palette.textHigh,
-            )
+            if (showGreeting) {
+                Text(
+                    text = greeting,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = palette.textHigh,
+                )
+            }
             Text(
                 text = stringResource(Res.string.profile_goal_title),
                 style = MaterialTheme.typography.bodySmall,
@@ -756,22 +807,74 @@ private fun HomeHeader(
     sessionsToday: Int,
     dailyGoalSessions: Int,
     backdrop: Backdrop,
+    sharedTransition: NudgeySharedTransition?,
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DailyGoalHeader(
-            greeting = greeting,
-            sessionsToday = sessionsToday,
-            dailyGoalSessions = dailyGoalSessions,
-            modifier = Modifier.weight(1f),
-        )
+    val fontScale = LocalDensity.current.fontScale
+    if (fontScale > 1.3f) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = greeting,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = palette.textHigh,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                HomeHeaderActions(
+                    backdrop = backdrop,
+                    onNotificationsClick = onNotificationsClick,
+                    onProfileClick = onProfileClick,
+                )
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            DailyGoalHeader(
+                greeting = greeting,
+                sessionsToday = sessionsToday,
+                dailyGoalSessions = dailyGoalSessions,
+                sharedTransition = sharedTransition,
+                showGreeting = false,
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DailyGoalHeader(
+                greeting = greeting,
+                sessionsToday = sessionsToday,
+                dailyGoalSessions = dailyGoalSessions,
+                sharedTransition = sharedTransition,
+                modifier = Modifier.weight(1f),
+            )
+            HomeHeaderActions(
+                backdrop = backdrop,
+                onNotificationsClick = onNotificationsClick,
+                onProfileClick = onProfileClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeHeaderActions(
+    backdrop: Backdrop,
+    onNotificationsClick: () -> Unit,
+    onProfileClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
-            IconButton(
+            NudgeyIconButton(
+                icon = Icons.Outlined.Notifications,
+                contentDescription = stringResource(Res.string.home_notifications),
                 onClick = onNotificationsClick,
                 modifier = Modifier
                     .size(48.dp)
@@ -782,14 +885,8 @@ private fun HomeHeader(
                     )
                     .clip(CircleShape)
                     .border(1.dp, palette.glassBorderTop, CircleShape),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Notifications,
-                    contentDescription = stringResource(Res.string.home_notifications),
-                    tint = palette.textHigh,
-                    modifier = Modifier.size(23.dp),
-                )
-            }
+                tint = palette.textHigh,
+            )
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -799,25 +896,29 @@ private fun HomeHeader(
             )
         }
         Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .homeGlassCircle(
-                    backdrop = backdrop,
-                    tintTop = palette.glassTintTop.copy(alpha = 0.34f),
-                    tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
+        val profileLabel = stringResource(Res.string.home_profile)
+        NudgeyTooltip(text = profileLabel) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .homeGlassCircle(
+                        backdrop = backdrop,
+                        tintTop = palette.glassTintTop.copy(alpha = 0.34f),
+                        tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
+                    )
+                    .clip(CircleShape)
+                    .border(1.dp, palette.glassBorderTop, CircleShape)
+                    .nudgeyFocusRing(CircleShape)
+                    .clickable(role = Role.Button, onClick = onProfileClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Person,
+                    contentDescription = profileLabel,
+                    tint = palette.textHigh,
+                    modifier = Modifier.size(26.dp),
                 )
-                .clip(CircleShape)
-                .border(1.dp, palette.glassBorderTop, CircleShape)
-                .clickable(onClick = onProfileClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Person,
-                contentDescription = stringResource(Res.string.home_profile),
-                tint = palette.textHigh,
-                modifier = Modifier.size(26.dp),
-            )
+            }
         }
     }
 }
@@ -826,6 +927,7 @@ private fun HomeHeader(
 private fun FocusCard(
     onStartFocus: () -> Unit,
     focusDurationMinutes: Int,
+    sharedTransition: NudgeySharedTransition?,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -879,17 +981,32 @@ private fun FocusCard(
                     ),
             )
             Column(modifier = Modifier.padding(NudgeySpacing.XLarge)) {
-                Text(
-                    text = stringResource(Res.string.home_start_break),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.accentInk,
-                    letterSpacing = 1.4.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(Res.string.home_start_break),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.accentInk,
+                        letterSpacing = 1.4.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    NudgeyLogo(
+                        size = 36.dp,
+                        modifier = Modifier.nudgeySharedElement(
+                            sharedTransition,
+                            NudgeySharedKeys.FocusMark,
+                        ),
+                    )
+                }
                 Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                 Text(
                     text = stringResource(Res.string.home_hero_title, focusDurationMinutes),
-                    modifier = Modifier.widthIn(max = 255.dp),
+                    modifier = Modifier
+                        .widthIn(max = 255.dp)
+                        .nudgeySharedElement(
+                            sharedTransition,
+                            NudgeySharedKeys.FocusTitle,
+                        ),
                     style = MaterialTheme.typography.headlineLarge,
                     color = palette.textHigh,
                 )
@@ -930,15 +1047,20 @@ private fun FocusCard(
 @Composable
 private fun StartFocusButton(onClick: () -> Unit) {
     val palette = nudgeyTheme().palette
+    val haptics = rememberNudgeyHaptics()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.98f else 1f,
-        animationSpec = spring(stiffness = 600f, dampingRatio = 0.78f),
+        animationSpec = nudgeySpring(
+            dampingRatio = NudgeyMotion.PressSpringDamping,
+            stiffness = NudgeyMotion.PressSpringStiffness,
+        ),
         label = "startFocusScale",
     )
     val elevation by animateDpAsState(
         targetValue = if (pressed) 2.dp else 7.dp,
+        animationSpec = nudgeySpring(),
         label = "startFocusElevation",
     )
     Box(
@@ -953,10 +1075,14 @@ private fun StartFocusButton(onClick: () -> Unit) {
             .shadow(elevation = elevation, shape = RoundedCornerShape(50), clip = false)
             .clip(RoundedCornerShape(50))
             .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
+            .nudgeyFocusRing(RoundedCornerShape(50))
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
-                onClick = onClick,
+                onClick = {
+                    haptics.perform(NudgeyHaptic.TIMER_START)
+                    onClick()
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -986,7 +1112,7 @@ private fun StartFocusButton(onClick: () -> Unit) {
                 color = palette.onAccent,
             )
             Icon(
-                imageVector = Icons.Default.KeyboardArrowRight,
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = palette.onAccent,
             )
@@ -1117,9 +1243,14 @@ private fun ActivityCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
+    val fontScale = LocalDensity.current.fontScale
+    // Keep the card readable at large font scales instead of breaking words in
+    // a fixed 84dp column; the row scrolls, so extra width is fine.
+    val cardWidth = (84 * fontScale.coerceIn(1f, 1.6f)).dp
+    val titleMaxLines = if (fontScale > 1.2f) 3 else 2
     Column(
         modifier = modifier
-            .width(84.dp)
+            .width(cardWidth)
             .homeGlassCard(
                 backdrop = backdrop,
                 shape = RoundedCornerShape(NudgeyRadius.Large),
@@ -1212,7 +1343,7 @@ private fun ActivityCard(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = palette.textHigh,
-                maxLines = 2,
+                maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.heightIn(min = 30.dp),
             )

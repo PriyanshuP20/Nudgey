@@ -9,6 +9,7 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -19,14 +20,18 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val REFRESH_FEEDBACK_MILLIS = 450L
+
 data class NotificationsUiState(
     val permissionGranted: Boolean = false,
     val canRequestPermission: Boolean = false,
+    val permissionDenied: Boolean = false,
     val permissionPromptDismissed: Boolean = false,
     val selectedCategory: NotificationCategory? = null,
     val notifications: List<AppNotification> = emptyList(),
     val loaded: Boolean = false,
     val failed: Boolean = false,
+    val refreshing: Boolean = false,
     val nowEpochMillis: Long = 0L,
     val todayEpochDay: Long = 0L,
 ) {
@@ -50,7 +55,10 @@ class NotificationsViewModel(
     private val _actions = MutableSharedFlow<NotificationAction>(extraBufferCapacity = 1)
     val actions: SharedFlow<NotificationAction> = _actions.asSharedFlow()
 
-    /** Emits the cleared snapshot so the UI can offer an undo action. */
+    /**
+     * Emits the removed notification(s) so the UI can restore them exactly.
+     * A single delete emits one item; clear-all emits the whole snapshot.
+     */
     private val _undoEvents = MutableSharedFlow<List<AppNotification>>(extraBufferCapacity = 1)
     val undoEvents: SharedFlow<List<AppNotification>> = _undoEvents.asSharedFlow()
 
@@ -72,6 +80,7 @@ class NotificationsViewModel(
             it.copy(
                 permissionGranted = granted,
                 canRequestPermission = permissionController.canRequestPermission(),
+                permissionDenied = !granted && permissionController.wasRequested(),
                 permissionPromptDismissed = permissionController.isPromptDismissed(),
                 nowEpochMillis = clock.epochMillis(),
                 todayEpochDay = clock.localEpochDay(),
@@ -132,8 +141,10 @@ class NotificationsViewModel(
     }
 
     fun delete(id: String) {
+        val removed = _state.value.notifications.firstOrNull { it.id == id } ?: return
         viewModelScope.launch {
             runCatching { history.delete(id) }
+                .onSuccess { _undoEvents.emit(listOf(removed)) }
                 .onFailure { _state.update { it.copy(failed = true) } }
         }
     }
@@ -163,9 +174,27 @@ class NotificationsViewModel(
     }
 
     fun retry() {
-        _state.update { it.copy(failed = false, loaded = false) }
+        _state.update { it.copy(failed = false, loaded = false, refreshing = false) }
         observeHistory()
         refreshPermission()
+    }
+
+    /**
+     * Pull-to-refresh re-reads the permission state and re-subscribes to the
+     * local history. A second pull while the indicator is visible is ignored,
+     * so the feed never opens two observers at once.
+     */
+    fun refreshFromPull() {
+        if (_state.value.refreshing) return
+        viewModelScope.launch {
+            _state.update { it.copy(refreshing = true) }
+            refreshPermission()
+            observeHistory()
+            // Local history answers immediately; keep the indicator visible
+            // long enough for the gesture to feel acknowledged.
+            delay(REFRESH_FEEDBACK_MILLIS)
+            _state.update { it.copy(refreshing = false) }
+        }
     }
 
     private fun markRead(id: String) {

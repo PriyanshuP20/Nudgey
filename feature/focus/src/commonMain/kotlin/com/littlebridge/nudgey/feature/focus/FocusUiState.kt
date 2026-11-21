@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.feature.focus
 
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusEnergy
+import com.littlebridge.nudgey.core.domain.focus.FocusPreset
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 
@@ -16,6 +17,7 @@ enum class FocusError { START_FAILED, PAUSE_FAILED, RESUME_FAILED, COMPLETE_FAIL
 data class FocusUiState(
     val phase: FocusPhase = FocusPhase.READY,
     val durationMinutes: Int = 25,
+    val focusPreset: FocusPreset = FocusPreset.CLASSIC,
     val remainingMillis: Long = 25L * 60_000L,
     val progress: Float = 0f,
     val notificationToggle: FocusToggleState = FocusToggleState.OFF,
@@ -41,6 +43,7 @@ data class FocusUiState(
     val intention: String = "",
     val energy: FocusEnergy? = null,
     val reflectionMood: FocusReflectionMood? = null,
+    val reflectionTag: String? = null,
 ) {
     val isPaused: Boolean get() = phase == FocusPhase.PAUSED
     val isCompleted: Boolean get() = phase == FocusPhase.COMPLETED

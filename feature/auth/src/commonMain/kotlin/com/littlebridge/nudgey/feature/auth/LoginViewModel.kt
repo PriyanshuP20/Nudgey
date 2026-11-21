@@ -8,6 +8,11 @@ import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.ApiState
 import com.littlebridge.nudgey.core.common.AppError
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
+import com.littlebridge.nudgey.core.common.validation.ValidationError
+import com.littlebridge.nudgey.core.common.validation.ValidationResult
+import com.littlebridge.nudgey.core.common.validation.validateDisplayName
+import com.littlebridge.nudgey.core.common.validation.validateEmail
+import com.littlebridge.nudgey.core.common.validation.validatePassword
 import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +29,9 @@ data class LoginUiState(
     val password: String = "",
     val action: LoginAction? = null,
     val error: AppError? = null,
+    val nameError: ValidationError? = null,
+    val emailError: ValidationError? = null,
+    val passwordError: ValidationError? = null,
     val onDevice: Boolean = false,
     val completed: Boolean = false,
     val linkCollision: Boolean = false,
@@ -58,20 +66,34 @@ class LoginViewModel(
     }
 
     fun onNameChange(value: String) = _uiState.update {
-        it.copy(name = value, error = null, linkCollision = false)
+        it.copy(name = value, nameError = null, error = null, linkCollision = false)
     }
 
     fun onEmailChange(value: String) = _uiState.update {
-        it.copy(email = value, error = null, linkCollision = false)
+        it.copy(email = value, emailError = null, error = null, linkCollision = false)
     }
 
     fun onPasswordChange(value: String) = _uiState.update {
-        it.copy(password = value, error = null, linkCollision = false)
+        it.copy(password = value, passwordError = null, error = null, linkCollision = false)
     }
 
     fun submit(signUp: Boolean = false) {
         val state = _uiState.value
-        if (!validate(state, requireName = signUp)) return
+        val nameError = if (signUp) (validateDisplayName(state.name) as? ValidationResult.Invalid)?.error else null
+        val emailError = (validateEmail(state.email) as? ValidationResult.Invalid)?.error
+        val passwordError = if (signUp) {
+            (validatePassword(state.password) as? ValidationResult.Invalid)?.error
+        } else if (state.password.isBlank()) {
+            ValidationError.BLANK
+        } else {
+            null
+        }
+        if (nameError != null || emailError != null || passwordError != null) {
+            _uiState.update {
+                it.copy(nameError = nameError, emailError = emailError, passwordError = passwordError)
+            }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(action = LoginAction.EMAIL, error = null) }
             if (signUp) {
@@ -128,7 +150,7 @@ class LoginViewModel(
     }
 
     fun linkWithGoogle(idToken: String) {
-        if (_uiState.value.isLoading) return
+        if (_uiState.value.isLoading && _uiState.value.action != LoginAction.GOOGLE) return
         viewModelScope.launch {
             _uiState.update {
                 it.copy(action = LoginAction.GOOGLE, error = null, linkCollision = false)
@@ -148,11 +170,27 @@ class LoginViewModel(
         }
     }
 
+    /**
+     * Marks the Google sheet as open so the button shows progress and cannot
+     * launch a second credential request.
+     */
+    fun beginGooglePrompt(): Boolean {
+        if (_uiState.value.isLoading) return false
+        _uiState.update { it.copy(action = LoginAction.GOOGLE, error = null) }
+        return true
+    }
+
+    fun onGoogleCancelled() {
+        if (_uiState.value.action == LoginAction.GOOGLE) {
+            _uiState.update { it.copy(action = null) }
+        }
+    }
+
     fun signInWithGoogle(
         idToken: String,
         guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,
     ) {
-        if (_uiState.value.isLoading) return
+        if (_uiState.value.isLoading && _uiState.value.action != LoginAction.GOOGLE) return
         pendingGoogleToken = idToken
         pendingGooglePolicy = guestProgressPolicy
         viewModelScope.launch {
@@ -245,7 +283,7 @@ class LoginViewModel(
     }
 
     fun onGoogleError() {
-        _uiState.update { it.copy(error = AuthError.Unknown()) }
+        _uiState.update { it.copy(action = null, error = AuthError.Unknown()) }
     }
 
     fun clearLinkCollision() {

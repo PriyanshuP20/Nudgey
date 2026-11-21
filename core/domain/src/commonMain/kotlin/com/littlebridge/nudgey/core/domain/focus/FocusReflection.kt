@@ -15,4 +15,19 @@ data class FocusReflection(
     val intention: String? = null,
     val energy: FocusEnergy? = null,
     val mood: FocusReflectionMood? = null,
+    val tag: String? = null,
 )
+
+/** One focus session joined with its local reflection, for the journal. */
+data class FocusJournalEntry(
+    val sessionId: String,
+    val completedAtEpochMillis: Long,
+    val completedEpochDay: Long,
+    val durationMillis: Long,
+    val intention: String?,
+    val energy: FocusEnergy?,
+    val mood: FocusReflectionMood?,
+    val tag: String?,
+) {
+    val durationMinutes: Int get() = (durationMillis / 60_000L).toInt()
+}

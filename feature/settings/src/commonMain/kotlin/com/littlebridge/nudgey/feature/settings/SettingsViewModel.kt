@@ -15,6 +15,10 @@ import com.littlebridge.nudgey.core.common.NetworkConfig
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestFrequency
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestPreferences
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestScheduler
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettings
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -64,10 +68,13 @@ data class SettingsUiState(
     val reduceMotion: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val apiBaseUrl: String = "",
+    val notificationDigest: NotificationDigestPreferences = NotificationDigestPreferences(),
 )
 
 class SettingsViewModel(
     private val notificationPermissionController: NotificationPermissionController,
+    private val notificationDigestSettings: NotificationDigestSettings,
+    private val notificationDigestScheduler: NotificationDigestScheduler,
     private val authRepository: AuthRepository,
     private val syncCoordinator: SyncCoordinator,
     private val userDataManager: UserDataManager,
@@ -112,6 +119,7 @@ class SettingsViewModel(
             reduceMotion = motionPreferences.reduceMotion.value,
             hapticsEnabled = motionPreferences.hapticsEnabled.value,
             apiBaseUrl = networkConfig.baseUrl,
+            notificationDigest = notificationDigestSettings.load(),
         ),
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -228,6 +236,33 @@ class SettingsViewModel(
 
     fun setThemeChoice(choice: ThemeChoice) {
         themeController.setChoice(choice)
+    }
+
+    fun setDigestEnabled(enabled: Boolean) = updateDigest {
+        it.copy(enabled = enabled)
+    }
+
+    fun setDigestFrequency(frequency: NotificationDigestFrequency) = updateDigest {
+        it.copy(frequency = frequency)
+    }
+
+    fun setDigestReminders(enabled: Boolean) = updateDigest {
+        it.copy(includeReminders = enabled)
+    }
+
+    fun setDigestUpdates(enabled: Boolean) = updateDigest {
+        it.copy(includeUpdates = enabled)
+    }
+
+    fun setDigestTips(enabled: Boolean) = updateDigest {
+        it.copy(includeTips = enabled)
+    }
+
+    private fun updateDigest(transform: (NotificationDigestPreferences) -> NotificationDigestPreferences) {
+        val updated = transform(_uiState.value.notificationDigest)
+        _uiState.update { it.copy(notificationDigest = updated) }
+        notificationDigestSettings.save(updated)
+        notificationDigestScheduler.schedule(updated)
     }
 
     fun refreshNotificationPermission() {

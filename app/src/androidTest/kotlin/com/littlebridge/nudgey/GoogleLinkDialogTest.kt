@@ -20,6 +20,8 @@ import com.littlebridge.nudgey.core.common.ApiState
 import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
+import com.littlebridge.nudgey.core.domain.backup.CsvImportPreview
+import com.littlebridge.nudgey.core.domain.backup.CsvImportResult
 import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.feature.auth.LoginScreen
@@ -95,6 +97,10 @@ class GoogleLinkDialogTest {
 
     private class FakeUserData : UserDataManager {
         override suspend fun exportJson(): String = "{}"
+        override suspend fun exportCsv(): String = ""
+        override suspend fun previewImport(content: String): CsvImportPreview = CsvImportPreview()
+        override suspend fun importData(content: String): CsvImportResult =
+            CsvImportResult(0, 0, 0, 0)
         override suspend fun deleteAll() = Unit
         override suspend fun progressSummary(): LocalProgressSummary = LocalProgressSummary()
     }
