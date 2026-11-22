@@ -28,6 +28,7 @@ import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.notification.NotificationKind
 import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.focus.notification.currentNotificationAccent
+import com.littlebridge.nudgey.push.APP_LIMITS_NOTIFICATION_GROUP
 import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
 import com.littlebridge.nudgey.feature.appgate.AppGateUsageReader
 import kotlinx.coroutines.CoroutineScope
@@ -246,6 +247,8 @@ class AppGateMonitorService : Service(), KoinComponent {
             .setContentTitle(getString(R.string.app_gate_monitor_title))
             .setContentText(getString(R.string.app_gate_monitor_body))
             .setContentIntent(open)
+            .setGroup(APP_LIMITS_NOTIFICATION_GROUP)
+            .setGroupSummary(true)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

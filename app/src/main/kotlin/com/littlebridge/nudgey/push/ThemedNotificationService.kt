@@ -65,6 +65,11 @@ class ThemedNotificationService(
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .apply {
+                if (kind == NotificationKind.APP_LIMITS) {
+                    setGroup(APP_LIMITS_NOTIFICATION_GROUP)
+                }
+            }
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
