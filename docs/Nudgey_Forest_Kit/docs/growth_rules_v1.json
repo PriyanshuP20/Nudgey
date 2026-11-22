@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "ruleVersion": 1,
+  "minCompletedSeconds": 300,
+  "maxEventSeconds": 86400,
+  "speciesRotation": ["oak", "pine", "maple", "cherry", "willow"],
+  "creditAbandonedFocusSeconds": true,
+  "creditAbandonedCompletion": false,
+  "stages": [
+    {"id":"seed","sessions":0,"seconds":0},
+    {"id":"sprout","sessions":2,"seconds":3000},
+    {"id":"sapling","sessions":5,"seconds":7500},
+    {"id":"young","sessions":10,"seconds":15000},
+    {"id":"mature","sessions":15,"seconds":22500},
+    {"id":"complete","sessions":20,"seconds":30000}
+  ],
+  "wildlifeUnlocks": {"deer":3,"squirrel":5},
+  "flags": {"forest.enabled":true,"forest.world.enabled":true,"forest.ambient_motion.enabled":true,"forest.wildlife.enabled":true}
+}

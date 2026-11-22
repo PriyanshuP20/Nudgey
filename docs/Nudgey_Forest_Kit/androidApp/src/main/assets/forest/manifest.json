@@ -1,0 +1,844 @@
+[
+  {
+    "id": "trees/oak/0",
+    "path": "trees/oak/0.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      77,
+      78
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/oak/1",
+    "path": "trees/oak/1.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      128,
+      101
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/oak/2",
+    "path": "trees/oak/2.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      144,
+      144
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/oak/3",
+    "path": "trees/oak/3.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      170,
+      175
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/oak/4",
+    "path": "trees/oak/4.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      224,
+      191
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/oak/5",
+    "path": "trees/oak/5.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      286,
+      204
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/oak/lod",
+    "path": "trees/oak/lod.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": null,
+    "origin": "downsampled from mature stage"
+  },
+  {
+    "id": "trees/pine/0",
+    "path": "trees/pine/0.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      96,
+      90
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/pine/1",
+    "path": "trees/pine/1.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      102,
+      120
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/pine/2",
+    "path": "trees/pine/2.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      150,
+      170
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/pine/3",
+    "path": "trees/pine/3.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      157,
+      186
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/pine/4",
+    "path": "trees/pine/4.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      199,
+      204
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/pine/5",
+    "path": "trees/pine/5.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      254,
+      226
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/pine/lod",
+    "path": "trees/pine/lod.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": null,
+    "origin": "downsampled from mature stage"
+  },
+  {
+    "id": "trees/maple/0",
+    "path": "trees/maple/0.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      122,
+      87
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/maple/1",
+    "path": "trees/maple/1.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      136,
+      94
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/maple/2",
+    "path": "trees/maple/2.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      151,
+      150
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/maple/3",
+    "path": "trees/maple/3.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      187,
+      181
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/maple/4",
+    "path": "trees/maple/4.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      236,
+      190
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/maple/5",
+    "path": "trees/maple/5.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      290,
+      209
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/maple/lod",
+    "path": "trees/maple/lod.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": null,
+    "origin": "downsampled from mature stage"
+  },
+  {
+    "id": "trees/cherry/0",
+    "path": "trees/cherry/0.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      68,
+      47
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/cherry/1",
+    "path": "trees/cherry/1.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      128,
+      95
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/cherry/2",
+    "path": "trees/cherry/2.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      164,
+      146
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/cherry/3",
+    "path": "trees/cherry/3.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      174,
+      171
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/cherry/4",
+    "path": "trees/cherry/4.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      243,
+      188
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/cherry/5",
+    "path": "trees/cherry/5.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      297,
+      204
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/cherry/lod",
+    "path": "trees/cherry/lod.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": null,
+    "origin": "downsampled from mature stage"
+  },
+  {
+    "id": "trees/willow/0",
+    "path": "trees/willow/0.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      80,
+      80
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/willow/1",
+    "path": "trees/willow/1.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      143,
+      130
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/willow/2",
+    "path": "trees/willow/2.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      172,
+      161
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/willow/3",
+    "path": "trees/willow/3.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      190,
+      183
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/willow/4",
+    "path": "trees/willow/4.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      240,
+      208
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/willow/5",
+    "path": "trees/willow/5.webp",
+    "size": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      295,
+      229
+    ],
+    "origin": "generated atlas crop, resampled"
+  },
+  {
+    "id": "trees/willow/lod",
+    "path": "trees/willow/lod.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": null,
+    "origin": "downsampled from mature stage"
+  },
+  {
+    "id": "environment/ground",
+    "path": "environment/ground.webp",
+    "size": [
+      512,
+      512
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "original_crop_size": null,
+    "origin": "procedural"
+  },
+  {
+    "id": "environment/shadow",
+    "path": "environment/shadow.webp",
+    "size": [
+      192,
+      96
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "original_crop_size": null,
+    "origin": "procedural"
+  },
+  {
+    "id": "environment/rock_cluster",
+    "path": "environment/rock_cluster.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      49,
+      56
+    ],
+    "origin": "generated concept-board crop; low-resolution prototype prop"
+  },
+  {
+    "id": "environment/flower_bush",
+    "path": "environment/flower_bush.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      56,
+      55
+    ],
+    "origin": "generated concept-board crop; low-resolution prototype prop"
+  },
+  {
+    "id": "environment/fallen_log",
+    "path": "environment/fallen_log.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      57,
+      55
+    ],
+    "origin": "generated concept-board crop; low-resolution prototype prop"
+  },
+  {
+    "id": "environment/butterfly",
+    "path": "environment/butterfly.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      61,
+      39
+    ],
+    "origin": "generated concept-board crop; low-resolution prototype prop"
+  },
+  {
+    "id": "environment/bird",
+    "path": "environment/bird.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      47,
+      39
+    ],
+    "origin": "generated concept-board crop; low-resolution prototype prop"
+  },
+  {
+    "id": "environment/deer",
+    "path": "environment/deer.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      49,
+      39
+    ],
+    "origin": "generated concept-board crop; low-resolution prototype prop"
+  },
+  {
+    "id": "environment/squirrel",
+    "path": "environment/squirrel.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      56,
+      39
+    ],
+    "origin": "generated concept-board crop; low-resolution prototype prop"
+  },
+  {
+    "id": "environment/lantern",
+    "path": "environment/lantern.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": [
+      44,
+      55
+    ],
+    "origin": "generated concept-board crop; low-resolution prototype prop"
+  },
+  {
+    "id": "environment/fern",
+    "path": "environment/fern.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": null,
+    "origin": "procedural"
+  },
+  {
+    "id": "environment/mushrooms",
+    "path": "environment/mushrooms.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": null,
+    "origin": "procedural"
+  },
+  {
+    "id": "environment/grass",
+    "path": "environment/grass.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": null,
+    "origin": "procedural"
+  },
+  {
+    "id": "environment/leaf",
+    "path": "environment/leaf.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": null,
+    "origin": "procedural"
+  },
+  {
+    "id": "environment/daisies",
+    "path": "environment/daisies.webp",
+    "size": [
+      192,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.92
+    ],
+    "original_crop_size": null,
+    "origin": "procedural"
+  },
+  {
+    "id": "environment/sunlight",
+    "path": "environment/sunlight.webp",
+    "size": [
+      512,
+      512
+    ],
+    "anchor": [
+      0,
+      0
+    ],
+    "original_crop_size": null,
+    "origin": "procedural"
+  },
+  {
+    "id": "environment/vignette",
+    "path": "environment/vignette.webp",
+    "size": [
+      512,
+      512
+    ],
+    "anchor": [
+      0,
+      0
+    ],
+    "original_crop_size": null,
+    "origin": "procedural"
+  }
+]

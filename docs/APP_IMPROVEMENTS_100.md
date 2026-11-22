@@ -972,6 +972,26 @@ history for compliance.
 time-boxed.  
 **Scope:** backend admin API, admin dashboard, audit log.
 
+### FEAT-51 — Living Forest progress
+**P1 · L · Forest / Progress · new in the Living Forest planning cycle**
+
+Grow a permanent tree in the Forest theme from both completed focus sessions and focused time.
+Each tree takes 20 eligible sessions and 500 focused minutes; finished trees join My Forest and a
+new species starts. Add Home/Progress cards, a Growing Tree screen, a collection/My Forest, and a
+quiet post-session celebration. Backfill existing completed focus history. Local-only in v1; no new
+permissions.
+
+**Accept:** dual gates at every stage; surplus carries over; completed trees are permanent and
+idempotent; backfill does not double-credit; Forest-only UI leaves Ocean/Tide Garden untouched;
+assets, 200% text, RTL, reduced motion and TalkBack pass on SM-X115/LM-F100.
+
+**Scope:** `core/domain/forest`, `core/data/forest`, `core/database` migration 9, `feature/forest`,
+`feature/home`, `feature/progress`, app routes/DI/assets, en/es/hi strings.
+
+**Docs:** [feature set](features/living-forest-progress/README.md) ·
+[implementation plan](tasks/FEAT-51_living_forest_progress_plan.md) ·
+[reference kit](Nudgey_Forest_Kit/README.md)
+
 ---
 
 ## Task intake checklist

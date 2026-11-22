@@ -1,0 +1,3 @@
+PASS: 52 manifest rows and matching WebP files, PNG counterparts, tree alpha and anchors
+PASS: all 30 distinct stage paths and 5 LODs; 17 environment assets
+Runtime WebP disk size: 2.60 MiB; estimated fully decoded ARGB bitmap memory: 22.48 MiB (does not include renderer/driver overhead).

@@ -1,0 +1,21 @@
+PASS: empty state
+PASS: all six thresholds and dual gate
+PASS: 20 sessions completes oak and immediately plants pine
+PASS: permanent collection and species rotation
+PASS: short completed session only credits time
+PASS: abandoned session retains actual time only
+PASS: duplicate event idempotence
+PASS: conflicting duplicate rejects
+PASS: seconds surplus carried, not double-counted
+PASS: session surplus carried, not double-counted
+PASS: one event can finish multiple pending trees
+PASS: random sequence conservation
+PASS: ledger round trip
+PASS: reject corrupt ledger and invalid event
+PASS: stable placements and no slot collisions
+PASS: spatial index matches brute force
+PASS: ledger duplicate rejection
+PASS: late timestamp cannot make negative tree age
+PASS: invalid growth rules rejected
+PASS: read-only iOS bridge
+20 checks passed
