@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.core.data.di
 
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
+import com.littlebridge.nudgey.core.data.appgate.SqlDelightAppGateRepository
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.activity.SqlDelightActivityStore
 import com.littlebridge.nudgey.core.data.content.BackendMaintenanceRepository
@@ -17,6 +18,7 @@ import com.littlebridge.nudgey.core.data.sync.SyncStore
 import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.activity.ActivityStore
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
+import com.littlebridge.nudgey.core.domain.appgate.AppGateRepository
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
 import com.littlebridge.nudgey.core.domain.focus.BreakRepository
@@ -67,6 +69,8 @@ val dataModule: Module = module {
     single<MissionStore> { get<SqlDelightMissionStore>() }
     single { SqlDelightActivityStore(get(), get(), get(), { get() }, get()) }
     single<ActivityStore> { get<SqlDelightActivityStore>() }
+    single { SqlDelightAppGateRepository(get(), get()) }
+    single<AppGateRepository> { get<SqlDelightAppGateRepository>() }
     single { SqlDelightNotificationHistoryRepository(get(), get()) }
     single<NotificationHistoryRepository> { get<SqlDelightNotificationHistoryRepository>() }
     single { SqlDelightUserDataManager(get(), get(), get()) }

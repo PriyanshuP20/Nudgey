@@ -10,6 +10,7 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.littlebridge.nudgey.R
+import com.littlebridge.nudgey.core.notification.NotificationKind
 import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.focus.notification.currentNotificationAccent
 import com.littlebridge.nudgey.focus.notification.currentNotificationIsOcean
@@ -40,22 +41,35 @@ class ThemedNotificationService(
         manager.createNotificationChannel(channel)
     }
 
-    override fun notify(id: Int, title: String, body: String, deepLink: String?) {
+    override fun notify(
+        id: Int,
+        title: String,
+        body: String,
+        deepLink: String?,
+        kind: NotificationKind,
+    ) {
         if (!areNotificationsEnabled()) return
 
         val ocean = currentNotificationIsOcean(context)
+        val smallIcon = when (kind) {
+            NotificationKind.APP_LIMITS -> R.drawable.ic_app_limits_notification
+            NotificationKind.GENERAL -> if (ocean) {
+                R.drawable.ocean_ic_focus_notification
+            } else {
+                R.drawable.ic_focus_notification
+            }
+        }
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(
-                if (ocean) {
-                    R.drawable.ocean_ic_focus_notification
-                } else {
-                    R.drawable.ic_focus_notification
-                },
-            )
+            .setSmallIcon(smallIcon)
             .setColor(currentNotificationAccent(context))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .apply {
+                if (kind == NotificationKind.APP_LIMITS) {
+                    setGroup(APP_LIMITS_NOTIFICATION_GROUP)
+                }
+            }
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

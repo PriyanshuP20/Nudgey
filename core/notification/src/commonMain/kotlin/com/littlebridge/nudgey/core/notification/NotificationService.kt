@@ -1,5 +1,11 @@
 package com.littlebridge.nudgey.core.notification
 
+/** Visual family for a notification's small icon. */
+enum class NotificationKind {
+    GENERAL,
+    APP_LIMITS,
+}
+
 /**
  * Platform notification abstraction. Interface + DI implementations — no
  * expect/actual. The Android app binds [com.littlebridge.nudgey.core.notification.AndroidNotificationService];
@@ -19,6 +25,7 @@ interface NotificationService {
         title: String,
         body: String,
         deepLink: String? = null,
+        kind: NotificationKind = NotificationKind.GENERAL,
     )
 
     /** Whether the user currently allows notifications to be posted. */

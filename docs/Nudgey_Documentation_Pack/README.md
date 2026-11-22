@@ -24,6 +24,8 @@ Supporting current docs:
 - [../AUTH.md](../AUTH.md), [../TELEMETRY.md](../TELEMETRY.md), [../THEMING.md](../THEMING.md)
 - [../api/CURRENT_API_STATUS.md](../api/CURRENT_API_STATUS.md)
 - [../tasks/BACKLOG.md](../tasks/BACKLOG.md)
+- **Planned feature:** [../features/app-limits/README.md](../features/app-limits/README.md) —
+  Mindful App Gate product, design, technical and privacy docs (not yet shipped)
 
 ## Status vocabulary
 

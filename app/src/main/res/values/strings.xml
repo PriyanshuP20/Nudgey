@@ -15,4 +15,11 @@
     <string name="widget_start">Start focus</string>
     <string name="notification_digest_title">Your Nudgey digest</string>
     <string name="notification_digest_body">%1$d updates waiting (%2$s)</string>
+    <string name="app_gate_monitor_title">App limits are on</string>
+    <string name="app_gate_monitor_body">Nudgey is watching your selected limits.</string>
+    <string name="app_gate_monitor_channel">App limits</string>
+    <string name="app_gate_ten_min_title">%1$s: a little time left</string>
+    <string name="app_gate_ten_min_body">%1$d minutes left before your daily limit.</string>
+    <string name="app_gate_limit_notification_title">%1$s limit reached</string>
+    <string name="app_gate_limit_notification_body">You reached your %1$d min daily limit. Take a breath or start a focus session.</string>
 </resources>

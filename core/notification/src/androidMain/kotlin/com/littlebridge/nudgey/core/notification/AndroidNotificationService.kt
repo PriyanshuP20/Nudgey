@@ -29,7 +29,13 @@ class AndroidNotificationService(
         manager.createNotificationChannel(channel)
     }
 
-    override fun notify(id: Int, title: String, body: String, deepLink: String?) {
+    override fun notify(
+        id: Int,
+        title: String,
+        body: String,
+        deepLink: String?,
+        kind: NotificationKind,
+    ) {
         if (!areNotificationsEnabled()) return
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)

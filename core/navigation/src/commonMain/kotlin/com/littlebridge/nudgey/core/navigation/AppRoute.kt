@@ -15,6 +15,7 @@ sealed class AppRoute(val route: String) {
     data object Profile : AppRoute("profile")
     data object Journal : AppRoute("journal")
     data object Help : AppRoute("help")
+    data object AppLimits : AppRoute("app-limits")
     data object Missions : AppRoute("missions")
     data object Progress : AppRoute("progress")
     data object Notifications : AppRoute("notifications")
