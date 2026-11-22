@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.feature.home
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import androidx.compose.animation.core.tween
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassEffects
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.SideEffect
@@ -180,15 +181,20 @@ fun HomeScreen(
 
     val homeBackdrop = rememberLayerBackdrop()
     val homeScroll = rememberScrollState()
+    val lowRam = LocalNudgeyLowRam.current
     val scrolling by remember { derivedStateOf { homeScroll.isScrollInProgress } }
-    SideEffect { NudgeyGlassEffects.simplified = scrolling }
+    // Keep the live glass while scrolling on normal devices. The flat fallback
+    // is only a low-RAM performance mode, and it stays opaque rather than
+    // letting the cards look transparent.
+    val simplifyGlass = scrolling && lowRam
+    SideEffect { NudgeyGlassEffects.simplified = simplifyGlass }
     DisposableEffect(Unit) {
         onDispose { NudgeyGlassEffects.simplified = false }
     }
 
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         HomeBackdrop(
-            modifier = if (scrolling) Modifier else Modifier.layerBackdrop(homeBackdrop),
+            modifier = if (simplifyGlass) Modifier else Modifier.layerBackdrop(homeBackdrop),
         )
         AnimatedVisibility(
             visible = !scrolling,
