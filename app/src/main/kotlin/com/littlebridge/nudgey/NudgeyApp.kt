@@ -1,5 +1,12 @@
 package com.littlebridge.nudgey
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.domain.forest.ForestRepository
+import com.littlebridge.nudgey.core.domain.forest.ForestState
+import com.littlebridge.nudgey.feature.forest.ForestSummaryCard
+import com.littlebridge.nudgey.feature.forest.GrowingTreeScreen
+import com.littlebridge.nudgey.feature.forest.MyForestScreen
+import com.littlebridge.nudgey.feature.forest.forestTreePainter
 import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
 import com.littlebridge.nudgey.feature.appgate.AppGateUsageReader
 import com.littlebridge.nudgey.feature.appgate.AppGateMonitorControl
@@ -372,6 +379,8 @@ private fun MainScaffold() {
     val activitiesEnabled = flagSnapshot.isEnabled(Feature.ACTIVITIES)
     val notificationsEnabled = flagSnapshot.isEnabled(Feature.NOTIFICATIONS)
     val appGateEnabled = flagSnapshot.isEnabled(Feature.APP_GATE)
+    val forestEnabled = flagSnapshot.isEnabled(Feature.LIVING_FOREST)
+    val forestRepository = koinInject<ForestRepository>()
     val focusRepository = koinInject<FocusRepository>()
     val focusStartRequests = koinInject<FocusStartRequests>()
     val appGateRepository = koinInject<AppGateRepository>()
@@ -404,6 +413,16 @@ private fun MainScaffold() {
     val completedFocusSessions by remember(focusRepository) {
         focusRepository.observeCompletedSessions()
     }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val forestState by remember(forestRepository) {
+        forestRepository.observeState()
+    }.collectAsStateWithLifecycle(initialValue = ForestState())
+    val forestSummary = forestState.summary()
+    val isForestTheme = nudgeyTheme().id.isForest
+    LaunchedEffect(forestEnabled, completedFocusSessions.size) {
+        if (forestEnabled) {
+            runCatching { forestRepository.syncFromHistory() }
+        }
+    }
     val focusTodayEpochDay = focusClock.localEpochDay()
     val focusStats = remember(completedFocusSessions, focusTodayEpochDay) {
         FocusStatsCalculator.calculate(completedFocusSessions, focusTodayEpochDay)
@@ -620,6 +639,8 @@ private fun MainScaffold() {
             AppRoute.Journal.route -> settingsEnabled
             AppRoute.Help.route -> settingsEnabled
             AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
+            AppRoute.ForestGrowing.route -> forestEnabled && isForestTheme
+            AppRoute.ForestWorld.route -> forestEnabled && isForestTheme
             AppRoute.Missions.route -> missionsEnabled
             AppRoute.Progress.route -> progressEnabled
             AppRoute.ActivityLanding.route -> activitiesEnabled
@@ -655,6 +676,8 @@ private fun MainScaffold() {
                 currentRoute == AppRoute.Journal.route ||
                 currentRoute == AppRoute.Help.route ||
                 currentRoute == AppRoute.AppLimits.route ||
+                currentRoute == AppRoute.ForestGrowing.route ||
+                currentRoute == AppRoute.ForestWorld.route ||
                 currentRoute == AppRoute.Missions.route ||
                 currentRoute == AppRoute.Progress.route ||
                 currentRoute?.startsWith("mission/") == true ||
@@ -663,7 +686,18 @@ private fun MainScaffold() {
         )
     }
 
-    LaunchedEffect(currentRoute, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled) {
+    LaunchedEffect(
+        currentRoute,
+        homeEnabled,
+        settingsEnabled,
+        focusEnabled,
+        missionsEnabled,
+        progressEnabled,
+        activitiesEnabled,
+        notificationsEnabled,
+        forestEnabled,
+        isForestTheme,
+    ) {
         if (currentRoute == null) return@LaunchedEffect
         val allowed = when {
             currentRoute.startsWith("mission/") -> missionsEnabled
@@ -680,6 +714,8 @@ private fun MainScaffold() {
                 AppRoute.Journal.route -> settingsEnabled
                 AppRoute.Help.route -> settingsEnabled
                 AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
+                AppRoute.ForestGrowing.route -> forestEnabled && isForestTheme
+                AppRoute.ForestWorld.route -> forestEnabled && isForestTheme
                 AppRoute.Missions.route -> missionsEnabled
                 AppRoute.Progress.route -> progressEnabled
                 else -> false
@@ -754,6 +790,8 @@ private fun MainScaffold() {
         currentRoute != AppRoute.Journal.route &&
         currentRoute != AppRoute.Help.route &&
         currentRoute != AppRoute.AppLimits.route &&
+        currentRoute != AppRoute.ForestGrowing.route &&
+        currentRoute != AppRoute.ForestWorld.route &&
         currentRoute?.startsWith("mission/") != true &&
         currentRoute?.startsWith("activities") != true &&
         currentRoute != AppRoute.Notifications.route &&
@@ -898,6 +936,29 @@ private fun MainScaffold() {
                             if (appGateEnabled) {
                                 navController.navigate(AppRoute.AppLimits.route) { launchSingleTop = true }
                             }
+                        },
+                        forestCard = if (forestEnabled && isForestTheme) {
+                            {
+                                ForestSummaryCard(
+                                    summary = forestSummary,
+                                    painter = forestTreePainter(
+                                        forestSummary.species,
+                                        forestSummary.stage,
+                                    ),
+                                    onClick = {
+                                        navController.navigate(AppRoute.ForestGrowing.route) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    onMyForest = {
+                                        navController.navigate(AppRoute.ForestWorld.route) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                )
+                            }
+                        } else {
+                            null
                         },
                     )
                 }
@@ -1212,6 +1273,56 @@ private fun MainScaffold() {
                         },
                     )
                 }
+                composable(AppRoute.ForestGrowing.route) {
+                    BackHandler(enabled = !canNavigateBack) {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.Home.route) { launchSingleTop = true }
+                        }
+                    }
+                    GrowingTreeScreen(
+                        summary = forestSummary,
+                        painter = forestTreePainter(forestSummary.species, forestSummary.stage),
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Home.route) { launchSingleTop = true }
+                            }
+                        },
+                        onStartFocus = {
+                            if (focusEnabled) {
+                                focusStartRequests.requestStart(focusDefaultDuration)
+                                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            }
+                        },
+                        onMyForest = {
+                            navController.navigate(AppRoute.ForestWorld.route) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(AppRoute.ForestWorld.route) {
+                    BackHandler(enabled = !canNavigateBack) {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.Home.route) { launchSingleTop = true }
+                        }
+                    }
+                    MyForestScreen(
+                        state = forestState,
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Home.route) { launchSingleTop = true }
+                            }
+                        },
+                        onStartFocus = if (focusEnabled) {
+                            {
+                                focusStartRequests.requestStart(focusDefaultDuration)
+                                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
                 composable(AppRoute.Missions.route) {
                     FocusSystemBars()
                     BackHandler(enabled = !canNavigateBack) {
@@ -1253,6 +1364,30 @@ private fun MainScaffold() {
                                 navController.navigate(AppRoute.Profile.route) {
                                     launchSingleTop = true
                                 }
+                            }
+                        } else {
+                            null
+                        },
+                        forestCard = if (forestEnabled && isForestTheme) {
+                            {
+                                ForestSummaryCard(
+                                    summary = forestSummary,
+                                    painter = forestTreePainter(
+                                        forestSummary.species,
+                                        forestSummary.stage,
+                                    ),
+                                    onClick = {
+                                        navController.navigate(AppRoute.ForestGrowing.route) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    onMyForest = {
+                                        navController.navigate(AppRoute.ForestWorld.route) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    testTag = "progress_living_forest",
+                                )
                             }
                         } else {
                             null

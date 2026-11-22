@@ -158,6 +158,9 @@ Full-screen route `forest/growing`.
 
 Full-screen route `forest/world`.
 
+> Implementation note: the first pass ships the **collection grid/list** as the complete V1 surface.
+> The 2.5D scene below remains the target and is gated by `LIVING_FOREST_WORLD` for a follow-up.
+
 - Scene: ground, pond, root shadows, completed trees + active tree, props, optional wildlife.
 - Camera: pan, pinch zoom, recenter; zoom 0.45–3.2 relative. No rotation.
 - Controls:

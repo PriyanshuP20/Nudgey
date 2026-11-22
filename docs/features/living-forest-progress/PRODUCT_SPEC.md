@@ -108,9 +108,9 @@ and the next missing amount, so the user can see which dimension is limiting.
 1. **12 × 25 min, all completed** → 12 sessions / 300 min → Young tree (10/250), next at 15/375.
 2. **20 × 30 min** → 20 sessions / 600 min → Oak completes; 100 min carries over; Pine starts at
    0 sessions / 100 min and remains Seed until session credits catch up.
-3. **100 × 5 min** → 100 sessions / 500 min → five trees complete (20 sessions + 500 min each);
-   the next tree starts with 0 sessions / 0 min. A five-minute session always counts, but it still
-   takes 20 of them plus the time gate.
+3. **100 × 5 min** → 100 sessions / 500 min → **one** Oak completes; 80 session credits carry
+   into the next tree, which starts at 0 min and needs 20 sessions plus 500 min. A five-minute
+   session always counts, but it still takes 20 of them plus the time gate for each tree.
 4. **19 × 25 min + one 60 min abandoned** → 19 sessions / 475 min → no completion (and, in V1, the
    abandoned time is not stored). The user is one session short.
 5. **One 8-hour session** → 1 session / 480 min → Mature tree at most; the session gate still needs

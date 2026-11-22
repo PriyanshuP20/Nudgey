@@ -16,6 +16,8 @@ sealed class AppRoute(val route: String) {
     data object Journal : AppRoute("journal")
     data object Help : AppRoute("help")
     data object AppLimits : AppRoute("app-limits")
+    data object ForestGrowing : AppRoute("forest/growing")
+    data object ForestWorld : AppRoute("forest/world")
     data object Missions : AppRoute("missions")
     data object Progress : AppRoute("progress")
     data object Notifications : AppRoute("notifications")

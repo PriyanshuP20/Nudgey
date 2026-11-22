@@ -13,10 +13,24 @@ screens make the collection explorable.
 ## Status
 
 - Branch: `feature/living-forest-progress` (created from `development`, which now includes app limits)
-- Phase: **planning complete — not implemented**
+- Phase: **implementation in progress** — engine/data + static Forest UI landed
 - Backlog: FEAT-51 (new)
 - Flags: `LIVING_FOREST` = off, `LIVING_FOREST_WORLD` = off
 - No code, DB migration or assets are integrated yet
+
+## Current implementation status
+
+- [x] Engine + host tests (13 tests)
+- [x] Schema 9, projector, backfill, flags, export/delete
+- [x] Home/Progress static cards
+- [x] Growing Tree static screen
+- [x] My Forest collection + tree detail
+- [x] Stage art packaged (30 sprites + ground)
+- [ ] Completion celebration
+- [ ] Immersive 2.5D My Forest scene (`LIVING_FOREST_WORLD`)
+- [ ] Projector integration tests
+- [ ] Full accessibility/performance device pass
+- [ ] Signed release/rollout
 
 ## Product rules (V1)
 
@@ -57,7 +71,7 @@ examples.
 - [ ] Unit-test matrix:
   - [ ] every stage just below/at both thresholds;
   - [ ] 20 × 5 min vs 20 × 25 min vs one 8 h session;
-  - [ ] 100 sessions / 500 min → five trees; surplus conservation;
+  - [ ] 100 × 5 min → one tree + 80 session credits; surplus conservation;
   - [ ] species rotation 5/6/100 trees;
   - [ ] duplicate exact event = no-op; conflicting payload = conflict;
   - [ ] invalid rules/events rejected;

@@ -1,0 +1,44 @@
+CREATE TABLE forest_account (
+    owner_id TEXT NOT NULL PRIMARY KEY,
+    rule_version INTEGER NOT NULL,
+    session_bank INTEGER NOT NULL CHECK(session_bank >= 0),
+    seconds_bank INTEGER NOT NULL CHECK(seconds_bank >= 0),
+    total_sessions INTEGER NOT NULL,
+    total_seconds INTEGER NOT NULL,
+    active_index INTEGER NOT NULL,
+    planted_at_epoch_ms INTEGER,
+    last_applied_seq INTEGER NOT NULL DEFAULT 0,
+    last_applied_at_epoch_ms INTEGER NOT NULL DEFAULT 0,
+    backfill_done INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE forest_event (
+    owner_id TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    focused_seconds INTEGER NOT NULL,
+    completed INTEGER NOT NULL CHECK(completed IN (0, 1)),
+    ended_at_epoch_ms INTEGER NOT NULL,
+    applied_seq INTEGER NOT NULL,
+    PRIMARY KEY (owner_id, session_id),
+    UNIQUE (owner_id, applied_seq)
+);
+
+CREATE INDEX forest_event_ended_idx
+    ON forest_event(owner_id, ended_at_epoch_ms, session_id);
+
+CREATE TABLE forest_tree (
+    owner_id TEXT NOT NULL,
+    tree_index INTEGER NOT NULL,
+    species TEXT NOT NULL,
+    rule_version INTEGER NOT NULL,
+    planted_at_epoch_ms INTEGER,
+    completed_at_epoch_ms INTEGER NOT NULL,
+    allocated_sessions INTEGER NOT NULL,
+    allocated_seconds INTEGER NOT NULL,
+    PRIMARY KEY (owner_id, tree_index)
+);
+
+CREATE TABLE forest_rule_snapshot (
+    version INTEGER NOT NULL PRIMARY KEY,
+    payload_json TEXT NOT NULL
+);

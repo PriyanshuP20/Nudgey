@@ -78,6 +78,7 @@ internal fun ProgressOverviewTab(
     onStartFocus: () -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
+    forestCard: (@Composable () -> Unit)? = null,
 ) {
     val overview = state.overview
     val palette = nudgeyTheme().palette
@@ -145,7 +146,15 @@ internal fun ProgressOverviewTab(
                     .weight(1f)
                     .testTag("progress_right_column"),
             ) {
-                FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
+                if (forestCard != null) {
+                    forestCard()
+                } else {
+                    FocusTreeCard(
+                        state = overview,
+                        onOpenProfile = onOpenProfile,
+                        onOpenGarden = onOpenGarden,
+                    )
+                }
                 overview.weeklyReport?.let { report ->
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     WeeklyTideReportCard(report = report, onShareReport = onShareReport)
@@ -171,7 +180,15 @@ internal fun ProgressOverviewTab(
         }
         ProgressMetricGrid(metrics = metrics, modifier = modifier, showChangeNote = !showFirstWeek)
         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-        FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
+        if (forestCard != null) {
+            forestCard()
+        } else {
+            FocusTreeCard(
+                state = overview,
+                onOpenProfile = onOpenProfile,
+                onOpenGarden = onOpenGarden,
+            )
+        }
         overview.weeklyReport?.let { report ->
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             WeeklyTideReportCard(report = report, onShareReport = onShareReport)

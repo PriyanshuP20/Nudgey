@@ -65,9 +65,10 @@ wrong, the anchor is missing, or a stage file is absent.
 
 ## 3. Packaging in Nudgey
 
-- Copy **only runtime WebP + manifest** into `app/src/main/assets/forest/` (or the equivalent
-  feature Android asset source once packaging is verified).
-- Do not ship `art/source`, `art/png`, previews, GIFs or concept boards in the APK/AAB.
+- The first static UI packages the kit's 30 stage PNGs + ground in
+  `feature/forest/src/commonMain/composeResources/drawable` (Compose resources currently use PNG).
+  A future 2.5D renderer should copy the lossless WebP files + manifest into its Android asset source.
+- Do not ship `art/source`, concept boards, previews, GIFs or unused masters in the APK/AAB.
 - Keep the source kit in the docs repository for provenance and regeneration.
 - Use a single `ForestAssetLoader` (Android, IO dispatcher) that maps asset IDs to decoded
   `Bitmap`s/`ImageBitmap`s. It must be shared across screens, not instantiated per tree or tile.

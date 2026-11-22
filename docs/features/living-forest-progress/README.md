@@ -20,11 +20,33 @@ Reference implementation kit: [`docs/Nudgey_Forest_Kit`](../../Nudgey_Forest_Kit
 
 - Branch: `feature/living-forest-progress`
 - Backlog: **FEAT-51** (new, proposed)
-- Phase: **planning complete — implementation not started**
+- Phase: **implementation in progress — engine/data + static Forest UI landed**
 - Feature flags: `Feature.LIVING_FOREST` (master, default off);
   `Feature.LIVING_FOREST_WORLD` (immersive My Forest map, default off until device sign-off)
 - Existing users: backfill from completed focus history; no data deletion, no double credit
 - Platform: Android first; shared domain is KMP-ready
+
+### Implemented in this pass
+
+- Pure `ForestEngine` V1 (dual gates, carryover, five-species rotation, duplication/conflict rules)
+  with host tests.
+- SQLDelight `forest_account` / `forest_event` / `forest_tree` / `forest_rule_snapshot` tables,
+  migration `9.sqm`, row mapper and projector.
+- Idempotent backfill from completed focus history; live sync tied to completed-session changes.
+- `LIVING_FOREST` and `LIVING_FOREST_WORLD` flags (default off).
+- Home and Progress summary cards in Forest, Growing Tree screen, and a virtualized My Forest
+  collection with tree detail.
+- 30 stage sprites + ground packaged as Compose resources; static art with early-stage scaling.
+- Export/delete integration for forest tables.
+
+### Not yet in this pass
+
+- The immersive 2.5D My Forest scene (`LIVING_FOREST_WORLD` is reserved; the collection grid is the
+  V1 fallback).
+- Focus-completion celebration card (state persists; the visual celebration is deferred).
+- Projector integration tests against an isolated test DB, full TalkBack/200%/RTL device pass, and
+  performance benchmarks.
+- Signed release upload and Play rollout.
 
 ## One-paragraph summary
 

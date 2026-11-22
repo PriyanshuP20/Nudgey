@@ -1,0 +1,102 @@
+CREATE TABLE forest_account (
+    owner_id TEXT NOT NULL PRIMARY KEY,
+    rule_version INTEGER NOT NULL,
+    session_bank INTEGER NOT NULL CHECK(session_bank >= 0),
+    seconds_bank INTEGER NOT NULL CHECK(seconds_bank >= 0),
+    total_sessions INTEGER NOT NULL,
+    total_seconds INTEGER NOT NULL,
+    active_index INTEGER NOT NULL,
+    planted_at_epoch_ms INTEGER,
+    last_applied_seq INTEGER NOT NULL DEFAULT 0,
+    last_applied_at_epoch_ms INTEGER NOT NULL DEFAULT 0,
+    backfill_done INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE forest_event (
+    owner_id TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    focused_seconds INTEGER NOT NULL,
+    completed INTEGER NOT NULL CHECK(completed IN (0, 1)),
+    ended_at_epoch_ms INTEGER NOT NULL,
+    applied_seq INTEGER NOT NULL,
+    PRIMARY KEY (owner_id, session_id),
+    UNIQUE (owner_id, applied_seq)
+);
+
+CREATE INDEX forest_event_ended_idx
+    ON forest_event(owner_id, ended_at_epoch_ms, session_id);
+
+CREATE TABLE forest_tree (
+    owner_id TEXT NOT NULL,
+    tree_index INTEGER NOT NULL,
+    species TEXT NOT NULL,
+    rule_version INTEGER NOT NULL,
+    planted_at_epoch_ms INTEGER,
+    completed_at_epoch_ms INTEGER NOT NULL,
+    allocated_sessions INTEGER NOT NULL,
+    allocated_seconds INTEGER NOT NULL,
+    PRIMARY KEY (owner_id, tree_index)
+);
+
+CREATE TABLE forest_rule_snapshot (
+    version INTEGER NOT NULL PRIMARY KEY,
+    payload_json TEXT NOT NULL
+);
+
+selectForestAccount:
+SELECT * FROM forest_account WHERE owner_id = ? LIMIT 1;
+
+upsertForestAccount:
+INSERT OR REPLACE INTO forest_account(
+    owner_id, rule_version, session_bank, seconds_bank, total_sessions, total_seconds,
+    active_index, planted_at_epoch_ms, last_applied_seq, last_applied_at_epoch_ms, backfill_done
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectForestTrees:
+SELECT * FROM forest_tree WHERE owner_id = ? ORDER BY tree_index ASC;
+
+insertForestTree:
+INSERT OR IGNORE INTO forest_tree(
+    owner_id, tree_index, species, rule_version, planted_at_epoch_ms,
+    completed_at_epoch_ms, allocated_sessions, allocated_seconds
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+selectForestEvent:
+SELECT * FROM forest_event WHERE owner_id = ? AND session_id = ? LIMIT 1;
+
+selectForestEvents:
+SELECT * FROM forest_event WHERE owner_id = ? ORDER BY applied_seq ASC;
+
+insertForestEvent:
+INSERT OR IGNORE INTO forest_event(
+    owner_id, session_id, focused_seconds, completed, ended_at_epoch_ms, applied_seq
+) VALUES (?, ?, ?, ?, ?, ?);
+
+selectUnprocessedCompletedSessions:
+SELECT f.id, f.duration_ms, f.completed_at_epoch_ms
+FROM focus_completed_session f
+LEFT JOIN forest_event e
+    ON e.owner_id = ? AND e.session_id = f.id
+WHERE e.session_id IS NULL
+ORDER BY f.completed_at_epoch_ms ASC, f.id ASC;
+
+selectForestRuleSnapshot:
+SELECT * FROM forest_rule_snapshot WHERE version = ? LIMIT 1;
+
+selectForestRuleSnapshots:
+SELECT * FROM forest_rule_snapshot ORDER BY version ASC;
+
+insertForestRuleSnapshot:
+INSERT OR REPLACE INTO forest_rule_snapshot(version, payload_json) VALUES (?, ?);
+
+deleteAllForestAccount:
+DELETE FROM forest_account;
+
+deleteAllForestEvents:
+DELETE FROM forest_event;
+
+deleteAllForestTrees:
+DELETE FROM forest_tree;
+
+deleteAllForestRules:
+DELETE FROM forest_rule_snapshot;

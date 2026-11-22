@@ -72,6 +72,7 @@ fun ProgressScreen(
     onStartFocus: () -> Unit = {},
     deepLinkDestination: ProgressDeepLink? = null,
     onDeepLinkHandled: () -> Unit = {},
+    forestCard: (@Composable () -> Unit)? = null,
 ) {
     val viewModel: ProgressViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -143,6 +144,7 @@ fun ProgressScreen(
                         onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
                         onStartFocus = onStartFocus,
                         wide = wide,
+                        forestCard = forestCard,
                     )
                     ProgressTab.FOCUS_TIME -> ProgressFocusTab(
                         state = state,

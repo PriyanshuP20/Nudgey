@@ -168,6 +168,7 @@ fun HomeScreen(
     appLimitsRemainingMinutes: Int = 0,
     appLimitsTotalMinutes: Int = 0,
     onAppLimitsClick: () -> Unit = {},
+    forestCard: (@Composable () -> Unit)? = null,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -269,6 +270,10 @@ fun HomeScreen(
                                     backdrop = homeBackdrop,
                                 )
                             }
+                            forestCard?.let { card ->
+                                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                                card()
+                            }
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             FocusCard(
                                 onStartFocus = onStartFocus,
@@ -319,6 +324,10 @@ fun HomeScreen(
                             onClick = onAppLimitsClick,
                             backdrop = homeBackdrop,
                         )
+                    }
+                    forestCard?.let { card ->
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                        card()
                     }
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(

@@ -163,6 +163,7 @@ dependencies {    implementation(project(":core:common"))
     implementation(project(":feature:activities"))
     implementation(project(":feature:notifications"))
     implementation(project(":feature:appgate"))
+    implementation(project(":feature:forest"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

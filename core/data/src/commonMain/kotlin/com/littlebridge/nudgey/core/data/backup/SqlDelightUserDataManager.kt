@@ -35,6 +35,10 @@ class SqlDelightUserDataManager(
         val favorites = database.activitiesQueries.selectFavoriteActivityIds().executeAsList()
         val notifications = database.notificationsQueries.selectAppNotifications().executeAsList()
         val preferences = database.focusQueries.selectPreferencesByPrefix("").executeAsList()
+        val forestAccount = database.forestQueries.selectForestAccount("local").executeAsOneOrNull()
+        val forestTrees = database.forestQueries.selectForestTrees("local").executeAsList()
+        val forestEvents = database.forestQueries.selectForestEvents("local").executeAsList()
+        val forestRules = database.forestQueries.selectForestRuleSnapshots().executeAsList()
 
         buildString {
             append("{\n")
@@ -110,7 +114,50 @@ class SqlDelightUserDataManager(
                 if (index > 0) append(',')
                 append("${item.key.json()}:${item.value_.json()}")
             }
-            append("}\n}")
+            append("},\n\"forestAccount\":")
+            append(
+                forestAccount?.let { account ->
+                    "{\"ownerId\":${account.owner_id.json()}," +
+                        "\"ruleVersion\":${account.rule_version}," +
+                        "\"sessionBank\":${account.session_bank}," +
+                        "\"secondsBank\":${account.seconds_bank}," +
+                        "\"totalSessions\":${account.total_sessions}," +
+                        "\"totalSeconds\":${account.total_seconds}," +
+                        "\"activeIndex\":${account.active_index}," +
+                        "\"plantedAtEpochMillis\":${account.planted_at_epoch_ms?.toString() ?: "null"}," +
+                        "\"lastAppliedSeq\":${account.last_applied_seq}," +
+                        "\"lastAppliedAtEpochMillis\":${account.last_applied_at_epoch_ms}," +
+                        "\"backfillDone\":${account.backfill_done != 0L}}"
+                } ?: "null",
+            )
+            append(",\n\"forestTrees\":[")
+            forestTrees.forEachIndexed { index, item ->
+                if (index > 0) append(',')
+                append("{\"ownerId\":${item.owner_id.json()},")
+                append("\"treeIndex\":${item.tree_index},\"species\":${item.species.json()},")
+                append("\"ruleVersion\":${item.rule_version},")
+                append("\"plantedAtEpochMillis\":${item.planted_at_epoch_ms?.toString() ?: "null"},")
+                append("\"completedAtEpochMillis\":${item.completed_at_epoch_ms},")
+                append("\"allocatedSessions\":${item.allocated_sessions},")
+                append("\"allocatedSeconds\":${item.allocated_seconds}}")
+            }
+            append("],\n\"forestEvents\":[")
+            forestEvents.forEachIndexed { index, item ->
+                if (index > 0) append(',')
+                append("{\"ownerId\":${item.owner_id.json()},")
+                append("\"sessionId\":${item.session_id.json()},")
+                append("\"focusedSeconds\":${item.focused_seconds},")
+                append("\"completed\":${item.completed != 0L},")
+                append("\"endedAtEpochMillis\":${item.ended_at_epoch_ms},")
+                append("\"appliedSeq\":${item.applied_seq}}")
+            }
+            append("],\n\"forestRules\":[")
+            forestRules.forEachIndexed { index, item ->
+                if (index > 0) append(',')
+                append("{\"version\":${item.version},")
+                append("\"payloadJson\":${item.payload_json.json()}}")
+            }
+            append("]\n}")
         }
     }
 
@@ -214,6 +261,10 @@ class SqlDelightUserDataManager(
             database.appGateQueries.deleteAllAppGateRules()
             database.appGateQueries.deleteAllAppGateUsage()
             database.appGateQueries.deleteAllAppGateEvents()
+            database.forestQueries.deleteAllForestAccount()
+            database.forestQueries.deleteAllForestEvents()
+            database.forestQueries.deleteAllForestTrees()
+            database.forestQueries.deleteAllForestRules()
             database.breaksQueries.deleteAllActiveBreakSessions()
             database.activitiesQueries.deleteAllActiveActivitySessions()
             database.activitiesQueries.deleteAllCompletedActivitySessions()

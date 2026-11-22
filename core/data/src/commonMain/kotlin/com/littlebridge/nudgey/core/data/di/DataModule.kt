@@ -10,6 +10,8 @@ import com.littlebridge.nudgey.core.data.content.SqlDelightActivityContentReposi
 import com.littlebridge.nudgey.core.data.content.SqlDelightStaticContentRepository
 import com.littlebridge.nudgey.core.data.backup.SqlDelightUserDataManager
 import com.littlebridge.nudgey.core.data.focus.FocusRepositoryImpl
+import com.littlebridge.nudgey.core.data.forest.ForestProjector
+import com.littlebridge.nudgey.core.data.forest.SqlDelightForestRepository
 import com.littlebridge.nudgey.core.data.mission.SqlDelightMissionStore
 import com.littlebridge.nudgey.core.data.notification.SqlDelightNotificationHistoryRepository
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
@@ -24,6 +26,7 @@ import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
 import com.littlebridge.nudgey.core.domain.focus.BreakRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.forest.ForestRepository
 import com.littlebridge.nudgey.core.domain.mission.MissionStore
 import com.littlebridge.nudgey.core.data.profile.DailyMoodRepositoryImpl
 import com.littlebridge.nudgey.core.data.profile.CompanionRepositoryImpl
@@ -71,6 +74,9 @@ val dataModule: Module = module {
     single<ActivityStore> { get<SqlDelightActivityStore>() }
     single { SqlDelightAppGateRepository(get(), get()) }
     single<AppGateRepository> { get<SqlDelightAppGateRepository>() }
+    single { ForestProjector(get(), get(), get(), get()) }
+    single { SqlDelightForestRepository(get(), get(), get()) }
+    single<ForestRepository> { get<SqlDelightForestRepository>() }
     single { SqlDelightNotificationHistoryRepository(get(), get()) }
     single<NotificationHistoryRepository> { get<SqlDelightNotificationHistoryRepository>() }
     single { SqlDelightUserDataManager(get(), get(), get()) }
