@@ -19,6 +19,12 @@
 - Backend sync/idempotency (no forest backend).
 - iOS shell/UI.
 
+## Art validation
+
+- `./gradlew forestAssetAudit` — structural report; currently passes with 447 production gaps.
+- `./gradlew forestAssetReleaseGate` — must fail until production art/licences are approved.
+- Unit tests do not replace visual/art approval; the gates are independent.
+
 ## Required before release
 
 Add isolated-DB projector tests, backfill idempotency, transaction rollback, export/delete,

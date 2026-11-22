@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.forest
 
+/* Prototype texture set; production art is gated and not yet authored. */
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap

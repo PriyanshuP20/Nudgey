@@ -1,0 +1,537 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-22",
+  "summary": "All current forest art is generated/procedural prototype material. None is approved for release. High-resolution/layered masters, animation frames and audio are absent.",
+  "assets": [
+    {
+      "id": "tree.oak.stage_0.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        77,
+        78
+      ]
+    },
+    {
+      "id": "tree.oak.stage_1.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        128,
+        101
+      ]
+    },
+    {
+      "id": "tree.oak.stage_2.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        144,
+        144
+      ]
+    },
+    {
+      "id": "tree.oak.stage_3.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        170,
+        175
+      ]
+    },
+    {
+      "id": "tree.oak.stage_4.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        224,
+        191
+      ]
+    },
+    {
+      "id": "tree.oak.stage_5.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        286,
+        204
+      ]
+    },
+    {
+      "id": "tree.oak.lod",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "downsampled from mature stage",
+      "sourceResolution": null
+    },
+    {
+      "id": "tree.pine.stage_0.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        96,
+        90
+      ]
+    },
+    {
+      "id": "tree.pine.stage_1.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        102,
+        120
+      ]
+    },
+    {
+      "id": "tree.pine.stage_2.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        150,
+        170
+      ]
+    },
+    {
+      "id": "tree.pine.stage_3.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        157,
+        186
+      ]
+    },
+    {
+      "id": "tree.pine.stage_4.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        199,
+        204
+      ]
+    },
+    {
+      "id": "tree.pine.stage_5.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        254,
+        226
+      ]
+    },
+    {
+      "id": "tree.pine.lod",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "downsampled from mature stage",
+      "sourceResolution": null
+    },
+    {
+      "id": "tree.maple.stage_0.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        122,
+        87
+      ]
+    },
+    {
+      "id": "tree.maple.stage_1.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        136,
+        94
+      ]
+    },
+    {
+      "id": "tree.maple.stage_2.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        151,
+        150
+      ]
+    },
+    {
+      "id": "tree.maple.stage_3.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        187,
+        181
+      ]
+    },
+    {
+      "id": "tree.maple.stage_4.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        236,
+        190
+      ]
+    },
+    {
+      "id": "tree.maple.stage_5.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        290,
+        209
+      ]
+    },
+    {
+      "id": "tree.maple.lod",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "downsampled from mature stage",
+      "sourceResolution": null
+    },
+    {
+      "id": "tree.cherry.stage_0.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        68,
+        47
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_1.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        128,
+        95
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_2.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        164,
+        146
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_3.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        174,
+        171
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_4.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        243,
+        188
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_5.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        297,
+        204
+      ]
+    },
+    {
+      "id": "tree.cherry.lod",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "downsampled from mature stage",
+      "sourceResolution": null
+    },
+    {
+      "id": "tree.willow.stage_0.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        80,
+        80
+      ]
+    },
+    {
+      "id": "tree.willow.stage_1.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        143,
+        130
+      ]
+    },
+    {
+      "id": "tree.willow.stage_2.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        172,
+        161
+      ]
+    },
+    {
+      "id": "tree.willow.stage_3.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        190,
+        183
+      ]
+    },
+    {
+      "id": "tree.willow.stage_4.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        240,
+        208
+      ]
+    },
+    {
+      "id": "tree.willow.stage_5.composite",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated atlas crop, resampled",
+      "sourceResolution": [
+        295,
+        229
+      ]
+    },
+    {
+      "id": "tree.willow.lod",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "downsampled from mature stage",
+      "sourceResolution": null
+    },
+    {
+      "id": "environment.bird",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "sourceResolution": [
+        47,
+        39
+      ]
+    },
+    {
+      "id": "environment.butterfly",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "sourceResolution": [
+        61,
+        39
+      ]
+    },
+    {
+      "id": "environment.daisies",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "procedural",
+      "sourceResolution": null
+    },
+    {
+      "id": "environment.deer",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "sourceResolution": [
+        49,
+        39
+      ]
+    },
+    {
+      "id": "environment.fallen_log",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "sourceResolution": [
+        57,
+        55
+      ]
+    },
+    {
+      "id": "environment.fern",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "procedural",
+      "sourceResolution": null
+    },
+    {
+      "id": "environment.flower_bush",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "sourceResolution": [
+        56,
+        55
+      ]
+    },
+    {
+      "id": "environment.grass",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "procedural",
+      "sourceResolution": null
+    },
+    {
+      "id": "environment.ground",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "procedural",
+      "sourceResolution": null
+    },
+    {
+      "id": "environment.lantern",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "sourceResolution": [
+        44,
+        55
+      ]
+    },
+    {
+      "id": "environment.leaf",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "procedural",
+      "sourceResolution": null
+    },
+    {
+      "id": "environment.mushrooms",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "procedural",
+      "sourceResolution": null
+    },
+    {
+      "id": "environment.rock_cluster",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "sourceResolution": [
+        49,
+        56
+      ]
+    },
+    {
+      "id": "environment.shadow",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "procedural",
+      "sourceResolution": null
+    },
+    {
+      "id": "environment.squirrel",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "sourceResolution": [
+        56,
+        39
+      ]
+    },
+    {
+      "id": "environment.sunlight",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "procedural",
+      "sourceResolution": null
+    },
+    {
+      "id": "environment.vignette",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "approvedForRelease": false,
+      "origin": "procedural",
+      "sourceResolution": null
+    }
+  ]
+}

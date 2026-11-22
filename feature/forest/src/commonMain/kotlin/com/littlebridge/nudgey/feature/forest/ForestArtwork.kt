@@ -1,5 +1,9 @@
 package com.littlebridge.nudgey.feature.forest
 
+/* PROTOTYPE ART ONLY. These 384px composites are not approved production assets.
+ * Production replacement/validation: docs/forest/ART_PRODUCTION_SPECIFICATION.md and
+ * ./gradlew forestAssetReleaseGate. Do not represent this art as final. */
+
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.Painter

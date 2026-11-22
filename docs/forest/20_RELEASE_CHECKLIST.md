@@ -10,7 +10,12 @@
 - [ ] TalkBack, 200%, RTL, reduced motion, contrast and 1/10/100/1k tree performance pass.
 - [ ] Release screenshots and docs updated.
 - [ ] Feature flags default off; staged rollout and kill switch verified.
-- [ ] Art/licence/provenance approval.
+- [ ] Run `./gradlew forestAssetAudit` for the structural report.
+- [ ] Art/licence/provenance approval; `./gradlew forestAssetReleaseGate` returns success.
+      `:app:bundleRelease` / `:app:assembleRelease` are wired to this gate and must stay blocked until
+      production art is approved.
+- [ ] 52 runtime prototype assets replaced/approved where released; 447 contracted assets authored
+      and classified `APPROVED_PRODUCTION` (see `ART_ASSET_INVENTORY.md`).
 - [ ] Store Data Safety/privacy review; no new permissions.
 - [ ] Final implementation report updated with actual measurements.
 

@@ -15,6 +15,13 @@ kit art/source → art/png masters → runtime PNG (current) / lossless WebP (fu
 - Source/concept boards/previews remain in docs and are not in the APK.
 - Runtime transparency is preserved; stage root anchors are documented in the kit manifest.
 
+## Production contracts
+
+- [ART_ASSET_INVENTORY.md](ART_ASSET_INVENTORY.md), [MISSING_ART_ASSETS.md](MISSING_ART_ASSETS.md)
+- [ART_PRODUCTION_SPECIFICATION.md](ART_PRODUCTION_SPECIFICATION.md), [TREE_LAYERING_CONTRACT.md](TREE_LAYERING_CONTRACT.md), [TREE_RIG_SPECIFICATION.md](TREE_RIG_SPECIFICATION.md)
+- [WILDLIFE_ANIMATION_CONTRACT.md](WILDLIFE_ANIMATION_CONTRACT.md), [ASSET_MANIFEST_SCHEMA.md](ASSET_MANIFEST_SCHEMA.md)
+- [ASSET_VALIDATION_REPORT.md](ASSET_VALIDATION_REPORT.md), [VISUAL_ACCEPTANCE_CRITERIA.md](VISUAL_ACCEPTANCE_CRITERIA.md)
+
 ## Validation
 
 - Asset dimensions, alpha, root anchors and species/stage completeness are checked by the kit's

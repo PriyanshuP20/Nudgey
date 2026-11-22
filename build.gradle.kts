@@ -16,3 +16,17 @@ tasks.register<Exec>("motionAudit") {
     workingDir = rootDir
     commandLine("bash", "scripts/audit_motion.sh")
 }
+
+tasks.register<Exec>("forestAssetAudit") {
+    group = "verification"
+    description = "Audits Living Forest runtime assets and reports production art gaps."
+    workingDir = rootDir
+    commandLine("python3", "scripts/forest_asset_audit.py", "--root", rootDir.absolutePath)
+}
+
+tasks.register<Exec>("forestAssetReleaseGate") {
+    group = "verification"
+    description = "Fails until Living Forest production artwork and licences are approved."
+    workingDir = rootDir
+    commandLine("python3", "scripts/forest_asset_audit.py", "--root", rootDir.absolutePath, "--release")
+}

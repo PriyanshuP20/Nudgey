@@ -21,4 +21,9 @@
 - No iOS app shell/renderer.
 - No measured 1k/10k performance, memory/thermal certification or complete accessibility audit.
 - No forest audio.
-- Source art is generated; provenance/licensing approval is outstanding.
+- Source art is generated; provenance/licensing approval is outstanding. All 52 runtime assets are
+  classified `PROTOTYPE`; 0 are `APPROVED_PRODUCTION`. The production contract has 447 missing
+  assets and the release gate intentionally fails. See
+  [`ART_ASSET_INVENTORY.md`](ART_ASSET_INVENTORY.md),
+  [`MISSING_ART_ASSETS.md`](MISSING_ART_ASSETS.md) and
+  [`ASSET_VALIDATION_REPORT.md`](ASSET_VALIDATION_REPORT.md).

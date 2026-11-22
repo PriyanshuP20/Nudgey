@@ -220,3 +220,10 @@ dependencies {    implementation(project(":core:common"))
     androidTestImplementation(libs.androidx.activity.compose)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
+
+// Living Forest art gate: release assemblies must not ship while mandatory
+// production artwork or licences are missing. Debug/internal builds remain
+// available for engineering with classified prototype assets.
+tasks.matching { it.name == "bundleRelease" || it.name == "assembleRelease" }.configureEach {
+    dependsOn(rootProject.tasks.named("forestAssetReleaseGate"))
+}

@@ -18,6 +18,17 @@ Species selection/unlocks, celebrations, timeline, settings screen, backend sync
 native high-resolution/layered art, frame-rigged wildlife, audio, 1k/10k performance certification,
 complete accessibility/visual regression and release signing.
 
+## Art gate
+
+- Runtime art: 52 assets, all `PROTOTYPE`; decoded 22.48 MiB for the full set.
+- Production contract: 447 missing (210 tree layers, 154 environment, 30 rigs, 30 selection
+  metadata, 17 wildlife animations, 6 audio).
+- Licences: 0/52 approved.
+- `./gradlew forestAssetReleaseGate` **fails by design**.
+- Art docs: [`ART_ASSET_INVENTORY.md`](ART_ASSET_INVENTORY.md),
+  [`MISSING_ART_ASSETS.md`](MISSING_ART_ASSETS.md),
+  [`ASSET_VALIDATION_REPORT.md`](ASSET_VALIDATION_REPORT.md).
+
 ## Architecture decisions
 
 - Reused focus completed-session rows and SQLDelight migrations; rejected the kit's AtomicFile demo
@@ -27,6 +38,11 @@ complete accessibility/visual regression and release signing.
 - Static Home/Progress; frame clock only on My Forest.
 - Culling/LOD/shared textures to keep the scene scalable in structure, though large-scale
   measurements are pending.
+
+## Readiness assessment
+
+See [`READINESS_ASSESSMENT.md`](READINESS_ASSESSMENT.md): engineering PARTIAL, artwork BLOCKED,
+animation PROTOTYPE ONLY, performance UNVERIFIED, licensing BLOCKED, release NO-GO.
 
 ## Assessment
 

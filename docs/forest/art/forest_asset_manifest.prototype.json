@@ -1,0 +1,1215 @@
+{
+  "schemaVersion": 1,
+  "assetVersion": "prototype-1",
+  "generatedAt": "2026-11-22",
+  "classification": "PROTOTYPE",
+  "releaseApproved": false,
+  "assets": [
+    {
+      "id": "tree.oak.stage_0.composite",
+      "type": "tree_stage",
+      "species": "oak",
+      "stage": 0,
+      "layer": "composite",
+      "path": "trees/oak/stage_0/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "531acd80958660ebe3b288ef5fda645b30799aa152979b0f28874d7c97510abd",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        77,
+        78
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.oak.stage_1.composite",
+      "type": "tree_stage",
+      "species": "oak",
+      "stage": 1,
+      "layer": "composite",
+      "path": "trees/oak/stage_1/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "72b7d0f2a1b388e771d50d4420dd78f8aff496011414d0de280bb1a08470874e",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        128,
+        101
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.oak.stage_2.composite",
+      "type": "tree_stage",
+      "species": "oak",
+      "stage": 2,
+      "layer": "composite",
+      "path": "trees/oak/stage_2/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "a7d340c355412c1118a8cc4b40c9f6191265b4b2ff1ca7e953035496301ac61c",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        144,
+        144
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.oak.stage_3.composite",
+      "type": "tree_stage",
+      "species": "oak",
+      "stage": 3,
+      "layer": "composite",
+      "path": "trees/oak/stage_3/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "041eec10a3285b477d5a579c7d1852458e8873809e44286a07f5fffe8edda603",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        170,
+        175
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.oak.stage_4.composite",
+      "type": "tree_stage",
+      "species": "oak",
+      "stage": 4,
+      "layer": "composite",
+      "path": "trees/oak/stage_4/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "d42b74713c72ecbcd13f0c2857482236408fd110e222a042926a5df8a6fe31e0",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        224,
+        191
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.oak.stage_5.composite",
+      "type": "tree_stage",
+      "species": "oak",
+      "stage": 5,
+      "layer": "composite",
+      "path": "trees/oak/stage_5/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "4fe4df3b6e60a1dc938568c4f5ceffa64b94f59d90ef1a61c39b84c7b41d9a05",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        286,
+        204
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.oak.lod",
+      "type": "tree_lod",
+      "species": "oak",
+      "stage": null,
+      "layer": "lod",
+      "path": "trees/oak/lod.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "3c46d90cc9c0a20c5c97e15e8755652b521c8615826419a727ff6cf07d8eef35",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "downsampled from mature stage",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.pine.stage_0.composite",
+      "type": "tree_stage",
+      "species": "pine",
+      "stage": 0,
+      "layer": "composite",
+      "path": "trees/pine/stage_0/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "a279bd467d270f7fcbe821ce1588a7e1b7aee03dba74585fa9fe6ab72e6ab280",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        96,
+        90
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.pine.stage_1.composite",
+      "type": "tree_stage",
+      "species": "pine",
+      "stage": 1,
+      "layer": "composite",
+      "path": "trees/pine/stage_1/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "2342909c474e5875f732f1a1b03d8875342d5c3232877a26704b2f3fb31fc003",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        102,
+        120
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.pine.stage_2.composite",
+      "type": "tree_stage",
+      "species": "pine",
+      "stage": 2,
+      "layer": "composite",
+      "path": "trees/pine/stage_2/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "6998d5d7af8840f06a499a04dbfaaf7f70b831603526f9630815a164b43fd8b6",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        150,
+        170
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.pine.stage_3.composite",
+      "type": "tree_stage",
+      "species": "pine",
+      "stage": 3,
+      "layer": "composite",
+      "path": "trees/pine/stage_3/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "78564a777bbe81b04bd2f5f1f495a800fb188b07058255143d6cab183e7173b4",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        157,
+        186
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.pine.stage_4.composite",
+      "type": "tree_stage",
+      "species": "pine",
+      "stage": 4,
+      "layer": "composite",
+      "path": "trees/pine/stage_4/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "5de3918935dc4a0a733762c6be0d00f86b366cadd27c7a600c65e2f6f4b8cfaa",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        199,
+        204
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.pine.stage_5.composite",
+      "type": "tree_stage",
+      "species": "pine",
+      "stage": 5,
+      "layer": "composite",
+      "path": "trees/pine/stage_5/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "412a614b61d8faea502470f45f14be53829bf1d82511ec5a3c04a9fb2ca903d6",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        254,
+        226
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.pine.lod",
+      "type": "tree_lod",
+      "species": "pine",
+      "stage": null,
+      "layer": "lod",
+      "path": "trees/pine/lod.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "ce9a77dc6eff8f8edaa36dc768cc0a6aa52f5bdf0765c1d1300e5e40a9ec6c83",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "downsampled from mature stage",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.maple.stage_0.composite",
+      "type": "tree_stage",
+      "species": "maple",
+      "stage": 0,
+      "layer": "composite",
+      "path": "trees/maple/stage_0/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "e500744b48879192aa75f890ab709f093a810b51c6c8d2359b8e4622e8a49212",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        122,
+        87
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.maple.stage_1.composite",
+      "type": "tree_stage",
+      "species": "maple",
+      "stage": 1,
+      "layer": "composite",
+      "path": "trees/maple/stage_1/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "90e33b9af43547b5a5f951601ff1bbea06c1bfc9483bff96624db1784d4cf161",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        136,
+        94
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.maple.stage_2.composite",
+      "type": "tree_stage",
+      "species": "maple",
+      "stage": 2,
+      "layer": "composite",
+      "path": "trees/maple/stage_2/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "3a5c014edd9692aa1c1b9549361008c24bbc03aec6fbce1f9c50f6df88b632d0",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        151,
+        150
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.maple.stage_3.composite",
+      "type": "tree_stage",
+      "species": "maple",
+      "stage": 3,
+      "layer": "composite",
+      "path": "trees/maple/stage_3/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "66394f6e5a69db652f46752f6ff994adecfdd83210e4897d5172716a38683e81",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        187,
+        181
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.maple.stage_4.composite",
+      "type": "tree_stage",
+      "species": "maple",
+      "stage": 4,
+      "layer": "composite",
+      "path": "trees/maple/stage_4/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "c1f0978737f316d67eaeb7d2104804ff5037660d60d3e440eb9e83ff231d4e7f",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        236,
+        190
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.maple.stage_5.composite",
+      "type": "tree_stage",
+      "species": "maple",
+      "stage": 5,
+      "layer": "composite",
+      "path": "trees/maple/stage_5/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "240803a8067e6b1ef8363e1b8d7d74a7d0cb41ae57df4bfd025232598263b6ee",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        290,
+        209
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.maple.lod",
+      "type": "tree_lod",
+      "species": "maple",
+      "stage": null,
+      "layer": "lod",
+      "path": "trees/maple/lod.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "90ed8653ed1e6b879b2d8fac4081c8877420490ce4e86980ffe5f79e1d99648c",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "downsampled from mature stage",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_0.composite",
+      "type": "tree_stage",
+      "species": "cherry",
+      "stage": 0,
+      "layer": "composite",
+      "path": "trees/cherry/stage_0/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "f84ad25f6aef26da695fc9752499acd13f201a02b26df43f5992d6a9dd5685e9",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        68,
+        47
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_1.composite",
+      "type": "tree_stage",
+      "species": "cherry",
+      "stage": 1,
+      "layer": "composite",
+      "path": "trees/cherry/stage_1/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "d705f396080ec635d54b9b499609141e64b7ce31de5f7641c275eb107c6eff4e",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        128,
+        95
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_2.composite",
+      "type": "tree_stage",
+      "species": "cherry",
+      "stage": 2,
+      "layer": "composite",
+      "path": "trees/cherry/stage_2/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "b0d083c1f443449a612a890e9d5493e3c350a78ccc29de6380c01d4f57a896aa",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        164,
+        146
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_3.composite",
+      "type": "tree_stage",
+      "species": "cherry",
+      "stage": 3,
+      "layer": "composite",
+      "path": "trees/cherry/stage_3/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "39f20d523272f64ef0009199a492b34bae38ded83e060b114f92ec8ace3d14e2",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        174,
+        171
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_4.composite",
+      "type": "tree_stage",
+      "species": "cherry",
+      "stage": 4,
+      "layer": "composite",
+      "path": "trees/cherry/stage_4/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "2d67e7667acaf7ba1dd5627bf9c04b1775daacbd944b83f9274be43195e8435e",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        243,
+        188
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.cherry.stage_5.composite",
+      "type": "tree_stage",
+      "species": "cherry",
+      "stage": 5,
+      "layer": "composite",
+      "path": "trees/cherry/stage_5/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "12f45224f4ae18e0aa38203c49a549aed4606ae7785846557f9e6d996483f9a8",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        297,
+        204
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.cherry.lod",
+      "type": "tree_lod",
+      "species": "cherry",
+      "stage": null,
+      "layer": "lod",
+      "path": "trees/cherry/lod.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "32989ffeff19d2a22b1cbbbcadcad502bc57867a1e472175b0928f48ee3cd1ed",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "downsampled from mature stage",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.willow.stage_0.composite",
+      "type": "tree_stage",
+      "species": "willow",
+      "stage": 0,
+      "layer": "composite",
+      "path": "trees/willow/stage_0/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "5538d8927dd57602cc6f422a84598ac23d0c770d182641555db0ede46292d14b",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        80,
+        80
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.willow.stage_1.composite",
+      "type": "tree_stage",
+      "species": "willow",
+      "stage": 1,
+      "layer": "composite",
+      "path": "trees/willow/stage_1/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "2c3b030f8639de6800a14b07995cc4eb4710534da8e7cd26828cb5fb4e026768",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        143,
+        130
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.willow.stage_2.composite",
+      "type": "tree_stage",
+      "species": "willow",
+      "stage": 2,
+      "layer": "composite",
+      "path": "trees/willow/stage_2/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "65bbfb5adddcbf230852a037273a4cdb71ab3fcc582817922dc464f84e3f201c",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        172,
+        161
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.willow.stage_3.composite",
+      "type": "tree_stage",
+      "species": "willow",
+      "stage": 3,
+      "layer": "composite",
+      "path": "trees/willow/stage_3/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "bace00a4d6b539a275b6e4a9f9223933dad873e4eb5d39cafbebef7476dc3a64",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        190,
+        183
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.willow.stage_4.composite",
+      "type": "tree_stage",
+      "species": "willow",
+      "stage": 4,
+      "layer": "composite",
+      "path": "trees/willow/stage_4/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "153b27114413b60a6072a742b665e8f05189b7e57b3e62cf5a4d119280e40e6e",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        240,
+        208
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.willow.stage_5.composite",
+      "type": "tree_stage",
+      "species": "willow",
+      "stage": 5,
+      "layer": "composite",
+      "path": "trees/willow/stage_5/composite.png",
+      "format": "png",
+      "width": 384,
+      "height": 384,
+      "alpha": true,
+      "hash": "73cf89f1057fc92b1fb891bd7591410711f86aa367ba00b63f1caaeeccff7a28",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        295,
+        229
+      ],
+      "origin": "generated atlas crop, resampled",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "tree.willow.lod",
+      "type": "tree_lod",
+      "species": "willow",
+      "stage": null,
+      "layer": "lod",
+      "path": "trees/willow/lod.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "381e3c13e6ff0eddc746f25a6162ba6979dd1af9a29824a00761a040ae0b0730",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "downsampled from mature stage",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.bird",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/bird.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "685404ca20f1efdfeab65d85cfb6a4c3bc424560ac8c6d4facbd1363be5a5eda",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        47,
+        39
+      ],
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.butterfly",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/butterfly.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "d281439bd77585095cee63c198d04c6d15132ccd93874466fc39a4783af076dc",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        61,
+        39
+      ],
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.daisies",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/daisies.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "e1a8f575c61085cb1916c408bf96e2c0e7eab8ad9f0f8d0dcffb2d79e4ffb428",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "procedural",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.deer",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/deer.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "6ecbc816310cf0eeb0fbd05b9152a5149b9070b26ebcaaca18bf55fc860f3069",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        49,
+        39
+      ],
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.fallen_log",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/fallen_log.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "35957cdc6b8a6ddbe975aa4c012299b91af4e4ef4033cc3b32cf0f4996ea71bf",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        57,
+        55
+      ],
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.fern",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/fern.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "b6cdd23cc6fc89fde40079d32bf5388dc5a0708395e9cd7116278cc99fbf4993",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "procedural",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.flower_bush",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/flower_bush.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "bc0ac0adf9dfa0811a8d70d505df152017a7afea31377a6d3f8e095b7f2226b0",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        56,
+        55
+      ],
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.grass",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/grass.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "30db61b86836b1e4501ca6b2e78370c592b4728468936aa6ffd169eba473819d",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "procedural",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.ground",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/ground.png",
+      "format": "png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "hash": "eb0669c28221fdb771d232c4096e082ce08cf77750a63721df788b2db98e9412",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "procedural",
+      "groundAnchor": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "environment.lantern",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/lantern.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "0710c975e66c0362ed94d5934ea626cfe8495a3e29a3c36a78baac02fc4798ab",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        44,
+        55
+      ],
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.leaf",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/leaf.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "c0ea7e51c506594a1ea2c91a9ed47aaf48fa0a878e307da52d4646c69fe13c72",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "procedural",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.mushrooms",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/mushrooms.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "16d4963ca9b200cee7fc2d94248e8e65b2cff10238d7cd0946edae265dd9e3fc",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "procedural",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.rock_cluster",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/rock_cluster.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "b03d5bfd83421965a13df7c84d3bc6181cd75717c009a68f4980bca0701fc003",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        49,
+        56
+      ],
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.shadow",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/shadow.png",
+      "format": "png",
+      "width": 192,
+      "height": 96,
+      "alpha": true,
+      "hash": "2dd756cdafb3a670933139ce48e31d7b9f23eee342ca8fe7dd45a8a8a91d4052",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "procedural",
+      "groundAnchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "environment.squirrel",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/squirrel.png",
+      "format": "png",
+      "width": 192,
+      "height": 192,
+      "alpha": true,
+      "hash": "8b07a5c8f3c34f85e23e5d50b42a3ce8ca74af62d43ead60a111a970807c0a47",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": [
+        56,
+        39
+      ],
+      "origin": "generated concept-board crop; low-resolution prototype prop",
+      "groundAnchor": [
+        0.5,
+        0.92
+      ]
+    },
+    {
+      "id": "environment.sunlight",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/sunlight.png",
+      "format": "png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "hash": "35883770e7851e971457e627bf3eece5002cc447c0a5e041b598b65c87253274",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "procedural",
+      "groundAnchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "environment.vignette",
+      "type": "environment",
+      "species": null,
+      "stage": null,
+      "layer": "prop",
+      "path": "environment/vignette.png",
+      "format": "png",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "hash": "dd88bf4375d213bd3c885270fd2219bbde1f197dcb24d0b7594920f202296771",
+      "classification": "PROTOTYPE",
+      "licenseStatus": "UNREVIEWED",
+      "sourceResolution": null,
+      "origin": "procedural",
+      "groundAnchor": [
+        0,
+        0
+      ]
+    }
+  ]
+}

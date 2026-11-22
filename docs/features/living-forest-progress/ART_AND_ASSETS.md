@@ -142,6 +142,17 @@ author 768–1024 px sprites in the same camera/lighting with registered growth 
 8–12-frame or rigged wildlife. Do not block V1 on this if device acceptance passes; document the
 upgrade path and keep asset IDs stable.
 
+## 6.1 Production status
+
+All current runtime art is **PROTOTYPE** (384 px composites, no layers/rigs). The production
+contract and release gate live in [`docs/forest/`](../../forest/README.md):
+
+- [`ART_ASSET_INVENTORY.md`](../../forest/ART_ASSET_INVENTORY.md)
+- [`MISSING_ART_ASSETS.md`](../../forest/MISSING_ART_ASSETS.md)
+- [`ASSET_VALIDATION_REPORT.md`](../../forest/ASSET_VALIDATION_REPORT.md)
+
+`./gradlew forestAssetReleaseGate` must fail until every contracted asset and licence is approved.
+
 ## 7. Provenance and licensing
 
 - The kit's assets are original generated or procedural, not scraped third-party game art.

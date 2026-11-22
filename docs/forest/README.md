@@ -30,6 +30,26 @@ directory records the engineering audit, architecture, delivery status, testing 
 | 21 | [Known limitations](21_KNOWN_LIMITATIONS.md) | Honest delivered-vs-pending ledger |
 | 22 | [Future expansion](22_FUTURE_EXPANSION.md) | Species choice, sync, richer world |
 | 23 | [Implementation report](23_IMPLEMENTATION_REPORT.md) | Files, tests, builds and assessment |
+| — | [Readiness assessment](READINESS_ASSESSMENT.md) | Independent engineering/art/animation/perf/licensing gates |
+
+
+## Art production gate
+
+The current 384 px assets are **prototype only**; 0 production assets are approved and the release
+gate intentionally fails.
+
+- [ART_ASSET_INVENTORY.md](ART_ASSET_INVENTORY.md) — actual inventory (52 runtime assets; 0 approved)
+- [MISSING_ART_ASSETS.md](MISSING_ART_ASSETS.md) — 447 contracted production assets
+- [ART_PRODUCTION_SPECIFICATION.md](ART_PRODUCTION_SPECIFICATION.md)
+- [TREE_LAYERING_CONTRACT.md](TREE_LAYERING_CONTRACT.md)
+- [TREE_RIG_SPECIFICATION.md](TREE_RIG_SPECIFICATION.md)
+- [WILDLIFE_ANIMATION_CONTRACT.md](WILDLIFE_ANIMATION_CONTRACT.md)
+- [ASSET_MANIFEST_SCHEMA.md](ASSET_MANIFEST_SCHEMA.md)
+- [ASSET_VALIDATION_REPORT.md](ASSET_VALIDATION_REPORT.md)
+- [VISUAL_ACCEPTANCE_CRITERIA.md](VISUAL_ACCEPTANCE_CRITERIA.md)
+
+Commands: `./gradlew forestAssetAudit` (development report) and
+`./gradlew forestAssetReleaseGate` (fails until production art/licences are complete).
 
 ## Status legend
 
