@@ -34,19 +34,22 @@ Reference implementation kit: [`docs/Nudgey_Forest_Kit`](../../Nudgey_Forest_Kit
   migration `9.sqm`, row mapper and projector.
 - Idempotent backfill from completed focus history; live sync tied to completed-session changes.
 - `LIVING_FOREST` and `LIVING_FOREST_WORLD` flags (default off).
-- Home and Progress summary cards in Forest, Growing Tree screen, and a virtualized My Forest
-  collection with tree detail.
-- 30 stage sprites + ground packaged as Compose resources; static art with early-stage scaling.
+- Home and Progress summary cards in Forest, Growing Tree screen, an immersive pannable/zoomable
+  My Forest Canvas, and a virtualized collection with tree detail.
+- 30 stage sprites, 5 LODs, and 17 environment assets packaged as Compose resources; early-stage
+  root-scaling, pond, props, butterflies, birds, fireflies, lighting states and tree selection.
 - Export/delete integration for forest tables.
 
 ### Not yet in this pass
 
-- The immersive 2.5D My Forest scene (`LIVING_FOREST_WORLD` is reserved; the collection grid is the
-  V1 fallback).
-- Focus-completion celebration card (state persists; the visual celebration is deferred).
-- Projector integration tests against an isolated test DB, full TalkBack/200%/RTL device pass, and
-  performance benchmarks.
-- Signed release upload and Play rollout.
+- Species unlock thresholds and next-tree species selection; the engine currently uses the
+  deterministic five-species rotation.
+- Growth-stage and tree-completion celebration cards, the species-unlock dialog, forest timeline
+  and forest settings screen.
+- Backend forest ledger/sync and admin configuration for forest rules.
+- Native high-resolution layered tree art, frame-rigged wildlife, audio and full world terrain.
+- Projector integration tests, full TalkBack/200%/RTL device pass, 1k/10k performance benchmarks,
+  signed release and Play rollout.
 
 ## One-paragraph summary
 

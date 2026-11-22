@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.feature.forest
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import com.littlebridge.nudgey.core.domain.forest.ForestSpecies
 import com.littlebridge.nudgey.core.domain.forest.ForestStage
@@ -36,13 +37,14 @@ import com.littlebridge.nudgey.feature.forest.resources.forest_willow_2
 import com.littlebridge.nudgey.feature.forest.resources.forest_willow_3
 import com.littlebridge.nudgey.feature.forest.resources.forest_willow_4
 import com.littlebridge.nudgey.feature.forest.resources.forest_willow_5
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.painterResource
 
-/** Static sprites only; the immersive renderer will reuse the same resource keys. */
-@Composable
-fun forestTreePainter(species: ForestSpecies, stage: ForestStage): Painter {
+/** Static sprites and the immersive renderer share these resource keys. */
+fun forestStageResource(species: ForestSpecies, stage: ForestStage): DrawableResource {
     val stageIndex = stage.ordinal.coerceIn(0, 5)
-    val resource = when (species) {
+    return when (species) {
         ForestSpecies.OAK -> when (stageIndex) {
             0 -> Res.drawable.forest_oak_0
             1 -> Res.drawable.forest_oak_1
@@ -84,8 +86,15 @@ fun forestTreePainter(species: ForestSpecies, stage: ForestStage): Painter {
             else -> Res.drawable.forest_willow_5
         }
     }
-    return painterResource(resource)
 }
+
+@Composable
+fun forestTreePainter(species: ForestSpecies, stage: ForestStage): Painter =
+    painterResource(forestStageResource(species, stage))
+
+@Composable
+fun forestTreeBitmap(species: ForestSpecies, stage: ForestStage): ImageBitmap =
+    imageResource(forestStageResource(species, stage))
 
 @Composable
 fun forestMaturePainter(species: ForestSpecies): Painter =

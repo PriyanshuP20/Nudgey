@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
@@ -172,6 +173,7 @@ fun ForestSummaryCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
+                            transformOrigin = TransformOrigin(0.5f, 0.92f)
                             val scale = forestArtScale(summary.stage)
                             scaleX = scale
                             scaleY = scale

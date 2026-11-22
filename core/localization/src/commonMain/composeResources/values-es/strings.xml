@@ -528,6 +528,15 @@
     <string name="home_forest_minutes">Minutos %1$d / %2$d</string>
     <string name="home_forest_next">Siguiente: %1$s</string>
     <string name="home_forest_view">Mi bosque</string>
+    <string name="forest_world_title">Mi bosque</string>
+    <string name="forest_lifetime_focus_minutes">%1$d min de enfoque</string>
+    <string name="forest_lifetime_focus">%1$d h de enfoque</string>
+    <string name="forest_still_growing">Sigue creciendo</string>
+    <string name="forest_collection">Colección</string>
+    <string name="forest_recenter">Centrar en el árbol en crecimiento</string>
+    <string name="forest_zoom_in">Acercar</string>
+    <string name="forest_zoom_out">Alejar</string>
+    <string name="forest_lighting">Cambiar iluminación</string>
     <string name="forest_growing_title">Tu %1$s</string>
     <string name="forest_stage_rail">Etapas</string>
     <string name="forest_start_focus">Empezar enfoque</string>
@@ -538,7 +547,7 @@
     <string name="forest_tree_label">Árbol %1$d</string>
     <string name="forest_sessions_to_go">Sesiones restantes: %1$d</string>
     <string name="forest_minutes_to_go">Minutos restantes: %1$d</string>
-    <string name="forest_detail_sessions">Crecido con %1$d sesiones y %2$d min de enfoque.</string>
+    <string name="forest_detail_sessions">Sesiones %1$d · %2$d min de enfoque</string>
     <string name="forest_detail_permanent">Este árbol es permanente.</string>
     <string name="forest_back">Atrás</string>
     <string name="forest_close">Cerrar</string>

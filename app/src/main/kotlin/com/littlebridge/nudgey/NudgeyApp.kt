@@ -5,6 +5,7 @@ import com.littlebridge.nudgey.core.domain.forest.ForestRepository
 import com.littlebridge.nudgey.core.domain.forest.ForestState
 import com.littlebridge.nudgey.feature.forest.ForestSummaryCard
 import com.littlebridge.nudgey.feature.forest.GrowingTreeScreen
+import com.littlebridge.nudgey.feature.forest.ForestWorldScreen
 import com.littlebridge.nudgey.feature.forest.MyForestScreen
 import com.littlebridge.nudgey.feature.forest.forestTreePainter
 import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
@@ -641,6 +642,7 @@ private fun MainScaffold() {
             AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
             AppRoute.ForestGrowing.route -> forestEnabled && isForestTheme
             AppRoute.ForestWorld.route -> forestEnabled && isForestTheme
+            AppRoute.ForestCollection.route -> forestEnabled && isForestTheme
             AppRoute.Missions.route -> missionsEnabled
             AppRoute.Progress.route -> progressEnabled
             AppRoute.ActivityLanding.route -> activitiesEnabled
@@ -678,6 +680,7 @@ private fun MainScaffold() {
                 currentRoute == AppRoute.AppLimits.route ||
                 currentRoute == AppRoute.ForestGrowing.route ||
                 currentRoute == AppRoute.ForestWorld.route ||
+                currentRoute == AppRoute.ForestCollection.route ||
                 currentRoute == AppRoute.Missions.route ||
                 currentRoute == AppRoute.Progress.route ||
                 currentRoute?.startsWith("mission/") == true ||
@@ -716,6 +719,7 @@ private fun MainScaffold() {
                 AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
                 AppRoute.ForestGrowing.route -> forestEnabled && isForestTheme
                 AppRoute.ForestWorld.route -> forestEnabled && isForestTheme
+                AppRoute.ForestCollection.route -> forestEnabled && isForestTheme
                 AppRoute.Missions.route -> missionsEnabled
                 AppRoute.Progress.route -> progressEnabled
                 else -> false
@@ -792,6 +796,7 @@ private fun MainScaffold() {
         currentRoute != AppRoute.AppLimits.route &&
         currentRoute != AppRoute.ForestGrowing.route &&
         currentRoute != AppRoute.ForestWorld.route &&
+        currentRoute != AppRoute.ForestCollection.route &&
         currentRoute?.startsWith("mission/") != true &&
         currentRoute?.startsWith("activities") != true &&
         currentRoute != AppRoute.Notifications.route &&
@@ -1306,11 +1311,31 @@ private fun MainScaffold() {
                             navController.navigate(AppRoute.Home.route) { launchSingleTop = true }
                         }
                     }
-                    MyForestScreen(
+                    ForestWorldScreen(
                         state = forestState,
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(AppRoute.Home.route) { launchSingleTop = true }
+                            }
+                        },
+                        onCollection = {
+                            navController.navigate(AppRoute.ForestCollection.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+                composable(AppRoute.ForestCollection.route) {
+                    BackHandler(enabled = !canNavigateBack) {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.ForestWorld.route) { launchSingleTop = true }
+                        }
+                    }
+                    MyForestScreen(
+                        state = forestState,
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.ForestWorld.route) { launchSingleTop = true }
                             }
                         },
                         onStartFocus = if (focusEnabled) {

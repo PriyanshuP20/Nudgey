@@ -572,6 +572,15 @@
     <string name="home_forest_minutes">Minutes %1$d / %2$d</string>
     <string name="home_forest_next">Next: %1$s</string>
     <string name="home_forest_view">My forest</string>
+    <string name="forest_world_title">My forest</string>
+    <string name="forest_lifetime_focus_minutes">%1$d min focused</string>
+    <string name="forest_lifetime_focus">%1$d h focused</string>
+    <string name="forest_still_growing">Still growing</string>
+    <string name="forest_collection">Collection</string>
+    <string name="forest_recenter">Center on growing tree</string>
+    <string name="forest_zoom_in">Zoom in</string>
+    <string name="forest_zoom_out">Zoom out</string>
+    <string name="forest_lighting">Change lighting</string>
     <string name="forest_growing_title">Your %1$s</string>
     <string name="forest_stage_rail">Stages</string>
     <string name="forest_start_focus">Start focus</string>
@@ -582,7 +591,7 @@
     <string name="forest_tree_label">Tree %1$d</string>
     <string name="forest_sessions_to_go">Sessions to go: %1$d</string>
     <string name="forest_minutes_to_go">Minutes to go: %1$d</string>
-    <string name="forest_detail_sessions">Grown with %1$d sessions and %2$d min of focus.</string>
+    <string name="forest_detail_sessions">Sessions %1$d · %2$d min of focus</string>
     <string name="forest_detail_permanent">This tree is permanent.</string>
     <string name="forest_back">Back</string>
     <string name="forest_close">Close</string>

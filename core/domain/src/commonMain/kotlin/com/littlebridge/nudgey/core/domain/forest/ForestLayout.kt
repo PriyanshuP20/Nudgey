@@ -20,8 +20,8 @@ data class TreePlacement(
  * tree was added; the active tree gets the next slot.
  */
 object ForestLayout {
-    const val STEP_X = 224f
-    const val STEP_Y = 174f
+    const val STEP_X = 340f
+    const val STEP_Y = 260f
 
     fun position(index: Int): WorldPoint {
         require(index >= 0)

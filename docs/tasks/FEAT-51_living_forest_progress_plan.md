@@ -24,10 +24,12 @@ screens make the collection explorable.
 - [x] Schema 9, projector, backfill, flags, export/delete
 - [x] Home/Progress static cards
 - [x] Growing Tree static screen
+- [x] Immersive My Forest Canvas (pan/zoom, culling, LOD, props, pond, lighting, wildlife cutouts)
 - [x] My Forest collection + tree detail
-- [x] Stage art packaged (30 sprites + ground)
-- [ ] Completion celebration
-- [ ] Immersive 2.5D My Forest scene (`LIVING_FOREST_WORLD`)
+- [x] Stage art packaged (30 sprites + 5 LODs + 17 environment assets)
+- [ ] Species unlock thresholds / next-tree selection
+- [ ] Growth and completion celebrations
+- [ ] Forest timeline/settings screens
 - [ ] Projector integration tests
 - [ ] Full accessibility/performance device pass
 - [ ] Signed release/rollout

@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -119,7 +120,7 @@ fun MyForestScreen(
         }
     }
     var selected by remember { mutableStateOf<ForestTreeItem?>(null) }
-    val forestCount = state.completed.size
+    val forestCount = state.completed.size + 1
     val empty = forestCount == 0 && state.bankSessions == 0L && state.bankSeconds == 0L
 
     Box(
@@ -254,6 +255,7 @@ fun MyForestScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
+                            transformOrigin = TransformOrigin(0.5f, 0.92f)
                             val scale = forestArtScale(tree.stage)
                             scaleX = scale
                             scaleY = scale
@@ -353,6 +355,7 @@ private fun ForestTreeTile(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
+                            transformOrigin = TransformOrigin(0.5f, 0.92f)
                             val scale = forestArtScale(tree.stage)
                             scaleX = scale
                             scaleY = scale

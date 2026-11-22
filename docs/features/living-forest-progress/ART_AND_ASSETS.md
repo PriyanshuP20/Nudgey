@@ -65,9 +65,10 @@ wrong, the anchor is missing, or a stage file is absent.
 
 ## 3. Packaging in Nudgey
 
-- The first static UI packages the kit's 30 stage PNGs + ground in
+- The current static UI and Canvas renderer package the kit's 30 stage PNGs, 5 LODs, ground/shadow/
+  sunlight/vignette and 13 environment props in
   `feature/forest/src/commonMain/composeResources/drawable` (Compose resources currently use PNG).
-  A future 2.5D renderer should copy the lossless WebP files + manifest into its Android asset source.
+  A future renderer can switch to the kit's lossless WebP + manifest.
 - Do not ship `art/source`, concept boards, previews, GIFs or unused masters in the APK/AAB.
 - Keep the source kit in the docs repository for provenance and regeneration.
 - Use a single `ForestAssetLoader` (Android, IO dispatcher) that maps asset IDs to decoded

@@ -158,8 +158,9 @@ Full-screen route `forest/growing`.
 
 Full-screen route `forest/world`.
 
-> Implementation note: the first pass ships the **collection grid/list** as the complete V1 surface.
-> The 2.5D scene below remains the target and is gated by `LIVING_FOREST_WORLD` for a follow-up.
+> Implementation note: the immersive Canvas scene is now implemented, with the collection grid
+> available as the accessible alternative. `LIVING_FOREST_WORLD` remains reserved for a future
+> richer world mode; the current scene is always available when the master flag is on.
 
 - Scene: ground, pond, root shadows, completed trees + active tree, props, optional wildlife.
 - Camera: pan, pinch zoom, recenter; zoom 0.45–3.2 relative. No rotation.
