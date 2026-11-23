@@ -1,6 +1,6 @@
 # ART_ASSET_INVENTORY
 
-Audit date: 22 November 2026. This is the actual repository inventory, not a wish list. 
+Audit date: 24 November 2026. This is the actual repository inventory, not a wish list.
 No current forest asset is approved for production. The runtime assets are prototypes used for development and visual verification only.
 
 ## Classification summary
@@ -8,18 +8,32 @@ No current forest asset is approved for production. The runtime assets are proto
 | Classification | Count | Meaning |
 | --- | ---: | --- |
 | APPROVED_PRODUCTION | 0 | No source, layer, rig, animation or audio asset is approved |
-| PROTOTYPE | 58 | Runtime sprites, source boards and previews used for development |
+| PROTOTYPE_RUNTIME | 110 | 52 legacy atlas assets + 54 starter-pack sprites + 4 generated composites |
+| STARTUP_SOURCE | 1 pack | `docs/LivingForest_2_5D_Starter_Assets/` (sprites, source sheets, target mockups) |
 | MISSING | 447 | Contracted production assets with no file (see MISSING_ART_ASSETS.md) |
-| REQUIRES_LICENSE_REVIEW | 52 | All current generated/procedural runtime art |
+| REQUIRES_LICENSE_REVIEW | 110 | All current generated/procedural runtime art |
 | REQUIRES_AUTHORING | 447 | Production masters, layers, rigs, wildlife frames, environment, audio |
 | REQUIRES_ANIMATION | 17 | Wildlife state atlases in the production contract |
 | REQUIRES_CLEANUP | 3 | Source concept boards/atlas are not runtime-clean |
 
 ## Runtime assets
 
-52 packaged assets: 30 tree stages, 5 tree LODs, 17 environment assets. 
-If every packaged bitmap were decoded at once: **22.5 MiB**; the 30 tree stages alone: **16.9 MiB**. 
-The current world loads five mature sprites + the active stage + LODs + props; this is a runtime subset, not an approval claim.
+**110 packaged assets** (55.41 MiB decoded) in three groups:
+
+| Group | Count | Decoded | Notes |
+| --- | ---: | ---: | --- |
+| Legacy 384px atlas | 52 | 22.48 MiB | 30 stages, 5 LODs, 17 environment; only ground/shadow/vignette are still referenced by the renderer |
+| Starter-pack sprites | 54 | 23.94 MiB | Oak five-stage sequence, five mature species, props, wildlife, effects, atmosphere |
+| Generated composites | 4 | 8.99 MiB | `forest_backdrop_day`, feathered oak/willow/cherry canopies; derived from starter sprites by `scripts/generate_forest_backdrop.py` |
+| **Total** | **110** | **55.41 MiB** | 0 approved, all licence status `UNREVIEWED` |
+
+The starter pack is classified prototype source material. The immersive world now uses its oak
+growth sequence, mature species, props, wildlife, fireflies, selection ring and atmospheric plates.
+Other species still use generic sapling sprites for early stages because the pack only ships an
+authored oak growth sequence.
+
+The legacy table below remains the checked-in audit record for the original 384px atlas. Its tree
+and environment entries are retained but no longer used by the immersive renderer.
 
 | ID | Type | Size | Source | Alpha bbox | Bytes | Classification | Licence | Provenance |
 | --- | --- | --- | --- | --- | ---: | --- | --- | --- |

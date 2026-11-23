@@ -36,8 +36,10 @@ object ForestLayout {
             offset < side * 3 -> (-ring + (offset - side * 2).toInt()) to -ring
             else -> ring to (-ring + (offset - side * 3).toInt())
         }
-        val jitterX = ((index.toLong() * 73 % 23) - 11).toFloat()
-        val jitterY = ((index.toLong() * 53 % 17) - 8).toFloat()
+        // Larger deterministic jitter breaks the raw square-spiral grid into an
+        // organic grove without making a slot depend on newer trees.
+        val jitterX = ((index.toLong() * 137 % 181) - 90).toFloat()
+        val jitterY = ((index.toLong() * 89 % 121) - 60).toFloat()
         return WorldPoint(
             x = x * STEP_X + (if (y % 2 != 0) 24f else 0f) + jitterX,
             y = y * STEP_Y + jitterY,

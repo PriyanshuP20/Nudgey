@@ -36,8 +36,10 @@ Reference implementation kit: [`docs/Nudgey_Forest_Kit`](../../Nudgey_Forest_Kit
 - `LIVING_FOREST` and `LIVING_FOREST_WORLD` flags (default off).
 - Home and Progress summary cards in Forest, Growing Tree screen, an immersive pannable/zoomable
   My Forest Canvas, and a virtualized collection with tree detail.
-- 30 stage sprites, 5 LODs, and 17 environment assets packaged as Compose resources; early-stage
-  root-scaling, pond, props, butterflies, birds, fireflies, lighting states and tree selection.
+- 110 runtime assets packaged as Compose resources: 54 starter-kit sprites, 4 generated
+  composites (sprite-derived backdrop and feathered canopies) and 52 legacy atlas entries. The new
+  world uses pond/waterfall, layered props, wildlife, fireflies, god rays, lighting states, selected
+  tree ring and a restyled collection/detail sheet.
 - Export/delete integration for forest tables.
 
 ### Not yet in this pass

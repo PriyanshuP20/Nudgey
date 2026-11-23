@@ -1,6 +1,6 @@
 package com.littlebridge.nudgey.feature.forest
 
-/* PROTOTYPE ART ONLY. These 384px composites are not approved production assets.
+/* PROTOTYPE ART ONLY. The starter sprite set is classified prototype material.
  * Production replacement/validation: docs/forest/ART_PRODUCTION_SPECIFICATION.md and
  * ./gradlew forestAssetReleaseGate. Do not represent this art as final. */
 
@@ -10,87 +10,60 @@ import androidx.compose.ui.graphics.painter.Painter
 import com.littlebridge.nudgey.core.domain.forest.ForestSpecies
 import com.littlebridge.nudgey.core.domain.forest.ForestStage
 import com.littlebridge.nudgey.feature.forest.resources.Res
+import com.littlebridge.nudgey.feature.forest.resources.forest_backdrop_day
 import com.littlebridge.nudgey.feature.forest.resources.forest_ground
-import com.littlebridge.nudgey.feature.forest.resources.forest_oak_0
-import com.littlebridge.nudgey.feature.forest.resources.forest_oak_1
-import com.littlebridge.nudgey.feature.forest.resources.forest_oak_2
-import com.littlebridge.nudgey.feature.forest.resources.forest_oak_3
-import com.littlebridge.nudgey.feature.forest.resources.forest_oak_4
-import com.littlebridge.nudgey.feature.forest.resources.forest_oak_5
-import com.littlebridge.nudgey.feature.forest.resources.forest_pine_0
-import com.littlebridge.nudgey.feature.forest.resources.forest_pine_1
-import com.littlebridge.nudgey.feature.forest.resources.forest_pine_2
-import com.littlebridge.nudgey.feature.forest.resources.forest_pine_3
-import com.littlebridge.nudgey.feature.forest.resources.forest_pine_4
-import com.littlebridge.nudgey.feature.forest.resources.forest_pine_5
-import com.littlebridge.nudgey.feature.forest.resources.forest_maple_0
-import com.littlebridge.nudgey.feature.forest.resources.forest_maple_1
-import com.littlebridge.nudgey.feature.forest.resources.forest_maple_2
-import com.littlebridge.nudgey.feature.forest.resources.forest_maple_3
-import com.littlebridge.nudgey.feature.forest.resources.forest_maple_4
-import com.littlebridge.nudgey.feature.forest.resources.forest_maple_5
-import com.littlebridge.nudgey.feature.forest.resources.forest_cherry_0
-import com.littlebridge.nudgey.feature.forest.resources.forest_cherry_1
-import com.littlebridge.nudgey.feature.forest.resources.forest_cherry_2
-import com.littlebridge.nudgey.feature.forest.resources.forest_cherry_3
-import com.littlebridge.nudgey.feature.forest.resources.forest_cherry_4
-import com.littlebridge.nudgey.feature.forest.resources.forest_cherry_5
-import com.littlebridge.nudgey.feature.forest.resources.forest_willow_0
-import com.littlebridge.nudgey.feature.forest.resources.forest_willow_1
-import com.littlebridge.nudgey.feature.forest.resources.forest_willow_2
-import com.littlebridge.nudgey.feature.forest.resources.forest_willow_3
-import com.littlebridge.nudgey.feature.forest.resources.forest_willow_4
-import com.littlebridge.nudgey.feature.forest.resources.forest_willow_5
+import com.littlebridge.nudgey.feature.forest.resources.props_sapling_large
+import com.littlebridge.nudgey.feature.forest.resources.props_sapling_small
+import com.littlebridge.nudgey.feature.forest.resources.props_young_tree_small
+import com.littlebridge.nudgey.feature.forest.resources.trees_cherry_blossom_mature
+import com.littlebridge.nudgey.feature.forest.resources.trees_maple_mature
+import com.littlebridge.nudgey.feature.forest.resources.trees_oak_mature
+import com.littlebridge.nudgey.feature.forest.resources.trees_oak_mature_alternate
+import com.littlebridge.nudgey.feature.forest.resources.trees_oak_sapling
+import com.littlebridge.nudgey.feature.forest.resources.trees_oak_seed
+import com.littlebridge.nudgey.feature.forest.resources.trees_oak_sprout
+import com.littlebridge.nudgey.feature.forest.resources.trees_oak_young
+import com.littlebridge.nudgey.feature.forest.resources.trees_pine_mature
+import com.littlebridge.nudgey.feature.forest.resources.trees_willow_mature
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.painterResource
 
-/** Static sprites and the immersive renderer share these resource keys. */
-fun forestStageResource(species: ForestSpecies, stage: ForestStage): DrawableResource {
-    val stageIndex = stage.ordinal.coerceIn(0, 5)
-    return when (species) {
-        ForestSpecies.OAK -> when (stageIndex) {
-            0 -> Res.drawable.forest_oak_0
-            1 -> Res.drawable.forest_oak_1
-            2 -> Res.drawable.forest_oak_2
-            3 -> Res.drawable.forest_oak_3
-            4 -> Res.drawable.forest_oak_4
-            else -> Res.drawable.forest_oak_5
+/**
+ * The starter pack only ships an authored five-stage oak sequence. Other species have mature
+ * trees, so their early stages use the pack's generic saplings until species growth art exists.
+ * This is an intentional prototype limitation, not a species claim.
+ */
+fun forestStageResource(species: ForestSpecies, stage: ForestStage): DrawableResource =
+    when (species) {
+        ForestSpecies.OAK -> when (stage) {
+            ForestStage.SEED -> Res.drawable.trees_oak_seed
+            ForestStage.SPROUT -> Res.drawable.trees_oak_sprout
+            ForestStage.SAPLING -> Res.drawable.trees_oak_sapling
+            ForestStage.YOUNG -> Res.drawable.trees_oak_young
+            ForestStage.MATURE -> Res.drawable.trees_oak_mature
+            ForestStage.COMPLETE -> Res.drawable.trees_oak_mature_alternate
         }
-        ForestSpecies.PINE -> when (stageIndex) {
-            0 -> Res.drawable.forest_pine_0
-            1 -> Res.drawable.forest_pine_1
-            2 -> Res.drawable.forest_pine_2
-            3 -> Res.drawable.forest_pine_3
-            4 -> Res.drawable.forest_pine_4
-            else -> Res.drawable.forest_pine_5
-        }
-        ForestSpecies.MAPLE -> when (stageIndex) {
-            0 -> Res.drawable.forest_maple_0
-            1 -> Res.drawable.forest_maple_1
-            2 -> Res.drawable.forest_maple_2
-            3 -> Res.drawable.forest_maple_3
-            4 -> Res.drawable.forest_maple_4
-            else -> Res.drawable.forest_maple_5
-        }
-        ForestSpecies.CHERRY -> when (stageIndex) {
-            0 -> Res.drawable.forest_cherry_0
-            1 -> Res.drawable.forest_cherry_1
-            2 -> Res.drawable.forest_cherry_2
-            3 -> Res.drawable.forest_cherry_3
-            4 -> Res.drawable.forest_cherry_4
-            else -> Res.drawable.forest_cherry_5
-        }
-        ForestSpecies.WILLOW -> when (stageIndex) {
-            0 -> Res.drawable.forest_willow_0
-            1 -> Res.drawable.forest_willow_1
-            2 -> Res.drawable.forest_willow_2
-            3 -> Res.drawable.forest_willow_3
-            4 -> Res.drawable.forest_willow_4
-            else -> Res.drawable.forest_willow_5
+        ForestSpecies.PINE,
+        ForestSpecies.MAPLE,
+        ForestSpecies.CHERRY,
+        ForestSpecies.WILLOW,
+        -> when (stage) {
+            ForestStage.SEED -> Res.drawable.props_sapling_small
+            ForestStage.SPROUT -> Res.drawable.props_sapling_small
+            ForestStage.SAPLING -> Res.drawable.props_sapling_large
+            ForestStage.YOUNG -> Res.drawable.props_young_tree_small
+            ForestStage.MATURE,
+            ForestStage.COMPLETE,
+            -> when (species) {
+                ForestSpecies.PINE -> Res.drawable.trees_pine_mature
+                ForestSpecies.MAPLE -> Res.drawable.trees_maple_mature
+                ForestSpecies.CHERRY -> Res.drawable.trees_cherry_blossom_mature
+                ForestSpecies.WILLOW -> Res.drawable.trees_willow_mature
+                ForestSpecies.OAK -> Res.drawable.trees_oak_mature
+            }
         }
     }
-}
 
 @Composable
 fun forestTreePainter(species: ForestSpecies, stage: ForestStage): Painter =
@@ -104,14 +77,17 @@ fun forestTreeBitmap(species: ForestSpecies, stage: ForestStage): ImageBitmap =
 fun forestMaturePainter(species: ForestSpecies): Painter =
     forestTreePainter(species, ForestStage.COMPLETE)
 
-/** Early stages are authored small inside the 384 canvas; scale them for card/hero use. */
+/** Early stages are visually smaller inside the same card slot. */
 fun forestArtScale(stage: ForestStage): Float = when (stage) {
-    ForestStage.SEED -> 2.8f
-    ForestStage.SPROUT -> 2.0f
-    ForestStage.SAPLING -> 1.5f
-    ForestStage.YOUNG -> 1.15f
+    ForestStage.SEED -> 0.42f
+    ForestStage.SPROUT -> 0.56f
+    ForestStage.SAPLING -> 0.74f
+    ForestStage.YOUNG -> 0.90f
     ForestStage.MATURE, ForestStage.COMPLETE -> 1f
 }
 
 @Composable
 fun forestGroundPainter(): Painter = painterResource(Res.drawable.forest_ground)
+
+@Composable
+fun forestBackdropPainter(): Painter = painterResource(Res.drawable.forest_backdrop_day)

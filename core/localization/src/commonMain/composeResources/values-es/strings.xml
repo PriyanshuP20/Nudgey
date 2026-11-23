@@ -549,6 +549,9 @@
     <string name="forest_minutes_to_go">Minutos restantes: %1$d</string>
     <string name="forest_detail_sessions">Sesiones %1$d · %2$d min de enfoque</string>
     <string name="forest_detail_permanent">Este árbol es permanente.</string>
+    <string name="forest_detail_sessions_label">Sesiones</string>
+    <string name="forest_detail_focus_label">Tiempo de enfoque</string>
+    <string name="forest_detail_minutes_value">%1$d min</string>
     <string name="forest_back">Atrás</string>
     <string name="forest_close">Cerrar</string>
     <string name="forest_species_oak">Roble</string>

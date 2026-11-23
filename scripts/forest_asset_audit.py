@@ -145,6 +145,58 @@ def main() -> int:
             if source.exists() and sha256(path) != sha256(source):
                 warnings.append(f"{path.name}: packaged hash differs from kit PNG source")
 
+    # Starter pack and generated composite assets. These are separate from the
+    # legacy 384px atlas entries above but are still runtime assets and must be
+    # classified and licence-reviewed before release.
+    starter_source = root / "docs/LivingForest_2_5D_Starter_Assets/composeResources/drawable"
+    generated_names = [
+        "forest_backdrop_day.png",
+        "forest_canopy_oak.png",
+        "forest_canopy_willow.png",
+        "forest_canopy_cherry.png",
+    ]
+    starter_count = 0
+    starter_present = 0
+    starter_decoded = 0
+    starter_sources = sorted(starter_source.glob("*.png")) if starter_source.exists() else []
+    for source in starter_sources:
+        runtime = pack / source.name
+        starter_count += 1
+        if not runtime.exists():
+            errors.append(f"Starter runtime file missing: {runtime.relative_to(root)}")
+            continue
+        try:
+            with Image.open(runtime) as image:
+                image.load()
+            with Image.open(source) as source_image:
+                source_image.load()
+                if image.size != source_image.size:
+                    errors.append(f"Starter size mismatch: {runtime.name}")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"Starter image failed to decode: {runtime.name}: {exc}")
+            continue
+        starter_present += 1
+        starter_decoded += image.width * image.height * 4
+    for name in generated_names:
+        runtime = pack / name
+        starter_count += 1
+        if not runtime.exists():
+            errors.append(f"Generated runtime file missing: {runtime.relative_to(root)}")
+            continue
+        try:
+            with Image.open(runtime) as image:
+                image.load()
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"Generated image failed to decode: {name}: {exc}")
+            continue
+        starter_present += 1
+        starter_decoded += image.width * image.height * 4
+    if starter_sources:
+        warnings.append(
+            f"Starter pack: {starter_present}/{starter_count} present, all PROTOTYPE/UNREVIEWED"
+        )
+    decoded_total += starter_decoded
+
     # Manifest anchors and source files.
     for entry in entries:
         if entry["type"] in ("tree_stage", "tree_lod"):
@@ -222,14 +274,18 @@ def main() -> int:
         warnings.append(f"Decoded runtime pack exceeds {RUNTIME_BUDGET_MIB} MiB")
 
     unapproved_licences = sum(1 for e in entries if e.get("licenseStatus") != "APPROVED")
+    unapproved_licences += starter_count
     release_ok = not errors and not missing_production and unapproved_licences == 0 and prototype.get("releaseApproved") is True
 
     summary = {
         "root": str(root),
-        "runtimeAssets": len(entries),
-        "runtimePresent": len(entries) - sum(1 for e in entries if not (pack / runtime_name(e["id"])).exists()),
-        "prototypeRuntime": prototype_count,
+        "runtimeAssets": len(entries) + starter_count,
+        "runtimePresent": len(entries) - sum(1 for e in entries if not (pack / runtime_name(e["id"])).exists()) + starter_present,
+        "prototypeRuntime": prototype_count + starter_count,
         "approvedRuntime": len(entries) - prototype_count,
+        "starterAssets": starter_count,
+        "starterPresent": starter_present,
+        "starterDecodedMiB": round(starter_decoded / 1024 / 1024, 2),
         "decodedRuntimeMiB": round(decoded_total / 1024 / 1024, 2),
         "decodedTreeStagesMiB": round(decoded_trees / 1024 / 1024, 2),
         "productionRequired": len(production_assets),
@@ -246,14 +302,16 @@ def main() -> int:
     else:
         print("Living Forest asset audit")
         print(f"  runtime: {summary['runtimePresent']}/{summary['runtimeAssets']} present, "
-              f"{prototype_count} PROTOTYPE, {summary['approvedRuntime']} APPROVED")
+              f"{summary['prototypeRuntime']} PROTOTYPE, {summary['approvedRuntime']} APPROVED")
+        print(f"  starter/generated: {starter_present}/{starter_count} present, "
+              f"{summary['starterDecodedMiB']} MiB decoded")
         print(f"  decoded: {summary['decodedRuntimeMiB']} MiB total, "
-              f"{summary['decodedTreeStagesMiB']} MiB tree stages")
+              f"{summary['decodedTreeStagesMiB']} MiB legacy tree stages")
         print(f"  production contract: {authored}/{len(production_assets)} authored, "
               f"{missing_production} missing")
         if missing_by_type:
             print("  missing by type: " + ", ".join(f"{k}={v}" for k, v in sorted(missing_by_type.items())))
-        print(f"  licences reviewed: {len(entries) - unapproved_licences}/{len(entries)}")
+        print(f"  licences reviewed: {len(entries) + starter_count - unapproved_licences}/{len(entries) + starter_count}")
         print(f"  structural errors: {len(errors)}")
         for error in errors[:20]:
             print(f"    ERROR: {error}")

@@ -1,6 +1,6 @@
 # ASSET_VALIDATION_REPORT
 
-Run date: 22 November 2026. Tool: `scripts/forest_asset_audit.py`.
+Run date: 24 November 2026. Tool: `scripts/forest_asset_audit.py`.
 Commands:
 
 ```bash
@@ -12,15 +12,17 @@ python3 scripts/forest_asset_audit.py --root . --release
 
 | Check | Result |
 | --- | --- |
-| Runtime assets present | 52 / 52 |
-| Tree stages | 30 / 30, 384×384, alpha |
-| Tree LODs | 5 / 5, 192×192 |
-| Environment prototypes | 17 / 17 |
-| Runtime classification | 52 PROTOTYPE, 0 APPROVED_PRODUCTION |
+| Runtime assets present | 110 / 110 |
+| Legacy tree stages | 30 / 30, 384×384, alpha (retained, unused by the new renderer) |
+| Legacy tree LODs | 5 / 5, 192×192 |
+| Legacy environment prototypes | 17 / 17 |
+| Starter-pack sprites | 54 / 54, decode + runtime-size match |
+| Generated composites | 4 / 4 (backdrop + three feathered canopies) |
+| Runtime classification | 110 PROTOTYPE, 0 APPROVED_PRODUCTION |
 | Kit manifest anchors | 35 tree/LOD entries verified |
 | Packaged/source hash comparison | verified (development copies) |
-| Decoded runtime memory | 22.48 MiB all assets; 16.88 MiB tree stages |
-| Licence registry | 0 / 52 approved; all `UNREVIEWED` |
+| Decoded runtime memory | 55.41 MiB all runtime assets; 23.94 MiB starter sprites; 8.99 MiB generated composites |
+| Licence registry | 0 / 110 approved; all `UNREVIEWED` |
 | Structural errors | 0 |
 | Production contract | 0 / 447 authored; 447 missing |
 | Missing by type | tree layers 210, environment 154, tree rigs 30, selection 30, wildlife 17, audio 6 |
@@ -31,7 +33,7 @@ python3 scripts/forest_asset_audit.py --root . --release
 Exit code **1**. The gate refuses release because:
 
 - No production composite/layer/rig/selection asset is present or approved.
-- All 52 runtime assets are prototypes and licences are unreviewed.
+- All 110 runtime assets are prototypes and licences are unreviewed.
 - Wildlife frames, terrain/water/environment production assets and audio are missing.
 - No approved `production_manifest.json` exists.
 

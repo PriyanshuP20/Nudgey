@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
@@ -58,18 +59,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.forest.forestStageLabel
 import com.littlebridge.nudgey.core.designsystem.forest.forestSpeciesLabel
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
-import com.littlebridge.nudgey.core.domain.forest.ForestSpecies
 import com.littlebridge.nudgey.core.domain.forest.ForestLayout
+import com.littlebridge.nudgey.core.domain.forest.ForestSpecies
+import com.littlebridge.nudgey.core.domain.forest.ForestStage
 import com.littlebridge.nudgey.core.domain.forest.ForestState
 import com.littlebridge.nudgey.core.domain.forest.SpatialIndex
 import com.littlebridge.nudgey.core.domain.forest.WorldPoint
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.forest_back
 import com.littlebridge.nudgey.localization.forest_collection
 import com.littlebridge.nudgey.localization.forest_lifetime_focus
 import com.littlebridge.nudgey.localization.forest_lifetime_focus_minutes
@@ -80,21 +82,38 @@ import com.littlebridge.nudgey.localization.forest_tree_label
 import com.littlebridge.nudgey.localization.forest_world_title
 import com.littlebridge.nudgey.localization.forest_zoom_in
 import com.littlebridge.nudgey.localization.forest_zoom_out
-import com.littlebridge.nudgey.localization.forest_back
 import kotlinx.coroutines.isActive
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val PROP_ROTATION = listOf(
-    ForestProp.ROCK,
+private val PER_TREE_PROPS = listOf(
     ForestProp.FERN,
-    ForestProp.FLOWERS,
-    ForestProp.MUSHROOMS,
     ForestProp.GRASS,
-    ForestProp.ROCK,
-    ForestProp.FERN,
+    ForestProp.DAISIES,
+    ForestProp.MOSSY_STONES,
+    ForestProp.BROADLEAF_BUSH,
+    ForestProp.WILDFLOWERS,
+    ForestProp.TALL_GRASS,
+)
+
+private val DISTANT_TREES = listOf(
+    DistantTree(ForestSpecies.WILLOW, -520f, -90f, 520f, 0.34f),
+    DistantTree(ForestSpecies.CHERRY, 490f, -150f, 480f, 0.32f),
+    DistantTree(ForestSpecies.OAK, -265f, -430f, 470f, 0.30f),
+    DistantTree(ForestSpecies.PINE, 235f, -520f, 400f, 0.28f),
+    DistantTree(ForestSpecies.MAPLE, 430f, -380f, 410f, 0.26f),
+    DistantTree(ForestSpecies.PINE, -450f, -430f, 360f, 0.25f),
+    DistantTree(ForestSpecies.OAK, 45f, -670f, 470f, 0.22f),
+)
+
+private data class DistantTree(
+    val species: ForestSpecies,
+    val dx: Float,
+    val dy: Float,
+    val width: Float,
+    val alpha: Float,
 )
 
 @Composable
@@ -110,6 +129,16 @@ fun ForestWorldScreen(
     val assets = rememberForestSceneAssets(state.active.species, state.active.stage)
     val trees = remember(state) { forestRenderTrees(state) }
     val bounds = remember(trees) { forestBounds(trees) }
+    val forestCenter = remember(trees) {
+        if (trees.isEmpty()) {
+            activePosition
+        } else {
+            WorldPoint(
+                x = trees.sumOf { it.position.x.toDouble() }.toFloat() / trees.size,
+                y = trees.sumOf { it.position.y.toDouble() }.toFloat() / trees.size,
+            )
+        }
+    }
     val index = remember(trees) { SpatialIndex(trees, point = { it.position }, chunk = 512f) }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var camera by remember { mutableStateOf(ForestCamera.centeredOn(activePosition)) }
@@ -139,10 +168,10 @@ fun ForestWorldScreen(
             val halfW = viewport.width / (2f * scale)
             val halfH = viewport.height / (2f * scale)
             index.query(
-                left = camera.centerX - halfW - 450f,
-                top = camera.centerY - halfH - 700f,
-                right = camera.centerX + halfW + 450f,
-                bottom = camera.centerY + halfH + 350f,
+                left = camera.centerX - halfW - 520f,
+                top = camera.centerY - halfH - 820f,
+                right = camera.centerX + halfW + 520f,
+                bottom = camera.centerY + halfH + 420f,
             )
         }
     }
@@ -184,19 +213,122 @@ fun ForestWorldScreen(
         ) {
             val t = if (reduceMotion) 0f else time.floatValue
             val scale = camera.scaleFor(size.width.roundToInt())
+            val zoom = camera.zoom
+
             fun screen(point: WorldPoint): Offset = Offset(
                 x = size.width / 2f + (point.x - camera.centerX) * scale,
                 y = size.height / 2f + (point.y - camera.centerY) * scale,
             )
 
+            fun drawAnchored(
+                image: ImageBitmap,
+                centerX: Float,
+                bottomY: Float,
+                width: Float,
+                alpha: Float = 1f,
+                tint: Color? = null,
+                quality: FilterQuality = FilterQuality.Medium,
+            ) {
+                if (width <= 0f) return
+                val height = width * image.height / image.width
+                drawImage(
+                    image = image,
+                    srcOffset = IntOffset.Zero,
+                    srcSize = IntSize(image.width, image.height),
+                    dstOffset = IntOffset(
+                        (centerX - width / 2f).roundToInt(),
+                        (bottomY - height).roundToInt(),
+                    ),
+                    dstSize = IntSize(width.roundToInt(), height.roundToInt()),
+                    alpha = alpha,
+                    colorFilter = tint?.let { ColorFilter.tint(it, BlendMode.SrcIn) },
+                    filterQuality = quality,
+                )
+            }
+
+            fun drawWorldProp(
+                prop: ForestProp,
+                dx: Float,
+                dy: Float,
+                width: Float,
+                alpha: Float = 1f,
+                tint: Color? = null,
+            ) {
+                val image = assets.props[prop] ?: return
+                val point = screen(WorldPoint(activePosition.x + dx, activePosition.y + dy))
+                drawAnchored(
+                    image = image,
+                    centerX = point.x,
+                    bottomY = point.y,
+                    width = width * scale,
+                    alpha = alpha,
+                    tint = tint,
+                )
+            }
+
+            fun drawCanopy(
+                image: ImageBitmap,
+                centerX: Float,
+                bottomY: Float,
+                width: Float,
+                alpha: Float,
+                tint: Color? = null,
+            ) {
+                val srcH = (image.height * 0.68f).roundToInt()
+                val height = width * srcH / image.width
+                drawImage(
+                    image = image,
+                    srcOffset = IntOffset.Zero,
+                    srcSize = IntSize(image.width, srcH),
+                    dstOffset = IntOffset(
+                        (centerX - width / 2f).roundToInt(),
+                        (bottomY - height).roundToInt(),
+                    ),
+                    dstSize = IntSize(width.roundToInt(), height.roundToInt()),
+                    alpha = alpha,
+                    colorFilter = tint?.let { ColorFilter.tint(it, BlendMode.SrcIn) },
+                    filterQuality = FilterQuality.Medium,
+                )
+            }
+
+            // Base wash, then the far painted forest. The plate is intentionally
+            // screen-anchored with mild parallax so the hand-cut sprites still
+            // carry the world's motion.
             drawRect(
                 Brush.verticalGradient(
                     listOf(
-                        Color(0xFF071C14),
-                        Color(0xFF103325),
-                        Color(0xFF06140E),
+                        Color(0xFF05150F),
+                        Color(0xFF0C2B1E),
+                        Color(0xFF04110B),
                     ),
                 ),
+            )
+            val parallaxX = (camera.centerX - activePosition.x) * scale * 0.08f
+            val parallaxY = (camera.centerY - activePosition.y) * scale * 0.05f
+            drawCover(
+                image = assets.backdrop,
+                width = size.width * 1.14f,
+                height = size.height * 1.14f,
+                offsetX = parallaxX - size.width * 0.07f,
+                offsetY = parallaxY - size.height * 0.07f,
+                alpha = 0.94f,
+                quality = FilterQuality.Low,
+            )
+
+            // Ground light and the active glade.
+            val glade = screen(activePosition)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFF7BAE58).copy(alpha = 0.30f),
+                        Color(0xFF3E7448).copy(alpha = 0.10f),
+                        Color.Transparent,
+                    ),
+                    center = glade.copy(y = glade.y + 30f * scale),
+                    radius = 520f * scale,
+                ),
+                radius = 520f * scale,
+                center = glade.copy(y = glade.y + 30f * scale),
             )
             drawImage(
                 image = assets.ground,
@@ -204,165 +336,139 @@ fun ForestWorldScreen(
                 srcSize = IntSize(assets.ground.width, assets.ground.height),
                 dstOffset = IntOffset.Zero,
                 dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                alpha = 0.26f,
-                filterQuality = FilterQuality.Medium,
+                alpha = 0.24f,
+                filterQuality = FilterQuality.Low,
             )
-            val glade = screen(activePosition)
-            drawCircle(
+
+            // Far tree wall: darker and softer than the interactive sprites.
+            DISTANT_TREES.forEach { distant ->
+                val image = assets.mature[distant.species] ?: return@forEach
+                val point = screen(
+                    WorldPoint(activePosition.x + distant.dx, activePosition.y + distant.dy),
+                )
+                drawAnchored(
+                    image = image,
+                    centerX = point.x,
+                    bottomY = point.y,
+                    width = distant.width * scale,
+                    alpha = distant.alpha,
+                    tint = Color(0xFF163D28),
+                    quality = FilterQuality.Low,
+                )
+            }
+
+            // Water is part of the home clearing; it gives the eye a resting point.
+            drawWorldProp(ForestProp.WATERFALL, 330f, -20f, 320f, alpha = 0.92f)
+            drawWorldProp(ForestProp.POND, 240f, 270f, 620f, alpha = 1f)
+            drawAnchored(
+                image = assets.mistSmall,
+                centerX = screen(WorldPoint(activePosition.x + 250f, activePosition.y + 300f)).x,
+                bottomY = screen(WorldPoint(activePosition.x + 250f, activePosition.y + 300f)).y,
+                width = 420f * scale,
+                alpha = 0.28f,
+                quality = FilterQuality.Low,
+            )
+
+            // Midground clearing: asymmetric, hand-placed mossy forms.
+            drawWorldProp(ForestProp.MOSSY_LOG, -430f, 235f, 390f)
+            drawWorldProp(ForestProp.MOSSY_BOULDER, -300f, 185f, 290f)
+            drawWorldProp(ForestProp.BOULDER, 470f, 250f, 250f)
+            drawWorldProp(ForestProp.STUMP, 520f, 150f, 200f)
+            drawWorldProp(ForestProp.MOSSY_STONES, 300f, 300f, 220f, alpha = 0.9f)
+            drawWorldProp(ForestProp.FERN, -270f, 105f, 165f)
+            drawWorldProp(ForestProp.FERN, 300f, 125f, 180f)
+            drawWorldProp(ForestProp.FERN, -130f, 185f, 145f)
+            drawWorldProp(ForestProp.BROADLEAF_BUSH, -520f, 20f, 240f)
+            drawWorldProp(ForestProp.ROUNDLEAF_BUSH, 690f, 75f, 230f)
+            drawWorldProp(ForestProp.PINK_FLOWERS, 230f, 95f, 170f)
+            drawWorldProp(ForestProp.WHITE_FLOWERS, -360f, 90f, 165f)
+            drawWorldProp(ForestProp.WILDFLOWERS, -80f, 235f, 230f)
+            drawWorldProp(ForestProp.DAISIES, 130f, 220f, 190f)
+            drawWorldProp(ForestProp.MUSHROOMS_RED, 95f, 5f, 95f)
+            drawWorldProp(ForestProp.MUSHROOMS_BROWN, -150f, 45f, 105f)
+            drawWorldProp(ForestProp.TALL_GRASS, -610f, 155f, 185f)
+            drawWorldProp(ForestProp.GRASS, 610f, 225f, 180f)
+
+            // Midground saplings keep the eye moving between the hero tree and
+            // the painted depths without implying extra owned trees.
+            drawWorldProp(ForestProp.YOUNG_TREE, -340f, 165f, 230f, alpha = 0.92f)
+            drawWorldProp(ForestProp.YOUNG_TREE, 360f, 120f, 245f, alpha = 0.92f)
+            drawWorldProp(ForestProp.YOUNG_OAK, 455f, 190f, 250f, alpha = 0.90f)
+            drawWorldProp(ForestProp.SAPLING_LARGE, -230f, -35f, 165f, alpha = 0.88f)
+            drawWorldProp(ForestProp.SAPLING_MEDIUM, 235f, -60f, 150f, alpha = 0.86f)
+            drawWorldProp(ForestProp.BROADLEAF_BUSH, -500f, -160f, 260f, alpha = 0.80f)
+            drawWorldProp(ForestProp.ROUNDLEAF_BUSH, 585f, -120f, 250f, alpha = 0.80f)
+
+            // A deterministic patch of undergrowth at every owned tree.
+            sortedTrees.forEach { tree ->
+                if (tree.active) return@forEach
+                val hash = tree.index * 37 + 11
+                val prop = PER_TREE_PROPS[(hash % PER_TREE_PROPS.size + PER_TREE_PROPS.size) % PER_TREE_PROPS.size]
+                val image = assets.props[prop] ?: return@forEach
+                val point = screen(
+                    WorldPoint(
+                        x = tree.position.x + ((hash % 190) - 95) * 1.35f,
+                        y = tree.position.y + (((hash / 13) % 70) - 25) * 0.8f,
+                    ),
+                )
+                val width = when (prop) {
+                    ForestProp.FERN -> 125f
+                    ForestProp.TALL_GRASS -> 120f
+                    ForestProp.BROADLEAF_BUSH -> 150f
+                    ForestProp.MOSSY_STONES -> 125f
+                    else -> 100f
+                } * scale
+                drawAnchored(image, point.x, point.y, width, alpha = 0.82f)
+            }
+
+            // Selection light sits on the ground beneath the active tree.
+            val ringPulse = 0.88f + 0.08f * sin(t * 1.7f)
+            drawOval(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF3A6B4D).copy(alpha = 0.34f),
-                        Color(0xFF2B5740).copy(alpha = 0.12f),
+                        palette.accent.copy(alpha = 0.24f * ringPulse),
                         Color.Transparent,
                     ),
                     center = glade,
-                    radius = 330f * scale,
+                    radius = 190f * scale,
                 ),
-                radius = 330f * scale,
-                center = glade,
+                topLeft = Offset(glade.x - 190f * scale, glade.y - 60f * scale),
+                size = Size(380f * scale, 120f * scale),
+            )
+            drawAnchored(
+                image = assets.selectionRing,
+                centerX = glade.x,
+                bottomY = glade.y + 52f * scale,
+                width = 340f * scale,
+                alpha = ringPulse,
             )
 
-            // Distant forest silhouettes give the clearing depth without
-            // rendering another full row of detailed trees.
-            val distant = listOf(
-                ForestSpecies.OAK to WorldPoint(camera.centerX - 230f, camera.centerY - 125f),
-                ForestSpecies.PINE to WorldPoint(camera.centerX + 245f, camera.centerY - 165f),
-                ForestSpecies.MAPLE to WorldPoint(camera.centerX - 20f, camera.centerY - 285f),
-            )
-            distant.forEach { (species, point) ->
-                val image = assets.mature[species] ?: return@forEach
-                val root = screen(point)
-                val sprite = 540f * scale
-                drawImage(
-                    image = image,
-                    srcOffset = IntOffset.Zero,
-                    srcSize = IntSize(image.width, image.height),
-                    dstOffset = IntOffset(
-                        (root.x - sprite / 2f).roundToInt(),
-                        (root.y - sprite * 0.92f).roundToInt(),
-                    ),
-                    dstSize = IntSize(sprite.roundToInt(), sprite.roundToInt()),
-                    alpha = 0.24f,
-                    colorFilter = ColorFilter.tint(Color(0xFF1C4A36), BlendMode.SrcIn),
-                    filterQuality = FilterQuality.Low,
-                )
-            }
-
-            if (state.completed.size >= 5) {
-                val pond = screen(WorldPoint(activePosition.x + 300f, activePosition.y + 280f))
-                val pondW = 540f * scale
-                val pondH = 230f * scale
-                drawOval(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFF2B8C82).copy(alpha = 0.72f),
-                            Color(0xFF0B3B32).copy(alpha = 0.9f),
-                        ),
-                        center = pond,
-                        radius = pondW / 2f,
-                    ),
-                    topLeft = Offset(pond.x - pondW / 2f, pond.y - pondH / 2f),
-                    size = Size(pondW, pondH),
-                )
-                repeat(3) { ripple ->
-                    val pulse = ((t * 0.12f + ripple * 0.33f) % 1f)
-                    drawOval(
-                        color = Color.White.copy(alpha = 0.12f * (1f - pulse)),
-                        topLeft = Offset(
-                            pond.x - pondW * (0.18f + pulse * 0.24f),
-                            pond.y - pondH * (0.16f + pulse * 0.18f),
-                        ),
-                        size = Size(pondW * (0.36f + pulse * 0.48f), pondH * (0.32f + pulse * 0.36f)),
-                        style = Stroke(width = 1.4f * scale),
-                    )
-                }
-            }
-
-            drawRect(
+            // A soft canopy aura makes the growing tree the focal point.
+            drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFFFFE7A0).copy(alpha = 0.12f),
+                        palette.accent.copy(alpha = 0.10f),
                         Color.Transparent,
                     ),
-                    center = Offset(size.width * 0.78f, -size.height * 0.08f),
-                    radius = size.width * 0.95f,
+                    center = glade.copy(y = glade.y - 150f * scale),
+                    radius = 240f * scale,
                 ),
+                radius = 240f * scale,
+                center = glade.copy(y = glade.y - 150f * scale),
             )
 
-            fun drawProp(prop: ForestProp, x: Float, y: Float, worldSize: Float) {
-                val image = assets.props[prop] ?: return
-                val point = screen(WorldPoint(x, y))
-                val sizePx = worldSize * scale
-                drawImage(
-                    image = image,
-                    srcOffset = IntOffset.Zero,
-                    srcSize = IntSize(image.width, image.height),
-                    dstOffset = IntOffset(
-                        (point.x - sizePx / 2f).roundToInt(),
-                        (point.y - sizePx).roundToInt(),
-                    ),
-                    dstSize = IntSize(sizePx.roundToInt(), sizePx.roundToInt()),
-                    alpha = 0.9f,
-                    filterQuality = FilterQuality.Medium,
-                )
-            }
-
-            // A fixed clearing around the active tree keeps the first seed from
-            // feeling like an empty green screen.
-            drawProp(ForestProp.ROCK, activePosition.x - 225f, activePosition.y + 80f, 110f)
-            drawProp(ForestProp.FERN, activePosition.x - 180f, activePosition.y - 30f, 102f)
-            drawProp(ForestProp.FLOWERS, activePosition.x + 190f, activePosition.y + 48f, 96f)
-            drawProp(ForestProp.MUSHROOMS, activePosition.x + 135f, activePosition.y - 18f, 82f)
-            drawProp(ForestProp.FALLEN_LOG, activePosition.x - 300f, activePosition.y + 118f, 174f)
-            drawProp(ForestProp.GRASS, activePosition.x + 255f, activePosition.y + 108f, 88f)
-            drawProp(ForestProp.FERN, activePosition.x + 300f, activePosition.y - 52f, 96f)
-            drawProp(ForestProp.FLOWERS, activePosition.x - 320f, activePosition.y + 36f, 90f)
-
-            // Static ground props, deterministic per tree and never duplicated.
-            sortedTrees.forEach { tree ->
-                val hash = tree.index * 37 + if (tree.active) 11 else 3
-                val prop = PROP_ROTATION[(hash % PROP_ROTATION.size + PROP_ROTATION.size) % PROP_ROTATION.size]
-                val image = assets.props[prop] ?: return@forEach
-                val propSize = when (prop) {
-                    ForestProp.FALLEN_LOG -> 170f
-                    ForestProp.ROCK -> 110f
-                    ForestProp.FLOWERS -> 96f
-                    ForestProp.MUSHROOMS -> 82f
-                    ForestProp.GRASS -> 82f
-                    ForestProp.FERN -> 104f
-                    else -> 90f
-                } * scale
-                val point = screen(
-                    WorldPoint(
-                        x = tree.position.x + ((hash % 180) - 90).toFloat() * 1.2f,
-                        y = tree.position.y + (((hash / 11) % 80) - 40).toFloat() * 0.5f,
-                    ),
-                )
-                drawImage(
-                    image = image,
-                    srcOffset = IntOffset.Zero,
-                    srcSize = IntSize(image.width, image.height),
-                    dstOffset = IntOffset(
-                        (point.x - propSize / 2f).roundToInt(),
-                        (point.y - propSize).roundToInt(),
-                    ),
-                    dstSize = IntSize(propSize.roundToInt(), propSize.roundToInt()),
-                    alpha = 0.86f,
-                    filterQuality = FilterQuality.Medium,
-                )
-            }
-
-            // Foreground framing foliage keeps the clearing from ending at a
-            // hard viewport edge.
-            val frameY = camera.centerY + viewport.height / (2f * camera.scaleFor(viewport.width))
-            drawProp(ForestProp.FERN, camera.centerX - 360f, frameY - 40f, 220f)
-            drawProp(ForestProp.GRASS, camera.centerX + 340f, frameY - 70f, 230f)
-            drawProp(ForestProp.FERN, camera.centerX + 390f, frameY - 10f, 180f)
-
+            // The owned trees, back-to-front.
             sortedTrees.forEach { tree ->
                 val root = screen(tree.position)
-                val shadowW = 170f * scale
-                val shadowH = 66f * scale
+                val width = if (tree.active) activeTreeWidth(tree.stage) else speciesTreeWidth(tree.species)
+                val image = if (tree.active) {
+                    assets.active
+                } else {
+                    assets.mature[tree.species] ?: assets.active
+                }
+                val spriteWidth = width * scale
+                val shadowW = spriteWidth * 0.56f
+                val shadowH = shadowW * 0.30f
                 drawImage(
                     image = assets.shadow,
                     srcOffset = IntOffset.Zero,
@@ -372,188 +478,219 @@ fun ForestWorldScreen(
                         (root.y - shadowH / 2f).roundToInt(),
                     ),
                     dstSize = IntSize(shadowW.roundToInt(), shadowH.roundToInt()),
-                    alpha = 0.56f,
+                    alpha = if (tree.active) 0.62f else 0.48f,
                     filterQuality = FilterQuality.Low,
                 )
-                if (tree.active) {
-                    drawOval(
-                        color = palette.accent.copy(alpha = 0.16f),
-                        topLeft = Offset(root.x - 120f * scale, root.y - 24f * scale),
-                        size = Size(240f * scale, 48f * scale),
-                    )
-                    drawOval(
-                        color = palette.accentInk.copy(alpha = 0.78f),
-                        topLeft = Offset(root.x - 74f * scale, root.y - 17f * scale),
-                        size = Size(148f * scale, 34f * scale),
-                        style = Stroke(width = 1.8f * scale),
-                    )
-                }
-
-                val spritePx = 320f * scale
-                val image = if (tree.active) {
-                    assets.active
-                } else {
-                    assets.mature[tree.species] ?: assets.active
-                }
-                val drawImage = if (spritePx < 92f) {
-                    assets.lod[tree.species] ?: image
-                } else {
-                    image
-                }
                 val sway = if (reduceMotion) {
                     0f
                 } else {
                     val amplitude = when (tree.species) {
-                        ForestSpecies.WILLOW -> 2.4f
-                        ForestSpecies.CHERRY -> 1.4f
-                        ForestSpecies.MAPLE -> 1.1f
-                        ForestSpecies.OAK -> 0.9f
-                        ForestSpecies.PINE -> 0.6f
+                        ForestSpecies.WILLOW -> 1.5f
+                        ForestSpecies.CHERRY -> 1.0f
+                        ForestSpecies.MAPLE -> 0.85f
+                        ForestSpecies.OAK -> 0.70f
+                        ForestSpecies.PINE -> 0.45f
                     }
-                    sin(t * 0.65f + tree.index * 0.71f) * amplitude
+                    sin(t * 0.55f + tree.index * 0.83f) * amplitude
                 }
                 withTransform({ rotate(degrees = sway, pivot = root) }) {
-                    drawImage(
-                        image = drawImage,
-                        srcOffset = IntOffset.Zero,
-                        srcSize = IntSize(drawImage.width, drawImage.height),
-                        dstOffset = IntOffset(
-                            (root.x - spritePx / 2f).roundToInt(),
-                            (root.y - spritePx * 0.92f).roundToInt(),
-                        ),
-                        dstSize = IntSize(spritePx.roundToInt(), spritePx.roundToInt()),
-                        filterQuality = FilterQuality.Medium,
+                    drawAnchored(
+                        image = image,
+                        centerX = root.x,
+                        bottomY = root.y,
+                        width = spriteWidth,
+                        alpha = if (tree.active) 1f else 0.97f,
                     )
                 }
             }
 
-            // Butterflies and birds are single-frame cutouts with procedural
-            // bob/flap transforms; this is documented as a V1 art limitation.
-            if (state.completed.size >= 1) {
-                repeat(3) { index ->
-                    val point = screen(
-                        WorldPoint(
-                            x = activePosition.x + sin(t * 0.42f + index * 2.1f) * 190f,
-                            y = activePosition.y - 170f + cos(t * 0.55f + index) * 62f,
-                        ),
+            // Foreground framing. It fades as the user zooms in, so detail work
+            // never fights the large canopy silhouettes.
+            val frameAlpha = (((zoom - 0.5f) / 0.35f).coerceIn(0f, 1f) *
+                ((1.55f - zoom) / 0.4f).coerceIn(0f, 1f))
+            if (frameAlpha > 0.01f) {
+                val frameParallaxX = (camera.centerX - activePosition.x) * scale * 0.16f
+                val frameParallaxY = (camera.centerY - activePosition.y) * scale * 0.08f
+                assets.mature[ForestSpecies.WILLOW]?.let { willow ->
+                    drawAnchored(
+                        image = willow,
+                        centerX = -size.width * 0.12f + frameParallaxX,
+                        bottomY = size.height * 0.86f + frameParallaxY,
+                        width = size.width * 0.78f,
+                        alpha = 0.94f * frameAlpha,
                     )
-                    val sizePx = (26f + index * 4f) * scale
-                    withTransform({
-                        scale(
-                            scaleX = 1f + 0.22f * sin(t * 7f + index),
-                            scaleY = 1f,
-                            pivot = point,
-                        )
-                    }) {
-                        assets.wildlife[ForestWildlife.BUTTERFLY]?.let { image ->
-                            drawImage(
-                                image = image,
-                                srcOffset = IntOffset.Zero,
-                                srcSize = IntSize(image.width, image.height),
-                                dstOffset = IntOffset(
-                                    (point.x - sizePx / 2f).roundToInt(),
-                                    (point.y - sizePx / 2f).roundToInt(),
-                                ),
-                                dstSize = IntSize(sizePx.roundToInt(), sizePx.roundToInt()),
-                                alpha = 0.92f,
-                            )
-                        }
-                    }
+                }
+                assets.mature[ForestSpecies.CHERRY]?.let { cherry ->
+                    drawAnchored(
+                        image = cherry,
+                        centerX = size.width * 1.01f + frameParallaxX,
+                        bottomY = size.height * 0.80f + frameParallaxY,
+                        width = size.width * 0.62f,
+                        alpha = 0.92f * frameAlpha,
+                    )
+                }
+                assets.props[ForestProp.FERN]?.let { fern ->
+                    drawAnchored(
+                        image = fern,
+                        centerX = size.width * 0.06f + frameParallaxX,
+                        bottomY = size.height * 1.03f,
+                        width = size.width * 0.46f,
+                        alpha = 0.92f * frameAlpha,
+                    )
+                    drawAnchored(
+                        image = fern,
+                        centerX = size.width * 0.97f + frameParallaxX,
+                        bottomY = size.height * 1.05f,
+                        width = size.width * 0.40f,
+                        alpha = 0.88f * frameAlpha,
+                    )
+                }
+                assets.props[ForestProp.TALL_GRASS]?.let { grass ->
+                    drawAnchored(
+                        image = grass,
+                        centerX = size.width * 0.18f,
+                        bottomY = size.height * 1.04f,
+                        width = size.width * 0.34f,
+                        alpha = 0.75f * frameAlpha,
+                    )
                 }
             }
-            if (state.completed.size >= 3) {
-                repeat(2) { index ->
-                    val x = activePosition.x - 800f +
-                        ((t * 18f + index * 700f) % 1600f)
-                    val point = screen(WorldPoint(x, activePosition.y - 520f - index * 60f))
-                    val sizePx = 42f * scale
-                    assets.wildlife[ForestWildlife.BIRD]?.let { image ->
-                        drawImage(
-                            image = image,
-                            srcOffset = IntOffset.Zero,
-                            srcSize = IntSize(image.width, image.height),
-                            dstOffset = IntOffset(
-                                (point.x - sizePx / 2f).roundToInt(),
-                                (point.y - sizePx / 2f).roundToInt(),
-                            ),
-                            dstSize = IntSize(sizePx.roundToInt(), sizePx.roundToInt()),
-                            alpha = 0.8f,
-                        )
-                    }
+
+            // Canopy ceiling: crop off the trunks so these read as overhead foliage,
+            // not as trees growing out of the sky.
+            val canopyAlpha = (((zoom - 0.4f) / 0.4f).coerceIn(0f, 1f) *
+                ((1.8f - zoom) / 0.6f).coerceIn(0f, 1f))
+            val canopyParallaxX = (camera.centerX - activePosition.x) * scale * 0.16f
+            if (canopyAlpha > 0.01f) {
+                drawAnchored(
+                    image = assets.canopyOak,
+                    centerX = size.width * 0.58f + canopyParallaxX * 0.4f,
+                    bottomY = size.height * 0.33f,
+                    width = size.width * 0.92f,
+                    alpha = 0.82f * canopyAlpha,
+                )
+                drawAnchored(
+                    image = assets.canopyWillow,
+                    centerX = size.width * 0.02f + canopyParallaxX * 0.5f,
+                    bottomY = size.height * 0.29f,
+                    width = size.width * 0.68f,
+                    alpha = 0.70f * canopyAlpha,
+                )
+            }
+
+            // Wildlife. The perched bird and squirrel replace the old sliding
+            // cutouts with grounded silhouettes; butterflies still cycle frames.
+            assets.wildlife[ForestWildlife.BIRD]?.let { bird ->
+                val point = screen(WorldPoint(activePosition.x + 300f, activePosition.y - 280f))
+                drawAnchored(
+                    image = bird,
+                    centerX = point.x,
+                    bottomY = point.y,
+                    width = 150f * scale,
+                    alpha = 0.96f,
+                )
+            }
+            if (state.completed.size >= 5) {
+                assets.wildlife[ForestWildlife.SQUIRREL]?.let { squirrel ->
+                    val point = screen(WorldPoint(activePosition.x + 300f, activePosition.y + 225f))
+                    drawAnchored(
+                        image = squirrel,
+                        centerX = point.x,
+                        bottomY = point.y,
+                        width = 72f * scale,
+                    )
                 }
             }
             if (state.completed.size >= 15) {
-                val point = screen(
-                    WorldPoint(
-                        x = activePosition.x + 280f,
-                        y = activePosition.y + 18f,
-                    ),
-                )
-                val sizePx = 54f * scale
-                assets.wildlife[ForestWildlife.SQUIRREL]?.let { image ->
-                    drawImage(
-                        image = image,
-                        srcOffset = IntOffset.Zero,
-                        srcSize = IntSize(image.width, image.height),
-                        dstOffset = IntOffset(
-                            (point.x - sizePx / 2f).roundToInt(),
-                            (point.y - sizePx).roundToInt(),
-                        ),
-                        dstSize = IntSize(sizePx.roundToInt(), sizePx.roundToInt()),
+                assets.wildlife[ForestWildlife.DEER]?.let { deer ->
+                    val point = screen(WorldPoint(activePosition.x - 520f, activePosition.y + 100f))
+                    drawAnchored(
+                        image = deer,
+                        centerX = point.x,
+                        bottomY = point.y,
+                        width = 155f * scale,
+                        alpha = 0.95f,
                     )
                 }
             }
-            if (state.completed.size >= 25) {
+
+            repeat(3) { index ->
                 val point = screen(
                     WorldPoint(
-                        x = activePosition.x - 520f,
-                        y = activePosition.y + 40f,
+                        x = activePosition.x + sin(t * 0.42f + index * 2.1f) * 220f,
+                        y = activePosition.y - 180f + cos(t * 0.55f + index) * 78f,
                     ),
                 )
-                val sizePx = 150f * scale
-                assets.wildlife[ForestWildlife.DEER]?.let { image ->
+                val butterfly = when ((index + (t * 5f).toInt()) % 4) {
+                    0 -> ForestWildlife.BUTTERFLY_A
+                    1 -> ForestWildlife.BUTTERFLY_B
+                    2 -> ForestWildlife.BUTTERFLY_C
+                    else -> ForestWildlife.BUTTERFLY_D
+                }
+                assets.wildlife[butterfly]?.let { image ->
+                    val width = (38f + index * 5f) * scale
                     drawImage(
                         image = image,
                         srcOffset = IntOffset.Zero,
                         srcSize = IntSize(image.width, image.height),
                         dstOffset = IntOffset(
-                            (point.x - sizePx / 2f).roundToInt(),
-                            (point.y - sizePx).roundToInt(),
+                            (point.x - width / 2f).roundToInt(),
+                            (point.y - width / 2f).roundToInt(),
                         ),
-                        dstSize = IntSize(sizePx.roundToInt(), sizePx.roundToInt()),
+                        dstSize = IntSize(width.roundToInt(), width.roundToInt()),
+                        alpha = 0.95f,
                     )
                 }
             }
 
             val fireflyCount = when (lighting) {
-                ForestLighting.NIGHT -> 14
-                ForestLighting.EVENING -> 9
-                ForestLighting.MORNING -> 4
-                ForestLighting.DAY -> 2
+                ForestLighting.NIGHT -> 18
+                ForestLighting.EVENING -> 12
+                ForestLighting.MORNING -> 6
+                ForestLighting.DAY -> 5
             }
             repeat(fireflyCount) { index ->
+                val image = assets.fireflies[index % assets.fireflies.size]
                 val point = screen(
                     WorldPoint(
-                        x = activePosition.x + sin(t * 0.4f + index * 1.7f) * 260f,
-                        y = activePosition.y - 80f + cos(t * 0.57f + index) * 110f,
+                        x = activePosition.x + sin(t * 0.35f + index * 1.7f) * 360f,
+                        y = activePosition.y - 60f + cos(t * 0.47f + index) * 165f,
                     ),
                 )
-                val twinkle = 0.35f + 0.35f * sin(t * 2.1f + index)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(palette.accentGlow.copy(alpha = twinkle), Color.Transparent),
-                        center = point,
-                        radius = 10f * scale,
+                val pulse = 0.35f + 0.45f * (0.5f + 0.5f * sin(t * 2.2f + index))
+                drawImage(
+                    image = image,
+                    srcOffset = IntOffset.Zero,
+                    srcSize = IntSize(image.width, image.height),
+                    dstOffset = IntOffset(
+                        (point.x - 14f * scale).roundToInt(),
+                        (point.y - 14f * scale).roundToInt(),
                     ),
-                    radius = 10f * scale,
-                    center = point,
-                )
-                drawCircle(
-                    color = palette.accentInk.copy(alpha = twinkle),
-                    radius = 1.8f * scale,
-                    center = point,
+                    dstSize = IntSize((28f * scale).roundToInt(), (28f * scale).roundToInt()),
+                    alpha = pulse,
+                    filterQuality = FilterQuality.Low,
                 )
             }
+
+            drawImage(
+                image = assets.fireflyCluster,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(assets.fireflyCluster.width, assets.fireflyCluster.height),
+                dstOffset = IntOffset(
+                    (size.width * 0.05f).roundToInt(),
+                    (size.height * 0.72f).roundToInt(),
+                ),
+                dstSize = IntSize(
+                    (size.width * 0.38f).roundToInt(),
+                    (size.width * 0.38f * assets.fireflyCluster.height / assets.fireflyCluster.width).roundToInt(),
+                ),
+                alpha = when (lighting) {
+                    ForestLighting.NIGHT -> 0.55f
+                    ForestLighting.EVENING -> 0.38f
+                    else -> 0.18f
+                },
+                filterQuality = FilterQuality.Low,
+            )
 
             val petalColor = when (state.active.species) {
                 ForestSpecies.CHERRY -> Color(0xFFFFC1D4)
@@ -562,56 +699,127 @@ fun ForestWorldScreen(
                 ForestSpecies.OAK -> Color(0xFFB0F76C)
                 ForestSpecies.PINE -> Color(0xFF9BCB7A)
             }
-            repeat(10) { index ->
-                val drift = (t * 16f + index * 41f) % 430f
+            repeat(12) { index ->
+                val drift = (t * 15f + index * 37f) % 460f
                 val point = screen(
                     WorldPoint(
-                        x = activePosition.x - 220f + (index * 79f) % 440f +
-                            sin(t * 0.8f + index) * 36f,
-                        y = activePosition.y - 320f + drift,
+                        x = activePosition.x - 260f + (index * 83f) % 520f +
+                            sin(t * 0.8f + index) * 38f,
+                        y = activePosition.y - 340f + drift,
                     ),
                 )
                 drawOval(
-                    color = petalColor.copy(alpha = 0.58f),
+                    color = petalColor.copy(alpha = 0.62f),
                     topLeft = Offset(point.x, point.y),
-                    size = Size(4f * scale, 2f * scale),
+                    size = Size(4.5f * scale, 2.2f * scale),
                 )
             }
 
+            // Layered atmosphere: low ground mist, then lighting, then shafts.
+            drawCover(
+                image = assets.mist,
+                width = size.width,
+                height = size.height,
+                offsetX = 0f,
+                offsetY = sin(t * 0.04f) * 18f + 40f * scale,
+                alpha = when (lighting) {
+                    ForestLighting.MORNING -> 0.26f
+                    ForestLighting.DAY -> 0.18f
+                    ForestLighting.EVENING -> 0.20f
+                    ForestLighting.NIGHT -> 0.12f
+                },
+                quality = FilterQuality.Low,
+            )
+
             when (lighting) {
-                ForestLighting.MORNING -> {
-                    drawRect(Color(0xFFFFD98A).copy(alpha = 0.06f))
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFFFFE7A0).copy(alpha = 0.18f), Color.Transparent),
-                            center = Offset(size.width * 0.82f, 0f),
-                            radius = size.width * 0.7f,
+                ForestLighting.MORNING -> drawRect(Color(0xFFFFD98A).copy(alpha = 0.06f))
+                ForestLighting.DAY -> Unit
+                ForestLighting.EVENING -> drawRect(Color(0xFFFF8A3D).copy(alpha = 0.14f))
+                ForestLighting.NIGHT -> drawRect(Color(0xFF061A2A).copy(alpha = 0.50f))
+            }
+
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFFFFF0BE).copy(alpha = 0.20f),
+                        Color(0xFFFFDD8A).copy(alpha = 0.06f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(size.width * 0.80f, -size.height * 0.04f),
+                    radius = size.width * 0.72f,
+                ),
+                radius = size.width * 0.72f,
+                center = Offset(size.width * 0.80f, -size.height * 0.04f),
+                blendMode = BlendMode.Screen,
+            )
+            drawCover(
+                image = assets.sunShafts,
+                width = size.width,
+                height = size.height,
+                offsetX = 0f,
+                offsetY = 0f,
+                alpha = when (lighting) {
+                    ForestLighting.MORNING -> 1f
+                    ForestLighting.DAY -> 0.92f
+                    ForestLighting.EVENING -> 0.70f
+                    ForestLighting.NIGHT -> 0.20f
+                },
+                quality = FilterQuality.Low,
+                blendMode = BlendMode.Screen,
+            )
+
+            // Soft procedural god rays add the volumetric light that the
+            // low-alpha atmospheric plate cannot carry on its own.
+            val rayColor = Color(0xFFFFE6A8)
+            val raySpecs = listOf(
+                Triple(18f, 0.69f, 190f),
+                Triple(22f, 0.78f, 105f),
+                Triple(15f, 0.60f, 240f),
+            )
+            raySpecs.forEachIndexed { index, (degrees, xFraction, rayWidth) ->
+                val origin = Offset(size.width * xFraction, -size.height * 0.08f)
+                val rayLength = size.height * 1.35f
+                withTransform({ rotate(degrees, pivot = origin) }) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                rayColor.copy(alpha = 0.15f + index * 0.02f),
+                                rayColor.copy(alpha = 0.07f),
+                                Color.Transparent,
+                            ),
+                            startX = origin.x - rayWidth / 2f,
+                            endX = origin.x + rayWidth / 2f,
                         ),
-                        radius = size.width * 0.7f,
-                        center = Offset(size.width * 0.82f, 0f),
+                        topLeft = Offset(origin.x - rayWidth / 2f, origin.y),
+                        size = Size(rayWidth, rayLength),
+                        blendMode = BlendMode.Screen,
                     )
                 }
-                ForestLighting.DAY -> Unit
-                ForestLighting.EVENING -> drawRect(Color(0xFFFF8A3D).copy(alpha = 0.10f))
-                ForestLighting.NIGHT -> drawRect(Color(0xFF061A2A).copy(alpha = 0.42f))
             }
-            drawImage(
-                image = assets.sunlight,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(assets.sunlight.width, assets.sunlight.height),
-                dstOffset = IntOffset.Zero,
-                dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                alpha = 0.06f,
-                filterQuality = FilterQuality.Low,
-            )
+
             drawImage(
                 image = assets.vignette,
                 srcOffset = IntOffset.Zero,
                 srcSize = IntSize(assets.vignette.width, assets.vignette.height),
                 dstOffset = IntOffset.Zero,
                 dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                alpha = 0.55f,
+                alpha = 0.42f,
                 filterQuality = FilterQuality.Low,
+            )
+
+            // Header/footer legibility without losing the forest edge.
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.22f),
+                    0.22f to Color.Transparent,
+                ),
+            )
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0.80f to Color.Transparent,
+                    1f to Color.Black.copy(alpha = 0.30f),
+                ),
             )
         }
 
@@ -678,7 +886,9 @@ fun ForestWorldScreen(
                 icon = Icons.Outlined.MyLocation,
                 description = stringResource(Res.string.forest_recenter),
                 onClick = {
-                    camera = ForestCamera.centeredOn(activePosition)
+                    val target = if (camera.zoom < 0.68f) forestCenter else activePosition
+                    camera = ForestCamera.centeredOn(target)
+                        .copy(zoom = camera.zoom)
                         .clamp(bounds, viewport)
                 },
             )
@@ -686,7 +896,10 @@ fun ForestWorldScreen(
                 icon = Icons.Outlined.Remove,
                 description = stringResource(Res.string.forest_zoom_out),
                 onClick = {
-                    camera = camera.zoomedBy(1f / 1.25f).clamp(bounds, viewport)
+                    val zoomed = camera.zoomedBy(1f / 1.25f)
+                    val target = if (zoomed.zoom < 0.55f) forestCenter else null
+                    camera = (target?.let { ForestCamera.centeredOn(it).copy(zoom = zoomed.zoom) } ?: zoomed)
+                        .clamp(bounds, viewport)
                 },
             )
             SceneControl(
@@ -715,6 +928,52 @@ fun ForestWorldScreen(
             onDismiss = { selected = null },
         )
     }
+}
+
+private fun activeTreeWidth(stage: ForestStage): Float = when (stage) {
+    ForestStage.SEED -> 80f
+    ForestStage.SPROUT -> 120f
+    ForestStage.SAPLING -> 210f
+    ForestStage.YOUNG -> 360f
+    ForestStage.MATURE -> 420f
+    ForestStage.COMPLETE -> 440f
+}
+
+private fun speciesTreeWidth(species: ForestSpecies): Float = when (species) {
+    ForestSpecies.OAK -> 330f
+    ForestSpecies.PINE -> 290f
+    ForestSpecies.MAPLE -> 300f
+    ForestSpecies.CHERRY -> 320f
+    ForestSpecies.WILLOW -> 350f
+}
+
+private fun DrawScope.drawCover(
+    image: ImageBitmap,
+    width: Float,
+    height: Float,
+    offsetX: Float,
+    offsetY: Float,
+    alpha: Float,
+    quality: FilterQuality,
+    blendMode: BlendMode = BlendMode.SrcOver,
+) {
+    if (width <= 0f || height <= 0f) return
+    val scale = maxOf(width / image.width, height / image.height)
+    val dstW = image.width * scale
+    val dstH = image.height * scale
+    drawImage(
+        image = image,
+        srcOffset = IntOffset.Zero,
+        srcSize = IntSize(image.width, image.height),
+        dstOffset = IntOffset(
+            ((width - dstW) / 2f + offsetX).roundToInt(),
+            ((height - dstH) / 2f + offsetY).roundToInt(),
+        ),
+        dstSize = IntSize(dstW.roundToInt(), dstH.roundToInt()),
+        alpha = alpha,
+        blendMode = blendMode,
+        filterQuality = quality,
+    )
 }
 
 @Composable
@@ -747,7 +1006,6 @@ private fun ForestTreeDetailDialog(
     tree: ForestRenderTree,
     onDismiss: () -> Unit,
 ) {
-    val palette = nudgeyTheme().palette
     val painter = forestTreePainter(tree.species, tree.stage)
     NudgeyTreeDialog(
         title = stringResource(Res.string.forest_tree_label, tree.index + 1),

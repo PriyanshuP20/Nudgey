@@ -593,6 +593,9 @@
     <string name="forest_minutes_to_go">Minutes to go: %1$d</string>
     <string name="forest_detail_sessions">Sessions %1$d · %2$d min of focus</string>
     <string name="forest_detail_permanent">This tree is permanent.</string>
+    <string name="forest_detail_sessions_label">Sessions</string>
+    <string name="forest_detail_focus_label">Focus time</string>
+    <string name="forest_detail_minutes_value">%1$d min</string>
     <string name="forest_back">Back</string>
     <string name="forest_close">Close</string>
     <string name="forest_species_oak">Oak</string>

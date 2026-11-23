@@ -38,8 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -128,6 +130,25 @@ fun MyForestScreen(
             .fillMaxSize()
             .background(Brush.verticalGradient(palette.backdropGradient)),
     ) {
+        Image(
+            painter = forestBackdropPainter(),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alpha = 0.42f,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xD908170F),
+                            Color(0xF006110B),
+                        ),
+                    ),
+                ),
+        )
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 150.dp),
             modifier = Modifier
@@ -235,88 +256,16 @@ fun MyForestScreen(
     }
 
     selected?.let { tree ->
-        val palette = nudgeyTheme().palette
-        NudgeyGlassDialog(
+        NudgeyTreeDialog(
             title = stringResource(Res.string.forest_tree_label, tree.index + 1),
             onDismiss = { selected = null },
-            closeContentDescription = stringResource(Res.string.forest_close),
-            closeIcon = Icons.Outlined.Close,
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(180.dp)
-                    .clipToBounds(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = forestTreePainter(tree.species, tree.stage),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            transformOrigin = TransformOrigin(0.5f, 0.92f)
-                            val scale = forestArtScale(tree.stage)
-                            scaleX = scale
-                            scaleY = scale
-                        },
-                )
-            }
-            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-            Text(
-                text = "${forestSpeciesLabel(tree.species)} · ${forestStageLabel(tree.stage)}",
-                modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = palette.textHigh,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-            Text(
-                text = stringResource(
-                    Res.string.forest_detail_sessions,
-                    tree.sessions.toInt(),
-                    (tree.seconds / 60L).toInt(),
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textMid,
-                textAlign = TextAlign.Center,
-            )
-            if (!tree.active) {
-                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-                Text(
-                    text = stringResource(Res.string.forest_detail_permanent),
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.accentInk,
-                    textAlign = TextAlign.Center,
-                )
-            } else {
-                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-                Text(
-                    text = stringResource(
-                        Res.string.home_forest_sessions,
-                        tree.sessions.toInt(),
-                        state.rules.target.sessions.toInt(),
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.textMid,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(
-                        Res.string.home_forest_minutes,
-                        (tree.seconds / 60L).toInt(),
-                        (state.rules.target.seconds / 60L).toInt(),
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.textMid,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
+            species = tree.species,
+            stage = tree.stage,
+            painter = forestTreePainter(tree.species, tree.stage),
+            sessions = tree.sessions,
+            seconds = tree.seconds,
+            active = tree.active,
+        )
     }
 }
 
@@ -326,12 +275,25 @@ private fun ForestTreeTile(
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
+    val accent = forestAccent(tree.species)
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(NudgeyRadius.XLarge))
-            .background(palette.glassTintTop.copy(alpha = 0.42f))
-            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.24f), RoundedCornerShape(NudgeyRadius.XLarge))
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0xFF163D27),
+                        Color(0xFF081B12),
+                    ),
+                ),
+            )
+            .border(
+                width = if (tree.active) 1.4.dp else 1.dp,
+                color = if (tree.active) accent.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.10f),
+                shape = shape,
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(NudgeySpacing.Medium)
             .testTag("forest_tree_${tree.id}"),
@@ -340,28 +302,35 @@ private fun ForestTreeTile(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(128.dp),
+                .height(148.dp),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
-                    .size(124.dp)
-                    .clipToBounds(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = forestTreePainter(tree.species, tree.stage),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            transformOrigin = TransformOrigin(0.5f, 0.92f)
-                            val scale = forestArtScale(tree.stage)
-                            scaleX = scale
-                            scaleY = scale
-                        },
-                )
-            }
+                    .size(148.dp)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                accent.copy(alpha = 0.22f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+            Image(
+                painter = forestTreePainter(tree.species, tree.stage),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin(0.5f, 0.92f)
+                        val scale = forestArtScale(tree.stage)
+                        scaleX = scale
+                        scaleY = scale
+                    },
+            )
         }
         Text(
             text = forestSpeciesLabel(tree.species),
@@ -375,9 +344,17 @@ private fun ForestTreeTile(
                 stringResource(Res.string.forest_tree_label, tree.index + 1)
             },
             style = MaterialTheme.typography.labelSmall,
-            color = if (tree.active) palette.accentInk else palette.textMid,
+            color = if (tree.active) accent else palette.textMid,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+private fun forestAccent(species: ForestSpecies): Color = when (species) {
+    ForestSpecies.OAK -> Color(0xFF9BE86A)
+    ForestSpecies.WILLOW -> Color(0xFFCFEA89)
+    ForestSpecies.CHERRY -> Color(0xFFFFA9C4)
+    ForestSpecies.MAPLE -> Color(0xFFFF925F)
+    ForestSpecies.PINE -> Color(0xFF8AD9B2)
 }

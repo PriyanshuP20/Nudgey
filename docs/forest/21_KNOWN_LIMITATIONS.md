@@ -8,11 +8,14 @@
   implemented in the engine/UI.
 - The immersive world uses 384 px composite sprites; there are no 1024 px masters, separate
   trunk/canopy layers, rigged branches or physical growth interpolation.
-- Several generated prototype sprites contain baked low-alpha rectangular glow/box fringing. On
-  SM-X115 this is visible as hard-edged translucent panels around the active Oak stage and some
-  environment props (for example the fallen log and rock cluster). This is a source-art defect,
-  not a renderer defect; production layer masters must be clean, and the existing release gate
-  blocks shipping the prototypes.
+- The starter pack is a set of static cutouts: only Oak has a five-stage growth sequence. Pine,
+  Maple, Cherry and Willow use generic starter saplings for early stages and their mature cutout at
+  completion. The far backdrop is a sprite-derived composite (`forest_backdrop_day.png`), not an
+  approved painted master. Production work still requires species growth art, separable
+  trunk/canopy layers and clean alpha.
+- The legacy 384px atlas remains packaged for tooling/audit history but only its ground, shadow and
+  vignette textures are still referenced. Its known rectangular glow fringing is not present in the
+  new starter sprites.
 - Wind is root-pinned whole-sprite rotation; it is not mesh deformation.
 - Wildlife are single-frame cutouts with procedural movement; no frame sheets/rigs.
 - Terrain is a ground texture/gradient; no chunked authored terrain, streams, waterfalls, bridges or
@@ -26,7 +29,7 @@
 - No iOS app shell/renderer.
 - No measured 1k/10k performance, memory/thermal certification or complete accessibility audit.
 - No forest audio.
-- Source art is generated; provenance/licensing approval is outstanding. All 52 runtime assets are
+- Source art is generated; provenance/licensing approval is outstanding. All 110 runtime assets are
   classified `PROTOTYPE`; 0 are `APPROVED_PRODUCTION`. The production contract has 447 missing
   assets and the release gate intentionally fails. See
   [`ART_ASSET_INVENTORY.md`](ART_ASSET_INVENTORY.md),

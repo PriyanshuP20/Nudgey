@@ -53,9 +53,8 @@ Device: Samsung SM-X115 (Android 16, 800 x 1340) for the refreshed Phase 1 captu
 
 ## Feature QA evidence
 
-- Living Forest, 23 Nov 2026: [`living-forest-qa/`](living-forest-qa/README.md) — 25-tree QA world,
-  detail/collection/lighting states, clean-install Oak · Seed state and the known prototype halo
-  artifact.
+- Living Forest, 24 Nov 2026: [`living-forest-qa/`](living-forest-qa/README.md) — starter-kit
+  25-tree world, wide grove, detail/collection/lighting states and clean-install Oak · Seed state.
 
 ## Capture commands
 

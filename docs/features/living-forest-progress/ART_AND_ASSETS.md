@@ -1,3 +1,10 @@
+> **Runtime note (24 Nov 2026):** the immersive world now uses the
+> `LivingForest_2_5D_Starter_Assets` cutouts (oak growth sequence, mature species, props, wildlife,
+> effects and atmosphere) plus a sprite-derived backdrop and feathered canopies. The 384×384
+> atlas below remains packaged for tooling/audit history; its tree and environment sprites are no
+> longer referenced by the renderer. All 110 runtime assets are still classified `PROTOTYPE` and
+> the release gate remains closed.
+
 # Living Forest — Art, Assets & Renderer Contract
 
 The art and renderer reference live in [`docs/Nudgey_Forest_Kit`](../../Nudgey_Forest_Kit/README.md).

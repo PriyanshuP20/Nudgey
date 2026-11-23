@@ -1,0 +1,1057 @@
+{
+  "pack": "Nudgey Living Forest \u2014 2.5D Starter Asset Kit",
+  "version": "0.1.0",
+  "format": "PNG RGBA",
+  "coordinates": "Normalized anchors; x=0 left, y=0 top",
+  "count": 54,
+  "limitations": [
+    "These are static 2.5D cutout illustrations, not mesh-based 3D models or skeletal animations.",
+    "Only the oak has a full five-stage growth sequence. Willow, cherry blossom, maple and pine currently have mature-tree assets only.",
+    "Native extracted sprite resolutions vary; do not advertise sprites as 1024px masters.",
+    "Background removal is algorithmic and should receive art QA for fringe cleanup and occlusion.",
+    "The supplied atmospheric overlays are separable and compositable; no true parallax backgrounds or rigged wind animation have been authored."
+  ],
+  "assets": [
+    {
+      "id": "trees_oak_mature",
+      "path": "sprites/trees/oak/mature.png",
+      "compose_resource": "composeResources/drawable/trees_oak_mature.png",
+      "size_px": [
+        309,
+        309
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "tree",
+        "mature",
+        "oak"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "trees_willow_mature",
+      "path": "sprites/trees/willow/mature.png",
+      "compose_resource": "composeResources/drawable/trees_willow_mature.png",
+      "size_px": [
+        315,
+        309
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "tree",
+        "mature",
+        "willow"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "trees_cherry_blossom_mature",
+      "path": "sprites/trees/cherry_blossom/mature.png",
+      "compose_resource": "composeResources/drawable/trees_cherry_blossom_mature.png",
+      "size_px": [
+        320,
+        309
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "tree",
+        "mature",
+        "cherry_blossom"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "trees_maple_mature",
+      "path": "sprites/trees/maple/mature.png",
+      "compose_resource": "composeResources/drawable/trees_maple_mature.png",
+      "size_px": [
+        333,
+        310
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "tree",
+        "mature",
+        "maple"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "trees_pine_mature",
+      "path": "sprites/trees/pine/mature.png",
+      "compose_resource": "composeResources/drawable/trees_pine_mature.png",
+      "size_px": [
+        250,
+        315
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "tree",
+        "mature",
+        "pine"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "trees_oak_seed",
+      "path": "sprites/trees/oak/seed.png",
+      "compose_resource": "composeResources/drawable/trees_oak_seed.png",
+      "size_px": [
+        196,
+        220
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "tree",
+        "growth_stage",
+        "oak",
+        "seed"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "trees_oak_sprout",
+      "path": "sprites/trees/oak/sprout.png",
+      "compose_resource": "composeResources/drawable/trees_oak_sprout.png",
+      "size_px": [
+        211,
+        215
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "tree",
+        "growth_stage",
+        "oak",
+        "sprout"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "trees_oak_sapling",
+      "path": "sprites/trees/oak/sapling.png",
+      "compose_resource": "composeResources/drawable/trees_oak_sapling.png",
+      "size_px": [
+        290,
+        360
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "tree",
+        "growth_stage",
+        "oak",
+        "sapling"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "trees_oak_young",
+      "path": "sprites/trees/oak/young.png",
+      "compose_resource": "composeResources/drawable/trees_oak_young.png",
+      "size_px": [
+        392,
+        370
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "tree",
+        "growth_stage",
+        "oak",
+        "young"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "trees_oak_mature_alternate",
+      "path": "sprites/trees/oak/mature_alternate.png",
+      "compose_resource": "composeResources/drawable/trees_oak_mature_alternate.png",
+      "size_px": [
+        507,
+        415
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "tree",
+        "growth_stage",
+        "oak",
+        "mature_alternate"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_sapling_small",
+      "path": "sprites/props/sapling_small.png",
+      "compose_resource": "composeResources/drawable/props_sapling_small.png",
+      "size_px": [
+        89,
+        76
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "sapling_small"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_sapling_medium",
+      "path": "sprites/props/sapling_medium.png",
+      "compose_resource": "composeResources/drawable/props_sapling_medium.png",
+      "size_px": [
+        100,
+        114
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "sapling_medium"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_sapling_large",
+      "path": "sprites/props/sapling_large.png",
+      "compose_resource": "composeResources/drawable/props_sapling_large.png",
+      "size_px": [
+        111,
+        140
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "sapling_large"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_young_tree_small",
+      "path": "sprites/props/young_tree_small.png",
+      "compose_resource": "composeResources/drawable/props_young_tree_small.png",
+      "size_px": [
+        152,
+        172
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "young_tree_small"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_young_oak",
+      "path": "sprites/props/young_oak.png",
+      "compose_resource": "composeResources/drawable/props_young_oak.png",
+      "size_px": [
+        210,
+        193
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "young_oak"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_mossy_log",
+      "path": "sprites/props/mossy_log.png",
+      "compose_resource": "composeResources/drawable/props_mossy_log.png",
+      "size_px": [
+        226,
+        149
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "mossy_log"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_stump",
+      "path": "sprites/props/stump.png",
+      "compose_resource": "composeResources/drawable/props_stump.png",
+      "size_px": [
+        193,
+        147
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "stump"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_mossy_boulder",
+      "path": "sprites/props/mossy_boulder.png",
+      "compose_resource": "composeResources/drawable/props_mossy_boulder.png",
+      "size_px": [
+        235,
+        177
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "mossy_boulder"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_boulder_cluster",
+      "path": "sprites/props/boulder_cluster.png",
+      "compose_resource": "composeResources/drawable/props_boulder_cluster.png",
+      "size_px": [
+        197,
+        192
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "boulder_cluster"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_white_flower_bush",
+      "path": "sprites/props/white_flower_bush.png",
+      "compose_resource": "composeResources/drawable/props_white_flower_bush.png",
+      "size_px": [
+        151,
+        119
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "white_flower_bush"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_pink_flower_bush",
+      "path": "sprites/props/pink_flower_bush.png",
+      "compose_resource": "composeResources/drawable/props_pink_flower_bush.png",
+      "size_px": [
+        160,
+        119
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "pink_flower_bush"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_broadleaf_shrub",
+      "path": "sprites/props/broadleaf_shrub.png",
+      "compose_resource": "composeResources/drawable/props_broadleaf_shrub.png",
+      "size_px": [
+        197,
+        131
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "broadleaf_shrub"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_fern",
+      "path": "sprites/props/fern.png",
+      "compose_resource": "composeResources/drawable/props_fern.png",
+      "size_px": [
+        154,
+        113
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "fern"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_red_bush",
+      "path": "sprites/props/red_bush.png",
+      "compose_resource": "composeResources/drawable/props_red_bush.png",
+      "size_px": [
+        190,
+        126
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "red_bush"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_tall_grass",
+      "path": "sprites/props/tall_grass.png",
+      "compose_resource": "composeResources/drawable/props_tall_grass.png",
+      "size_px": [
+        181,
+        126
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "tall_grass"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_roundleaf_bush",
+      "path": "sprites/props/roundleaf_bush.png",
+      "compose_resource": "composeResources/drawable/props_roundleaf_bush.png",
+      "size_px": [
+        180,
+        126
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "roundleaf_bush"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_mossy_stones",
+      "path": "sprites/props/mossy_stones.png",
+      "compose_resource": "composeResources/drawable/props_mossy_stones.png",
+      "size_px": [
+        205,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "mossy_stones"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_forest_stones",
+      "path": "sprites/props/forest_stones.png",
+      "compose_resource": "composeResources/drawable/props_forest_stones.png",
+      "size_px": [
+        198,
+        126
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "forest_stones"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_grass_patch",
+      "path": "sprites/props/grass_patch.png",
+      "compose_resource": "composeResources/drawable/props_grass_patch.png",
+      "size_px": [
+        160,
+        127
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "grass_patch"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_daisy_patch",
+      "path": "sprites/props/daisy_patch.png",
+      "compose_resource": "composeResources/drawable/props_daisy_patch.png",
+      "size_px": [
+        177,
+        118
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "daisy_patch"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_wildflowers_pink",
+      "path": "sprites/props/wildflowers_pink.png",
+      "compose_resource": "composeResources/drawable/props_wildflowers_pink.png",
+      "size_px": [
+        215,
+        93
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "wildflowers_pink"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_mushrooms_red",
+      "path": "sprites/props/mushrooms_red.png",
+      "compose_resource": "composeResources/drawable/props_mushrooms_red.png",
+      "size_px": [
+        187,
+        137
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "mushrooms_red"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_mushrooms_brown",
+      "path": "sprites/props/mushrooms_brown.png",
+      "compose_resource": "composeResources/drawable/props_mushrooms_brown.png",
+      "size_px": [
+        180,
+        134
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "mushrooms_brown"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_mushrooms_white",
+      "path": "sprites/props/mushrooms_white.png",
+      "compose_resource": "composeResources/drawable/props_mushrooms_white.png",
+      "size_px": [
+        139,
+        138
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "mushrooms_white"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_pond",
+      "path": "sprites/props/pond.png",
+      "compose_resource": "composeResources/drawable/props_pond.png",
+      "size_px": [
+        402,
+        184
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "pond"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "props_waterfall",
+      "path": "sprites/props/waterfall.png",
+      "compose_resource": "composeResources/drawable/props_waterfall.png",
+      "size_px": [
+        294,
+        171
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "prop",
+        "waterfall"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "wildlife_bird_perched",
+      "path": "sprites/wildlife/bird_perched.png",
+      "compose_resource": "composeResources/drawable/wildlife_bird_perched.png",
+      "size_px": [
+        194,
+        141
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "wildlife",
+        "bird_perched"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "wildlife_squirrel",
+      "path": "sprites/wildlife/squirrel.png",
+      "compose_resource": "composeResources/drawable/wildlife_squirrel.png",
+      "size_px": [
+        164,
+        162
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "wildlife",
+        "squirrel"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "wildlife_deer_fawn",
+      "path": "sprites/wildlife/deer_fawn.png",
+      "compose_resource": "composeResources/drawable/wildlife_deer_fawn.png",
+      "size_px": [
+        107,
+        181
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "wildlife",
+        "deer_fawn"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "wildlife_butterfly_blue_01",
+      "path": "sprites/wildlife/butterfly_blue_01.png",
+      "compose_resource": "composeResources/drawable/wildlife_butterfly_blue_01.png",
+      "size_px": [
+        83,
+        113
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "wildlife",
+        "butterfly_blue_01"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "wildlife_butterfly_blue_02",
+      "path": "sprites/wildlife/butterfly_blue_02.png",
+      "compose_resource": "composeResources/drawable/wildlife_butterfly_blue_02.png",
+      "size_px": [
+        81,
+        108
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "wildlife",
+        "butterfly_blue_02"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "wildlife_butterfly_blue_03",
+      "path": "sprites/wildlife/butterfly_blue_03.png",
+      "compose_resource": "composeResources/drawable/wildlife_butterfly_blue_03.png",
+      "size_px": [
+        82,
+        88
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "wildlife",
+        "butterfly_blue_03"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "wildlife_butterfly_blue_04",
+      "path": "sprites/wildlife/butterfly_blue_04.png",
+      "compose_resource": "composeResources/drawable/wildlife_butterfly_blue_04.png",
+      "size_px": [
+        88,
+        76
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "wildlife",
+        "butterfly_blue_04"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "effects_leaf_particles",
+      "path": "sprites/effects/leaf_particles.png",
+      "compose_resource": "composeResources/drawable/effects_leaf_particles.png",
+      "size_px": [
+        303,
+        43
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "effect",
+        "leaf_particles"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "effects_petal_particles",
+      "path": "sprites/effects/petal_particles.png",
+      "compose_resource": "composeResources/drawable/effects_petal_particles.png",
+      "size_px": [
+        310,
+        40
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "effect",
+        "petal_particles"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "effects_mist_small",
+      "path": "sprites/effects/mist_small.png",
+      "compose_resource": "composeResources/drawable/effects_mist_small.png",
+      "size_px": [
+        476,
+        57
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "effect",
+        "mist_small"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "effects_fireflies_cluster",
+      "path": "sprites/effects/fireflies_cluster.png",
+      "compose_resource": "composeResources/drawable/effects_fireflies_cluster.png",
+      "size_px": [
+        378,
+        86
+      ],
+      "anchor": [
+        0.5,
+        0.98
+      ],
+      "tags": [
+        "effect",
+        "fireflies_cluster"
+      ],
+      "source": "generated_sprite_sheet_extracted",
+      "animated": false
+    },
+    {
+      "id": "atmosphere_sun_shafts_day",
+      "path": "atmosphere/sun_shafts_day.png",
+      "compose_resource": "composeResources/drawable/atmosphere_sun_shafts_day.png",
+      "size_px": [
+        1080,
+        1920
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "tags": [
+        "atmosphere"
+      ],
+      "source": "procedural_RGBA",
+      "description": "Soft non-interactive sun shafts, put behind trees and above backdrops",
+      "animated": false
+    },
+    {
+      "id": "atmosphere_mist_overlay",
+      "path": "atmosphere/mist_overlay.png",
+      "compose_resource": "composeResources/drawable/atmosphere_mist_overlay.png",
+      "size_px": [
+        1080,
+        1920
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "tags": [
+        "atmosphere"
+      ],
+      "source": "procedural_RGBA",
+      "description": "Subtle screen-scale haze, position between depth layers",
+      "animated": false
+    },
+    {
+      "id": "effects_firefly_01",
+      "path": "sprites/effects/firefly_01.png",
+      "compose_resource": "composeResources/drawable/effects_firefly_01.png",
+      "size_px": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "tags": [
+        "effect",
+        "firefly"
+      ],
+      "source": "procedural_RGBA",
+      "animated": false
+    },
+    {
+      "id": "effects_firefly_02",
+      "path": "sprites/effects/firefly_02.png",
+      "compose_resource": "composeResources/drawable/effects_firefly_02.png",
+      "size_px": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "tags": [
+        "effect",
+        "firefly"
+      ],
+      "source": "procedural_RGBA",
+      "animated": false
+    },
+    {
+      "id": "effects_firefly_03",
+      "path": "sprites/effects/firefly_03.png",
+      "compose_resource": "composeResources/drawable/effects_firefly_03.png",
+      "size_px": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "tags": [
+        "effect",
+        "firefly"
+      ],
+      "source": "procedural_RGBA",
+      "animated": false
+    },
+    {
+      "id": "effects_firefly_04",
+      "path": "sprites/effects/firefly_04.png",
+      "compose_resource": "composeResources/drawable/effects_firefly_04.png",
+      "size_px": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "tags": [
+        "effect",
+        "firefly"
+      ],
+      "source": "procedural_RGBA",
+      "animated": false
+    },
+    {
+      "id": "effects_selection_ring",
+      "path": "sprites/effects/selection_ring.png",
+      "compose_resource": "composeResources/drawable/effects_selection_ring.png",
+      "size_px": [
+        640,
+        240
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "tags": [
+        "effect",
+        "selection"
+      ],
+      "source": "procedural_RGBA",
+      "animated": false
+    }
+  ]
+}

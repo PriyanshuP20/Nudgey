@@ -6,13 +6,15 @@
 - SQLDelight schema + migration 9: `Forest.sq`, `9.sqm`.
 - Projector, repository, row mapper: `core/data/.../forest/`.
 - Feature module: `feature/forest` with summary card, Growing Tree, My Forest Canvas, collection,
-  tree detail, 34 tree/lod assets and 13 environment assets.
+  tree detail, 110 runtime assets (54 starter sprites, 4 generated composites, 52 legacy atlas).
 - Home/Progress slots, routes, flags, DI, export/delete and localized labels.
 - 13 engine tests + 4 renderer tests; app/debug/AndroidTest and iOS feature builds pass.
-- Device verification: Home card, backfill, 25-tree world across all five species, pond, birds,
-  butterflies, lighting, zoom/pan/recenter, tree detail and collection; QA seed removed. A later
-  clean install proved the empty Oak · Seed state. Five UI instrumentation tests pass while
-  unlocked; the runner uninstalls the app afterward, so local device data must be backed up first.
+- Device verification: Home card, 25-tree world across all five species, pond/waterfall, birds,
+  butterflies, squirrel, deer, lighting, zoom/pan/recenter, tree detail and collection; QA seed
+  removed. A clean install proved the empty Oak · Seed state. Five UI instrumentation tests pass
+  while unlocked; the runner uninstalls the app afterward, so local device data must be backed up.
+- Rendering audit: ~60 fps sustained on SM-X115 with a single 54.5 fps gesture dip; 110 runtime
+  assets decode to 55.41 MiB.
 
 ## Not delivered
 
@@ -22,10 +24,11 @@ complete accessibility/visual regression and release signing.
 
 ## Art gate
 
-- Runtime art: 52 assets, all `PROTOTYPE`; decoded 22.48 MiB for the full set.
+- Runtime art: 110 assets, all `PROTOTYPE`; decoded 55.41 MiB for the full set
+  (54 starter sprites, 4 generated composites, 52 legacy atlas entries).
 - Production contract: 447 missing (210 tree layers, 154 environment, 30 rigs, 30 selection
   metadata, 17 wildlife animations, 6 audio).
-- Licences: 0/52 approved.
+- Licences: 0/110 approved.
 - `./gradlew forestAssetReleaseGate` **fails by design**.
 - Art docs: [`ART_ASSET_INVENTORY.md`](ART_ASSET_INVENTORY.md),
   [`MISSING_ART_ASSETS.md`](MISSING_ART_ASSETS.md),
