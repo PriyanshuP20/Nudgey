@@ -31,6 +31,7 @@ okhttp = "5.5.0"
 chucker = "4.3.1"
 playAppUpdate = "2.1.0"
 coil = "3.3.0"
+filament = "1.81.0"
 
 [libraries]
 # --- AndroidX ---
@@ -54,6 +55,11 @@ androidx-test-runner = { group = "androidx.test", name = "runner", version.ref =
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 chucker = { group = "com.github.chuckerteam.chucker", name = "library", version.ref = "chucker" }
 chucker-noop = { group = "com.github.chuckerteam.chucker", name = "library-no-op", version.ref = "chucker" }
+
+# --- 3D rendering ---
+filament-android = { group = "com.google.android.filament", name = "filament-android", version.ref = "filament" }
+gltfio-android = { group = "com.google.android.filament", name = "gltfio-android", version.ref = "filament" }
+filament-utils-android = { group = "com.google.android.filament", name = "filament-utils-android", version.ref = "filament" }
 
 # --- Image loading ---
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }

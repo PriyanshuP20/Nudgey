@@ -1311,7 +1311,7 @@ private fun MainScaffold() {
                             navController.navigate(AppRoute.Home.route) { launchSingleTop = true }
                         }
                     }
-                    ForestWorldScreen(
+                    ForestFilamentScreen(
                         state = forestState,
                         onBack = {
                             if (!navController.popBackStack()) {
