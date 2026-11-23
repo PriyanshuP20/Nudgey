@@ -9,8 +9,10 @@
   tree detail, 34 tree/lod assets and 13 environment assets.
 - Home/Progress slots, routes, flags, DI, export/delete and localized labels.
 - 13 engine tests + 4 renderer tests; app/debug/AndroidTest and iOS feature builds pass.
-- Device verification: Home card, backfill, five-tree world with willow/cherry/oak, pond, birds,
-  butterflies, lighting, tree detail and collection; QA seed data cleared.
+- Device verification: Home card, backfill, 25-tree world across all five species, pond, birds,
+  butterflies, lighting, zoom/pan/recenter, tree detail and collection; QA seed removed. A later
+  clean install proved the empty Oak · Seed state. Five UI instrumentation tests pass while
+  unlocked; the runner uninstalls the app afterward, so local device data must be backed up first.
 
 ## Not delivered
 

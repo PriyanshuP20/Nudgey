@@ -8,6 +8,11 @@
   implemented in the engine/UI.
 - The immersive world uses 384 px composite sprites; there are no 1024 px masters, separate
   trunk/canopy layers, rigged branches or physical growth interpolation.
+- Several generated prototype sprites contain baked low-alpha rectangular glow/box fringing. On
+  SM-X115 this is visible as hard-edged translucent panels around the active Oak stage and some
+  environment props (for example the fallen log and rock cluster). This is a source-art defect,
+  not a renderer defect; production layer masters must be clean, and the existing release gate
+  blocks shipping the prototypes.
 - Wind is root-pinned whole-sprite rotation; it is not mesh deformation.
 - Wildlife are single-frame cutouts with procedural movement; no frame sheets/rigs.
 - Terrain is a ground texture/gradient; no chunked authored terrain, streams, waterfalls, bridges or

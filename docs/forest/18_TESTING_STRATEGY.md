@@ -7,7 +7,8 @@
 | Engine | 13 host tests: stages, dual gates, short/long sessions, carryover, five-tree rotation, sixth Oak, duplicates, invalid rules, summary, 10k layout |
 | Renderer | 4 host tests: camera round-trip, clamp, foreground hit test, completed+active tree mapping |
 | Builds | `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, `:feature:forest:compileKotlinIosSimulatorArm64`, `motionAudit` |
-| Device | SM-X115 visual/functional pass on Home card, backfill, 5-tree world, pond, lighting, details, collection; seed data removed |
+| Device | SM-X115 visual/functional pass on Home card, backfill, 25-tree QA world, pond, wildlife, lighting, zoom/pan/recenter, details and collection; UI instrumentation 5/5 while unlocked |
+| Device caveat | `:app:connectedDebugAndroidTest` uninstalls the debug app after the run and deletes its local database. Back up local data or use a disposable QA profile; the fresh-install forest was re-verified after this occurred. |
 
 ## Not yet covered
 

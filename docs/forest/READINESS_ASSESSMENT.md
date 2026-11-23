@@ -1,13 +1,13 @@
 # READINESS_ASSESSMENT
 
-Date: 22 November 2026. Independent gates; engineering progress does not imply release approval.
+Date: 23 November 2026. Independent gates; engineering progress does not imply release approval.
 
 | Area | Status | Evidence / blocker |
 | --- | --- | --- |
 | Engineering | **PARTIAL** | Core engine, ledger/projector, Home/Progress, Growing Tree, Canvas world, collection and tree details compile. Species selection, celebrations, timeline/settings and runtime manifest loader remain. |
 | Artwork | **BLOCKED** | 0/447 production assets authored; 52 runtime assets are PROTOTYPE; no 1024 masters, layers or rigs. |
 | Animation | **PROTOTYPE ONLY** | Root-pinned sprite sway/particles; no authored branch rig, layered growth or frame wildlife. |
-| Visual quality | **NOT APPROVED** | Five-tree SM-X115 visual pass only; no approved composites, visual regression or production art review. |
+| Visual quality | **NOT APPROVED** | 25-tree SM-X115 visual/functional pass; prototype sprites show baked rectangular glow fringing. No approved composites, visual regression or production art review. |
 | Performance | **UNVERIFIED** | No 1/10/100/1k/10k frame-time, memory, thermal or battery measurements. Decoded prototype set 22.48 MiB. |
 | Platform compatibility | **PARTIAL** | Android debug and AndroidTest build; iOS feature compile only, no runnable iOS shell. |
 | Licensing | **BLOCKED** | 0/52 runtime licences approved; all generated/prototype provenance UNREVIEWED. |
