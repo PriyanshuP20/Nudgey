@@ -51,6 +51,12 @@ Device: Samsung SM-X115 (Android 16, 800 x 1340) for the refreshed Phase 1 captu
 - Capture after installing the current debug build on a physical device.
 - Keep the registry table in sync when files are added or renamed.
 
+## Feature QA evidence
+
+- Living Forest, 23 Nov 2026: [`living-forest-qa/`](living-forest-qa/README.md) — 25-tree QA world,
+  detail/collection/lighting states, clean-install Oak · Seed state and the known prototype halo
+  artifact.
+
 ## Capture commands
 
 ```bash
