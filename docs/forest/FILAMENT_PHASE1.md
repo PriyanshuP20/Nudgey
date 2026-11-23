@@ -31,14 +31,14 @@ Samsung SM-X115, Android 16, Mali-G57 MC2, OpenGL ES 3.2.
 
 - App compiles and installs.
 - Filament scene loads without a fatal exception.
-- 63 renderables in the 26-tree state (terrain, active oak, 12 mature oak instances).
+- ~36 renderables in the 26-tree state (terrain, active oak, 12 mature oak instances).
 - Image-based lighting and directional shadows visible.
 - Camera/zoom/light controls exercised.
 - Phase 1 screenshot: `docs/screenshots/filament-phase1/01_filament_forest_phase1.png`.
 
 ## Performance
 
-Measured ~21 fps in the Phase 1 scene on SM-X115. The Phase 1 target is 60 fps mid/high and 30 fps low tier; **not met yet**. Likely costs: multiple 6k-triangle alpha-tested trees, 1024 shadow map, and 800x1340 fill. Next work is LOD/impostors, reduced shadow casters, GPU instancing for leaf cards, and quality tiers.
+Measured ~21 fps in the Phase 1 scene on SM-X115 after capping the visible grove to 12 mature instances and reducing the shadow map to 1024 px. The Phase 1 target is 60 fps mid/high and 30 fps low tier; **not met yet**. Likely costs: multiple 6k-triangle alpha-tested trees, 1024 shadow map, and 800x1340 fill. Next work is LOD/impostors, reduced shadow casters, GPU instancing for leaf cards, and quality tiers.
 
 ## Known gaps
 
