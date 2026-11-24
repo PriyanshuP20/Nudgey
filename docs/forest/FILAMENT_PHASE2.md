@@ -37,14 +37,16 @@ in this phase is still generated prototype content.
 - Material sources and compiled assets live in `scripts/` and
   `app/src/main/assets/forest3d/materials/`.
 
-### Hero sakura conversion
+### Hero sakura pack
 
-- A 14.6 MB, 337k-triangle downloaded sakura scene was analysed and converted to a
-  4.56 MB, 81,991-triangle, five-draw hero (`sakura_hero.glb`).
-- The full bark and foliage are kept; 270k blossom triangles are simplified to 48.6k and assigned
-  flat pink materials. Pollen, butterflies, the songbird, falling particles and the source
-  animation are dropped for now.
-- One completed cherry uses the hero; the other cherries remain procedural LODs.
+- The `Copse_Cinematic_Cherry_Filament` pack generated with ChatGPT is integrated as one cherry
+  hero using its **mobile** GLB: 38,186 triangles, 3.64 MB, 704 blossoms, four butterflies, three
+  birds, 60 falling petals, 12 falling leaves and a 12-second, 258-channel animation.
+- The embedded animation plays through gltfio's `Animator` every frame.
+- Blossom materials are overridden with an unlit flat-colour Filament material so the flowers do
+  not wash to white; bark/creature textures stay from the pack.
+- One completed cherry uses the hero; the other cherries remain procedural LODs. The pack's hero
+  (127k) and ultra (337k) variants are documented but not shipped.
 - Source licence/production review is still pending. See `docs/forest/SAKURA_HERO_ASSET.md`.
 
 ### Animation
@@ -60,9 +62,9 @@ in this phase is still generated prototype content.
 
 Latest Samsung SM-X115 measurement (800×1340, 26 trees, 106 renderables, one sakura hero):
 
-- **37.2 fps** sustained after warm-up with dynamic resolution at **0.45 scale**.
+- **~38 fps** sustained after warm-up with dynamic resolution at **0.45 scale**.
 - **39.7 fps** without the hero tree.
-- GPU frame ≈ **25.7 ms**; display interval 16.67 ms.
+- GPU frame ≈ **24.8 ms**; display interval 16.67 ms; 279 renderables.
 - Low-tier target of 30 fps is met on this device.
 - 60 fps high-tier target is **not verified**; no high-tier device profiling yet.
 - Main remaining costs: completed-tree draw calls, large 1024×1024 combined atlases, distant ring
@@ -82,8 +84,8 @@ Latest Samsung SM-X115 measurement (800×1340, 26 trees, 106 renderables, one sa
 
 - Screenshot: `docs/screenshots/filament-phase2/01_filament_forest_phase2.png`
 - Device: Samsung SM-X115, Android 16, Mali-G57 MC2, OpenGL ES 3.2.
-- Scene log: five species placed, 26 contact-shadow-capable tree slots, 106 renderables,
-  dynamic resolution at 0.45, ~37.2 fps with the sakura hero.
+- Scene log: five species placed, 26 contact-shadow-capable tree slots, 279 renderables after the
+  sakura pack hero loads, dynamic resolution at 0.45, ~~38 fps.
 
 ## Known gaps
 

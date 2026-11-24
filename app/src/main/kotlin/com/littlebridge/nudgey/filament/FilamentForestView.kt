@@ -187,6 +187,10 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
                 }
                 updateWind(frameTimeNanos)
                 updatePetals(frameTimeNanos)
+                heroTreeAsset?.instance?.animator?.applyAnimation(
+                    0,
+                    (frameTimeNanos / 1_000_000_000.0f) % 12.0f,
+                )
                 leafMaterialInstances.values.forEach {
                     it.setParameter("time", frameTimeNanos / 1_000_000_000.0f)
                 }
@@ -909,7 +913,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         index: Int,
     ): FilamentAsset? {
         return try {
-            val asset = loader.createAsset(readAsset("forest3d/models/sakura_hero.glb")) ?: return null
+            val asset = loader.createAsset(readAsset("forest3d/models/copse_sakura_living_mobile.glb")) ?: return null
             resources.loadResources(asset)
             scene.addEntities(asset.entities)
             applyHeroPetalMaterial(engine, asset)
@@ -956,7 +960,8 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
                 val name = current.material.name
                 val replacement = when {
                     name.contains("blush", ignoreCase = true) -> blush
-                    name.contains("rose", ignoreCase = true) -> rose
+                    name.contains("rose", ignoreCase = true) ||
+                        name.contains("pink", ignoreCase = true) -> rose
                     name.contains("ivory", ignoreCase = true) -> ivory
                     else -> null
                 }

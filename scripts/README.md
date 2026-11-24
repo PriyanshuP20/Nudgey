@@ -29,17 +29,19 @@ python3 scripts/generate_forest_sky.py /path/to/filament/bin/cmgen
 
 Outputs `env/forest_ibl.ktx` and `env/forest_skybox.ktx` (256 px base).
 
-## Hero sakura asset
+## Cherry hero asset
 
-The downloaded `copse_sakura_living_ultra.glb` (14.6 MB, 337k tris) is converted to a
-81,991-triangle, 4.56 MB, five-draw hero with `scripts/optimize_sakura_asset.py`. It is not
-shipped unchanged. See `docs/forest/SAKURA_HERO_ASSET.md`.
+The shipped cherry hero comes from the `Copse_Cinematic_Cherry_Filament` pack generated with
+ChatGPT. Copy its mobile GLB into the app assets:
 
 ```bash
-python3 -m venv --system-site-packages /tmp/forest-venv
-/tmp/forest-venv/bin/pip install fast-simplification
-/tmp/forest-venv/bin/python scripts/optimize_sakura_asset.py --blossom-ratio 0.18
+cp ~/Downloads/Copse_Cinematic_Cherry_Filament/assets/copse_sakura_living_mobile.glb \
+  app/src/main/assets/forest3d/models/
 ```
+
+The pack also contains `hero` (127k tris) and `ultra` (337k tris) variants. The mobile 38k-triangle
+variant is the runtime choice; the others are retained in the source pack only. See
+`docs/forest/SAKURA_HERO_ASSET.md` and `docs/forest/sakura-pack/`.
 
 ## Custom materials
 

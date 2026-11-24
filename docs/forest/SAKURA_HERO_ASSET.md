@@ -1,86 +1,66 @@
-# Sakura hero asset conversion
+# Copse Cinematic Cherry — Filament asset pack integration
 
-Date: 24 November 2026. Staged hero asset, not yet production-approved art.
+Date: 24 November 2026. Runtime role: one cherry hero. Production review pending.
 
-## Source
+## Source pack
 
-`~/Downloads/copse_sakura_living_ultra.glb`
+`~/Downloads/Copse_Cinematic_Cherry_Filament/`
 
-- 14.6 MB GLB, generated with trimesh.
-- 337,580 triangles, 481,542 vertices, 324 meshes, 15 materials.
-- 7 embedded PNG textures (bark base/normal at 1024², blossom/petal atlases at 768²).
-- One 12-second animation: `Copse_LivingSakura_Wind_Petals_Wildlife_12s` (598 channels).
-- Contents: mature sakura tree (trunk, 12 boughs, dense blossoms, young foliage, pollen),
-  two butterflies, one songbird and falling petal/leaf particles.
-- Bounds: ~8.3 m wide, 6.85 m tall.
+The pack was generated with ChatGPT from Copse's sakura brief. It contains original procedural
+geometry and textures, three animated GLBs, a preview, the Python authoring source and a Filament
+Android preview example. The bundled manifest states: “Original generated procedural assets for
+use and modification.”
 
-This is a hero-scene asset, not a mobile grove asset. Shipping it unchanged would add 337k
-triangles and 15 materials for one tree; five complete cherry trees would be ~1.7M triangles.
+Pinned source copy for provenance:
 
-## Conversion
+- `docs/forest/sakura-pack/README.md`
+- `docs/forest/sakura-pack/manifest.json`
+- `docs/screenshots/filament-phase2/03_sakura_pack_preview.png`
 
-Tool: `scripts/optimize_sakura_asset.py` (uses `fast-simplification`).
+| Variant | Triangles | Size | Blossoms | Animals | Petals/leaves | Animation |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| mobile (shipped) | 38,186 | 3.64 MB | 704 | 4 butterflies, 3 birds | 60 / 12 | 12 s, 258 channels |
+| hero (available) | 127,646 | 6.76 MB | 3,060 | 6 butterflies, 3 birds | 105 / 22 | 12 s, 437 channels |
+| ultra (available) | 337,580 | 14.63 MB | 9,000 | 6 butterflies, 3 birds | 150 / 30 | 12 s, 598 channels |
 
-Kept:
+## Runtime integration
 
-- Full bark geometry (28,688 tris) with its baked base-colour and normal textures, downscaled to
-  512².
-- Full young-foliage geometry (4,722 tris), flat green PBR material.
-- All three blossom colour groups, simplified from 270,000 to 48,581 triangles (18% ratio).
-- Blossom atlases replaced with flat PBR colours so UV support is not required after
-  simplification.
-
-Dropped:
-
-- Pollen (27,000 tris).
-- Butterflies and songbird (~6,400 tris).
-- Falling petal/leaf meshes and their animation.
-- Source animation channels (598) because the exported groups no longer share the source node
-  hierarchy.
-
-Output:
-
-- `app/src/main/assets/forest3d/models/sakura_hero.glb`
-- **4.56 MB**, **81,991 triangles**, **5 meshes / 5 draw calls**.
-- Scale 0.78 in Filament to match the procedural mature cherry silhouette.
-
-## Integration
-
-- One completed cherry (the first cherry row in the ledger; index 3 in the current QA seed) is
-  rendered as the hero tree.
-- Remaining completed cherries continue to use the procedural cherry LOD.
-- Hero blossom materials are replaced at runtime by an unlit flat-colour Filament material
-  (`forest_petal_solid.mat`) so fog and PBR shading do not wash the blossoms to white.
-- The hero does not cast real-time shadows; contact shadow and fog still apply.
-- All hero resources are destroyed on screen exit. The release path destroys assets before
-  material instances to satisfy Filament's native precondition checks.
+- Shipped asset: `app/src/main/assets/forest3d/models/copse_sakura_living_mobile.glb`.
+- One completed cherry row (the first cherry in the ledger; index 3 in the current QA seed) is
+  rendered as the hero tree. Other cherries keep the procedural LOD.
+- The embedded 12-second `Copse_LivingSakura_Wind_Petals_Wildlife_12s` clip is played through
+  gltfio's `Animator.applyAnimation(0, time % 12f)` every frame. This animates boughs, butterflies,
+  the songbird, falling petals and falling leaves.
+- Blossom materials are replaced at runtime with an unlit flat-colour Filament material
+  (`forest_petal_solid.mat`) so PBR highlights and fog do not wash the flowers toward white.
+- The hero is scaled 0.78 to match the procedural mature cherry silhouette.
+- Bark, foliage, butterflies, birds and texture atlases stay from the pack; the custom material
+  override only touches blossom materials.
+- Hero resources are released before material instances and textures on screen exit.
 
 ## Device result
 
-Samsung SM-X115, 26 trees, 103–106 renderables:
+Samsung SM-X115, 26 trees, **279 renderables**, 800×1340:
 
-- ~37.2 fps at 0.45 dynamic resolution with the hero present.
-- Without the hero: ~39.7 fps.
-- Low-tier 30 fps target still met; 60 fps high-tier unverified.
+- **~~38 fps** sustained at 0.45 dynamic resolution with the mobile hero.
+- **~39.7 fps** without the hero.
+- Low-tier 30 fps target is met with the hero present.
+- The hero variant raises the scene to 360 renderables and ~34.5 fps; the ultra variant is not
+  shipped because 337k triangles/324 meshes are inappropriate for this device.
 
-## Status and blockers
+## Why the 14 MB ultra file is not shipped directly
 
-- The source asset's licence, authorship and production approval are **unreviewed**. Treat the
-  hero as internal prototype content until that is resolved.
-- Blossom simplification drops UVs. Flat colours are an intentional staging compromise.
-- The source animation/wildlife is not used. The forest still relies on its own CPU wind and
-  falling-petal system.
-- A true production pass needs: authored LOD/HLOD meshes, preserved UVs, 1–3 draw calls via
-  atlas/material merging, compressed textures, and a licence review.
+- It is a 337k-triangle, 324-primitive hero scene, not a complete grove asset.
+- Five completed cherries at that density would be ~1.7M triangles and thousands of draw calls.
+- The mobile variant is explicitly authored for this use and retains the 12-second living
+  animation at 11% of the triangle count.
 
-## Reproduce
+## Remaining production work
 
-```bash
-python3 -m venv --system-site-packages /tmp/forest-venv
-/tmp/forest-venv/bin/pip install fast-simplification
-/tmp/forest-venv/bin/python scripts/optimize_sakura_asset.py \
-  --blossom-ratio 0.18
-matc -a opengl -a vulkan -p mobile \
-  -o app/src/main/assets/forest3d/materials/forest_petal_solid.filamat \
-  scripts/forest_petal_solid.mat
-```
+- The pack is high-density procedural geometry, not photogrammetry or hand-sculpted production
+  art. It is an improvement over the procedural grove trees but still needs art-direction review.
+- The animation is baked 12-second looping transform animation, not reactive wind physics.
+- The mobile hero still has 178 meshes; draw-call batching, texture compression and a true
+  multi-LOD chain are still required before broad release.
+- The hero currently replaces only one cherry; using it for the active cherry or all completed
+  cherries needs a LOD/HLOD strategy.

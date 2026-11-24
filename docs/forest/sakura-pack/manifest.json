@@ -1,0 +1,53 @@
+{
+  "title": "Copse: Sakura Living Forest Hero",
+  "format": "glTF 2.0 / GLB",
+  "license": "Original generated procedural assets for use and modification",
+  "quality_notice": "High-density procedural geometry, not scanned photoreal assets",
+  "metres": true,
+  "up": "Y",
+  "animation_duration_seconds": 12,
+  "models": {
+    "ultra": {
+      "file": "assets/copse_sakura_living_ultra.glb",
+      "blossoms_3D": 9000,
+      "triangles": 337580,
+      "butterflies": 6,
+      "birds": 3,
+      "falling_petals": 150,
+      "falling_leaves": 30,
+      "size_bytes": 14632056,
+      "animation_channels": 598,
+      "animation_samplers": 598,
+      "nodes": 325,
+      "meshes": 324
+    },
+    "hero": {
+      "file": "assets/copse_sakura_living_hero.glb",
+      "blossoms_3D": 3060,
+      "triangles": 127646,
+      "butterflies": 6,
+      "birds": 3,
+      "falling_petals": 105,
+      "falling_leaves": 22,
+      "size_bytes": 6760336,
+      "animation_channels": 437,
+      "animation_samplers": 437,
+      "nodes": 260,
+      "meshes": 259
+    },
+    "mobile": {
+      "file": "assets/copse_sakura_living_mobile.glb",
+      "blossoms_3D": 704,
+      "triangles": 38186,
+      "butterflies": 4,
+      "birds": 3,
+      "falling_petals": 60,
+      "falling_leaves": 12,
+      "size_bytes": 3640124,
+      "animation_channels": 258,
+      "animation_samplers": 258,
+      "nodes": 179,
+      "meshes": 178
+    }
+  }
+}
