@@ -208,6 +208,8 @@ fun ActivityLandingScreen(
                     FeaturedActivityCard(
                         activity = featured,
                         onClick = { onOpenActivity(featured.id) },
+                        favorite = featured.id in favorites,
+                        onFavoriteClick = { viewModel.toggleFavorite(featured.id) },
                         artModifier = Modifier.nudgeySharedElement(
                             sharedTransition,
                             "activity-art-${featured.id}",

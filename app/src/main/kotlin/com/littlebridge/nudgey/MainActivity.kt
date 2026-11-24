@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.ForestAmbientFireflies
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
+import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
@@ -149,7 +151,14 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                         showValueProps = false
                                     },
                                 )
-                                else -> NudgeyApp()
+                                else -> Box(Modifier.fillMaxSize()) {
+                                    NudgeyApp()
+                                    when (resolvedTheme) {
+                                        ThemeId.OCEAN -> OceanAmbientBubbles(Modifier.fillMaxSize())
+                                        ThemeId.FOREST -> ForestAmbientFireflies(Modifier.fillMaxSize())
+                                        else -> Unit
+                                    }
+                                }
                             }
                         }
                         AppPolicyGate()

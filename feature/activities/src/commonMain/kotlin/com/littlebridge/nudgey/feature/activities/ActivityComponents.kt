@@ -614,6 +614,8 @@ internal fun FeaturedActivityCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     artModifier: Modifier = Modifier,
+    favorite: Boolean = false,
+    onFavoriteClick: () -> Unit = {},
 ) {
     val palette = nudgeyTheme().palette
     Column(
@@ -660,6 +662,27 @@ internal fun FeaturedActivityCard(
                 prominent = oceanArt != null,
                 modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Medium),
             )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(NudgeySpacing.Medium)
+                    .size(48.dp)
+                    .testTag("activity_favorite")
+                    .clip(CircleShape)
+                    .background(palette.glassTintTop.copy(alpha = 0.82f))
+                    .border(1.dp, palette.glassBorderTop.copy(alpha = 0.35f), CircleShape)
+                    .clickable(role = Role.Button, onClick = onFavoriteClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = stringResource(
+                        if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
+                    ),
+                    tint = if (favorite) palette.accentInk else palette.textHigh,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             if (oceanArt == null) {
                 Box(
                     modifier = Modifier
@@ -761,7 +784,6 @@ internal fun QuickPickCard(
                         .align(Alignment.TopStart)
                         .padding(NudgeySpacing.XSmall)
                         .size(48.dp)
-                        .testTag("activity_favorite")
                         .clickable(role = Role.Button, onClick = onFavoriteClick),
                     contentAlignment = Alignment.Center,
                 ) {

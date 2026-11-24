@@ -67,7 +67,7 @@ class AccessibilityTargetTest {
         waitForTag("focus_screen")
         assertMinTarget("focus_close")
         assertMinTarget("focus_pause_resume")
-        node("focus_pause_resume").performScrollTo().performClick()
+        node("focus_pause_resume").performClick()
         waitForNoTag("focus_intention_card")
 
         node("focus_close").performClick()
@@ -84,6 +84,7 @@ class AccessibilityTargetTest {
         node("nav_settings").performClick()
         waitForTag("settings_back")
         assertMinTarget("settings_back")
+        node("settings_appearance").performScrollTo()
         assertMinTarget("settings_appearance")
 
         node("nav_missions").performClick()

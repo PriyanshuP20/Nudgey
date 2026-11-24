@@ -448,6 +448,7 @@ internal fun ProgressTabs(
                             onClick = { onSelect(tab) },
                             tabHeight = tabHeight,
                             palette = palette,
+                            tag = "progress_tab_${tab.name.lowercase()}",
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -463,6 +464,7 @@ internal fun ProgressTabs(
                     onClick = { onSelect(tab) },
                     tabHeight = tabHeight,
                     palette = palette,
+                    tag = "progress_tab_${tab.name.lowercase()}",
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -477,12 +479,14 @@ private fun ProgressTabItem(
     onClick: () -> Unit,
     tabHeight: Dp,
     palette: com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette,
+    tag: String,
     modifier: Modifier = Modifier,
 ) {
     val isSelected = selected
     Box(
         modifier = modifier
             .height(tabHeight)
+            .testTag(tag)
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(if (isSelected) ProgressColors.Lime else Color.Transparent)
             .selectable(
