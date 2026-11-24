@@ -43,6 +43,18 @@ The pack also contains `hero` (127k tris) and `ultra` (337k tris) variants. The 
 variant is the runtime choice; the others are retained in the source pack only. See
 `docs/forest/SAKURA_HERO_ASSET.md` and `docs/forest/sakura-pack/`.
 
+## Ancient oak showcase
+
+The `Copse_Ancient_Oak_Filament_Ultra` pack contributes one completed-oak showcase:
+
+```bash
+cp ~/Downloads/Copse_Ancient_Oak_Filament_Ultra/assets/copse_ancient_oak_ultra.glb \
+  app/src/main/assets/forest3d/models/
+```
+
+It is a 436k-triangle, 806-mesh, 14.4 MB asset with a 12-second animation. It is used for one oak
+only and must move behind a quality tier before release. See `docs/forest/OAK_HERO_ASSET.md`.
+
 ## Custom materials
 
 Requires Filament `matc`:

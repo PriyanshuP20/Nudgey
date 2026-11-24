@@ -66,7 +66,8 @@
   ],
   "note": "Bark, ground, rock and grass source textures are embedded in the GLBs; only foliage and petal textures used by custom Filament materials remain loose.",
   "heroFiles": [
-    "copse_sakura_living_mobile.glb"
+    "copse_sakura_living_mobile.glb",
+    "copse_ancient_oak_ultra.glb"
   ],
-  "heroNotes": "Copse_Cinematic_Cherry_Filament mobile variant (38,186 tris, 3.64 MB, 12 s animation). See docs/forest/SAKURA_HERO_ASSET.md."
+  "heroNotes": "Cherry mobile hero (38,186 tris/3.64 MB, 12 s animation) plus ancient oak ultra showcase (436,232 tris/14.4 MB, 12 s animation). See docs/forest/SAKURA_HERO_ASSET.md and OAK_HERO_ASSET.md."
 }

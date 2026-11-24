@@ -48,6 +48,9 @@ in this phase is still generated prototype content.
 - One completed cherry uses the hero; the other cherries remain procedural LODs. The pack's hero
   (127k) and ultra (337k) variants are documented but not shipped.
 - Source licence/production review is still pending. See `docs/forest/SAKURA_HERO_ASSET.md`.
+- One completed oak uses the 436k-triangle, 806-mesh ancient oak ultra. Its foliage is overridden
+  with the unlit oak-leaf material; the animation plays. It is a showcase asset and needs a
+  quality tier before release. See `docs/forest/OAK_HERO_ASSET.md`.
 
 ### Animation
 
@@ -62,9 +65,10 @@ in this phase is still generated prototype content.
 
 Latest Samsung SM-X115 measurement (800×1340, 26 trees, 106 renderables, one sakura hero):
 
-- **~38 fps** sustained after warm-up with dynamic resolution at **0.45 scale**.
-- **39.7 fps** without the hero tree.
-- GPU frame ≈ **24.8 ms**; display interval 16.67 ms; 279 renderables.
+- Cherry mobile hero only: **~38 fps**, 279 renderables.
+- Cherry mobile hero + ancient oak ultra: **~33.5 fps**, **1,083 renderables**.
+- Without either hero: ~39.7 fps.
+- GPU frame ≈ **27.5 ms** with both heroes; display interval 16.67 ms.
 - Low-tier target of 30 fps is met on this device.
 - 60 fps high-tier target is **not verified**; no high-tier device profiling yet.
 - Main remaining costs: completed-tree draw calls, large 1024×1024 combined atlases, distant ring

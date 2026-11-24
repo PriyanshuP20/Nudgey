@@ -37,6 +37,7 @@ import com.google.android.filament.gltfio.UbershaderProvider
 import com.google.android.filament.utils.KTX1Loader
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -95,6 +96,9 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     private val windTrees = mutableListOf<WindTree>()
     private var activeTreeAsset: FilamentAsset? = null
     private var heroTreeAsset: FilamentAsset? = null
+    private var ultraOakAsset: FilamentAsset? = null
+    private var ultraOakLeafInstance: MaterialInstance? = null
+    private var ultraOakLeafTexture: Texture? = null
     private var heroPetalMaterial: Material? = null
     private val heroPetalInstances = mutableMapOf<String, MaterialInstance>()
     private val forestAssets = mutableListOf<FilamentAsset>()
@@ -191,6 +195,11 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
                     0,
                     (frameTimeNanos / 1_000_000_000.0f) % 12.0f,
                 )
+                ultraOakAsset?.instance?.animator?.applyAnimation(
+                    0,
+                    (frameTimeNanos / 1_000_000_000.0f) % 12.0f,
+                )
+                ultraOakLeafInstance?.setParameter("time", frameTimeNanos / 1_000_000_000.0f)
                 leafMaterialInstances.values.forEach {
                     it.setParameter("time", frameTimeNanos / 1_000_000_000.0f)
                 }
@@ -581,7 +590,25 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         if (heroTree != null) {
             heroTreeAsset = loadHeroTree(engine, scene, loader, resources, heroTree.index)
         }
-        val instanced = if (heroTree != null) completed.filterNot { it.index == heroTree.index } else completed
+        // Ultra showcase tree: 436k triangles / 806 meshes. Keep this behind a
+        // quality tier before public release.
+        val ultraOak = completed
+            .filter { it.species.equals("oak", ignoreCase = true) }
+            .minByOrNull { tree ->
+                val p = placementPosition(tree.index, "oak")
+                val angle = atan2(p[1], p[0])
+                var delta = angle - (Math.PI / 4.0).toFloat()
+                while (delta > Math.PI) delta -= (Math.PI * 2).toFloat()
+                while (delta < -Math.PI) delta += (Math.PI * 2).toFloat()
+                kotlin.math.abs(delta)
+            }
+        if (ultraOak != null) {
+            ultraOakAsset = loadUltraOak(engine, scene, loader, resources, ultraOak.index)
+        }
+        val instanced = completed.filterNot {
+            (heroTree != null && it.index == heroTree.index) ||
+                (ultraOak != null && it.index == ultraOak.index)
+        }
         val bySpecies = instanced.groupBy { it.species }
         bySpecies.forEach { (species, trees) ->
             val instances = arrayOfNulls<FilamentInstance>(trees.size)
@@ -954,22 +981,86 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         val manager = engine.renderableManager
         asset.renderableEntities.forEach { entity ->
             if (!manager.hasComponent(entity)) return@forEach
+            val name = asset.getName(entity)?.lowercase().orEmpty()
+            val replacement = when {
+                "blush" in name -> blush
+                "rose" in name -> rose
+                "cream" in name -> ivory
+                else -> null
+            } ?: return@forEach
             val renderable = manager.getInstance(entity)
             for (primitive in 0 until manager.getPrimitiveCount(renderable)) {
-                val current = manager.getMaterialInstanceAt(renderable, primitive) ?: continue
-                val name = current.material.name
-                val replacement = when {
-                    name.contains("blush", ignoreCase = true) -> blush
-                    name.contains("rose", ignoreCase = true) ||
-                        name.contains("pink", ignoreCase = true) -> rose
-                    name.contains("ivory", ignoreCase = true) -> ivory
-                    else -> null
-                }
-                if (replacement != null) {
-                    manager.setMaterialInstanceAt(renderable, primitive, replacement)
-                }
+                manager.setMaterialInstanceAt(renderable, primitive, replacement)
             }
         }
+    }
+
+    private fun loadUltraOak(
+        engine: Engine,
+        scene: Scene,
+        loader: AssetLoader,
+        resources: ResourceLoader,
+        index: Int,
+    ): FilamentAsset? {
+        return try {
+            val asset = loader.createAsset(readAsset("forest3d/models/copse_ancient_oak_ultra.glb")) ?: return null
+            resources.loadResources(asset)
+            scene.addEntities(asset.entities)
+            applyUltraOakLeaves(engine, asset)
+            configureShadowsForEntities(engine, asset.renderableEntities, cast = false)
+            asset.releaseSourceData()
+            val matrix = placementMatrix(index, "oak").copyOf()
+            for (i in intArrayOf(0, 1, 2, 4, 5, 6, 8, 9, 10)) matrix[i] *= 0.55f
+            engine.transformManager.setTransform(
+                engine.transformManager.getInstance(asset.root),
+                matrix,
+            )
+            ultraOakAsset = asset
+            Log.i(TAG, "Placed ancient oak ultra at completed index $index (${asset.renderableEntities.size} renderables)")
+            asset
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not load ancient oak ultra", t)
+            null
+        }
+    }
+
+    private fun applyUltraOakLeaves(engine: Engine, asset: FilamentAsset) {
+        val material = leafMaterial ?: return
+        if (ultraOakLeafTexture == null) {
+            ultraOakLeafTexture = createTexture(engine, "forest3d/textures/oak_leaf_veins.png")
+        }
+        if (ultraOakLeafInstance == null) {
+            ultraOakLeafInstance = material.createInstance().apply {
+                setParameter(
+                    "baseColorMap",
+                    ultraOakLeafTexture,
+                    TextureSampler(
+                        TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
+                        TextureSampler.MagFilter.LINEAR,
+                        TextureSampler.WrapMode.CLAMP_TO_EDGE,
+                    ),
+                )
+                setParameter("fogColor", 0.58f, 0.66f, 0.60f)
+                setParameter("fogStart", 22.0f)
+                setParameter("fogEnd", 92.0f)
+                setParameter("windStrength", 0.030f)
+                setParameter("time", 0.0f)
+            }
+        }
+        val mi = ultraOakLeafInstance ?: return
+        val manager = engine.renderableManager
+        var replaced = 0
+        asset.renderableEntities.forEach { entity ->
+            if (!manager.hasComponent(entity)) return@forEach
+            val name = asset.getName(entity)?.lowercase().orEmpty()
+            if ("foliage" !in name) return@forEach
+            val renderable = manager.getInstance(entity)
+            for (primitive in 0 until manager.getPrimitiveCount(renderable)) {
+                manager.setMaterialInstanceAt(renderable, primitive, mi)
+                replaced++
+            }
+        }
+        Log.i(TAG, "Ultra oak leaf override: $replaced primitives")
     }
 
     private fun loadContactShadows(
@@ -1060,6 +1151,11 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             loader.destroyAsset(it)
         }
         heroTreeAsset = null
+        ultraOakAsset?.let {
+            scene.removeEntities(it.entities)
+            loader.destroyAsset(it)
+        }
+        ultraOakAsset = null
         forestAssets.forEach {
             scene.removeEntities(it.entities)
             loader.destroyAsset(it)
@@ -1144,6 +1240,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             fallingLeafAsset?.let { loader?.destroyAsset(it) }
             activeTreeAsset?.let { loader?.destroyAsset(it) }
             heroTreeAsset?.let { loader?.destroyAsset(it) }
+            ultraOakAsset?.let { loader?.destroyAsset(it) }
             forestAssets.forEach { loader?.destroyAsset(it) }
             petalInstances.fill(null)
             petalParticles.clear()
@@ -1155,6 +1252,10 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             fallingLeafMaterial = null
             leafMaterialInstances.values.forEach { engine.destroyMaterialInstance(it) }
             leafMaterialInstances.clear()
+            ultraOakLeafInstance?.let { engine.destroyMaterialInstance(it) }
+            ultraOakLeafInstance = null
+            ultraOakLeafTexture?.let { engine.destroyTexture(it) }
+            ultraOakLeafTexture = null
             leafTextures.values.forEach { engine.destroyTexture(it) }
             leafTextures.clear()
             leafMaterial?.let { engine.destroyMaterial(it) }
@@ -1171,6 +1272,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             activeRingAsset = null
             activeTreeAsset = null
             heroTreeAsset = null
+            ultraOakAsset = null
             forestAssets.clear()
             windTrees.clear()
             forestContentLoaded = false
