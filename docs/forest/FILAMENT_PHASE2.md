@@ -91,6 +91,11 @@ Latest Samsung SM-X115 measurement (800×1340, 26 trees, 106 renderables, one sa
 - Scene log: five species placed, 26 contact-shadow-capable tree slots, 279 renderables after the
   sakura pack hero loads, dynamic resolution at 0.45, ~~38 fps.
 
+## Phase 3
+
+Wind, moving water, ambient wildlife and the auto day/night sun cycle are documented in
+`docs/forest/FILAMENT_PHASE3.md`.
+
 ## Known gaps
 
 - Prototype art. Trees still read as procedural, canopies are clumpy, leaf cards are flat, and

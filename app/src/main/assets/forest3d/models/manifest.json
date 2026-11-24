@@ -47,13 +47,18 @@
     "maple_stage_5_lod.glb",
     "cherry_stage_5_lod.glb"
   ],
+  "heroFiles": [
+    "copse_sakura_living_mobile.glb",
+    "copse_ancient_oak_ultra.glb"
+  ],
   "environmentFiles": [
     "forest_terrain.glb",
     "forest_undergrowth.glb",
     "forest_distant.glb",
     "forest_water.glb",
     "forest_shadow.glb",
-    "forest_petal.glb"
+    "forest_petal.glb",
+    "forest_butterfly.glb"
   ],
   "terrain": "forest_terrain.glb",
   "runtimeTextures": [
@@ -62,12 +67,13 @@
     "birch_leaf_cluster.png",
     "maple_leaf_cluster.png",
     "cherry_leaf_cluster.png",
-    "forest_petal.png"
+    "forest_petal.png",
+    "forest_water_normal.png",
+    "oak_leaf_veins.png"
   ],
-  "note": "Bark, ground, rock and grass source textures are embedded in the GLBs; only foliage and petal textures used by custom Filament materials remain loose.",
-  "heroFiles": [
-    "copse_sakura_living_mobile.glb",
-    "copse_ancient_oak_ultra.glb"
-  ],
-  "heroNotes": "Cherry mobile hero (38,186 tris/3.64 MB, 12 s animation) plus ancient oak ultra showcase (436,232 tris/14.4 MB, 12 s animation). See docs/forest/SAKURA_HERO_ASSET.md and OAK_HERO_ASSET.md."
+  "note": "Bark, ground, rock and grass source textures are embedded in the GLBs; only the textures used by custom Filament materials remain loose.",
+  "nightEnvironmentFiles": [
+    "forest_night_ibl.ktx",
+    "forest_night_skybox.ktx"
+  ]
 }

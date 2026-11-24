@@ -55,6 +55,13 @@ cp ~/Downloads/Copse_Ancient_Oak_Filament_Ultra/assets/copse_ancient_oak_ultra.g
 It is a 436k-triangle, 806-mesh, 14.4 MB asset with a 12-second animation. It is used for one oak
 only and must move behind a quality tier before release. See `docs/forest/OAK_HERO_ASSET.md`.
 
+## Environment systems
+
+- `forest_water.mat` — animated water normals; compile with `matc`.
+- `forest_petal_solid.mat` — unlit flat hero-petal material.
+- `forest_butterfly.glb` — six ambient butterflies are CPU-instanced by the app.
+- `generate_forest_sky.py` now emits both day and night HDR skies/IBLs.
+
 ## Custom materials
 
 Requires Filament `matc`:
@@ -68,6 +75,9 @@ matc -a opengl -a vulkan -p mobile \
 
 matc -a opengl -a vulkan -p mobile \
   -o app/src/main/assets/forest3d/materials/forest_petal_solid.filamat scripts/forest_petal_solid.mat
+
+matc -a opengl -a vulkan -p mobile \
+  -o app/src/main/assets/forest3d/materials/forest_water.filamat scripts/forest_water.mat
 ```
 
 The compiled `.filamat` files are committed so Android builds do not require host Filament tools.

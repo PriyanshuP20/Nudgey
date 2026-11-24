@@ -64,6 +64,7 @@ import com.littlebridge.nudgey.localization.forest_zoom_out
 import org.jetbrains.compose.resources.stringResource
 
 private enum class FilamentLighting {
+    AUTO,
     DAY,
     EVENING,
     NIGHT,
@@ -81,7 +82,7 @@ fun ForestFilamentScreen(
 ) {
     val palette = nudgeyTheme().palette
     var forestView by remember { mutableStateOf<FilamentForestView?>(null) }
-    var lighting by remember { mutableStateOf(FilamentLighting.DAY) }
+    var lighting by remember { mutableStateOf(FilamentLighting.AUTO) }
     val sceneTrees = remember(state) {
         state.completed.map { tree ->
             ForestTreeSpec(
@@ -118,6 +119,7 @@ fun ForestFilamentScreen(
             factory = { context ->
                 FilamentForestView(context).apply {
                     configureForest(sceneTrees, activeStage, activeSpecies)
+                    setLightingMode(lighting.name)
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,

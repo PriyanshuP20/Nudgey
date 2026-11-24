@@ -75,6 +75,49 @@ def build_equirect() -> np.ndarray:
 
 
 
+def build_night_equirect() -> np.ndarray:
+    x = (np.arange(W, dtype=np.float32) + 0.5) / W
+    y = (np.arange(H, dtype=np.float32) + 0.5) / H
+    u, v = np.meshgrid(x, y)
+    phi = (u - 0.5) * (2.0 * math.pi)
+    theta = v * math.pi
+    dx = np.sin(theta) * np.cos(phi)
+    dy = np.cos(theta)
+    dz = np.sin(theta) * np.sin(phi)
+    up = np.clip(dy, 0.0, 1.0)
+    zenith = np.array([0.003, 0.007, 0.018], dtype=np.float32)
+    horizon = np.array([0.018, 0.030, 0.052], dtype=np.float32)
+    sky = horizon * (1.0 - np.power(up, 0.45)[..., None]) + zenith * np.power(up, 0.45)[..., None]
+    cloud = fbm(phi, theta)
+    cloud = np.clip((cloud - 0.30) * 2.4, 0.0, 1.0) * np.clip(dy * 1.8, 0.0, 1.0)
+    sky = sky + cloud[..., None] * np.array([0.004, 0.006, 0.010], dtype=np.float32)
+
+    # Deterministic stars in the upper hemisphere.
+    rng = np.random.default_rng(1207)
+    for _ in range(4200):
+        sx = rng.uniform(0, W - 1)
+        sy = rng.uniform(0, H * 0.48)
+        ix, iy = int(sx), int(sy)
+        star_dir_y = math.cos((iy + 0.5) / H * math.pi)
+        if star_dir_y < 0.03:
+            continue
+        brightness = rng.uniform(0.10, 1.6) ** 2
+        warm = rng.uniform(0.75, 1.0)
+        sky[iy, ix] += np.array([brightness * warm, brightness * (0.9 + 0.1 * warm), brightness], dtype=np.float32)
+        if ix + 1 < W:
+            sky[iy, ix + 1] += 0.35 * brightness
+
+    moon = np.array([-0.45, 0.55, 0.38], dtype=np.float32)
+    moon /= np.linalg.norm(moon)
+    cos_moon = np.clip(dx * moon[0] + dy * moon[1] + dz * moon[2], 0.0, 1.0)
+    glow = np.power(cos_moon, 180.0) * 0.55 + np.power(cos_moon, 900.0) * 2.4
+    disc = np.power(cos_moon, 9000.0) * 18.0
+    sky = sky + (glow + disc)[..., None] * np.array([0.68, 0.80, 1.0], dtype=np.float32)
+    below = np.clip(-dy * 10.0, 0.0, 1.0)[..., None]
+    sky = sky * (1.0 - below) + np.array([0.004, 0.007, 0.010], dtype=np.float32) * below
+    return np.clip(sky, 0.0, 30.0).astype(np.float32)
+
+
 def write_hdr(path: Path, image: np.ndarray) -> None:
     """Write a flat Radiance RGBE image; cmgen/stb accept the legacy layout."""
     h, w, _ = image.shape
@@ -100,30 +143,36 @@ def main() -> None:
     cmgen = sys.argv[1] if len(sys.argv) > 1 else "cmgen"
     ENV.mkdir(parents=True, exist_ok=True)
     BUILD.mkdir(parents=True, exist_ok=True)
-    image = build_equirect()
-    hdr = BUILD / "forest_sky_equirect.hdr"
-    write_hdr(hdr, image)
 
-    # A convenience LDR preview for docs and quick inspection.
-    preview = np.clip(image / (1.0 + image), 0.0, 1.0) ** (1 / 2.2)
-    Image.fromarray((preview * 255).astype(np.uint8)).save(BUILD / "forest_sky_preview.png")
+    day = build_equirect()
+    day_hdr = BUILD / "forest_sky_equirect.hdr"
+    write_hdr(day_hdr, day)
+    preview_day = np.clip(day / (1.0 + day), 0.0, 1.0) ** (1 / 2.2)
+    Image.fromarray((preview_day * 255).astype(np.uint8)).save(BUILD / "forest_sky_preview.png")
+    install(cmgen, day_hdr, "day", {"deploy_day_ibl.ktx": "forest_ibl.ktx", "deploy_day_skybox.ktx": "forest_skybox.ktx"})
 
-    deploy = BUILD / "deploy"
+    night = build_night_equirect()
+    night_hdr = BUILD / "forest_night_sky_equirect.hdr"
+    write_hdr(night_hdr, night)
+    preview_night = np.clip(night / (1.0 + night), 0.0, 1.0) ** (1 / 2.2)
+    Image.fromarray((preview_night * 255).astype(np.uint8)).save(BUILD / "forest_night_sky_preview.png")
+    install(cmgen, night_hdr, "night", {"deploy_night_ibl.ktx": "forest_night_ibl.ktx", "deploy_night_skybox.ktx": "forest_night_skybox.ktx"})
+
+
+def install(cmgen: str, hdr: Path, label: str, names: dict[str, str]) -> None:
+    deploy = BUILD / f"deploy_{label}"
     deploy.mkdir(exist_ok=True)
     subprocess.run(
         [cmgen, "--type=ktx", "--format=ktx", "--size=256", "--deploy", str(deploy), str(hdr)],
         check=True,
     )
-    for source, target_name in (
-        (deploy / "deploy_ibl.ktx", "forest_ibl.ktx"),
-        (deploy / "deploy_skybox.ktx", "forest_skybox.ktx"),
-    ):
+    for source_name, target_name in names.items():
+        source = deploy / source_name
         if not source.exists():
             raise SystemExit(f"cmgen did not produce {source}")
         target = ENV / target_name
         target.write_bytes(source.read_bytes())
         print(f"installed {target} ({target.stat().st_size / 1024:.0f} KiB)")
-
 
 if __name__ == "__main__":
     main()

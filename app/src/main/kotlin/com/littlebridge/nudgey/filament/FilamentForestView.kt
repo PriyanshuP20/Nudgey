@@ -65,6 +65,15 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     private var skybox: Skybox? = null
     private var iblCubemap: com.google.android.filament.Texture? = null
     private var skyboxTexture: com.google.android.filament.Texture? = null
+    private var nightIbl: IndirectLight? = null
+    private var nightSkybox: Skybox? = null
+    private var nightIblCubemap: com.google.android.filament.Texture? = null
+    private var nightSkyboxTexture: com.google.android.filament.Texture? = null
+    private var usingNightEnvironment = false
+    private var autoSun = true
+    private var dayCycleStartNanos = 0L
+    private var lastSunUpdateNanos = 0L
+    private var lightingMode = "AUTO"
     private var colorGrading: ColorGrading? = null
     private var sunEntity = 0
     private var fillEntity = 0
@@ -83,6 +92,9 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     private var undergrowthAsset: FilamentAsset? = null
     private var distantForestAsset: FilamentAsset? = null
     private var waterAsset: FilamentAsset? = null
+    private var waterMaterial: Material? = null
+    private var waterInstance: MaterialInstance? = null
+    private var waterNormalTexture: Texture? = null
     private var activeRingAsset: FilamentAsset? = null
     private var fallingLeafAsset: FilamentAsset? = null
     private var fallingLeafMaterial: Material? = null
@@ -90,6 +102,9 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     private var fallingLeafTexture: Texture? = null
     private val petalInstances = arrayOfNulls<FilamentInstance>(24)
     private val petalParticles = mutableListOf<PetalParticle>()
+    private var butterflyAsset: FilamentAsset? = null
+    private val butterflyInstances = arrayOfNulls<FilamentInstance>(6)
+    private val butterflyParticles = mutableListOf<ButterflyParticle>()
     private var leafMaterial: Material? = null
     private val leafTextures = mutableMapOf<String, Texture>()
     private val leafMaterialInstances = mutableMapOf<String, MaterialInstance>()
@@ -189,8 +204,10 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
                     forestReloadPending = false
                     reloadForestContent()
                 }
+                updateAutoSun(frameTimeNanos)
                 updateWind(frameTimeNanos)
                 updatePetals(frameTimeNanos)
+                updateButterflies(frameTimeNanos)
                 heroTreeAsset?.instance?.animator?.applyAnimation(
                     0,
                     (frameTimeNanos / 1_000_000_000.0f) % 12.0f,
@@ -200,6 +217,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
                     (frameTimeNanos / 1_000_000_000.0f) % 12.0f,
                 )
                 ultraOakLeafInstance?.setParameter("time", frameTimeNanos / 1_000_000_000.0f)
+                waterInstance?.setParameter("time", frameTimeNanos / 1_000_000_000.0f)
                 leafMaterialInstances.values.forEach {
                     it.setParameter("time", frameTimeNanos / 1_000_000_000.0f)
                 }
@@ -223,8 +241,9 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         if (windTrees.isEmpty()) return
         val seconds = nowNanos / 1_000_000_000.0f
         val transforms = engine.transformManager
+        val gust = 0.72f + 0.28f * sin(seconds * 0.18f + 1.1f)
         windTrees.forEach { tree ->
-            val yaw = sin(seconds * 0.72f + tree.phase) * 0.010f * tree.amplitude
+            val yaw = sin(seconds * 0.72f + tree.phase) * 0.014f * tree.amplitude * gust
             val c = cos(yaw)
             val s = sin(yaw)
             val m = tree.baseMatrix.copyOf()
@@ -236,8 +255,8 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             m[2] = c * b2 - s * b10
             m[8] = s * b0 + c * b8
             m[10] = s * b2 + c * b10
-            m[12] = tree.baseMatrix[12] + sin(seconds * 0.53f + tree.phase * 1.7f) * 0.018f * tree.amplitude
-            m[14] = tree.baseMatrix[14] + cos(seconds * 0.47f + tree.phase * 1.3f) * 0.012f * tree.amplitude
+            m[12] = tree.baseMatrix[12] + sin(seconds * 0.53f + tree.phase * 1.7f) * 0.030f * tree.amplitude * gust
+            m[14] = tree.baseMatrix[14] + cos(seconds * 0.47f + tree.phase * 1.3f) * 0.020f * tree.amplitude * gust
             transforms.setTransform(transforms.getInstance(tree.rootEntity), m)
         }
     }
@@ -288,28 +307,98 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     }
 
     fun setLightingMode(mode: String) {
+        lightingMode = mode
+        if (mode == "AUTO") {
+            autoSun = true
+            dayCycleStartNanos = 0L
+            lastSunUpdateNanos = 0L
+            return
+        }
+        autoSun = false
         val manager = sunLightManager ?: return
         when (mode) {
             "EVENING" -> {
-                manager.setColor(sunEntity, 1.0f, 0.68f, 0.40f)
+                useNightEnvironment(false)
+                manager.setColor(sunEntity, 1.0f, 0.62f, 0.34f)
                 manager.setIntensity(sunEntity, 75_000.0f)
-                indirectLight?.intensity = 18_000.0f
+                manager.setDirection(sunEntity, -0.80f, -0.55f, -0.40f)
+                ibl?.intensity = 18_000.0f
             }
             "NIGHT" -> {
-                manager.setColor(sunEntity, 0.55f, 0.68f, 0.85f)
-                manager.setIntensity(sunEntity, 12_000.0f)
-                indirectLight?.intensity = 5_000.0f
+                useNightEnvironment(true)
+                manager.setColor(sunEntity, 0.48f, 0.62f, 0.92f)
+                manager.setIntensity(sunEntity, 8_000.0f)
+                manager.setDirection(sunEntity, -0.30f, -0.80f, -0.42f)
+                nightIbl?.intensity = 5_000.0f
             }
             "MORNING" -> {
-                manager.setColor(sunEntity, 1.0f, 0.86f, 0.64f)
-                manager.setIntensity(sunEntity, 125_000.0f)
-                indirectLight?.intensity = 34_000.0f
+                useNightEnvironment(false)
+                manager.setColor(sunEntity, 1.0f, 0.83f, 0.60f)
+                manager.setIntensity(sunEntity, 120_000.0f)
+                manager.setDirection(sunEntity, -0.70f, -0.80f, -0.25f)
+                ibl?.intensity = 34_000.0f
             }
             else -> {
+                useNightEnvironment(false)
                 manager.setColor(sunEntity, 1.0f, 0.945f, 0.82f)
-                manager.setIntensity(sunEntity, 100_000.0f)
-                indirectLight?.intensity = 30_000.0f
+                manager.setIntensity(sunEntity, 132_000.0f)
+                manager.setDirection(sunEntity, -0.45f, -1.0f, -0.35f)
+                ibl?.intensity = 52_000.0f
             }
+        }
+    }
+
+    private fun useNightEnvironment(night: Boolean) {
+        if (usingNightEnvironment == night) return
+        val scene = scene ?: return
+        scene.skybox = if (night) nightSkybox else skybox
+        scene.indirectLight = if (night) nightIbl else ibl
+        usingNightEnvironment = night
+        view?.fogOptions = (view?.fogOptions ?: View.FogOptions()).apply {
+            color = if (night) {
+                floatArrayOf(0.025f, 0.040f, 0.070f)
+            } else {
+                floatArrayOf(0.58f, 0.66f, 0.60f)
+            }
+        }
+    }
+
+    private fun updateAutoSun(nowNanos: Long) {
+        if (!autoSun) return
+        val manager = sunLightManager ?: return
+        if (dayCycleStartNanos == 0L) {
+            dayCycleStartNanos = nowNanos
+        }
+        if (nowNanos - lastSunUpdateNanos < 100_000_000L) return
+        lastSunUpdateNanos = nowNanos
+        val seconds = (nowNanos - dayCycleStartNanos) / 1_000_000_000.0f
+        val hour = (9.0f + seconds / 180.0f * 24.0f) % 24.0f
+        val dayFraction = ((hour - 6.0f) / 13.0f).coerceIn(0.0f, 1.0f)
+        val elevation = if (hour in 6.0f..19.0f) sin(dayFraction * Math.PI.toFloat()) else -0.25f
+        val night = elevation <= 0.02f
+        useNightEnvironment(night)
+        if (night) {
+            manager.setColor(sunEntity, 0.42f, 0.56f, 0.88f)
+            manager.setIntensity(sunEntity, 7_500.0f)
+            manager.setDirection(sunEntity, -0.30f, -0.78f, -0.42f)
+            nightIbl?.intensity = 5_500.0f
+        } else {
+            val azimuth = dayFraction * Math.PI.toFloat()
+            val elevationAngle = elevation * (Math.PI.toFloat() / 2.0f)
+            val cosEl = cos(elevationAngle)
+            val sx = cos(azimuth) * cosEl
+            val sy = sin(elevationAngle)
+            val sz = sin(azimuth) * cosEl
+            manager.setDirection(sunEntity, -sx, -sy, -sz)
+            val warm = (1.0f - (elevation / 0.35f)).coerceIn(0.0f, 1.0f)
+            manager.setColor(
+                sunEntity,
+                1.0f,
+                0.95f - 0.32f * warm,
+                0.82f - 0.52f * warm,
+            )
+            manager.setIntensity(sunEntity, 15_000.0f + 120_000.0f * elevation)
+            ibl?.intensity = 12_000.0f + 42_000.0f * elevation
         }
     }
 
@@ -464,6 +553,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             // fill light temporarily disabled for profiling
 
             loadEnvironment(engine, scene)
+            setLightingMode(lightingMode)
             loadModels(engine, scene)
             compileMaterials(engine, scene)
             engine.flushAndWait()
@@ -493,6 +583,18 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         skyboxTexture = skyBundle.cubemap
         skybox = skyBundle.skybox
         scene.skybox = skyBundle.skybox
+
+        val nightIblBuffer = readAsset("forest3d/env/forest_night_ibl.ktx")
+        val nightIblBundle = KTX1Loader.createIndirectLight(engine, nightIblBuffer)
+        nightIblBundle.indirectLight?.intensity = 5_000.0f
+        nightIblCubemap = nightIblBundle.cubemap
+        nightIbl = nightIblBundle.indirectLight
+
+        val nightSkyBuffer = readAsset("forest3d/env/forest_night_skybox.ktx")
+        val nightSkyBundle = KTX1Loader.createSkybox(engine, nightSkyBuffer)
+        nightSkyboxTexture = nightSkyBundle.cubemap
+        nightSkybox = nightSkyBundle.skybox
+        usingNightEnvironment = false
     }
 
     private fun loadModels(engine: Engine, scene: Scene) {
@@ -535,7 +637,10 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         // Distant canopy backdrop disabled: the prototype blob silhouettes do
         // not meet the visual bar. The real-tree ring carries distance for now.
         waterAsset = load("forest3d/models/forest_water.glb", "Water")
-        waterAsset?.let { configureShadowsForEntities(engine, it.renderableEntities, cast = false) }
+        waterAsset?.let {
+            configureShadowsForEntities(engine, it.renderableEntities, cast = false)
+            applyWaterMaterial(engine, it)
+        }
 
         activeRingAsset = load("forest3d/models/forest_active_ring.glb", "ActiveRing")
         activeRingAsset?.let {
@@ -550,6 +655,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         }
 
         loadPetalSystem(engine, scene, loader, resources)
+        loadButterflies(engine, scene, loader, resources)
 
         loadForestContent(engine, scene)
     }
@@ -786,6 +892,44 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         )
     }
 
+    private fun applyWaterMaterial(engine: Engine, asset: FilamentAsset) {
+        if (waterMaterial == null) {
+            val payload = readAsset("forest3d/materials/forest_water.filamat")
+            waterMaterial = Material.Builder().payload(payload).build(engine)
+        }
+        val material = waterMaterial ?: return
+        if (waterInstance == null) {
+            if (waterNormalTexture == null) {
+                waterNormalTexture = createTexture(engine, "forest3d/textures/forest_water_normal.png", srgb = false)
+            }
+            waterInstance = material.createInstance().apply {
+                setParameter(
+                    "normalMap",
+                    waterNormalTexture,
+                    TextureSampler(
+                        TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
+                        TextureSampler.MagFilter.LINEAR,
+                        TextureSampler.WrapMode.REPEAT,
+                    ),
+                )
+                setParameter("time", 0.0f)
+                setParameter("shallowColor", 0.16f, 0.30f, 0.27f)
+                setParameter("deepColor", 0.025f, 0.075f, 0.075f)
+            }
+        }
+        val mi = waterInstance ?: return
+        val manager = engine.renderableManager
+        asset.renderableEntities.forEach { entity ->
+            if (!manager.hasComponent(entity)) return@forEach
+            val name = asset.getName(entity)?.lowercase().orEmpty()
+            if ("water" !in name) return@forEach
+            val renderable = manager.getInstance(entity)
+            for (primitive in 0 until manager.getPrimitiveCount(renderable)) {
+                manager.setMaterialInstanceAt(renderable, primitive, mi)
+            }
+        }
+    }
+
     private fun loadLeafShader(engine: Engine) {
         if (leafMaterial != null) return
         try {
@@ -847,7 +991,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     private fun createLeafTexture(engine: Engine, species: String): Texture =
         createTexture(engine, "forest3d/textures/${species}_leaf_cluster.png")
 
-    private fun createTexture(engine: Engine, path: String): Texture {
+    private fun createTexture(engine: Engine, path: String, srgb: Boolean = true): Texture {
         val bitmap = context.assets.open(path).use { BitmapFactory.decodeStream(it) }
         val levels = 1 + (31 - Integer.numberOfLeadingZeros(maxOf(bitmap.width, bitmap.height)))
         val texture = Texture.Builder()
@@ -855,7 +999,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             .height(bitmap.height)
             .levels(levels)
             .sampler(Texture.Sampler.SAMPLER_2D)
-            .format(Texture.InternalFormat.SRGB8_A8)
+            .format(if (srgb) Texture.InternalFormat.SRGB8_A8 else Texture.InternalFormat.RGBA8)
             .build(engine)
         for (level in 0 until levels) {
             val width = maxOf(1, bitmap.width shr level)
@@ -1063,6 +1207,86 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         Log.i(TAG, "Ultra oak leaf override: $replaced primitives")
     }
 
+    private fun loadButterflies(engine: Engine, scene: Scene, loader: AssetLoader, resources: ResourceLoader) {
+        val asset = runCatching {
+            loader.createInstancedAsset(readAsset("forest3d/models/forest_butterfly.glb"), butterflyInstances)
+        }.getOrNull() ?: return
+        resources.loadResources(asset)
+        scene.addEntities(asset.entities)
+        val manager = engine.renderableManager
+        val transforms = engine.transformManager
+        val rng = java.util.Random(4471L)
+        butterflyParticles.clear()
+        butterflyInstances.forEachIndexed { index, instance ->
+            if (instance == null) return@forEachIndexed
+            if (instance.root != asset.root) scene.addEntities(instance.entities)
+            instance.entities.forEach { entity ->
+                if (manager.hasComponent(entity)) {
+                    configureShadowsForEntities(engine, instance.entities, cast = false)
+                }
+            }
+            val particle = ButterflyParticle(
+                radius = 3.5f + rng.nextFloat() * 8.0f,
+                height = 1.2f + rng.nextFloat() * 2.2f,
+                speed = 0.18f + rng.nextFloat() * 0.22f,
+                phase = rng.nextFloat() * 6.283f,
+                scale = 0.20f + rng.nextFloat() * 0.14f,
+            )
+            butterflyParticles += particle
+            transforms.setTransform(transforms.getInstance(instance.root), butterflyMatrix(particle, 0.0f))
+        }
+        asset.releaseSourceData()
+        butterflyAsset = asset
+        Log.i(TAG, "Ambient butterflies: ${butterflyParticles.size}")
+    }
+
+    private fun updateButterflies(nowNanos: Long) {
+        val engine = engine ?: return
+        if (butterflyParticles.isEmpty()) return
+        val seconds = nowNanos / 1_000_000_000.0f
+        val transforms = engine.transformManager
+        butterflyInstances.forEachIndexed { index, instance ->
+            if (instance == null || index >= butterflyParticles.size) return@forEachIndexed
+            transforms.setTransform(
+                transforms.getInstance(instance.root),
+                butterflyMatrix(butterflyParticles[index], seconds),
+            )
+        }
+    }
+
+    private fun butterflyMatrix(particle: ButterflyParticle, seconds: Float): FloatArray {
+        val angle = particle.phase + seconds * particle.speed
+        val x = cos(angle) * particle.radius + sin(seconds * 0.7f + particle.phase) * 0.45f
+        val z = sin(angle) * particle.radius * 0.85f + cos(seconds * 0.6f + particle.phase) * 0.35f
+        val y = particle.height + sin(seconds * 1.6f + particle.phase * 2.0f) * 0.28f
+        val yaw = angle + (Math.PI / 2.0).toFloat()
+        val roll = sin(seconds * 12.0f + particle.phase) * 0.42f
+        val pitch = sin(seconds * 2.1f + particle.phase) * 0.20f
+        val cy = cos(yaw)
+        val sy = sin(yaw)
+        val cr = cos(roll)
+        val sr = sin(roll)
+        val cp = cos(pitch)
+        val sp = sin(pitch)
+        val sc = particle.scale
+        // Ry * Rz * Rx
+        val r00 = cy * cr - sy * sp * sr
+        val r01 = -cy * sr - sy * sp * cr
+        val r02 = sy * cp
+        val r10 = sr * cp
+        val r11 = cr * cp
+        val r12 = -sp
+        val r20 = -sy * cr - cy * sp * sr
+        val r21 = sy * sr - cy * sp * cr
+        val r22 = cy * cp
+        return floatArrayOf(
+            r00 * sc, r10 * sc, r20 * sc, 0f,
+            r01 * sc, r11 * sc, r21 * sc, 0f,
+            r02 * sc, r12 * sc, r22 * sc, 0f,
+            x, y, z, 1f,
+        )
+    }
+
     private fun loadContactShadows(
         engine: Engine,
         scene: Scene,
@@ -1241,6 +1465,9 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             activeTreeAsset?.let { loader?.destroyAsset(it) }
             heroTreeAsset?.let { loader?.destroyAsset(it) }
             ultraOakAsset?.let { loader?.destroyAsset(it) }
+            butterflyAsset?.let { loader?.destroyAsset(it) }
+            butterflyInstances.fill(null)
+            butterflyParticles.clear()
             forestAssets.forEach { loader?.destroyAsset(it) }
             petalInstances.fill(null)
             petalParticles.clear()
@@ -1264,6 +1491,12 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             heroPetalInstances.clear()
             heroPetalMaterial?.let { engine.destroyMaterial(it) }
             heroPetalMaterial = null
+            waterInstance?.let { engine.destroyMaterialInstance(it) }
+            waterInstance = null
+            waterNormalTexture?.let { engine.destroyTexture(it) }
+            waterNormalTexture = null
+            waterMaterial?.let { engine.destroyMaterial(it) }
+            waterMaterial = null
             terrainAsset = null
             undergrowthAsset = null
             distantForestAsset = null
@@ -1273,6 +1506,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             activeTreeAsset = null
             heroTreeAsset = null
             ultraOakAsset = null
+            butterflyAsset = null
             forestAssets.clear()
             windTrees.clear()
             forestContentLoaded = false
@@ -1296,7 +1530,19 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             indirectLight = null
             sunLightManager = null
             sunEntity = 0
+            autoSun = true
+            dayCycleStartNanos = 0L
+            lastSunUpdateNanos = 0L
+            usingNightEnvironment = false
             fillEntity = 0
+            nightIbl?.let { engine.destroyIndirectLight(it) }
+            nightIbl = null
+            nightSkybox?.let { engine.destroySkybox(it) }
+            nightSkybox = null
+            nightIblCubemap?.let { engine.destroyTexture(it) }
+            nightIblCubemap = null
+            nightSkyboxTexture?.let { engine.destroyTexture(it) }
+            nightSkyboxTexture = null
             iblCubemap?.let { engine.destroyTexture(it) }
             iblCubemap = null
             skyboxTexture?.let { engine.destroyTexture(it) }
@@ -1319,6 +1565,14 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         const val TAG = "FilamentForest"
     }
 }
+
+private data class ButterflyParticle(
+    val radius: Float,
+    val height: Float,
+    val speed: Float,
+    val phase: Float,
+    val scale: Float,
+)
 
 private data class PetalParticle(
     val startX: Float,

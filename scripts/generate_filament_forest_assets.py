@@ -995,6 +995,71 @@ def build_petal_asset(petal_tex) -> Path:
     return out
 
 
+def make_butterfly_atlas() -> Image.Image:
+    size = 256
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 255))
+    d = ImageDraw.Draw(im)
+    # Wing pattern occupies the left half; the right half is the dark body colour.
+    d.rectangle((0, 0, 127, size), fill=(27, 20, 18, 255))
+    d.rectangle((128, 0, size, size), fill=(43, 31, 24, 255))
+    rng = random.Random(77)
+    for _ in range(90):
+        x = rng.uniform(8, 120)
+        y = rng.uniform(8, 248)
+        r = rng.uniform(4, 18)
+        col = rng.choice([(225, 122, 34), (242, 168, 55), (187, 82, 28), (247, 202, 93)])
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(*col, 255))
+    for k in range(7):
+        x = 10 + k * 17
+        d.line([(x, 0), (x + 54, 256)], fill=(54, 32, 20, 255), width=2)
+    d.rectangle((124, 0, 130, size), fill=(34, 22, 18, 255))
+    im.save(TEXTURES / "forest_butterfly.png", optimize=True)
+    return im
+
+
+def build_butterfly_asset(atlas) -> Path:
+    verts, faces, uvs = [], [], []
+    def quad(corners, uv):
+        base = len(verts)
+        verts.extend(corners)
+        uvs.extend(uv)
+        faces.extend([[base, base + 1, base + 2], [base, base + 2, base + 3],
+                      [base, base + 2, base + 1], [base, base + 3, base + 2]])
+    # Left and right forewings.
+    quad([(0.0, 0.02, 0.02), (-0.34, 0.07, 0.18), (-0.44, 0.12, 0.02), (-0.16, 0.04, -0.10)],
+         [(0.50, 0.10), (0.00, 0.10), (0.02, 0.95), (0.48, 0.80)])
+    quad([(0.0, 0.02, 0.02), (0.34, 0.07, 0.18), (0.44, 0.12, 0.02), (0.16, 0.04, -0.10)],
+         [(0.50, 0.10), (1.00, 0.10), (0.98, 0.95), (0.52, 0.80)])
+    # Left and right hindwings.
+    quad([(0.0, 0.005, -0.04), (-0.30, 0.04, -0.16), (-0.34, 0.06, -0.32), (-0.10, 0.01, -0.26)],
+         [(0.50, 0.30), (0.04, 0.24), (0.08, 0.98), (0.48, 0.95)])
+    quad([(0.0, 0.005, -0.04), (0.30, 0.04, -0.16), (0.34, 0.06, -0.32), (0.10, 0.01, -0.26)],
+         [(0.50, 0.30), (0.96, 0.24), (0.92, 0.98), (0.52, 0.95)])
+    # Body.
+    body = trimesh.creation.cylinder(radius=0.035, height=0.28, sections=6)
+    body.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [1, 0, 0]))
+    body.apply_translation((0.0, 0.0, -0.06))
+    base = len(verts)
+    verts.extend(np.asarray(body.vertices).tolist())
+    faces.extend((np.asarray(body.faces) + base).tolist())
+    uvs.extend([(0.75, 0.75)] * len(body.vertices))
+    # Antennae as thin dark triangles.
+    for side in (-1, 1):
+        base = len(verts)
+        verts.extend([(0.0, 0.03, 0.08), (side * 0.05, 0.15, 0.30), (side * 0.09, 0.12, 0.26)])
+        uvs.extend([(0.75, 0.75)] * 3)
+        faces.append([base, base + 1, base + 2])
+    mat = PBRMaterial(name="CopseButterfly", baseColorTexture=atlas, roughnessFactor=0.65, metallicFactor=0.0, doubleSided=True)
+    mesh = trimesh.Trimesh(vertices=np.asarray(verts), faces=np.asarray(faces),
+                           visual=TextureVisuals(uv=np.asarray(uvs), material=mat), process=False)
+    scene = trimesh.Scene()
+    scene.add_geometry(mesh, geom_name="butterfly")
+    out = MODELS / "forest_butterfly.glb"
+    scene.export(out, file_type="glb", include_normals=True)
+    print(f"{out.name}: {out.stat().st_size / 1024:.0f} KiB, {len(faces)} tris")
+    return out
+
+
 def build_water(normal_tex, leaf_tex) -> Path:
     rng = random.Random(844)
     cx, cz = -19.0, -13.0
@@ -1223,6 +1288,7 @@ def main():
     water_normal = make_water_normal()
     shadow_blob = make_shadow_blob()
     petal_tex = make_petal_texture()
+    butterfly_tex = make_butterfly_atlas()
     print("Generating tree stages...")
     for name in SPECIES:
         bark, leaf = species_assets[name]
@@ -1239,6 +1305,8 @@ def main():
     build_distant_forest(species_assets)
     print("Generating petal...")
     build_petal_asset(petal_tex)
+    print("Generating butterfly...")
+    build_butterfly_asset(butterfly_tex)
     print("Generating water...")
     build_water(water_normal, oak_leaf)
     print("Generating contact shadow...")
@@ -1253,12 +1321,14 @@ def main():
         "treeFiles": [f"{name}_stage_{i}.glb" for name in SPECIES for i in range(6)]
             + [f"{name}_stage_5_lod.glb" for name in SPECIES],
         "heroFiles": ["copse_sakura_living_mobile.glb", "copse_ancient_oak_ultra.glb"],
-        "environmentFiles": ["forest_terrain.glb", "forest_undergrowth.glb", "forest_distant.glb", "forest_water.glb", "forest_shadow.glb", "forest_petal.glb"],
+        "environmentFiles": ["forest_terrain.glb", "forest_undergrowth.glb", "forest_distant.glb", "forest_water.glb", "forest_shadow.glb", "forest_petal.glb", "forest_butterfly.glb"],
         "terrain": "forest_terrain.glb",
         "runtimeTextures": [
             "oak_leaf_cluster.png", "pine_leaf_cluster.png", "birch_leaf_cluster.png",
             "maple_leaf_cluster.png", "cherry_leaf_cluster.png", "forest_petal.png",
+            "forest_water_normal.png", "oak_leaf_veins.png",
         ],
+        "nightEnvironmentFiles": ["forest_night_ibl.ktx", "forest_night_skybox.ktx"],
         "note": "Bark, ground, rock, grass and petal source textures are embedded in the GLBs; only foliage/decal textures used by custom Filament materials remain loose.",
     }
     (MODELS / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n")
