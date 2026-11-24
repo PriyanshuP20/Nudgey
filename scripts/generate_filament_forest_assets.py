@@ -1252,6 +1252,7 @@ def main():
         "stages": 6,
         "treeFiles": [f"{name}_stage_{i}.glb" for name in SPECIES for i in range(6)]
             + [f"{name}_stage_5_lod.glb" for name in SPECIES],
+        "heroFiles": ["sakura_hero.glb"],
         "environmentFiles": ["forest_terrain.glb", "forest_undergrowth.glb", "forest_distant.glb", "forest_water.glb", "forest_shadow.glb", "forest_petal.glb"],
         "terrain": "forest_terrain.glb",
         "runtimeTextures": [

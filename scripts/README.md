@@ -29,6 +29,18 @@ python3 scripts/generate_forest_sky.py /path/to/filament/bin/cmgen
 
 Outputs `env/forest_ibl.ktx` and `env/forest_skybox.ktx` (256 px base).
 
+## Hero sakura asset
+
+The downloaded `copse_sakura_living_ultra.glb` (14.6 MB, 337k tris) is converted to a
+81,991-triangle, 4.56 MB, five-draw hero with `scripts/optimize_sakura_asset.py`. It is not
+shipped unchanged. See `docs/forest/SAKURA_HERO_ASSET.md`.
+
+```bash
+python3 -m venv --system-site-packages /tmp/forest-venv
+/tmp/forest-venv/bin/pip install fast-simplification
+/tmp/forest-venv/bin/python scripts/optimize_sakura_asset.py --blossom-ratio 0.18
+```
+
 ## Custom materials
 
 Requires Filament `matc`:
@@ -39,6 +51,9 @@ matc -a opengl -a vulkan -p mobile \
 
 matc -a opengl -a vulkan -p mobile \
   -o app/src/main/assets/forest3d/materials/forest_falling_leaf.filamat scripts/forest_falling_leaf.mat
+
+matc -a opengl -a vulkan -p mobile \
+  -o app/src/main/assets/forest3d/materials/forest_petal_solid.filamat scripts/forest_petal_solid.mat
 ```
 
 The compiled `.filamat` files are committed so Android builds do not require host Filament tools.

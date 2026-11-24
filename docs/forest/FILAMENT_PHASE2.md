@@ -37,6 +37,16 @@ in this phase is still generated prototype content.
 - Material sources and compiled assets live in `scripts/` and
   `app/src/main/assets/forest3d/materials/`.
 
+### Hero sakura conversion
+
+- A 14.6 MB, 337k-triangle downloaded sakura scene was analysed and converted to a
+  4.56 MB, 81,991-triangle, five-draw hero (`sakura_hero.glb`).
+- The full bark and foliage are kept; 270k blossom triangles are simplified to 48.6k and assigned
+  flat pink materials. Pollen, butterflies, the songbird, falling particles and the source
+  animation are dropped for now.
+- One completed cherry uses the hero; the other cherries remain procedural LODs.
+- Source licence/production review is still pending. See `docs/forest/SAKURA_HERO_ASSET.md`.
+
 ### Animation
 
 - Per-tree CPU wind: each completed and active tree sways around its base with species-specific
@@ -48,10 +58,11 @@ in this phase is still generated prototype content.
 
 ### Performance
 
-Latest Samsung SM-X115 measurement (800×1340, 26 trees, 103 renderables):
+Latest Samsung SM-X115 measurement (800×1340, 26 trees, 106 renderables, one sakura hero):
 
-- **39.7 fps** sustained after warm-up with dynamic resolution at **0.45 scale**.
-- GPU frame ≈ **23.8 ms**; display interval 16.67 ms.
+- **37.2 fps** sustained after warm-up with dynamic resolution at **0.45 scale**.
+- **39.7 fps** without the hero tree.
+- GPU frame ≈ **25.7 ms**; display interval 16.67 ms.
 - Low-tier target of 30 fps is met on this device.
 - 60 fps high-tier target is **not verified**; no high-tier device profiling yet.
 - Main remaining costs: completed-tree draw calls, large 1024×1024 combined atlases, distant ring
@@ -71,8 +82,8 @@ Latest Samsung SM-X115 measurement (800×1340, 26 trees, 103 renderables):
 
 - Screenshot: `docs/screenshots/filament-phase2/01_filament_forest_phase2.png`
 - Device: Samsung SM-X115, Android 16, Mali-G57 MC2, OpenGL ES 3.2.
-- Scene log: five species placed, 26 contact-shadow-capable tree slots, 103 renderables,
-  dynamic resolution at 0.45, ~39.7 fps.
+- Scene log: five species placed, 26 contact-shadow-capable tree slots, 106 renderables,
+  dynamic resolution at 0.45, ~37.2 fps with the sakura hero.
 
 ## Known gaps
 

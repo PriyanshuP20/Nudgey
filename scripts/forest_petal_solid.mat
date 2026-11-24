@@ -1,0 +1,15 @@
+material {
+    name : SakuraPetalSolid,
+    shadingModel : unlit,
+    blending : opaque,
+    doubleSided : true,
+    parameters : [
+        { type : float3, name : color }
+    ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = vec4(materialParams.color, 1.0);
+    }
+}

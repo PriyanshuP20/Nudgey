@@ -34,7 +34,7 @@ above.
 | --- | --- | --- |
 | Filament engineering | **PARTIAL** | Five species × six stages load from the ledger; custom materials, LODs, distant ring, undergrowth, water, falling petals and CPU wind implemented. No picking, wildlife, seasons or weather yet. |
 | Filament performance | **PARTIAL** | SM-X115: ~39.7 fps at 0.45 dynamic scale with 26 trees and 103 renderables. 30 fps low-tier target met; 60 fps high-tier unverified. |
-| Filament artwork | **BLOCKED** | Procedural prototype meshes/textures only. No authored masters, rigs, wind masks or licence review. `forestAssetReleaseGate` remains closed. |
+| Filament artwork | **BLOCKED** | Procedural prototype meshes/textures, plus one staged sakura hero converted from a 14.6 MB source to 81,991 tris/4.56 MB. Hero licence and production review are unresolved; no authored rigs, wind masks or masters. `forestAssetReleaseGate` remains closed. |
 | Filament animation | **PROTOTYPE ONLY** | Instance-level CPU sway and CPU falling petals. No GPU vertex deformation, branch rig, wildlife state machines or growth-stage transition. |
 | Filament compatibility | **ANDROID ONLY** | Device-verified debug build on SM-X115. No iOS renderer, no quality-tier certification. |
 

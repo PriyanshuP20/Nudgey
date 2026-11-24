@@ -64,5 +64,9 @@
     "cherry_leaf_cluster.png",
     "forest_petal.png"
   ],
-  "note": "Bark, ground, rock and grass source textures are embedded in the GLBs; only foliage and petal textures used by custom Filament materials remain loose."
+  "note": "Bark, ground, rock and grass source textures are embedded in the GLBs; only foliage and petal textures used by custom Filament materials remain loose.",
+  "heroFiles": [
+    "sakura_hero.glb"
+  ],
+  "heroNotes": "Optimized from ~/Downloads/copse_sakura_living_ultra.glb; see docs/forest/SAKURA_HERO_ASSET.md. Licence unreviewed."
 }

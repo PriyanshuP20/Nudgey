@@ -94,6 +94,9 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     private val leafMaterialInstances = mutableMapOf<String, MaterialInstance>()
     private val windTrees = mutableListOf<WindTree>()
     private var activeTreeAsset: FilamentAsset? = null
+    private var heroTreeAsset: FilamentAsset? = null
+    private var heroPetalMaterial: Material? = null
+    private val heroPetalInstances = mutableMapOf<String, MaterialInstance>()
     private val forestAssets = mutableListOf<FilamentAsset>()
     private var forestSpecs: List<ForestTreeSpec> = emptyList()
     private var forestContentLoaded = false
@@ -570,7 +573,12 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         }
 
         val completed = forestSpecs.filterNot { it.active }
-        val bySpecies = completed.groupBy { it.species }
+        val heroTree = completed.firstOrNull { it.species.equals("cherry", ignoreCase = true) }
+        if (heroTree != null) {
+            heroTreeAsset = loadHeroTree(engine, scene, loader, resources, heroTree.index)
+        }
+        val instanced = if (heroTree != null) completed.filterNot { it.index == heroTree.index } else completed
+        val bySpecies = instanced.groupBy { it.species }
         bySpecies.forEach { (species, trees) ->
             val instances = arrayOfNulls<FilamentInstance>(trees.size)
             val model = "forest3d/models/${species.lowercase()}_stage_5_lod.glb"
@@ -893,6 +901,72 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         engine.flush()
     }
 
+    private fun loadHeroTree(
+        engine: Engine,
+        scene: Scene,
+        loader: AssetLoader,
+        resources: ResourceLoader,
+        index: Int,
+    ): FilamentAsset? {
+        return try {
+            val asset = loader.createAsset(readAsset("forest3d/models/sakura_hero.glb")) ?: return null
+            resources.loadResources(asset)
+            scene.addEntities(asset.entities)
+            applyHeroPetalMaterial(engine, asset)
+            configureShadowsForEntities(engine, asset.renderableEntities, cast = false)
+            asset.releaseSourceData()
+            val matrix = placementMatrix(index, "cherry").copyOf()
+            // The hero sakura is authored at ~6.8 m; bring it in line with the
+            // procedural mature cherry silhouette.
+            for (i in intArrayOf(0, 1, 2, 4, 5, 6, 8, 9, 10)) matrix[i] *= 0.78f
+            engine.transformManager.setTransform(
+                engine.transformManager.getInstance(asset.root),
+                matrix,
+            )
+            heroTreeAsset = asset
+            Log.i(TAG, "Placed production sakura hero at completed index $index")
+            asset
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not load sakura hero", t)
+            null
+        }
+    }
+
+    private fun applyHeroPetalMaterial(engine: Engine, asset: FilamentAsset) {
+        if (heroPetalMaterial == null) {
+            val payload = readAsset("forest3d/materials/forest_petal_solid.filamat")
+            heroPetalMaterial = Material.Builder().payload(payload).build(engine)
+        }
+        val material = heroPetalMaterial ?: return
+        fun instance(key: String, color: FloatArray): MaterialInstance =
+            heroPetalInstances.getOrPut(key) {
+                material.createInstance().apply {
+                    setParameter("color", color[0], color[1], color[2])
+                }
+            }
+        val blush = instance("blush", floatArrayOf(0.86f, 0.36f, 0.50f))
+        val rose = instance("rose", floatArrayOf(0.68f, 0.17f, 0.33f))
+        val ivory = instance("ivory", floatArrayOf(0.96f, 0.63f, 0.70f))
+        val manager = engine.renderableManager
+        asset.renderableEntities.forEach { entity ->
+            if (!manager.hasComponent(entity)) return@forEach
+            val renderable = manager.getInstance(entity)
+            for (primitive in 0 until manager.getPrimitiveCount(renderable)) {
+                val current = manager.getMaterialInstanceAt(renderable, primitive) ?: continue
+                val name = current.material.name
+                val replacement = when {
+                    name.contains("blush", ignoreCase = true) -> blush
+                    name.contains("rose", ignoreCase = true) -> rose
+                    name.contains("ivory", ignoreCase = true) -> ivory
+                    else -> null
+                }
+                if (replacement != null) {
+                    manager.setMaterialInstanceAt(renderable, primitive, replacement)
+                }
+            }
+        }
+    }
+
     private fun loadContactShadows(
         engine: Engine,
         scene: Scene,
@@ -976,6 +1050,11 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             loader.destroyAsset(it)
         }
         activeTreeAsset = null
+        heroTreeAsset?.let {
+            scene.removeEntities(it.entities)
+            loader.destroyAsset(it)
+        }
+        heroTreeAsset = null
         forestAssets.forEach {
             scene.removeEntities(it.entities)
             loader.destroyAsset(it)
@@ -1058,6 +1137,9 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             waterAsset?.let { loader?.destroyAsset(it) }
             activeRingAsset?.let { loader?.destroyAsset(it) }
             fallingLeafAsset?.let { loader?.destroyAsset(it) }
+            activeTreeAsset?.let { loader?.destroyAsset(it) }
+            heroTreeAsset?.let { loader?.destroyAsset(it) }
+            forestAssets.forEach { loader?.destroyAsset(it) }
             petalInstances.fill(null)
             petalParticles.clear()
             fallingLeafInstance?.let { engine.destroyMaterialInstance(it) }
@@ -1072,8 +1154,10 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             leafTextures.clear()
             leafMaterial?.let { engine.destroyMaterial(it) }
             leafMaterial = null
-            activeTreeAsset?.let { loader?.destroyAsset(it) }
-            forestAssets.forEach { loader?.destroyAsset(it) }
+            heroPetalInstances.values.forEach { engine.destroyMaterialInstance(it) }
+            heroPetalInstances.clear()
+            heroPetalMaterial?.let { engine.destroyMaterial(it) }
+            heroPetalMaterial = null
             terrainAsset = null
             undergrowthAsset = null
             distantForestAsset = null
@@ -1081,6 +1165,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             fallingLeafAsset = null
             activeRingAsset = null
             activeTreeAsset = null
+            heroTreeAsset = null
             forestAssets.clear()
             windTrees.clear()
             forestContentLoaded = false
