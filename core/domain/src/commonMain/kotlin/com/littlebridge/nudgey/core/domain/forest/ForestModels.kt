@@ -8,7 +8,7 @@ enum class ForestSpecies(val id: String) {
     PINE("pine"),
     MAPLE("maple"),
     CHERRY("cherry"),
-    WILLOW("willow"),
+    BIRCH("birch"),
 }
 
 /** Six authored silhouettes per species. Completed trees always use [COMPLETE]. */

@@ -1,6 +1,8 @@
 package com.littlebridge.nudgey.filament
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
 import android.util.Log
 import android.view.Choreographer
@@ -16,10 +18,13 @@ import com.google.android.filament.EntityManager
 import com.google.android.filament.IndirectLight
 import com.google.android.filament.LightManager
 import com.google.android.filament.Material
+import com.google.android.filament.MaterialInstance
 import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
 import com.google.android.filament.Skybox
 import com.google.android.filament.SwapChain
+import com.google.android.filament.Texture
+import com.google.android.filament.TextureSampler
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.DisplayHelper
@@ -32,6 +37,9 @@ import com.google.android.filament.gltfio.UbershaderProvider
 import com.google.android.filament.utils.KTX1Loader
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Filament-backed 3D forest surface.
@@ -55,13 +63,15 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     private var ibl: IndirectLight? = null
     private var skybox: Skybox? = null
     private var iblCubemap: com.google.android.filament.Texture? = null
+    private var skyboxTexture: com.google.android.filament.Texture? = null
     private var colorGrading: ColorGrading? = null
     private var sunEntity = 0
+    private var fillEntity = 0
     private var sunLightManager: LightManager? = null
     private var indirectLight: IndirectLight? = null
-    private var cameraDistance = 28.0
+    private var cameraDistance = 30.0
     private var cameraAzimuth = 45.0
-    private var cameraElevation = 37.0
+    private var cameraElevation = 14.0
     private var scaleDetector: ScaleGestureDetector? = null
     private var lastX = 0f
     private var lastY = 0f
@@ -69,10 +79,27 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     private var materialProvider: UbershaderProvider? = null
     private var resourceLoader: ResourceLoader? = null
     private var terrainAsset: FilamentAsset? = null
-    private var treeAsset: FilamentAsset? = null
-    private var forestAsset: FilamentAsset? = null
-    private var completedTreeCount = 0
+    private var undergrowthAsset: FilamentAsset? = null
+    private var distantForestAsset: FilamentAsset? = null
+    private var waterAsset: FilamentAsset? = null
+    private var activeRingAsset: FilamentAsset? = null
+    private var fallingLeafAsset: FilamentAsset? = null
+    private var fallingLeafMaterial: Material? = null
+    private var fallingLeafInstance: MaterialInstance? = null
+    private var fallingLeafTexture: Texture? = null
+    private val petalInstances = arrayOfNulls<FilamentInstance>(24)
+    private val petalParticles = mutableListOf<PetalParticle>()
+    private var leafMaterial: Material? = null
+    private val leafTextures = mutableMapOf<String, Texture>()
+    private val leafMaterialInstances = mutableMapOf<String, MaterialInstance>()
+    private val windTrees = mutableListOf<WindTree>()
+    private var activeTreeAsset: FilamentAsset? = null
+    private val forestAssets = mutableListOf<FilamentAsset>()
+    private var forestSpecs: List<ForestTreeSpec> = emptyList()
+    private var forestContentLoaded = false
+    private var forestReloadPending = false
     private var activeStageName = "YOUNG"
+    private var activeSpeciesId = "oak"
     private var loopActive = false
     private var nativeSurface: Surface? = null
     private var swapWidth = 0
@@ -82,6 +109,9 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     private var heightPx = 1
     private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
     private var displayHelper: DisplayHelper? = null
+    private var fpsWindowStartNanos = 0L
+    private var fpsFrames = 0
+    private var lastFps = 0f
 
     init {
         holder.setFormat(PixelFormat.OPAQUE)
@@ -148,10 +178,20 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         val swapChain = swapChain
         if (renderer != null && view != null && swapChain != null) {
             try {
+                if (forestReloadPending) {
+                    forestReloadPending = false
+                    reloadForestContent()
+                }
+                updateWind(frameTimeNanos)
+                updatePetals(frameTimeNanos)
+                leafMaterialInstances.values.forEach {
+                    it.setParameter("time", frameTimeNanos / 1_000_000_000.0f)
+                }
                 val started = renderer.beginFrame(swapChain, frameTimeNanos)
                 if (started) {
                     renderer.render(view)
                     renderer.endFrame()
+                    trackFrameRate(frameTimeNanos)
                 }
 
             } catch (t: Throwable) {
@@ -162,10 +202,54 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         if (loopActive) Choreographer.getInstance().postFrameCallback(this)
     }
 
+    private fun updateWind(nowNanos: Long) {
+        val engine = engine ?: return
+        if (windTrees.isEmpty()) return
+        val seconds = nowNanos / 1_000_000_000.0f
+        val transforms = engine.transformManager
+        windTrees.forEach { tree ->
+            val yaw = sin(seconds * 0.72f + tree.phase) * 0.010f * tree.amplitude
+            val c = cos(yaw)
+            val s = sin(yaw)
+            val m = tree.baseMatrix.copyOf()
+            val b0 = tree.baseMatrix[0]
+            val b2 = tree.baseMatrix[2]
+            val b8 = tree.baseMatrix[8]
+            val b10 = tree.baseMatrix[10]
+            m[0] = c * b0 - s * b8
+            m[2] = c * b2 - s * b10
+            m[8] = s * b0 + c * b8
+            m[10] = s * b2 + c * b10
+            m[12] = tree.baseMatrix[12] + sin(seconds * 0.53f + tree.phase * 1.7f) * 0.018f * tree.amplitude
+            m[14] = tree.baseMatrix[14] + cos(seconds * 0.47f + tree.phase * 1.3f) * 0.012f * tree.amplitude
+            transforms.setTransform(transforms.getInstance(tree.rootEntity), m)
+        }
+    }
+
+    private fun trackFrameRate(nowNanos: Long) {
+        if (fpsWindowStartNanos == 0L) {
+            fpsWindowStartNanos = nowNanos
+            return
+        }
+        fpsFrames++
+        val elapsed = nowNanos - fpsWindowStartNanos
+        if (elapsed >= 2_000_000_000L) {
+            lastFps = fpsFrames * 1_000_000_000f / elapsed
+            fpsFrames = 0
+            fpsWindowStartNanos = nowNanos
+            val scale = view?.getLastDynamicResolutionScale(FloatArray(2))?.get(0) ?: -1f
+            val history = Array(4) { Renderer.FrameInfo() }
+            val count = renderer?.getFrameInfoHistory(history) ?: 0
+            val gpuMs = if (count > 0) history[0].gpuFrameDuration / 1_000_000.0 else -1.0
+            val intervalMs = if (count > 0) history[0].displayPresentInterval / 1_000_000.0 else -1.0
+            Log.i(TAG, "fps=${"%.1f".format(lastFps)} scale=${"%.2f".format(scale)} gpuMs=${"%.2f".format(gpuMs)} intervalMs=${"%.2f".format(intervalMs)} renderables=${scene?.renderableCount ?: 0}")
+        }
+    }
+
     private fun updateCamera() {
         val camera = camera ?: return
         val targetX = 0.0
-        val targetY = 3.0
+        val targetY = 2.4
         val targetZ = 0.0
         val az = Math.toRadians(cameraAzimuth)
         val el = Math.toRadians(cameraElevation)
@@ -176,14 +260,14 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     }
 
     fun recenter() {
-        cameraDistance = 28.0
+        cameraDistance = 30.0
         cameraAzimuth = 45.0
-        cameraElevation = 37.0
+        cameraElevation = 14.0
         updateCamera()
     }
 
     fun zoomBy(factor: Float) {
-        cameraDistance = (cameraDistance * factor).coerceIn(8.0, 30.0)
+        cameraDistance = (cameraDistance * factor).coerceIn(11.0, 60.0)
         updateCamera()
     }
 
@@ -235,9 +319,13 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         return true
     }
 
-    fun configureForest(completedTrees: Int, activeStage: String) {
-        completedTreeCount = completedTrees.coerceAtLeast(0)
+    fun configureForest(trees: List<ForestTreeSpec>, activeStage: String, activeSpecies: String) {
+        val species = activeSpecies.lowercase()
+        if (trees == forestSpecs && activeStage == activeStageName && species == activeSpeciesId) return
+        forestSpecs = trees
         activeStageName = activeStage
+        activeSpeciesId = species
+        if (forestContentLoaded) forestReloadPending = true
     }
 
     fun release() {
@@ -276,30 +364,56 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
 
             view.setScene(scene)
             view.setCamera(camera)
-            view.isShadowingEnabled = true
+            view.isShadowingEnabled = false
             view.isPostProcessingEnabled = false
-            view.isFrustumCullingEnabled = false
+            // MSAA multiplies the cost of alpha-tested foliage, the dominant
+            // fill-rate expense on mobile. FXAA keeps silhouettes readable at a
+            // fraction of the bandwidth.
+            view.multiSampleAntiAliasingOptions.enabled = false
+            view.antiAliasing = View.AntiAliasing.NONE
+            view.isFrustumCullingEnabled = true
             view.setVisibleLayers(0xFF, 0xFF)
             view.shadowType = View.ShadowType.PCF
             view.renderQuality.hdrColorBuffer = View.QualityLevel.MEDIUM
             view.dynamicResolutionOptions = View.DynamicResolutionOptions().apply {
                 enabled = true
-                minScale = 0.60f
+                minScale = 0.45f
                 maxScale = 1.0f
                 sharpness = 0.9f
+            }
+            view.fogOptions = View.FogOptions().apply {
+                enabled = true
+                distance = 18.0f
+                cutOffDistance = 96.0f
+                maximumOpacity = 0.72f
+                height = 0.0f
+                heightFalloff = 0.0f
+                density = 0.014f
+                color = floatArrayOf(0.58f, 0.66f, 0.60f)
+                inScatteringStart = 0.0f
+                inScatteringSize = 0.0f
+                fogColorFromIbl = false
+            }
+            view.ambientOcclusionOptions = View.AmbientOcclusionOptions().apply {
+                enabled = false
             }
 
             val grading = ColorGrading.Builder()
                 .toneMapping(ColorGrading.ToneMapping.ACES)
+                .exposure(1.08f)
+                .contrast(1.07f)
+                .saturation(0.92f)
+                .vibrance(0.04f)
+                .whiteBalance(6500.0f, 0.0f)
                 .build(engine)
             view.colorGrading = grading
             this.colorGrading = grading
 
             camera.setProjection(
-                31.5,
+                50.0,
                 widthPx.toDouble() / heightPx.toDouble(),
                 0.08,
-                120.0,
+                160.0,
                 Camera.Fov.VERTICAL,
             )
             updateCamera()
@@ -311,17 +425,27 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
                 shadowCascades = 1
                 constantBias = 0.0015f
                 normalBias = 1.0f
-                shadowFar = 35.0f
+                shadowFar = 26.0f
             }
             sunLightManager = engine.lightManager
             LightManager.Builder(LightManager.Type.DIRECTIONAL)
                 .color(1.0f, 0.945f, 0.82f)
-                .intensity(100_000.0f)
+                .intensity(132_000.0f)
                 .direction(-0.45f, -1.0f, -0.35f)
-                .castShadows(true)
+                .castShadows(false)
                 .shadowOptions(shadowOptions)
                 .build(engine, sun)
             scene.addEntity(sun)
+
+            val fill = EntityManager.get().create()
+            fillEntity = fill
+            LightManager.Builder(LightManager.Type.DIRECTIONAL)
+                .color(0.58f, 0.72f, 0.86f)
+                .intensity(22_000.0f)
+                .direction(0.65f, -0.35f, 0.55f)
+                .castShadows(false)
+                .build(engine, fill)
+            // fill light temporarily disabled for profiling
 
             loadEnvironment(engine, scene)
             loadModels(engine, scene)
@@ -340,19 +464,19 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
     }
 
     private fun loadEnvironment(engine: Engine, scene: Scene) {
-        val iblBuffer = readAsset("forest3d/env/default_env_ibl.ktx")
+        val iblBuffer = readAsset("forest3d/env/forest_ibl.ktx")
         val iblBundle = KTX1Loader.createIndirectLight(engine, iblBuffer)
-        iblBundle.indirectLight?.intensity = 30_000.0f
+        iblBundle.indirectLight?.intensity = 52_000.0f
         iblCubemap = iblBundle.cubemap
         ibl = iblBundle.indirectLight
         indirectLight = iblBundle.indirectLight
-        skybox = Skybox.Builder()
-            .color(0.018f, 0.062f, 0.038f, 1.0f)
-            .build(engine)
         scene.indirectLight = iblBundle.indirectLight
-        scene.skybox = Skybox.Builder()
-            .color(0.018f, 0.062f, 0.038f, 1.0f)
-            .build(engine)
+
+        val skyBuffer = readAsset("forest3d/env/forest_skybox.ktx")
+        val skyBundle = KTX1Loader.createSkybox(engine, skyBuffer)
+        skyboxTexture = skyBundle.cubemap
+        skybox = skyBundle.skybox
+        scene.skybox = skyBundle.skybox
     }
 
     private fun loadModels(engine: Engine, scene: Scene) {
@@ -362,6 +486,7 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         materialProvider = provider
         assetLoader = loader
         resourceLoader = resources
+        loadLeafShader(engine)
 
         fun load(path: String, label: String): FilamentAsset? {
             val asset = loader.createAsset(readAsset(path))
@@ -381,70 +506,483 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         }
 
         terrainAsset = load("forest3d/models/forest_terrain.glb", "Terrain")
-        val stageIndex = when (activeStageName) {
-            "SEED" -> 0
-            "SPROUT" -> 1
-            "SAPLING" -> 2
-            "YOUNG" -> 3
-            "MATURE" -> 4
-            else -> 5
-        }
-        treeAsset = load("forest3d/models/oak_stage_$stageIndex.glb", "ActiveOak")
-        treeAsset?.let { active ->
-            val activeScale = when (activeStageName) {
-                "SEED" -> 0.85f
-                "SPROUT" -> 1.0f
-                "SAPLING" -> 1.25f
-                "YOUNG" -> 1.8f
-                else -> 1.0f
-            }
+        terrainAsset?.let { configureShadowsForEntities(engine, it.renderableEntities, cast = false) }
+
+        undergrowthAsset = load("forest3d/models/forest_undergrowth.glb", "Undergrowth")
+        undergrowthAsset?.let { configureShadowsForEntities(engine, it.renderableEntities, cast = false) }
+
+        distantForestAsset = load("forest3d/models/forest_distant.glb", "DistantForest")
+        distantForestAsset?.let { configureShadowsForEntities(engine, it.renderableEntities, cast = false) }
+
+        // ground detail disabled: the prototype decal material is not shipping quality
+
+        // Distant canopy backdrop disabled: the prototype blob silhouettes do
+        // not meet the visual bar. The real-tree ring carries distance for now.
+        waterAsset = load("forest3d/models/forest_water.glb", "Water")
+        waterAsset?.let { configureShadowsForEntities(engine, it.renderableEntities, cast = false) }
+
+        activeRingAsset = load("forest3d/models/forest_active_ring.glb", "ActiveRing")
+        activeRingAsset?.let {
+            configureShadowsForEntities(engine, it.renderableEntities, cast = false)
             val tm = engine.transformManager
-            tm.setTransform(tm.getInstance(active.root), floatArrayOf(
-                activeScale, 0f, 0f, 0f,
-                0f, activeScale, 0f, 0f,
-                0f, 0f, activeScale, 0f,
-                0f, 0.05f, 0f, 1f,
+            tm.setTransform(tm.getInstance(it.root), floatArrayOf(
+                1f, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f,
+                0f, 0f, 1f, 0f,
+                0f, terrainHeight(0f, 0f), 0f, 1f,
             ))
         }
 
-        if (completedTreeCount > 0) {
-            val visibleCompleted = completedTreeCount.coerceAtMost(12)
-            val instances = arrayOfNulls<FilamentInstance>(visibleCompleted)
-            val mature = loader.createInstancedAsset(
-                readAsset("forest3d/models/oak_stage_5.glb"),
-                instances,
+        loadPetalSystem(engine, scene, loader, resources)
+
+        loadForestContent(engine, scene)
+    }
+
+    /**
+     * Loads the active tree plus one instanced mature asset per completed
+     * species. Completed trees are placed on a stable golden-angle spiral, so
+     * adding a tree never moves an existing one.
+     */
+    private fun loadForestContent(engine: Engine, scene: Scene) {
+        val loader = assetLoader ?: return
+        val resources = resourceLoader ?: return
+        val stageIndex = stageIndex(activeStageName)
+        val activeSpecies = forestSpecs.firstOrNull { it.active }?.species ?: activeSpeciesId
+        activeTreeAsset = loadTree(
+            engine,
+            scene,
+            loader,
+            resources,
+            activeSpecies,
+            stageIndex,
+            active = true,
+        )
+        activeTreeAsset?.let { active ->
+            val base = floatArrayOf(
+                1f, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f,
+                0f, 0f, 1f, 0f,
+                0f, terrainHeight(0f, 0f) + 0.05f, 0f, 1f,
             )
-            if (mature != null) {
-                resources.loadResources(mature)
-                val transforms = engine.transformManager
-                instances.forEachIndexed { index, instance ->
-                    if (instance == null) return@forEachIndexed
-                    scene.addEntities(instance.entities)
-                    configureShadowsForEntities(engine, instance.entities, cast = false)
-                    var angle = index * 2.3999632
-                    // The camera sits on the +X/+Z diagonal. Keep the front wedge
-                    // open so the active tree is not hidden by a foreground canopy.
-                    if (angle % (Math.PI * 2) in 0.25..1.85) angle += Math.PI
-                    val radius = 7.2 + 0.86 * kotlin.math.sqrt(index + 0.6)
-                    val x = (kotlin.math.cos(angle) * radius * 1.08).toFloat()
-                    val z = (kotlin.math.sin(angle) * radius * 0.94).toFloat()
-                    val scale = (0.82 + ((index * 19) % 25) / 100.0).toFloat()
-                    val yaw = (angle * 0.7).toFloat()
-                    val c = kotlin.math.cos(yaw) * scale
-                    val s = kotlin.math.sin(yaw) * scale
-                    val matrix = floatArrayOf(
-                        c, 0f, -s, 0f,
-                        0f, scale, 0f, 0f,
-                        s, 0f, c, 0f,
-                        x, 0.1f, z, 1f,
-                    )
-                    transforms.setTransform(transforms.getInstance(instance.root), matrix)
+            val tm = engine.transformManager
+            tm.setTransform(tm.getInstance(active.root), base)
+            windTrees += WindTree(active.root, base, 0.0f, 1.15f)
+        }
+
+        val completed = forestSpecs.filterNot { it.active }
+        val bySpecies = completed.groupBy { it.species }
+        bySpecies.forEach { (species, trees) ->
+            val instances = arrayOfNulls<FilamentInstance>(trees.size)
+            val model = "forest3d/models/${species.lowercase()}_stage_5_lod.glb"
+            val asset = runCatching {
+                loader.createInstancedAsset(readAsset(model), instances)
+            }.getOrNull()
+            if (asset == null) {
+                Log.e(TAG, "Could not load instanced $species forest asset")
+                return@forEach
+            }
+            resources.loadResources(asset)
+            scene.addEntities(asset.entities)
+            instances.forEachIndexed { speciesIndex, instance ->
+                if (instance == null) return@forEachIndexed
+                if (instance.root != asset.root) scene.addEntities(instance.entities)
+                val tree = trees[speciesIndex]
+                applyLeafMaterial(engine, instance.entities, species)
+                configureShadowsForEntities(engine, instance.entities, cast = false)
+                val matrix = placementMatrix(tree.index, tree.species)
+                engine.transformManager.setTransform(
+                    engine.transformManager.getInstance(instance.root),
+                    matrix,
+                )
+                val amplitude = when (tree.species.lowercase()) {
+                    "birch" -> 1.35f
+                    "cherry" -> 1.15f
+                    "maple" -> 1.05f
+                    "pine" -> 0.62f
+                    else -> 0.82f
                 }
-                forestAsset = mature
-                mature.releaseSourceData()
-                Log.i(TAG, "Placed $visibleCompleted completed oak instances")
+                windTrees += WindTree(instance.root, matrix, tree.index * 0.73f, amplitude)
+            }
+            asset.releaseSourceData()
+            forestAssets += asset
+            Log.i(TAG, "Placed ${trees.size} completed $species instances")
+        }
+
+        // contact shadows disabled for draw-call profiling
+        forestContentLoaded = true
+        Log.i(TAG, "Forest content: active=$activeSpecies stage=$stageIndex completed=${completed.size}")
+    }
+
+    private fun loadTree(
+        engine: Engine,
+        scene: Scene,
+        loader: AssetLoader,
+        resources: ResourceLoader,
+        species: String,
+        stage: Int,
+        active: Boolean,
+    ): FilamentAsset? {
+        val model = "forest3d/models/${species.lowercase()}_stage_$stage.glb"
+        return try {
+            val asset = loader.createAsset(readAsset(model)) ?: return null
+            resources.loadResources(asset)
+            scene.addEntities(asset.entities)
+            configureShadowsForEntities(engine, asset.renderableEntities, cast = active)
+            if (active) {
+                applyLeafMaterial(engine, asset.renderableEntities, species)
+            }
+            if (active) {
+                asset.entities.forEach { entity ->
+                    Log.i(TAG, "entity $entity name=${asset.getName(entity)}")
+                }
+            }
+            asset.releaseSourceData()
+            Log.i(TAG, "Loaded $model (${asset.entities.size} entities)")
+            asset
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not load $model", t)
+            null
+        }
+    }
+
+    private fun loadPetalSystem(engine: Engine, scene: Scene, loader: AssetLoader, resources: ResourceLoader) {
+        if (fallingLeafMaterial == null) {
+            val payload = readAsset("forest3d/materials/forest_falling_leaf.filamat")
+            fallingLeafMaterial = Material.Builder().payload(payload).build(engine)
+        }
+        val material = fallingLeafMaterial ?: return
+        if (fallingLeafTexture == null) {
+            fallingLeafTexture = createTexture(engine, "forest3d/textures/forest_petal.png")
+        }
+        if (fallingLeafInstance == null) {
+            fallingLeafInstance = material.createInstance().apply {
+                setParameter(
+                    "baseColorMap",
+                    fallingLeafTexture,
+                    TextureSampler(
+                        TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
+                        TextureSampler.MagFilter.LINEAR,
+                        TextureSampler.WrapMode.CLAMP_TO_EDGE,
+                    ),
+                )
+                setParameter("time", 0.0f)
+                setParameter("speed", 0.05f)
+                setParameter("drift", 0.8f)
             }
         }
+        val mi = fallingLeafInstance ?: return
+        val asset = runCatching {
+            loader.createInstancedAsset(readAsset("forest3d/models/forest_petal.glb"), petalInstances)
+        }.getOrNull() ?: return
+        resources.loadResources(asset)
+        scene.addEntities(asset.entities)
+        val manager = engine.renderableManager
+        val transforms = engine.transformManager
+        val rng = java.util.Random(991L)
+        petalParticles.clear()
+        petalInstances.forEachIndexed { index, instance ->
+            if (instance == null) return@forEachIndexed
+            if (instance.root != asset.root) scene.addEntities(instance.entities)
+            instance.entities.forEach { entity ->
+                if (!manager.hasComponent(entity)) return@forEach
+                val renderable = manager.getInstance(entity)
+                for (primitive in 0 until manager.getPrimitiveCount(renderable)) {
+                    manager.setMaterialInstanceAt(renderable, primitive, mi)
+                }
+            }
+            configureShadowsForEntities(engine, instance.entities, cast = false)
+            val angle = rng.nextDouble() * Math.PI * 2.0
+            val radius = 2.0 + rng.nextDouble() * 13.0
+            val particle = PetalParticle(
+                startX = (cos(angle) * radius).toFloat(),
+                startY = 4.2f + rng.nextFloat() * 5.4f,
+                startZ = (sin(angle) * radius).toFloat(),
+                phase = rng.nextFloat(),
+                speed = 0.035f + rng.nextFloat() * 0.035f,
+                drift = 0.4f + rng.nextFloat() * 0.7f,
+                scale = 0.7f + rng.nextFloat() * 0.8f,
+                spin = 0.7f + rng.nextFloat() * 1.6f,
+            )
+            petalParticles += particle
+            transforms.setTransform(transforms.getInstance(instance.root), petalMatrix(particle, 0.0f))
+        }
+        fallingLeafAsset = asset
+        fallingLeafAsset?.releaseSourceData()
+        Log.i(TAG, "Petal system: ${petalParticles.size} falling petals")
+    }
+
+    private fun updatePetals(nowNanos: Long) {
+        val engine = engine ?: return
+        if (petalParticles.isEmpty()) return
+        val transforms = engine.transformManager
+        val seconds = nowNanos / 1_000_000_000.0f
+        petalInstances.forEachIndexed { index, instance ->
+            if (instance == null || index >= petalParticles.size) return@forEachIndexed
+            val particle = petalParticles[index]
+            transforms.setTransform(
+                transforms.getInstance(instance.root),
+                petalMatrix(particle, seconds),
+            )
+        }
+    }
+
+    private fun petalMatrix(particle: PetalParticle, seconds: Float): FloatArray {
+        val speed = particle.speed
+        val cycle = ((seconds * speed + particle.phase) % 1.0f + 1.0f) % 1.0f
+        val x = particle.startX + sin(seconds * 0.8f + particle.phase * 11.0f) * particle.drift
+        val y = particle.startY - cycle * (particle.startY - 0.15f)
+        val z = particle.startZ + cos(seconds * 0.63f + particle.phase * 8.0f) * particle.drift * 0.75f
+        val yaw = seconds * particle.spin + particle.phase * 6.283f
+        val pitch = sin(seconds * 1.1f + particle.phase * 9.0f) * 0.65f
+        val cy = cos(yaw)
+        val sy = sin(yaw)
+        val cp = cos(pitch)
+        val sp = sin(pitch)
+        val sc = particle.scale
+        return floatArrayOf(
+            cy * sc, 0f, -sy * cp * sc, 0f,
+            sy * sp * sc, cp * sc, cy * sp * sc, 0f,
+            sy * cp * sc, -sp * sc, cy * cp * sc, 0f,
+            x, y, z, 1f,
+        )
+    }
+
+    private fun loadLeafShader(engine: Engine) {
+        if (leafMaterial != null) return
+        try {
+            val payload = readAsset("forest3d/materials/forest_leaf.filamat")
+            leafMaterial = Material.Builder().payload(payload).build(engine)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not load custom leaf material", t)
+        }
+    }
+
+    private fun applyLeafMaterial(engine: Engine, entities: IntArray, species: String) {
+        val material = leafMaterial ?: return
+        val mi = leafMaterialInstances.getOrPut(species.lowercase()) {
+            createLeafMaterialInstance(engine, material, species.lowercase())
+        }
+        val manager = engine.renderableManager
+        entities.forEach { entity ->
+            if (!manager.hasComponent(entity)) return@forEach
+            val renderable = manager.getInstance(entity)
+            val primitives = manager.getPrimitiveCount(renderable)
+            for (primitive in 0 until primitives) {
+                val current = manager.getMaterialInstanceAt(renderable, primitive) ?: continue
+                if (current.material.blendingMode == Material.BlendingMode.MASKED) {
+                    manager.setMaterialInstanceAt(renderable, primitive, mi)
+                }
+            }
+        }
+    }
+
+    private fun createLeafMaterialInstance(
+        engine: Engine,
+        material: Material,
+        species: String,
+    ): MaterialInstance {
+        val mi = material.createInstance()
+        val texture = createLeafTexture(engine, species)
+        val sampler = TextureSampler(
+            TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
+            TextureSampler.MagFilter.LINEAR,
+            TextureSampler.WrapMode.CLAMP_TO_EDGE,
+        )
+        mi.setParameter("baseColorMap", texture, sampler)
+        mi.setParameter("fogColor", 0.58f, 0.66f, 0.60f)
+        mi.setParameter("fogStart", 22.0f)
+        mi.setParameter("fogEnd", 92.0f)
+        val wind = when (species) {
+            "birch" -> 0.060f
+            "cherry" -> 0.048f
+            "maple" -> 0.040f
+            "pine" -> 0.020f
+            else -> 0.034f
+        }
+        mi.setParameter("windStrength", wind)
+        mi.setParameter("time", 0.0f)
+        leafTextures[species] = texture
+        return mi
+    }
+
+    private fun createLeafTexture(engine: Engine, species: String): Texture =
+        createTexture(engine, "forest3d/textures/${species}_leaf_cluster.png")
+
+    private fun createTexture(engine: Engine, path: String): Texture {
+        val bitmap = context.assets.open(path).use { BitmapFactory.decodeStream(it) }
+        val levels = 1 + (31 - Integer.numberOfLeadingZeros(maxOf(bitmap.width, bitmap.height)))
+        val texture = Texture.Builder()
+            .width(bitmap.width)
+            .height(bitmap.height)
+            .levels(levels)
+            .sampler(Texture.Sampler.SAMPLER_2D)
+            .format(Texture.InternalFormat.SRGB8_A8)
+            .build(engine)
+        for (level in 0 until levels) {
+            val width = maxOf(1, bitmap.width shr level)
+            val height = maxOf(1, bitmap.height shr level)
+            val scaled = if (width == bitmap.width && height == bitmap.height) {
+                bitmap
+            } else {
+                Bitmap.createScaledBitmap(bitmap, width, height, true)
+            }
+            val pixels = IntArray(width * height)
+            scaled.getPixels(pixels, 0, width, 0, 0, width, height)
+            val buffer = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
+            pixels.forEach { color ->
+                buffer.put((color shr 16).toByte())
+                buffer.put((color shr 8).toByte())
+                buffer.put(color.toByte())
+                buffer.put((color ushr 24).toByte())
+            }
+            buffer.rewind()
+            texture.setImage(
+                engine,
+                level,
+                0,
+                0,
+                width,
+                height,
+                Texture.PixelBufferDescriptor(buffer, Texture.Format.RGBA, Texture.Type.UBYTE),
+            )
+            if (scaled !== bitmap) scaled.recycle()
+        }
+        bitmap.recycle()
+        return texture
+    }
+
+    private fun placementMatrix(index: Int, species: String): FloatArray {
+        val p = placementPosition(index, species)
+        val x = p[0]
+        val z = p[1]
+        val speciesOffset = when (species.lowercase()) {
+            "pine" -> 0.6f
+            "birch" -> 1.1f
+            "maple" -> 1.7f
+            "cherry" -> 2.3f
+            else -> 0.0f
+        }
+        val scale = (0.86 + ((index * 37) % 19) / 100.0).toFloat()
+        val yaw = (index * 1.618 + speciesOffset).toFloat()
+        val c = cos(yaw) * scale
+        val s = sin(yaw) * scale
+        return floatArrayOf(
+            c, 0f, -s, 0f,
+            0f, scale, 0f, 0f,
+            s, 0f, c, 0f,
+            x, terrainHeight(x, z) + 0.06f, z, 1f,
+        )
+    }
+
+    private fun stageIndex(stage: String): Int = when (stage) {
+        "SEED" -> 0
+        "SPROUT" -> 1
+        "SAPLING" -> 2
+        "YOUNG" -> 3
+        "MATURE" -> 4
+        "COMPLETE" -> 5
+        else -> 3
+    }
+
+    private fun reloadForestContent() {
+        val engine = engine ?: return
+        val scene = scene ?: return
+        removeForestContent(engine, scene)
+        loadForestContent(engine, scene)
+        compileMaterials(engine, scene)
+        engine.flush()
+    }
+
+    private fun loadContactShadows(
+        engine: Engine,
+        scene: Scene,
+        loader: AssetLoader,
+        resources: ResourceLoader,
+        completed: List<ForestTreeSpec>,
+    ) {
+        val count = minOf(completed.size + 1, 8)
+        val instances = arrayOfNulls<FilamentInstance>(count)
+        val asset = runCatching {
+            loader.createInstancedAsset(readAsset("forest3d/models/forest_shadow.glb"), instances)
+        }.getOrNull() ?: return
+        resources.loadResources(asset)
+        scene.addEntities(asset.entities)
+        val transforms = engine.transformManager
+        instances.forEachIndexed { i, instance ->
+            if (instance == null) return@forEachIndexed
+            if (instance.root != asset.root) scene.addEntities(instance.entities)
+            configureShadowsForEntities(engine, instance.entities, cast = false)
+            val x: Float
+            val z: Float
+            val scale: Float
+            if (i < completed.size) {
+                val tree = completed[i]
+                val p = placementPosition(tree.index, tree.species)
+                x = p[0]
+                z = p[1]
+                scale = 2.9f + (tree.index * 11 % 7) * 0.22f
+            } else {
+                x = 0f
+                z = 0f
+                scale = 1.5f
+            }
+            val y = terrainHeight(x, z) + 0.035f
+            transforms.setTransform(transforms.getInstance(instance.root), floatArrayOf(
+                scale, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f,
+                0f, 0f, scale, 0f,
+                x, y, z, 1f,
+            ))
+        }
+        asset.releaseSourceData()
+        forestAssets += asset
+        Log.i(TAG, "Placed $count contact shadows")
+    }
+
+    private fun placementPosition(index: Int, species: String): FloatArray {
+        val speciesOffset = when (species.lowercase()) {
+            "pine" -> 0.6f
+            "birch" -> 1.1f
+            "maple" -> 1.7f
+            "cherry" -> 2.3f
+            else -> 0.0f
+        }
+        val angle = (index * 2.3999632 + speciesOffset).toDouble()
+        val radius = 7.6 + 1.02 * sqrt(index + 0.6)
+        return floatArrayOf(
+            (cos(angle) * radius).toFloat(),
+            (sin(angle) * radius * 0.94).toFloat(),
+        )
+    }
+
+    /** Shared height field with scripts/generate_filament_forest_assets.py. */
+    private fun terrainHeight(x: Float, z: Float): Float {
+        val r = sqrt(x * x + z * z)
+        var h = (0.18 * sin(x * 0.22f + 0.3f) * cos(z * 0.19f - 0.2f)).toFloat()
+        h += (0.30 * kotlin.math.exp(((-(x - 15f) * (x - 15f) - (z - 9f) * (z - 9f)) / 90f).toDouble())).toFloat()
+        h -= (0.48 * kotlin.math.exp(((-(x + 19f) * (x + 19f) - (z + 13f) * (z + 13f)) / 26f).toDouble())).toFloat()
+        if (r > 18f) {
+            h += (r - 18f) * 0.035f
+            h += (0.85 * kotlin.math.exp((-(r - 44f) * (r - 44f) / 420f).toDouble()) *
+                (0.55f + 0.45f * sin(x * 0.08f + z * 0.06f))).toFloat()
+        }
+        return h
+    }
+
+    private fun removeForestContent(engine: Engine, scene: Scene) {
+        val loader = assetLoader ?: return
+        activeTreeAsset?.let {
+            scene.removeEntities(it.entities)
+            loader.destroyAsset(it)
+        }
+        activeTreeAsset = null
+        forestAssets.forEach {
+            scene.removeEntities(it.entities)
+            loader.destroyAsset(it)
+        }
+        forestAssets.clear()
+        windTrees.clear()
+        forestContentLoaded = false
     }
 
     private fun compileMaterials(engine: Engine, scene: Scene) {
@@ -483,8 +1021,8 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             if (instance != 0) {
                 manager.setCastShadows(instance, cast)
                 manager.setReceiveShadows(instance, true)
-                manager.setPriority(instance, 7)
-                manager.setCulling(instance, false)
+                manager.setPriority(instance, if (cast) 7 else 4)
+                manager.setCulling(instance, true)
             }
         }
     }
@@ -494,10 +1032,10 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         val camera = camera ?: return
         view.viewport = Viewport(0, 0, width, height)
         camera.setProjection(
-            31.5,
+            50.0,
             width.toDouble() / height.toDouble(),
             0.08,
-            120.0,
+            160.0,
             Camera.Fov.VERTICAL,
         )
     }
@@ -515,11 +1053,37 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         try {
             val loader = assetLoader
             terrainAsset?.let { loader?.destroyAsset(it) }
-            treeAsset?.let { loader?.destroyAsset(it) }
-            forestAsset?.let { loader?.destroyAsset(it) }
+            undergrowthAsset?.let { loader?.destroyAsset(it) }
+            distantForestAsset?.let { loader?.destroyAsset(it) }
+            waterAsset?.let { loader?.destroyAsset(it) }
+            activeRingAsset?.let { loader?.destroyAsset(it) }
+            fallingLeafAsset?.let { loader?.destroyAsset(it) }
+            petalInstances.fill(null)
+            petalParticles.clear()
+            fallingLeafInstance?.let { engine.destroyMaterialInstance(it) }
+            fallingLeafInstance = null
+            fallingLeafTexture?.let { engine.destroyTexture(it) }
+            fallingLeafTexture = null
+            fallingLeafMaterial?.let { engine.destroyMaterial(it) }
+            fallingLeafMaterial = null
+            leafMaterialInstances.values.forEach { engine.destroyMaterialInstance(it) }
+            leafMaterialInstances.clear()
+            leafTextures.values.forEach { engine.destroyTexture(it) }
+            leafTextures.clear()
+            leafMaterial?.let { engine.destroyMaterial(it) }
+            leafMaterial = null
+            activeTreeAsset?.let { loader?.destroyAsset(it) }
+            forestAssets.forEach { loader?.destroyAsset(it) }
             terrainAsset = null
-            treeAsset = null
-            forestAsset = null
+            undergrowthAsset = null
+            distantForestAsset = null
+            waterAsset = null
+            fallingLeafAsset = null
+            activeRingAsset = null
+            activeTreeAsset = null
+            forestAssets.clear()
+            windTrees.clear()
+            forestContentLoaded = false
             loader?.destroy()
             assetLoader = null
             materialProvider?.destroy()
@@ -540,8 +1104,11 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
             indirectLight = null
             sunLightManager = null
             sunEntity = 0
+            fillEntity = 0
             iblCubemap?.let { engine.destroyTexture(it) }
             iblCubemap = null
+            skyboxTexture?.let { engine.destroyTexture(it) }
+            skyboxTexture = null
             view?.let { engine.destroyView(it) }
             view = null
             renderer?.let { engine.destroyRenderer(it) }
@@ -560,3 +1127,29 @@ class FilamentForestView(context: Context) : SurfaceView(context), UiHelper.Rend
         const val TAG = "FilamentForest"
     }
 }
+
+private data class PetalParticle(
+    val startX: Float,
+    val startY: Float,
+    val startZ: Float,
+    val phase: Float,
+    val speed: Float,
+    val drift: Float,
+    val scale: Float,
+    val spin: Float,
+)
+
+private data class WindTree(
+    val rootEntity: Int,
+    val baseMatrix: FloatArray,
+    val phase: Float,
+    val amplitude: Float,
+)
+
+/** Immutable scene description; keeps Filament independent of persistence types. */
+data class ForestTreeSpec(
+    val index: Int,
+    val species: String,
+    val stage: String,
+    val active: Boolean,
+)

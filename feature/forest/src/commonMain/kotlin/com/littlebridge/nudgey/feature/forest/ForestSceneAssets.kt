@@ -247,7 +247,7 @@ internal fun rememberForestSceneAssets(
                 ForestSpecies.PINE to pine,
                 ForestSpecies.MAPLE to maple,
                 ForestSpecies.CHERRY to cherry,
-                ForestSpecies.WILLOW to willow,
+                ForestSpecies.BIRCH to willow,
             ),
             ground = ground,
             shadow = shadow,

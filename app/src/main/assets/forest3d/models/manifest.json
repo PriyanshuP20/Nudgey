@@ -3,7 +3,11 @@
   "classification": "PROTOTYPE",
   "generator": "scripts/generate_filament_forest_assets.py",
   "species": [
-    "oak"
+    "oak",
+    "pine",
+    "birch",
+    "maple",
+    "cherry"
   ],
   "stages": 6,
   "treeFiles": [
@@ -12,16 +16,53 @@
     "oak_stage_2.glb",
     "oak_stage_3.glb",
     "oak_stage_4.glb",
-    "oak_stage_5.glb"
+    "oak_stage_5.glb",
+    "pine_stage_0.glb",
+    "pine_stage_1.glb",
+    "pine_stage_2.glb",
+    "pine_stage_3.glb",
+    "pine_stage_4.glb",
+    "pine_stage_5.glb",
+    "birch_stage_0.glb",
+    "birch_stage_1.glb",
+    "birch_stage_2.glb",
+    "birch_stage_3.glb",
+    "birch_stage_4.glb",
+    "birch_stage_5.glb",
+    "maple_stage_0.glb",
+    "maple_stage_1.glb",
+    "maple_stage_2.glb",
+    "maple_stage_3.glb",
+    "maple_stage_4.glb",
+    "maple_stage_5.glb",
+    "cherry_stage_0.glb",
+    "cherry_stage_1.glb",
+    "cherry_stage_2.glb",
+    "cherry_stage_3.glb",
+    "cherry_stage_4.glb",
+    "cherry_stage_5.glb",
+    "oak_stage_5_lod.glb",
+    "pine_stage_5_lod.glb",
+    "birch_stage_5_lod.glb",
+    "maple_stage_5_lod.glb",
+    "cherry_stage_5_lod.glb"
+  ],
+  "environmentFiles": [
+    "forest_terrain.glb",
+    "forest_undergrowth.glb",
+    "forest_distant.glb",
+    "forest_water.glb",
+    "forest_shadow.glb",
+    "forest_petal.glb"
   ],
   "terrain": "forest_terrain.glb",
-  "textures": [
-    "oak_bark_basecolor.png",
-    "oak_bark_normal.png",
-    "oak_bark_roughness.png",
+  "runtimeTextures": [
     "oak_leaf_cluster.png",
-    "forest_ground_basecolor.png",
-    "forest_ground_normal.png",
-    "rock_moss_basecolor.png"
-  ]
+    "pine_leaf_cluster.png",
+    "birch_leaf_cluster.png",
+    "maple_leaf_cluster.png",
+    "cherry_leaf_cluster.png",
+    "forest_petal.png"
+  ],
+  "note": "Bark, ground, rock and grass source textures are embedded in the GLBs; only foliage and petal textures used by custom Filament materials remain loose."
 }

@@ -47,7 +47,7 @@ fun forestStageResource(species: ForestSpecies, stage: ForestStage): DrawableRes
         ForestSpecies.PINE,
         ForestSpecies.MAPLE,
         ForestSpecies.CHERRY,
-        ForestSpecies.WILLOW,
+        ForestSpecies.BIRCH,
         -> when (stage) {
             ForestStage.SEED -> Res.drawable.props_sapling_small
             ForestStage.SPROUT -> Res.drawable.props_sapling_small
@@ -59,7 +59,7 @@ fun forestStageResource(species: ForestSpecies, stage: ForestStage): DrawableRes
                 ForestSpecies.PINE -> Res.drawable.trees_pine_mature
                 ForestSpecies.MAPLE -> Res.drawable.trees_maple_mature
                 ForestSpecies.CHERRY -> Res.drawable.trees_cherry_blossom_mature
-                ForestSpecies.WILLOW -> Res.drawable.trees_willow_mature
+                ForestSpecies.BIRCH -> Res.drawable.trees_willow_mature
                 ForestSpecies.OAK -> Res.drawable.trees_oak_mature
             }
         }

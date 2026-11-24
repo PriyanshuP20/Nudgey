@@ -99,7 +99,7 @@ private val PER_TREE_PROPS = listOf(
 )
 
 private val DISTANT_TREES = listOf(
-    DistantTree(ForestSpecies.WILLOW, -520f, -90f, 520f, 0.34f),
+    DistantTree(ForestSpecies.BIRCH, -520f, -90f, 520f, 0.34f),
     DistantTree(ForestSpecies.CHERRY, 490f, -150f, 480f, 0.32f),
     DistantTree(ForestSpecies.OAK, -265f, -430f, 470f, 0.30f),
     DistantTree(ForestSpecies.PINE, 235f, -520f, 400f, 0.28f),
@@ -485,7 +485,7 @@ fun ForestWorldScreen(
                     0f
                 } else {
                     val amplitude = when (tree.species) {
-                        ForestSpecies.WILLOW -> 1.5f
+                        ForestSpecies.BIRCH -> 1.5f
                         ForestSpecies.CHERRY -> 1.0f
                         ForestSpecies.MAPLE -> 0.85f
                         ForestSpecies.OAK -> 0.70f
@@ -511,7 +511,7 @@ fun ForestWorldScreen(
             if (frameAlpha > 0.01f) {
                 val frameParallaxX = (camera.centerX - activePosition.x) * scale * 0.16f
                 val frameParallaxY = (camera.centerY - activePosition.y) * scale * 0.08f
-                assets.mature[ForestSpecies.WILLOW]?.let { willow ->
+                assets.mature[ForestSpecies.BIRCH]?.let { willow ->
                     drawAnchored(
                         image = willow,
                         centerX = -size.width * 0.12f + frameParallaxX,
@@ -695,7 +695,7 @@ fun ForestWorldScreen(
             val petalColor = when (state.active.species) {
                 ForestSpecies.CHERRY -> Color(0xFFFFC1D4)
                 ForestSpecies.MAPLE -> Color(0xFFE8873A)
-                ForestSpecies.WILLOW -> Color(0xFFD7E6A2)
+                ForestSpecies.BIRCH -> Color(0xFFD7E6A2)
                 ForestSpecies.OAK -> Color(0xFFB0F76C)
                 ForestSpecies.PINE -> Color(0xFF9BCB7A)
             }
@@ -944,7 +944,7 @@ private fun speciesTreeWidth(species: ForestSpecies): Float = when (species) {
     ForestSpecies.PINE -> 290f
     ForestSpecies.MAPLE -> 300f
     ForestSpecies.CHERRY -> 320f
-    ForestSpecies.WILLOW -> 350f
+    ForestSpecies.BIRCH -> 350f
 }
 
 private fun DrawScope.drawCover(

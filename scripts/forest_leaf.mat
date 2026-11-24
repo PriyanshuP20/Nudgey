@@ -1,0 +1,39 @@
+material {
+    name : ForestLeaf,
+    shadingModel : unlit,
+    blending : opaque,
+    doubleSided : false,
+    requires : [ uv0 ],
+    parameters : [
+        { type : sampler2d, name : baseColorMap },
+        { type : float, name : time },
+        { type : float, name : windStrength },
+        { type : float3, name : fogColor },
+        { type : float, name : fogStart },
+        { type : float, name : fogEnd }
+    ],
+    variables : [ fogFactor ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec4 sampled = texture(materialParams_baseColorMap, getUV0());
+        if (sampled.a < 0.40) {
+            discard;
+        }
+        material.baseColor = vec4(sampled.rgb, 1.0);
+    }
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        float localHeight = getPosition().y;
+        float weight = smoothstep(0.25, 5.0, localHeight);
+        float wave = sin(materialParams.time * 1.15 + getPosition().x * 0.55 + getPosition().z * 0.43);
+        float crossWave = cos(materialParams.time * 0.73 + getPosition().z * 0.7 - getPosition().x * 0.31);
+        // wind displacement disabled for diagnosis
+        material.worldPosition.x += 0.0 * wave * weight;
+        material.fogFactor.x = smoothstep(materialParams.fogStart, materialParams.fogEnd, length(material.worldPosition.xyz));
+    }
+}

@@ -150,6 +150,6 @@ class ForestProjector(
         const val OWNER_ID = "local"
 
         /** Pinned V1 fixture; the app also embeds GrowthRules.V1 in code. */
-        const val RULES_V1_JSON = """{"schemaVersion":1,"ruleVersion":1,"minCompletedSeconds":300,"speciesRotation":["oak","pine","maple","cherry","willow"],"stages":[{"id":"seed","sessions":0,"seconds":0},{"id":"sprout","sessions":2,"seconds":3000},{"id":"sapling","sessions":5,"seconds":7500},{"id":"young","sessions":10,"seconds":15000},{"id":"mature","sessions":15,"seconds":22500},{"id":"complete","sessions":20,"seconds":30000}]}"""
+        const val RULES_V1_JSON = """{"schemaVersion":1,"ruleVersion":1,"minCompletedSeconds":300,"speciesRotation":["oak","pine","maple","cherry","birch"],"stages":[{"id":"seed","sessions":0,"seconds":0},{"id":"sprout","sessions":2,"seconds":3000},{"id":"sapling","sessions":5,"seconds":7500},{"id":"young","sessions":10,"seconds":15000},{"id":"mature","sessions":15,"seconds":22500},{"id":"complete","sessions":20,"seconds":30000}]}"""
     }
 }

@@ -23,3 +23,19 @@ Date: 24 November 2026. Independent gates; engineering progress does not imply r
   be signed off independently.
 - The current prototype label must remain visible in art documentation until every asset is
   replaced/approved.
+
+
+## Filament living-forest track (24 November 2026)
+
+The Filament implementation is an internal prototype track and does not change the release gates
+above.
+
+| Area | Status | Evidence / blocker |
+| --- | --- | --- |
+| Filament engineering | **PARTIAL** | Five species × six stages load from the ledger; custom materials, LODs, distant ring, undergrowth, water, falling petals and CPU wind implemented. No picking, wildlife, seasons or weather yet. |
+| Filament performance | **PARTIAL** | SM-X115: ~39.7 fps at 0.45 dynamic scale with 26 trees and 103 renderables. 30 fps low-tier target met; 60 fps high-tier unverified. |
+| Filament artwork | **BLOCKED** | Procedural prototype meshes/textures only. No authored masters, rigs, wind masks or licence review. `forestAssetReleaseGate` remains closed. |
+| Filament animation | **PROTOTYPE ONLY** | Instance-level CPU sway and CPU falling petals. No GPU vertex deformation, branch rig, wildlife state machines or growth-stage transition. |
+| Filament compatibility | **ANDROID ONLY** | Device-verified debug build on SM-X115. No iOS renderer, no quality-tier certification. |
+
+See `docs/forest/FILAMENT_PHASE2.md`.

@@ -21,8 +21,12 @@ internal fun forestState(
         completed = trees.map { row ->
             CompletedForestTree(
                 index = row.tree_index.toInt(),
-                species = ForestSpecies.entries.firstOrNull { it.id == row.species }
-                    ?: ForestSpecies.OAK,
+                species = when (val id = row.species) {
+                    // Pre-release rows used "willow" before the launch species
+                    // set was aligned with the master art specification (birch).
+                    "willow" -> ForestSpecies.BIRCH
+                    else -> ForestSpecies.entries.firstOrNull { it.id == id } ?: ForestSpecies.OAK
+                },
                 plantedAtEpochMs = row.planted_at_epoch_ms ?: row.completed_at_epoch_ms,
                 completedAtEpochMs = row.completed_at_epoch_ms,
                 allocatedSessions = row.allocated_sessions,

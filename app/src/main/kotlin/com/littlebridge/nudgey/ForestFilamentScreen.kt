@@ -49,6 +49,7 @@ import com.littlebridge.nudgey.core.designsystem.forest.forestSpeciesLabel
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.forest.ForestState
 import com.littlebridge.nudgey.filament.FilamentForestView
+import com.littlebridge.nudgey.filament.ForestTreeSpec
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.forest_back
 import com.littlebridge.nudgey.localization.forest_collection
@@ -81,6 +82,23 @@ fun ForestFilamentScreen(
     val palette = nudgeyTheme().palette
     var forestView by remember { mutableStateOf<FilamentForestView?>(null) }
     var lighting by remember { mutableStateOf(FilamentLighting.DAY) }
+    val sceneTrees = remember(state) {
+        state.completed.map { tree ->
+            ForestTreeSpec(
+                index = tree.index,
+                species = tree.species.id,
+                stage = "COMPLETE",
+                active = false,
+            )
+        } + ForestTreeSpec(
+            index = state.active.index,
+            species = state.active.species.id,
+            stage = state.active.stage.name,
+            active = true,
+        )
+    }
+    val activeStage = state.active.stage.name
+    val activeSpecies = state.active.species.id
 
     DisposableEffect(Unit) {
         onDispose {
@@ -99,7 +117,7 @@ fun ForestFilamentScreen(
             modifier = Modifier.fillMaxSize(),
             factory = { context ->
                 FilamentForestView(context).apply {
-                    configureForest(state.completed.size, state.active.stage.name)
+                    configureForest(sceneTrees, activeStage, activeSpecies)
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -107,7 +125,10 @@ fun ForestFilamentScreen(
                     forestView = this
                 }
             },
-            update = { forestView = it },
+            update = {
+                it.configureForest(sceneTrees, activeStage, activeSpecies)
+                forestView = it
+            },
         )
 
         Box(

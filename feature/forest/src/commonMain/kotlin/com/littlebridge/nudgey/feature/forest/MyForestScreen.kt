@@ -353,7 +353,7 @@ private fun ForestTreeTile(
 
 private fun forestAccent(species: ForestSpecies): Color = when (species) {
     ForestSpecies.OAK -> Color(0xFF9BE86A)
-    ForestSpecies.WILLOW -> Color(0xFFCFEA89)
+    ForestSpecies.BIRCH -> Color(0xFFCFEA89)
     ForestSpecies.CHERRY -> Color(0xFFFFA9C4)
     ForestSpecies.MAPLE -> Color(0xFFFF925F)
     ForestSpecies.PINE -> Color(0xFF8AD9B2)

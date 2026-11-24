@@ -8,7 +8,7 @@ import com.littlebridge.nudgey.localization.forest_species_cherry
 import com.littlebridge.nudgey.localization.forest_species_maple
 import com.littlebridge.nudgey.localization.forest_species_oak
 import com.littlebridge.nudgey.localization.forest_species_pine
-import com.littlebridge.nudgey.localization.forest_species_willow
+import com.littlebridge.nudgey.localization.forest_species_birch
 import com.littlebridge.nudgey.localization.forest_stage_complete
 import com.littlebridge.nudgey.localization.forest_stage_mature
 import com.littlebridge.nudgey.localization.forest_stage_sapling
@@ -24,7 +24,7 @@ fun forestSpeciesLabel(species: ForestSpecies): String = stringResource(
         ForestSpecies.PINE -> Res.string.forest_species_pine
         ForestSpecies.MAPLE -> Res.string.forest_species_maple
         ForestSpecies.CHERRY -> Res.string.forest_species_cherry
-        ForestSpecies.WILLOW -> Res.string.forest_species_willow
+        ForestSpecies.BIRCH -> Res.string.forest_species_birch
     },
 )
 

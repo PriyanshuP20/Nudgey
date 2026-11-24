@@ -1,0 +1,22 @@
+material {
+    name : ForestFallingLeaf,
+    shadingModel : unlit,
+    blending : opaque,
+    doubleSided : false,
+    requires : [ uv0 ],
+    parameters : [
+        { type : sampler2d, name : baseColorMap },
+        { type : float, name : time },
+        { type : float, name : speed },
+        { type : float, name : drift }
+    ]
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec2 uv = getUV0();
+        vec4 sampled = texture(materialParams_baseColorMap, vec2(fract(uv.x), uv.y));
+        if (sampled.a < 0.40) discard;
+        material.baseColor = sampled;
+    }
+}
