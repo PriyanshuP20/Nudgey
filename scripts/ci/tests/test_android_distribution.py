@@ -49,6 +49,7 @@ class TagParsingTest(unittest.TestCase):
             "prod-release-unsigned-v1.0.0\nprod-release-signed-v2.0.0",
             " staging-release-signed-v1.0.0",
             "prod-release-signed-v 1.0.0",
+            "prod-release-signed-v١.٠.٠",
             "prod_release_signed_v1.0.0",
         ]
         for tag in invalid:

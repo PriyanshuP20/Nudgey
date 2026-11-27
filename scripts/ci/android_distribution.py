@@ -17,7 +17,7 @@ from typing import Any
 MAX_VERSION_CODE = 2_100_000_000
 MAX_TAG_LENGTH = 200
 
-_SEMVER = r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+_SEMVER = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
 _TAG_RE = re.compile(
     rf"^(?P<flavour>[a-z][a-z0-9]*)-"
     rf"(?P<build_type>debug|release)-"
