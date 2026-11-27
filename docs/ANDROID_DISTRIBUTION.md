@@ -134,7 +134,7 @@ keytool -list -keystore "$HOME/keystores/nudgey-upload.jks" \
 5. Store the raw JSON in `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` on the `google-play-closed-testing` environment.
 6. Confirm the app already exists in Play Console and the exact Closed Testing track is active. The workflow never creates or promotes a production track.
 
-The publish job obtains a short-lived OAuth token from the service-account JSON for the read-only preflight, then hands the JSON to the pinned Play upload action. The preflight creates a temporary Play edit, reads tracks/releases, verifies the track and current maximum version code, and deletes the edit. It never commits an edit.
+The publish job obtains a short-lived OAuth token from the service-account JSON for the read-only preflight, then hands the temporary credentials file created by the official auth action to the pinned Play upload action. It also checks that `GOOGLE_PLAY_PACKAGE_NAME` exactly matches the verified artifact package. The preflight creates a temporary Play edit, reads tracks/releases, verifies the track and current maximum version code, and deletes the edit. It never commits an edit.
 
 ## Closed Testing track
 
@@ -270,6 +270,15 @@ git push origin prod-debug-unsigned-v1.1.0
 
 Tags must be unique. Deleting and re-pushing a tag is not a supported retry mechanism.
 
+### Branch validation
+
+The validate job fetches all remote branches and requires the tagged commit to be contained in an approved branch:
+
+- **Publish-eligible tags** (`prod-release-signed-*`) must be on `origin/main` or `origin/release/*`.
+- **Artifact-only tags** may also be on `origin/development`.
+
+A tag on a feature branch, an unmerged commit, or a detached commit fails before the build starts. Use repository tag rulesets/history protection as the second layer.
+
 ## Downloading artifacts
 
 From the workflow run:
@@ -322,6 +331,9 @@ Add a `staging` entry to `scripts/ci/android_distribution.py` only when a stagin
 
 - Only `prod-release-signed` is publish-eligible; the publish job has an explicit fail-closed condition.
 - The service-account JSON is available only to the publish job/environment.
+- The official auth action creates a temporary credentials file; the Play upload action receives that file path, not a second copy of the JSON.
+- The publish job compares `GOOGLE_PLAY_PACKAGE_NAME` with the verified artifact package; a mismatch fails before upload.
+- `ANDROID_UPLOAD_CERT_SHA256` is checked before the release build, so a missing verification fingerprint fails before expensive compilation.
 - Unsigned and debug-signed jobs never decode the upload keystore.
 - The upload keystore is decoded into `$RUNNER_TEMP` with `umask 077` and deleted in an `always()` cleanup step.
 - `app/google-services.json` is written for the build and removed in cleanup; it is never uploaded.

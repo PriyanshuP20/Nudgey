@@ -20,6 +20,13 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertNotIn("workflow_dispatch:", TEXT)
         self.assertNotIn("branches:", TEXT)
 
+    def test_tag_commit_branch_validation(self):
+        self.assertIn("fetch-depth: 0", TEXT)
+        self.assertIn("git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'", TEXT)
+        self.assertIn("git branch -r --contains \"$GITHUB_SHA\"", TEXT)
+        self.assertIn("Publish-eligible tags must be on origin/main or origin/release/*", TEXT)
+        self.assertIn("Distribution tags must be on origin/main, origin/development or origin/release/*", TEXT)
+
     def test_expected_jobs(self):
         for job in ("validate:", "build:", "verify:", "publish:", "summary:"):
             self.assertRegex(TEXT, rf"(?m)^  {re.escape(job)}")
@@ -54,6 +61,10 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertNotIn("track: production", publish)
         self.assertIn("google-github-actions/auth@", publish)
         self.assertIn("r0adkll/upload-google-play@", publish)
+        self.assertIn("EXPECTED_PACKAGE", publish)
+        self.assertIn("GOOGLE_PLAY_PACKAGE_NAME does not match", publish)
+        self.assertIn("serviceAccountJson: ${{ steps.auth.outputs.credentials_file_path }}", publish)
+        self.assertNotIn("serviceAccountJsonPlainText", publish)
 
     def test_service_account_is_only_in_publish_job(self):
         before_publish, publish = TEXT.split("  publish:", 1)

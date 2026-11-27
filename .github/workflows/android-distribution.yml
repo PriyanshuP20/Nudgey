@@ -35,6 +35,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
 
       - name: Test routing contract
         run: python3 -m unittest discover -s scripts/ci/tests -v
@@ -76,6 +78,26 @@ jobs:
                       value = str(value).lower()
                   output.write(f"{key}={value}\n")
           PY
+
+      - name: Verify tag commit is on an approved branch
+        env:
+          PUBLISH_ELIGIBLE: ${{ steps.route.outputs.publish_eligible }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
+          BRANCHES="$(git branch -r --contains "$GITHUB_SHA" | sed 's/^[[:space:]]*//' | sed '/^$/d')"
+          echo "$BRANCHES"
+          if [ "$PUBLISH_ELIGIBLE" = "true" ]; then
+            if ! printf '%s\n' "$BRANCHES" | grep -Eq '^origin/(main|release/[^/]+)$'; then
+              echo "::error::Publish-eligible tags must be on origin/main or origin/release/*"
+              exit 1
+            fi
+          else
+            if ! printf '%s\n' "$BRANCHES" | grep -Eq '^origin/(main|development|release/[^/]+)$'; then
+              echo "::error::Distribution tags must be on origin/main, origin/development or origin/release/*"
+              exit 1
+            fi
+          fi
 
   build:
     name: Build artifact
@@ -140,6 +162,16 @@ jobs:
             echo "NUDGEY_RELEASE_KEY_ALIAS=$KEY_ALIAS"
             echo "NUDGEY_RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
+
+      - name: Validate release verification settings
+        if: needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release'
+        env:
+          UPLOAD_CERT_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
+        run: |
+          if [ -z "${UPLOAD_CERT_SHA256:-}" ]; then
+            echo "::error::ANDROID_UPLOAD_CERT_SHA256 is required for signed release verification"
+            exit 1
+          fi
 
       - name: Run quality gates
         run: |
@@ -422,6 +454,7 @@ jobs:
       - name: Validate publishing configuration
         env:
           PACKAGE_NAME: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
+          EXPECTED_PACKAGE: ${{ needs.validate.outputs.package_name }}
           TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
           SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
@@ -432,6 +465,10 @@ jobs:
               exit 1
             fi
           done
+          if [ "$PACKAGE_NAME" != "$EXPECTED_PACKAGE" ]; then
+            echo "::error::GOOGLE_PLAY_PACKAGE_NAME does not match the artifact package: $EXPECTED_PACKAGE"
+            exit 1
+          fi
 
       - name: Authenticate to Google Play
         id: auth
@@ -458,7 +495,7 @@ jobs:
         id: publish
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJson: ${{ steps.auth.outputs.credentials_file_path }}
           packageName: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
           releaseFiles: dist/${{ needs.validate.outputs.artifact_filename }}
           tracks: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
