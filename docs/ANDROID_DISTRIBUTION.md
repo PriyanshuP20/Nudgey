@@ -106,15 +106,24 @@ The debug keystore is public. A `prod-debug-signed` APK is debuggable and anyone
 
 The upload certificate fingerprint is public, not a secret.
 
-## GitHub environments
+## GitHub environments and plan limitations
 
-Create:
+If your plan supports protected environments, create:
 
 - `android-signing` — required reviewers / tag restrictions; holds the `NUDGEY_RELEASE_*` secrets. Only signed release builds use it.
 - `google-play-closed-testing` — required reviewers; holds `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`. Only the publish job uses it.
 - `artifact-builds` — used by unsigned and debug-signed builds. No signing or Play secrets.
 
 Restrict deployments in each environment to tags matching `prod-*` and the appropriate maintainers.
+
+**Private repository on GitHub Free:** required reviewers and environment protection rules are not available. The workflow may still run with repository-level secrets, but there is no approval gate. In that case:
+
+- Restrict repository write/admin access to trusted release maintainers. Repository write access is the release authority.
+- Keep `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` out of repository secrets if you want a human gate; use Play Console manual upload or managed publishing instead.
+- Alternatively, use Play Console **managed publishing** or upload with `status: draft` and promote manually.
+- Do not describe the run as reviewer-approved; the summary only reports build/verification/publication state.
+
+The repository's current private Free configuration has all secrets at repository level and no protected environments.
 
 ## Keystore preparation
 
@@ -365,6 +374,10 @@ Add a `staging` entry to `scripts/ci/android_distribution.py` only when a stagin
 - Use repository tag rulesets to restrict who can create/push `prod-*` tags, and environment protection rules for `android-signing`/`google-play-closed-testing`.
 - Do not add production/internal/open track publishing to this workflow.
 - Do not push release tags or perform a real Play publication during development verification.
+
+## Known plan limitation
+
+This repository is private on GitHub Free. Required reviewers, protected branches, rulesets and tag protection are unavailable. A `prod-*` tag can be created by any collaborator with write access, and workflow changes on that tag run with repository secrets. Restrict write access and treat the GitHub account/token as the release credential. If a native approval gate is required, use a public repository, GitHub Enterprise, or an external release process.
 
 ## Known repository-level limitation
 
