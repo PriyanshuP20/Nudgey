@@ -1,0 +1,583 @@
+name: Android Distribution
+
+on:
+  push:
+    tags:
+      - 'prod-*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-distribution-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  validate:
+    name: Validate tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.route.outputs.tag }}
+      flavour: ${{ steps.route.outputs.flavour }}
+      build_type: ${{ steps.route.outputs.build_type }}
+      signing: ${{ steps.route.outputs.signing }}
+      version_name: ${{ steps.route.outputs.version_name }}
+      version_code: ${{ steps.route.outputs.version_code }}
+      artifact_type: ${{ steps.route.outputs.artifact_type }}
+      gradle_task: ${{ steps.route.outputs.gradle_task }}
+      publish_eligible: ${{ steps.route.outputs.publish_eligible }}
+      package_name: ${{ steps.route.outputs.package_name }}
+      app_slug: ${{ steps.route.outputs.app_slug }}
+      artifact_filename: ${{ steps.route.outputs.artifact_filename }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Test routing contract
+        run: python3 -m unittest discover -s scripts/ci/tests -v
+
+      - name: Parse and validate tag
+        id: route
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/android_distribution.py parse --tag "$TAG_NAME" \
+            > "$RUNNER_TEMP/distribution.json"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(
+              (Path(os.environ["RUNNER_TEMP"]) / "distribution.json").read_text()
+          )
+          keys = (
+              "tag",
+              "flavour",
+              "build_type",
+              "signing",
+              "version_name",
+              "version_code",
+              "artifact_type",
+              "gradle_task",
+              "publish_eligible",
+              "package_name",
+              "app_slug",
+              "artifact_filename",
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              for key in keys:
+                  value = data[key]
+                  if isinstance(value, bool):
+                      value = str(value).lower()
+                  output.write(f"{key}={value}\n")
+          PY
+
+  build:
+    name: Build artifact
+    needs: validate
+    if: needs.validate.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release' && 'android-signing' || 'artifact-builds' }}
+    outputs:
+      temp_artifact: ${{ steps.temp_artifact.outputs.name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      - name: Provide Firebase configuration
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_SERVICES_JSON:-}" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON is required for a distribution build"
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+
+      - name: Prepare release signing
+        if: needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NUDGEY_RELEASE_STORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NUDGEY_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NUDGEY_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NUDGEY_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required signing secret: $name"
+              exit 1
+            fi
+          done
+          umask 077
+          KEYSTORE="$RUNNER_TEMP/nudgey-upload-keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "::error::Decoded keystore is empty"
+            exit 1
+          fi
+          keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASSWORD" \
+            -alias "$KEY_ALIAS" >/dev/null
+          {
+            echo "NUDGEY_RELEASE_STORE_FILE=$KEYSTORE"
+            echo "NUDGEY_RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "NUDGEY_RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "NUDGEY_RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Run quality gates
+        run: |
+          ./gradlew :app:testDebugUnitTest testAndroidHostTest :app:lintDebug \
+            --stacktrace
+
+      - name: Build selected variant
+        env:
+          GRADLE_TASK: ${{ needs.validate.outputs.gradle_task }}
+          BUILD_TYPE: ${{ needs.validate.outputs.build_type }}
+          SIGNING: ${{ needs.validate.outputs.signing }}
+          VERSION_NAME: ${{ needs.validate.outputs.version_name }}
+          VERSION_CODE: ${{ needs.validate.outputs.version_code }}
+        run: |
+          bash scripts/ci/gradle_ci_build.sh \
+            --task "$GRADLE_TASK" \
+            --build-type "$BUILD_TYPE" \
+            --signing "$SIGNING" \
+            --version-name "$VERSION_NAME" \
+            --version-code "$VERSION_CODE"
+
+      - name: Collect artifact and metadata
+        env:
+          GRADLE_TASK: ${{ needs.validate.outputs.gradle_task }}
+          ARTIFACT_TYPE: ${{ needs.validate.outputs.artifact_type }}
+          ARTIFACT_FILENAME: ${{ needs.validate.outputs.artifact_filename }}
+          TAG_NAME: ${{ needs.validate.outputs.tag }}
+          FLAVOUR: ${{ needs.validate.outputs.flavour }}
+          BUILD_TYPE: ${{ needs.validate.outputs.build_type }}
+          SIGNING: ${{ needs.validate.outputs.signing }}
+          VERSION_NAME: ${{ needs.validate.outputs.version_name }}
+          VERSION_CODE: ${{ needs.validate.outputs.version_code }}
+          PACKAGE_NAME: ${{ needs.validate.outputs.package_name }}
+        run: |
+          set -euo pipefail
+          case "$GRADLE_TASK" in
+            bundleRelease) OUTPUT_DIR="app/build/outputs/bundle/release" ;;
+            assembleRelease) OUTPUT_DIR="app/build/outputs/apk/release" ;;
+            assembleDebug) OUTPUT_DIR="app/build/outputs/apk/debug" ;;
+            *) echo "::error::Unexpected Gradle task: $GRADLE_TASK"; exit 1 ;;
+          esac
+          mkdir -p dist
+          python3 scripts/ci/collect_android_artifact.py \
+            --outputs "$OUTPUT_DIR" \
+            --type "$ARTIFACT_TYPE" \
+            --dest "dist/$ARTIFACT_FILENAME"
+          if [ -f app/build/outputs/mapping/release/mapping.txt ]; then
+            cp app/build/outputs/mapping/release/mapping.txt dist/mapping.txt
+          fi
+          if [ -f app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip ]; then
+            cp app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip dist/
+          fi
+          for report in app/build/reports/lint-results-debug.txt app/build/reports/lint-results-debug.xml; do
+            if [ -f "$report" ]; then cp "$report" dist/; fi
+          done
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("dist")
+          payload = {
+              "tag": os.environ["TAG_NAME"],
+              "commit": os.environ["GITHUB_SHA"],
+              "flavour": os.environ["FLAVOUR"],
+              "build_type": os.environ["BUILD_TYPE"],
+              "signing": os.environ["SIGNING"],
+              "version_name": os.environ["VERSION_NAME"],
+              "version_code": int(os.environ["VERSION_CODE"]),
+              "package": os.environ["PACKAGE_NAME"],
+              "artifact": os.environ["ARTIFACT_FILENAME"],
+          }
+          (root / "build-info.json").write_text(
+              json.dumps(payload, indent=2, sort_keys=True) + "\n"
+          )
+          PY
+          (cd dist && sha256sum "$ARTIFACT_FILENAME" > SHA256SUMS)
+
+      - name: Name temporary artifact
+        id: temp_artifact
+        env:
+          BUILD_TYPE: ${{ needs.validate.outputs.build_type }}
+          SIGNING: ${{ needs.validate.outputs.signing }}
+          VERSION_NAME: ${{ needs.validate.outputs.version_name }}
+        run: |
+          echo "name=nudgey-unverified-${BUILD_TYPE}-${SIGNING}-v${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload temporary artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.temp_artifact.outputs.name }}
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Remove temporary signing material
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/nudgey-upload-keystore" ]; then
+            rm -f "$RUNNER_TEMP/nudgey-upload-keystore"
+          fi
+          rm -f app/google-services.json
+
+  verify:
+    name: Verify artifact
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_name: ${{ steps.artifact_name.outputs.artifact_name }}
+      sha256: ${{ steps.verify.outputs.sha256 }}
+      size: ${{ steps.verify.outputs.size }}
+      cert_sha256: ${{ steps.verify.outputs.cert_sha256 }}
+      verified: ${{ steps.verify.outputs.verified }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download temporary artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.build.outputs.temp_artifact }}
+          path: dist
+
+      - name: Prepare verification tools
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK/build-tools" ]; then
+            echo "::error::Android SDK build-tools are not available"
+            exit 1
+          fi
+          BUILD_TOOLS="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          echo "APKSIGNER=$BUILD_TOOLS/apksigner" >> "$GITHUB_ENV"
+          echo "AAPT2=$BUILD_TOOLS/aapt2" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$BUILD_TOOLS" >> "$GITHUB_ENV"
+          curl --fail --silent --show-error --location \
+            --output "$RUNNER_TEMP/bundletool.jar" \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $RUNNER_TEMP/bundletool.jar" \
+            | sha256sum --check --status
+          cat > "$RUNNER_TEMP/bundletool" <<'EOF'
+          #!/usr/bin/env bash
+          exec java -jar "$RUNNER_TEMP/bundletool.jar" "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/bundletool"
+
+      - name: Verify artifact
+        id: verify
+        env:
+          ARTIFACT_FILENAME: ${{ needs.validate.outputs.artifact_filename }}
+          ARTIFACT_TYPE: ${{ needs.validate.outputs.artifact_type }}
+          SIGNING: ${{ needs.validate.outputs.signing }}
+          BUILD_TYPE: ${{ needs.validate.outputs.build_type }}
+          PACKAGE_NAME: ${{ needs.validate.outputs.package_name }}
+          VERSION_NAME: ${{ needs.validate.outputs.version_name }}
+          VERSION_CODE: ${{ needs.validate.outputs.version_code }}
+          UPLOAD_CERT_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGNING" = "signed" ] && [ "$BUILD_TYPE" = "release" ]; then
+            if [ -z "${UPLOAD_CERT_SHA256:-}" ]; then
+              echo "::error::ANDROID_UPLOAD_CERT_SHA256 is required for signed release verification"
+              exit 1
+            fi
+            EXPECTED_CERT="$UPLOAD_CERT_SHA256"
+          elif [ "$SIGNING" = "signed" ]; then
+            EXPECTED_CERT="$(keytool -list -v \
+              -keystore keystores/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey 2>/dev/null \
+              | awk '/SHA256:/{print $2; exit}')"
+            if [ -z "$EXPECTED_CERT" ]; then
+              echo "::error::Could not read the approved debug signing certificate"
+              exit 1
+            fi
+          else
+            EXPECTED_CERT=""
+          fi
+          DEBUGGABLE="false"
+          if [ "$BUILD_TYPE" = "debug" ]; then DEBUGGABLE="true"; fi
+          ARGS=(
+            --artifact "dist/$ARTIFACT_FILENAME"
+            --type "$ARTIFACT_TYPE"
+            --signing "$SIGNING"
+            --package "$PACKAGE_NAME"
+            --version-name "$VERSION_NAME"
+            --version-code "$VERSION_CODE"
+            --debuggable "$DEBUGGABLE"
+            --apksigner "$APKSIGNER"
+            --aapt2 "$AAPT2"
+            --jarsigner jarsigner
+            --keytool keytool
+            --bundletool "$RUNNER_TEMP/bundletool"
+            --output-json dist/verification.json
+          )
+          if [ -n "$EXPECTED_CERT" ]; then
+            ARGS+=(--expected-cert-sha256 "$EXPECTED_CERT")
+          fi
+          python3 scripts/ci/verify_android_artifact.py "${ARGS[@]}" >/dev/null
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(Path("dist/verification.json").read_text())
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              for key in ("sha256", "size", "cert_sha256", "verified"):
+                  value = data.get(key)
+                  if value is None:
+                      value = ""
+                  if isinstance(value, bool):
+                      value = str(value).lower()
+                  output.write(f"{key}={value}\n")
+          PY
+
+      - name: Generate final metadata
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum "${{ needs.validate.outputs.artifact_filename }}" > SHA256SUMS)
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          dist = Path("dist")
+          build_info = json.loads((dist / "build-info.json").read_text())
+          verification = json.loads((dist / "verification.json").read_text())
+          payload = {**build_info, **verification}
+          payload["workflow_run"] = os.environ["GITHUB_RUN_ID"]
+          (dist / "metadata.json").write_text(
+              json.dumps(payload, indent=2, sort_keys=True) + "\n"
+          )
+          PY
+
+      - name: Publish final artifact to GitHub Actions
+        id: publish_artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nudgey-distribution-${{ needs.validate.outputs.build_type }}-${{ needs.validate.outputs.signing }}-v${{ needs.validate.outputs.version_name }}
+          path: dist/
+          retention-days: ${{ fromJSON(vars.ANDROID_ARTIFACT_RETENTION_DAYS || '30') }}
+          if-no-files-found: error
+
+      - name: Emit artifact name
+        id: artifact_name
+        run: |
+          echo "artifact_name=nudgey-distribution-${{ needs.validate.outputs.build_type }}-${{ needs.validate.outputs.signing }}-v${{ needs.validate.outputs.version_name }}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish to Google Play Closed Testing
+    needs: [validate, verify]
+    if: needs.validate.outputs.publish_eligible == 'true' && needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    environment: google-play-closed-testing
+    permissions:
+      contents: read
+    concurrency:
+      group: google-play-${{ needs.validate.outputs.package_name }}-${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+      cancel-in-progress: false
+    outputs:
+      publication_status: ${{ steps.result.outputs.publication_status }}
+      track: ${{ steps.result.outputs.track }}
+      edit_id: ${{ steps.publish.outputs.committedEditId }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Download verified artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.verify.outputs.artifact_name }}
+          path: dist
+
+      - name: Validate publishing configuration
+        env:
+          PACKAGE_NAME: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
+          TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          for name in PACKAGE_NAME TRACK SERVICE_ACCOUNT_JSON; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required Google Play configuration: $name"
+              exit 1
+            fi
+          done
+
+      - name: Authenticate to Google Play
+        id: auth
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          credentials_json: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+
+      - name: Preflight Play destination and version code
+        env:
+          GOOGLE_PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          PACKAGE_NAME: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
+          TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          VERSION_CODE: ${{ needs.validate.outputs.version_code }}
+        run: |
+          python3 scripts/ci/play_preflight.py \
+            --package "$PACKAGE_NAME" \
+            --track "$TRACK" \
+            --version-code "$VERSION_CODE" \
+            | tee dist/play-preflight.json
+
+      - name: Upload AAB to Closed Testing
+        id: publish
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
+          releaseFiles: dist/${{ needs.validate.outputs.artifact_filename }}
+          tracks: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          status: completed
+          mappingFile: ${{ hashFiles('dist/mapping.txt') != '' && 'dist/mapping.txt' || '' }}
+          debugSymbols: ${{ hashFiles('dist/native-debug-symbols.zip') != '' && 'dist/native-debug-symbols.zip' || '' }}
+          changesNotSentForReview: false
+
+      - name: Record publication result
+        id: result
+        run: |
+          {
+            echo "publication_status=submitted"
+            echo "track=${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}"
+          } >> "$GITHUB_OUTPUT"
+
+  summary:
+    name: Distribution summary
+    needs: [validate, build, verify, publish]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write execution summary
+        env:
+          TAG_NAME: ${{ needs.validate.outputs.tag }}
+          COMMIT: ${{ github.sha }}
+          FLAVOUR: ${{ needs.validate.outputs.flavour }}
+          BUILD_TYPE: ${{ needs.validate.outputs.build_type }}
+          SIGNING: ${{ needs.validate.outputs.signing }}
+          VERSION_NAME: ${{ needs.validate.outputs.version_name }}
+          VERSION_CODE: ${{ needs.validate.outputs.version_code }}
+          PACKAGE_NAME: ${{ needs.validate.outputs.package_name }}
+          ARTIFACT_FILENAME: ${{ needs.validate.outputs.artifact_filename }}
+          ARTIFACT_NAME: ${{ needs.verify.outputs.artifact_name }}
+          ARTIFACT_SIZE: ${{ needs.verify.outputs.size }}
+          ARTIFACT_SHA256: ${{ needs.verify.outputs.sha256 }}
+          ARTIFACT_CERT: ${{ needs.verify.outputs.cert_sha256 }}
+          PUBLISH_ELIGIBLE: ${{ needs.validate.outputs.publish_eligible }}
+          TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          PUBLICATION_STATUS: ${{ needs.publish.outputs.publication_status }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+
+          def env(name, default="n/a"):
+              value = os.environ.get(name, "")
+              return value if value else default
+
+          tag = env("TAG_NAME")
+          build_type = env("BUILD_TYPE")
+          signing = env("SIGNING")
+          publish_eligible = env("PUBLISH_ELIGIBLE", "false")
+          verify_result = env("VERIFY_RESULT")
+          publish_result = env("PUBLISH_RESULT")
+          publication_status = env("PUBLICATION_STATUS")
+          debuggable = "true" if build_type == "debug" else "false"
+          if verify_result == "success":
+              upload_status = "PASS"
+          elif verify_result == "skipped":
+              upload_status = "SKIPPED"
+          else:
+              upload_status = "FAIL"
+          if publish_eligible != "true":
+              publication = "SKIPPED — not eligible"
+          elif publish_result == "success":
+              publication = "SUBMITTED to Closed Testing; review/tester availability NOT verified"
+          elif publish_result == "skipped":
+              publication = "SKIPPED"
+          else:
+              publication = "FAILED / UNKNOWN"
+          if os.environ.get("BUILD_RESULT") == "success":
+              quality = "PASS (unit + lint in build job)"
+          else:
+              quality = f"{env('BUILD_RESULT', 'UNKNOWN')} (see build job)"
+          failures = []
+          for label, key in (
+              ("build", "BUILD_RESULT"),
+              ("verify/upload", "VERIFY_RESULT"),
+              ("publish", "PUBLISH_RESULT"),
+          ):
+              result = os.environ.get(key, "")
+              if result not in ("success", "skipped", ""):
+                  failures.append(f"{label}: {result}")
+          warning_text = "; ".join(failures) if failures else "None"
+          download = f"{env('RUN_URL')} (artifact: {env('ARTIFACT_NAME')})"
+
+          lines = [
+              "## Android distribution summary",
+              "",
+              "| Field | Value |",
+              "| --- | --- |",
+              f"| Tag | `{tag}` |",
+              f"| Commit | `{env('COMMIT')}` |",
+              f"| Flavour | `{env('FLAVOUR')}` |",
+              f"| Build type | `{build_type}` |",
+              f"| Signing | `{signing}` |",
+              f"| Debuggable | `{debuggable}` |",
+              f"| Version | `{env('VERSION_NAME')}` (code `{env('VERSION_CODE')}`) |",
+              f"| Package | `{env('PACKAGE_NAME')}` |",
+              f"| Artifact | `{env('ARTIFACT_FILENAME')}` |",
+              f"| Artifact size | {env('ARTIFACT_SIZE')} bytes |",
+              f"| SHA-256 | `{env('ARTIFACT_SHA256')}` |",
+              f"| Signing certificate SHA-256 | `{env('ARTIFACT_CERT')}` |",
+              f"| Build | {env('BUILD_RESULT')} |",
+              f"| Quality gates | {quality} |",
+              f"| Artifact upload | {upload_status} |",
+              f"| Play eligible | {publish_eligible} |",
+              f"| Play publication | {publication} |",
+              f"| Closed Testing track | `{env('TRACK')}` |",
+              f"| Remaining failures/warnings | {warning_text} |",
+              f"| Download | {download} |",
+              "",
+              "Tester availability is only confirmed after Google Play review and a verified track state; this workflow reports upload submission only.",
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          PY

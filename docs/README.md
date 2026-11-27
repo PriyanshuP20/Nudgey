@@ -16,6 +16,7 @@ retired and must not be used as a product name, package name, store title, or as
 | [FLAGS.md](FLAGS.md) | Feature flags, typed parameters, precedence, targeting, and add-a-flag workflow |
 | [UI_INVENTORY.md](UI_INVENTORY.md) | Screens, state holders, bottom sheets, and dialogs |
 | [START_HERE.md](START_HERE.md) | Codebase tour and adoption checklist |
+| [ANDROID_DISTRIBUTION.md](ANDROID_DISTRIBUTION.md) | Tag-based Android builds, signing, verification and Google Play Closed Testing distribution |
 | [Nudgey_Documentation_Pack/README.md](Nudgey_Documentation_Pack/README.md) | Product, design, engineering, and release documentation |
 | [AUTH.md](AUTH.md) | Authentication modes, Firebase provider, and session handling |
 | [TELEMETRY.md](TELEMETRY.md) | Analytics and crash-reporting configuration |
