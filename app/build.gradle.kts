@@ -34,6 +34,27 @@ val releaseSigningConfigured = listOf(
     releaseKeyPassword,
 ).all { !it.isNullOrBlank() }
 
+// CI-only signing switch. Local builds leave these unset and keep the existing
+// debug/release behaviour. The distribution workflow sets them explicitly.
+val ciSigningMode = providers.gradleProperty("nudgey.ci.signing").orNull?.lowercase()
+val ciBuildType = providers.gradleProperty("nudgey.ci.buildType").orNull?.lowercase()
+if (ciSigningMode != null && ciSigningMode !in setOf("signed", "unsigned")) {
+    error("nudgey.ci.signing must be 'signed' or 'unsigned' (got '$ciSigningMode')")
+}
+if (ciBuildType != null && ciBuildType !in setOf("release", "debug")) {
+    error("nudgey.ci.buildType must be 'release' or 'debug' (got '$ciBuildType')")
+}
+if (ciSigningMode != null && ciBuildType == null) {
+    error("nudgey.ci.buildType is required when nudgey.ci.signing is set")
+}
+if (ciSigningMode == "signed" && ciBuildType == "release" && !releaseSigningConfigured) {
+    error(
+        "Signed release build requires NUDGEY_RELEASE_STORE_FILE, " +
+            "NUDGEY_RELEASE_STORE_PASSWORD, NUDGEY_RELEASE_KEY_ALIAS and " +
+            "NUDGEY_RELEASE_KEY_PASSWORD",
+    )
+}
+
 if (firebaseEnabled) {
     apply(plugin = "com.google.gms.google-services")
     // Crashlytics is on the classpath via :core:analytics-firebase, so the
@@ -90,6 +111,14 @@ android {
 
     buildTypes {
         debug {
+            isDebuggable = true
+            signingConfig = if (ciSigningMode == "unsigned") {
+                null
+            } else {
+                // Signed CI debug builds use the repository's approved debug key;
+                // Firebase OAuth is registered against this certificate.
+                signingConfigs.getByName("debug")
+            }
             buildConfigField(
                 "String",
                 "API_BASE_URL",
@@ -97,12 +126,18 @@ android {
             )
         }
         release {
+            isDebuggable = false
+            signingConfig = when (ciSigningMode) {
+                "unsigned" -> null
+                "signed" -> signingConfigs.findByName("release")
+                    ?: error("Signed CI release requested but release signing is not configured")
+                else -> signingConfigs.findByName("release")
+            }
             buildConfigField(
                 "String",
                 "API_BASE_URL",
                 "\"$releaseApiBaseUrl\"",
             )
-            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
