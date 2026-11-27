@@ -1,3 +1,4 @@
+import hashlib
 import sys
 import tempfile
 import unittest
@@ -45,9 +46,24 @@ class ParserTest(unittest.TestCase):
             SIGNED_CERT,
         )
 
+    def test_normalize_fingerprint_rejects_invalid_values(self):
+        for value in ("", "00" * 31, "00" * 33, "zz" * 32, "not-a-fingerprint"):
+            with self.subTest(value=value):
+                with self.assertRaises(verify.VerificationError):
+                    verify.normalize_fingerprint(value)
+
     def test_parse_apksigner_cert(self):
         self.assertEqual(verify.parse_apksigner_cert(APKSIGNER), SIGNED_CERT)
         self.assertIsNone(verify.parse_apksigner_cert("DOES NOT VERIFY"))
+
+    def test_sha256_file_matches_hashlib(self):
+        with tempfile.TemporaryDirectory() as temp:
+            artifact = Path(temp) / "artifact.bin"
+            artifact.write_bytes(b"apk")
+            self.assertEqual(
+                verify.sha256_file(artifact),
+                hashlib.sha256(b"apk").hexdigest(),
+            )
 
     def test_parse_badging(self):
         package, code, name, debuggable = verify.parse_badging(BADGING)
@@ -77,6 +93,41 @@ class ParserTest(unittest.TestCase):
             make_zip(junk, ["readme.txt"])
             with self.assertRaises(verify.VerificationError):
                 verify.detect_type(junk)
+
+
+class IdentityTest(unittest.TestCase):
+    def _check(self, **overrides):
+        values = {
+            "package": "com.littlebridge.nudgey",
+            "version_code": 1001000,
+            "version_name": "1.1.0",
+            "debuggable": False,
+            "expected_package": "com.littlebridge.nudgey",
+            "expected_version_name": "1.1.0",
+            "expected_version_code": 1001000,
+            "expected_debuggable": False,
+        }
+        values.update(overrides)
+        verify._check_identity(**values)
+
+    def test_matching_identity(self):
+        self._check()
+
+    def test_package_mismatch(self):
+        with self.assertRaisesRegex(verify.VerificationError, "Package mismatch"):
+            self._check(package="com.example.other")
+
+    def test_version_name_mismatch(self):
+        with self.assertRaisesRegex(verify.VerificationError, "versionName mismatch"):
+            self._check(version_name="1.2.0")
+
+    def test_version_code_mismatch(self):
+        with self.assertRaisesRegex(verify.VerificationError, "versionCode mismatch"):
+            self._check(version_code=1001001)
+
+    def test_debuggable_mismatch(self):
+        with self.assertRaisesRegex(verify.VerificationError, "Debuggable mismatch"):
+            self._check(debuggable=True)
 
 
 class ApkVerificationTest(unittest.TestCase):
@@ -126,6 +177,50 @@ class ApkVerificationTest(unittest.TestCase):
             self.assertTrue(result["verified"])
             self.assertIsNone(result["cert_sha256"])
 
+    def test_signed_apk_certificate_mismatch_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            apk = root / "app-debug.apk"
+            make_zip(apk, ["AndroidManifest.xml", "classes.dex"])
+            aapt2 = make_tool(root, "aapt2", "cat <<'EOF'\n" + BADGING + "EOF\n")
+            apksigner = make_tool(root, "apksigner", "cat <<'EOF'\n" + APKSIGNER + "EOF\n")
+            with self.assertRaisesRegex(
+                verify.VerificationError, "Signing certificate mismatch"
+            ):
+                verify.verify_apk(
+                    apk,
+                    signing="signed",
+                    package="com.littlebridge.nudgey",
+                    version_name="1.1.0",
+                    version_code=1001000,
+                    debuggable=True,
+                    expected_cert_sha256="00" * 32,
+                    apksigner=apksigner,
+                    aapt2=aapt2,
+                )
+
+    def test_signed_apk_requires_expected_certificate(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            apk = root / "app-debug.apk"
+            make_zip(apk, ["AndroidManifest.xml", "classes.dex"])
+            aapt2 = make_tool(root, "aapt2", "cat <<'EOF'\n" + BADGING + "EOF\n")
+            apksigner = make_tool(root, "apksigner", "cat <<'EOF'\n" + APKSIGNER + "EOF\n")
+            with self.assertRaisesRegex(
+                verify.VerificationError, "certificate fingerprint is required"
+            ):
+                verify.verify_apk(
+                    apk,
+                    signing="signed",
+                    package="com.littlebridge.nudgey",
+                    version_name="1.1.0",
+                    version_code=1001000,
+                    debuggable=True,
+                    expected_cert_sha256=None,
+                    apksigner=apksigner,
+                    aapt2=aapt2,
+                )
+
     def test_unsigned_apk_with_signature_fails(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -137,7 +232,9 @@ class ApkVerificationTest(unittest.TestCase):
                 "apksigner",
                 "echo 'DOES NOT VERIFY'; echo 'ERROR: Missing META-INF'; exit 1\n",
             )
-            with self.assertRaises(verify.VerificationError):
+            with self.assertRaisesRegex(
+                verify.VerificationError, "JAR signature files"
+            ):
                 verify.verify_apk(
                     apk,
                     signing="unsigned",
@@ -148,6 +245,68 @@ class ApkVerificationTest(unittest.TestCase):
                     expected_cert_sha256=None,
                     apksigner=apksigner,
                     aapt2=aapt2,
+                )
+
+    def test_unsigned_apk_with_unrelated_signing_error_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            apk = root / "app-debug.apk"
+            make_zip(apk, ["AndroidManifest.xml", "classes.dex"])
+            aapt2 = make_tool(root, "aapt2", "cat <<'EOF'\n" + BADGING + "EOF\n")
+            apksigner = make_tool(root, "apksigner", "echo 'ERROR: corrupt signature'; exit 1\n")
+            with self.assertRaisesRegex(
+                verify.VerificationError, "not structurally unsigned"
+            ):
+                verify.verify_apk(
+                    apk,
+                    signing="unsigned",
+                    package="com.littlebridge.nudgey",
+                    version_name="1.1.0",
+                    version_code=1001000,
+                    debuggable=True,
+                    expected_cert_sha256=None,
+                    apksigner=apksigner,
+                    aapt2=aapt2,
+                )
+
+
+class VerifyDispatchTest(unittest.TestCase):
+    def test_content_type_wins_over_expected_type(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            aab = root / "thing.apk"
+            make_zip(aab, ["BundleConfig.pb", "base/manifest/AndroidManifest.xml"])
+            with self.assertRaisesRegex(
+                verify.VerificationError, "Artifact type mismatch"
+            ):
+                verify.verify(
+                    aab,
+                    artifact_type="apk",
+                    signing="signed",
+                    package="com.littlebridge.nudgey",
+                    version_name="1.1.0",
+                    version_code=1001000,
+                    debuggable=False,
+                    expected_cert_sha256=SIGNED_CERT,
+                )
+
+    def test_unsigned_aab_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            aab = root / "thing.aab"
+            make_zip(aab, ["BundleConfig.pb", "base/manifest/AndroidManifest.xml"])
+            with self.assertRaisesRegex(
+                verify.VerificationError, "Only signed AABs are supported"
+            ):
+                verify.verify(
+                    aab,
+                    artifact_type="aab",
+                    signing="unsigned",
+                    package="com.littlebridge.nudgey",
+                    version_name="1.1.0",
+                    version_code=1001000,
+                    debuggable=False,
+                    expected_cert_sha256=None,
                 )
 
 

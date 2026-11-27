@@ -47,6 +47,32 @@ if (ciBuildType != null && ciBuildType !in setOf("release", "debug")) {
 if (ciSigningMode != null && ciBuildType == null) {
     error("nudgey.ci.buildType is required when nudgey.ci.signing is set")
 }
+if (ciBuildType != null && ciSigningMode == null) {
+    error("nudgey.ci.signing is required when nudgey.ci.buildType is set")
+}
+
+val configuredVersionCode = providers.gradleProperty("nudgey.versionCode").orNull
+val distributionVersionCode = when {
+    configuredVersionCode == null -> 1
+    else ->
+        configuredVersionCode.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }
+            ?: error(
+                "nudgey.versionCode must be an integer between 1 and 2100000000 " +
+                    "(got '$configuredVersionCode')",
+            )
+}
+val configuredVersionName = providers.gradleProperty("nudgey.versionName").orNull
+if (
+    configuredVersionName != null &&
+    !Regex("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))?$")
+        .matches(configuredVersionName)
+) {
+    error(
+        "nudgey.versionName must be MAJOR.MINOR or MAJOR.MINOR.PATCH " +
+            "without leading zeros (got '$configuredVersionName')",
+    )
+}
+val distributionVersionName = configuredVersionName ?: "1.0"
 if (ciSigningMode == "signed" && ciBuildType == "release" && !releaseSigningConfigured) {
     error(
         "Signed release build requires NUDGEY_RELEASE_STORE_FILE, " +
@@ -72,8 +98,8 @@ android {
         applicationId = "com.littlebridge.nudgey"
         minSdk = 29
         targetSdk = 37
-        versionCode = providers.gradleProperty("nudgey.versionCode").orNull?.toIntOrNull() ?: 1
-        versionName = providers.gradleProperty("nudgey.versionName").orNull ?: "1.0"
+        versionCode = distributionVersionCode
+        versionName = distributionVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Auth mode flag: open | on_device | provider (override with -Pnudgey.authMode=...)
@@ -101,7 +127,11 @@ android {
         }
         if (releaseSigningConfigured) {
             create("release") {
-                storeFile = file(releaseStorePath!!)
+                val store = rootProject.file(releaseStorePath!!)
+                if (!store.isFile) {
+                    error("Release keystore not found: ${store.absolutePath}")
+                }
+                storeFile = store
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword

@@ -19,6 +19,7 @@ jobs:
   validate:
     name: Validate tag
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       tag: ${{ steps.route.outputs.tag }}
       flavour: ${{ steps.route.outputs.flavour }}
@@ -32,6 +33,7 @@ jobs:
       package_name: ${{ steps.route.outputs.package_name }}
       app_slug: ${{ steps.route.outputs.app_slug }}
       artifact_filename: ${{ steps.route.outputs.artifact_filename }}
+      artifact_name: ${{ steps.artifact_name.outputs.artifact_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -40,6 +42,19 @@ jobs:
 
       - name: Test routing contract
         run: python3 -m unittest discover -s scripts/ci/tests -v
+
+      - name: Test Gradle build wrapper
+        run: bash scripts/ci/tests/test_gradle_ci_build.sh
+
+      - name: Validate artifact retention
+        env:
+          RETENTION: ${{ vars.ANDROID_ARTIFACT_RETENTION_DAYS }}
+        run: |
+          set -euo pipefail
+          if [ -n "${RETENTION:-}" ] && ! [[ "$RETENTION" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::ANDROID_ARTIFACT_RETENTION_DAYS must be a positive integer"
+            exit 1
+          fi
 
       - name: Parse and validate tag
         id: route
@@ -79,22 +94,37 @@ jobs:
                   output.write(f"{key}={value}\n")
           PY
 
+      - name: Emit artifact name
+        id: artifact_name
+        env:
+          BUILD_TYPE: ${{ steps.route.outputs.build_type }}
+          SIGNING: ${{ steps.route.outputs.signing }}
+          VERSION_NAME: ${{ steps.route.outputs.version_name }}
+        run: |
+          echo "artifact_name=nudgey-distribution-${BUILD_TYPE}-${SIGNING}-v${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+
       - name: Verify tag commit is on an approved branch
         env:
           PUBLISH_ELIGIBLE: ${{ steps.route.outputs.publish_eligible }}
+          VERSION_NAME: ${{ steps.route.outputs.version_name }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
-          BRANCHES="$(git branch -r --contains "$GITHUB_SHA" | sed 's/^[[:space:]]*//' | sed '/^$/d')"
+          git fetch --no-tags origin \
+            '+refs/heads/main:refs/remotes/origin/main' \
+            '+refs/heads/development:refs/remotes/origin/development' \
+            '+refs/heads/release/*:refs/remotes/origin/release/*'
+          TAG_COMMIT="$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
+          BRANCHES="$(git branch -r --contains "$TAG_COMMIT" | sed 's/^[[:space:]]*//' | sed '/^$/d')"
           echo "$BRANCHES"
+          RELEASE_BRANCH="release/${VERSION_NAME//./\\.}"
           if [ "$PUBLISH_ELIGIBLE" = "true" ]; then
-            if ! printf '%s\n' "$BRANCHES" | grep -Eq '^origin/(main|release/[^/]+)$'; then
-              echo "::error::Publish-eligible tags must be on origin/main or origin/release/*"
+            if ! printf '%s\n' "$BRANCHES" | grep -Eq "^origin/(main|${RELEASE_BRANCH})$"; then
+              echo "::error::Publish-eligible tags must be on origin/main or origin/${RELEASE_BRANCH}"
               exit 1
             fi
           else
-            if ! printf '%s\n' "$BRANCHES" | grep -Eq '^origin/(main|development|release/[^/]+)$'; then
-              echo "::error::Distribution tags must be on origin/main, origin/development or origin/release/*"
+            if ! printf '%s\n' "$BRANCHES" | grep -Eq "^origin/(main|development|${RELEASE_BRANCH})$"; then
+              echo "::error::Distribution tags must be on origin/main, origin/development or origin/${RELEASE_BRANCH}"
               exit 1
             fi
           fi
@@ -104,6 +134,7 @@ jobs:
     needs: validate
     if: needs.validate.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment:
       name: ${{ needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release' && 'android-signing' || 'artifact-builds' }}
     outputs:
@@ -120,6 +151,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+        with:
+          cache-read-only: true
 
       - name: Provide Firebase configuration
         env:
@@ -132,7 +165,23 @@ jobs:
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
 
+      - name: Validate release verification settings
+        if: needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release'
+        env:
+          UPLOAD_CERT_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
+        run: |
+          if [ -z "${UPLOAD_CERT_SHA256:-}" ]; then
+            echo "::error::ANDROID_UPLOAD_CERT_SHA256 is required for signed release verification"
+            exit 1
+          fi
+
+      - name: Run quality gates
+        run: |
+          ./gradlew :app:testDebugUnitTest testAndroidHostTest :app:lintDebug \
+            --stacktrace
+
       - name: Prepare release signing
+        id: prepare_signing
         if: needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release'
         env:
           KEYSTORE_BASE64: ${{ secrets.NUDGEY_RELEASE_STORE_BASE64 }}
@@ -156,27 +205,7 @@ jobs:
           fi
           keytool -list -keystore "$KEYSTORE" -storepass:env STORE_PASSWORD \
             -alias "$KEY_ALIAS" >/dev/null
-          {
-            echo "NUDGEY_RELEASE_STORE_FILE=$KEYSTORE"
-            echo "NUDGEY_RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
-            echo "NUDGEY_RELEASE_KEY_ALIAS=$KEY_ALIAS"
-            echo "NUDGEY_RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
-
-      - name: Validate release verification settings
-        if: needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release'
-        env:
-          UPLOAD_CERT_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
-        run: |
-          if [ -z "${UPLOAD_CERT_SHA256:-}" ]; then
-            echo "::error::ANDROID_UPLOAD_CERT_SHA256 is required for signed release verification"
-            exit 1
-          fi
-
-      - name: Run quality gates
-        run: |
-          ./gradlew :app:testDebugUnitTest testAndroidHostTest :app:lintDebug \
-            --stacktrace
+          echo "keystore_path=$KEYSTORE" >> "$GITHUB_OUTPUT"
 
       - name: Build selected variant
         env:
@@ -185,6 +214,10 @@ jobs:
           SIGNING: ${{ needs.validate.outputs.signing }}
           VERSION_NAME: ${{ needs.validate.outputs.version_name }}
           VERSION_CODE: ${{ needs.validate.outputs.version_code }}
+          NUDGEY_RELEASE_STORE_FILE: ${{ steps.prepare_signing.outputs.keystore_path }}
+          NUDGEY_RELEASE_STORE_PASSWORD: ${{ needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release' && secrets.NUDGEY_RELEASE_STORE_PASSWORD || '' }}
+          NUDGEY_RELEASE_KEY_ALIAS: ${{ needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release' && secrets.NUDGEY_RELEASE_KEY_ALIAS || '' }}
+          NUDGEY_RELEASE_KEY_PASSWORD: ${{ needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release' && secrets.NUDGEY_RELEASE_KEY_PASSWORD || '' }}
         run: |
           bash scripts/ci/gradle_ci_build.sh \
             --task "$GRADLE_TASK" \
@@ -265,6 +298,7 @@ jobs:
           name: ${{ steps.temp_artifact.outputs.name }}
           path: dist/
           retention-days: 1
+          overwrite: true
           if-no-files-found: error
 
       - name: Remove temporary signing material
@@ -279,8 +313,8 @@ jobs:
     name: Verify artifact
     needs: [validate, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
-      artifact_name: ${{ steps.artifact_name.outputs.artifact_name }}
       sha256: ${{ steps.verify.outputs.sha256 }}
       size: ${{ steps.verify.outputs.size }}
       cert_sha256: ${{ steps.verify.outputs.cert_sha256 }}
@@ -309,7 +343,13 @@ jobs:
             echo "::error::Android SDK build-tools are not available"
             exit 1
           fi
-          BUILD_TOOLS="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          BUILD_TOOLS="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d \
+            | grep -Ev '/[0-9][^/]*-(alpha|beta|rc)[0-9]*$' \
+            | sort -V | tail -1 || true)"
+          if [ -z "$BUILD_TOOLS" ]; then
+            echo "::error::No stable Android build-tools installation was found"
+            exit 1
+          fi
           echo "APKSIGNER=$BUILD_TOOLS/apksigner" >> "$GITHUB_ENV"
           echo "AAPT2=$BUILD_TOOLS/aapt2" >> "$GITHUB_ENV"
           echo "BUILD_TOOLS=$BUILD_TOOLS" >> "$GITHUB_ENV"
@@ -394,9 +434,11 @@ jobs:
           PY
 
       - name: Generate final metadata
+        env:
+          ARTIFACT_FILENAME: ${{ needs.validate.outputs.artifact_filename }}
         run: |
           set -euo pipefail
-          (cd dist && sha256sum "${{ needs.validate.outputs.artifact_filename }}" > SHA256SUMS)
+          (cd dist && sha256sum "$ARTIFACT_FILENAME" > SHA256SUMS)
           python3 - <<'PY'
           import json
           import os
@@ -416,21 +458,18 @@ jobs:
         id: publish_artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: nudgey-distribution-${{ needs.validate.outputs.build_type }}-${{ needs.validate.outputs.signing }}-v${{ needs.validate.outputs.version_name }}
+          name: ${{ needs.validate.outputs.artifact_name }}
           path: dist/
           retention-days: ${{ fromJSON(vars.ANDROID_ARTIFACT_RETENTION_DAYS || '30') }}
+          overwrite: true
           if-no-files-found: error
-
-      - name: Emit artifact name
-        id: artifact_name
-        run: |
-          echo "artifact_name=nudgey-distribution-${{ needs.validate.outputs.build_type }}-${{ needs.validate.outputs.signing }}-v${{ needs.validate.outputs.version_name }}" >> "$GITHUB_OUTPUT"
 
   publish:
     name: Publish to Google Play Closed Testing
     needs: [validate, verify]
     if: needs.validate.outputs.publish_eligible == 'true' && needs.verify.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: google-play-closed-testing
     permissions:
       contents: read
@@ -440,7 +479,6 @@ jobs:
     outputs:
       publication_status: ${{ steps.result.outputs.publication_status }}
       track: ${{ steps.result.outputs.track }}
-      edit_id: ${{ steps.publish.outputs.committedEditId }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -448,8 +486,33 @@ jobs:
       - name: Download verified artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: ${{ needs.verify.outputs.artifact_name }}
+          name: ${{ needs.validate.outputs.artifact_name }}
           path: dist
+
+      - name: Verify downloaded artifact checksum
+        env:
+          EXPECTED_SHA256: ${{ needs.verify.outputs.sha256 }}
+          ARTIFACT_FILENAME: ${{ needs.validate.outputs.artifact_filename }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EXPECTED_SHA256:-}" ]; then
+            echo "::error::Verification checksum is missing"
+            exit 1
+          fi
+          printf '%s  %s\n' "$EXPECTED_SHA256" "dist/$ARTIFACT_FILENAME" | sha256sum --check --status
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          metadata = json.loads(Path("dist/metadata.json").read_text())
+          if metadata.get("verified") is not True:
+              raise SystemExit("Downloaded artifact is not marked verified")
+          if metadata.get("artifact_type") != "aab" or metadata.get("signing") != "signed":
+              raise SystemExit("Downloaded artifact is not a signed AAB")
+          if metadata.get("sha256") != os.environ["EXPECTED_SHA256"]:
+              raise SystemExit("Downloaded artifact checksum differs from verification output")
+          PY
 
       - name: Validate publishing configuration
         env:
@@ -479,17 +542,27 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
 
       - name: Preflight Play destination and version code
+        shell: bash
         env:
           GOOGLE_PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           PACKAGE_NAME: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
           TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
           VERSION_CODE: ${{ needs.validate.outputs.version_code }}
         run: |
+          set -euo pipefail
           python3 scripts/ci/play_preflight.py \
             --package "$PACKAGE_NAME" \
             --track "$TRACK" \
             --version-code "$VERSION_CODE" \
             | tee dist/play-preflight.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path("dist/play-preflight.json").read_text())
+          if data.get("eligible") is not True:
+              raise SystemExit("Google Play preflight did not produce eligible=true")
+          PY
 
       - name: Upload AAB to Closed Testing
         id: publish
@@ -506,17 +579,59 @@ jobs:
 
       - name: Record publication result
         id: result
+        env:
+          TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
         run: |
           {
             echo "publication_status=submitted"
-            echo "track=${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}"
+            echo "track=${TRACK}"
           } >> "$GITHUB_OUTPUT"
+
+      - name: Write publication audit trail
+        if: always()
+        env:
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          PACKAGE_NAME: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
+          VERSION_CODE: ${{ needs.validate.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          payload = {
+              "package": os.environ.get("PACKAGE_NAME", ""),
+              "track": os.environ.get("TRACK", ""),
+              "version_code": int(os.environ["VERSION_CODE"]),
+              "upload_outcome": os.environ.get("PUBLISH_OUTCOME", ""),
+              "workflow_run": os.environ["GITHUB_RUN_ID"],
+          }
+          Path("dist/publication.json").write_text(
+              json.dumps(payload, indent=2, sort_keys=True) + "\n"
+          )
+          PY
+
+      - name: Upload publication audit trail
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nudgey-publication-v${{ needs.validate.outputs.version_name }}
+          path: |
+            dist/play-preflight.json
+            dist/publication.json
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: warn
 
   summary:
     name: Distribution summary
     needs: [validate, build, verify, publish]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Write execution summary
         env:
@@ -529,13 +644,14 @@ jobs:
           VERSION_CODE: ${{ needs.validate.outputs.version_code }}
           PACKAGE_NAME: ${{ needs.validate.outputs.package_name }}
           ARTIFACT_FILENAME: ${{ needs.validate.outputs.artifact_filename }}
-          ARTIFACT_NAME: ${{ needs.verify.outputs.artifact_name }}
+          ARTIFACT_NAME: ${{ needs.validate.outputs.artifact_name }}
           ARTIFACT_SIZE: ${{ needs.verify.outputs.size }}
           ARTIFACT_SHA256: ${{ needs.verify.outputs.sha256 }}
           ARTIFACT_CERT: ${{ needs.verify.outputs.cert_sha256 }}
           PUBLISH_ELIGIBLE: ${{ needs.validate.outputs.publish_eligible }}
           TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
           PUBLICATION_STATUS: ${{ needs.publish.outputs.publication_status }}
+          VALIDATE_RESULT: ${{ needs.validate.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           VERIFY_RESULT: ${{ needs.verify.result }}
           PUBLISH_RESULT: ${{ needs.publish.result }}
@@ -553,17 +669,22 @@ jobs:
           build_type = env("BUILD_TYPE")
           signing = env("SIGNING")
           publish_eligible = env("PUBLISH_ELIGIBLE", "false")
+          validate_result = env("VALIDATE_RESULT")
           verify_result = env("VERIFY_RESULT")
           publish_result = env("PUBLISH_RESULT")
           publication_status = env("PUBLICATION_STATUS")
           debuggable = "true" if build_type == "debug" else "false"
-          if verify_result == "success":
+          if validate_result != "success":
+              upload_status = "SKIPPED — tag validation failed"
+          elif verify_result == "success":
               upload_status = "PASS"
           elif verify_result == "skipped":
               upload_status = "SKIPPED"
           else:
               upload_status = "FAIL"
-          if publish_eligible != "true":
+          if validate_result != "success":
+              publication = "NOT PUBLISHED — tag validation failed"
+          elif publish_eligible != "true":
               publication = "SKIPPED — not eligible"
           elif publish_result == "success":
               publication = "SUBMITTED to Closed Testing; review/tester availability NOT verified"
@@ -580,6 +701,7 @@ jobs:
               quality = f"{env('BUILD_RESULT', 'UNKNOWN')} (see build job)"
           failures = []
           for label, key in (
+              ("validate", "VALIDATE_RESULT"),
               ("build", "BUILD_RESULT"),
               ("verify/upload", "VERIFY_RESULT"),
               ("publish", "PUBLISH_RESULT"),
@@ -607,6 +729,7 @@ jobs:
               f"| Artifact size | {env('ARTIFACT_SIZE')} bytes |",
               f"| SHA-256 | `{env('ARTIFACT_SHA256')}` |",
               f"| Signing certificate SHA-256 | `{env('ARTIFACT_CERT')}` |",
+              f"| Validate | {env('VALIDATE_RESULT')} |",
               f"| Build | {env('BUILD_RESULT')} |",
               f"| Quality gates | {quality} |",
               f"| Artifact upload | {upload_status} |",

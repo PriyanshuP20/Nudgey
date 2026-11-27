@@ -24,10 +24,35 @@ FORBIDDEN_TRACKS = {"production", "beta", "internal", "open", "open-testing"}
 TRACK_RE = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
 PACKAGE_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$")
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+ALLOWED_HOSTS = {"androidpublisher.googleapis.com"}
+LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 
 
 class PreflightError(RuntimeError):
     """The configured Play destination or version cannot be published."""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        raise urllib.error.HTTPError(
+            req.full_url, code, "Play API redirect refused", headers, fp
+        )
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect())
+
+
+def _validate_base_url(base_url: str) -> None:
+    parsed = urllib.parse.urlparse(base_url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme == "https" and host in ALLOWED_HOSTS:
+        return
+    if parsed.scheme == "http" and host in LOOPBACK_HOSTS:
+        return
+    raise PreflightError(
+        "Play API base URL must be https://androidpublisher.googleapis.com "
+        "or a loopback HTTP URL for tests"
+    )
 
 
 def validate_destination(package: str, track: str, version_code: int) -> None:
@@ -64,7 +89,7 @@ def _request_once(
             "Accept": "application/json",
         },
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with _OPENER.open(request, timeout=timeout) as response:
         raw = response.read()
     return json.loads(raw) if raw else {}
 
@@ -109,6 +134,7 @@ def preflight(
     retry_delay: float = 2.0,
 ) -> dict[str, Any]:
     validate_destination(package, track, version_code)
+    _validate_base_url(base_url)
     if not token:
         raise PreflightError("Google Play access token is missing")
 
@@ -123,6 +149,7 @@ def preflight(
             data={},
             timeout=timeout,
             retry_delay=retry_delay,
+            max_attempts=1,
         )
         edit_id = edit.get("id")
         if not edit_id:
@@ -143,12 +170,15 @@ def preflight(
                 f"Track {track!r} is not present in Play; available tracks: {available}"
             )
 
-        version_codes = [
-            int(code)
-            for item in tracks
-            for release in item.get("releases") or []
-            for code in release.get("versionCodes") or []
-        ]
+        try:
+            version_codes = [
+                int(code)
+                for item in tracks
+                for release in item.get("releases") or []
+                for code in release.get("versionCodes") or []
+            ]
+        except (TypeError, ValueError) as error:
+            raise PreflightError("Play API returned an invalid version code") from error
         max_version_code = max(version_codes, default=0)
         if version_code <= max_version_code:
             raise PreflightError(
@@ -173,9 +203,12 @@ def preflight(
                     timeout=timeout,
                     retry_delay=retry_delay,
                 )
-            except PreflightError:
+            except Exception as error:  # noqa: BLE001
                 # Preserve the original failure; a stale read-only edit expires.
-                pass
+                print(
+                    f"warning: could not delete Play edit {edit_id}: {error}",
+                    file=sys.stderr,
+                )
 
 
 def main(argv: list[str] | None = None) -> int:

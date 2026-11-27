@@ -78,6 +78,10 @@ def version_code_for(version_name: str) -> int:
             f"version must be strict MAJOR.MINOR.PATCH without leading zeros: {version_name!r}"
         )
     major, minor, patch = (int(value) for value in match.groups())
+    if minor > 999 or patch > 999:
+        raise VersionError(
+            "minor and patch must be between 0 and 999 so the version code is unambiguous"
+        )
     code = major * 1_000_000 + minor * 1_000 + patch
     if code <= 0:
         raise VersionError("version code must be positive")
@@ -115,7 +119,10 @@ def parse_tag(tag: str) -> Distribution:
     if variant is None:
         raise TagError(f"Unsupported build type/signing combination: {build_type}/{signing}")
 
-    version_code = version_code_for(version_name)
+    try:
+        version_code = version_code_for(version_name)
+    except VersionError as error:
+        raise TagError(str(error)) from error
     artifact_type = variant["artifact_type"]
     publish_eligible = (
         flavour == "prod"

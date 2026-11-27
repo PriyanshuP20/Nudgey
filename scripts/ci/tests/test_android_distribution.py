@@ -1,3 +1,6 @@
+import contextlib
+import io
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -50,12 +53,21 @@ class TagParsingTest(unittest.TestCase):
             " staging-release-signed-v1.0.0",
             "prod-release-signed-v 1.0.0",
             "prod-release-signed-v١.٠.٠",
+            "prod-release-signed-v1.0.10١",
+            "prod-release-signed-v1.0.1000",
+            "prod-release-signed-v1.1000.0",
             "prod_release_signed_v1.0.0",
         ]
         for tag in invalid:
             with self.subTest(tag=tag):
                 with self.assertRaises(distribution.TagError):
                     distribution.parse_tag(tag)
+
+    def test_non_string_tag_is_rejected(self):
+        for value in (None, 123):
+            with self.subTest(value=value):
+                with self.assertRaises(distribution.TagError):
+                    distribution.parse_tag(value)
 
     def test_unsupported_staging_is_rejected_with_clear_error(self):
         with self.assertRaisesRegex(distribution.TagError, "Unsupported flavour: staging"):
@@ -77,6 +89,12 @@ class VersionCodeTest(unittest.TestCase):
         self.assertEqual(distribution.version_code_for("1.4.2"), 1_004_002)
         self.assertEqual(distribution.version_code_for("2.0.0"), 2_000_000)
         self.assertEqual(distribution.version_code_for("2099.999.999"), 2_099_999_999)
+        self.assertEqual(distribution.version_code_for("1.999.999"), 1_999_999)
+
+    def test_version_codes_are_injective_within_the_supported_range(self):
+        versions = ["1.0.0", "1.0.1", "1.0.999", "1.1.0", "1.999.0", "2.0.0", "2099.999.999"]
+        codes = [distribution.version_code_for(version) for version in versions]
+        self.assertEqual(len(codes), len(set(codes)))
 
     def test_invalid_versions_are_rejected(self):
         for version in (
@@ -91,11 +109,47 @@ class VersionCodeTest(unittest.TestCase):
             "1.2.-1",
             "1.2.3 ",
             "2100.0.1",
+            "1.0.1000",
+            "1.1000.0",
+            "1.0.10١",
             "0.0.0",
         ):
             with self.subTest(version=version):
                 with self.assertRaises(distribution.VersionError):
                     distribution.version_code_for(version)
+
+    def test_non_string_version_is_rejected(self):
+        for value in (None, 123):
+            with self.subTest(value=value):
+                with self.assertRaises(distribution.VersionError):
+                    distribution.version_code_for(value)
+
+    def test_cli_parse_and_version_code(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(
+                distribution.main(
+                    ["parse", "--tag", "prod-release-signed-v1.1.0"]
+                ),
+                0,
+            )
+        parsed = json.loads(output.getvalue())
+        self.assertEqual(parsed["version_code"], 1001000)
+        self.assertTrue(parsed["publish_eligible"])
+        self.assertEqual(parsed["artifact_filename"], "nudgey-prod-release-signed-v1.1.0.aab")
+
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(
+                distribution.main(["version-code", "--version", "1.4.2"]), 0
+            )
+        self.assertEqual(json.loads(output.getvalue())["version_code"], 1004002)
+
+    def test_cli_returns_two_on_invalid_input(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(
+                distribution.main(["parse", "--tag", "not-a-tag"]), 2
+            )
 
     def test_artifact_filename(self):
         parsed = distribution.parse_tag("prod-release-signed-v1.4.2")

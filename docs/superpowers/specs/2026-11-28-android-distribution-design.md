@@ -22,7 +22,7 @@ Add an independent, tag-triggered Android distribution pipeline that builds, ver
 
 ### `prod` stays a distribution label
 
-No Gradle flavour is added. The routing table maps `prod` to the existing `bundleRelease`, `assembleRelease` and `assembleDebug` tasks. This preserves all existing task names, test tasks, local variants and CI. Future `staging` is rejected until it has an explicit config entry and, if needed, a real Gradle flavour.
+No Gradle flavour is added. The routing table maps `prod` to the existing `bundleRelease`, `assembleRelease` and `assembleDebug` tasks. This preserves all existing task names, test tasks, local variants and CI. The existing `ci.yml` gains a small, secretless job that runs the new script tests on pull requests; it is additive, not a replacement. Future `staging` is rejected until it has an explicit config entry and, if needed, a real Gradle flavour.
 
 ### Signing
 
@@ -33,7 +33,7 @@ No Gradle flavour is added. The routing table maps `prod` to the existing `bundl
 
 ### Version code
 
-`versionName` comes from the tag. `versionCode = major*1_000_000 + minor*1_000 + patch`; it must be positive and at most `2_100_000_000`. Malformed, leading-zero or out-of-range versions fail. Reruns of the same tag are idempotent; Google Play rejects a version code that is not greater than the published maximum. A Play API preflight checks the configured track and current maximum before upload.
+`versionName` comes from the tag. `versionCode = major*1_000_000 + minor*1_000 + patch`; `minor` and `patch` are bounded to `0..999` so the mapping is injective, and the code must be positive and at most `2_100_000_000`. Malformed, leading-zero, out-of-range or oversized versions fail. The first tag-built upload jumps above the existing small Play codes; this transition and its effect on manual uploads/server version gates are documented in `docs/ANDROID_DISTRIBUTION.md`. Reruns of the same tag are idempotent; Google Play rejects a version code that is not greater than the published maximum. A Play API preflight checks the configured track and current maximum before upload.
 
 ### Publishing
 
@@ -43,7 +43,7 @@ Only `prod-release-signed` produces an AAB and is publish-eligible. The publish 
 
 `.github/workflows/android-distribution.yml` triggers on `prod-*` tags only:
 
-1. **validate** — run parser/unit tests, parse the tag, emit job outputs.
+1. **validate** — run parser/verifier/preflight/wrapper tests, verify the tagged commit is on `main`, `development` or the matching `release/X.Y.Z` branch, parse the tag, emit job outputs.
 2. **build** — prepare config/signing, run unit tests + lint, build the selected variant.
 3. **verify** — download the temporary artifact, verify type/signature/package/version/debuggable/checksum, emit final artifact + metadata.
 4. **upload** — final GitHub Actions artifact (implemented in verify after validation).

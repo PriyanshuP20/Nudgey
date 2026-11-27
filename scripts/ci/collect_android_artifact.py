@@ -19,7 +19,7 @@ def find_artifact(outputs_dir: Path, artifact_type: str) -> Path:
     extension = f".{artifact_type}"
     candidates = sorted(
         path
-        for path in outputs_dir.rglob(f"*{extension}")
+        for path in outputs_dir.rglob("*")
         if path.is_file() and path.suffix.lower() == extension
     )
     label = artifact_type.upper()

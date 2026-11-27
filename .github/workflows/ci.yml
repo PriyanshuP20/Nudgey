@@ -117,6 +117,21 @@ jobs:
             app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
 
+  ci-scripts:
+    name: CI scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Unit test distribution scripts
+        run: python3 -m unittest discover -s scripts/ci/tests -v
+
+      - name: Test Gradle CI wrapper
+        run: bash scripts/ci/tests/test_gradle_ci_build.sh
+
   backend:
     runs-on: ubuntu-latest
     steps:

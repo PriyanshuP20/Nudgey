@@ -4,7 +4,7 @@
 
 ## Architecture
 
-`.github/workflows/android-distribution.yml` is an independent workflow. It does not replace or modify `.github/workflows/ci.yml`.
+`.github/workflows/android-distribution.yml` is an independent workflow. It does not replace `.github/workflows/ci.yml`; that workflow gains a small, secretless `ci-scripts` job so the distribution routing, verification and preflight tests run on every pull request instead of only at tag time.
 
 ```text
 prod-* tag
@@ -19,7 +19,7 @@ validate ──► build ──► verify ──► upload final artifact
 
 Jobs:
 
-1. **validate** — runs routing unit tests, parses the tag and emits job outputs. Malformed tags fail before any build starts.
+1. **validate** — runs routing/verification/preflight tests and the shell wrapper test, checks artifact retention, parses the tag, verifies the tagged commit is on an approved branch, and emits job outputs. Malformed tags fail before any build starts.
 2. **build** — validates Firebase/signing inputs, runs unit tests + lint, builds one variant, collects exactly one artifact, uploads a short-lived temporary artifact.
 3. **verify** — downloads the temporary artifact, verifies type, package, version, debuggable state, signature and certificate; generates checksums/metadata; uploads the final artifact.
 4. **publish** — environment-gated; runs only for `prod-release-signed`; performs a read-only Play preflight and uploads the AAB to the configured Closed Testing track.
@@ -53,10 +53,19 @@ Supported matrix:
   - `1.0.0` → `1000000`
   - `1.4.2` → `1004002`
   - `2.0.0` → `2000000`
+- `minor` and `patch` must be between `0` and `999`. This keeps the encoding injective: without the bound, `1.0.1000` and `1.1.0` both map to `1001000`.
 - The maximum accepted code is `2_100_000_000`.
-- Malformed, leading-zero, zero and overflowing versions fail closed.
+- Malformed, leading-zero, zero, out-of-range and overflowing versions fail closed.
 - Rerunning the same tag produces the same code. Google Play rejects duplicate/lower codes; the Play preflight also checks the current maximum across all tracks before uploading.
 - Do not use the GitHub run number as the version code.
+
+### Transition from the existing Play version codes
+
+The first tag-built upload uses a code above `1_000_000`. Google Play already has small codes (`1.0.0` / code `3`, with `gradle.properties` currently carrying `4`/`5`). After the first tag-built upload:
+
+- Manual uploads using the small `gradle.properties` codes can no longer be accepted by Play; every later upload must use a higher tag-derived code.
+- Server-driven update gates and feature-flag version bounds are numeric. If they still use small codes, tag-built releases will be treated as newer than those thresholds. Rescale the server configuration in the same release window.
+- This is intentional and irreversible for a given Play app. Confirm the policy values before pushing the first `prod-release-signed` tag.
 
 ## Required GitHub secrets
 
@@ -69,7 +78,7 @@ Store credentials as environment secrets on the environments named below. Reposi
 | `NUDGEY_RELEASE_KEY_ALIAS` | `android-signing` / build | Upload key alias |
 | `NUDGEY_RELEASE_KEY_PASSWORD` | `android-signing` / build | Upload key password |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | `google-play-closed-testing` / publish | Play Developer API service-account JSON |
-| `GOOGLE_SERVICES_JSON` | build | Real Firebase Android config for distribution artifacts |
+| `GOOGLE_SERVICES_JSON` | `android-signing` and `artifact-builds` (or repository-level) / build | Real Firebase Android config for distribution artifacts |
 
 The existing Gradle release-signing env names are reused:
 
@@ -83,6 +92,8 @@ NUDGEY_RELEASE_KEY_PASSWORD
 The workflow decodes `NUDGEY_RELEASE_STORE_BASE64` into `$RUNNER_TEMP` and sets `NUDGEY_RELEASE_STORE_FILE` for Gradle. The temporary keystore is removed even when the build fails.
 
 **Debug-signed exception:** `prod-debug-signed` uses the committed `keystores/debug.keystore`, because the Firebase OAuth client is registered against that certificate. It does not consume the upload keystore. `prod-debug-unsigned` overrides debug signing and contains no certificate.
+
+The debug keystore is public. A `prod-debug-signed` APK is debuggable and anyone can produce a same-package APK with the same signature, so treat these artifacts as internal test builds only. Do not install them on devices that also receive production uploads, and do not describe them as release-signed.
 
 ## Required GitHub variables
 
@@ -185,7 +196,9 @@ Unsigned debug APK:
   -Pnudgey.versionName=1.1.0 -Pnudgey.versionCode=1001000
 ```
 
-Without the CI properties, local Android Studio and Gradle behaviour is unchanged.
+Without the CI properties and without `NUDGEY_RELEASE_*` in the environment, local Android Studio and Gradle behaviour is unchanged. If those four environment variables are exported, a plain `assembleRelease` still signs with that keystore, as it did before this workflow existed; unset them for an unsigned local release.
+
+Unsigned APKs are structural verification artifacts, not installable builds: Android rejects them at install time. Signed debug APKs use the same application ID as a Play installation, so installing one over a Play build fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`; uninstall the Play build first or use a separate test device.
 
 ## Artifact naming
 
@@ -272,12 +285,12 @@ Tags must be unique. Deleting and re-pushing a tag is not a supported retry mech
 
 ### Branch validation
 
-The validate job fetches all remote branches and requires the tagged commit to be contained in an approved branch:
+The validate job fetches `main`, `development` and `release/*`, then requires the tagged commit to be contained in an approved branch:
 
-- **Publish-eligible tags** (`prod-release-signed-*`) must be on `origin/main` or `origin/release/*`.
+- **Publish-eligible tags** (`prod-release-signed-vX.Y.Z`) must be on `origin/main` or the exact `origin/release/X.Y.Z` branch.
 - **Artifact-only tags** may also be on `origin/development`.
 
-A tag on a feature branch, an unmerged commit, or a detached commit fails before the build starts. Use repository tag rulesets/history protection as the second layer.
+A tag on a feature branch, an unmerged commit, an unrelated release branch, or a detached commit fails before the build starts. Branch containment is not a substitute for review: also use repository tag rulesets and protected branches so only release maintainers can create `prod-*` tags.
 
 ## Downloading artifacts
 
@@ -287,12 +300,12 @@ From the workflow run:
 gh run download <run-id> -n nudgey-distribution-release-signed-v1.1.0
 ```
 
-Or open the run URL shown in the summary and download the artifact. The summary also lists the temporary artifact location; the final artifact is the verified bundle.
+Or open the run URL shown in the summary and download the artifact. The summary lists the final artifact name, size, SHA-256 and signing certificate; the final artifact bundle is the verified one.
 
 ## Reruns and recovery
 
-- Re-running a failed build/verify job re-uploads the artifact; Google Play publication is not automatically retried after a failure.
-- If the Play upload succeeded but a later step failed, re-running the workflow will likely fail the preflight because the version code already exists. Inspect the Play Console track/release state before retrying.
+- Artifact uploads use `overwrite: true` with deterministic per-run names, so re-running failed jobs in the same workflow run can replace the artifact. A partial re-run of `verify` does not rebuild the APK/AAB; it re-downloads the one-day temporary artifact. Re-run **all jobs** to rebuild after the temporary artifact has expired.
+- If the Play upload succeeded but a later step failed, re-running the workflow will likely fail the preflight because the version code already exists. Inspect the Play Console track/release state before retrying; do not re-run `publish` blindly.
 - If the Play upload may have succeeded, do not blindly retry. Check the track in Play Console and the workflow summary.
 - GitHub concurrency prevents simultaneous runs for the same tag and serializes publication per package/track, but it is not a durable FIFO release queue. A pending run may be replaced; verify the actual Play state.
 - Build/verification artifacts are uploaded before publication; a publication failure does not delete the artifact.
@@ -317,8 +330,12 @@ Add a `staging` entry to `scripts/ci/android_distribution.py` only when a stagin
 | Tag does not match | Use `<flavour>-<release|debug>-<signed|unsigned>-vMAJOR.MINOR.PATCH` |
 | Unsupported flavour | Only `prod` is configured |
 | Version code not greater | The semver code or tag version conflicts with Play; use a newer version |
+| `minor`/`patch` above 999 | Use a semver within the supported encoding; see Version management |
+| Tag not on an approved branch | Move the tag to `main`, `development` or the matching `release/X.Y.Z` branch |
 | Track not present | Fix `GOOGLE_PLAY_CLOSED_TRACK`; no fallback |
+| `GOOGLE_SERVICES_JSON` missing | Add it to `android-signing` and `artifact-builds`, or as a repository secret |
 | Missing signing secret | Add the `NUDGEY_RELEASE_*` environment secrets |
+| Invalid artifact retention | Set `ANDROID_ARTIFACT_RETENTION_DAYS` to a positive integer |
 | Keystore/password/alias failure | Re-encode the keystore, verify alias/password locally |
 | Certificate mismatch | Check `ANDROID_UPLOAD_CERT_SHA256` against the upload certificate |
 | Unsigned APK has a signer | Check the `nudgey.ci.signing=unsigned` property and build type override |
@@ -335,24 +352,31 @@ Add a `staging` entry to `scripts/ci/android_distribution.py` only when a stagin
 - The publish job compares `GOOGLE_PLAY_PACKAGE_NAME` with the verified artifact package; a mismatch fails before upload.
 - `ANDROID_UPLOAD_CERT_SHA256` is checked before the release build, so a missing verification fingerprint fails before expensive compilation.
 - Unsigned and debug-signed jobs never decode the upload keystore.
-- The upload keystore is decoded into `$RUNNER_TEMP` with `umask 077` and deleted in an `always()` cleanup step.
+- The keystore is decoded only after unit tests/lint, into `$RUNNER_TEMP` with `umask 077`, and its passwords are supplied only to the Gradle build step (not exported to later steps). It is deleted in an `always()` cleanup step.
 - `app/google-services.json` is written for the build and removed in cleanup; it is never uploaded.
-- All third-party actions are pinned to commit SHAs.
+- All third-party actions are pinned to commit SHAs. Jobs have explicit timeouts.
 - The tag is validated by Python and passed through environment variables; it is never interpolated directly into shell commands.
+- The Play preflight runs with `bash`/`pipefail`, asserts `eligible: true`, and must succeed before the upload step.
+- The publish job re-checks the downloaded artifact's SHA-256 and `metadata.json` before uploading it.
+- Release builds use `--no-build-cache` so a cached task output cannot substitute for a rebuild of the tagged commit.
 - Use repository tag rulesets to restrict who can create/push `prod-*` tags, and environment protection rules for `android-signing`/`google-play-closed-testing`.
 - Do not add production/internal/open track publishing to this workflow.
 - Do not push release tags or perform a real Play publication during development verification.
+
+## Known repository-level limitation
+
+The distribution build runs `:app:testDebugUnitTest`, `testAndroidHostTest` and `:app:lintDebug`. It does not duplicate `ci.yml`'s localization-key, themed-colour and hardcoded-text checks. At the time of implementation those checks fail on `development` because of pre-existing missing translations, one raw colour and three hardcoded strings. Cut publish tags from a green `main` or release commit; fix those checks separately rather than weakening them or making the distribution workflow bypass its own quality gate.
 
 ## Verification status
 
 Verified locally:
 
-- Tag routing and version-code unit tests.
+- 83 Python tests covering tag routing, version-code bounds, artifact collection, APK/AAB verification (including negative identity/certificate paths), Play preflight retries/cleanup, Gradle property contracts, and workflow contracts.
 - Gradle unsigned debug/release builds; no signing certificate.
 - Gradle signed debug with the committed debug key.
 - Gradle signed release AAB with a throwaway key; `jarsigner`, `keytool` and `bundletool` verification.
-- Artifact collection/verification scripts and Play preflight unit tests.
-- `actionlint` and workflow contract tests.
+- The shell build wrapper rejects invalid task/build-type/signing combinations.
+- `actionlint` on both workflows.
 
 Not verified (requires manual setup/credentials):
 
