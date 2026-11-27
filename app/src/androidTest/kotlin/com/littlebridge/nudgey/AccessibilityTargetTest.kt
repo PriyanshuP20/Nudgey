@@ -2,14 +2,14 @@ package com.littlebridge.nudgey
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -67,7 +67,7 @@ class AccessibilityTargetTest {
         waitForTag("focus_screen")
         assertMinTarget("focus_close")
         assertMinTarget("focus_pause_resume")
-        node("focus_pause_resume").performScrollTo().performClick()
+        node("focus_pause_resume").performClick()
         waitForNoTag("focus_intention_card")
 
         node("focus_close").performClick()
@@ -84,6 +84,7 @@ class AccessibilityTargetTest {
         node("nav_settings").performClick()
         waitForTag("settings_back")
         assertMinTarget("settings_back")
+        node("settings_appearance").performScrollTo()
         assertMinTarget("settings_appearance")
 
         node("nav_missions").performClick()
@@ -111,15 +112,11 @@ class AccessibilityTargetTest {
 
         node("home_see_all_activities").performClick()
         waitForTag("activity_featured")
-        var attempts = 0
-        while (!hasTag("activity_favorite") && attempts < 2) {
-            composeRule.onNodeWithTag("activity_landing", useUnmergedTree = true)
-                .performTouchInput { swipeUp() }
-            composeRule.waitForIdle()
-            attempts++
-        }
+        composeRule.onNodeWithTag("activity_landing_list")
+            .performScrollToNode(hasTestTag("activity_favorite"))
+        composeRule.waitForIdle()
         waitForTag("activity_favorite")
-        assertMinTarget("activity_favorite")
+        assertVisibleMinTarget("activity_favorite")
     }
 
     private fun launchApp() {
@@ -154,6 +151,26 @@ class AccessibilityTargetTest {
             val bounds = node.boundsInRoot
             assertTrue(
                 "$tag target ${bounds.width}×${bounds.height}px is below 48dp " +
+                    "(minimum ${minimumPx}px at density $density)",
+                bounds.width >= minimumPx && bounds.height >= minimumPx,
+            )
+        }
+    }
+
+    /**
+     * Tags on list items can have off-screen semantics nodes with zero bounds.
+     * Only visible/laid-out targets are actionable, so ignore the empty ones.
+     */
+    private fun assertVisibleMinTarget(tag: String) {
+        val nodes = composeRule.onAllNodesWithTag(tag, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .filter { it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f }
+        assertTrue("No visible semantics node for $tag", nodes.isNotEmpty())
+        val minimumPx = 48f * density - 1f
+        nodes.forEach { node ->
+            val bounds = node.boundsInRoot
+            assertTrue(
+                "$tag visible target ${bounds.width}×${bounds.height}px is below 48dp " +
                     "(minimum ${minimumPx}px at density $density)",
                 bounds.width >= minimumPx && bounds.height >= minimumPx,
             )

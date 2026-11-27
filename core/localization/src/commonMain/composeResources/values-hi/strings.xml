@@ -204,6 +204,10 @@
     <string name="home_profile">प्रोफ़ाइल</string>
     <string name="home_coming_soon">यह जल्द आ रहा है।</string>
     <string name="home_all_caught_up">अभी कोई नई सूचना नहीं है।</string>
+    <string name="home_app_limits_title">ध्यान भटकाने वाले ऐप्स सीमित करें</string>
+    <string name="home_app_limits_subtitle">रोज़ की सीमा तय करें और भटकने से पहले एक हल्का संकेत पाएं।</string>
+    <string name="home_app_limits_manage">प्रबंधित करें</string>
+    <string name="home_app_limits_more">+%1$d</string>
     <string name="nav_missions">मिशन</string>
     <string name="nav_progress">प्रगति</string>
 
@@ -526,7 +530,15 @@
     <string name="app_limits_subtitle">जो ऐप्स आपको खींचते हैं उन्हें चुनें और रोज़ का बजट दें।</string>
     <string name="app_limits_add">ऐप सीमा जोड़ें</string>
     <string name="app_limits_empty_title">अभी कोई सीमा नहीं</string>
-    <string name="app_limits_empty_body">शुरू करने के लिए एक ऐप चुनें। बाद में और जोड़ सकते हैं।</string>
+    <string name="app_limits_empty_body">कुछ ध्यान भटकाने वाले ऐप्स जोड़ें और Nudgey आपके रोज़ के बजट से पहले धीरे से याद दिलाएगा।</string>
+    <string name="app_limits_popular_title">या कोई लोकप्रिय ऐप आज़माएँ</string>
+    <string name="app_limits_how_title">यह कैसे काम करता है</string>
+    <string name="app_limits_how_pick_title">ऐप चुनें</string>
+    <string name="app_limits_how_pick_body">वे ऐप्स चुनें जो आपका ध्यान भटकाते हैं।</string>
+    <string name="app_limits_how_limit_title">सीमा तय करें</string>
+    <string name="app_limits_how_limit_body">हर ऐप के लिए रोज़ का बजट तय करें।</string>
+    <string name="app_limits_how_nudge_title">याददेहानी पाएँ</string>
+    <string name="app_limits_how_nudge_body">सीमा के करीब आने पर Nudgey धीरे से याद दिलाएगा।</string>
     <string name="app_limits_usage">%1$d में से %2$d मिनट इस्तेमाल</string>
     <string name="app_limits_time_left">आज %1$d मिनट बाकी</string>
     <string name="app_limits_rules_count_one">1 ऐप सीमित</string>
@@ -536,6 +548,13 @@
     <string name="app_limits_mode_nudge_desc">सीमा के बाद नरम याददेहानी।</string>
     <string name="app_limits_mode_prevent_desc">सीमा के बाद ऐप रोकें।</string>
     <string name="app_limits_limit_label">रोज़ की सीमा</string>
+    <string name="app_limits_mode_section">जब आपकी सीमा पूरी हो</string>
+    <string name="app_limits_pick_subtitle">रोज़ की सीमा चुनें</string>
+    <string name="app_limits_stepper_hint">अपनी रोज़ की सीमा 5 मिनट के चरणों में बदलें</string>
+    <string name="app_limits_decrease">रोज़ की सीमा घटाएँ</string>
+    <string name="app_limits_increase">रोज़ की सीमा बढ़ाएँ</string>
+    <string name="app_limits_section_limits">आपकी ऐप सीमाएँ</string>
+    <string name="app_limits_reset_note">आपकी रोज़ की सीमाएँ हर दिन रीसेट होती हैं</string>
     <string name="app_limits_pause_label">खोलने से पहले रुकें</string>
     <string name="app_limits_pause_desc">ऐप खोलने से पहले छोटा विराम।</string>
     <string name="app_limits_edit_title">सीमा बदलें</string>
@@ -547,10 +566,11 @@
     <string name="app_limits_delete">सीमा हटाएँ</string>
     <string name="app_limits_cancel">रद्द करें</string>
     <string name="app_limits_permission_usage_title">उपयोग की पहुँच दें</string>
-    <string name="app_limits_permission_usage_body">चुने ऐप्स में आज का समय मापने के लिए Usage Access चाहिए। डेटा इस डिवाइस पर रहता है।</string>
+    <string name="app_limits_permission_usage_body">अपने चुने ऐप्स में बिताया समय मापने के लिए Nudgey को Usage Access चाहिए। आपका उपयोग डेटा इस डिवाइस पर रहता है।</string>
     <string name="app_limits_permission_overlay_title">अन्य ऐप्स के ऊपर दिखाने दें</string>
-    <string name="app_limits_permission_overlay_body">चुने ऐप पर विराम स्क्रीन दिखाने के लिए यह चाहिए।</string>
+    <string name="app_limits_permission_overlay_body">जब आप तय की गई सीमा तक पहुँचें, Nudgey को ऐप के ऊपर अपनी पॉज़ स्क्रीन दिखाने दें।</string>
     <string name="app_limits_permission_action">सेटिंग्स खोलें</string>
+    <string name="app_limits_permission_badge">अनुमति चाहिए</string>
     <string name="app_limits_monitoring">निगरानी चालू है</string>
     <string name="app_limits_permissions_needed">अनुमतियाँ चाहिए</string>
     <string name="app_limits_global_on">सीमाएँ चालू हैं</string>

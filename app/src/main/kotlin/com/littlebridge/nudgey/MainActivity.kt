@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.ForestAmbientFireflies
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
+import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
@@ -151,6 +153,16 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                 )
                                 else -> NudgeyApp()
                             }
+                        }
+                        if (!showSplash) {
+                            OceanAmbientBubbles(
+                                modifier = Modifier.matchParentSize(),
+                                alphaScale = if (showValueProps) 0.35f else 0.55f,
+                            )
+                            ForestAmbientFireflies(
+                                modifier = Modifier.matchParentSize(),
+                                alphaScale = if (showValueProps) 0.35f else 0.55f,
+                            )
                         }
                         AppPolicyGate()
                     }

@@ -204,6 +204,10 @@
     <string name="home_profile">Perfil</string>
     <string name="home_coming_soon">Muy pronto.</string>
     <string name="home_all_caught_up">No tienes novedades.</string>
+    <string name="home_app_limits_title">Limita las apps que te distraen</string>
+    <string name="home_app_limits_subtitle">Pon un límite diario y recibe un aviso antes de perder el rumbo.</string>
+    <string name="home_app_limits_manage">Gestionar</string>
+    <string name="home_app_limits_more">+%1$d</string>
     <string name="nav_missions">Misiones</string>
     <string name="nav_progress">Progreso</string>
 
@@ -526,7 +530,15 @@
     <string name="app_limits_subtitle">Elige las apps que te atrapan y dales un presupuesto diario.</string>
     <string name="app_limits_add">Añadir límite</string>
     <string name="app_limits_empty_title">Aún no hay límites</string>
-    <string name="app_limits_empty_body">Elige una app para empezar. Puedes añadir más después.</string>
+    <string name="app_limits_empty_body">Añade algunas apps que te distraigan y Nudgey te avisará suavemente antes de que se agote tu presupuesto diario.</string>
+    <string name="app_limits_popular_title">O prueba con una app popular</string>
+    <string name="app_limits_how_title">Cómo funciona</string>
+    <string name="app_limits_how_pick_title">Elige la app</string>
+    <string name="app_limits_how_pick_body">Elige las apps que te distraen.</string>
+    <string name="app_limits_how_limit_title">Pon un límite</string>
+    <string name="app_limits_how_limit_body">Dale a cada app un presupuesto diario.</string>
+    <string name="app_limits_how_nudge_title">Recibe un aviso</string>
+    <string name="app_limits_how_nudge_body">Nudgey te avisa suavemente cuando te acerques al límite.</string>
     <string name="app_limits_usage">%1$d de %2$d min usados</string>
     <string name="app_limits_time_left">Quedan %1$d min hoy</string>
     <string name="app_limits_rules_count_one">1 app limitada</string>
@@ -536,6 +548,13 @@
     <string name="app_limits_mode_nudge_desc">Aviso suave al llegar al límite.</string>
     <string name="app_limits_mode_prevent_desc">Bloquea la app al llegar al límite.</string>
     <string name="app_limits_limit_label">Límite diario</string>
+    <string name="app_limits_mode_section">CUANDO SE ALCANCE TU LÍMITE</string>
+    <string name="app_limits_pick_subtitle">Elige un límite diario</string>
+    <string name="app_limits_stepper_hint">Ajusta tu límite diario en pasos de 5 minutos</string>
+    <string name="app_limits_decrease">Reducir el límite diario</string>
+    <string name="app_limits_increase">Aumentar el límite diario</string>
+    <string name="app_limits_section_limits">TUS LÍMITES DE APPS</string>
+    <string name="app_limits_reset_note">Tus límites diarios se reinician cada día</string>
     <string name="app_limits_pause_label">Pausa al abrir</string>
     <string name="app_limits_pause_desc">Una pausa breve antes de abrir la app.</string>
     <string name="app_limits_edit_title">Editar límite</string>
@@ -547,10 +566,11 @@
     <string name="app_limits_delete">Eliminar límite</string>
     <string name="app_limits_cancel">Cancelar</string>
     <string name="app_limits_permission_usage_title">Permitir acceso de uso</string>
-    <string name="app_limits_permission_usage_body">Nudgey necesita el acceso de uso para medir el tiempo de hoy en tus apps. Los datos se quedan en este dispositivo.</string>
+    <string name="app_limits_permission_usage_body">Nudgey necesita el acceso de uso para medir el tiempo en tus apps elegidas. Tus datos de uso se quedan en este dispositivo.</string>
     <string name="app_limits_permission_overlay_title">Permitir mostrarse sobre otras apps</string>
-    <string name="app_limits_permission_overlay_body">Nudgey necesita esto para mostrar la pausa sobre la app elegida.</string>
+    <string name="app_limits_permission_overlay_body">Permite que Nudgey muestre su pantalla de pausa sobre una app cuando alcances un límite.</string>
     <string name="app_limits_permission_action">Abrir ajustes</string>
+    <string name="app_limits_permission_badge">Permiso necesario</string>
     <string name="app_limits_monitoring">El seguimiento está activo</string>
     <string name="app_limits_permissions_needed">Faltan permisos</string>
     <string name="app_limits_global_on">Los límites están activos</string>

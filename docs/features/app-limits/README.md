@@ -43,6 +43,14 @@ Documentation for the doomscroll-limits feature (backlog FEAT-32).
 Accessibility fast-detect, the multi-step setup wizard, weekly insight, grouped/per-weekday limits,
 hold-to-confirm Continue in PREVENT, and TalkBack/200% text/large-tablet screenshot passes.
 
+### Screenshots
+
+The refreshed Home discovery card, no-limits state, limit editor, permission cards and populated
+rules list are captured in [`docs/screenshots/app-limits/`](../../screenshots/app-limits/) in Forest
+and Ocean on the SM-X115, plus compact phone-width layouts. The folder also keeps the open-pause,
+nudge, gate and limit-reached overlay captures. Ocean Light/White polish, 200% text, RTL and
+reduced-motion passes remain pending.
+
 ## One-paragraph summary
 
 Nudgey lets users choose distracting apps, set daily time limits, and intervene when they are

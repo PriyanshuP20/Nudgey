@@ -167,6 +167,7 @@ fun HomeScreen(
     appLimitsCount: Int = 0,
     appLimitsRemainingMinutes: Int = 0,
     appLimitsTotalMinutes: Int = 0,
+    appLimitsApps: List<String> = emptyList(),
     onAppLimitsClick: () -> Unit = {},
 ) {
     val theme = nudgeyTheme()
@@ -265,6 +266,7 @@ fun HomeScreen(
                                     count = appLimitsCount,
                                     remainingMinutes = appLimitsRemainingMinutes,
                                     totalMinutes = appLimitsTotalMinutes,
+                                    apps = appLimitsApps,
                                     onClick = onAppLimitsClick,
                                     backdrop = homeBackdrop,
                                 )
@@ -316,6 +318,7 @@ fun HomeScreen(
                             count = appLimitsCount,
                             remainingMinutes = appLimitsRemainingMinutes,
                             totalMinutes = appLimitsTotalMinutes,
+                            apps = appLimitsApps,
                             onClick = onAppLimitsClick,
                             backdrop = homeBackdrop,
                         )

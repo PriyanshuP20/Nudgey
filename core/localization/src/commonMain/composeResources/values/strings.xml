@@ -247,6 +247,10 @@
     <string name="home_profile">Profile</string>
     <string name="home_coming_soon">This is coming soon.</string>
     <string name="home_all_caught_up">You\u2019re all caught up.</string>
+    <string name="home_app_limits_title">Limit distracting apps</string>
+    <string name="home_app_limits_subtitle">Set a daily limit and get nudged before you drift.</string>
+    <string name="home_app_limits_manage">Manage</string>
+    <string name="home_app_limits_more">+%1$d</string>
     <string name="nav_missions">Missions</string>
     <string name="nav_progress">Progress</string>
 
@@ -570,7 +574,15 @@
     <string name="app_limits_subtitle">Choose the apps that pull you in, then give them a daily budget.</string>
     <string name="app_limits_add">Add app limit</string>
     <string name="app_limits_empty_title">No app limits yet</string>
-    <string name="app_limits_empty_body">Pick one app to start. You can add more later.</string>
+    <string name="app_limits_empty_body">Add a few distracting apps and Nudgey will gently nudge you before your daily budget runs out.</string>
+    <string name="app_limits_popular_title">Or try a popular app</string>
+    <string name="app_limits_how_title">How it works</string>
+    <string name="app_limits_how_pick_title">Pick app</string>
+    <string name="app_limits_how_pick_body">Choose the apps that distract you.</string>
+    <string name="app_limits_how_limit_title">Set limit</string>
+    <string name="app_limits_how_limit_body">Give each app a daily budget.</string>
+    <string name="app_limits_how_nudge_title">Get nudged</string>
+    <string name="app_limits_how_nudge_body">Nudgey gives a gentle nudge as you near your limit.</string>
     <string name="app_limits_usage">%1$d of %2$d min used</string>
     <string name="app_limits_time_left">%1$d min left today</string>
     <string name="app_limits_rules_count_one">1 app limited</string>
@@ -580,6 +592,13 @@
     <string name="app_limits_mode_nudge_desc">Pause with a nudge after the limit.</string>
     <string name="app_limits_mode_prevent_desc">Gate the app after the limit.</string>
     <string name="app_limits_limit_label">Daily limit</string>
+    <string name="app_limits_mode_section">WHEN YOUR LIMIT IS REACHED</string>
+    <string name="app_limits_pick_subtitle">Choose a daily limit</string>
+    <string name="app_limits_stepper_hint">Adjust your daily budget in 5-minute steps</string>
+    <string name="app_limits_decrease">Decrease daily limit</string>
+    <string name="app_limits_increase">Increase daily limit</string>
+    <string name="app_limits_section_limits">YOUR APP LIMITS</string>
+    <string name="app_limits_reset_note">Your daily limits reset each day</string>
     <string name="app_limits_pause_label">Open pause</string>
     <string name="app_limits_pause_desc">A short pause before the app opens.</string>
     <string name="app_limits_edit_title">Edit app limit</string>
@@ -591,10 +610,11 @@
     <string name="app_limits_delete">Delete limit</string>
     <string name="app_limits_cancel">Cancel</string>
     <string name="app_limits_permission_usage_title">Allow usage access</string>
-    <string name="app_limits_permission_usage_body">Nudgey needs Usage Access to measure today’s time in your chosen apps. Data stays on this device.</string>
+    <string name="app_limits_permission_usage_body">Nudgey needs Usage Access to measure time spent in your chosen apps. Your usage data stays on this device.</string>
     <string name="app_limits_permission_overlay_title">Allow display over other apps</string>
-    <string name="app_limits_permission_overlay_body">Nudgey needs this to show the pause screen over the app you selected.</string>
+    <string name="app_limits_permission_overlay_body">Lets Nudgey show its pause screen over an app when you reach a limit you set.</string>
     <string name="app_limits_permission_action">Open settings</string>
+    <string name="app_limits_permission_badge">Permission needed</string>
     <string name="app_limits_monitoring">Monitoring is active</string>
     <string name="app_limits_permissions_needed">App limits need permissions</string>
     <string name="app_limits_global_on">App limits are on</string>
