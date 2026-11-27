@@ -1,9 +1,12 @@
 import json
+import os
 import sys
 import threading
+import types
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -327,6 +330,80 @@ class PreflightTest(unittest.TestCase):
     def test_invalid_package_fails(self):
         with self.assertRaises(preflight.PreflightError):
             preflight.preflight("", "alpha", 1_001_000, "test-token")
+
+
+class AccessTokenResolutionTest(unittest.TestCase):
+    def setUp(self):
+        self._saved = {
+            key: os.environ.get(key)
+            for key in ("GOOGLE_PLAY_ACCESS_TOKEN", "GOOGLE_APPLICATION_CREDENTIALS")
+        }
+        for key in self._saved:
+            os.environ.pop(key, None)
+
+    def tearDown(self):
+        for key, value in self._saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def test_explicit_access_token_is_used(self):
+        os.environ["GOOGLE_PLAY_ACCESS_TOKEN"] = "test-token"
+        self.assertEqual(preflight.resolve_access_token(), "test-token")
+
+    def test_missing_credentials_raises(self):
+        with self.assertRaises(preflight.PreflightError):
+            preflight.resolve_access_token()
+
+    def test_service_account_file_mints_local_token(self):
+        captured = {}
+
+        class FakeCredentials:
+            @classmethod
+            def from_service_account_file(cls, path, scopes=None):
+                captured["path"] = path
+                captured["scopes"] = scopes
+                return cls()
+
+            def refresh(self, request):
+                captured["request"] = request
+                self.token = "from-file-token"
+
+        google = types.ModuleType("google")
+        auth = types.ModuleType("google.auth")
+        transport = types.ModuleType("google.auth.transport")
+        requests = types.ModuleType("google.auth.transport.requests")
+        oauth2 = types.ModuleType("google.oauth2")
+        service_account = types.ModuleType("google.oauth2.service_account")
+        request_sentinel = object()
+        requests.Request = lambda: request_sentinel
+        service_account.Credentials = FakeCredentials
+        transport.requests = requests
+        auth.transport = transport
+        oauth2.service_account = service_account
+        google.auth = auth
+        google.oauth2 = oauth2
+
+        os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "/tmp/sa.json"
+        with patch.dict(
+            sys.modules,
+            {
+                "google": google,
+                "google.auth": auth,
+                "google.auth.transport": transport,
+                "google.auth.transport.requests": requests,
+                "google.oauth2": oauth2,
+                "google.oauth2.service_account": service_account,
+            },
+        ):
+            self.assertEqual(preflight.resolve_access_token(), "from-file-token")
+
+        self.assertEqual(captured["path"], "/tmp/sa.json")
+        self.assertEqual(
+            captured["scopes"], ["https://www.googleapis.com/auth/androidpublisher"]
+        )
+        self.assertIs(captured["request"], request_sentinel)
 
 
 if __name__ == "__main__":
