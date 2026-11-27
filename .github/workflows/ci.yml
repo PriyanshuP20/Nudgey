@@ -1,13 +1,15 @@
 name: CI
 
 on:
+  # Pull requests run the full gate once. Pushes only validate main after a
+  # release; development and release branches are covered by their PRs.
   push:
-    branches: [main, development, 'release/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -114,6 +116,21 @@ jobs:
             **/build/reports/tests/**
             app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
+
+  ci-scripts:
+    name: CI scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Unit test distribution scripts
+        run: python3 -m unittest discover -s scripts/ci/tests -v
+
+      - name: Test Gradle CI wrapper
+        run: bash scripts/ci/tests/test_gradle_ci_build.sh
 
   backend:
     runs-on: ubuntu-latest

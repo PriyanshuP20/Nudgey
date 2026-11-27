@@ -34,6 +34,53 @@ val releaseSigningConfigured = listOf(
     releaseKeyPassword,
 ).all { !it.isNullOrBlank() }
 
+// CI-only signing switch. Local builds leave these unset and keep the existing
+// debug/release behaviour. The distribution workflow sets them explicitly.
+val ciSigningMode = providers.gradleProperty("nudgey.ci.signing").orNull?.lowercase()
+val ciBuildType = providers.gradleProperty("nudgey.ci.buildType").orNull?.lowercase()
+if (ciSigningMode != null && ciSigningMode !in setOf("signed", "unsigned")) {
+    error("nudgey.ci.signing must be 'signed' or 'unsigned' (got '$ciSigningMode')")
+}
+if (ciBuildType != null && ciBuildType !in setOf("release", "debug")) {
+    error("nudgey.ci.buildType must be 'release' or 'debug' (got '$ciBuildType')")
+}
+if (ciSigningMode != null && ciBuildType == null) {
+    error("nudgey.ci.buildType is required when nudgey.ci.signing is set")
+}
+if (ciBuildType != null && ciSigningMode == null) {
+    error("nudgey.ci.signing is required when nudgey.ci.buildType is set")
+}
+
+val configuredVersionCode = providers.gradleProperty("nudgey.versionCode").orNull
+val distributionVersionCode = when {
+    configuredVersionCode == null -> 1
+    else ->
+        configuredVersionCode.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }
+            ?: error(
+                "nudgey.versionCode must be an integer between 1 and 2100000000 " +
+                    "(got '$configuredVersionCode')",
+            )
+}
+val configuredVersionName = providers.gradleProperty("nudgey.versionName").orNull
+if (
+    configuredVersionName != null &&
+    !Regex("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))?$")
+        .matches(configuredVersionName)
+) {
+    error(
+        "nudgey.versionName must be MAJOR.MINOR or MAJOR.MINOR.PATCH " +
+            "without leading zeros (got '$configuredVersionName')",
+    )
+}
+val distributionVersionName = configuredVersionName ?: "1.0"
+if (ciSigningMode == "signed" && ciBuildType == "release" && !releaseSigningConfigured) {
+    error(
+        "Signed release build requires NUDGEY_RELEASE_STORE_FILE, " +
+            "NUDGEY_RELEASE_STORE_PASSWORD, NUDGEY_RELEASE_KEY_ALIAS and " +
+            "NUDGEY_RELEASE_KEY_PASSWORD",
+    )
+}
+
 if (firebaseEnabled) {
     apply(plugin = "com.google.gms.google-services")
     // Crashlytics is on the classpath via :core:analytics-firebase, so the
@@ -51,8 +98,8 @@ android {
         applicationId = "com.littlebridge.nudgey"
         minSdk = 29
         targetSdk = 37
-        versionCode = providers.gradleProperty("nudgey.versionCode").orNull?.toIntOrNull() ?: 1
-        versionName = providers.gradleProperty("nudgey.versionName").orNull ?: "1.0"
+        versionCode = distributionVersionCode
+        versionName = distributionVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Auth mode flag: open | on_device | provider (override with -Pnudgey.authMode=...)
@@ -80,7 +127,11 @@ android {
         }
         if (releaseSigningConfigured) {
             create("release") {
-                storeFile = file(releaseStorePath!!)
+                val store = rootProject.file(releaseStorePath!!)
+                if (!store.isFile) {
+                    error("Release keystore not found: ${store.absolutePath}")
+                }
+                storeFile = store
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword
@@ -90,6 +141,14 @@ android {
 
     buildTypes {
         debug {
+            isDebuggable = true
+            signingConfig = if (ciSigningMode == "unsigned") {
+                null
+            } else {
+                // Signed CI debug builds use the repository's approved debug key;
+                // Firebase OAuth is registered against this certificate.
+                signingConfigs.getByName("debug")
+            }
             buildConfigField(
                 "String",
                 "API_BASE_URL",
@@ -97,12 +156,18 @@ android {
             )
         }
         release {
+            isDebuggable = false
+            signingConfig = when (ciSigningMode) {
+                "unsigned" -> null
+                "signed" -> signingConfigs.findByName("release")
+                    ?: error("Signed CI release requested but release signing is not configured")
+                else -> signingConfigs.findByName("release")
+            }
             buildConfigField(
                 "String",
                 "API_BASE_URL",
                 "\"$releaseApiBaseUrl\"",
             )
-            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -162,6 +227,7 @@ dependencies {    implementation(project(":core:common"))
     implementation(project(":feature:progress"))
     implementation(project(":feature:activities"))
     implementation(project(":feature:notifications"))
+    implementation(project(":feature:appgate"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

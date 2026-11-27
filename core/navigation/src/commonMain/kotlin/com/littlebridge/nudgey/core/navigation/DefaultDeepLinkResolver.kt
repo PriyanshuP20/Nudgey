@@ -34,6 +34,7 @@ class DefaultDeepLinkResolver(
             }
             "focus" -> DeepLinkTarget(AppRoute.Focus.route)
             "notifications" -> DeepLinkTarget(AppRoute.Notifications.route)
+            "app-limits" -> DeepLinkTarget(AppRoute.AppLimits.route)
             "garden" -> DeepLinkTarget(
                 AppRoute.Progress.route,
                 arguments = mapOf("destination" to "garden"),

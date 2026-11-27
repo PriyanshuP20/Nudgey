@@ -82,3 +82,7 @@ app/google-services.json.*
 /feature/settings/build/classes/kotlin/android/main/
 /feature/settings/build/classes/kotlin/iosSimulatorArm64/main/klib/
 /feature/focus/build/
+
+# Python tooling
+__pycache__/
+*.pyc

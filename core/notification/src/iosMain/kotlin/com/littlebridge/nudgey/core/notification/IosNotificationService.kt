@@ -8,7 +8,13 @@ package com.littlebridge.nudgey.core.notification
 class IosNotificationService : NotificationService {
     override fun ensureChannel() = Unit
 
-    override fun notify(id: Int, title: String, body: String, deepLink: String?) = Unit
+    override fun notify(
+        id: Int,
+        title: String,
+        body: String,
+        deepLink: String?,
+        kind: NotificationKind,
+    ) = Unit
 
     override fun areNotificationsEnabled(): Boolean = false
 }
