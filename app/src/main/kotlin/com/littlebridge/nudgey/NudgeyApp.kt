@@ -479,6 +479,9 @@ private fun MainScaffold() {
         (rule.dailyLimitMinutes - (appGateUsage[rule.packageName] ?: 0)).coerceAtLeast(0)
     }
     val appLimitsTotalMinutes = enabledAppGateRules.sumOf { it.dailyLimitMinutes }
+    val appLimitsApps = remember(enabledAppGateRules) {
+        enabledAppGateRules.map { it.appLabel }
+    }
     val comingSoonMessage = stringResource(Res.string.home_coming_soon)
     val allCaughtUpMessage = stringResource(Res.string.home_all_caught_up)
     val exportFailedMessage = stringResource(Res.string.settings_export_failed)
@@ -894,6 +897,7 @@ private fun MainScaffold() {
                         appLimitsCount = if (appGateActive) enabledAppGateRules.size else 0,
                         appLimitsRemainingMinutes = appLimitsRemainingMinutes,
                         appLimitsTotalMinutes = appLimitsTotalMinutes,
+                        appLimitsApps = if (appGateActive) appLimitsApps else emptyList(),
                         onAppLimitsClick = {
                             if (appGateEnabled) {
                                 navController.navigate(AppRoute.AppLimits.route) { launchSingleTop = true }
