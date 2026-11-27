@@ -1,13 +1,15 @@
 name: CI
 
 on:
+  # Pull requests run the full gate once. Pushes only validate main after a
+  # release; development and release branches are covered by their PRs.
   push:
-    branches: [main, development, 'release/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
