@@ -41,6 +41,15 @@ class WorkflowContractTest(unittest.TestCase):
         for job in ("validate:", "build:", "verify:", "publish:", "summary:"):
             self.assertRegex(TEXT, rf"(?m)^  {re.escape(job)}")
         self.assertEqual(TEXT.count("    timeout-minutes:"), 5)
+        self.assertEqual(TEXT.count("runs-on: ubuntu-24.04"), 5)
+        self.assertNotIn("runs-on: ubuntu-latest", TEXT)
+
+    def test_release_certificate_is_required_and_validated_before_build(self):
+        self.assertIn(
+            "ANDROID_UPLOAD_CERT_SHA256 is required for signed release verification",
+            TEXT,
+        )
+        self.assertIn("64-character SHA-256 fingerprint", TEXT)
 
     def test_all_actions_are_pinned_to_commit_shas(self):
         uses = re.findall(r"^\s*uses:\s*(\S+)(?:\s+.*)?$", TEXT, re.MULTILINE)

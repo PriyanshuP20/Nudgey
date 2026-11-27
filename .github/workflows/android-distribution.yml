@@ -18,7 +18,7 @@ env:
 jobs:
   validate:
     name: Validate tag
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
       tag: ${{ steps.route.outputs.tag }}
@@ -133,7 +133,7 @@ jobs:
     name: Build artifact
     needs: validate
     if: needs.validate.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment:
       name: ${{ needs.validate.outputs.signing == 'signed' && needs.validate.outputs.build_type == 'release' && 'android-signing' || 'artifact-builds' }}
@@ -170,8 +170,14 @@ jobs:
         env:
           UPLOAD_CERT_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
         run: |
+          set -euo pipefail
           if [ -z "${UPLOAD_CERT_SHA256:-}" ]; then
             echo "::error::ANDROID_UPLOAD_CERT_SHA256 is required for signed release verification"
+            exit 1
+          fi
+          NORMALIZED="$(printf '%s' "$UPLOAD_CERT_SHA256" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          if ! [[ "$NORMALIZED" =~ ^[0-9A-F]{64}$ ]]; then
+            echo "::error::ANDROID_UPLOAD_CERT_SHA256 must be a 64-character SHA-256 fingerprint"
             exit 1
           fi
 
@@ -312,7 +318,7 @@ jobs:
   verify:
     name: Verify artifact
     needs: [validate, build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
       sha256: ${{ steps.verify.outputs.sha256 }}
@@ -468,7 +474,7 @@ jobs:
     name: Publish to Google Play Closed Testing
     needs: [validate, verify]
     if: needs.validate.outputs.publish_eligible == 'true' && needs.verify.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: google-play-closed-testing
     permissions:
@@ -630,7 +636,7 @@ jobs:
     name: Distribution summary
     needs: [validate, build, verify, publish]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Write execution summary

@@ -230,6 +230,8 @@ Each final artifact bundle contains (when available):
 
 The temporary unverified artifact has one-day retention; the final artifact defaults to 30 days.
 
+`mapping.txt` can be large for a minified release (over 100 MB in this project). It is kept in the GitHub artifact and passed to Play for deobfuscation when present. Confirm the Play deobfuscation-file limit before the first publication; if it is too large, adjust the Play upload inputs rather than dropping the mapping from the GitHub artifact.
+
 ## Artifact verification
 
 APK:
@@ -354,7 +356,8 @@ Add a `staging` entry to `scripts/ci/android_distribution.py` only when a stagin
 - Unsigned and debug-signed jobs never decode the upload keystore.
 - The keystore is decoded only after unit tests/lint, into `$RUNNER_TEMP` with `umask 077`, and its passwords are supplied only to the Gradle build step (not exported to later steps). It is deleted in an `always()` cleanup step.
 - `app/google-services.json` is written for the build and removed in cleanup; it is never uploaded.
-- All third-party actions are pinned to commit SHAs. Jobs have explicit timeouts.
+- All third-party actions are pinned to commit SHAs and jobs use `ubuntu-24.04` with explicit timeouts.
+- `GOOGLE_PLAY_PACKAGE_NAME`, `GOOGLE_PLAY_CLOSED_TRACK` and `ANDROID_UPLOAD_CERT_SHA256` are repository variables, not secrets. They are maintainer-controlled security inputs: restrict repository admin/variable access and tag creation. The package is also compared with the verified artifact, and the track is deny-listed by the preflight.
 - The tag is validated by Python and passed through environment variables; it is never interpolated directly into shell commands.
 - The Play preflight runs with `bash`/`pipefail`, asserts `eligible: true`, and must succeed before the upload step.
 - The publish job re-checks the downloaded artifact's SHA-256 and `metadata.json` before uploading it.
@@ -371,7 +374,7 @@ The distribution build runs `:app:testDebugUnitTest`, `testAndroidHostTest` and 
 
 Verified locally:
 
-- 83 Python tests covering tag routing, version-code bounds, artifact collection, APK/AAB verification (including negative identity/certificate paths), Play preflight retries/cleanup, Gradle property contracts, and workflow contracts.
+- 84 Python tests covering tag routing, version-code bounds, artifact collection, APK/AAB verification (including negative identity/certificate paths), Play preflight retries/cleanup, Gradle property contracts, and workflow contracts.
 - Gradle unsigned debug/release builds; no signing certificate.
 - Gradle signed debug with the committed debug key.
 - Gradle signed release AAB with a throwaway key; `jarsigner`, `keytool` and `bundletool` verification.
