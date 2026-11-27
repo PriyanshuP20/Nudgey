@@ -841,7 +841,9 @@ internal fun QuickPickCard(
             if (oceanArt == null) {
                 IconButton(
                     onClick = onFavoriteClick,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("activity_favorite"),
                 ) {
                     Icon(
                         imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
@@ -927,7 +929,9 @@ internal fun GridActivityCard(
                 )
                 IconButton(
                     onClick = onFavoriteClick,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("activity_favorite"),
                 ) {
                     Icon(
                         imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
