@@ -246,7 +246,7 @@ private fun ProfileHistoryCard(
                 SettingsIconTile(
                     icon = Icons.Outlined.History,
                     tint = SettingsColors.Blue,
-                    container = Color(0xFF1A2D45),
+                    container = SettingsColors.Blue.copy(alpha = 0.14f),
                 )
                 Column(modifier = Modifier.padding(start = NudgeySpacing.Medium).weight(1f)) {
                     Text(

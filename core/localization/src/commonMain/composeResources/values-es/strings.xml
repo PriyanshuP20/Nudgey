@@ -1399,4 +1399,23 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="settings_support_subtitle">littlebridge.team@gmail.com</string>
     <string name="settings_legal_privacy_title">Política de privacidad</string>
     <string name="settings_legal_privacy_subtitle">Cómo se guardan y tratan tus datos</string>
+    <string name="profile_name_blank">Introduce un nombre para guardar.</string>
+    <string name="profile_name_too_long">Usa 80 caracteres o menos.</string>
+    <string name="profile_name_count">%1$d / %2$d</string>
+    <string name="update_retry">Comprobar de nuevo</string>
+    <string name="update_support">Contactar con soporte</string>
+    <string name="update_latest">Última versión: %1$s</string>
+    <string name="update_feature_smooth">Una experiencia más fluida</string>
+    <string name="update_feature_fixes">Corrección de errores</string>
+    <string name="update_feature_improvements">Pequeñas mejoras</string>
+    <string name="maintenance_title">Volvemos pronto</string>
+    <string name="maintenance_body">Nudgey está haciendo una breve pausa de mantenimiento. Inténtalo de nuevo en un momento.</string>
+    <string name="maintenance_retry">Intentar de nuevo</string>
+    <string name="maintenance_support">¿Necesitas ayuda?</string>
+    <string name="maintenance_eta">Vuelta prevista: %1$s</string>
+    <string name="diagnostics_title">Diagnóstico de configuración remota</string>
+    <string name="diagnostics_subtitle">Solo compilación de depuración · los valores se actualizan tras cada actualización de configuración</string>
+    <string name="diagnostics_copy_report">Copiar informe</string>
+    <string name="diagnostics_close">Cerrar</string>
+    <string name="diagnostics_content_description">Diagnóstico de configuración remota</string>
 </resources>

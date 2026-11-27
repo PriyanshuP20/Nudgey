@@ -1409,4 +1409,9 @@ Existing data is kept and duplicates are skipped. Nothing is deleted.</string>
     <string name="settings_support_subtitle">littlebridge.team@gmail.com</string>
     <string name="settings_legal_privacy_title">Privacy Policy</string>
     <string name="settings_legal_privacy_subtitle">How your data is stored and handled</string>
+    <string name="diagnostics_title">Remote config diagnostics</string>
+    <string name="diagnostics_subtitle">Debug build only · values update after each config refresh</string>
+    <string name="diagnostics_copy_report">Copy report</string>
+    <string name="diagnostics_close">Close</string>
+    <string name="diagnostics_content_description">Remote config diagnostics</string>
 </resources>
