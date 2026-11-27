@@ -568,7 +568,10 @@ jobs:
           elif publish_result == "success":
               publication = "SUBMITTED to Closed Testing; review/tester availability NOT verified"
           elif publish_result == "skipped":
-              publication = "SKIPPED"
+              if verify_result == "success":
+                  publication = "SKIPPED — publication not requested"
+              else:
+                  publication = "NOT PUBLISHED — build/verification did not succeed"
           else:
               publication = "FAILED / UNKNOWN"
           if os.environ.get("BUILD_RESULT") == "success":
