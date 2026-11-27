@@ -151,5 +151,57 @@ class ApkVerificationTest(unittest.TestCase):
                 )
 
 
+class AabVerificationTest(unittest.TestCase):
+    def _fixtures(self, root: Path):
+        aab = root / "app-release.aab"
+        make_zip(aab, ["BundleConfig.pb", "base/manifest/AndroidManifest.xml"])
+        bundletool = make_tool(
+            root,
+            "bundletool",
+            "if [ \"$1\" = validate ]; then exit 0; fi\n"
+            "if [ \"$1\" = dump ]; then cat <<'EOF'\n" + MANIFEST + "EOF\n exit 0; fi\n"
+            "exit 1\n",
+        )
+        jarsigner = make_tool(root, "jarsigner", "echo 'jar verified.'\n")
+        keytool = make_tool(root, "keytool", "cat <<'EOF'\n" + KEYTOOL + "EOF\n")
+        return aab, bundletool, jarsigner, keytool
+
+    def test_signed_aab(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            aab, bundletool, jarsigner, keytool = self._fixtures(root)
+            result = verify.verify_aab(
+                aab,
+                package="com.littlebridge.nudgey",
+                version_name="1.1.0",
+                version_code=1001000,
+                debuggable=False,
+                expected_cert_sha256="CFF70C867C9ADE03BABCE0BB51E31BC440C2E5BC37F016FEDCB4BDBF7596A9A1",
+                bundletool=bundletool,
+                jarsigner=jarsigner,
+                keytool=keytool,
+            )
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["artifact_type"], "aab")
+            self.assertEqual(result["cert_sha256"], "CFF70C867C9ADE03BABCE0BB51E31BC440C2E5BC37F016FEDCB4BDBF7596A9A1")
+
+    def test_aab_certificate_mismatch_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            aab, bundletool, jarsigner, keytool = self._fixtures(root)
+            with self.assertRaises(verify.VerificationError):
+                verify.verify_aab(
+                    aab,
+                    package="com.littlebridge.nudgey",
+                    version_name="1.1.0",
+                    version_code=1001000,
+                    debuggable=False,
+                    expected_cert_sha256="00" * 32,
+                    bundletool=bundletool,
+                    jarsigner=jarsigner,
+                    keytool=keytool,
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
