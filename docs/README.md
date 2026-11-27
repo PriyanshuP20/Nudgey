@@ -12,6 +12,7 @@ retired and must not be used as a product name, package name, store title, or as
 |---|---|
 | [STATUS.md](STATUS.md) | **Current** implementation, backend, test, and release status |
 | [BRANCHING_STRATEGY.md](BRANCHING_STRATEGY.md) | Branch model, versioning, release PR checklist, and post-release merges |
+| [reviews/PR_REVIEW_STANDARD.md](reviews/PR_REVIEW_STANDARD.md) | Senior Android PR review standard: principles, severity levels, finding format, and required output |
 | [FLAGS.md](FLAGS.md) | Feature flags, typed parameters, precedence, targeting, and add-a-flag workflow |
 | [UI_INVENTORY.md](UI_INVENTORY.md) | Screens, state holders, bottom sheets, and dialogs |
 | [START_HERE.md](START_HERE.md) | Codebase tour and adoption checklist |
