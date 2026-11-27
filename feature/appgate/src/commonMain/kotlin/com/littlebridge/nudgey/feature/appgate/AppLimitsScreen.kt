@@ -39,7 +39,6 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
@@ -50,7 +49,6 @@ import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -99,11 +97,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitMode
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitRule
-import com.littlebridge.nudgey.feature.appgate.resources.Res as AppGateRes
-import com.littlebridge.nudgey.feature.appgate.resources.app_limits_hero_forest
-import com.littlebridge.nudgey.feature.appgate.resources.app_limits_hero_ocean
 import com.littlebridge.nudgey.localization.*
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -464,12 +458,7 @@ private fun EmptyRules(
 private fun EmptyHero() {
     val theme = nudgeyTheme()
     val palette = theme.palette
-    val art = when {
-        !theme.isDark -> null
-        theme.id.isOcean -> AppGateRes.drawable.app_limits_hero_ocean
-        theme.id.isForest -> AppGateRes.drawable.app_limits_hero_forest
-        else -> null
-    }
+    val art = if (theme.isDark) themePainterOrNull(ThemeAssetSlot.APP_LIMITS_HERO) else null
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -479,7 +468,7 @@ private fun EmptyHero() {
         val compact = maxWidth < 420.dp
         if (art != null) {
             Image(
-                painter = painterResource(art),
+                painter = art,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -627,6 +616,7 @@ private fun PopularAppChip(app: InstalledApp, onClick: () -> Unit) {
             .clip(RoundedCornerShape(50))
             .background(palette.glassTintTop.copy(alpha = 0.50f))
             .border(1.dp, palette.glassBorderTop.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 7.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)
             .testTag("app_limit_popular_${app.packageName}"),
@@ -1135,15 +1125,6 @@ private fun AppLimitEditorOverlay(
                         ),
                         color = palette.textHigh,
                     )
-                    if (rule.createdAtEpochMillis != 0L) {
-                        NudgeyIconButton(
-                            icon = Icons.Outlined.Delete,
-                            contentDescription = stringResource(Res.string.app_limits_delete),
-                            onClick = onDelete,
-                            tint = palette.danger,
-                            modifier = Modifier.testTag("app_limit_delete"),
-                        )
-                    }
                     NudgeyIconButton(
                         icon = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.app_limits_cancel),
@@ -1342,6 +1323,16 @@ private fun AppLimitEditorOverlay(
                     },
                     testTag = "app_limit_save",
                 )
+                if (rule.createdAtEpochMillis != 0L) {
+                    TextButton(
+                        onClick = onDelete,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("app_limit_delete"),
+                    ) {
+                        Text(stringResource(Res.string.app_limits_delete), color = palette.danger)
+                    }
+                }
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
@@ -1404,7 +1395,7 @@ private fun StepperButton(
     val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(
                 if (enabled) palette.accent.copy(alpha = 0.12f) else Color.Transparent,
@@ -1438,9 +1429,10 @@ private fun StepperButton(
 @Composable
 private fun BoxScope.EditorDecoration(theme: com.littlebridge.nudgey.core.designsystem.theme.NudgeyThemeBundle) {
     val palette = theme.palette
-    if (theme.id.isForest) {
+    val hero = themePainterOrNull(ThemeAssetSlot.APP_LIMITS_HERO)
+    if (theme.id.isForest && hero != null) {
         Image(
-            painter = painterResource(AppGateRes.drawable.app_limits_hero_forest),
+            painter = hero,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -1450,7 +1442,7 @@ private fun BoxScope.EditorDecoration(theme: com.littlebridge.nudgey.core.design
                 .alpha(0.34f),
         )
         Image(
-            painter = painterResource(AppGateRes.drawable.app_limits_hero_forest),
+            painter = hero,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -1465,8 +1457,8 @@ private fun BoxScope.EditorDecoration(theme: com.littlebridge.nudgey.core.design
 }
 
 @Composable
-private fun EditorBubbles(accent: Color) {
-    Box(modifier = Modifier.fillMaxSize()) {
+private fun BoxScope.EditorBubbles(accent: Color) {
+    Box(modifier = Modifier.matchParentSize()) {
         EditorBubble(58.dp, accent, Modifier.align(Alignment.TopEnd).offset(x = (-54).dp, y = 54.dp))
         EditorBubble(30.dp, accent, Modifier.align(Alignment.TopEnd).offset(x = (-22).dp, y = 26.dp))
         EditorBubble(22.dp, accent, Modifier.align(Alignment.TopEnd).offset(x = (-94).dp, y = 18.dp))

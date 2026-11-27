@@ -48,10 +48,9 @@ import com.kashif_e.backdrop.Backdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
-import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
-import com.littlebridge.nudgey.feature.home.resources.home_limits_forest
-import com.littlebridge.nudgey.feature.home.resources.home_limits_ocean
+import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.app_limits_limit_reached
 import com.littlebridge.nudgey.localization.app_limits_rules_count
@@ -61,7 +60,6 @@ import com.littlebridge.nudgey.localization.home_app_limits_manage
 import com.littlebridge.nudgey.localization.home_app_limits_more
 import com.littlebridge.nudgey.localization.home_app_limits_subtitle
 import com.littlebridge.nudgey.localization.home_app_limits_title
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_VISIBLE_APPS = 3
@@ -90,11 +88,7 @@ fun HomeAppLimitsCard(
         ((totalMinutes - remainingMinutes).toFloat() / totalMinutes).coerceIn(0f, 1f)
     }
     val limitReached = remainingMinutes <= 0
-    val art = when {
-        theme.id.isOcean -> HomeRes.drawable.home_limits_ocean
-        theme.id.isForest -> HomeRes.drawable.home_limits_forest
-        else -> null
-    }
+    val art = if (theme.isDark) themePainterOrNull(ThemeAssetSlot.APP_LIMITS_HERO) else null
     val visibleApps = apps.filter { it.isNotBlank() }.distinct().take(MAX_VISIBLE_APPS)
     val hiddenApps = (apps.filter { it.isNotBlank() }.distinct().size - visibleApps.size)
         .coerceAtLeast(0)
@@ -153,7 +147,7 @@ fun HomeAppLimitsCard(
                     }
                     if (art != null) {
                         Image(
-                            painter = painterResource(art),
+                            painter = art,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
@@ -163,7 +157,7 @@ fun HomeAppLimitsCard(
                                     width = if (compact) 78.dp else 126.dp,
                                     height = if (compact) 68.dp else 96.dp,
                                 )
-                                .alpha(if (theme.isDark) 0.92f else 0.55f),
+                                .alpha(0.92f),
                         )
                     }
                 }
