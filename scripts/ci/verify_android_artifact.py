@@ -184,7 +184,7 @@ def verify_apk(
     elif signing == "unsigned":
         if apksigner_result.returncode == 0:
             raise VerificationError("Unsigned APK unexpectedly contains a signature")
-        if "Missing META-INF" not in combined and "DOES NOT VERIFY" not in combined:
+        if "Missing META-INF" not in combined and "No signature" not in combined:
             raise VerificationError(
                 f"APK is not structurally unsigned: {combined.strip()}"
             )
