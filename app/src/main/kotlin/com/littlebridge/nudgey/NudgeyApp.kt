@@ -776,7 +776,9 @@ private fun MainScaffold() {
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.BugReport,
-                        contentDescription = "Remote config diagnostics",
+                        contentDescription = stringResource(
+                            com.littlebridge.nudgey.localization.Res.string.diagnostics_content_description,
+                        ),
                     )
                 }
             }

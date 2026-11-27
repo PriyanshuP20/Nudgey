@@ -1402,4 +1402,20 @@
     <string name="settings_support_subtitle">littlebridge.team@gmail.com</string>
     <string name="settings_legal_privacy_title">गोपनीयता नीति</string>
     <string name="settings_legal_privacy_subtitle">आपका डेटा कैसे संग्रहीत और संभाला जाता है</string>
+    <string name="update_retry">फिर से जाँचें</string>
+    <string name="update_support">सहायता से संपर्क करें</string>
+    <string name="update_latest">नवीनतम संस्करण: %1$s</string>
+    <string name="update_feature_smooth">अधिक सहज अनुभव</string>
+    <string name="update_feature_fixes">बग फ़िक्स</string>
+    <string name="update_feature_improvements">छोटे सुधार</string>
+    <string name="maintenance_title">थोड़ी देर में वापस</string>
+    <string name="maintenance_body">Nudgey एक छोटा रखरखाव ब्रेक ले रहा है। कृपया थोड़ी देर में फिर प्रयास करें।</string>
+    <string name="maintenance_retry">फिर प्रयास करें</string>
+    <string name="maintenance_support">सहायता चाहिए?</string>
+    <string name="maintenance_eta">वापसी का अनुमानित समय: %1$s</string>
+    <string name="diagnostics_title">रिमोट कॉन्फ़िग डायग्नोस्टिक्स</string>
+    <string name="diagnostics_subtitle">केवल डीबग बिल्ड · हर कॉन्फ़िग रीफ़्रेश के बाद मान अपडेट होते हैं</string>
+    <string name="diagnostics_copy_report">रिपोर्ट कॉपी करें</string>
+    <string name="diagnostics_close">बंद करें</string>
+    <string name="diagnostics_content_description">रिमोट कॉन्फ़िग डायग्नोस्टिक्स</string>
 </resources>
