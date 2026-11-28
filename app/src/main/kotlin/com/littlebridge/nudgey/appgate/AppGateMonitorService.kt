@@ -16,20 +16,18 @@ import com.littlebridge.nudgey.MainActivity
 import com.littlebridge.nudgey.R
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.appgate.AppGateAction
-import com.littlebridge.nudgey.core.domain.appgate.AppGateEvent
 import com.littlebridge.nudgey.core.domain.appgate.AppGateEventType
 import com.littlebridge.nudgey.core.domain.appgate.AppGatePolicyEngine
 import com.littlebridge.nudgey.core.domain.appgate.AppGateRepository
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitMode
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitRule
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
-import com.littlebridge.nudgey.core.featureflags.Feature
-import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.notification.NotificationKind
 import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.focus.notification.currentNotificationAccent
 import com.littlebridge.nudgey.push.APP_LIMITS_NOTIFICATION_GROUP
-import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
+import com.littlebridge.nudgey.feature.appgate.AppGateActions
+import com.littlebridge.nudgey.feature.appgate.AppGateEligibility
 import com.littlebridge.nudgey.feature.appgate.AppGateUsageReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,9 +44,9 @@ class AppGateMonitorService : Service(), KoinComponent {
 
     private val repository: AppGateRepository by inject()
     private val usageReader: AppGateUsageReader by inject()
-    private val permissions: AppGatePermissions by inject()
+    private val eligibility: AppGateEligibility by inject()
+    private val actions: AppGateActions by inject()
     private val focusRepository: FocusRepository by inject()
-    private val featureFlags: FeatureFlags by inject()
     private val clock: ActivityClock by inject()
     private val notificationService: NotificationService by inject()
 
@@ -88,7 +86,7 @@ class AppGateMonitorService : Service(), KoinComponent {
     private suspend fun monitorLoop() {
         val powerManager = getSystemService(PowerManager::class.java)
         while (scope.isActive) {
-            if (!featureFlags.isEnabled(Feature.APP_GATE)) {
+            if (!eligibility.isFeatureEnabled()) {
                 stopSelf()
                 return
             }
@@ -97,7 +95,7 @@ class AppGateMonitorService : Service(), KoinComponent {
                 stopSelf()
                 return
             }
-            if (!permissions.usageAccessGranted() || !permissions.overlayGranted()) {
+            if (!eligibility.hasPermissions()) {
                 delay(5_000)
                 continue
             }
@@ -155,7 +153,7 @@ class AppGateMonitorService : Service(), KoinComponent {
             val usedMinutes = usage[rule.packageName] ?: 0
             val effectiveRule = if (
                 rule.mode == AppLimitMode.PREVENT &&
-                !featureFlags.isEnabled(Feature.APP_GATE_HARD)
+                !eligibility.isHardModeEnabled()
             ) {
                 rule.copy(mode = AppLimitMode.NUDGE)
             } else {
@@ -191,11 +189,11 @@ class AppGateMonitorService : Service(), KoinComponent {
             lastShown[rule.packageName] = now
             if (action == AppGateAction.OPEN_PAUSE) {
                 runCatching { repository.setPauseUntil(rule.packageName, now + PAUSE_COOLDOWN_MS) }
-                record(rule, AppGateEventType.OPEN_PAUSE_SHOWN)
+                actions.record(rule.packageName, AppGateEventType.OPEN_PAUSE_SHOWN)
             } else if (action == AppGateAction.NUDGE) {
-                record(rule, AppGateEventType.LIMIT_NUDGE_SHOWN)
+                actions.record(rule.packageName, AppGateEventType.LIMIT_NUDGE_SHOWN)
             } else {
-                record(rule, AppGateEventType.LIMIT_GATE_SHOWN)
+                actions.record(rule.packageName, AppGateEventType.LIMIT_GATE_SHOWN)
             }
         }
     }
@@ -219,19 +217,6 @@ class AppGateMonitorService : Service(), KoinComponent {
                 Log.w(TAG, "Unable to show app gate overlay", it)
                 AppGateOverlayState.clear(rule.packageName)
             }
-    }
-
-    private suspend fun record(rule: AppLimitRule, type: AppGateEventType) {
-        runCatching {
-            repository.recordEvent(
-                AppGateEvent(
-                    packageName = rule.packageName,
-                    type = type,
-                    timestampEpochMillis = clock.epochMillis(),
-                    epochDay = clock.localEpochDay(),
-                ),
-            )
-        }
     }
 
     private fun startForegroundSafely() {

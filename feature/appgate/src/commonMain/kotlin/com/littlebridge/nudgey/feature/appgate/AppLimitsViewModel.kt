@@ -8,8 +8,6 @@ import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.appgate.AppGateRepository
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitMode
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitRule
-import com.littlebridge.nudgey.core.featureflags.Feature
-import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +41,8 @@ class AppLimitsViewModel(
     private val permissions: AppGatePermissions,
     private val monitorControl: AppGateMonitorControl,
     private val clock: ActivityClock,
-    private val featureFlags: FeatureFlags,
+    private val eligibility: AppGateEligibility,
+    private val actions: AppGateActions,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AppLimitsUiState())
@@ -72,7 +71,7 @@ class AppLimitsViewModel(
                     installedApps = apps,
                     usageAccessGranted = permissions.usageAccessGranted(),
                     overlayGranted = permissions.overlayGranted(),
-                    hardModeEnabled = featureFlags.isEnabled(Feature.APP_GATE_HARD),
+                    hardModeEnabled = eligibility.isHardModeEnabled(),
                     nowEpochMillis = clock.epochMillis(),
                     loaded = true,
                 )
@@ -108,10 +107,7 @@ class AppLimitsViewModel(
 
     fun snooze(packageName: String) {
         viewModelScope.launch {
-            repository.setSnooze(
-                packageName,
-                clock.epochMillis() + AppLimitRule.DEFAULT_SNOOZE_MINUTES * 60_000L,
-            )
+            actions.snooze(packageName, AppLimitRule.DEFAULT_SNOOZE_MINUTES)
         }
     }
 
@@ -126,10 +122,7 @@ class AppLimitsViewModel(
     }
 
     private fun syncMonitor(rules: List<AppLimitRule>) {
-        val shouldRun = featureFlags.isEnabled(Feature.APP_GATE) &&
-            rules.any { it.enabled } &&
-            permissions.usageAccessGranted() &&
-            permissions.overlayGranted()
+        val shouldRun = eligibility.canMonitor(rules)
         runCatching {
             if (shouldRun) monitorControl.start() else monitorControl.stop()
         }
