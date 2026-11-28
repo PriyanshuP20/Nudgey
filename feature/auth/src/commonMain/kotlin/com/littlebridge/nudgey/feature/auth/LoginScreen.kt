@@ -66,6 +66,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -428,12 +429,23 @@ private fun AuthCard(
 
         state.error?.let { error ->
             Spacer(Modifier.height(10.dp))
+            val message = authErrorText(error)
+            // Field errors already announce themselves; keep only one live region active.
+            val hasFieldErrors = (showNameField && state.nameError != null) ||
+                state.emailError != null ||
+                state.passwordError != null
             Text(
-                text = authErrorText(error),
+                text = message,
                 color = palette.danger,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .semantics {
+                        contentDescription = message
+                        if (!hasFieldErrors) {
+                            liveRegion = LiveRegionMode.Polite
+                        }
+                    }
                     .nudgeyStaticGlass(
                         shape = RoundedCornerShape(NudgeyRadius.Small),
                         tintTop = palette.danger.copy(alpha = 0.13f),
