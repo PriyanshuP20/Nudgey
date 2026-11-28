@@ -148,6 +148,8 @@
     <string name="onboarding_goal_skip">Omitir por ahora</string>
     <string name="value_prop_skip">Saltar</string>
     <string name="value_prop_next">Siguiente</string>
+    <string name="value_prop_next_page">Página siguiente</string>
+    <string name="value_prop_previous_page">Página anterior</string>
     <string name="value_prop_back">Atrás</string>
     <string name="value_prop_cta">Empezar</string>
     <string name="value_prop_page_indicator">Página %1$d de %2$d</string>

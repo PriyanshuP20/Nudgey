@@ -191,6 +191,8 @@
     <string name="onboarding_goal_skip">Skip for now</string>
     <string name="value_prop_skip">Skip</string>
     <string name="value_prop_next">Next</string>
+    <string name="value_prop_next_page">Next page</string>
+    <string name="value_prop_previous_page">Previous page</string>
     <string name="value_prop_back">Back</string>
     <string name="value_prop_cta">Get started</string>
     <string name="value_prop_page_indicator">Page %1$d of %2$d</string>

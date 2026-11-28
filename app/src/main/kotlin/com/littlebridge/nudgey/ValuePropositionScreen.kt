@@ -33,8 +33,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -61,7 +61,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.selection.selectable
@@ -89,6 +91,8 @@ import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.value_prop_back
 import com.littlebridge.nudgey.localization.value_prop_cta
 import com.littlebridge.nudgey.localization.value_prop_next
+import com.littlebridge.nudgey.localization.value_prop_next_page
+import com.littlebridge.nudgey.localization.value_prop_previous_page
 import com.littlebridge.nudgey.localization.value_prop_skip
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.localization.value_prop_page_1_description
@@ -131,6 +135,8 @@ fun ValuePropositionScreen(
     var goalStep by rememberSaveable { mutableStateOf(false) }
     var selectedGoal by rememberSaveable { mutableStateOf<OnboardingGoal?>(null) }
     val palette = nudgeyTheme().palette
+    val previousPageLabel = stringResource(Res.string.value_prop_previous_page)
+    val nextPageLabel = stringResource(Res.string.value_prop_next_page)
 
     BackHandler(enabled = goalStep) { goalStep = false }
 
@@ -157,6 +163,32 @@ fun ValuePropositionScreen(
             state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
+                .semantics {
+                    customActions = buildList {
+                        if (pagerState.currentPage > 0) {
+                            add(
+                                CustomAccessibilityAction(previousPageLabel) {
+                                    hintsVisible = false
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                    }
+                                    true
+                                },
+                            )
+                        }
+                        if (pagerState.currentPage < valuePropositions.lastIndex) {
+                            add(
+                                CustomAccessibilityAction(nextPageLabel) {
+                                    hintsVisible = false
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                    }
+                                    true
+                                },
+                            )
+                        }
+                    }
+                }
                 .pointerInput(valuePropositions.size) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -502,7 +534,11 @@ private fun PagerArrow(pointsLeft: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = if (pointsLeft) Icons.Default.KeyboardArrowLeft else Icons.Default.KeyboardArrowRight,
+            imageVector = if (pointsLeft) {
+                Icons.AutoMirrored.Filled.KeyboardArrowLeft
+            } else {
+                Icons.AutoMirrored.Filled.KeyboardArrowRight
+            },
             contentDescription = null,
             tint = palette.textHigh,
             modifier = Modifier.size(28.dp),

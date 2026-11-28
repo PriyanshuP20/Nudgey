@@ -148,6 +148,8 @@
     <string name="onboarding_goal_skip">अभी छोड़ें</string>
     <string name="value_prop_skip">छोड़ें</string>
     <string name="value_prop_next">आगे</string>
+    <string name="value_prop_next_page">अगला पेज</string>
+    <string name="value_prop_previous_page">पिछला पेज</string>
     <string name="value_prop_back">पीछे</string>
     <string name="value_prop_cta">शुरू करें</string>
     <string name="value_prop_page_indicator">पेज %1$d / %2$d</string>
