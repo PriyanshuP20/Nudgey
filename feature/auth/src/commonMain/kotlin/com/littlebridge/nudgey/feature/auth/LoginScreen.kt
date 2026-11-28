@@ -102,8 +102,10 @@ import com.littlebridge.nudgey.feature.auth.resources.Res as AuthRes
 import com.littlebridge.nudgey.feature.auth.resources.auth_background
 import com.littlebridge.nudgey.feature.auth.resources.google_g
 import com.littlebridge.nudgey.localization.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withTimeout
 
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -114,6 +116,32 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 /** A dismissed or stalled Google sheet should never leave the form spinning. */
 private const val GOOGLE_PROMPT_TIMEOUT_MS = 90_000L
+
+internal sealed interface GoogleTokenResult {
+    data class Token(val value: String) : GoogleTokenResult
+    object Cancelled : GoogleTokenResult
+    object Error : GoogleTokenResult
+}
+
+/** A timeout is an error, never a user cancellation; real cancellation stays distinct. */
+internal suspend fun requestGoogleToken(
+    onRequestGoogleIdToken: suspend () -> String?,
+    onError: () -> Unit,
+    timeoutMs: Long = GOOGLE_PROMPT_TIMEOUT_MS,
+): GoogleTokenResult = try {
+    withTimeout(timeoutMs) {
+        val token = onRequestGoogleIdToken()
+        if (token != null) GoogleTokenResult.Token(token) else GoogleTokenResult.Cancelled
+    }
+} catch (_: TimeoutCancellationException) {
+    onError()
+    GoogleTokenResult.Error
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Throwable) {
+    onError()
+    GoogleTokenResult.Error
+}
 
 private val CardShape = RoundedCornerShape(NudgeyRadius.XXLarge)
 private val FieldShape = RoundedCornerShape(17.dp)
@@ -126,17 +154,8 @@ private val GoogleInk = Color(0xFF111A14) // theme-allow: Google-branded button 
 private fun rememberGoogleTokenRequester(
     viewModel: LoginViewModel,
     onRequestGoogleIdToken: suspend () -> String?,
-): suspend () -> String? = remember(viewModel, onRequestGoogleIdToken) {
-    {
-        try {
-            withTimeoutOrNull(GOOGLE_PROMPT_TIMEOUT_MS) {
-                onRequestGoogleIdToken()
-            }
-        } catch (_: Throwable) {
-            viewModel.onGoogleError()
-            null
-        }
-    }
+): suspend () -> GoogleTokenResult = remember(viewModel, onRequestGoogleIdToken) {
+    { requestGoogleToken(onRequestGoogleIdToken, viewModel::onGoogleError) }
 }
 
 @Composable
@@ -259,11 +278,10 @@ fun LoginScreen(
             onGoogleClick = {
                 if (viewModel.beginGooglePrompt()) {
                     scope.launch {
-                        val token = requestGoogleToken()
-                        if (token != null) {
-                            viewModel.signInWithGoogle(token)
-                        } else {
-                            viewModel.onGoogleCancelled()
+                        when (val result = requestGoogleToken()) {
+                            is GoogleTokenResult.Token -> viewModel.signInWithGoogle(result.value)
+                            GoogleTokenResult.Cancelled -> viewModel.onGoogleCancelled()
+                            GoogleTokenResult.Error -> Unit // Error already surfaced by the requester.
                         }
                     }
                 }
@@ -918,16 +936,17 @@ fun GuestUpgradeScreen(
     fun requestGoogle(signIn: Boolean) {
         if (!viewModel.beginGooglePrompt()) return
         scope.launch {
-            val token = requestGoogleToken()
-            if (token != null) {
-                pendingGoogleToken = token
-                if (signIn) {
-                    showGoogleChoice = true
-                } else {
-                    viewModel.linkWithGoogle(token)
+            when (val result = requestGoogleToken()) {
+                is GoogleTokenResult.Token -> {
+                    pendingGoogleToken = result.value
+                    if (signIn) {
+                        showGoogleChoice = true
+                    } else {
+                        viewModel.linkWithGoogle(result.value)
+                    }
                 }
-            } else {
-                viewModel.onGoogleCancelled()
+                GoogleTokenResult.Cancelled -> viewModel.onGoogleCancelled()
+                GoogleTokenResult.Error -> Unit // Error already surfaced by the requester.
             }
         }
     }

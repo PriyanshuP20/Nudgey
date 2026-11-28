@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -25,6 +26,9 @@ data class JournalFilters(
     val mood: FocusReflectionMood? = null,
     val tag: String? = null,
 )
+
+/** True when any filter would narrow the journal, used to pick the right empty state. */
+internal fun JournalFilters.hasActiveFilters(): Boolean = this != JournalFilters()
 
 /** Pure, testable journal filtering. */
 internal fun applyJournalFilters(
@@ -59,18 +63,26 @@ class JournalViewModel(
     private val clock: ActivityClock,
 ) : ViewModel() {
 
-    val entries: StateFlow<List<FocusJournalEntry>> = repository.observeJournal()
+    private val _loaded = MutableStateFlow(false)
+
+    /** The repository has no explicit loading signal; the first emission ends the initial wait. */
+    val isLoading: StateFlow<Boolean> = _loaded
+        .map { !it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    val allEntries: StateFlow<List<FocusJournalEntry>> = repository.observeJournal()
+        .onEach { _loaded.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _filters = MutableStateFlow(JournalFilters())
     val filters: StateFlow<JournalFilters> = _filters.asStateFlow()
 
     val filtered: StateFlow<List<FocusJournalEntry>> =
-        combine(entries, _filters) { all, filters ->
+        combine(allEntries, _filters) { all, filters ->
             applyJournalFilters(all, filters, clock.localEpochDay())
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val tags: StateFlow<List<String>> = entries
+    val tags: StateFlow<List<String>> = allEntries
         .map { all -> all.mapNotNull { it.tag }.distinct().sorted() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -79,4 +91,5 @@ class JournalViewModel(
     fun setDuration(value: JournalDurationFilter) = _filters.update { it.copy(duration = value) }
     fun setMood(value: FocusReflectionMood?) = _filters.update { it.copy(mood = value) }
     fun setTag(value: String?) = _filters.update { it.copy(tag = value) }
+    fun clearFilters() = _filters.update { JournalFilters() }
 }

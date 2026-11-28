@@ -19,6 +19,7 @@ import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.settings_import_done
+import com.littlebridge.nudgey.localization.settings_import_failed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,6 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Account export/import/delete actions extracted from the app shell. */
 data class AccountTransferController(
     val importPreview: CsvImportPreview?,
+    val importing: Boolean,
     val onExportData: () -> Unit,
     val onExportCsv: () -> Unit,
     val onImportData: () -> Unit,
@@ -54,6 +56,7 @@ fun rememberAccountTransferController(
     shareActivity: (String, String) -> Unit,
 ): AccountTransferController {
     val context = LocalContext.current
+    val importFailedMessage = stringResource(Res.string.settings_import_failed)
 
     var csvExportContent by remember { mutableStateOf<String?>(null) }
     val csvExportLauncher = rememberLauncherForActivityResult(
@@ -73,21 +76,35 @@ fun rememberAccountTransferController(
     var importContent by remember { mutableStateOf<String?>(null) }
     var importPreview by remember { mutableStateOf<CsvImportPreview?>(null) }
     var importResult by remember { mutableStateOf<com.littlebridge.nudgey.core.domain.backup.CsvImportResult?>(null) }
+    var importing by remember { mutableStateOf(false) }
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val text = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    }.getOrNull()
-                }
-                if (text == null) {
-                    snackbarHostState.showSnackbar(exportFailedMessage)
-                } else {
-                    importContent = text
-                    importPreview = withContext(Dispatchers.IO) { userDataManager.previewImport(text) }
+                importing = true
+                try {
+                    val text = withContext(Dispatchers.IO) {
+                        runCatching {
+                            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        }.getOrNull()
+                    }
+                    if (text == null) {
+                        snackbarHostState.showSnackbar(importFailedMessage)
+                    } else {
+                        importContent = text
+                        val preview = withContext(Dispatchers.IO) {
+                            runCatching { userDataManager.previewImport(text) }.getOrNull()
+                        }
+                        if (preview == null) {
+                            importContent = null
+                            snackbarHostState.showSnackbar(importFailedMessage)
+                        } else {
+                            importPreview = preview
+                        }
+                    }
+                } finally {
+                    importing = false
                 }
             }
         }
@@ -110,6 +127,7 @@ fun rememberAccountTransferController(
 
     return AccountTransferController(
         importPreview = importPreview,
+        importing = importing,
         onExportData = {
             scope.launch {
                 val json = runCatching { exportManager.combinedExport() }.getOrNull()
@@ -142,7 +160,19 @@ fun rememberAccountTransferController(
                 scope.launch {
                     importPreview = null
                     importContent = null
-                    importResult = withContext(Dispatchers.IO) { userDataManager.importData(content) }
+                    importing = true
+                    try {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { userDataManager.importData(content) }.getOrNull()
+                        }
+                        if (result != null) {
+                            importResult = result
+                        } else {
+                            snackbarHostState.showSnackbar(importFailedMessage)
+                        }
+                    } finally {
+                        importing = false
+                    }
                 }
             }
         },

@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
+import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.focus.FocusJournalEntry
@@ -68,6 +70,7 @@ fun JournalScreen(
 ) {
     val entries by viewModel.filtered.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val palette = nudgeyTheme().palette
     var selected by remember { mutableStateOf<FocusJournalEntry?>(null) }
@@ -187,14 +190,38 @@ fun JournalScreen(
                 color = nudgeySemanticColors().textMuted,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-            if (entries.isEmpty()) {
+            if (isLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = NudgeySpacing.XXLarge)
+                        .testTag("journal_loading"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    NudgeyCircularLoader()
+                }
+            } else if (entries.isEmpty()) {
+                // An empty filtered result is not an empty journal; offer a way back.
+                val filteredOut = filters.hasActiveFilters()
                 NudgeyEmptyState(
-                    title = stringResource(Res.string.journal_empty_title),
-                    body = stringResource(Res.string.journal_empty_body),
+                    title = stringResource(
+                        if (filteredOut) Res.string.activity_empty_filter_title
+                        else Res.string.journal_empty_title,
+                    ),
+                    body = stringResource(
+                        if (filteredOut) Res.string.activity_empty_filter_body
+                        else Res.string.journal_empty_body,
+                    ),
                     slot = ThemeAssetSlot.RECOMMENDATION_JOURNAL,
                     fallbackArt = SettingsRes.drawable.settings_hero_bell,
                     modifier = Modifier.fillMaxWidth(),
                     compact = true,
+                    actionLabel = if (filteredOut) {
+                        stringResource(Res.string.activity_clear_filters)
+                    } else {
+                        null
+                    },
+                    onAction = if (filteredOut) viewModel::clearFilters else null,
                 )
             } else {
                 GlassSection {
