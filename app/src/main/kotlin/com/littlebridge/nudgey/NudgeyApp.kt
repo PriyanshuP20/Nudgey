@@ -1,5 +1,9 @@
 package com.littlebridge.nudgey
 
+import com.littlebridge.nudgey.health.AppHealthController
+
+import com.littlebridge.nudgey.account.rememberAccountTransferController
+
 import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
 
 import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
@@ -195,6 +199,7 @@ private val FloatingNavSnackbarPadding = 88.dp
 fun NudgeyApp() {
     val authRepository = koinInject<AuthRepository>()
     val featureFlags = koinInject<FeatureFlags>()
+    val appHealthController = koinInject<AppHealthController>()
     val analytics = koinInject<AnalyticsService>()
     val crashReporter = koinInject<CrashReporter>()
     val syncCoordinator = koinInject<SyncCoordinator>()
@@ -232,40 +237,21 @@ fun NudgeyApp() {
     val authState by authRepository.authState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val remoteRefreshScope = rememberCoroutineScope()
-    var lastRemoteRefreshAt by remember { mutableLongStateOf(0L) }
-    var backendDegraded by remember { mutableStateOf(false) }
+    val backendDegraded by appHealthController.backendDegraded.collectAsStateWithLifecycle()
     var healthRetrying by remember { mutableStateOf(false) }
     var wasOnline by remember { mutableStateOf(isOnline) }
-
-    suspend fun refreshRemoteState(force: Boolean) {
-        val now = SystemClock.elapsedRealtime()
-        if (!force && now - lastRemoteRefreshAt < REMOTE_REFRESH_MIN_INTERVAL_MS) return
-        lastRemoteRefreshAt = now
-        val remoteContent = featureFlags.isEnabled(Feature.CONTENT_REMOTE)
-        val flagsResult = runCatching { featureFlags.refresh() }.getOrNull()
-        // Server-driven content: keep the cached snapshot when a fetch fails.
-        val activityContentOk = runCatching { contentRepository.refresh() }.getOrDefault(false)
-        updatePolicyRepository.refresh()
-        maintenanceRepository.refresh()
-        val staticContentOk = runCatching { staticContentRepository.refresh() }.getOrDefault(false)
-        if (isOnline) {
-            backendDegraded = flagsResult == null ||
-                flagsResult is ConfigRefreshResult.Failed ||
-                (remoteContent && (!activityContentOk || !staticContentOk))
-        }
-    }
 
     LaunchedEffect(Unit) {
         authRepository.restore()
         analytics.logEvent("app_open")
-        refreshRemoteState(force = true)
+        appHealthController.refresh(force = true, isOnline = isOnline)
     }
 
     LaunchedEffect(isOnline) {
         if (isOnline && !wasOnline) {
             // Coming back online: refresh immediately and flush queued work
             // instead of waiting for the next resume or periodic sync.
-            remoteRefreshScope.launch { refreshRemoteState(force = true) }
+            remoteRefreshScope.launch { appHealthController.refresh(force = true, isOnline = isOnline) }
             syncCoordinator.requestSync()
         }
         wasOnline = isOnline
@@ -274,7 +260,7 @@ fun NudgeyApp() {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                remoteRefreshScope.launch { refreshRemoteState(force = false) }
+                remoteRefreshScope.launch { appHealthController.refresh(force = false, isOnline = isOnline) }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -298,7 +284,7 @@ fun NudgeyApp() {
             healthRetrying = true
             remoteRefreshScope.launch {
                 try {
-                    refreshRemoteState(force = true)
+                    appHealthController.refresh(force = true, isOnline = isOnline)
                     syncCoordinator.syncNow()
                 } finally {
                     healthRetrying = false
@@ -512,56 +498,21 @@ private fun MainScaffold() {
         context.startActivity(Intent.createChooser(send, title))
     }
 
-    var csvExportContent by remember { mutableStateOf<String?>(null) }
-    val csvExportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv"),
-    ) { uri ->
-        val content = csvExportContent
-        if (uri != null && content != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(content) }
-            }.onFailure {
-                scope.launch { snackbarHostState.showSnackbar(exportFailedMessage) }
-            }
-        }
-        csvExportContent = null
-    }
-    var importContent by remember { mutableStateOf<String?>(null) }
-    var importPreview by remember { mutableStateOf<CsvImportPreview?>(null) }
-    var importResult by remember { mutableStateOf<CsvImportResult?>(null) }
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val text = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    }.getOrNull()
-                }
-                if (text == null) {
-                    snackbarHostState.showSnackbar(exportFailedMessage)
-                } else {
-                    importContent = text
-                    importPreview = withContext(Dispatchers.IO) { userDataManager.previewImport(text) }
-                }
-            }
-        }
-    }
-    val importDoneText = importResult?.let { result ->
-        stringResource(
-            Res.string.settings_import_done,
-            result.importedSessions,
-            result.importedReflections,
-            result.skippedDuplicates,
-        )
-    }
-    LaunchedEffect(importDoneText) {
-        if (!importDoneText.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(importDoneText)
-            importResult = null
-        }
-    }
+    val accountTransfer = rememberAccountTransferController(
+        userDataManager = userDataManager,
+        exportManager = exportManager,
+        accountLifecycle = accountLifecycle,
+        authRepository = authRepository,
+        profileAvatarStore = profileAvatarStore,
+        scope = scope,
+        snackbarHostState = snackbarHostState,
+        exportFailedMessage = exportFailedMessage,
+        exportShareTitle = exportShareTitle,
+        dataDeletedMessage = dataDeletedMessage,
+        accountDeletedMessage = accountDeletedMessage,
+        accountDeleteFailedMessage = accountDeleteFailedMessage,
+        shareActivity = shareActivity,
+    )
 
     val configuration = LocalConfiguration.current
     val dateLocale = configuration.locales[0]
@@ -1054,70 +1005,14 @@ private fun MainScaffold() {
                         onAppLimitsClick = {
                             navController.navigate(AppRoute.AppLimits.route) { launchSingleTop = true }
                         },
-                        onExportData = {
-                            scope.launch {
-                                val json = runCatching { exportManager.combinedExport() }.getOrNull()
-                                if (json != null) {
-                                    shareActivity(exportShareTitle, json)
-                                } else {
-                                    snackbarHostState.showSnackbar(exportFailedMessage)
-                                }
-                            }
-                        },
-                        onExportCsv = {
-                            scope.launch {
-                                csvExportContent = withContext(Dispatchers.IO) {
-                                    userDataManager.exportCsv()
-                                }
-                                csvExportLauncher.launch("nudgey-sessions.csv")
-                            }
-                        },
-                        onImportData = {
-                            importLauncher.launch(
-                                arrayOf(
-                                    "text/csv",
-                                    "text/comma-separated-values",
-                                    "application/json",
-                                    "text/plain",
-                                ),
-                            )
-                        },
-                        importPreview = importPreview,
-                        onConfirmImport = {
-                            val content = importContent
-                            if (content != null) {
-                                scope.launch {
-                                    importPreview = null
-                                    importContent = null
-                                    importResult = withContext(Dispatchers.IO) {
-                                        userDataManager.importData(content)
-                                    }
-                                }
-                            }
-                        },
-                        onCancelImport = {
-                            importPreview = null
-                            importContent = null
-                        },
-                        onDeleteData = {
-                            scope.launch {
-                                runCatching { userDataManager.deleteAll() }
-                                    .onSuccess { snackbarHostState.showSnackbar(dataDeletedMessage) }
-                                    .onFailure { snackbarHostState.showSnackbar(exportFailedMessage) }
-                            }
-                        },
-                        onDeleteAccount = {
-                            val userId = (authRepository.authState.value as? AuthState.Authenticated)
-                                ?.session?.user?.id
-                            scope.launch {
-                                accountLifecycle.deleteAccount("Deleted from Settings")
-                                    .onSuccess {
-                                        userId?.let { profileAvatarStore.clear(it) }
-                                        snackbarHostState.showSnackbar(accountDeletedMessage)
-                                    }
-                                    .onFailure { snackbarHostState.showSnackbar(accountDeleteFailedMessage) }
-                            }
-                        },
+                        onExportData = accountTransfer.onExportData,
+                        onExportCsv = accountTransfer.onExportCsv,
+                        onImportData = accountTransfer.onImportData,
+                        importPreview = accountTransfer.importPreview,
+                        onConfirmImport = accountTransfer.onConfirmImport,
+                        onCancelImport = accountTransfer.onCancelImport,
+                        onDeleteData = accountTransfer.onDeleteData,
+                        onDeleteAccount = accountTransfer.onDeleteAccount,
                         onUpgradeGuest = {
                             navController.navigate(AppRoute.GuestUpgrade.route) {
                                 launchSingleTop = true

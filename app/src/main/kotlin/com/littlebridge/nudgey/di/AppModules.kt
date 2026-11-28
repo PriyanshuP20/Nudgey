@@ -18,6 +18,7 @@ import com.littlebridge.nudgey.auth.SharedPreferencesSessionDataCleaner
 import com.littlebridge.nudgey.audio.SoundscapePlayer
 import com.littlebridge.nudgey.auth.StubAuthProvider
 import com.littlebridge.nudgey.locale.AndroidLocaleTagProvider
+import com.littlebridge.nudgey.health.AppHealthController
 import com.littlebridge.nudgey.navigation.AppRouteGate
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
@@ -130,6 +131,7 @@ import org.koin.dsl.module
 private val platformModule: Module = module {
     single<LocaleTagProvider> { AndroidLocaleTagProvider(get()) }
     single<DeepLinkGate> { AppRouteGate() }
+    single { AppHealthController(get(), get(), get(), get(), get()) }
     single { AppEnvironment(BuildConfig.DEBUG) }
     single { NetworkConfig(AppConfig.apiBaseUrl) }
     single<AppDispatchers> { AndroidAppDispatchers() }
