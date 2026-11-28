@@ -21,6 +21,8 @@ import com.littlebridge.nudgey.core.domain.appgate.AppGatePolicyEngine
 import com.littlebridge.nudgey.core.domain.appgate.AppGateRepository
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitMode
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitRule
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionStopper
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.notification.NotificationKind
 import com.littlebridge.nudgey.core.notification.NotificationService
@@ -34,9 +36,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -51,16 +55,34 @@ class AppGateMonitorService : Service(), KoinComponent {
     private val notificationService: NotificationService by inject()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Volatile
     private var loopJob: Job? = null
     private var lastForeground: String? = null
     private var lastUsageSave = 0L
     private val lastShown = mutableMapOf<String, Long>()
     private val notifiedPackages = mutableSetOf<String>()
 
+    private val deletionStopper = object : LiveSessionStopper {
+        override val priority = 0
+
+        override suspend fun stop() {
+            // Join the monitor loop so it cannot save usage or record an event
+            // after the user's local data has been deleted.
+            stopSelf()
+            loopJob?.cancelAndJoin()
+            ServiceCompat.stopForeground(
+                this@AppGateMonitorService,
+                ServiceCompat.STOP_FOREGROUND_REMOVE,
+            )
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        LiveSessionRegistry.register(deletionStopper)
         createChannel()
         startForegroundSafely()
     }
@@ -77,6 +99,7 @@ class AppGateMonitorService : Service(), KoinComponent {
     }
 
     override fun onDestroy() {
+        LiveSessionRegistry.unregister(deletionStopper)
         loopJob?.cancel()
         scope.cancel()
         AppGateOverlayState.clear()

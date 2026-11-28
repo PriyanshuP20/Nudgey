@@ -5,6 +5,8 @@ import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.activity.ActivitySessionStatus
 import com.littlebridge.nudgey.core.domain.activity.ActivityStore
 import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionStopper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +29,13 @@ class ActivitySessionManager(
 
     private var anchorElapsedMillis: Long = 0L
     private var anchorRemainingMillis: Long = 0L
+
+    init {
+        LiveSessionRegistry.register(object : LiveSessionStopper {
+            override val priority = 10
+            override suspend fun stop() = this@ActivitySessionManager.cancel()
+        })
+    }
 
     suspend fun restore(): ActiveActivitySession? = mutex.withLock {
         val session = store.getActiveSession()

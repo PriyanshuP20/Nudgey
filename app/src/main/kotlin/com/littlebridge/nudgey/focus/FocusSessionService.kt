@@ -9,6 +9,8 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import com.littlebridge.nudgey.audio.SoundscapePlayer
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionStopper
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
@@ -22,9 +24,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -42,7 +46,30 @@ class FocusSessionService : Service(), KoinComponent {
     private val soundscapePlayer: SoundscapePlayer by inject()
     private val notificationFactory by lazy { FocusNotificationFactory(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Volatile
     private var monitorJob: Job? = null
+
+    private val deletionStopper = object : LiveSessionStopper {
+        override val priority = 0
+
+        override suspend fun stop() {
+            // Stop first: an in-flight monitor iteration that has already seen
+            // a due session must finish before the local data is wiped.
+            systemController.stopFocusReminder()
+            systemController.restoreNotificationSilencing()
+            monitorJob?.cancelAndJoin()
+            ServiceCompat.stopForeground(
+                this@FocusSessionService,
+                ServiceCompat.STOP_FOREGROUND_REMOVE,
+            )
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        LiveSessionRegistry.register(deletionStopper)
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         return try {
@@ -65,6 +92,7 @@ class FocusSessionService : Service(), KoinComponent {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        LiveSessionRegistry.unregister(deletionStopper)
         soundscapePlayer.release()
         scope.cancel()
         super.onDestroy()

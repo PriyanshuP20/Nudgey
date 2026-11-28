@@ -14,8 +14,9 @@ import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.AppEnvironment
 import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.common.NetworkConfig
-import com.littlebridge.nudgey.core.domain.sync.SyncNowAction
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
+import com.littlebridge.nudgey.core.domain.sync.SyncNowAction
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestFrequency
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestPreferences
@@ -205,7 +206,12 @@ class SettingsViewModel(
                 // A guest identity cannot be recovered after logout, so remove
                 // the local progress and photo the confirmation dialog warns about.
                 _uiState.value.accountId?.let { avatarStore.clear(it) }
-                runCatching { userDataManager.deleteAll() }
+                runCatching {
+                    // Guest identity cannot be recovered: stop any live session
+                    // before the wipe so it cannot re-insert a completion.
+                    LiveSessionRegistry.stopAll()
+                    userDataManager.deleteAll()
+                }
             } else {
                 // Best-effort final flush so unsynced local sessions are not lost.
                 runCatching { withTimeoutOrNull(5_000) { syncNowAction.syncNow() } }
