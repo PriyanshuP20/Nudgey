@@ -1421,4 +1421,7 @@ Existing data is kept and duplicates are skipped. Nothing is deleted.</string>
     <string name="app_gate_pause_choice">What would you rather do with the next ten minutes?</string>
     <string name="streak_milestone_banner">%1$d days of showing up. Your world grew.</string>
     <string name="activity_growth_line">Those %1$d minutes added a leaf to your tree.</string>
+    <string name="diagnostics_copy_report">Copy report</string>
+    <string name="diagnostics_close">Close</string>
+    <string name="diagnostics_remote_config_title">Remote config diagnostics</string>
 </resources>

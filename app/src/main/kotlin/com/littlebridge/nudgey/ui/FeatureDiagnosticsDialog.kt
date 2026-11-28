@@ -33,6 +33,10 @@ import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureParam
 import com.littlebridge.nudgey.core.featureflags.FeatureParams
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
+import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.diagnostics_close
+import com.littlebridge.nudgey.localization.diagnostics_copy_report
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import java.text.DateFormat
 import java.util.Date
@@ -177,10 +181,10 @@ fun FeatureDiagnosticsDialog(onDismiss: () -> Unit) {
                             onClick = { clipboard.setText(AnnotatedString(report)) },
                             modifier = Modifier.weight(1f),
                         ) {
-                            Text("Copy report")
+                            Text(stringResource(Res.string.diagnostics_copy_report))
                         }
                         TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
-                            Text("Close")
+                            Text(stringResource(Res.string.diagnostics_close))
                         }
                     }
                 }

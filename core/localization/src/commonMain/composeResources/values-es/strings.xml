@@ -1411,4 +1411,21 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="app_gate_pause_choice">¿Qué preferirías hacer con los próximos diez minutos?</string>
     <string name="streak_milestone_banner">%1$d días apareciendo. Tu mundo creció.</string>
     <string name="activity_growth_line">Esos %1$d minutos añadieron una hoja a tu árbol.</string>
+    <string name="maintenance_title">Volvemos enseguida</string>
+    <string name="maintenance_body">Nudgey está en una breve pausa de mantenimiento. Inténtalo de nuevo en un momento.</string>
+    <string name="maintenance_eta">Regreso previsto: %1$s</string>
+    <string name="maintenance_retry">Reintentar</string>
+    <string name="maintenance_support">¿Necesitas ayuda?</string>
+    <string name="profile_name_blank">Escribe un nombre para guardar.</string>
+    <string name="profile_name_count">%1$d / %2$d</string>
+    <string name="profile_name_too_long">Usa 80 caracteres o menos.</string>
+    <string name="update_feature_fixes">Correcciones de errores</string>
+    <string name="update_feature_improvements">Pequeñas mejoras</string>
+    <string name="update_feature_smooth">Una experiencia más fluida</string>
+    <string name="update_latest">Última versión: %1$s</string>
+    <string name="update_retry">Comprobar de nuevo</string>
+    <string name="update_support">Contactar con soporte</string>
+    <string name="diagnostics_copy_report">Copiar informe</string>
+    <string name="diagnostics_close">Cerrar</string>
+    <string name="diagnostics_remote_config_title">Diagnóstico de configuración remota</string>
 </resources>

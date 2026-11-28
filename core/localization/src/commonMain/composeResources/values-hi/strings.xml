@@ -1414,4 +1414,18 @@
     <string name="app_gate_pause_choice">अगले दस मिनट आप क्या करना चाहेंगे?</string>
     <string name="streak_milestone_banner">%1$d दिन लगातार आने पर आपकी दुनिया बढ़ी।</string>
     <string name="activity_growth_line">उन %1$d मिनटों ने आपके पेड़ में एक पत्ती जोड़ी।</string>
+    <string name="maintenance_title">शीघ्र वापस</string>
+    <string name="maintenance_body">Nudgey थोड़े रखरखाव ब्रेक पर है। कृपया थोड़ी देर बाद फिर प्रयास करें।</string>
+    <string name="maintenance_eta">वापस आने की संभावना: %1$s</string>
+    <string name="maintenance_retry">फिर से प्रयास करें</string>
+    <string name="maintenance_support">मदद चाहिए?</string>
+    <string name="update_feature_fixes">बग फ़िक्स</string>
+    <string name="update_feature_improvements">छोटे सुधार</string>
+    <string name="update_feature_smooth">बेहतर अनुभव</string>
+    <string name="update_latest">नवीनतम संस्करण: %1$s</string>
+    <string name="update_retry">फिर जाँचें</string>
+    <string name="update_support">सहायता से संपर्क करें</string>
+    <string name="diagnostics_copy_report">रिपोर्ट कॉपी करें</string>
+    <string name="diagnostics_close">बंद करें</string>
+    <string name="diagnostics_remote_config_title">रिमोट कॉन्फ़िगरेशन निदान</string>
 </resources>

@@ -785,7 +785,7 @@ private fun MainScaffold(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.BugReport,
-                        contentDescription = "Remote config diagnostics",
+                        contentDescription = stringResource(Res.string.diagnostics_remote_config_title),
                     )
                 }
             }

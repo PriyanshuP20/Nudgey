@@ -13,6 +13,8 @@
         <item quantity="other">%1$d दिन की स्ट्रीक</item>
     </plurals>
     <string name="widget_start">फ़ोकस शुरू करें</string>
+    <string name="notification_digest_title">आपका Nudgey सारांश</string>
+    <string name="notification_digest_body">%1$d अपडेट लंबित (%2$s)</string>
     <string name="app_gate_monitor_title">ऐप सीमाएँ चालू हैं</string>
     <string name="app_gate_monitor_body">Nudgey आपकी चुनी हुई सीमाओं पर नज़र रख रहा है।</string>
     <string name="app_gate_monitor_channel">ऐप सीमाएँ</string>
