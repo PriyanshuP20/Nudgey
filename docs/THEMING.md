@@ -66,6 +66,22 @@ Output: `core/designsystem/src/commonMain/composeResources/drawable/ocean_*.png`
 Android notification art and wave icons live in `app/src/main/res/drawable-nodpi/` and
 `app/src/main/res/drawable/ocean_ic_*.xml`.
 
+### Onboarding value-proposition art
+
+The first-run carousel is baked art selected by theme in
+`app/.../ValuePropositionArt.kt`:
+
+- Forest, Charcoal, Simple Light, Plain Dark → `nudgey_value_prop_1..3`
+- Ocean and Ocean Light → `nudgey_value_prop_ocean_1..3`
+
+The Ocean pages are full-bleed mockup art with the status bar, top chrome,
+Back label, and CTA removed; live Compose still owns Skip, page counter, Back,
+Next/Get started, the goal step, and the first-session card. Ocean pages keep
+their baked progress dots in portrait, so the live dots pill is suppressed
+there; on short/wide windows where `Crop` + `TopCenter` hides the baked dots,
+the live pill returns. The side pager arrows are suppressed for Ocean because
+the translucent Forest-style arrows lose contrast over the bright artwork.
+
 ### Generated neutral assets
 
 Simple Light and Plain Dark share one deterministic generator with two modes:

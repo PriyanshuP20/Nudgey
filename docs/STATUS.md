@@ -65,7 +65,7 @@ The theme picker is in Settings → Personalization → Appearance. The Android 
 
 ## Implemented
 
-- Three-page value-proposition carousel and first-run flow
+- Three-page value-proposition carousel and first-run flow (Ocean and Ocean Light use Ocean artwork; Forest and other themes keep the shipped pages)
 - Home with live focus stats, streak, Start Focus, and activity discovery
 - Focus sessions: start, pause/resume, end confirmation, completion summary, breaks, DND/ongoing notification controls
 - Mindful activities: landing, search/filter/sort, favorites, details, timed sessions, completion

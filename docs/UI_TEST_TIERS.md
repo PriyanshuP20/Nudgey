@@ -1,6 +1,6 @@
 # Tiered instrumented UI tests
 
-Nudgey has 88 `@Test` methods across 42 instrumented test classes. Running all
+Nudgey has 92 `@Test` methods across 43 instrumented test classes. Running all
 of them on every change is slow, needs a physical device for some cases, and
 mutates global device state. This suite groups them by priority so a change
 runs only the tiers that can plausibly be affected.

@@ -59,10 +59,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -98,6 +101,9 @@ import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.feature.home.FIRST_SESSION_MINUTES
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
+import com.littlebridge.nudgey.core.designsystem.theme.OceanColorScheme
+import com.littlebridge.nudgey.core.designsystem.theme.OceanLightColorScheme
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.Res
@@ -128,11 +134,18 @@ private data class ValueProposition(
     val description: StringResource,
 )
 
-private val valuePropositions = listOf(
-    ValueProposition(R.drawable.nudgey_value_prop_1, Res.string.value_prop_page_1_description),
-    ValueProposition(R.drawable.nudgey_value_prop_2, Res.string.value_prop_page_2_description),
-    ValueProposition(R.drawable.nudgey_value_prop_3, Res.string.value_prop_page_3_description),
+private val valuePropositionDescriptions = listOf(
+    Res.string.value_prop_page_1_description,
+    Res.string.value_prop_page_2_description,
+    Res.string.value_prop_page_3_description,
 )
+
+private fun valuePropositionsFor(themeId: ThemeId): List<ValueProposition> =
+    // zip keeps the pager size tied to whichever list is shorter instead of
+    // throwing if a future pack ever adds or drops a page.
+    valuePropositionArt(themeId).zip(valuePropositionDescriptions) { imageRes, description ->
+        ValueProposition(imageRes, description)
+    }
 
 @Composable
 fun ValuePropositionScreen(
@@ -141,6 +154,22 @@ fun ValuePropositionScreen(
     sharedTransition: NudgeySharedTransition? = null,
 ) {
     val context = LocalContext.current
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isOcean = theme.id.isOcean
+    val valuePropositions = remember(theme.id) { valuePropositionsFor(theme.id) }
+    // Ocean art is a bright sunrise illustration; the default forest near-black
+    // still reads on it, but the bottom scrim should take the Ocean deep-water
+    // tone instead of tinting the sea green. Ocean Light uses the same art, so
+    // it needs the same deep scrim rather than its pale backdrop token.
+    val bottomScrim = if (isOcean) OceanColorScheme.background else ForestNight
+    // Baked Ocean dots sit at ~61% of the art height. Crop/TopCenter hides them
+    // once the window is wider than ~0.75:1 (landscape, split-screen), so fall
+    // back to the live pill there instead of losing the progress indicator.
+    val configuration = LocalConfiguration.current
+    val screenAspect = configuration.screenWidthDp.toFloat() /
+        configuration.screenHeightDp.coerceAtLeast(1)
+    val showLiveDots = !isOcean || screenAspect > 0.75f
     val lastPage = valuePropositions.lastIndex
     val savedPage = remember { OnboardingPreferences.page(context).coerceIn(0, lastPage) }
     val pagerState = rememberPagerState(
@@ -152,13 +181,14 @@ fun ValuePropositionScreen(
     var hintsVisible by rememberSaveable { mutableStateOf(true) }
     var goalStep by rememberSaveable { mutableStateOf(false) }
     var selectedGoal by rememberSaveable { mutableStateOf<OnboardingGoal?>(null) }
-    val palette = nudgeyTheme().palette
     val previousPageLabel = stringResource(Res.string.value_prop_previous_page)
     val nextPageLabel = stringResource(Res.string.value_prop_next_page)
 
     BackHandler(enabled = goalStep) { goalStep = false }
 
-    BackHandler(enabled = pagerState.currentPage > 0) {
+    // Mutually exclusive: while the goal overlay is open, Back must dismiss
+    // it instead of scrolling the pager underneath.
+    BackHandler(enabled = !goalStep && pagerState.currentPage > 0) {
         scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
     }
     LaunchedEffect(pagerState.settledPage) {
@@ -214,7 +244,7 @@ fun ValuePropositionScreen(
                         }
                     }
                 }
-                .pointerInput(valuePropositions.size) {
+                .pointerInput(valuePropositions.size, layoutDirection) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val up = waitForUpOrCancellation() ?: return@awaitEachGesture
@@ -240,7 +270,11 @@ fun ValuePropositionScreen(
                 contentDescription = stringResource(proposition.description),
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    // Include the actual drawable id so tests catch a pack that
+                    // was accidentally wired to the wrong resources.
+                    .testTag("onboarding_art_${page + 1}_${proposition.imageRes}"),
             )
         }
 
@@ -252,13 +286,37 @@ fun ValuePropositionScreen(
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        1f to ForestNight.copy(alpha = 0.55f), // theme-allow: brand scrim under the value-prop CTA
+                        // Ocean art already fades to deep water; a lighter scrim
+                        // keeps the reef visible while hiding the extension seam.
+                        1f to bottomScrim.copy(alpha = if (isOcean) 0.46f else 0.55f), // theme-allow: brand scrim under the value-prop CTA
                     ),
                 ),
         )
 
+        if (isOcean) {
+            // The Ocean art starts with dark seaweed at the very top; a light
+            // scrim keeps the dark status-bar icons readable without changing
+            // the rest of the composition.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.40f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+        }
+
+        // The Ocean pages carry their own dots and a strong CTA; the translucent
+        // Forest-style side arrows lose contrast over the bright artwork.
         AnimatedVisibility(
-            visible = hintsVisible && pagerState.currentPage > 0,
+            visible = hintsVisible && !isOcean && pagerState.currentPage > 0,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = NudgeySpacing.Medium),
             enter = fadeIn(nudgeyTween()),
             exit = fadeOut(nudgeyTween()),
@@ -267,7 +325,7 @@ fun ValuePropositionScreen(
         }
 
         AnimatedVisibility(
-            visible = hintsVisible && pagerState.currentPage < valuePropositions.lastIndex,
+            visible = hintsVisible && !isOcean && pagerState.currentPage < valuePropositions.lastIndex,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = NudgeySpacing.Medium),
             enter = fadeIn(nudgeyTween()),
             exit = fadeOut(nudgeyTween()),
@@ -312,45 +370,51 @@ fun ValuePropositionScreen(
                 .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.XLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val indicatorDescription = stringResource(
-                Res.string.value_prop_page_indicator,
-                pagerState.currentPage + 1,
-                valuePropositions.size,
-            )
-            Row(
-                modifier = Modifier
-                    .shadow(
-                        elevation = 14.dp,
-                        shape = NudgeyRadius.PillShape,
-                        ambientColor = Color.Black.copy(alpha = 0.26f),
-                        spotColor = Color.Black.copy(alpha = 0.18f),
-                    )
-                    .clip(NudgeyRadius.PillShape)
-                    .background( // theme-allow: indicator pill floats on brand-light onboarding imagery
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.58f),
-                                WarmCanvas.copy(alpha = 0.78f),
+            // Ocean pages carry their own progress dots in the baked artwork;
+            // drawing the live pill too would show two indicators. Short/wide
+            // windows crop the baked dots, so the live pill returns there.
+            if (showLiveDots) {
+                val indicatorDescription = stringResource(
+                    Res.string.value_prop_page_indicator,
+                    pagerState.currentPage + 1,
+                    valuePropositions.size,
+                )
+                Row(
+                    modifier = Modifier
+                        .shadow(
+                            elevation = 14.dp,
+                            shape = NudgeyRadius.PillShape,
+                            ambientColor = Color.Black.copy(alpha = 0.26f),
+                            spotColor = Color.Black.copy(alpha = 0.18f),
+                        )
+                        .clip(NudgeyRadius.PillShape)
+                        .background( // theme-allow: indicator pill floats on brand-light onboarding imagery
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.58f),
+                                    WarmCanvas.copy(alpha = 0.78f),
+                                ),
                             ),
-                        ),
-                    )
-                    .border(1.dp, Color.White.copy(alpha = 0.62f), NudgeyRadius.PillShape) // theme-allow: light pill rim
-                    .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp)
-                    .semantics { contentDescription = indicatorDescription },
-                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                repeat(valuePropositions.size) { index ->
-                    val active = pagerState.currentPage == index
-                    Box(
-                        modifier = Modifier
-                            .size(if (active) 10.dp else 8.dp)
-                            .clip(CircleShape)
-                            .background(if (active) NudgeyEmerald else ForestNight.copy(alpha = 0.22f)), // theme-allow: dots sit on the light onboarding pill
-                    )
+                        )
+                        .border(1.dp, Color.White.copy(alpha = 0.62f), NudgeyRadius.PillShape) // theme-allow: light pill rim
+                        .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp)
+                        .testTag("onboarding_page_dots")
+                        .semantics { contentDescription = indicatorDescription },
+                    horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    repeat(valuePropositions.size) { index ->
+                        val active = pagerState.currentPage == index
+                        Box(
+                            modifier = Modifier
+                                .size(if (active) 10.dp else 8.dp)
+                                .clip(CircleShape)
+                                .background(if (active) NudgeyEmerald else ForestNight.copy(alpha = 0.22f)), // theme-allow: dots sit on the light onboarding pill
+                        )
+                    }
                 }
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             }
-            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -364,11 +428,40 @@ fun ValuePropositionScreen(
                         },
                         modifier = Modifier.testTag("onboarding_back"),
                     ) {
-                        Text(
-                            text = stringResource(Res.string.value_prop_back),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = ForestNight,
-                        )
+                        // Ocean's bright page 3 window leaves white text just
+                        // under AA; a small dark pill keeps it legible on both
+                        // the dark character and the bright window.
+                        Box(
+                            modifier = if (isOcean) {
+                                Modifier
+                                    .background(
+                                        ForestNight.copy(alpha = 0.55f),
+                                        NudgeyRadius.PillShape,
+                                    )
+                                    .padding(
+                                        horizontal = NudgeySpacing.Medium,
+                                        vertical = 2.dp,
+                                    )
+                            } else {
+                                Modifier
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.value_prop_back),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    shadow = if (isOcean) {
+                                        Shadow(
+                                            color = ForestNight.copy(alpha = 0.72f),
+                                            offset = Offset(0f, 1f),
+                                            blurRadius = 5f,
+                                        )
+                                    } else {
+                                        null
+                                    },
+                                ),
+                                color = if (isOcean) Color.White else ForestNight,
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.weight(1f))
@@ -426,6 +519,15 @@ private fun GoalStep(
     sharedTransition: NudgeySharedTransition? = null,
 ) {
     val context = LocalContext.current
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isOcean = theme.id.isOcean
+    // The goal step is a brand-light surface even in the dark Ocean theme, so
+    // use the light Ocean container/ink pair rather than the dark-surface ink.
+    val selectionColor = if (isOcean) OceanLightColorScheme.primaryContainer else SoftMint
+    val selectionAccent = if (isOcean) OceanLightColorScheme.primary else NudgeyEmerald
+    val ctaColor = if (isOcean) palette.accent else NudgeyEmerald
+    val ctaContent = if (isOcean) palette.onAccent else Color.White
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -462,10 +564,10 @@ private fun GoalStep(
                         )
                         .padding(vertical = 5.dp)
                         .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                        .background(if (active) SoftMint else Color.White.copy(alpha = 0.72f))
+                        .background(if (active) selectionColor else Color.White.copy(alpha = 0.72f))
                         .border(
                             1.dp,
-                            if (active) NudgeyEmerald else BorderMist,
+                            if (active) selectionAccent else BorderMist,
                             RoundedCornerShape(NudgeyRadius.Medium),
                         )
                         .selectable(
@@ -493,7 +595,7 @@ private fun GoalStep(
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
-                            tint = NudgeyEmerald,
+                            tint = selectionAccent,
                         )
                     }
                 }
@@ -508,8 +610,8 @@ private fun GoalStep(
                     .testTag("onboarding_goal_continue"),
                 shape = RoundedCornerShape(NudgeyRadius.Medium),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = NudgeyEmerald,
-                    contentColor = Color.White,
+                    containerColor = ctaColor,
+                    contentColor = ctaContent,
                 ),
             ) {
                 Text(stringResource(Res.string.onboarding_goal_continue))

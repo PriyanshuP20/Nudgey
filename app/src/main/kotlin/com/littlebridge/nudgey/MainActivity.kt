@@ -147,7 +147,12 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 // splash backdrop is themed too.
                 val onboardingSurface = showValueProps || showFirstSession
                 val useDarkStatusBarIcons = !darkTheme || onboardingSurface
-                val useDarkNavigationBarIcons = !darkTheme && !onboardingSurface
+                // Follow the pinned bar color below: Ocean Light and Simple
+                // Light stay light even while the onboarding surface is shown.
+                val useDarkNavigationBarIcons = when (resolvedTheme) {
+                    ThemeId.OCEAN_LIGHT, ThemeId.LIGHT -> true
+                    else -> false
+                }
                 SideEffect {
                     WindowCompat.getInsetsController(window, window.decorView).apply {
                         isAppearanceLightStatusBars = useDarkStatusBarIcons
