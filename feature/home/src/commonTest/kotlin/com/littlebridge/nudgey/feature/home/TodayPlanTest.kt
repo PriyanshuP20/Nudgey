@@ -31,6 +31,11 @@ class TodayPlanTest {
         assertNull(result.activity)
     }
 
+    @Test
+    fun `first session matches the gentle ten minute onboarding copy`() {
+        assertEquals(10, FIRST_SESSION_MINUTES)
+    }
+
     private fun plan(goal: OnboardingGoal, mood: DailyMood?) = recommendToday(
         goal = goal,
         mood = mood,

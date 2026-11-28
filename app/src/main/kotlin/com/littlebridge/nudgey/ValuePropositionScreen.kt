@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+
 package com.littlebridge.nudgey
 
 import androidx.compose.ui.semantics.Role
@@ -7,6 +9,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.os.SystemClock
@@ -36,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -83,13 +87,24 @@ import com.littlebridge.nudgey.localization.onboarding_goal_sleep_better_desc
 import com.littlebridge.nudgey.localization.onboarding_goal_subtitle
 import com.littlebridge.nudgey.localization.onboarding_goal_title
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
+import com.littlebridge.nudgey.feature.home.FIRST_SESSION_MINUTES
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.premium_first_session_body
+import com.littlebridge.nudgey.localization.premium_first_session_title
+import com.littlebridge.nudgey.localization.today_focus_minutes
+import com.littlebridge.nudgey.localization.today_start_focus
 import com.littlebridge.nudgey.localization.value_prop_back
 import com.littlebridge.nudgey.localization.value_prop_cta
 import com.littlebridge.nudgey.localization.value_prop_next
@@ -123,6 +138,7 @@ private val valuePropositions = listOf(
 fun ValuePropositionScreen(
     onContinue: (OnboardingGoal?) -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
 ) {
     val context = LocalContext.current
     val lastPage = valuePropositions.lastIndex
@@ -394,6 +410,7 @@ fun ValuePropositionScreen(
                 onSelect = { selectedGoal = it },
                 onContinue = { onContinue(selectedGoal) },
                 onSkip = { onContinue(null) },
+                sharedTransition = sharedTransition,
             )
         }
     }
@@ -406,6 +423,7 @@ private fun GoalStep(
     onSelect: (OnboardingGoal) -> Unit,
     onContinue: () -> Unit,
     onSkip: () -> Unit,
+    sharedTransition: NudgeySharedTransition? = null,
 ) {
     val context = LocalContext.current
     Box(
@@ -435,6 +453,13 @@ private fun GoalStep(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(
+                            if (active) {
+                                Modifier.nudgeySharedElement(sharedTransition, FirstSessionCardKey)
+                            } else {
+                                Modifier
+                            },
+                        )
                         .padding(vertical = 5.dp)
                         .clip(RoundedCornerShape(NudgeyRadius.Medium))
                         .background(if (active) SoftMint else Color.White.copy(alpha = 0.72f))
@@ -499,6 +524,137 @@ private fun GoalStep(
                     text = stringResource(Res.string.onboarding_goal_skip),
                     color = ForestNight.copy(alpha = 0.72f),
                 )
+            }
+        }
+    }
+}
+
+private const val FirstSessionCardKey = "premium-first-session-card"
+
+/**
+ * The single card a user lands on after choosing a goal: it makes the choice
+ * concrete, then offers one gentle focus session or an Explore escape hatch.
+ * The card shares its bounds with the selected goal row so the two screens read
+ * as one choreographed step rather than a navigation jump.
+ */
+@Composable
+fun FirstSessionScreen(
+    goal: OnboardingGoal,
+    onStart: () -> Unit,
+    onSkip: () -> Unit,
+    modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
+) {
+    val palette = nudgeyTheme().palette
+    val haptics = rememberNudgeyHaptics()
+    var entered by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        entered = true
+        // Exactly one selection cue for the hand-off from goal to first action.
+        haptics.perform(NudgeyHaptic.SELECTION)
+    }
+    val cardShape = RoundedCornerShape(NudgeyRadius.XLarge)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(WarmCanvas) // theme-allow: onboarding art is brand-light on every theme
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .testTag("premium_first_session"),
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedVisibility(
+            visible = entered,
+            enter = fadeIn(nudgeyTween(NudgeyMotion.Slow)) +
+                slideInVertically(nudgeyTween(NudgeyMotion.Slow)) { it / 10 },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NudgeySpacing.XXLarge)
+                    .nudgeySharedElement(sharedTransition, FirstSessionCardKey)
+                    .nudgeyStaticGlass(
+                        shape = cardShape,
+                        tintTop = Color.White.copy(alpha = 0.92f),
+                        tintBottom = WarmCanvas.copy(alpha = 0.96f),
+                        borderBrush = Brush.verticalGradient(
+                            listOf(
+                                palette.glassBorderTop.copy(alpha = 0.30f),
+                                palette.accent.copy(alpha = 0.32f),
+                            ),
+                        ),
+                        shadowRadius = 20.dp,
+                        sheenAlpha = 0.08f,
+                    )
+                    .clip(cardShape)
+                    .padding(NudgeySpacing.XXLarge)
+                    .testTag("premium_first_session_card"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(palette.accent.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.WbSunny,
+                        contentDescription = null,
+                        tint = palette.accentInk,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                Text(
+                    text = stringResource(Res.string.premium_first_session_title),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = ForestNight,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                Text(
+                    text = stringResource(
+                        Res.string.premium_first_session_body,
+                        stringResource(goal.titleRes()),
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = ForestNight.copy(alpha = 0.76f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                Text(
+                    text = stringResource(Res.string.today_focus_minutes, FIRST_SESSION_MINUTES),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.accentInk,
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+                Button(
+                    onClick = onStart,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .testTag("premium_first_session_start"),
+                    shape = RoundedCornerShape(NudgeyRadius.Medium),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.accent,
+                        contentColor = palette.onAccent,
+                    ),
+                ) {
+                    Text(stringResource(Res.string.today_start_focus))
+                }
+                TextButton(
+                    onClick = onSkip,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("premium_first_session_explore"),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.onboarding_goal_skip),
+                        color = ForestNight.copy(alpha = 0.72f),
+                    )
+                }
             }
         }
     }

@@ -6,6 +6,12 @@ import kotlin.math.roundToInt
 
 internal enum class TodayReason { RECOVER, HABIT, WIND_DOWN, RESET, GOAL_MET }
 
+/**
+ * Deliberately gentle first session, used by the post-onboarding card. It is
+ * shared with the app shell so the CTA and the onboarding copy can never drift.
+ */
+const val FIRST_SESSION_MINUTES: Int = 10
+
 internal data class TodayPlan(
     val focusMinutes: Int,
     val activity: FeaturedActivity?,

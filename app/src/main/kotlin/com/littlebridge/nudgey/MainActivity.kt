@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+
 package com.littlebridge.nudgey
 
 import android.app.ActivityManager
@@ -8,8 +10,12 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +35,7 @@ import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
 import com.littlebridge.nudgey.core.designsystem.LocalReduceMotionResolved
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.resolveReduceMotion
 import com.littlebridge.nudgey.core.designsystem.component.ForestAmbientFireflies
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
@@ -42,6 +49,8 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeStore
 import com.littlebridge.nudgey.update.AppPolicyGate
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
+import com.littlebridge.nudgey.feature.home.FIRST_SESSION_MINUTES
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
@@ -109,6 +118,17 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 var showSplash by rememberSaveable { mutableStateOf(showSplashOnStart) }
                 var splashDeadline by rememberSaveable { mutableLongStateOf(0L) }
                 var showValueProps by rememberSaveable { mutableStateOf(!hasSeenValueProps) }
+                // A goal chosen in onboarding is enacted in one focused card before
+                // the shell opens. Both flags are saved so rotation and process
+                // death never replay onboarding or strand the user on this card.
+                var showFirstSession by rememberSaveable { mutableStateOf(false) }
+                var firstSessionGoalName by rememberSaveable { mutableStateOf<String?>(null) }
+                var pendingFocusMinutes by rememberSaveable { mutableStateOf<Int?>(null) }
+                val firstSessionGoal = remember(firstSessionGoalName) {
+                    firstSessionGoalName?.let { name ->
+                        runCatching { OnboardingGoal.valueOf(name) }.getOrNull()
+                    }
+                }
 
                 LaunchedEffect(Unit) {
                     if (!showSplash) return@LaunchedEffect
@@ -125,8 +145,9 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 // flags (those were forest-era assumptions; value props are the
                 // only light surface inside a dark theme). Splash included: the
                 // splash backdrop is themed too.
-                val useDarkStatusBarIcons = !darkTheme || showValueProps
-                val useDarkNavigationBarIcons = !darkTheme && !showValueProps
+                val onboardingSurface = showValueProps || showFirstSession
+                val useDarkStatusBarIcons = !darkTheme || onboardingSurface
+                val useDarkNavigationBarIcons = !darkTheme && !onboardingSurface
                 SideEffect {
                     WindowCompat.getInsetsController(window, window.decorView).apply {
                         isAppearanceLightStatusBars = useDarkStatusBarIcons
@@ -154,39 +175,72 @@ class MainActivity : ComponentActivity(), KoinComponent {
                             tablet = resources.configuration.screenWidthDp >= 840,
                         ) {
                             Box(Modifier.fillMaxSize()) {
-                                // Keep the launch surface and the first app frame in
-                                // one crossfade so the mark never rescales or hard-cuts.
-                                Crossfade(
-                                    targetState = when {
-                                        showSplash -> 0
-                                        showValueProps -> 1
-                                        else -> 2
-                                    },
-                                    animationSpec = tween(
-                                        durationMillis = motionDuration(NudgeyMotion.Fast, reduceMotion),
-                                    ),
-                                    label = "launchCrossfade",
-                                ) { stage ->
-                                    when (stage) {
-                                        0 -> NudgeySplashScreen()
-                                        1 -> ValuePropositionScreen(
-                                            onContinue = { goal ->
-                                                OnboardingPreferences.markSeen(this@MainActivity)
-                                                goal?.let { OnboardingPreferences.setGoal(this@MainActivity, it) }
-                                                showValueProps = false
-                                            },
-                                        )
-                                        else -> NudgeyApp()
+                                // Keep the launch surface, the chosen-goal card and
+                                // the first app frame in one transition so the mark
+                                // never rescales or hard-cuts between stages.
+                                SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+                                    val sharedScope = this
+                                    AnimatedContent(
+                                        targetState = when {
+                                            showSplash -> 0
+                                            showValueProps -> 1
+                                            showFirstSession && firstSessionGoal != null -> 3
+                                            else -> 2
+                                        },
+                                        transitionSpec = {
+                                            val duration = motionDuration(NudgeyMotion.Fast, reduceMotion)
+                                            fadeIn(animationSpec = tween(duration)) togetherWith
+                                                fadeOut(animationSpec = tween(duration))
+                                        },
+                                        label = "launchCrossfade",
+                                    ) { stage ->
+                                        when (stage) {
+                                            0 -> NudgeySplashScreen()
+                                            1 -> ValuePropositionScreen(
+                                                onContinue = { goal ->
+                                                    OnboardingPreferences.markSeen(this@MainActivity)
+                                                    if (goal != null) {
+                                                        OnboardingPreferences.setGoal(this@MainActivity, goal)
+                                                        firstSessionGoalName = goal.name
+                                                        showFirstSession = true
+                                                    } else {
+                                                        firstSessionGoalName = null
+                                                        showFirstSession = false
+                                                    }
+                                                    showValueProps = false
+                                                },
+                                                sharedTransition = NudgeySharedTransition(sharedScope, this),
+                                            )
+                                            3 -> firstSessionGoal?.let { goal ->
+                                                FirstSessionScreen(
+                                                    goal = goal,
+                                                    onStart = {
+                                                        showFirstSession = false
+                                                        firstSessionGoalName = null
+                                                        pendingFocusMinutes = FIRST_SESSION_MINUTES
+                                                    },
+                                                    onSkip = {
+                                                        showFirstSession = false
+                                                        firstSessionGoalName = null
+                                                    },
+                                                    sharedTransition = NudgeySharedTransition(sharedScope, this),
+                                                )
+                                            } ?: NudgeyApp()
+                                            else -> NudgeyApp(
+                                                initialFocusMinutes = pendingFocusMinutes,
+                                                onInitialFocusConsumed = { pendingFocusMinutes = null },
+                                            )
+                                        }
                                     }
                                 }
                                 if (!showSplash) {
                                     OceanAmbientBubbles(
                                         modifier = Modifier.matchParentSize(),
-                                        alphaScale = if (showValueProps) 0.35f else 0.55f,
+                                        alphaScale = if (onboardingSurface) 0.35f else 0.55f,
                                     )
                                     ForestAmbientFireflies(
                                         modifier = Modifier.matchParentSize(),
-                                        alphaScale = if (showValueProps) 0.35f else 0.55f,
+                                        alphaScale = if (onboardingSurface) 0.35f else 0.55f,
                                     )
                                 }
                                 AppPolicyGate()

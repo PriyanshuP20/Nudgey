@@ -203,7 +203,10 @@ private val FloatingNavContentPadding = 92.dp
 private val FloatingNavSnackbarPadding = 88.dp
 
 @Composable
-fun NudgeyApp() {
+fun NudgeyApp(
+    initialFocusMinutes: Int? = null,
+    onInitialFocusConsumed: () -> Unit = {},
+) {
     val authRepository = koinInject<AuthRepository>()
     val featureFlags = koinInject<FeatureFlags>()
     val appHealthController = koinInject<AppHealthController>()
@@ -330,7 +333,10 @@ fun NudgeyApp() {
             AuthState.Unauthenticated -> LoginScreen(
                 onRequestGoogleIdToken = { googleSignInClient.idToken() },
             )
-            is AuthState.Authenticated -> MainScaffold()
+            is AuthState.Authenticated -> MainScaffold(
+                initialFocusMinutes = initialFocusMinutes,
+                onInitialFocusConsumed = onInitialFocusConsumed,
+            )
         }
     }
 }
@@ -342,7 +348,10 @@ fun NudgeyApp() {
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun MainScaffold() {
+private fun MainScaffold(
+    initialFocusMinutes: Int? = null,
+    onInitialFocusConsumed: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val navBackdrop = rememberLayerBackdrop()
     val navReduceMotion = rememberReduceMotion()
@@ -352,6 +361,7 @@ private fun MainScaffold() {
     var progressDeepLink by remember { mutableStateOf<ProgressDeepLink?>(null) }
     var settingsDeepLinkRow by remember { mutableStateOf<String?>(null) }
     var showFeatureDiagnostics by remember { mutableStateOf(false) }
+    var initialFocusHandled by rememberSaveable { mutableStateOf(false) }
 
     val deepLinkController = koinInject<DeepLinkController>()
     val appRouteGate = koinInject<AppRouteGate>()
@@ -620,6 +630,27 @@ private fun MainScaffold() {
         appRouteGate.update { route -> isRouteAllowed(route) }
     }
 
+    // A goal chosen during onboarding can ask the shell to open Focus with a
+    // recommended length. Wait until Focus is actually on screen before emitting
+    // the request: FocusStartRequests is not replayed, so emitting earlier would
+    // silently drop the very first session.
+    LaunchedEffect(initialFocusMinutes, currentRoute, focusEnabled) {
+        val minutes = initialFocusMinutes ?: return@LaunchedEffect
+        if (initialFocusHandled) return@LaunchedEffect
+        if (!focusEnabled) {
+            initialFocusHandled = true
+            onInitialFocusConsumed()
+            return@LaunchedEffect
+        }
+        if (currentRoute == AppRoute.Focus.route) {
+            focusStartRequests.requestStart(minutes)
+            initialFocusHandled = true
+            onInitialFocusConsumed()
+        } else {
+            navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+        }
+    }
+
     fun navigateToTopLevel(route: String) {
         navController.navigate(route) {
             popUpTo(navController.graph.startDestinationId) { saveState = true }
@@ -666,6 +697,10 @@ private fun MainScaffold() {
                     label = stringResource(Res.string.nav_home),
                     icon = Icons.Filled.Home,
                     route = AppRoute.Home.route,
+                    // Home owns the notification entry point. Keep the unread
+                    // count visible in both the bottom bar and the wide rail.
+                    badgeCount = if (notificationsEnabled) notificationUnreadCount else 0,
+                    badgeContentDescription = stringResource(Res.string.notifications_unread),
                 ),
             )
         }
@@ -896,6 +931,7 @@ private fun MainScaffold() {
                         dateLabel = dateLabel,
                         missionTitle = if (missionsEnabled) nextMission?.let { missionProgressTitle(it) } else null,
                         missionDescription = if (missionsEnabled) nextMission?.let { missionProgressDescription(it) } else null,
+                        onCheckIn = checkInViewModel::checkIn,
                         onStartFocus = { minutes ->
                             if (focusEnabled) {
                                 focusStartRequests.requestStart(minutes)
