@@ -1,8 +1,7 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -49,10 +48,13 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
  * flat tint instead of a live backdrop blur/lens, which keeps low-end devices
  * close to 60 fps during drag. It is a performance hint only, not user state.
  */
-object NudgeyGlassEffects {
-    var simplified: Boolean by mutableStateOf(false)
-}
+/**
+ * Scoped hint from a scrolling surface. Only content inside the provider draws
+ * the flat low-RAM fallback; other screens keep live glass.
+ */
+val LocalGlassSimplified = staticCompositionLocalOf { false }
 
+@Composable
 fun Modifier.nudgeyGlassSurface(
     backdrop: Backdrop,
     shape: Shape,
@@ -74,7 +76,7 @@ fun Modifier.nudgeyGlassSurface(
     veilAlpha: Float = level.veilAlpha,
     border: BorderStroke? = null,
 ): Modifier {
-    if (NudgeyGlassEffects.simplified) {
+    if (LocalGlassSimplified.current) {
         // The flat fallback is used while scrolling on low-RAM devices. Keep it
         // opaque enough that cards never read as transparent, and retain a
         // subtle sheen + border so the surface still looks like a glass card.
@@ -166,14 +168,10 @@ fun Modifier.nudgeyGlassSurface(
 }
 
 /**
- * Compact circular variant for floating back/close/favorite controls.
- * Uses the same captured backdrop as [nudgeyGlassSurface] but with a tighter
- * blur, lens, and shadow so the control keeps its tap-target hierarchy.
- */
-/**
  * Shared "card" glass recipe used by metric/detail cards. Handles the
  * no-backdrop flat fallback so call sites do not repeat the numeric recipe.
  */
+@Composable
 fun Modifier.nudgeyCardGlass(
     backdrop: Backdrop?,
     shape: Shape,
@@ -195,6 +193,12 @@ fun Modifier.nudgeyCardGlass(
     clip(shape).background(tintTop.copy(alpha = 0.9f))
 }
 
+/**
+ * Compact circular variant for floating back/close/favorite controls.
+ * Uses the same captured backdrop as [nudgeyGlassSurface] but with a tighter
+ * blur, lens, and shadow so the control keeps its tap-target hierarchy.
+ */
+@Composable
 fun Modifier.nudgeyGlassCircle(
     backdrop: Backdrop,
     tintTop: Color,
@@ -229,6 +233,7 @@ fun Modifier.nudgeyGlassCircle(
 /**
  * Compact pill/capsule variant for chips, search fields, and segmented tracks.
  */
+@Composable
 fun Modifier.nudgeyGlassPill(
     backdrop: Backdrop,
     shape: Shape = RoundedCornerShape(NudgeyRadius.Large),

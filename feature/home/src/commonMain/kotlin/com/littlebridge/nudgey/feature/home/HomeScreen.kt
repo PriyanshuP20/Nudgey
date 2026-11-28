@@ -6,10 +6,9 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import androidx.compose.animation.core.tween
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassEffects
+import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.AnimatedVisibility
@@ -191,11 +190,8 @@ fun HomeScreen(
     // is only a low-RAM performance mode, and it stays opaque rather than
     // letting the cards look transparent.
     val simplifyGlass = scrolling && lowRam
-    SideEffect { NudgeyGlassEffects.simplified = simplifyGlass }
-    DisposableEffect(Unit) {
-        onDispose { NudgeyGlassEffects.simplified = false }
-    }
 
+    CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         HomeBackdrop(
             modifier = if (simplifyGlass) Modifier else Modifier.layerBackdrop(homeBackdrop),
@@ -348,6 +344,7 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
 }
 
@@ -1384,6 +1381,7 @@ private fun ActivityCard(
     }
 }
 
+@Composable
 private fun Modifier.homeGlassCircle(
     backdrop: Backdrop,
     tintTop: Color,
@@ -1407,6 +1405,7 @@ private fun Modifier.homeGlassCircle(
     veilAlpha = 0f,
 )
 
+@Composable
 private fun Modifier.homeGlassCard(
     backdrop: Backdrop,
     shape: Shape,
