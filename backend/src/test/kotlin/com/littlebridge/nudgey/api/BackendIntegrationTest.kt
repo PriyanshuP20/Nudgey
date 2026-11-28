@@ -651,6 +651,8 @@ class BackendIntegrationTest {
         val registry = services.adminConfig.registry()
         assertTrue(registry.items.size >= 25)
         assertTrue(registry.items.any { it.key == "feature.home" && it.kind == "flag" })
+        assertTrue(registry.items.any { it.key == "feature.app_gate" && it.kind == "flag" })
+        assertTrue(registry.items.any { it.key == "feature.app_gate.hard" && it.kind == "flag" })
         assertTrue(registry.items.any {
             it.key == "config.focus.defaultMinutes" && it.type == "INT"
         })
