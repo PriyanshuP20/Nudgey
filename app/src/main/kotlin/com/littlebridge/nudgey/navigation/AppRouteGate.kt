@@ -8,7 +8,10 @@ import com.littlebridge.nudgey.core.navigation.DeepLinkTarget
  * The shell updates the predicate; the core deep-link resolver calls [isAllowed].
  */
 class AppRouteGate : DeepLinkGate {
-    private var predicate: (String) -> Boolean = { false }
+    // Cold-start deep links are resolved before composition initializes feature
+    // state. Stay permissive until the shell supplies the real predicate; the
+    // consumption-side gate in MainScaffold still blocks disallowed routes.
+    private var predicate: (String) -> Boolean = { true }
 
     fun update(allowed: (String) -> Boolean) {
         predicate = allowed

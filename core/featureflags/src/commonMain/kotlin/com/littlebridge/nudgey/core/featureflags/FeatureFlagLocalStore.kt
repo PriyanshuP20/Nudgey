@@ -43,6 +43,9 @@ interface FeatureFlagLocalStore {
 
     fun saveConfig(config: CachedFeatureConfig)
 
+    /** Removes cached remote rules/values/kill switches, keeping local overrides. */
+    fun clearCachedConfig()
+
     fun overrides(): Map<String, Boolean>
     fun setOverride(key: String, enabled: Boolean)
     fun clearOverride(key: String)

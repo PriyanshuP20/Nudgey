@@ -1383,7 +1383,7 @@ private fun NoFeaturesEnabled() {
                 textAlign = TextAlign.Center,
             )
             Button(
-                onClick = { featureFlags.clearOverrides() },
+                onClick = { featureFlags.resetAll() },
                 modifier = Modifier.padding(top = NudgeySpacing.Large),
             ) {
                 Text(stringResource(Res.string.reset_feature_overrides))
