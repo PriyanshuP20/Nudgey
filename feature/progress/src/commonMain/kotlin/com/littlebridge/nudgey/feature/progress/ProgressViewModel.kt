@@ -388,7 +388,6 @@ internal class ProgressViewModel(
             val weekSessions = sessionsIn(DateSpan(currentWeekStart, today))
             val currentMonth = ProgressDates.monthStart(today)
             val monthStart = ProgressDates.monthStart(currentMonth)
-            val monthDays = ProgressDates.daysInMonth(currentMonth.year, currentMonth.month)
             val monthSessions = sessionsIn(DateSpan(monthStart, today))
             val todaySessions = sessionsIn(DateSpan(today, today))
             val goalRangeDays = goalPeriod.days
@@ -449,13 +448,17 @@ internal class ProgressViewModel(
                     percent = percent(currentStreak, 7),
                 ),
             )
+            // The product north star is three intentional sessions a week;
+            // the daily target is optional and must not frame a 3×/week user
+            // as permanently behind. Keep the monthly frame consistent with it.
+            val weeklyTarget = 3
             return GoalsData(
                 dailyCurrent = todaySessions.size,
                 dailyTarget = dailyGoal,
                 weeklyCurrent = weekSessions.size,
-                weeklyTarget = dailyGoal * 7,
+                weeklyTarget = weeklyTarget,
                 monthlyCurrent = monthSessions.size,
-                monthlyTarget = dailyGoal * monthDays,
+                monthlyTarget = weeklyTarget * 4,
                 habitDays = goalDays,
                 habitRangeDays = resolved.data.days,
                 listRange = goalPeriod.span,

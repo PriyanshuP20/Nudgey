@@ -110,7 +110,7 @@ import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
-import com.littlebridge.nudgey.feature.home.FIRST_SESSION_MINUTES
+import com.littlebridge.nudgey.feature.home.firstSessionMinutes
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.MistSurface
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
@@ -842,9 +842,10 @@ fun FirstSessionScreen(
                 )
                 Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                 Text(
-                    text = stringResource(Res.string.today_focus_minutes, FIRST_SESSION_MINUTES),
+                    text = stringResource(Res.string.today_focus_minutes, firstSessionMinutes(goal)),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = palette.accentInk,
+                    modifier = Modifier.testTag("onboarding_first_session_minutes"),
                 )
                 Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                 Button(

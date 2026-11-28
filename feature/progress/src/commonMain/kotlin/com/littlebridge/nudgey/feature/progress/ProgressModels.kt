@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.feature.progress
 
 import androidx.compose.runtime.Immutable
 
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 
@@ -227,11 +228,11 @@ internal data class GoalCategoryData(
 @Immutable
 internal data class GoalsData(
     val dailyCurrent: Int = 0,
-    val dailyTarget: Int = 4,
+    val dailyTarget: Int = 2,
     val weeklyCurrent: Int = 0,
-    val weeklyTarget: Int = 28,
+    val weeklyTarget: Int = 3,
     val monthlyCurrent: Int = 0,
-    val monthlyTarget: Int = 120,
+    val monthlyTarget: Int = 12,
     val habitDays: Int = 0,
     val habitRangeDays: Int = 0,
     val listRange: DateSpan = DateSpan(0, 0),
@@ -251,7 +252,7 @@ internal data class ProgressUiState(
     val range: DateSpan = DateSpan(0, 0),
     val calendarMonth: YearMonth = YearMonth(1970, 1),
     val currentMonth: YearMonth = YearMonth(1970, 1),
-    val dailyGoalSessions: Int = 4,
+    val dailyGoalSessions: Int = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS,
     val overview: OverviewData = OverviewData(),
     val focus: FocusData = FocusData(),
     val streak: StreakData = StreakData(),

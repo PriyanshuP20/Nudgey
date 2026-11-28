@@ -563,13 +563,7 @@ private fun MainScaffold(
             .format(DateTimeFormatter.ofPattern("EEEE, MMM d", dateLocale))
             .uppercase(dateLocale)
     }
-    val greeting = stringResource(
-        when (LocalTime.now().hour) {
-            in 5..11 -> Res.string.home_greeting_morning
-            in 12..16 -> Res.string.home_greeting_afternoon
-            else -> Res.string.home_greeting_evening
-        },
-    )
+    val greeting = stringResource(greetingResourceFor(LocalTime.now().hour))
 
     val onboardingGoal = remember(context) { OnboardingPreferences.goal(context) }
     var todayDismissedEpochDay by remember {

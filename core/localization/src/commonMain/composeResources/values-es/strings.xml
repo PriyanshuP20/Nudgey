@@ -182,6 +182,7 @@
     <string name="home_greeting_morning">Buenos días</string>
     <string name="home_greeting_afternoon">Buenas tardes</string>
     <string name="home_greeting_evening">Buenas noches</string>
+    <string name="home_greeting_night">Buenas noches</string>
     <string name="home_start_break">COMIENZA TU DESCANSO</string>
     <string name="home_hero_title">Recupera %1$d minutos.</string>
     <string name="home_hero_body">Aléjate del feed. Haz algo que se sienta bien sin pantalla.</string>
@@ -1406,7 +1407,7 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="settings_legal_privacy_title">Política de privacidad</string>
     <string name="settings_legal_privacy_subtitle">Cómo se guardan y tratan tus datos</string>
     <string name="settings_avatar_save_failed">No se pudo guardar esa foto.</string>
-    <string name="premium_first_session_title">Tus primeros diez minutos</string>
+    <string name="premium_first_session_title">Tu primera sesión</string>
     <string name="premium_first_session_body">Elegiste %1$s. Empecemos suavemente.</string>
     <string name="app_gate_pause_choice">¿Qué preferirías hacer con los próximos diez minutos?</string>
     <string name="streak_milestone_banner">%1$d días apareciendo. Tu mundo creció.</string>

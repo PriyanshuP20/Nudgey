@@ -48,6 +48,7 @@ import com.kashif_e.backdrop.Backdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -97,7 +98,7 @@ fun HomeAppLimitsCard(
     showUsageStats: Boolean = true,
     checkInMood: DailyMood? = null,
     sessionsToday: Int = 0,
-    dailyGoalSessions: Int = 4,
+    dailyGoalSessions: Int = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette

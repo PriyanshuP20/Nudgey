@@ -31,7 +31,7 @@ def qualified(class_name: str) -> str:
 P0_METHODS: tuple[tuple[str, str], ...] = (
     ("AppLaunchTest", "appLaunchesWithoutFinishing"),
     ("CriticalFlowTest", "onboardingContinueEntersHome"),
-    ("CriticalFlowTest", "onboardingSkipEntersHomeWithoutAGoal"),
+    ("CriticalFlowTest", "onboardingSkipEntersHomeWithDefaultGoal"),
     ("CriticalFlowTest", "focusStartPauseResumeAndCancelEnd"),
     ("CriticalFlowTest", "rapidStartTapsDoNotCreateDuplicateFocusScreens"),
     ("ActivityFlowTest", "rapidStartTapCreatesOneSession"),

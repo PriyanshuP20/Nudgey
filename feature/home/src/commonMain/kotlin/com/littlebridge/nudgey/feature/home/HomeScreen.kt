@@ -126,6 +126,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
@@ -147,7 +148,7 @@ fun HomeScreen(
     dateLabel: String,
     greeting: String,
     sessionsToday: Int = 0,
-    dailyGoalSessions: Int = 4,
+    dailyGoalSessions: Int = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS,
     focusMinutesToday: Int = 0,
     streakDays: Int = 0,
     totalFocusSessions: Int = 0,

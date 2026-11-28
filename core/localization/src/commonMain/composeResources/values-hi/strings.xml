@@ -182,6 +182,7 @@
     <string name="home_greeting_morning">सुप्रभात</string>
     <string name="home_greeting_afternoon">नमस्कार</string>
     <string name="home_greeting_evening">शुभ संध्या</string>
+    <string name="home_greeting_night">शुभ रात्री</string>
     <string name="home_start_break">अपना ब्रेक शुरू करें</string>
     <string name="home_hero_title">%1$d मिनट वापस पाएँ।</string>
     <string name="home_hero_body">फ़ीड से दूर हटें। ऑफ़लाइन कुछ ऐसा करें जो अच्छा लगे।</string>
@@ -1409,7 +1410,7 @@
     <string name="settings_legal_privacy_title">गोपनीयता नीति</string>
     <string name="settings_legal_privacy_subtitle">आपका डेटा कैसे संग्रहीत और संभाला जाता है</string>
     <string name="settings_avatar_save_failed">वह फ़ोटो सेव नहीं हो सकी।</string>
-    <string name="premium_first_session_title">आपके पहले दस मिनट</string>
+    <string name="premium_first_session_title">आपका पहला सत्र</string>
     <string name="premium_first_session_body">आपने %1$s चुना। आएँ, धीरे से शुरू करें।</string>
     <string name="app_gate_pause_choice">अगले दस मिनट आप क्या करना चाहेंगे?</string>
     <string name="streak_milestone_banner">%1$d दिन लगातार आने पर आपकी दुनिया बढ़ी।</string>

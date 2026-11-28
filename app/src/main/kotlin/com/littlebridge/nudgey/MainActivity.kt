@@ -50,7 +50,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeStore
 import com.littlebridge.nudgey.update.AppPolicyGate
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
-import com.littlebridge.nudgey.feature.home.FIRST_SESSION_MINUTES
+import com.littlebridge.nudgey.feature.home.firstSessionMinutes
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
@@ -209,6 +209,12 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                                         firstSessionGoalName = goal.name
                                                         showFirstSession = true
                                                     } else {
+                                                        // Skipping still stores a gentle default so the
+                                                        // promise of a personal plan stays true.
+                                                        OnboardingPreferences.setGoal(
+                                                            this@MainActivity,
+                                                            OnboardingGoal.BUILD_HABIT,
+                                                        )
                                                         firstSessionGoalName = null
                                                         showFirstSession = false
                                                     }
@@ -222,7 +228,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                                     onStart = {
                                                         showFirstSession = false
                                                         firstSessionGoalName = null
-                                                        pendingFocusMinutes = FIRST_SESSION_MINUTES
+                                                        pendingFocusMinutes = firstSessionMinutes(goal)
                                                     },
                                                     onSkip = {
                                                         showFirstSession = false
