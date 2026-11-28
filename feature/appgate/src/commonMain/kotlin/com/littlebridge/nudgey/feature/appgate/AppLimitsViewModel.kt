@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.appgate
 
+import androidx.compose.runtime.Immutable
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@Immutable
 data class AppLimitsUiState(
     val rules: List<AppLimitRule> = emptyList(),
     val usageMinutes: Map<String, Int> = emptyMap(),

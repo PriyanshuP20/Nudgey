@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.notifications
 
+import androidx.compose.runtime.Immutable
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
@@ -22,6 +24,7 @@ import kotlinx.coroutines.launch
 
 private const val REFRESH_FEEDBACK_MILLIS = 450L
 
+@Immutable
 data class NotificationsUiState(
     val permissionGranted: Boolean = false,
     val canRequestPermission: Boolean = false,

@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.settings
 
+import androidx.compose.runtime.Immutable
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.auth.AuthMode
@@ -33,6 +35,7 @@ data class ProfileHistoryItem(
     val daysAgo: Long,
 )
 
+@Immutable
 data class ProfileUiState(
     val accountName: String? = null,
     val accountEmail: String? = null,

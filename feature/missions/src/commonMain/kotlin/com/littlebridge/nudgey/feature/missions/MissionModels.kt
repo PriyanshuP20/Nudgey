@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.missions
 
+import androidx.compose.runtime.Immutable
+
 import com.littlebridge.nudgey.core.domain.content.RemoteMissionCopy
 
 enum class MissionTab {
@@ -94,6 +96,7 @@ data class MissionHistoryEntry(
     val xp: Int get() = definition.rewardXp
 }
 
+@Immutable
 data class MissionsUiState(
     val totalXp: Int = 0,
     val level: Int = 1,

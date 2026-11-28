@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.settings
 
+import androidx.compose.runtime.Immutable
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
@@ -44,6 +46,7 @@ data class FeatureFlagRow(
 )
 
 /** Screen state for the Settings feature. */
+@Immutable
 data class SettingsUiState(
     val notificationPermissionGranted: Boolean = false,
     val notificationPermissionRequestable: Boolean = false,

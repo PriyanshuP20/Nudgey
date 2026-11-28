@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
+import androidx.compose.runtime.Immutable
+
 import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 
@@ -55,12 +57,14 @@ internal sealed interface ChartLabel {
     data class Week(val index: Int) : ChartLabel
 }
 
+@Immutable
 internal data class ChartPoint(
     val label: ChartLabel,
     val minutes: Int,
     val sessions: Int,
 )
 
+@Immutable
 internal data class MetricChange(
     val percent: Int? = null,
     val deltaDays: Int? = null,
@@ -87,6 +91,7 @@ internal data class WeeklyTideReport(
     val reefStage: ProgressTreeStage,
 )
 
+@Immutable
 internal data class OverviewData(
     val focusSessions: Int = 0,
     val focusMinutes: Int = 0,
@@ -122,6 +127,7 @@ internal data class FocusBreakdownSlice(
     val percent: Int,
 )
 
+@Immutable
 internal data class FocusData(
     val totalMinutes: Int = 0,
     val sessions: Int = 0,
@@ -162,6 +168,7 @@ internal data class CalendarDayData(
     val future: Boolean,
 )
 
+@Immutable
 internal data class CalendarData(
     val year: Int = 0,
     val month: Int = 0,
@@ -170,6 +177,7 @@ internal data class CalendarData(
     val activeDays: Int = 0,
 )
 
+@Immutable
 internal data class StreakData(
     val currentStreak: Int = 0,
     val longestStreak: Int = 0,
@@ -194,6 +202,7 @@ internal enum class GoalItemKind {
     STREAK,
 }
 
+@Immutable
 internal data class GoalItemData(
     val kind: GoalItemKind,
     val current: Int,
@@ -207,6 +216,7 @@ internal enum class GoalCategoryKind {
     STREAK,
 }
 
+@Immutable
 internal data class GoalCategoryData(
     val kind: GoalCategoryKind,
     val current: Int,
@@ -214,6 +224,7 @@ internal data class GoalCategoryData(
     val percent: Int,
 )
 
+@Immutable
 internal data class GoalsData(
     val dailyCurrent: Int = 0,
     val dailyTarget: Int = 4,
@@ -230,6 +241,7 @@ internal data class GoalsData(
     val rangeDays: Int = 0,
 )
 
+@Immutable
 internal data class ProgressUiState(
     val selectedTab: ProgressTab = ProgressTab.OVERVIEW,
     val dateRange: ProgressDateRange = ProgressDateRange.THIS_WEEK,
