@@ -61,6 +61,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyCardGlass
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
@@ -443,7 +444,7 @@ private fun DurationChoice(
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     Box(
         modifier = Modifier
             .testTag("activity_duration_$minutes")
@@ -480,23 +481,12 @@ private fun ActivityMetrics(
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
     val shape = RoundedCornerShape(NudgeyRadius.XLarge)
-    val surface = if (backdrop != null) {
-        Modifier.nudgeyGlassSurface(
-            backdrop = backdrop,
-            shape = shape,
-            tintTop = palette.glassTintTop.copy(alpha = 0.30f),
-            tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
-            blurRadius = 10.dp,
-            lensHeight = 12.dp,
-            lensAmount = 18.dp,
-            shadowRadius = 12.dp,
-            shadowColor = Color.Black.copy(alpha = 0.28f),
-        )
-    } else {
-        Modifier
-            .clip(shape)
-            .background(palette.glassTintTop.copy(alpha = 0.9f))
-    }
+    val surface = Modifier.nudgeyCardGlass(
+        backdrop = backdrop,
+        shape = shape,
+        tintTop = palette.glassTintTop.copy(alpha = 0.30f),
+        tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()

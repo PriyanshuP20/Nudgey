@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
@@ -307,7 +309,7 @@ internal fun ProgressBarChart(
                                     if (index == scrubIndex) {
                                         Box(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
+                                                .clip(NudgeyRadius.PillShape)
                                                 .background(ProgressColors.Background.copy(alpha = 0.94f))
                                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                                                 .clearAndSetSemantics {},

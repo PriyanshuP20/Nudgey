@@ -520,8 +520,8 @@ private fun UpdateButton(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
-            .shadow(18.dp, RoundedCornerShape(50), ambientColor = palette.accent.copy(alpha = 0.4f))
-            .clip(RoundedCornerShape(50))
+            .shadow(18.dp, NudgeyRadius.PillShape, ambientColor = palette.accent.copy(alpha = 0.4f))
+            .clip(NudgeyRadius.PillShape)
             .background(
                 Brush.horizontalGradient(
                     listOf(palette.accentSecondary, palette.accent, palette.accentSecondary),
@@ -699,7 +699,7 @@ private fun MaintenanceGate(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp)
-                        .clip(RoundedCornerShape(50))
+                        .clip(NudgeyRadius.PillShape)
                         .background(Brush.horizontalGradient(listOf(palette.accentSecondary, palette.accent)))
                         .clickable(enabled = !refreshing) {
                             scope.launch {

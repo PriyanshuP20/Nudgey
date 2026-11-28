@@ -266,7 +266,7 @@ fun AppLimitsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(50))
+                        .clip(NudgeyRadius.PillShape)
                         .background(palette.accent.copy(alpha = 0.10f))
                         .padding(horizontal = NudgeySpacing.Medium, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -613,9 +613,9 @@ private fun PopularAppChip(app: InstalledApp, onClick: () -> Unit) {
     val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(palette.glassTintTop.copy(alpha = 0.50f))
-            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.35f), NudgeyRadius.PillShape)
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 7.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)
@@ -880,13 +880,13 @@ private fun PermissionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(NudgeyRadius.PillShape)
                 .background(
                     Brush.horizontalGradient(
                         listOf(palette.accent, palette.accentSecondary),
                     ),
                 )
-                .nudgeyFocusRing(RoundedCornerShape(50))
+                .nudgeyFocusRing(NudgeyRadius.PillShape)
                 .clickable(role = Role.Button, onClick = onClick)
                 .testTag("${testTag}_action"),
         ) {
@@ -917,9 +917,9 @@ private fun PermissionBadge(dark: Boolean) {
     val ink = if (dark) Color(0xFFF3D08A) else Color(0xFF5C3B00)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(background)
-            .border(1.dp, border, RoundedCornerShape(50))
+            .border(1.dp, border, NudgeyRadius.PillShape)
             .padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -1152,7 +1152,7 @@ private fun AppLimitEditorOverlay(
                             Row(
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(50))
+                                    .clip(NudgeyRadius.PillShape)
                                     .background(
                                         if (selected) {
                                             palette.accent.copy(alpha = 0.12f)
@@ -1167,7 +1167,7 @@ private fun AppLimitEditorOverlay(
                                         } else {
                                             palette.glassBorderTop.copy(alpha = 0.35f)
                                         },
-                                        RoundedCornerShape(50),
+                                        NudgeyRadius.PillShape,
                                     )
                                     .clickable(role = Role.RadioButton) { mode = option }
                                     .padding(horizontal = 20.dp),
@@ -1596,9 +1596,9 @@ private fun PrimaryAction(label: String, onClick: () -> Unit, testTag: String) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
-            .nudgeyFocusRing(RoundedCornerShape(50))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
             .clickable(role = Role.Button, onClick = onClick)
             .testTag(testTag),
         horizontalArrangement = Arrangement.Center,

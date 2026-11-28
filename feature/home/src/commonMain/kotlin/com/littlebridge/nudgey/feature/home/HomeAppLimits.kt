@@ -345,7 +345,7 @@ private fun ManagePill() {
     val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(
                 Brush.horizontalGradient(
                     listOf(palette.accent, palette.accentSecondary),
@@ -374,9 +374,9 @@ private fun AppChip(label: String) {
     val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(palette.accent.copy(alpha = 0.07f))
-            .border(1.dp, palette.accent.copy(alpha = 0.28f), RoundedCornerShape(50))
+            .border(1.dp, palette.accent.copy(alpha = 0.28f), NudgeyRadius.PillShape)
             .padding(horizontal = 9.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),

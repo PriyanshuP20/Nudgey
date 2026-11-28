@@ -115,7 +115,7 @@ private const val GOOGLE_PROMPT_TIMEOUT_MS = 90_000L
 
 private val CardShape = RoundedCornerShape(NudgeyRadius.XXLarge)
 private val FieldShape = RoundedCornerShape(17.dp)
-private val PillShape = RoundedCornerShape(50)
+private val PillShape = NudgeyRadius.PillShape
 private val GoogleWhite = Color(0xFFF2F4F1) // theme-allow: Google-branded button surface
 private val GoogleInk = Color(0xFF111A14) // theme-allow: Google-branded button ink
 
@@ -931,9 +931,9 @@ fun GuestUpgradeScreen(
                     modifier = Modifier
                         .size(48.dp)
                         .testTag("login_back")
-                        .clip(RoundedCornerShape(50))
+                        .clip(NudgeyRadius.PillShape)
                         .background(palette.glassSheen)
-                        .border(1.dp, palette.glassBorderTop, RoundedCornerShape(50))
+                        .border(1.dp, palette.glassBorderTop, NudgeyRadius.PillShape)
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center,
                 ) {

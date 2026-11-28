@@ -521,7 +521,7 @@ private fun FocusPresetSettingsCard(
             ) {
                 FocusPreset.entries.forEach { preset ->
                     val active = preset == selected
-                    val shape = RoundedCornerShape(50)
+                    val shape = NudgeyRadius.PillShape
                     Row(
                         modifier = Modifier
                             .heightIn(min = 44.dp)

@@ -239,9 +239,9 @@ fun HelpScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .background(palette.accent.copy(alpha = 0.14f))
-                    .border(1.dp, palette.accent.copy(alpha = 0.35f), RoundedCornerShape(50))
+                    .border(1.dp, palette.accent.copy(alpha = 0.35f), NudgeyRadius.PillShape)
                     .clickable(role = Role.Button) { showContact = true }
                     .padding(horizontal = NudgeySpacing.XLarge)
                     .testTag("help_contact"),
@@ -324,7 +324,7 @@ private fun HelpFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     Row(
         modifier = Modifier
             .heightIn(min = 40.dp)

@@ -253,7 +253,7 @@ private fun DurationRail(
     ) {
         items(ActivityDurationFilter.entries) { filter ->
             val isSelected = filter == selected
-            val shape = RoundedCornerShape(50)
+            val shape = NudgeyRadius.PillShape
             Row(
                 modifier = Modifier
                     .then(
@@ -310,7 +310,7 @@ private fun SortMenu(
         Row(
             modifier = Modifier
                 .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(NudgeyRadius.PillShape)
                 .clickable { expanded = true }
                 .padding(start = NudgeySpacing.Small, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

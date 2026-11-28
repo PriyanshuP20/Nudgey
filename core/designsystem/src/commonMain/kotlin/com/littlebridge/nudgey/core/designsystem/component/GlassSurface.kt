@@ -170,6 +170,31 @@ fun Modifier.nudgeyGlassSurface(
  * Uses the same captured backdrop as [nudgeyGlassSurface] but with a tighter
  * blur, lens, and shadow so the control keeps its tap-target hierarchy.
  */
+/**
+ * Shared "card" glass recipe used by metric/detail cards. Handles the
+ * no-backdrop flat fallback so call sites do not repeat the numeric recipe.
+ */
+fun Modifier.nudgeyCardGlass(
+    backdrop: Backdrop?,
+    shape: Shape,
+    tintTop: Color,
+    tintBottom: Color,
+): Modifier = if (backdrop != null) {
+    nudgeyGlassSurface(
+        backdrop = backdrop,
+        shape = shape,
+        tintTop = tintTop,
+        tintBottom = tintBottom,
+        blurRadius = 10.dp,
+        lensHeight = 12.dp,
+        lensAmount = 18.dp,
+        shadowRadius = 12.dp,
+        shadowColor = Color.Black.copy(alpha = 0.28f),
+    )
+} else {
+    clip(shape).background(tintTop.copy(alpha = 0.9f))
+}
+
 fun Modifier.nudgeyGlassCircle(
     backdrop: Backdrop,
     tintTop: Color,

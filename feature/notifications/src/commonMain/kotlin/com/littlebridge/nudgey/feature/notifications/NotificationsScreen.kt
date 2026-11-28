@@ -578,7 +578,7 @@ private fun NotificationFilters(
                 animationSpec = nudgeyTween(NudgeyMotion.Fast),
                 label = "notificationFilterContent",
             )
-            val shape = RoundedCornerShape(50)
+            val shape = NudgeyRadius.PillShape
             val chipSurface = if (!isSelected && backdrop != null) {
                 Modifier.nudgeyGlassPill(
                     backdrop = backdrop,
@@ -1298,9 +1298,9 @@ private fun NotificationActionButton(label: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .heightIn(min = 38.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(palette.accent)
-            .nudgeyFocusRing(RoundedCornerShape(50))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1739,9 +1739,9 @@ private fun NotificationPrimaryButton(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(palette.accent)
-            .nudgeyFocusRing(RoundedCornerShape(50))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
             .clickable(onClick = onClick)
             .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large),
         horizontalArrangement = Arrangement.Center,

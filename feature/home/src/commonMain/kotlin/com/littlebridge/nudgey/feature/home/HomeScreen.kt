@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.home
 
+import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
+
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import androidx.compose.animation.core.tween
@@ -218,7 +220,7 @@ fun HomeScreen(
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val wide = maxWidth > maxHeight && maxWidth >= 700.dp
+            val wide = maxWidth > maxHeight && maxWidth >= WideNavigationMinWidth
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -439,7 +441,7 @@ private fun HomeMoodChip(
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     Box(
         modifier = Modifier
             .testTag(tag)
@@ -603,7 +605,7 @@ private fun TideResetCard(
             Box(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .background(palette.accent)
                     .clickable(onClick = onStart)
                     .testTag("home_tide_reset_start")
@@ -656,7 +658,7 @@ private fun HomeActivities(
             Row(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .testTag("home_see_all_activities")
                     .clickable(onClick = onSeeAll)
                     .padding(start = NudgeySpacing.Small),
@@ -1096,10 +1098,10 @@ private fun StartFocusButton(onClick: () -> Unit) {
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(elevation = elevation, shape = RoundedCornerShape(50), clip = false)
-            .clip(RoundedCornerShape(50))
+            .shadow(elevation = elevation, shape = NudgeyRadius.PillShape, clip = false)
+            .clip(NudgeyRadius.PillShape)
             .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
-            .nudgeyFocusRing(RoundedCornerShape(50))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -1152,7 +1154,7 @@ private fun HeroChip(icon: ImageVector, text: String, modifier: Modifier = Modif
         modifier = modifier
             .heightIn(min = 36.dp)
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(50),
+                shape = NudgeyRadius.PillShape,
                 tintTop = palette.glassTintTop.copy(alpha = 0.58f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
                 borderBrush = Brush.verticalGradient(

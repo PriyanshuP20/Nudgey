@@ -264,11 +264,11 @@ fun ValuePropositionScreen(
                 modifier = Modifier
                     .shadow(
                         elevation = 14.dp,
-                        shape = RoundedCornerShape(50),
+                        shape = NudgeyRadius.PillShape,
                         ambientColor = Color.Black.copy(alpha = 0.26f),
                         spotColor = Color.Black.copy(alpha = 0.18f),
                     )
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .background( // theme-allow: indicator pill floats on brand-light onboarding imagery
                         Brush.verticalGradient(
                             listOf(
@@ -277,7 +277,7 @@ fun ValuePropositionScreen(
                             ),
                         ),
                     )
-                    .border(1.dp, Color.White.copy(alpha = 0.62f), RoundedCornerShape(50)) // theme-allow: light pill rim
+                    .border(1.dp, Color.White.copy(alpha = 0.62f), NudgeyRadius.PillShape) // theme-allow: light pill rim
                     .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp)
                     .semantics { contentDescription = indicatorDescription },
                 horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),

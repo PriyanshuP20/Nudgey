@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.focus
 
+import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -487,7 +489,7 @@ private fun FocusInProgressContent(
     val palette = nudgeyTheme().palette
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
-        val landscape = maxWidth > maxHeight && maxWidth >= 700.dp
+        val landscape = maxWidth > maxHeight && maxWidth >= WideNavigationMinWidth
         val ringSize = (maxWidth - 40.dp)
             .coerceAtMost(maxHeight * 0.385f)
             .coerceIn(216.dp, 350.dp)
@@ -716,7 +718,7 @@ private fun FocusPresetSelector(
         ) {
             FocusPreset.entries.forEach { preset ->
                 val active = preset == selected
-                val shape = RoundedCornerShape(50)
+                val shape = NudgeyRadius.PillShape
                 Row(
                     modifier = Modifier
                         .heightIn(min = 40.dp)
@@ -777,7 +779,7 @@ private fun FocusIntentionPill(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     Row(
         modifier = modifier
             .widthIn(max = 440.dp)
@@ -885,7 +887,7 @@ private fun FocusChoiceChip(
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     Box(
         modifier = Modifier
             .testTag(tag)
@@ -1757,7 +1759,7 @@ private fun FocusBreakContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(palette.accent, palette.accent, palette.accentSecondary),
@@ -1770,7 +1772,7 @@ private fun FocusBreakContent(
                     modifier = Modifier
                         .matchParentSize()
                         .nudgeyStaticGlass(
-                            shape = RoundedCornerShape(50),
+                            shape = NudgeyRadius.PillShape,
                             tintTop = Color.Transparent,
                             tintBottom = Color.Transparent,
                             borderBrush = Brush.verticalGradient(
@@ -2013,7 +2015,7 @@ private fun FocusCompletedContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(palette.accent, palette.accent, palette.accentSecondary),
@@ -2026,7 +2028,7 @@ private fun FocusCompletedContent(
                     modifier = Modifier
                         .matchParentSize()
                         .nudgeyStaticGlass(
-                            shape = RoundedCornerShape(50),
+                            shape = NudgeyRadius.PillShape,
                             tintTop = Color.Transparent,
                             tintBottom = Color.Transparent,
                             borderBrush = Brush.verticalGradient(
@@ -2260,7 +2262,7 @@ private fun FocusErrorContent(
                 .widthIn(max = 280.dp)
                 .fillMaxWidth()
                 .height(52.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(NudgeyRadius.PillShape)
                 .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
                 .clickable(onClick = onRetry),
             contentAlignment = Alignment.Center,

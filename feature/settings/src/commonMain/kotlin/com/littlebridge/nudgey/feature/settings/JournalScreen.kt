@@ -251,7 +251,7 @@ private fun JournalFilterChip(
     onClick: () -> Unit,
     testTag: String? = null,
 ) {
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     Row(
         modifier = Modifier
             .heightIn(min = 40.dp)

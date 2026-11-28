@@ -56,6 +56,7 @@ import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyCardGlass
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -248,7 +249,7 @@ fun ActivityCompletionScreen(
                         .weight(1f)
                         .heightIn(min = 56.dp)
                         .nudgeyStaticGlass(
-                            shape = RoundedCornerShape(50),
+                            shape = NudgeyRadius.PillShape,
                             tintTop = palette.glassTintTop.copy(alpha = 0.08f),
                             tintBottom = palette.glassTintBottom.copy(alpha = 0.04f),
                             borderBrush = Brush.verticalGradient(
@@ -260,8 +261,8 @@ fun ActivityCompletionScreen(
                             shadowRadius = 6.dp,
                             sheenAlpha = palette.glassSheen.alpha,
                         )
-                        .clip(RoundedCornerShape(50))
-                        .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.8f), RoundedCornerShape(50)),
+                        .clip(NudgeyRadius.PillShape)
+                        .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.8f), NudgeyRadius.PillShape),
                 ) {
                     Text(
                         text = stringResource(Res.string.activity_done),
@@ -305,23 +306,12 @@ private fun CompletionMetrics(durationMinutes: Int, streakDays: Int) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
     val shape = RoundedCornerShape(NudgeyRadius.XLarge)
-    val surface = if (backdrop != null) {
-        Modifier.nudgeyGlassSurface(
-            backdrop = backdrop,
-            shape = shape,
-            tintTop = palette.glassTintTop.copy(alpha = 0.30f),
-            tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
-            blurRadius = 10.dp,
-            lensHeight = 12.dp,
-            lensAmount = 18.dp,
-            shadowRadius = 12.dp,
-            shadowColor = Color.Black.copy(alpha = 0.28f),
-        )
-    } else {
-        Modifier
-            .clip(shape)
-            .background(palette.glassTintTop.copy(alpha = 0.9f))
-    }
+    val surface = Modifier.nudgeyCardGlass(
+        backdrop = backdrop,
+        shape = shape,
+        tintTop = palette.glassTintTop.copy(alpha = 0.30f),
+        tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()

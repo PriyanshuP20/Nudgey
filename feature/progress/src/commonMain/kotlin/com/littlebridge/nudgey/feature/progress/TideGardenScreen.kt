@@ -886,7 +886,7 @@ private fun ReefProgressCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(NudgeyRadius.PillShape)
                 .background(palette.glassBorderTop.copy(alpha = 0.20f))
                 .semantics {
                     contentDescription = progressLabel
@@ -897,7 +897,7 @@ private fun ReefProgressCard(
                 modifier = Modifier
                     .fillMaxWidth(animatedFraction)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .background(
                         Brush.horizontalGradient(
                             listOf(palette.accent, palette.accentSecondary),
@@ -1019,12 +1019,12 @@ private fun GardenPill(
     Text(
         text = text,
         modifier = modifier
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(if (accent) palette.accent else palette.glassTintTop.copy(alpha = 0.72f))
             .border(
                 width = 1.dp,
                 color = if (accent) palette.accent else palette.glassBorderTop.copy(alpha = 0.24f),
-                shape = RoundedCornerShape(50),
+                shape = NudgeyRadius.PillShape,
             )
             .padding(horizontal = NudgeySpacing.Medium, vertical = 6.dp),
         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),

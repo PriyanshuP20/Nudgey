@@ -206,7 +206,7 @@ fun AppGateOverlayScreen(
                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(NudgeyRadius.PillShape)
                         .background(palette.accent.copy(alpha = 0.10f))
                         .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
                     verticalAlignment = Alignment.CenterVertically,
@@ -297,9 +297,9 @@ private fun OverlayPrimaryAction(
             .fillMaxWidth()
             .heightIn(min = 54.dp)
             .alpha(if (enabled) 1f else 0.6f)
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
-            .nudgeyFocusRing(RoundedCornerShape(50))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .testTag(testTag),
         horizontalArrangement = Arrangement.Center,
@@ -320,8 +320,8 @@ private fun OverlaySecondaryAction(label: String, onClick: () -> Unit, testTag: 
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(50))
-            .border(1.dp, palette.glassBorderTop, RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
+            .border(1.dp, palette.glassBorderTop, NudgeyRadius.PillShape)
             .clickable(role = Role.Button, onClick = onClick)
             .testTag(testTag),
         horizontalArrangement = Arrangement.Center,

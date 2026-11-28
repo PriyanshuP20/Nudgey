@@ -251,7 +251,7 @@ internal fun ActivitySearchField(
 ) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
@@ -442,7 +442,7 @@ internal fun ActivityPill(
 ) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     val surface = if (opaque) {
         Modifier
             .clip(shape)
@@ -587,7 +587,7 @@ internal fun ActivitySectionHeader(
             Row(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .clickable(onClick = onSeeAll)
                     .padding(start = NudgeySpacing.Small),
                 verticalAlignment = Alignment.CenterVertically,
@@ -968,7 +968,7 @@ internal fun ActivityPrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(if (enabled) palette.accent else palette.accent.copy(alpha = 0.28f))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large),

@@ -258,7 +258,7 @@ private fun ProgressTideResetCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .background(palette.accent)
                     .clickable(onClick = onStartFocus)
                     .testTag("progress_tide_reset_start"),

@@ -110,9 +110,9 @@ fun TodayScreen(
             Text(
                 text = stringResource(goal.labelRes()),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .background(palette.accent.copy(alpha = 0.14f))
-                    .border(1.dp, palette.accent.copy(alpha = 0.32f), RoundedCornerShape(50))
+                    .border(1.dp, palette.accent.copy(alpha = 0.32f), NudgeyRadius.PillShape)
                     .padding(horizontal = NudgeySpacing.Medium, vertical = 6.dp),
                 style = MaterialTheme.typography.labelMedium,
                 color = palette.accentInk,
@@ -250,9 +250,9 @@ private fun TodayAction(label: String, onClick: () -> Unit, testTag: String) {
     Row(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(palette.accent)
-            .nudgeyFocusRing(RoundedCornerShape(50))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = NudgeySpacing.XLarge)
             .testTag(testTag),

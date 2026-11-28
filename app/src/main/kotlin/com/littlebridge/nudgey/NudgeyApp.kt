@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey
 
+import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
+
 import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
 import com.littlebridge.nudgey.feature.appgate.AppGateUsageReader
 import com.littlebridge.nudgey.feature.appgate.AppGateMonitorControl
@@ -768,7 +770,7 @@ private fun MainScaffold() {
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            val wide = maxWidth > maxHeight && maxWidth >= 700.dp
+            val wide = maxWidth > maxHeight && maxWidth >= WideNavigationMinWidth
             Box(
                 modifier = Modifier
                     .fillMaxSize()
