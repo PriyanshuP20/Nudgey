@@ -1406,4 +1406,9 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="settings_legal_privacy_title">Política de privacidad</string>
     <string name="settings_legal_privacy_subtitle">Cómo se guardan y tratan tus datos</string>
     <string name="settings_avatar_save_failed">No se pudo guardar esa foto.</string>
+    <string name="premium_first_session_title">Tus primeros diez minutos</string>
+    <string name="premium_first_session_body">Elegiste %1$s. Empecemos suavemente.</string>
+    <string name="app_gate_pause_choice">¿Qué preferirías hacer con los próximos diez minutos?</string>
+    <string name="streak_milestone_banner">%1$d días apareciendo. Tu mundo creció.</string>
+    <string name="activity_growth_line">Esos %1$d minutos añadieron una hoja a tu árbol.</string>
 </resources>

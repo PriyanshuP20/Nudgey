@@ -61,6 +61,9 @@ class CriticalFlowTest {
         composeRule.onNodeWithTag("onboarding_goal_build_habit").performClick()
         composeRule.onNodeWithTag("onboarding_goal_continue").performClick()
 
+        waitForTag("premium_first_session_start")
+        composeRule.onNodeWithTag("premium_first_session_explore").performClick()
+
         waitForTag("home_start_focus")
         composeRule.onNodeWithTag("home_start_focus").assertIsDisplayed()
     }

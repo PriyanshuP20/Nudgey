@@ -1409,4 +1409,9 @@
     <string name="settings_legal_privacy_title">गोपनीयता नीति</string>
     <string name="settings_legal_privacy_subtitle">आपका डेटा कैसे संग्रहीत और संभाला जाता है</string>
     <string name="settings_avatar_save_failed">वह फ़ोटो सेव नहीं हो सकी।</string>
+    <string name="premium_first_session_title">आपके पहले दस मिनट</string>
+    <string name="premium_first_session_body">आपने %1$s चुना। आएँ, धीरे से शुरू करें।</string>
+    <string name="app_gate_pause_choice">अगले दस मिनट आप क्या करना चाहेंगे?</string>
+    <string name="streak_milestone_banner">%1$d दिन लगातार आने पर आपकी दुनिया बढ़ी।</string>
+    <string name="activity_growth_line">उन %1$d मिनटों ने आपके पेड़ में एक पत्ती जोड़ी।</string>
 </resources>
