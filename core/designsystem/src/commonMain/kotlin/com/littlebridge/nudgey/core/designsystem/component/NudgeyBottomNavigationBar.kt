@@ -104,6 +104,16 @@ data class NudgeyBottomNavItem(
 )
 
 /**
+ * Geometry-only accommodation for scaled text: the approved 76 dp bar keeps its
+ * baseline at 1x and grows so two-line labels fit. The cap keeps extreme system
+ * scales from consuming the screen.
+ */
+internal fun bottomNavBarHeight(fontScale: Float, baseHeight: Dp = 76.dp): Dp {
+    val scale = fontScale.coerceIn(1f, 3f)
+    return baseHeight + ((scale - 1f) * 40f).dp
+}
+
+/**
  * Floating, equal-slot bottom navigation. The lime bubble is intentionally
  * measured from the selected slot rather than from label content, so route
  * changes never alter slot widths or bar dimensions.
@@ -125,6 +135,7 @@ fun NudgeyBottomNavigationBar(
 ) {
     if (items.isEmpty()) return
     val nav = nudgeyTheme().palette.nav
+    val fontScale = LocalDensity.current.fontScale
     val selectedIndex = items.indexOfFirst { it.enabled && it.route == selectedRoute }
     val outerShape = RoundedCornerShape(38.dp)
 
@@ -138,7 +149,7 @@ fun NudgeyBottomNavigationBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(barHeight)
+                .height(bottomNavBarHeight(fontScale, barHeight))
                 .drawBackdrop(
                     backdrop = backdrop,
                     shape = { outerShape },
@@ -441,7 +452,6 @@ private fun NavSlot(
     }
     val badgeDescription = if (badgeText != null) item.badgeContentDescription else null
     val accessibilityLabel = item.label
-    val showLabel = LocalDensity.current.fontScale <= 1.5f
 
     Column(
         modifier = modifier
@@ -507,20 +517,19 @@ private fun NavSlot(
                     }
                 }
             }
-            if (showLabel) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = item.label,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    ),
-                    color = labelColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = item.label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                ),
+                color = labelColor,
+                maxLines = 2,
+                softWrap = true,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
