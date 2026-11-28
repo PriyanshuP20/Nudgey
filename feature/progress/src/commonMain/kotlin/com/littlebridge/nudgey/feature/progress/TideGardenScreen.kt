@@ -57,6 +57,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -152,6 +154,26 @@ private val gardenStages = listOf(
     ),
 )
 
+/** Static bubble layout; allocating this inside the draw lambda churned every frame. */
+private val tideGardenBubbles = listOf(
+    Triple(0.10f, 0.20f, 5f),
+    Triple(0.20f, 0.62f, 3f),
+    Triple(0.30f, 0.12f, 2.5f),
+    Triple(0.44f, 0.30f, 4f),
+    Triple(0.56f, 0.10f, 3f),
+    Triple(0.68f, 0.46f, 5f),
+    Triple(0.80f, 0.18f, 3f),
+    Triple(0.90f, 0.66f, 4f),
+    Triple(0.08f, 0.80f, 3f),
+    Triple(0.76f, 0.82f, 2.5f),
+)
+
+private data class TideGardenFishColors(
+    val body: Color,
+    val fin: Color,
+    val stripe: Color,
+)
+
 /**
  * The next stage that should celebrate at this level. Coral (threshold 0) is
  * the starting state, not an unlock, and a stage celebrates only once.
@@ -208,7 +230,7 @@ private fun TideGardenContent(
     val nextStage = gardenStages.firstOrNull { sessions < it.threshold }
     val reduceMotion = rememberReduceMotion()
     val transition = rememberInfiniteTransition(label = "tideGarden")
-    val drift by transition.animateFloat(
+    val drift = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -220,7 +242,12 @@ private fun TideGardenContent(
         ),
         label = "tideGardenDrift",
     )
-    val bobPhase = if (reduceMotion) 0.25f else drift
+    // Hold the animation as a State snapshot. Reading .value here would
+    // recompose the whole dialog on every frame; consumers read it only
+    // inside Canvas/graphicsLayer lambdas, which redraw without recomposing.
+    val bobPhase = remember(reduceMotion, drift) {
+        derivedStateOf { if (reduceMotion) 0.25f else drift.value }
+    }
     val celebrationStore = koinInject<GardenCelebrationStore>()
     // Persisted across rotation so the unlock moment is not replayed, but
     // still shown if the process died before it was dismissed.
@@ -428,7 +455,7 @@ private fun GardenMainContent(
     target: Int,
     fraction: Float,
     nextStage: GardenStage?,
-    bobPhase: Float,
+    bobPhase: State<Float>,
     sharedTransition: NudgeySharedTransition,
     onDismiss: () -> Unit,
     onStartFocus: () -> Unit,
@@ -595,13 +622,54 @@ private fun GardenStagesList(
 @Composable
 private fun ReefHero(
     sessions: Int,
-    bobPhase: Float,
+    bobPhase: State<Float>,
 ) {
-    val palette = nudgeyTheme().palette
-    val isOcean = nudgeyTheme().id.isOcean
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isOcean = theme.id.isOcean
+    // Theme-derived fish colors are stable across frames, so compute them
+    // once per theme instead of once per fish per draw.
+    val fishColors = remember(theme) {
+        tideGardenFishSchool.map { fish ->
+            val body = when (fish.color) {
+                TideGardenFishColor.CORAL -> palette.danger
+                TideGardenFishColor.AQUA -> lerp(
+                    palette.accentSecondary,
+                    palette.backdropGradient.first(),
+                    0.30f,
+                )
+                TideGardenFishColor.GOLD -> lerp(
+                    palette.accentTertiary,
+                    palette.danger,
+                    0.25f,
+                )
+                TideGardenFishColor.TEAL -> lerp(
+                    palette.accent,
+                    palette.backdropGradient.first(),
+                    0.22f,
+                )
+                TideGardenFishColor.SILVER -> lerp(
+                    palette.textHigh,
+                    palette.accentSecondary,
+                    0.30f,
+                )
+            }
+            val fin = lerp(body, palette.textHigh, 0.15f)
+            val stripe = when (fish.color) {
+                TideGardenFishColor.CORAL,
+                TideGardenFishColor.GOLD,
+                -> palette.textHigh
+                TideGardenFishColor.AQUA,
+                TideGardenFishColor.TEAL,
+                TideGardenFishColor.SILVER,
+                -> palette.backdropGradient.last()
+            }
+            TideGardenFishColors(body, fin, stripe)
+        }
+    }
     val reduceMotion = rememberReduceMotion()
     val fishTransition = rememberInfiniteTransition(label = "tideGardenFish")
-    val fishPhase by fishTransition.animateFloat(
+    val fishPhase = fishTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -613,7 +681,6 @@ private fun ReefHero(
         ),
         label = "tideGardenFishPhase",
     )
-    val schoolPhase = if (reduceMotion) 0.36f else fishPhase
     val shape = RoundedCornerShape(NudgeyRadius.XXLarge)
     Box(
         modifier = Modifier
@@ -643,22 +710,14 @@ private fun ReefHero(
                 ),
         )
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val bubbles = listOf(
-                Triple(0.10f, 0.20f, 5f),
-                Triple(0.20f, 0.62f, 3f),
-                Triple(0.30f, 0.12f, 2.5f),
-                Triple(0.44f, 0.30f, 4f),
-                Triple(0.56f, 0.10f, 3f),
-                Triple(0.68f, 0.46f, 5f),
-                Triple(0.80f, 0.18f, 3f),
-                Triple(0.90f, 0.66f, 4f),
-                Triple(0.08f, 0.80f, 3f),
-                Triple(0.76f, 0.82f, 2.5f),
-            )
-            bubbles.forEachIndexed { index, (x, y, radius) ->
-                val rise = if (isOcean) bobPhase else 0f
+            // Animation snapshots are read here, inside the draw lambda, so a
+            // frame update triggers a redraw rather than composition.
+            val phase = bobPhase.value
+            val schoolPhase = if (reduceMotion) 0.36f else fishPhase.value
+            tideGardenBubbles.forEachIndexed { index, (x, y, radius) ->
+                val rise = if (isOcean) phase else 0f
                 val sway = if (isOcean) {
-                    sin((bobPhase * 2f + index) * 6.2832f) * 0.012f
+                    sin((phase * 2f + index) * 6.2832f) * 0.012f
                 } else {
                     0f
                 }
@@ -673,39 +732,7 @@ private fun ReefHero(
             }
             if (isOcean) {
                 tideGardenFishSchool.forEachIndexed { index, fish ->
-                    val body = when (fish.color) {
-                        TideGardenFishColor.CORAL -> palette.danger
-                        TideGardenFishColor.AQUA -> lerp(
-                            palette.accentSecondary,
-                            palette.backdropGradient.first(),
-                            0.30f,
-                        )
-                        TideGardenFishColor.GOLD -> lerp(
-                            palette.accentTertiary,
-                            palette.danger,
-                            0.25f,
-                        )
-                        TideGardenFishColor.TEAL -> lerp(
-                            palette.accent,
-                            palette.backdropGradient.first(),
-                            0.22f,
-                        )
-                        TideGardenFishColor.SILVER -> lerp(
-                            palette.textHigh,
-                            palette.accentSecondary,
-                            0.30f,
-                        )
-                    }
-                    val fin = lerp(body, palette.textHigh, 0.15f)
-                    val stripe = when (fish.color) {
-                        TideGardenFishColor.CORAL,
-                        TideGardenFishColor.GOLD,
-                        -> palette.textHigh
-                        TideGardenFishColor.AQUA,
-                        TideGardenFishColor.TEAL,
-                        TideGardenFishColor.SILVER,
-                        -> palette.backdropGradient.last()
-                    }
+                    val colors = fishColors[index]
                     val lane = fish.lane +
                         sin((schoolPhase * 2f + fish.phase) * 6.2832f) * 0.012f
                     drawOceanFish(
@@ -714,9 +741,11 @@ private fun ReefHero(
                             y = size.height * lane,
                         ),
                         length = size.width * fish.lengthFraction,
-                        bodyColor = body.copy(alpha = body.alpha * fish.alpha),
-                        finColor = fin.copy(alpha = fin.alpha * fish.alpha),
-                        stripeColor = stripe.copy(alpha = stripe.alpha * fish.alpha * 0.85f),
+                        bodyColor = colors.body.copy(alpha = colors.body.alpha * fish.alpha),
+                        finColor = colors.fin.copy(alpha = colors.fin.alpha * fish.alpha),
+                        stripeColor = colors.stripe.copy(
+                            alpha = colors.stripe.alpha * fish.alpha * 0.85f,
+                        ),
                         eyeColor = palette.textHigh.copy(
                             alpha = palette.textHigh.alpha * fish.alpha,
                         ),
@@ -773,7 +802,7 @@ private fun GardenMedallion(
     size: Dp,
     unlocked: Boolean,
     phase: Float,
-    bobPhase: Float,
+    bobPhase: State<Float>,
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
@@ -809,7 +838,7 @@ private fun GardenMedallion(
                 .alpha(if (unlocked) 1f else 0.16f)
                 .graphicsLayer {
                     translationY = if (unlocked) {
-                        sin((bobPhase + phase) * 6.2832f) * 5.dp.toPx()
+                        sin((bobPhase.value + phase) * 6.2832f) * 5.dp.toPx()
                     } else {
                         0f
                     }
