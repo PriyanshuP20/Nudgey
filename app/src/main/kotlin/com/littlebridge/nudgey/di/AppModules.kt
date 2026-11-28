@@ -12,7 +12,6 @@ import com.littlebridge.nudgey.appgate.AndroidAppGateMonitorControl
 import com.littlebridge.nudgey.AppConfig
 import com.littlebridge.nudgey.BuildConfig
 import com.littlebridge.nudgey.R
-import com.littlebridge.nudgey.SystemBarsAppearance
 import com.littlebridge.nudgey.auth.AndroidProfileAvatarStore
 import com.littlebridge.nudgey.auth.FirebaseAuthProvider
 import com.littlebridge.nudgey.auth.SharedPreferencesSessionDataCleaner
@@ -127,7 +126,6 @@ import org.koin.dsl.module
 private val platformModule: Module = module {
     single { AppEnvironment(BuildConfig.DEBUG) }
     single { NetworkConfig(AppConfig.apiBaseUrl) }
-    single { SystemBarsAppearance() }
     single<AppDispatchers> { AndroidAppDispatchers() }
 
     // --- HTTP tooling (Chucker inspector in debug; no-op artifact in release) ---
