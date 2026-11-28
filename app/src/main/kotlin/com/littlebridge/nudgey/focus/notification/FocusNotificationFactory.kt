@@ -146,7 +146,7 @@ class FocusNotificationFactory(private val context: Context) {
                     icon = R.drawable.ic_notification_progress,
                     label = string(R.string.focus_notification_action_view_progress),
                     pendingIntent = activityIntent(
-                        deepLink = FocusNotificationContract.DEEP_LINK_HOME,
+                        deepLink = FocusNotificationContract.DEEP_LINK_PROGRESS,
                         requestCode = REQUEST_VIEW_PROGRESS,
                     ),
                 ),
