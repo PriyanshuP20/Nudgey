@@ -15,7 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 
 @Composable
 actual fun rememberReduceMotion(): Boolean {
-    if (LocalReduceMotion.current) return true
+    // The root host resolves the platform setting once and provides the combined
+    // value, so downstream callers can skip observer registration entirely.
+    if (LocalReduceMotionResolved.current) return LocalReduceMotion.current
     val context = LocalContext.current
     val resolver = context.contentResolver
     var scale by remember(resolver) { mutableFloatStateOf(readAnimationScale(resolver)) }
@@ -38,7 +40,7 @@ actual fun rememberReduceMotion(): Boolean {
         )
         onDispose { resolver.unregisterContentObserver(observer) }
     }
-    return scale == 0f
+    return resolveReduceMotion(LocalReduceMotion.current, scale == 0f)
 }
 
 private fun readAnimationScale(resolver: android.content.ContentResolver): Float {

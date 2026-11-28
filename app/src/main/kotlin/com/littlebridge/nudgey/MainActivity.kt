@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,7 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.common.MotionPreferences
+import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
+import com.littlebridge.nudgey.core.designsystem.LocalReduceMotionResolved
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.resolveReduceMotion
 import com.littlebridge.nudgey.core.designsystem.component.ForestAmbientFireflies
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
@@ -66,6 +72,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
     private val themeStore: ThemeStore by inject()
     private val focusRepository: FocusRepository by inject()
     private val focusStartRequests: FocusStartRequests by inject()
+    private val motionPreferences: MotionPreferences by inject()
     private val actionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val notificationPermissionController: NotificationPermissionController by inject()
 
@@ -80,93 +87,112 @@ class MainActivity : ComponentActivity(), KoinComponent {
         handleNotificationAction(intent)
         handleDeepLink(intent)
         setContent {
-            val language by localeController.current.collectAsStateWithLifecycle()
-            val themeChoice by themeController.choice.collectAsStateWithLifecycle()
-            val resolvedTheme = themeChoice.resolve(isSystemInDarkTheme())
-            val darkTheme = when (resolvedTheme) {
-                ThemeId.FOREST, ThemeId.OCEAN, ThemeId.DARK, ThemeId.DARK_PLAIN -> true
-                ThemeId.OCEAN_LIGHT, ThemeId.LIGHT -> false
-            }
-            val reduceMotion = rememberReduceMotion()
-            var showSplash by rememberSaveable { mutableStateOf(showSplashOnStart) }
-            var showValueProps by rememberSaveable { mutableStateOf(!hasSeenValueProps) }
+            // Resolve system "Remove animations" once at the shell root, merge
+            // it with the persisted app preference, and provide the result to
+            // the whole tree (splash, onboarding and the app). Downstream
+            // rememberReduceMotion() calls then read the local directly instead
+            // of each registering their own platform observers.
+            val appReduceMotion by motionPreferences.reduceMotion.collectAsStateWithLifecycle()
+            val platformReduceMotion = rememberReduceMotion()
+            CompositionLocalProvider(
+                LocalReduceMotionResolved provides true,
+                LocalReduceMotion provides resolveReduceMotion(appReduceMotion, platformReduceMotion),
+            ) {
+                val language by localeController.current.collectAsStateWithLifecycle()
+                val themeChoice by themeController.choice.collectAsStateWithLifecycle()
+                val resolvedTheme = themeChoice.resolve(isSystemInDarkTheme())
+                val darkTheme = when (resolvedTheme) {
+                    ThemeId.FOREST, ThemeId.OCEAN, ThemeId.DARK, ThemeId.DARK_PLAIN -> true
+                    ThemeId.OCEAN_LIGHT, ThemeId.LIGHT -> false
+                }
+                val reduceMotion = LocalReduceMotion.current
+                var showSplash by rememberSaveable { mutableStateOf(showSplashOnStart) }
+                var splashDeadline by rememberSaveable { mutableLongStateOf(0L) }
+                var showValueProps by rememberSaveable { mutableStateOf(!hasSeenValueProps) }
 
-            LaunchedEffect(Unit) {
-                if (showSplash) {
-                    delay(SPLASH_DURATION_MS)
+                LaunchedEffect(Unit) {
+                    if (!showSplash) return@LaunchedEffect
+                    // An absolute deadline survives rotation: a recreation only
+                    // waits out the remainder instead of restarting the splash.
+                    val deadline = if (splashDeadline == 0L) {
+                        (SystemClock.elapsedRealtime() + SPLASH_DURATION_MS).also { splashDeadline = it }
+                    } else splashDeadline
+                    delay((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
                     showSplash = false
                 }
-            }
 
-            // Bar polarity follows the resolved theme, not screen-level dark
-            // flags (those were forest-era assumptions; value props are the
-            // only light surface inside a dark theme). Splash included: the
-            // splash backdrop is themed too.
-            val useDarkStatusBarIcons = !darkTheme || showValueProps
-            val useDarkNavigationBarIcons = !darkTheme && !showValueProps
-            SideEffect {
-                WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = useDarkStatusBarIcons
-                    isAppearanceLightNavigationBars = useDarkNavigationBarIcons
+                // Bar polarity follows the resolved theme, not screen-level dark
+                // flags (those were forest-era assumptions; value props are the
+                // only light surface inside a dark theme). Splash included: the
+                // splash backdrop is themed too.
+                val useDarkStatusBarIcons = !darkTheme || showValueProps
+                val useDarkNavigationBarIcons = !darkTheme && !showValueProps
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = useDarkStatusBarIcons
+                        isAppearanceLightNavigationBars = useDarkNavigationBarIcons
+                    }
+                    // Edge-to-edge scrim on 3-button devices ignores app themes;
+                    // pin the bar to the resolved surface so it always matches.
+                    window.navigationBarColor = when (resolvedTheme) {
+                        ThemeId.FOREST -> 0xFF071A16.toInt()
+                        ThemeId.OCEAN -> 0xFF02121F.toInt()
+                        ThemeId.OCEAN_LIGHT -> 0xFFF4FCFD.toInt()
+                        ThemeId.LIGHT -> 0xFFFAFAFA.toInt()
+                        ThemeId.DARK -> 0xFF0B0C0B.toInt()
+                        ThemeId.DARK_PLAIN -> 0xFF0B0C0B.toInt()
+                    }
+                    window.isNavigationBarContrastEnforced = false
                 }
-                // Edge-to-edge scrim on 3-button devices ignores app themes;
-                // pin the bar to the resolved surface so it always matches.
-                window.navigationBarColor = when (resolvedTheme) {
-                    ThemeId.FOREST -> 0xFF071A16.toInt()
-                    ThemeId.OCEAN -> 0xFF02121F.toInt()
-                    ThemeId.OCEAN_LIGHT -> 0xFFF4FCFD.toInt()
-                    ThemeId.LIGHT -> 0xFFFAFAFA.toInt()
-                    ThemeId.DARK -> 0xFF0B0C0B.toInt()
-                    ThemeId.DARK_PLAIN -> 0xFF0B0C0B.toInt()
-                }
-                window.isNavigationBarContrastEnforced = false
-            }
-            localeProvider.Provide(language.tag) {
-                val lowRam = remember {
-                    (getSystemService(ACTIVITY_SERVICE) as ActivityManager).isLowRamDevice
-                }
-                CompositionLocalProvider(LocalNudgeyLowRam provides lowRam) {
-                AppTheme(
-                    choice = themeChoice,
-                    tablet = resources.configuration.screenWidthDp >= 840,
-                ) {
-                    Box(Modifier.fillMaxSize()) {
-                        // Keep the launch surface and the first app frame in
-                        // one crossfade so the mark never rescales or hard-cuts.
-                        Crossfade(
-                            targetState = when {
-                                showSplash -> 0
-                                showValueProps -> 1
-                                else -> 2
-                            },
-                            animationSpec = tween(durationMillis = motionDuration(NudgeyMotion.Fast, reduceMotion)),
-                            label = "launchCrossfade",
-                        ) { stage ->
-                            when (stage) {
-                                0 -> NudgeySplashScreen()
-                                1 -> ValuePropositionScreen(
-                                    onContinue = { goal ->
-                                        OnboardingPreferences.markSeen(this@MainActivity)
-                                        goal?.let { OnboardingPreferences.setGoal(this@MainActivity, it) }
-                                        showValueProps = false
+                localeProvider.Provide(language.tag) {
+                    val lowRam = remember {
+                        (getSystemService(ACTIVITY_SERVICE) as ActivityManager).isLowRamDevice
+                    }
+                    CompositionLocalProvider(LocalNudgeyLowRam provides lowRam) {
+                        AppTheme(
+                            choice = themeChoice,
+                            tablet = resources.configuration.screenWidthDp >= 840,
+                        ) {
+                            Box(Modifier.fillMaxSize()) {
+                                // Keep the launch surface and the first app frame in
+                                // one crossfade so the mark never rescales or hard-cuts.
+                                Crossfade(
+                                    targetState = when {
+                                        showSplash -> 0
+                                        showValueProps -> 1
+                                        else -> 2
                                     },
-                                )
-                                else -> NudgeyApp()
+                                    animationSpec = tween(
+                                        durationMillis = motionDuration(NudgeyMotion.Fast, reduceMotion),
+                                    ),
+                                    label = "launchCrossfade",
+                                ) { stage ->
+                                    when (stage) {
+                                        0 -> NudgeySplashScreen()
+                                        1 -> ValuePropositionScreen(
+                                            onContinue = { goal ->
+                                                OnboardingPreferences.markSeen(this@MainActivity)
+                                                goal?.let { OnboardingPreferences.setGoal(this@MainActivity, it) }
+                                                showValueProps = false
+                                            },
+                                        )
+                                        else -> NudgeyApp()
+                                    }
+                                }
+                                if (!showSplash) {
+                                    OceanAmbientBubbles(
+                                        modifier = Modifier.matchParentSize(),
+                                        alphaScale = if (showValueProps) 0.35f else 0.55f,
+                                    )
+                                    ForestAmbientFireflies(
+                                        modifier = Modifier.matchParentSize(),
+                                        alphaScale = if (showValueProps) 0.35f else 0.55f,
+                                    )
+                                }
+                                AppPolicyGate()
                             }
                         }
-                        if (!showSplash) {
-                            OceanAmbientBubbles(
-                                modifier = Modifier.matchParentSize(),
-                                alphaScale = if (showValueProps) 0.35f else 0.55f,
-                            )
-                            ForestAmbientFireflies(
-                                modifier = Modifier.matchParentSize(),
-                                alphaScale = if (showValueProps) 0.35f else 0.55f,
-                            )
-                        }
-                        AppPolicyGate()
                     }
-                }
                 }
             }
         }

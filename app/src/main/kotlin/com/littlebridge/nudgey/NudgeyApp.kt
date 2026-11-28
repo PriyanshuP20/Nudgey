@@ -123,8 +123,8 @@ import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.LocalNudgeyPosture
-import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyPosture
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
@@ -210,7 +210,6 @@ fun NudgeyApp() {
     val crashReporter = koinInject<CrashReporter>()
     val syncCoordinator = koinInject<SyncCoordinator>()
     val motionPreferences = koinInject<MotionPreferences>()
-    val reduceMotion by motionPreferences.reduceMotion.collectAsStateWithLifecycle()
     val hapticsEnabled by motionPreferences.hapticsEnabled.collectAsStateWithLifecycle()
     val posture = rememberNudgeyPosture()
     val contentRepository = koinInject<ActivityContentRepository>()
@@ -320,7 +319,6 @@ fun NudgeyApp() {
     }
 
     CompositionLocalProvider(
-        LocalReduceMotion provides reduceMotion,
         LocalHapticsEnabled provides hapticsEnabled,
         LocalNudgeyAppHealth provides appHealth,
         LocalScreenReaderActive provides screenReaderActive,
@@ -346,7 +344,7 @@ fun NudgeyApp() {
 private fun MainScaffold() {
     val navController = rememberNavController()
     val navBackdrop = rememberLayerBackdrop()
-    val navReduceMotion = LocalReduceMotion.current
+    val navReduceMotion = rememberReduceMotion()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val canNavigateBack = navController.previousBackStackEntry != null

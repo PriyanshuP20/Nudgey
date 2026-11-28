@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.activity.compose.BackHandler
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -44,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -147,8 +149,15 @@ fun ValuePropositionScreen(
         OnboardingPreferences.setPage(context, pagerState.settledPage)
     }
 
+    var hintsDeadline by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
-        delay(5_000)
+        if (!hintsVisible) return@LaunchedEffect
+        // An absolute deadline survives rotation; recreation waits out only the
+        // remaining time instead of showing the hints for another five seconds.
+        val deadline = if (hintsDeadline == 0L) {
+            (SystemClock.elapsedRealtime() + 5_000L).also { hintsDeadline = it }
+        } else hintsDeadline
+        delay((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
         hintsVisible = false
     }
 

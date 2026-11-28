@@ -7,7 +7,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -57,7 +56,8 @@ private val forestFireflies = listOf(
  * content, so every Forest surface inherits it without per-screen animation
  * instances. Each firefly wanders on a slow figure-eight and twinkles on its
  * own phase. Purely decorative, never consumes input, and parks at a stable
- * phase under reduced motion.
+ * phase under reduced motion or on low-RAM devices — those cases skip the
+ * infinite transition entirely instead of ticking frames for a static field.
  */
 @Composable
 fun ForestAmbientFireflies(
@@ -68,22 +68,26 @@ fun ForestAmbientFireflies(
     if (!theme.id.isForest) return
     val palette = theme.palette
     val reduceMotion = rememberReduceMotion()
-    val transition = rememberInfiniteTransition(label = "forestAmbientFireflies")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.Drift,
-                easing = NudgeyMotion.Linear,
+    // See OceanAmbientBubbles: static art must not keep an infinite transition
+    // alive on low-RAM devices or under reduced motion.
+    val animate = !reduceMotion && !LocalNudgeyLowRam.current
+    val progress = if (animate) {
+        rememberInfiniteTransition(label = "forestAmbientFireflies").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.Drift,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "forestAmbientWander",
-    )
+            label = "forestAmbientWander",
+        )
+    } else null
 
     Canvas(modifier = modifier.testTag("theme_ambient_fireflies")) {
-        val phase = if (reduceMotion) 0.35f else progress
+        val phase = progress?.value ?: 0.35f
         forestFireflies.forEach { firefly ->
             // Slow figure-eight hover instead of a straight drift, so the
             // field reads as living foliage rather than rising bubbles.
