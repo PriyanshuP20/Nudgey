@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -140,16 +141,21 @@ fun ActivityDetailScreen(
                 listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 120
             }
         }
-        val topBarColor by animateColorAsState(
-            targetValue = if (scrolled) MaterialTheme.colorScheme.background else Color.Transparent,
+        val topBarBackground = MaterialTheme.colorScheme.background
+        val topBarColor = animateColorAsState(
+            targetValue = if (scrolled) topBarBackground else Color.Transparent,
             animationSpec = nudgeyTween(NudgeyMotion.Fast),
             label = "detailTopBar",
         )
         val detailBackdrop = LocalActivityGlassBackdrop.current
-        val topBarBacking = if (scrolled) {
-            Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.98f))
-        } else {
-            Modifier
+        // Follow the animated colour's alpha instead of popping the backing in
+        // at the scroll threshold. Reading it in drawBehind keeps the fade off
+        // the composition path.
+        val topBarBacking = Modifier.drawBehind {
+            drawRect(
+                color = topBarBackground,
+                alpha = topBarColor.value.alpha * 0.98f,
+            )
         }
         val topBarSurface = if (scrolled && detailBackdrop != null) {
             Modifier.nudgeyGlassSurface(
@@ -166,7 +172,7 @@ fun ActivityDetailScreen(
                 veilAlpha = 0f,
             )
         } else {
-            Modifier.background(topBarColor)
+            Modifier
         }
 
         LazyColumn(
@@ -313,7 +319,7 @@ fun ActivityDetailScreen(
                     Spacer(modifier = Modifier.height(15.dp))
                 }
             }
-            itemsIndexed(activity.steps) { index, step ->
+            itemsIndexed(activity.steps, key = { _, step -> step.title.hashCode() }) { index, step ->
                 ActivityStepRow(
                     number = index + 1,
                     title = step.title.resolve(),

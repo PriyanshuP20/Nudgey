@@ -118,9 +118,13 @@ fun ActivityCompletionScreen(
     }
 
     ActivityPage(modifier = modifier) {
-        val checkScale = remember { Animatable(0.85f) }
         var animationPlayed by rememberSaveable(sessionId) { mutableStateOf(false) }
-        LaunchedEffect(sessionId) {
+        // Start at the settled scale when the reveal already played (e.g. after
+        // rotation); otherwise the first frame flashes the 0.85f starting scale.
+        val checkScale = remember(sessionId) {
+            Animatable(if (animationPlayed) 1f else 0.85f)
+        }
+        LaunchedEffect(sessionId, reduceMotion) {
             if (!animationPlayed) {
                 checkScale.animateTo(1f, tween(motionDuration(NudgeyMotion.Slow, reduceMotion)))
                 animationPlayed = true

@@ -69,8 +69,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -117,6 +119,7 @@ import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.withScope
@@ -272,20 +275,25 @@ fun FocusScreen(
             FocusAmbientLayer(active = state.ambientAnimation)
         }
 
-        val glow by animateFloatAsState(
+        // Hold the animation as State: a glow tick invalidates the layer rather
+        // than recomposing the whole screen. The gate reads only the threshold
+        // crossing, while the layer reads the live value.
+        val glow = animateFloatAsState(
             targetValue = if (state.phase == FocusPhase.COMPLETING) 1f else 0f,
             animationSpec = nudgeyTween(NudgeyMotion.Slow, easing = NudgeyMotion.EnterEasing),
             label = "completionGlow",
         )
-        if (glow > 0.01f) {
+        val showGlow by remember(glow) { derivedStateOf { glow.value > 0.01f } }
+        if (showGlow) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer { alpha = glow.value }
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                palette.accent.copy(alpha = 0.30f * glow),
-                                palette.accentSecondary.copy(alpha = 0.12f * glow),
+                                palette.accent.copy(alpha = 0.30f),
+                                palette.accentSecondary.copy(alpha = 0.12f),
                                 Color.Transparent,
                             ),
                             center = Offset.Unspecified,
@@ -422,11 +430,14 @@ fun FocusScreen(
         null -> Unit
     }
 
-    state.error?.let { error ->
+    // A failed start is already rendered as the full-screen ERROR state; the
+    // dialog is reserved for errors that occur while a session is on screen.
+    val dialogError = state.error
+    if (dialogError != null && state.phase != FocusPhase.ERROR) {
         FocusDialog(
             backdrop = glassBackdrop,
             title = stringResource(Res.string.focus_error_title),
-            body = stringResource(error.messageRes()),
+            body = stringResource(dialogError.messageRes()),
             confirmLabel = stringResource(Res.string.focus_try_again),
             dismissLabel = stringResource(Res.string.focus_not_now),
             onConfirm = {
@@ -443,24 +454,28 @@ private fun FocusAmbientLayer(active: Boolean) {
     if (!active) return
     val palette = nudgeyTheme().palette
     val reduceMotion = rememberReduceMotion()
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "focusAmbient")
-    val animatedAlpha by transition.animateFloat(
-        initialValue = 0.04f,
-        targetValue = 0.12f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(
-                durationMillis = NudgeyMotion.Ambient.Focus,
-                easing = NudgeyMotion.StandardEasing,
+    // Keep the loop as State and read it only in graphicsLayer. Reduced motion
+    // gets the same artwork at a fixed alpha without registering a ticking loop.
+    val animatedAlpha = if (!reduceMotion) {
+        rememberInfiniteTransition(label = "focusAmbient").animateFloat(
+            initialValue = 0.04f,
+            targetValue = 0.12f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.Focus,
+                    easing = NudgeyMotion.StandardEasing,
+                ),
+                repeatMode = RepeatMode.Reverse,
             ),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-        ),
-        label = "focusAmbientAlpha",
-    )
-    val alpha = if (reduceMotion) 0.04f else animatedAlpha
+            label = "focusAmbientAlpha",
+        )
+    } else {
+        null
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { alpha = animatedAlpha?.value ?: 0.04f }
             .background(
                 Brush.radialGradient(
                     colors = listOf(
@@ -487,6 +502,12 @@ private fun FocusInProgressContent(
     sharedTransition: NudgeySharedTransition?,
 ) {
     val palette = nudgeyTheme().palette
+    val controlsScroll = rememberScrollState()
+    val mainScroll = rememberScrollState()
+    val simplifyGlass by remember {
+        derivedStateOf { controlsScroll.isScrollInProgress || mainScroll.isScrollInProgress }
+    }
+    CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
         val landscape = maxWidth > maxHeight && maxWidth >= WideNavigationMinWidth
@@ -519,7 +540,7 @@ private fun FocusInProgressContent(
         val controlsPane: @Composable (Modifier) -> Unit = { paneModifier ->
             Column(
                 modifier = paneModifier
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(controlsScroll)
                     .padding(vertical = NudgeySpacing.Large)
                     .testTag("focus_controls_pane"),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -629,7 +650,7 @@ private fun FocusInProgressContent(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(mainScroll)
                             .padding(horizontal = horizontalPadding)
                             .padding(bottom = 168.dp + bottomContentPadding),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -694,6 +715,7 @@ private fun FocusInProgressContent(
                 }
             }
         }
+    }
     }
 }
 
@@ -1638,6 +1660,9 @@ private fun FocusBreakContent(
     } else {
         Modifier
     }
+    val breakScroll = rememberScrollState()
+    val simplifyGlass by remember { derivedStateOf { breakScroll.isScrollInProgress } }
+    CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
         val ringSize = (maxWidth - 40.dp)
@@ -1647,7 +1672,7 @@ private fun FocusBreakContent(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(breakScroll)
                 .padding(horizontal = if (compact) 18.dp else 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -1823,6 +1848,7 @@ private fun FocusBreakContent(
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
         }
     }
+    }
 }
 
 @Composable
@@ -1846,6 +1872,9 @@ private fun FocusCompletedContent(
     } else {
         Modifier
     }
+    val completedScroll = rememberScrollState()
+    val simplifyGlass by remember { derivedStateOf { completedScroll.isScrollInProgress } }
+    CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 720.dp
         val artHeight = (maxHeight * if (compact) 0.33f else 0.41f).coerceIn(210.dp, 390.dp)
@@ -1857,7 +1886,7 @@ private fun FocusCompletedContent(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(completedScroll)
                 .padding(horizontal = if (compact) 18.dp else 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -2074,6 +2103,7 @@ private fun FocusCompletedContent(
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge + bottomContentPadding))
         }
+    }
     }
 }
 
