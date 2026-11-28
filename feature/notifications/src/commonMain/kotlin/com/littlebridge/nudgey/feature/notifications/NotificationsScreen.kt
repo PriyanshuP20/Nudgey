@@ -1297,7 +1297,7 @@ private fun NotificationActionButton(label: String, onClick: () -> Unit) {
     val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
-            .heightIn(min = 38.dp)
+            .heightIn(min = 48.dp)
             .clip(NudgeyRadius.PillShape)
             .background(palette.accent)
             .nudgeyFocusRing(NudgeyRadius.PillShape)

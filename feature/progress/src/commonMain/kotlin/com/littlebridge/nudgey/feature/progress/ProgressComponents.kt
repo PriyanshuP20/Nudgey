@@ -590,26 +590,32 @@ internal fun ProgressSegmentedControl(
             val isSelected = key == selected
             Box(
                 modifier = Modifier
-                    .height(30.dp)
-                    .clip(RoundedCornerShape(NudgeyRadius.Small))
-                    .background(if (isSelected) nudgeySemanticColors().lime else Color.Transparent)
+                    .heightIn(min = 48.dp)
                     .selectable(
                         selected = isSelected,
                         role = Role.Tab,
                         onClick = { onSelect(key) },
-                    )
-                    .padding(horizontal = 11.dp),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.5.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    ),
-                    color = if (isSelected) palette.onAccent else nudgeySemanticColors().textMuted,
-                    maxLines = 1,
-                )
+                Box(
+                    modifier = Modifier
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(NudgeyRadius.Small))
+                        .background(if (isSelected) nudgeySemanticColors().lime else Color.Transparent)
+                        .padding(horizontal = 11.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.5.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        ),
+                        color = if (isSelected) palette.onAccent else nudgeySemanticColors().textMuted,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

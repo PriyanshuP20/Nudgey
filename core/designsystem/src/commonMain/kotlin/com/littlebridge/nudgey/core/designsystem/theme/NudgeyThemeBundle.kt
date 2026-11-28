@@ -62,6 +62,7 @@ object NudgeyThemeBundles {
         isDark = true,
         material = NeutralDarkColorScheme,
         palette = DARK_PALETTE,
+        copy = NEUTRAL_COPY,
     )
 
     /** Plain Dark: the neutral dark half of the simple themes. */

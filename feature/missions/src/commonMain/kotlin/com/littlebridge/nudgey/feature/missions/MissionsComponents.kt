@@ -627,22 +627,27 @@ internal fun MissionSectionHeader(
             )
         }
         if (trailingLabel != null) {
-            Text(
-                text = trailingLabel,
+            Box(
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(
                         enabled = onTrailingClick != null,
                         role = Role.Button,
                         onClick = { onTrailingClick?.invoke() },
                     )
-                    .padding(horizontal = NudgeySpacing.XSmall, vertical = 2.dp),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = palette.accentInk,
-            )
+                    .padding(horizontal = NudgeySpacing.XSmall),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = trailingLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = palette.accentInk,
+                )
+            }
         }
     }
 }

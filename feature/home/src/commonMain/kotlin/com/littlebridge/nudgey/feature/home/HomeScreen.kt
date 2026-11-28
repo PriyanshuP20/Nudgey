@@ -108,6 +108,8 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeySpring
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyReadingMaxWidth
@@ -185,6 +187,7 @@ fun HomeScreen(
     val homeBackdrop = rememberLayerBackdrop()
     val homeScroll = rememberScrollState()
     val lowRam = LocalNudgeyLowRam.current
+    val reduceMotion = rememberReduceMotion()
     val scrolling by remember { derivedStateOf { homeScroll.isScrollInProgress } }
     // Keep the live glass while scrolling on normal devices. The flat fallback
     // is only a low-RAM performance mode, and it stays opaque rather than
@@ -198,8 +201,8 @@ fun HomeScreen(
         )
         AnimatedVisibility(
             visible = !scrolling,
-            enter = fadeIn(tween(280)),
-            exit = fadeOut(tween(140)),
+            enter = fadeIn(tween(motionDuration(NudgeyMotion.Standard, reduceMotion))),
+            exit = fadeOut(tween(motionDuration(NudgeyMotion.Fast, reduceMotion))),
             modifier = Modifier.fillMaxSize(),
         ) {
             NudgeyDeferredArt(modifier = Modifier.fillMaxSize()) {

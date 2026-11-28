@@ -95,7 +95,7 @@ val FOREST_PALETTE = NudgeyPalette(
     textHigh = Color.White.copy(alpha = 0.82f),
     textMid = Color.White.copy(alpha = 0.70f),
     textLow = Color.White.copy(alpha = 0.58f),
-    textFaint = Color.White.copy(alpha = 0.45f),
+    textFaint = Color.White.copy(alpha = 0.55f),
 
     glassTintTop = Color(0xF20A2419),
     glassTintBottom = Color(0xF2051A12),
@@ -148,7 +148,7 @@ val OCEAN_LIGHT_PALETTE = NudgeyPalette(
     textHigh = Color(0xFF062A33).copy(alpha = 0.92f),
     textMid = Color(0xFF062A33).copy(alpha = 0.72f),
     textLow = Color(0xFF062A33).copy(alpha = 0.66f),
-    textFaint = Color(0xFF062A33).copy(alpha = 0.54f),
+    textFaint = Color(0xFF062A33).copy(alpha = 0.66f),
 
     glassTintTop = Color(0xF2FFFFFF),
     glassTintBottom = Color(0xEEF2FBFC),
@@ -201,7 +201,7 @@ val LIGHT_PALETTE = NudgeyPalette(
     textHigh = Color(0xFF18181B).copy(alpha = 0.92f),
     textMid = Color(0xFF18181B).copy(alpha = 0.72f),
     textLow = Color(0xFF18181B).copy(alpha = 0.62f),
-    textFaint = Color(0xFF18181B).copy(alpha = 0.54f),
+    textFaint = Color(0xFF18181B).copy(alpha = 0.62f),
 
     glassTintTop = Color(0xF2FFFFFF),
     glassTintBottom = Color(0xEEF7F7F8),
@@ -254,7 +254,7 @@ val DARK_PLAIN_PALETTE = NudgeyPalette(
     textHigh = Color(0xFFFAFAFA).copy(alpha = 0.92f),
     textMid = Color(0xFFFAFAFA).copy(alpha = 0.72f),
     textLow = Color(0xFFFAFAFA).copy(alpha = 0.60f),
-    textFaint = Color(0xFFFAFAFA).copy(alpha = 0.42f),
+    textFaint = Color(0xFFFAFAFA).copy(alpha = 0.55f),
 
     glassTintTop = Color(0xF218181B),
     glassTintBottom = Color(0xF3111113),
@@ -306,7 +306,7 @@ val DARK_PALETTE = NudgeyPalette(
     textHigh = Color(0xFFF2F3F2).copy(alpha = 0.90f),
     textMid = Color(0xFFF2F3F2).copy(alpha = 0.70f),
     textLow = Color(0xFFF2F3F2).copy(alpha = 0.55f),
-    textFaint = Color(0xFFF2F3F2).copy(alpha = 0.40f),
+    textFaint = Color(0xFFF2F3F2).copy(alpha = 0.55f),
 
     glassTintTop = Color(0xF31A1C1A),
     glassTintBottom = Color(0xEE141614),
@@ -358,7 +358,7 @@ val OCEAN_PALETTE = NudgeyPalette(
     textHigh = Color(0xFFEAFDF9).copy(alpha = 0.90f),
     textMid = Color(0xFFEAFDF9).copy(alpha = 0.72f),
     textLow = Color(0xFFEAFDF9).copy(alpha = 0.58f),
-    textFaint = Color(0xFFEAFDF9).copy(alpha = 0.42f),
+    textFaint = Color(0xFFEAFDF9).copy(alpha = 0.55f),
 
     glassTintTop = Color(0xF2062A3A),
     glassTintBottom = Color(0xF3031C2A),
