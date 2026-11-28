@@ -75,10 +75,27 @@ fun Modifier.nudgeyGlassSurface(
     border: BorderStroke? = null,
 ): Modifier {
     if (NudgeyGlassEffects.simplified) {
+        // The flat fallback is used while scrolling on low-RAM devices. Keep it
+        // opaque enough that cards never read as transparent, and retain a
+        // subtle sheen + border so the surface still looks like a glass card.
+        val solidTop = tintTop.copy(alpha = tintTop.alpha.coerceAtLeast(0.88f))
+        val solidBottom = tintBottom.copy(alpha = tintBottom.alpha.coerceAtLeast(0.92f))
         return this
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(tintTop, tintBottom)))
-            .border(1.dp, tintTop.copy(alpha = 0.36f), shape)
+            .background(Brush.verticalGradient(listOf(solidTop, solidBottom)))
+            .drawBehind {
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.06f),
+                            Color.Transparent,
+                        ),
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height),
+                    ),
+                )
+            }
+            .border(1.dp, tintTop.copy(alpha = 0.40f), shape)
     }
     val glass = drawBackdrop(
         backdrop = backdrop,

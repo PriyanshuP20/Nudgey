@@ -14,6 +14,8 @@ import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_saplin
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_stones
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_walk
 import com.littlebridge.nudgey.core.designsystem.resources.nudgey_logo
+import com.littlebridge.nudgey.core.designsystem.resources.app_limits_hero_forest
+import com.littlebridge.nudgey.core.designsystem.resources.app_limits_hero_ocean
 import com.littlebridge.nudgey.core.designsystem.resources.plain_backdrop
 import com.littlebridge.nudgey.core.designsystem.resources.plain_focus_sapling
 import com.littlebridge.nudgey.core.designsystem.resources.plain_focus_settings_hero_leaves
@@ -138,6 +140,7 @@ enum class ThemeAssetSlot {
     GARDEN_MANTA,
     GARDEN_TURTLE,
     GARDEN_BACKDROP,
+    APP_LIMITS_HERO,
     UPDATE_HERO,
 }
 
@@ -174,6 +177,7 @@ internal object OceanThemeAssets {
         ThemeAssetSlot.GARDEN_MANTA to Res.drawable.ocean_garden_manta,
         ThemeAssetSlot.GARDEN_TURTLE to Res.drawable.ocean_missions_sapling,
         ThemeAssetSlot.GARDEN_BACKDROP to Res.drawable.ocean_backdrop,
+        ThemeAssetSlot.APP_LIMITS_HERO to Res.drawable.app_limits_hero_ocean,
         ThemeAssetSlot.UPDATE_HERO to Res.drawable.ocean_backdrop,
     )
 
@@ -261,6 +265,7 @@ internal object PlainThemeAssets {
 
 internal object ForestThemeAssets {
     private val drawables: Map<ThemeAssetSlot, DrawableResource> = mapOf(
+        ThemeAssetSlot.APP_LIMITS_HERO to Res.drawable.app_limits_hero_forest,
         ThemeAssetSlot.SETTINGS_HERO_GEAR to Res.drawable.forest_settings_hero_gear,
         ThemeAssetSlot.UPDATE_HERO to Res.drawable.forest_update_backdrop,
         ThemeAssetSlot.LOGO to Res.drawable.nudgey_logo,

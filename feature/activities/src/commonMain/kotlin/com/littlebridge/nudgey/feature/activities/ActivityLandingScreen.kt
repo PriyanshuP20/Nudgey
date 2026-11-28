@@ -129,6 +129,7 @@ fun ActivityLandingScreen(
             state = rememberLazyListState(),
             modifier = Modifier
                 .fillMaxSize()
+                .testTag("activity_landing_list")
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding(),

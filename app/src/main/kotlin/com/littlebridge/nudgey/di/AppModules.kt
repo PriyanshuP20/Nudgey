@@ -1,5 +1,14 @@
 package com.littlebridge.nudgey.di
 
+import com.littlebridge.nudgey.feature.appgate.di.appGateModule
+import com.littlebridge.nudgey.feature.appgate.InstalledAppsProvider
+import com.littlebridge.nudgey.feature.appgate.AppGateUsageReader
+import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
+import com.littlebridge.nudgey.feature.appgate.AppGateMonitorControl
+import com.littlebridge.nudgey.appgate.AndroidInstalledAppsProvider
+import com.littlebridge.nudgey.appgate.AndroidAppGateUsageReader
+import com.littlebridge.nudgey.appgate.AndroidAppGatePermissions
+import com.littlebridge.nudgey.appgate.AndroidAppGateMonitorControl
 import com.littlebridge.nudgey.AppConfig
 import com.littlebridge.nudgey.BuildConfig
 import com.littlebridge.nudgey.R
@@ -228,6 +237,16 @@ private val platformModule: Module = module {
     single<ConnectivityMonitor> { AndroidConnectivityMonitor(androidContext()) }
 
     single { DeepLinkController(get(), get()) }
+
+    // App limits: Usage Access / overlay / installed apps live in the Android app.
+    single { AndroidAppGateUsageReader(androidContext()) }
+    single<AppGateUsageReader> { get<AndroidAppGateUsageReader>() }
+    single { AndroidAppGatePermissions(androidContext()) }
+    single<AppGatePermissions> { get<AndroidAppGatePermissions>() }
+    single { AndroidInstalledAppsProvider(androidContext()) }
+    single<InstalledAppsProvider> { get<AndroidInstalledAppsProvider>() }
+    single { AndroidAppGateMonitorControl(androidContext()) }
+    single<AppGateMonitorControl> { get<AndroidAppGateMonitorControl>() }
 }
 
 /**
@@ -252,4 +271,5 @@ val appModules: List<Module> = listOf(
     progressModule,
     activitiesModule,
     notificationsModule,
+    appGateModule,
 )

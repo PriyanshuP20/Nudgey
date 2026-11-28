@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.feature.home
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import androidx.compose.animation.core.tween
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassEffects
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.SideEffect
@@ -163,6 +164,11 @@ fun HomeScreen(
     onStartFocus: () -> Unit = {},
     onSeeAllActivities: () -> Unit = {},
     onActivityClick: (String) -> Unit = {},
+    appLimitsCount: Int = 0,
+    appLimitsRemainingMinutes: Int = 0,
+    appLimitsTotalMinutes: Int = 0,
+    appLimitsApps: List<String> = emptyList(),
+    onAppLimitsClick: () -> Unit = {},
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -176,15 +182,20 @@ fun HomeScreen(
 
     val homeBackdrop = rememberLayerBackdrop()
     val homeScroll = rememberScrollState()
+    val lowRam = LocalNudgeyLowRam.current
     val scrolling by remember { derivedStateOf { homeScroll.isScrollInProgress } }
-    SideEffect { NudgeyGlassEffects.simplified = scrolling }
+    // Keep the live glass while scrolling on normal devices. The flat fallback
+    // is only a low-RAM performance mode, and it stays opaque rather than
+    // letting the cards look transparent.
+    val simplifyGlass = scrolling && lowRam
+    SideEffect { NudgeyGlassEffects.simplified = simplifyGlass }
     DisposableEffect(Unit) {
         onDispose { NudgeyGlassEffects.simplified = false }
     }
 
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         HomeBackdrop(
-            modifier = if (scrolling) Modifier else Modifier.layerBackdrop(homeBackdrop),
+            modifier = if (simplifyGlass) Modifier else Modifier.layerBackdrop(homeBackdrop),
         )
         AnimatedVisibility(
             visible = !scrolling,
@@ -249,6 +260,17 @@ fun HomeScreen(
                                 onCheckIn = onCheckIn,
                                 backdrop = homeBackdrop,
                             )
+                            if (appLimitsCount > 0) {
+                                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                                HomeAppLimitsCard(
+                                    count = appLimitsCount,
+                                    remainingMinutes = appLimitsRemainingMinutes,
+                                    totalMinutes = appLimitsTotalMinutes,
+                                    apps = appLimitsApps,
+                                    onClick = onAppLimitsClick,
+                                    backdrop = homeBackdrop,
+                                )
+                            }
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             FocusCard(
                                 onStartFocus = onStartFocus,
@@ -290,6 +312,17 @@ fun HomeScreen(
                         onCheckIn = onCheckIn,
                         backdrop = homeBackdrop,
                     )
+                    if (appLimitsCount > 0) {
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                        HomeAppLimitsCard(
+                            count = appLimitsCount,
+                            remainingMinutes = appLimitsRemainingMinutes,
+                            totalMinutes = appLimitsTotalMinutes,
+                            apps = appLimitsApps,
+                            onClick = onAppLimitsClick,
+                            backdrop = homeBackdrop,
+                        )
+                    }
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(
                         onStartFocus = onStartFocus,
