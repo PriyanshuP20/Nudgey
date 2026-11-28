@@ -257,10 +257,13 @@ fun NudgeyApp() {
         wasOnline = isOnline
     }
 
+    val currentOnline = rememberUpdatedState(isOnline)
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                remoteRefreshScope.launch { appHealthController.refresh(force = false, isOnline = isOnline) }
+                remoteRefreshScope.launch {
+                    appHealthController.refresh(force = false, isOnline = currentOnline.value)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -796,6 +799,8 @@ private fun MainScaffold() {
                         onProfileClick = {
                             if (settingsEnabled) {
                                 navController.navigate(AppRoute.Profile.route) { launchSingleTop = true }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
                         onStartFocus = {
@@ -847,8 +852,8 @@ private fun MainScaffold() {
                         dailyGoalSessions = focusDailyGoal,
                         streakDays = focusStats.streakDays,
                         dateLabel = dateLabel,
-                        missionTitle = nextMission?.let { missionProgressTitle(it) },
-                        missionDescription = nextMission?.let { missionProgressDescription(it) },
+                        missionTitle = if (missionsEnabled) nextMission?.let { missionProgressTitle(it) } else null,
+                        missionDescription = if (missionsEnabled) nextMission?.let { missionProgressDescription(it) } else null,
                         onStartFocus = { minutes ->
                             if (focusEnabled) {
                                 focusStartRequests.requestStart(minutes)
@@ -872,6 +877,8 @@ private fun MainScaffold() {
                                 navController.navigate(AppRoute.MissionDetail.path(id)) {
                                     launchSingleTop = true
                                 }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
                         onDismiss = {
@@ -916,6 +923,8 @@ private fun MainScaffold() {
                                         ) {
                                             launchSingleTop = true
                                         }
+                                    } else {
+                                        scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                                     }
                                 }
                                 NotificationAction.OpenActivityLanding -> {
@@ -923,6 +932,8 @@ private fun MainScaffold() {
                                         navController.navigate(AppRoute.ActivityLanding.route) {
                                             launchSingleTop = true
                                         }
+                                    } else {
+                                        scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                                     }
                                 }
                                 NotificationAction.OpenFocus -> {
@@ -939,6 +950,8 @@ private fun MainScaffold() {
                                         navController.navigate(AppRoute.Progress.route) {
                                             launchSingleTop = true
                                         }
+                                    } else {
+                                        scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                                     }
                                 }
                                 NotificationAction.None -> Unit
@@ -949,6 +962,8 @@ private fun MainScaffold() {
                                 navController.navigate(AppRoute.ActivityDetail.path(activityId)) {
                                     launchSingleTop = true
                                 }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
                     )
