@@ -14,7 +14,7 @@ import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.AppEnvironment
 import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.common.NetworkConfig
-import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
+import com.littlebridge.nudgey.core.domain.sync.SyncNowAction
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestFrequency
@@ -79,7 +79,7 @@ class SettingsViewModel(
     private val notificationDigestSettings: NotificationDigestSettings,
     private val notificationDigestScheduler: NotificationDigestScheduler,
     private val authRepository: AuthRepository,
-    private val syncCoordinator: SyncCoordinator,
+    private val syncNowAction: SyncNowAction,
     private val userDataManager: UserDataManager,
     private val avatarStore: ProfileAvatarStore,
     private val analytics: AnalyticsService,
@@ -208,7 +208,7 @@ class SettingsViewModel(
                 runCatching { userDataManager.deleteAll() }
             } else {
                 // Best-effort final flush so unsynced local sessions are not lost.
-                runCatching { withTimeoutOrNull(5_000) { syncCoordinator.syncNow() } }
+                runCatching { withTimeoutOrNull(5_000) { syncNowAction.syncNow() } }
             }
             authRepository.signOut()
         }

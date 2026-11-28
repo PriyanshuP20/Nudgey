@@ -21,7 +21,7 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepos
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.featureflags.FeatureParams
-import com.littlebridge.nudgey.core.localization.LocaleController
+import com.littlebridge.nudgey.core.common.locale.LocaleTagProvider
 import com.littlebridge.nudgey.core.network.api.nudgey.ApiException
 import com.littlebridge.nudgey.core.network.api.nudgey.DevicePatchDto
 import com.littlebridge.nudgey.core.network.api.nudgey.DeviceRegistrationDto
@@ -70,7 +70,7 @@ class SyncCoordinator(
     private val userData: UserDataManager,
     private val dispatchers: AppDispatchers,
     private val json: Json,
-    private val localeController: LocaleController,
+    private val localeTagProvider: LocaleTagProvider,
 ) : SyncScheduler {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private val mutex = Mutex()
@@ -402,7 +402,7 @@ class SyncCoordinator(
         repeat(10) {
             val (page, next) = api.notifications(cursor)
             total += page.items.size
-            val localeTag = localeController.current.value.tag?.substringBefore('-')?.lowercase()
+            val localeTag = localeTagProvider.currentTag()
             page.items.forEach { item ->
                 val copy = (localeTag?.let { item.copy[it] } ?: item.copy["en"]
                     ?: item.copy.values.firstOrNull())?.jsonObject ?: return@forEach

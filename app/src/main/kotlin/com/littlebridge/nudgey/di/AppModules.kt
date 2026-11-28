@@ -17,6 +17,7 @@ import com.littlebridge.nudgey.auth.FirebaseAuthProvider
 import com.littlebridge.nudgey.auth.SharedPreferencesSessionDataCleaner
 import com.littlebridge.nudgey.audio.SoundscapePlayer
 import com.littlebridge.nudgey.auth.StubAuthProvider
+import com.littlebridge.nudgey.locale.AndroidLocaleTagProvider
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
 import com.littlebridge.nudgey.core.analytics.NoOpAnalyticsService
@@ -26,6 +27,7 @@ import com.littlebridge.nudgey.core.analytics.TelemetryMode
 import com.littlebridge.nudgey.core.analytics.firebase.FirebaseAnalyticsService
 import com.littlebridge.nudgey.core.analytics.firebase.FirebaseCrashReporter
 import com.littlebridge.nudgey.core.auth.AuthMode
+import com.littlebridge.nudgey.core.common.locale.LocaleTagProvider
 import com.littlebridge.nudgey.core.auth.di.authModule
 import com.littlebridge.nudgey.core.auth.local.LocalAuthProvider
 import com.littlebridge.nudgey.core.auth.local.LocalCredentialsStore
@@ -124,6 +126,7 @@ import org.koin.dsl.module
  * provides the iOS equivalents (IosAppDispatchers, IosHttpClientProvider, ...).
  */
 private val platformModule: Module = module {
+    single<LocaleTagProvider> { AndroidLocaleTagProvider(get()) }
     single { AppEnvironment(BuildConfig.DEBUG) }
     single { NetworkConfig(AppConfig.apiBaseUrl) }
     single<AppDispatchers> { AndroidAppDispatchers() }
