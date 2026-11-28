@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.settings
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -219,7 +221,7 @@ private fun ProfileSummary(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.PersonOutline,
-                        tint = SettingsColors.Lime,
+                        tint = nudgeySemanticColors().lime,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
                 },
@@ -245,19 +247,19 @@ private fun ProfileHistoryCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SettingsIconTile(
                     icon = Icons.Outlined.History,
-                    tint = SettingsColors.Blue,
+                    tint = nudgeySemanticColors().blue,
                     container = Color(0xFF1A2D45),
                 )
                 Column(modifier = Modifier.padding(start = NudgeySpacing.Medium).weight(1f)) {
                     Text(
                         text = stringResource(Res.string.profile_history),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = SettingsColors.Text,
+                        color = nudgeySemanticColors().text,
                     )
                     Text(
                         text = stringResource(Res.string.profile_history_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = SettingsColors.TextMuted,
+                        color = nudgeySemanticColors().textMuted,
                     )
                 }
                 TextButton(
@@ -267,7 +269,7 @@ private fun ProfileHistoryCard(
                     Text(
                         text = stringResource(Res.string.journal_view_all),
                         style = MaterialTheme.typography.labelMedium,
-                        color = SettingsColors.Lime,
+                        color = nudgeySemanticColors().lime,
                     )
                 }
             }
@@ -276,7 +278,7 @@ private fun ProfileHistoryCard(
                 Text(
                     text = stringResource(Res.string.profile_history_empty),
                     style = MaterialTheme.typography.bodySmall,
-                    color = SettingsColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             } else {
                 sessions.forEachIndexed { index, session ->
@@ -290,7 +292,7 @@ private fun ProfileHistoryCard(
                         Icon(
                             imageVector = Icons.Outlined.Timer,
                             contentDescription = null,
-                            tint = SettingsColors.Blue,
+                            tint = nudgeySemanticColors().blue,
                             modifier = Modifier.size(18.dp),
                         )
                         Column(modifier = Modifier.padding(start = 10.dp).weight(1f)) {
@@ -302,12 +304,12 @@ private fun ProfileHistoryCard(
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                 ),
-                                color = SettingsColors.Text,
+                                color = nudgeySemanticColors().text,
                             )
                             Text(
                                 text = historyDayLabel(session.daysAgo),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = SettingsColors.TextFaint,
+                                color = nudgeySemanticColors().textFaint,
                             )
                         }
                     }
@@ -365,8 +367,8 @@ private fun ProfileHero(
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            SettingsColors.Lime.copy(alpha = 0.20f),
-                            SettingsColors.Green.copy(alpha = 0.05f),
+                            nudgeySemanticColors().lime.copy(alpha = 0.20f),
+                            nudgeySemanticColors().green.copy(alpha = 0.05f),
                             Color.Transparent,
                         ),
                     ),
@@ -413,15 +415,15 @@ private fun ProfileHero(
                         .shadow(
                             elevation = 24.dp,
                             shape = CircleShape,
-                            ambientColor = SettingsColors.Lime.copy(alpha = 0.35f),
-                            spotColor = SettingsColors.Lime.copy(alpha = 0.3f),
+                            ambientColor = nudgeySemanticColors().lime.copy(alpha = 0.35f),
+                            spotColor = nudgeySemanticColors().lime.copy(alpha = 0.3f),
                         )
                         .clip(CircleShape)
-                        .background(SettingsColors.Lime.copy(alpha = 0.10f))
+                        .background(nudgeySemanticColors().lime.copy(alpha = 0.10f))
                         .border(
                             width = NudgeyRingWeight.Standard,
                             brush = Brush.linearGradient(
-                                listOf(SettingsColors.Lime, SettingsColors.Teal.copy(alpha = 0.55f)),
+                                listOf(nudgeySemanticColors().lime, nudgeySemanticColors().teal.copy(alpha = 0.55f)),
                             ),
                             shape = CircleShape,
                         )
@@ -460,7 +462,7 @@ private fun ProfileHero(
                     fontSize = 26.sp,
                     lineHeight = 31.sp,
                 ),
-                color = SettingsColors.Text,
+                color = nudgeySemanticColors().text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -469,7 +471,7 @@ private fun ProfileHero(
                 text = email ?: stringResource(Res.string.profile_no_email),
                 modifier = Modifier.padding(top = 3.dp),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -484,22 +486,22 @@ private fun LoginModePill(label: String) {
     Row(
         modifier = Modifier
             .clip(CircleShape)
-            .background(SettingsColors.Lime.copy(alpha = 0.10f))
-            .border(1.dp, SettingsColors.Lime.copy(alpha = 0.30f), CircleShape)
+            .background(nudgeySemanticColors().lime.copy(alpha = 0.10f))
+            .border(1.dp, nudgeySemanticColors().lime.copy(alpha = 0.30f), CircleShape)
             .padding(horizontal = NudgeySpacing.Medium, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = Icons.Outlined.Lock,
             contentDescription = null,
-            tint = SettingsColors.Lime,
+            tint = nudgeySemanticColors().lime,
             modifier = Modifier.size(13.dp),
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
         )
     }
 }
@@ -544,12 +546,12 @@ private fun TideCompanionCard(
             Text(
                 text = stringResource(Res.string.profile_companion_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = SettingsColors.Text,
+                color = nudgeySemanticColors().text,
             )
             Text(
                 text = stringResource(Res.string.profile_companion_subtitle),
                 style = MaterialTheme.typography.bodySmall,
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -589,7 +591,7 @@ private fun TideCompanionCard(
                     .fillMaxWidth()
                     .testTag("profile_companion_streak"),
                 style = MaterialTheme.typography.labelSmall,
-                color = SettingsColors.Lime,
+                color = nudgeySemanticColors().lime,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
@@ -684,7 +686,7 @@ private fun CompanionChoice(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (selected) SettingsColors.Lime else SettingsColors.TextMuted,
+            color = if (selected) nudgeySemanticColors().lime else nudgeySemanticColors().textMuted,
             maxLines = 1,
         )
     }
@@ -699,7 +701,7 @@ private fun ProfileStatsCard(state: ProfileUiState) {
         ) {
             ProfileStat(
                 icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
-                tint = SettingsColors.Lime,
+                tint = nudgeySemanticColors().lime,
                 value = state.totalSessions.toString(),
                 label = stringResource(Res.string.profile_stat_sessions),
                 modifier = Modifier.weight(1f),
@@ -707,7 +709,7 @@ private fun ProfileStatsCard(state: ProfileUiState) {
             StatDivider()
             ProfileStat(
                 icon = Icons.Outlined.BarChart,
-                tint = SettingsColors.Teal,
+                tint = nudgeySemanticColors().teal,
                 value = focusTimeLabel(state.totalMinutes),
                 label = stringResource(Res.string.profile_stat_focus_time),
                 modifier = Modifier.weight(1f),
@@ -715,7 +717,7 @@ private fun ProfileStatsCard(state: ProfileUiState) {
             StatDivider()
             ProfileStat(
                 icon = Icons.Outlined.LocalFireDepartment,
-                tint = SettingsColors.Coral,
+                tint = nudgeySemanticColors().coral,
                 value = state.currentStreak.toString(),
                 label = stringResource(Res.string.profile_stat_day_streak),
                 modifier = Modifier.weight(1f),
@@ -723,7 +725,7 @@ private fun ProfileStatsCard(state: ProfileUiState) {
             StatDivider()
             ProfileStat(
                 icon = Icons.Outlined.EmojiEvents,
-                tint = SettingsColors.Gold,
+                tint = nudgeySemanticColors().gold,
                 value = state.bestStreak.toString(),
                 label = stringResource(Res.string.profile_stat_best_streak),
                 modifier = Modifier.weight(1f),
@@ -758,14 +760,14 @@ private fun ProfileStat(
                 fontSize = 18.sp,
                 lineHeight = 22.sp,
             ),
-            color = SettingsColors.Text,
+            color = nudgeySemanticColors().text,
             maxLines = 1,
         )
         Text(
             text = label,
             modifier = Modifier.padding(top = 2.dp),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
             textAlign = TextAlign.Center,
             maxLines = 2,
         )
@@ -834,12 +836,12 @@ private fun ProfileDetailsDialog(
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = SettingsColors.Text,
+                    color = nudgeySemanticColors().text,
                 )
                 Text(
                     text = email ?: stringResource(Res.string.profile_no_email),
                     style = MaterialTheme.typography.bodySmall,
-                    color = SettingsColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -847,7 +849,7 @@ private fun ProfileDetailsDialog(
                     text = loginMode,
                     modifier = Modifier.padding(top = 2.dp),
                     style = MaterialTheme.typography.labelSmall,
-                    color = SettingsColors.Lime,
+                    color = nudgeySemanticColors().lime,
                 )
             }
         }
@@ -873,7 +875,7 @@ private fun ProfileDetailsDialog(
         Text(
             text = stringResource(Res.string.profile_name_label),
             style = MaterialTheme.typography.labelMedium,
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
         )
         Spacer(modifier = Modifier.height(6.dp))
         OutlinedTextField(
@@ -892,12 +894,12 @@ private fun ProfileDetailsDialog(
                         text = nameError.orEmpty(),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (nameError != null) SettingsColors.Coral else SettingsColors.TextMuted,
+                        color = if (nameError != null) nudgeySemanticColors().coral else nudgeySemanticColors().textMuted,
                     )
                     Text(
                         text = nameCount,
                         style = MaterialTheme.typography.labelSmall,
-                        color = SettingsColors.TextMuted,
+                        color = nudgeySemanticColors().textMuted,
                     )
                 }
             },
@@ -907,13 +909,13 @@ private fun ProfileDetailsDialog(
                 imeAction = ImeAction.Done,
             ),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = SettingsColors.Text,
-                unfocusedTextColor = SettingsColors.Text,
-                disabledTextColor = SettingsColors.TextMuted,
-                cursorColor = SettingsColors.Lime,
-                focusedBorderColor = SettingsColors.Lime,
-                unfocusedBorderColor = SettingsColors.BorderSoft,
-                disabledBorderColor = SettingsColors.BorderSoft,
+                focusedTextColor = nudgeySemanticColors().text,
+                unfocusedTextColor = nudgeySemanticColors().text,
+                disabledTextColor = nudgeySemanticColors().textMuted,
+                cursorColor = nudgeySemanticColors().lime,
+                focusedBorderColor = nudgeySemanticColors().lime,
+                unfocusedBorderColor = nudgeySemanticColors().borderSoft,
+                disabledBorderColor = nudgeySemanticColors().borderSoft,
                 focusedContainerColor = palette.glassBorderTop.copy(alpha = 0.04f),
                 unfocusedContainerColor = palette.glassBorderTop.copy(alpha = 0.04f),
             ),
@@ -922,32 +924,32 @@ private fun ProfileDetailsDialog(
         Text(
             text = stringResource(Res.string.profile_email_label),
             style = MaterialTheme.typography.labelMedium,
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
         Text(
             text = email ?: stringResource(Res.string.profile_no_email),
             style = MaterialTheme.typography.bodyMedium,
-            color = SettingsColors.Text,
+            color = nudgeySemanticColors().text,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
         Text(
             text = stringResource(Res.string.profile_login_label),
             style = MaterialTheme.typography.labelMedium,
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
         Text(
             text = loginMode,
             style = MaterialTheme.typography.bodyMedium,
-            color = SettingsColors.Text,
+            color = nudgeySemanticColors().text,
         )
         if (state.profileUpdateFailed) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = stringResource(Res.string.profile_update_failed),
                 style = MaterialTheme.typography.bodySmall,
-                color = SettingsColors.Coral,
+                color = nudgeySemanticColors().coral,
             )
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
@@ -985,7 +987,7 @@ private fun ProfileHeroSettingsButton(
     } else {
         Modifier
             .clip(CircleShape)
-            .background(SettingsColors.GlassSoft)
+            .background(nudgeySemanticColors().glassSoft)
     }
     Box(
         modifier = modifier
@@ -993,7 +995,7 @@ private fun ProfileHeroSettingsButton(
             .testTag("profile_settings")
             .then(surfaceModifier)
             .clip(CircleShape)
-            .border(1.dp, SettingsColors.BorderSoft, CircleShape)
+            .border(1.dp, nudgeySemanticColors().borderSoft, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -1001,7 +1003,7 @@ private fun ProfileHeroSettingsButton(
         Icon(
             imageVector = Icons.Outlined.Settings,
             contentDescription = null,
-            tint = SettingsColors.Text,
+            tint = nudgeySemanticColors().text,
             modifier = Modifier.size(21.dp),
         )
     }

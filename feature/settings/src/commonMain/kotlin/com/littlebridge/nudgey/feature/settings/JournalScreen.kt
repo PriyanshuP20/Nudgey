@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.settings
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -82,13 +84,13 @@ fun JournalScreen(
             Text(
                 text = stringResource(Res.string.journal_title),
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = SettingsColors.Text,
+                color = nudgeySemanticColors().text,
             )
             Text(
                 text = stringResource(Res.string.journal_subtitle),
                 modifier = Modifier.padding(top = 4.dp),
                 style = MaterialTheme.typography.bodyMedium,
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             OutlinedTextField(
@@ -102,14 +104,14 @@ fun JournalScreen(
                 placeholder = {
                     Text(
                         text = stringResource(Res.string.journal_search),
-                        color = SettingsColors.TextFaint,
+                        color = nudgeySemanticColors().textFaint,
                     )
                 },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Outlined.Search,
                         contentDescription = null,
-                        tint = SettingsColors.TextMuted,
+                        tint = nudgeySemanticColors().textMuted,
                     )
                 },
             )
@@ -182,7 +184,7 @@ fun JournalScreen(
             Text(
                 text = stringResource(Res.string.journal_count, entries.size),
                 style = MaterialTheme.typography.labelMedium,
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             if (entries.isEmpty()) {
@@ -232,7 +234,7 @@ private fun JournalFilterRow(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = SettingsColors.TextFaint,
+            color = nudgeySemanticColors().textFaint,
         )
         Spacer(modifier = Modifier.height(4.dp))
         FlowRow(
@@ -257,12 +259,12 @@ private fun JournalFilterChip(
             .heightIn(min = 40.dp)
             .clip(shape)
             .background(
-                if (selected) SettingsColors.Lime.copy(alpha = 0.18f)
-                else SettingsColors.GlassSoft.copy(alpha = 0.24f),
+                if (selected) nudgeySemanticColors().lime.copy(alpha = 0.18f)
+                else nudgeySemanticColors().glassSoft.copy(alpha = 0.24f),
             )
             .border(
                 1.dp,
-                if (selected) SettingsColors.Lime.copy(alpha = 0.55f) else SettingsColors.BorderSoft,
+                if (selected) nudgeySemanticColors().lime.copy(alpha = 0.55f) else nudgeySemanticColors().borderSoft,
                 shape,
             )
             .selectableChip(selected = selected, label = label, onClick = onClick)
@@ -273,7 +275,7 @@ private fun JournalFilterChip(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (selected) SettingsColors.Text else SettingsColors.TextMuted,
+            color = if (selected) nudgeySemanticColors().text else nudgeySemanticColors().textMuted,
             maxLines = 1,
         )
     }
@@ -301,15 +303,15 @@ private fun JournalRow(entry: FocusJournalEntry, onClick: () -> Unit) {
     ) {
         SettingsIconTile(
             icon = Icons.Outlined.Timer,
-            tint = SettingsColors.Blue,
-            container = SettingsColors.Blue.copy(alpha = 0.14f),
+            tint = nudgeySemanticColors().blue,
+            container = nudgeySemanticColors().blue.copy(alpha = 0.14f),
         )
         Column(modifier = Modifier.padding(start = NudgeySpacing.Medium).weight(1f)) {
             Text(
                 text = entry.intention?.takeIf { it.isNotBlank() }
                     ?: stringResource(Res.string.journal_no_intention),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = SettingsColors.Text,
+                color = nudgeySemanticColors().text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -328,14 +330,14 @@ private fun JournalRow(entry: FocusJournalEntry, onClick: () -> Unit) {
                     }
                 },
                 style = MaterialTheme.typography.labelSmall,
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
             )
         }
         entry.mood?.let { mood ->
             Text(
                 text = moodLabel(mood),
                 style = MaterialTheme.typography.labelSmall,
-                color = SettingsColors.Lime,
+                color = nudgeySemanticColors().lime,
             )
         }
     }
@@ -375,13 +377,13 @@ private fun JournalDetailRow(label: String, value: String) {
             text = label,
             modifier = Modifier.width(96.dp),
             style = MaterialTheme.typography.labelMedium,
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
         )
         Text(
             text = value,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
-            color = SettingsColors.Text,
+            color = nudgeySemanticColors().text,
         )
     }
 }

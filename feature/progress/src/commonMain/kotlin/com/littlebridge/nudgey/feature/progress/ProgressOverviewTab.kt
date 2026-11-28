@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -87,7 +89,7 @@ internal fun ProgressOverviewTab(
             label = stringResource(Res.string.progress_metric_focus_sessions),
             value = overview.focusSessions.toString(),
             icon = Icons.Outlined.BarChart,
-            tint = ProgressColors.Lime,
+            tint = nudgeySemanticColors().lime,
             container = palette.accent.copy(alpha = 0.14f),
             change = overview.sessionsChange,
         ),
@@ -95,7 +97,7 @@ internal fun ProgressOverviewTab(
             label = stringResource(Res.string.progress_metric_focus_time),
             value = progressDuration(overview.focusMinutes),
             icon = Icons.Outlined.Schedule,
-            tint = ProgressColors.Lime,
+            tint = nudgeySemanticColors().lime,
             container = palette.accent.copy(alpha = 0.14f),
             change = overview.timeChange,
         ),
@@ -103,7 +105,7 @@ internal fun ProgressOverviewTab(
             label = stringResource(Res.string.progress_metric_current_streak),
             value = progressDayCount(overview.currentStreak),
             icon = Icons.Outlined.LocalFireDepartment,
-            tint = ProgressColors.Coral,
+            tint = nudgeySemanticColors().coral,
             container = palette.danger.copy(alpha = 0.16f),
             change = overview.streakChange,
         ),
@@ -111,7 +113,7 @@ internal fun ProgressOverviewTab(
             label = stringResource(Res.string.progress_metric_goal_days),
             value = overview.goalDays.toString(),
             icon = Icons.Outlined.EmojiEvents,
-            tint = ProgressColors.Gold,
+            tint = nudgeySemanticColors().gold,
             container = palette.accent.copy(alpha = 0.14f),
             change = overview.goalDaysChange,
         ),
@@ -244,12 +246,12 @@ private fun WeeklyTideReportCard(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                         ),
-                        color = ProgressColors.Text,
+                        color = nudgeySemanticColors().text,
                     )
                     Text(
                         text = stringResource(Res.string.progress_report_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = ProgressColors.TextMuted,
+                        color = nudgeySemanticColors().textMuted,
                     )
                 }
                 IconButton(
@@ -259,7 +261,7 @@ private fun WeeklyTideReportCard(
                     Icon(
                         imageVector = Icons.Outlined.Share,
                         contentDescription = stringResource(Res.string.progress_report_share),
-                        tint = ProgressColors.Lime,
+                        tint = nudgeySemanticColors().lime,
                     )
                 }
             }
@@ -269,12 +271,12 @@ private fun WeeklyTideReportCard(
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
                 ),
-                color = ProgressColors.Text,
+                color = nudgeySemanticColors().text,
             )
             Text(
                 text = stringResource(Res.string.progress_report_sessions, report.sessions),
                 style = MaterialTheme.typography.labelMedium,
-                color = ProgressColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Row(
@@ -285,14 +287,14 @@ private fun WeeklyTideReportCard(
                     icon = Icons.Outlined.WbSunny,
                     label = stringResource(Res.string.progress_report_best_window),
                     value = bestWindow,
-                    tint = ProgressColors.Gold,
+                    tint = nudgeySemanticColors().gold,
                     modifier = Modifier.weight(1f),
                 )
                 WeeklyReportStat(
                     icon = Icons.Outlined.DirectionsWalk,
                     label = stringResource(Res.string.progress_report_top_activity),
                     value = topActivity,
-                    tint = ProgressColors.Lime,
+                    tint = nudgeySemanticColors().lime,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -305,7 +307,7 @@ private fun WeeklyTideReportCard(
                     icon = Icons.Outlined.LocalFireDepartment,
                     label = stringResource(Res.string.progress_report_streak),
                     value = stringResource(Res.string.progress_report_days, report.streakDays),
-                    tint = ProgressColors.Coral,
+                    tint = nudgeySemanticColors().coral,
                     modifier = Modifier.weight(1f),
                 )
                 WeeklyReportStat(
@@ -316,7 +318,7 @@ private fun WeeklyTideReportCard(
                         report.reefLevel,
                         stage,
                     ),
-                    tint = ProgressColors.Lime,
+                    tint = nudgeySemanticColors().lime,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -337,7 +339,7 @@ private fun WeeklyReportStat(
         modifier = modifier
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(palette.glassTintTop.copy(alpha = 0.34f))
-            .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(NudgeyRadius.Medium))
+            .border(1.dp, nudgeySemanticColors().borderSoft, RoundedCornerShape(NudgeyRadius.Medium))
             .padding(horizontal = 9.dp, vertical = NudgeySpacing.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -352,13 +354,13 @@ private fun WeeklyReportStat(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                color = ProgressColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
                 maxLines = 1,
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = ProgressColors.Text,
+                color = nudgeySemanticColors().text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -408,7 +410,7 @@ private fun FocusTreeCard(
                     Modifier
                 },
             )
-            .border(1.dp, ProgressColors.Border.copy(alpha = 0.80f), ProgressCardShape),
+            .border(1.dp, nudgeySemanticColors().border.copy(alpha = 0.80f), ProgressCardShape),
     ) {
         Image(
             painter = themePainter(ThemeAssetSlot.PROGRESS_SAPLING, ProgressRes.drawable.progress_sapling),
@@ -459,13 +461,13 @@ private fun FocusTreeCard(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                 ),
-                color = ProgressColors.Text,
+                color = nudgeySemanticColors().text,
             )
             Text(
                 text = stringResource(nudgeyTheme().copy.focusJourneyBody),
                 modifier = Modifier.padding(top = 3.dp),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 15.sp),
-                color = ProgressColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -491,7 +493,7 @@ private fun FocusTreeCard(
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
-                        color = if (state.treeLevel > 1) ProgressColors.Lime else ProgressColors.Text,
+                        color = if (state.treeLevel > 1) nudgeySemanticColors().lime else nudgeySemanticColors().text,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -499,14 +501,14 @@ private fun FocusTreeCard(
                         Text(
                             text = sessionsText,
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = ProgressColors.TextMuted,
+                            color = nudgeySemanticColors().textMuted,
                             maxLines = 1,
                         )
                         if (onClick != null) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = null,
-                                tint = ProgressColors.TextMuted,
+                                tint = nudgeySemanticColors().textMuted,
                                 modifier = Modifier.padding(start = NudgeySpacing.XSmall).size(17.dp),
                             )
                         }
@@ -524,21 +526,21 @@ private fun FocusTreeCard(
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
-                        color = if (state.treeLevel > 1) ProgressColors.Lime else ProgressColors.Text,
+                        color = if (state.treeLevel > 1) nudgeySemanticColors().lime else nudgeySemanticColors().text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = sessionsText,
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = ProgressColors.TextMuted,
+                        color = nudgeySemanticColors().textMuted,
                         maxLines = 1,
                     )
                     if (onClick != null) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = ProgressColors.TextMuted,
+                            tint = nudgeySemanticColors().textMuted,
                             modifier = Modifier.padding(start = NudgeySpacing.XSmall).size(17.dp),
                         )
                     }
@@ -603,13 +605,13 @@ private fun OverviewChartCard(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                         ),
-                        color = ProgressColors.Text,
+                        color = nudgeySemanticColors().text,
                     )
                     Text(
                         text = progressDateSpan(state.range),
                         modifier = Modifier.padding(top = 2.dp),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                        color = ProgressColors.TextMuted,
+                        color = nudgeySemanticColors().textMuted,
                     )
                 }
                 ProgressSegmentedControl(
@@ -686,7 +688,7 @@ private fun KeyInsightsCard(
                 title = comparisonTitle,
                 body = comparisonBody,
                 icon = if (changeValue != null && changeValue < 0) Icons.Filled.TrendingDown else Icons.Filled.TrendingUp,
-                tint = if (changeValue != null && changeValue < 0) ProgressColors.Coral else ProgressColors.Lime,
+                tint = if (changeValue != null && changeValue < 0) nudgeySemanticColors().coral else nudgeySemanticColors().lime,
                 container = if (changeValue != null && changeValue < 0) {
                     palette.danger.copy(alpha = 0.16f)
                 } else {
@@ -698,7 +700,7 @@ private fun KeyInsightsCard(
                 title = mostProductiveTitle,
                 body = mostProductiveBody,
                 icon = Icons.Outlined.WbSunny,
-                tint = ProgressColors.Gold,
+                tint = nudgeySemanticColors().gold,
                 container = palette.accent.copy(alpha = 0.14f),
                 onClick = { onInfo(mostProductiveTitle, mostProductiveBody) },
             )
@@ -706,7 +708,7 @@ private fun KeyInsightsCard(
                 title = consistencyTitle,
                 body = consistencyBody,
                 icon = Icons.Outlined.TrackChanges,
-                tint = ProgressColors.Purple,
+                tint = nudgeySemanticColors().purple,
                 container = palette.accent.copy(alpha = 0.14f),
                 onClick = { onInfo(consistencyTitle, consistencyBody) },
             )
@@ -729,7 +731,7 @@ private fun KeyInsightsCard(
                     title = moodTitle,
                     body = moodBody,
                     icon = Icons.Outlined.WbSunny,
-                    tint = ProgressColors.Gold,
+                    tint = nudgeySemanticColors().gold,
                     container = palette.accent.copy(alpha = 0.14f),
                     onClick = { onInfo(moodTitle, moodBody) },
                 )

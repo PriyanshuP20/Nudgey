@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.settings
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -443,7 +445,7 @@ private fun SettingsContent(
                                     Icon(
                                         imageVector = Icons.Outlined.Search,
                                         contentDescription = null,
-                                        tint = SettingsColors.TextMuted,
+                                        tint = nudgeySemanticColors().textMuted,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 },
@@ -609,7 +611,7 @@ private fun SettingsContent(
                             issue.message,
                         ),
                         style = MaterialTheme.typography.labelSmall,
-                        color = SettingsColors.Coral,
+                        color = nudgeySemanticColors().coral,
                     )
                 }
             }
@@ -867,14 +869,14 @@ private fun SettingsSearchField(
         placeholder = {
             Text(
                 text = stringResource(Res.string.settings_search_hint),
-                color = SettingsColors.TextFaint,
+                color = nudgeySemanticColors().textFaint,
             )
         },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Outlined.Search,
                 contentDescription = null,
-                tint = SettingsColors.TextMuted,
+                tint = nudgeySemanticColors().textMuted,
             )
         },
         trailingIcon = if (query.isNotEmpty()) {
@@ -883,7 +885,7 @@ private fun SettingsSearchField(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.settings_search_clear),
-                        tint = SettingsColors.TextMuted,
+                        tint = nudgeySemanticColors().textMuted,
                     )
                 }
             }
@@ -915,7 +917,7 @@ private fun SettingsSearchResults(
                             Icon(
                                 imageVector = Icons.Outlined.Search,
                                 contentDescription = null,
-                                tint = SettingsColors.TextMuted,
+                                tint = nudgeySemanticColors().textMuted,
                                 modifier = Modifier.size(20.dp),
                             )
                         },
@@ -950,7 +952,7 @@ private fun SettingsAccessibilityDialog(
                 Icon(
                     imageVector = Icons.Outlined.AccessibilityNew,
                     contentDescription = null,
-                    tint = SettingsColors.Teal,
+                    tint = nudgeySemanticColors().teal,
                     modifier = Modifier.size(20.dp),
                 )
             },
@@ -965,7 +967,7 @@ private fun SettingsAccessibilityDialog(
                 Icon(
                     imageVector = Icons.Outlined.TouchApp,
                     contentDescription = null,
-                    tint = SettingsColors.Lime,
+                    tint = nudgeySemanticColors().lime,
                     modifier = Modifier.size(20.dp),
                 )
             },
@@ -987,7 +989,7 @@ private fun SettingsHero(onBack: () -> Unit) {
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            (if (usesGear) palette.accent else SettingsColors.Lime).copy(alpha = 0.22f),
+                            (if (usesGear) palette.accent else nudgeySemanticColors().lime).copy(alpha = 0.22f),
                             Color.Transparent,
                         ),
                     ),
@@ -1018,8 +1020,8 @@ private fun SettingsHero(onBack: () -> Unit) {
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0f to SettingsColors.Background.copy(alpha = 0.82f),
-                        0.46f to SettingsColors.Background.copy(alpha = 0.24f),
+                        0f to nudgeySemanticColors().background.copy(alpha = 0.82f),
+                        0.46f to nudgeySemanticColors().background.copy(alpha = 0.24f),
                         1f to Color.Transparent,
                     ),
                 ),
@@ -1031,7 +1033,7 @@ private fun SettingsHero(onBack: () -> Unit) {
                 .align(Alignment.BottomStart)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, SettingsColors.Background.copy(alpha = 0.96f)),
+                        listOf(Color.Transparent, nudgeySemanticColors().background.copy(alpha = 0.96f)),
                     ),
                 ),
         )
@@ -1072,7 +1074,7 @@ private fun SettingsHero(onBack: () -> Unit) {
                             fontSize = 36.sp,
                             lineHeight = 42.sp,
                         ),
-                        color = SettingsColors.Text,
+                        color = nudgeySemanticColors().text,
                     )
                 }
             } else {
@@ -1083,14 +1085,14 @@ private fun SettingsHero(onBack: () -> Unit) {
                         fontSize = 36.sp,
                         lineHeight = 42.sp,
                     ),
-                    color = SettingsColors.Text,
+                    color = nudgeySemanticColors().text,
                 )
             }
             Text(
                 text = stringResource(Res.string.settings_hero_subtitle),
                 modifier = Modifier.padding(top = 6.dp).width(250.dp),
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
             )
         }
     }
@@ -1208,15 +1210,15 @@ private fun ProfilePreviewRow(
                 .shadow(
                     elevation = 14.dp,
                     shape = CircleShape,
-                    ambientColor = SettingsColors.Lime.copy(alpha = 0.28f),
-                    spotColor = SettingsColors.Lime.copy(alpha = 0.22f),
+                    ambientColor = nudgeySemanticColors().lime.copy(alpha = 0.28f),
+                    spotColor = nudgeySemanticColors().lime.copy(alpha = 0.22f),
                 )
                 .clip(CircleShape)
-                .background(SettingsColors.Lime.copy(alpha = 0.08f))
+                .background(nudgeySemanticColors().lime.copy(alpha = 0.08f))
                 .border(
                     width = 1.5.dp,
                     brush = Brush.linearGradient(
-                        listOf(SettingsColors.Lime.copy(alpha = 0.85f), SettingsColors.Teal.copy(alpha = 0.45f)),
+                        listOf(nudgeySemanticColors().lime.copy(alpha = 0.85f), nudgeySemanticColors().teal.copy(alpha = 0.45f)),
                     ),
                     shape = CircleShape,
                 )
@@ -1241,7 +1243,7 @@ private fun ProfilePreviewRow(
                     lineHeight = 23.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = SettingsColors.Text,
+                color = nudgeySemanticColors().text,
                 maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1249,7 +1251,7 @@ private fun ProfilePreviewRow(
                 text = email ?: stringResource(Res.string.profile_tagline),
                 modifier = Modifier.padding(top = 3.dp),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
                 maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1260,7 +1262,7 @@ private fun ProfilePreviewRow(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = SettingsColors.Lime,
+                color = nudgeySemanticColors().lime,
             )
         }
         SettingsChevron()
@@ -1343,7 +1345,7 @@ private fun SettingsNotificationsDialog(
                 text = stringResource(Res.string.settings_notifications_permission_label),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
             )
             Text(
                 text = if (granted) {
@@ -1352,7 +1354,7 @@ private fun SettingsNotificationsDialog(
                     stringResource(Res.string.settings_notifications_not_granted)
                 },
                 style = MaterialTheme.typography.labelMedium,
-                color = if (granted) SettingsColors.Lime else SettingsColors.Coral,
+                color = if (granted) nudgeySemanticColors().lime else nudgeySemanticColors().coral,
             )
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
@@ -1365,7 +1367,7 @@ private fun SettingsNotificationsDialog(
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.MarkEmailUnread,
-                    tint = SettingsColors.Gold,
+                    tint = nudgeySemanticColors().gold,
                     container = palette.accent.copy(alpha = 0.14f),
                 )
             },
@@ -1399,7 +1401,7 @@ private fun SettingsNotificationsDialog(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.NotificationsActive,
-                        tint = SettingsColors.Gold,
+                        tint = nudgeySemanticColors().gold,
                         container = palette.accent.copy(alpha = 0.12f),
                     )
                 },
@@ -1413,7 +1415,7 @@ private fun SettingsNotificationsDialog(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.BarChart,
-                        tint = SettingsColors.Blue,
+                        tint = nudgeySemanticColors().blue,
                         container = palette.accent.copy(alpha = 0.12f),
                     )
                 },
@@ -1427,7 +1429,7 @@ private fun SettingsNotificationsDialog(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.Lightbulb,
-                        tint = SettingsColors.Green,
+                        tint = nudgeySemanticColors().green,
                         container = palette.accent.copy(alpha = 0.12f),
                     )
                 },
@@ -1436,7 +1438,7 @@ private fun SettingsNotificationsDialog(
                 text = stringResource(Res.string.settings_digest_quiet_hours),
                 modifier = Modifier.padding(top = NudgeySpacing.Small),
                 style = MaterialTheme.typography.labelSmall,
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
             )
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
@@ -1496,13 +1498,13 @@ private fun SettingsThemeDialog(
         Text(
             text = stringResource(Res.string.settings_app_icon),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = SettingsColors.Text,
+            color = nudgeySemanticColors().text,
         )
         Text(
             text = stringResource(Res.string.settings_app_icon_hint),
             modifier = Modifier.padding(top = 2.dp),
             style = MaterialTheme.typography.bodySmall,
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
         Row(horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge)) {
@@ -1709,7 +1711,7 @@ private fun LauncherIconOption(
                 .clip(shape)
                 .border(
                     width = if (selected) 2.dp else 1.dp,
-                    color = if (selected) palette.accent else SettingsColors.Border,
+                    color = if (selected) palette.accent else nudgeySemanticColors().border,
                     shape = shape,
                 )
                 .padding(NudgeySpacing.XSmall)
@@ -1760,7 +1762,7 @@ private fun LauncherIconOption(
                     modifier = Modifier
                         .size(18.dp)
                         .clip(mask)
-                        .border(1.dp, SettingsColors.Border, mask)
+                        .border(1.dp, nudgeySemanticColors().border, mask)
                         .testTag("launcher_mask_$name"),
                 )
             }
@@ -1769,7 +1771,7 @@ private fun LauncherIconOption(
             text = label,
             modifier = Modifier.padding(top = 5.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
         )
     }
 }
@@ -1794,7 +1796,7 @@ private fun SettingsLanguageDialog(
             placeholder = {
                 Text(
                     text = stringResource(Res.string.settings_language_search),
-                    color = SettingsColors.TextFaint,
+                    color = nudgeySemanticColors().textFaint,
                 )
             },
         )
@@ -1844,19 +1846,19 @@ private fun SettingsAboutDialog(
         Text(
             text = stringResource(Res.string.settings_about_version, versionName, versionCode.toString()),
             style = MaterialTheme.typography.labelLarge,
-            color = SettingsColors.Text,
+            color = nudgeySemanticColors().text,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         Text(
             text = stringResource(Res.string.settings_about_licences),
             style = MaterialTheme.typography.labelMedium,
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
         Text(
             text = stringResource(Res.string.settings_about_licences_body),
             style = MaterialTheme.typography.bodySmall,
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
         listOf(
@@ -1900,12 +1902,12 @@ private fun AboutLine(label: String, value: String) {
         modifier = Modifier.fillMaxWidth().padding(vertical = NudgeySpacing.XSmall),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = SettingsColors.TextFaint)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = nudgeySemanticColors().textFaint)
         Text(
             value,
             modifier = Modifier.padding(start = NudgeySpacing.Medium),
             style = MaterialTheme.typography.bodySmall,
-            color = SettingsColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1926,7 +1928,7 @@ private fun SettingsDeveloperDialog(
         Text(
             text = stringResource(Res.string.settings_feature_flags),
             style = MaterialTheme.typography.labelMedium,
-            color = SettingsColors.TextFaint,
+            color = nudgeySemanticColors().textFaint,
         )
         state.featureFlags.forEach { row ->
             Row(
@@ -1944,7 +1946,7 @@ private fun SettingsDeveloperDialog(
                     Text(
                         text = row.feature.key,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = SettingsColors.Text,
+                        color = nudgeySemanticColors().text,
                     )
                     Text(
                         text = if (row.overridden) {
@@ -1953,7 +1955,7 @@ private fun SettingsDeveloperDialog(
                             row.feature.description
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = SettingsColors.TextMuted,
+                        color = nudgeySemanticColors().textMuted,
                     )
                 }
                 SettingsSwitchIndicator(checked = row.enabled)
@@ -1970,7 +1972,7 @@ private fun SettingsDeveloperDialog(
         Text(
             text = stringResource(Res.string.settings_telemetry),
             style = MaterialTheme.typography.labelMedium,
-            color = SettingsColors.TextFaint,
+            color = nudgeySemanticColors().textFaint,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         SettingsDialogAction(
@@ -1997,7 +1999,7 @@ private fun SettingsDeveloperDialog(
         Text(
             text = stringResource(Res.string.settings_developer_config),
             style = MaterialTheme.typography.labelMedium,
-            color = SettingsColors.TextFaint,
+            color = nudgeySemanticColors().textFaint,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         AboutLine(stringResource(Res.string.settings_about_auth), state.authModeName)
@@ -2041,7 +2043,7 @@ private fun SettingsAccountSection(
                     leading = {
                         SettingsIconTile(
                             icon = Icons.Outlined.Login,
-                            tint = SettingsColors.Lime,
+                            tint = nudgeySemanticColors().lime,
                             container = palette.accent.copy(alpha = 0.14f),
                         )
                     },
@@ -2056,7 +2058,7 @@ private fun SettingsAccountSection(
                     leading = {
                         SettingsIconTile(
                             icon = Icons.Outlined.Logout,
-                            tint = SettingsColors.Coral,
+                            tint = nudgeySemanticColors().coral,
                             container = palette.danger.copy(alpha = 0.16f),
                         )
                     },
@@ -2088,7 +2090,7 @@ private fun SettingsFocusExperienceSection(
                 leading = {
                     SettingsIconTile(
                         icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
-                        tint = SettingsColors.Lime,
+                        tint = nudgeySemanticColors().lime,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
                 },
@@ -2101,7 +2103,7 @@ private fun SettingsFocusExperienceSection(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.NotificationsActive,
-                        tint = SettingsColors.Gold,
+                        tint = nudgeySemanticColors().gold,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
                 },
@@ -2117,7 +2119,7 @@ private fun SettingsFocusExperienceSection(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.DarkMode,
-                        tint = SettingsColors.Purple,
+                        tint = nudgeySemanticColors().purple,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
                 },
@@ -2132,7 +2134,7 @@ private fun SettingsFocusExperienceSection(
                     leading = {
                         SettingsIconTile(
                             icon = Icons.Outlined.HourglassEmpty,
-                            tint = SettingsColors.Coral,
+                            tint = nudgeySemanticColors().coral,
                             container = palette.accent.copy(alpha = 0.14f),
                         )
                     },
@@ -2162,7 +2164,7 @@ private fun SettingsPersonalizationSection(
                     leading = {
                         SettingsIconTile(
                             icon = Icons.Outlined.Palette,
-                            tint = SettingsColors.Purple,
+                            tint = nudgeySemanticColors().purple,
                             container = palette.accent.copy(alpha = 0.14f),
                         )
                     },
@@ -2176,7 +2178,7 @@ private fun SettingsPersonalizationSection(
                 modifier = Modifier.testTag("settings_language"),
                 leading = {
                     SettingsIconTileContainer(
-                        tint = SettingsColors.Lime,
+                        tint = nudgeySemanticColors().lime,
                         container = palette.accent.copy(alpha = 0.14f),
                     ) {
                         Text(
@@ -2184,7 +2186,7 @@ private fun SettingsPersonalizationSection(
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                             ),
-                            color = SettingsColors.Lime,
+                            color = nudgeySemanticColors().lime,
                         )
                     }
                 },
@@ -2214,7 +2216,7 @@ private fun SettingsAccessibilitySection(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.AccessibilityNew,
-                        tint = SettingsColors.Teal,
+                        tint = nudgeySemanticColors().teal,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
                 },
@@ -2229,7 +2231,7 @@ private fun SettingsAccessibilitySection(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.TouchApp,
-                        tint = SettingsColors.Gold,
+                        tint = nudgeySemanticColors().gold,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
                 },
@@ -2261,7 +2263,7 @@ private fun SettingsDataPrivacySection(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.Info,
-                        tint = SettingsColors.Blue,
+                        tint = nudgeySemanticColors().blue,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
                 },
@@ -2274,7 +2276,7 @@ private fun SettingsDataPrivacySection(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.FileDownload,
-                        tint = SettingsColors.Blue,
+                        tint = nudgeySemanticColors().blue,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
                 },
@@ -2287,7 +2289,7 @@ private fun SettingsDataPrivacySection(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.DeleteForever,
-                        tint = SettingsColors.Coral,
+                        tint = nudgeySemanticColors().coral,
                         container = palette.danger.copy(alpha = 0.16f),
                     )
                 },
@@ -2300,7 +2302,7 @@ private fun SettingsDataPrivacySection(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.DeleteForever,
-                        tint = SettingsColors.Coral,
+                        tint = nudgeySemanticColors().coral,
                         container = palette.danger.copy(alpha = 0.16f),
                     )
                 },
@@ -2327,7 +2329,7 @@ private fun SettingsAboutSection(
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.HelpOutline,
-                    tint = SettingsColors.Teal,
+                    tint = nudgeySemanticColors().teal,
                     container = palette.accent.copy(alpha = 0.14f),
                 )
             },
@@ -2340,7 +2342,7 @@ private fun SettingsAboutSection(
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.Info,
-                    tint = SettingsColors.Blue,
+                    tint = nudgeySemanticColors().blue,
                     container = palette.accent.copy(alpha = 0.14f),
                 )
             },
@@ -2353,7 +2355,7 @@ private fun SettingsAboutSection(
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.Description,
-                    tint = SettingsColors.Green,
+                    tint = nudgeySemanticColors().green,
                     container = palette.accent.copy(alpha = 0.14f),
                 )
             },
@@ -2366,7 +2368,7 @@ private fun SettingsAboutSection(
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.PrivacyTip,
-                    tint = SettingsColors.Teal,
+                    tint = nudgeySemanticColors().teal,
                     container = palette.accent.copy(alpha = 0.14f),
                 )
             },
@@ -2379,7 +2381,7 @@ private fun SettingsAboutSection(
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.MailOutline,
-                    tint = SettingsColors.Blue,
+                    tint = nudgeySemanticColors().blue,
                     container = palette.accent.copy(alpha = 0.14f),
                 )
             },
@@ -2393,7 +2395,7 @@ private fun SettingsAboutSection(
                 leading = {
                     SettingsIconTile(
                         icon = Icons.Outlined.BugReport,
-                        tint = SettingsColors.Gold,
+                        tint = nudgeySemanticColors().gold,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
                 },
@@ -2408,6 +2410,6 @@ private fun SettingsBrandFooter() {
         text = stringResource(Res.string.brand_name),
         modifier = Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.labelSmall,
-        color = SettingsColors.TextFaint.copy(alpha = 0.7f),
+        color = nudgeySemanticColors().textFaint.copy(alpha = 0.7f),
     )
 }

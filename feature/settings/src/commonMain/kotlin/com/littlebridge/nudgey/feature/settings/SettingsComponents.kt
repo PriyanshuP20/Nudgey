@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.settings
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -120,82 +122,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
-internal object SettingsColors {
-    val Background: Color
-        @Composable get() = nudgeyTheme().material.background
-    val BackgroundDeep: Color
-        @Composable get() = nudgeyTheme().palette.backdropGradient.last()
-    val GlassTop: Color
-        @Composable get() = nudgeyTheme().palette.glassTintTop
-    val GlassBottom: Color
-        @Composable get() = nudgeyTheme().palette.glassTintBottom
-    val GlassSoft: Color
-        @Composable get() = nudgeyTheme().palette.glassTintTop.copy(alpha = 0.80f)
-    val Border: Color
-        @Composable get() = nudgeyTheme().palette.glassBorderTop
-    val BorderSoft: Color
-        @Composable get() = nudgeyTheme().palette.glassBorderBottom
-    val Lime: Color
-        @Composable get() = nudgeyTheme().palette.accent
-    /** Success hue: aqua in Ocean identities, brand green elsewhere. */
-    val Green: Color
-        @Composable get() {
-            val theme = nudgeyTheme()
-            return when {
-                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accent
-                else -> Color(0xFF22C55E) // theme-allow: Forest semantic hue
-            }
-        }
-    val Text: Color
-        @Composable get() = nudgeyTheme().palette.textHigh
-    val TextMuted: Color
-        @Composable get() = nudgeyTheme().palette.textMid
-    val TextFaint: Color
-        @Composable get() = nudgeyTheme().palette.textLow
-    /** Secondary accent: aqua in Ocean identities, mint elsewhere. */
-    val Teal: Color
-        @Composable get() {
-            val theme = nudgeyTheme()
-            return when {
-                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accent
-                else -> Color(0xFF34D399) // theme-allow: Forest semantic hue
-            }
-        }
-    /** Warm highlight: sand in Ocean Light, aqua in Ocean, gold in Forest. */
-    val Gold: Color
-        @Composable get() {
-            val theme = nudgeyTheme()
-            return when {
-                theme.id.isNeutral -> theme.palette.accentTertiary
-                !theme.id.isOcean -> ForestGold
-                theme.isDark -> theme.palette.accentSecondary
-                else -> theme.palette.accentTertiary
-            }
-        }
-    /** Violet highlight for Forest; Ocean identities use their aqua token. */
-    val Purple: Color
-        @Composable get() {
-            val theme = nudgeyTheme()
-            return when {
-                theme.id.isNeutral -> theme.palette.accentSecondary
-                theme.id.isOcean -> theme.palette.accent
-                else -> ForestPurple
-            }
-        }
-    private val ForestGold = Color(0xFFFFD34D) // theme-allow: Forest semantic hue
-    private val ForestPurple = Color(0xFFC7A2FF) // theme-allow: Forest semantic hue
-    /** Cool highlight: ocean blue in Ocean identities, sky blue elsewhere. */
-    val Blue: Color
-        @Composable get() {
-            val theme = nudgeyTheme()
-            return when {
-                theme.id.isOcean || theme.id.isNeutral -> theme.palette.accentSecondary
-                else -> Color(0xFF8FC7FF) // theme-allow: Forest semantic hue
-            }
-        }
-    val Coral: Color
-        @Composable get() = nudgeyTheme().palette.danger
-}
 
 @Composable
 internal fun ProfileAvatarImage(
@@ -270,8 +196,8 @@ internal fun Modifier.settingsGlassSurface(
 @Composable
 internal fun Modifier.settingsGlassCircle(
     backdrop: Backdrop,
-    tintTop: Color = SettingsColors.GlassSoft.copy(alpha = 0.30f),
-    tintBottom: Color = SettingsColors.Background.copy(alpha = 0.38f),
+    tintTop: Color = nudgeySemanticColors().glassSoft.copy(alpha = 0.30f),
+    tintBottom: Color = nudgeySemanticColors().background.copy(alpha = 0.38f),
 ): Modifier = settingsGlassSurface(
     backdrop = backdrop,
     shape = CircleShape,
@@ -295,7 +221,7 @@ internal fun Modifier.settingsGlassPill(
     level = NudgeyGlassLevel.Pill,
     shadowRadius = if (selected) 12.dp else 8.dp,
     shadowColor = if (selected) {
-        SettingsColors.Lime.copy(alpha = 0.34f)
+        nudgeySemanticColors().lime.copy(alpha = 0.34f)
     } else {
         Color.Black.copy(alpha = 0.24f)
     },
@@ -305,7 +231,7 @@ internal fun Modifier.settingsGlassPill(
 @Composable
 internal fun SettingsBackdrop(modifier: Modifier = Modifier) {
     val palette = nudgeyTheme().palette
-    Box(modifier = modifier.fillMaxSize().background(SettingsColors.Background)) {
+    Box(modifier = modifier.fillMaxSize().background(nudgeySemanticColors().background)) {
         when (
             val backdrop = themedBackdrop(
                 BackdropSlot.SETTINGS,
@@ -408,7 +334,7 @@ internal fun SettingsHeroBackButton(
     } else {
         Modifier
             .clip(CircleShape)
-            .background(SettingsColors.GlassSoft)
+            .background(nudgeySemanticColors().glassSoft)
     }
     NudgeyTooltip(text = backLabel) {
     Box(
@@ -417,7 +343,7 @@ internal fun SettingsHeroBackButton(
             .testTag("settings_back")
             .then(surfaceModifier)
             .clip(CircleShape)
-            .border(1.dp, SettingsColors.BorderSoft, CircleShape)
+            .border(1.dp, nudgeySemanticColors().borderSoft, CircleShape)
             .nudgeyFocusRing(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = backLabel },
@@ -426,7 +352,7 @@ internal fun SettingsHeroBackButton(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = null,
-            tint = SettingsColors.Text,
+            tint = nudgeySemanticColors().text,
             modifier = Modifier.size(22.dp),
         )
     }
@@ -446,7 +372,7 @@ internal fun SettingsSectionLabel(
             fontSize = 20.sp,
             lineHeight = 26.sp,
         ),
-        color = SettingsColors.Text,
+        color = nudgeySemanticColors().text,
     )
 }
 
@@ -466,12 +392,12 @@ internal fun GlassSection(
             tintTop = if (isOcean) {
                 palette.accent.copy(alpha = 0.18f)
             } else {
-                SettingsColors.GlassTop.copy(alpha = 0.30f)
+                nudgeySemanticColors().glassTop.copy(alpha = 0.30f)
             },
             tintBottom = if (isOcean) {
                 palette.glassTintBottom.copy(alpha = 0.90f)
             } else {
-                SettingsColors.GlassBottom.copy(alpha = 0.38f)
+                nudgeySemanticColors().glassBottom.copy(alpha = 0.38f)
             },
             blurRadius = 12.dp,
             lensHeight = 20.dp,
@@ -496,7 +422,7 @@ internal fun GlassSection(
                             palette.glassTintBottom.copy(alpha = 0.88f),
                         )
                     } else {
-                        listOf(SettingsColors.GlassTop, SettingsColors.GlassBottom)
+                        listOf(nudgeySemanticColors().glassTop, nudgeySemanticColors().glassBottom)
                     },
                 ),
             )
@@ -516,8 +442,8 @@ internal fun GlassSection(
                         )
                     } else {
                         listOf(
-                            SettingsColors.Border,
-                            SettingsColors.BorderSoft,
+                            nudgeySemanticColors().border,
+                            nudgeySemanticColors().borderSoft,
                         )
                     },
                 ),
@@ -683,7 +609,7 @@ private fun SettingsWhirlpool(
 @Composable
 internal fun SettingsChevron(
     modifier: Modifier = Modifier,
-    tint: Color = SettingsColors.TextMuted.copy(alpha = 0.72f),
+    tint: Color = nudgeySemanticColors().textMuted.copy(alpha = 0.72f),
 ) {
     Icon(
         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -706,7 +632,7 @@ internal fun SettingsRow(
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val hoverBackground by animateColorAsState(
-        targetValue = if (hovered) SettingsColors.GlassSoft.copy(alpha = 0.30f) else Color.Transparent,
+        targetValue = if (hovered) nudgeySemanticColors().glassSoft.copy(alpha = 0.30f) else Color.Transparent,
         animationSpec = tween(120),
         label = "settingsRowHover",
     )
@@ -731,7 +657,7 @@ internal fun SettingsRow(
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = SettingsColors.Text,
+                color = nudgeySemanticColors().text,
                 maxLines = if (largeText) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -743,7 +669,7 @@ internal fun SettingsRow(
                         fontSize = 12.5.sp,
                         lineHeight = 17.sp,
                     ),
-                    color = SettingsColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                     maxLines = if (largeText) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -771,7 +697,7 @@ internal fun SettingsToggleRow(
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val hoverBackground by animateColorAsState(
-        targetValue = if (hovered) SettingsColors.GlassSoft.copy(alpha = 0.30f) else Color.Transparent,
+        targetValue = if (hovered) nudgeySemanticColors().glassSoft.copy(alpha = 0.30f) else Color.Transparent,
         animationSpec = tween(120),
         label = "settingsToggleHover",
     )
@@ -800,7 +726,7 @@ internal fun SettingsToggleRow(
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = SettingsColors.Text,
+                color = nudgeySemanticColors().text,
                 maxLines = if (largeText) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -811,7 +737,7 @@ internal fun SettingsToggleRow(
                     fontSize = 12.5.sp,
                     lineHeight = 17.sp,
                 ),
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
                 maxLines = if (largeText) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -857,8 +783,8 @@ internal fun SettingsSwitchIndicator(
                 .shadow(
                     elevation = if (checked) 6.dp else 2.dp,
                     shape = CircleShape,
-                    ambientColor = SettingsColors.Lime.copy(alpha = 0.35f),
-                    spotColor = SettingsColors.Lime.copy(alpha = 0.35f),
+                    ambientColor = nudgeySemanticColors().lime.copy(alpha = 0.35f),
+                    spotColor = nudgeySemanticColors().lime.copy(alpha = 0.35f),
                 )
                 .clip(CircleShape)
                 .background(palette.textHigh),
@@ -923,8 +849,8 @@ internal fun SelectionPill(
                     Modifier.shadow(
                         elevation = 12.dp,
                         shape = shape,
-                        ambientColor = SettingsColors.Lime.copy(alpha = 0.42f),
-                        spotColor = SettingsColors.Lime.copy(alpha = 0.25f),
+                        ambientColor = nudgeySemanticColors().lime.copy(alpha = 0.42f),
+                        spotColor = nudgeySemanticColors().lime.copy(alpha = 0.25f),
                     )
                 } else {
                     Modifier
@@ -956,14 +882,14 @@ internal fun SelectionPill(
                     lineHeight = 19.sp,
                     fontWeight = FontWeight.Bold,
                 ),
-                color = if (selected) SettingsColors.Text else SettingsColors.TextMuted,
+                color = if (selected) nudgeySemanticColors().text else nudgeySemanticColors().textMuted,
                 maxLines = 1,
             )
             if (unit != null) {
                 Text(
                     text = unit,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 12.sp),
-                    color = if (selected) SettingsColors.Lime else SettingsColors.TextFaint,
+                    color = if (selected) nudgeySemanticColors().lime else nudgeySemanticColors().textFaint,
                     maxLines = 1,
                 )
             }
@@ -1108,7 +1034,7 @@ internal fun NudgeySettingsDialog(
                             fontWeight = FontWeight.Bold,
                             fontSize = 21.sp,
                         ),
-                        color = SettingsColors.Text,
+                        color = nudgeySemanticColors().text,
                     )
                     Box(
                         modifier = Modifier
@@ -1128,7 +1054,7 @@ internal fun NudgeySettingsDialog(
                             Icon(
                                 imageVector = Icons.Outlined.Close,
                                 contentDescription = null,
-                                tint = SettingsColors.TextMuted,
+                                tint = nudgeySemanticColors().textMuted,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -1146,7 +1072,7 @@ internal fun SettingsDialogBody(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
-        color = SettingsColors.TextMuted,
+        color = nudgeySemanticColors().textMuted,
     )
 }
 
@@ -1270,13 +1196,13 @@ internal fun SettingsChoiceRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = if (selected) SettingsColors.Text else SettingsColors.TextMuted,
+                color = if (selected) nudgeySemanticColors().text else nudgeySemanticColors().textMuted,
             )
             if (supportingText != null) {
                 Text(
                     text = supportingText,
                     style = MaterialTheme.typography.labelSmall,
-                    color = SettingsColors.TextFaint,
+                    color = nudgeySemanticColors().textFaint,
                 )
             }
         }

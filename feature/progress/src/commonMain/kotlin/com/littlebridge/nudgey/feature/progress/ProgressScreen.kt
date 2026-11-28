@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -294,7 +296,7 @@ private fun ManageGoalsDialog(
                     fontSize = 34.sp,
                     fontWeight = FontWeight.Bold,
                 ),
-                color = ProgressColors.Text,
+                color = nudgeySemanticColors().text,
             )
             GoalStepperButton(
                 icon = Icons.Filled.Add,
@@ -307,7 +309,7 @@ private fun ManageGoalsDialog(
             text = stringResource(Res.string.progress_goal_dialog_sessions, goal),
             modifier = Modifier.fillMaxWidth().padding(top = NudgeySpacing.XSmall),
             style = MaterialTheme.typography.labelMedium,
-            color = ProgressColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(modifier = Modifier.padding(top = NudgeySpacing.XLarge))
@@ -351,7 +353,7 @@ private fun GoalStepperButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) ProgressColors.Lime else ProgressColors.TextFaint,
+            tint = if (enabled) nudgeySemanticColors().lime else nudgeySemanticColors().textFaint,
             modifier = Modifier.size(20.dp),
         )
     }
@@ -394,10 +396,10 @@ private fun MilestonesDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                    .background(if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.08f) else ProgressColors.GlassSoft.copy(alpha = 0.025f))
+                    .background(if (milestone.unlocked) nudgeySemanticColors().lime.copy(alpha = 0.08f) else nudgeySemanticColors().glassSoft.copy(alpha = 0.025f))
                     .border(
                         1.dp,
-                        if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.24f) else ProgressColors.BorderSoft,
+                        if (milestone.unlocked) nudgeySemanticColors().lime.copy(alpha = 0.24f) else nudgeySemanticColors().borderSoft,
                         RoundedCornerShape(NudgeyRadius.Medium),
                     )
                     .padding(NudgeySpacing.Medium),
@@ -407,13 +409,13 @@ private fun MilestonesDialog(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(if (milestone.unlocked) ProgressColors.Lime.copy(alpha = 0.15f) else ProgressColors.GlassSoft.copy(alpha = 0.04f)),
+                        .background(if (milestone.unlocked) nudgeySemanticColors().lime.copy(alpha = 0.15f) else nudgeySemanticColors().glassSoft.copy(alpha = 0.04f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = if (milestone.unlocked) themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves) else Icons.Outlined.Lock,
                         contentDescription = null,
-                        tint = if (milestone.unlocked) ProgressColors.Lime else ProgressColors.TextFaint,
+                        tint = if (milestone.unlocked) nudgeySemanticColors().lime else nudgeySemanticColors().textFaint,
                         modifier = Modifier.size(17.dp),
                     )
                 }
@@ -421,19 +423,19 @@ private fun MilestonesDialog(
                     Text(
                         text = progressMilestoneName(milestone.milestone),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = ProgressColors.Text,
+                        color = nudgeySemanticColors().text,
                     )
                     Text(
                         text = progressDayCount(milestone.days),
                         style = MaterialTheme.typography.labelSmall,
-                        color = ProgressColors.TextMuted,
+                        color = nudgeySemanticColors().textMuted,
                     )
                 }
                 if (milestone.unlocked) {
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
-                        tint = ProgressColors.Lime,
+                        tint = nudgeySemanticColors().lime,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -478,7 +480,7 @@ private fun GoalDetailsDialog(
             text = progressPercent(percent),
             modifier = Modifier.padding(top = 6.dp),
             style = MaterialTheme.typography.labelMedium,
-            color = if (complete) ProgressColors.Lime else ProgressColors.TextMuted,
+            color = if (complete) nudgeySemanticColors().lime else nudgeySemanticColors().textMuted,
         )
         Spacer(modifier = Modifier.padding(top = NudgeySpacing.XLarge))
         ProgressDialogAction(
@@ -498,12 +500,12 @@ private fun GoalDetailLine(label: String, value: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = ProgressColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-            color = ProgressColors.Text,
+            color = nudgeySemanticColors().text,
         )
     }
 }
@@ -521,7 +523,7 @@ private fun InfoDialog(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = ProgressColors.Text,
+            color = nudgeySemanticColors().text,
         )
         Spacer(modifier = Modifier.padding(top = 6.dp))
         ProgressDialogBody(body)

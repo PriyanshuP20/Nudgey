@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.settings
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -145,13 +147,13 @@ fun HelpScreen(
             Text(
                 text = stringResource(Res.string.help_title),
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = SettingsColors.Text,
+                color = nudgeySemanticColors().text,
             )
             Text(
                 text = stringResource(Res.string.help_subtitle),
                 modifier = Modifier.padding(top = 4.dp),
                 style = MaterialTheme.typography.bodyMedium,
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             OutlinedTextField(
@@ -165,14 +167,14 @@ fun HelpScreen(
                 placeholder = {
                     Text(
                         text = stringResource(Res.string.help_search),
-                        color = SettingsColors.TextFaint,
+                        color = nudgeySemanticColors().textFaint,
                     )
                 },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Outlined.Search,
                         contentDescription = null,
-                        tint = SettingsColors.TextMuted,
+                        tint = nudgeySemanticColors().textMuted,
                     )
                 },
             )
@@ -219,14 +221,14 @@ fun HelpScreen(
                                 Text(
                                     text = copy.first,
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = SettingsColors.Text,
+                                    color = nudgeySemanticColors().text,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
                                     text = stringResource(article.category.label),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = SettingsColors.TextMuted,
+                                    color = nudgeySemanticColors().textMuted,
                                 )
                             }
                         }
@@ -256,7 +258,7 @@ fun HelpScreen(
                 Text(
                     text = stringResource(Res.string.help_contact),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = SettingsColors.Text,
+                    color = nudgeySemanticColors().text,
                 )
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
@@ -330,12 +332,12 @@ private fun HelpFilterChip(
             .heightIn(min = 40.dp)
             .clip(shape)
             .background(
-                if (selected) SettingsColors.Lime.copy(alpha = 0.18f)
-                else SettingsColors.GlassSoft.copy(alpha = 0.24f),
+                if (selected) nudgeySemanticColors().lime.copy(alpha = 0.18f)
+                else nudgeySemanticColors().glassSoft.copy(alpha = 0.24f),
             )
             .border(
                 1.dp,
-                if (selected) SettingsColors.Lime.copy(alpha = 0.55f) else SettingsColors.BorderSoft,
+                if (selected) nudgeySemanticColors().lime.copy(alpha = 0.55f) else nudgeySemanticColors().borderSoft,
                 shape,
             )
             .clickable(role = Role.RadioButton, onClick = onClick)
@@ -345,7 +347,7 @@ private fun HelpFilterChip(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (selected) SettingsColors.Text else SettingsColors.TextMuted,
+            color = if (selected) nudgeySemanticColors().text else nudgeySemanticColors().textMuted,
             maxLines = 1,
         )
     }
