@@ -1,12 +1,16 @@
 package com.littlebridge.nudgey.feature.activities.session
 
+import com.littlebridge.nudgey.core.domain.activity.ACTIVITY_SESSION_ANCHOR_NAMESPACE
 import com.littlebridge.nudgey.core.domain.activity.ActiveActivitySession
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
+import com.littlebridge.nudgey.core.domain.activity.ActivitySessionAnchor
+import com.littlebridge.nudgey.core.domain.activity.ActivitySessionAnchorStore
 import com.littlebridge.nudgey.core.domain.activity.ActivitySessionStatus
 import com.littlebridge.nudgey.core.domain.activity.ActivityStore
 import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
 import com.littlebridge.nudgey.core.domain.backup.LiveSessionStopper
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,18 +20,23 @@ import kotlin.random.Random
 
 /**
  * Owns the active mindful-activity session. Remaining time is derived from a
- * monotonic in-process anchor and persisted wall-clock timestamps so returning
- * from background does not reset or double-count the session.
+ * monotonic anchor (persisted for running sessions when an [anchorStore] is
+ * available) with wall-clock timestamps as a reboot fallback, so returning from
+ * background or restarting the process cannot reset, jump, or double-count it.
  */
 class ActivitySessionManager(
     private val store: ActivityStore,
     private val clock: ActivityClock,
+    private val anchorStore: ActivitySessionAnchorStore? = null,
 ) {
     private val mutex = Mutex()
     private val _active = MutableStateFlow<ActiveActivitySession?>(null)
     val active: StateFlow<ActiveActivitySession?> = _active.asStateFlow()
 
+    @Volatile
     private var anchorElapsedMillis: Long = 0L
+
+    @Volatile
     private var anchorRemainingMillis: Long = 0L
 
     init {
@@ -43,8 +52,7 @@ class ActivitySessionManager(
         if (session != null) {
             val remaining = when (session.status) {
                 ActivitySessionStatus.PAUSED -> session.remainingWhenPausedMillis
-                ActivitySessionStatus.RUNNING ->
-                    (session.endsAtEpochMillis - clock.epochMillis()).coerceIn(0L, session.durationMillis)
+                ActivitySessionStatus.RUNNING -> recoverRunningRemaining(session)
             }
             anchor(remaining)
         }
@@ -66,6 +74,7 @@ class ActivitySessionManager(
         )
         store.saveActiveSession(session)
         anchor(duration)
+        persistAnchor(session, duration)
         _active.value = session
         session
     }
@@ -82,6 +91,7 @@ class ActivitySessionManager(
         )
         store.saveActiveSession(paused)
         anchor(remaining)
+        anchorStore?.clear()
         _active.value = paused
         true
     }
@@ -98,6 +108,7 @@ class ActivitySessionManager(
         )
         store.saveActiveSession(resumed)
         anchor(remaining)
+        persistAnchor(resumed, remaining)
         _active.value = resumed
         true
     }
@@ -105,6 +116,7 @@ class ActivitySessionManager(
     suspend fun cancel(): Unit = mutex.withLock {
         _active.value = null
         anchor(0L)
+        anchorStore?.clear()
         store.clearActiveSession()
     }
 
@@ -124,6 +136,7 @@ class ActivitySessionManager(
         store.completeSession(completed)
         _active.value = null
         anchor(0L)
+        anchorStore?.clear()
         completed
     }
 
@@ -157,6 +170,40 @@ class ActivitySessionManager(
     private fun anchor(remainingMillis: Long) {
         anchorElapsedMillis = clock.elapsedRealtimeMillis()
         anchorRemainingMillis = remainingMillis.coerceAtLeast(0L)
+    }
+
+    /**
+     * Recovery order: a same-boot anchor in our own namespace is authoritative;
+     * otherwise fall back to wall-clock timestamps clamped to the session
+     * duration. A backward clock jump cannot extend a session beyond its
+     * duration, and a forward jump cannot complete it early while the monotonic
+     * anchor is still valid.
+     */
+    private suspend fun recoverRunningRemaining(session: ActiveActivitySession): Long {
+        val wallRemaining = (session.endsAtEpochMillis - clock.epochMillis())
+            .coerceIn(0L, session.durationMillis)
+        val saved = anchorStore?.load() ?: return wallRemaining
+        if (saved.namespace != ACTIVITY_SESSION_ANCHOR_NAMESPACE) return wallRemaining
+        if (saved.sessionId != session.id) return wallRemaining
+        val bootId = clock.bootId()
+        if (bootId == null || saved.bootId != bootId) return wallRemaining
+        val elapsed = (clock.elapsedRealtimeMillis() - saved.savedAtElapsedRealtimeMillis)
+            .coerceAtLeast(0L)
+        return (saved.remainingMillisAtSave - elapsed)
+            .coerceIn(0L, session.durationMillis)
+    }
+
+    private suspend fun persistAnchor(session: ActiveActivitySession, remainingMillis: Long) {
+        val target = anchorStore ?: return
+        target.save(
+            ActivitySessionAnchor(
+                sessionId = session.id,
+                remainingMillisAtSave = remainingMillis.coerceAtLeast(0L),
+                savedAtElapsedRealtimeMillis = clock.elapsedRealtimeMillis(),
+                savedAtEpochMillis = clock.epochMillis(),
+                bootId = clock.bootId(),
+            ),
+        )
     }
 
     private fun newSessionId(nowEpoch: Long): String =

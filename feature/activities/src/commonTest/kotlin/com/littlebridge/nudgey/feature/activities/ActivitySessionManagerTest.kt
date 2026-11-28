@@ -2,6 +2,8 @@ package com.littlebridge.nudgey.feature.activities
 
 import com.littlebridge.nudgey.core.domain.activity.ActiveActivitySession
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
+import com.littlebridge.nudgey.core.domain.activity.ActivitySessionAnchor
+import com.littlebridge.nudgey.core.domain.activity.ActivitySessionAnchorStore
 import com.littlebridge.nudgey.core.domain.activity.ActivityStore
 import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import com.littlebridge.nudgey.feature.activities.session.ActivitySessionManager
@@ -67,15 +69,129 @@ class ActivitySessionManagerTest {
         assertNull(store.active)
         assertTrue(store.completed.isEmpty())
     }
+
+    @Test
+    fun restoreUsesMonotonicAnchorWhenWallClockJumpsForward() = runTest {
+        val clock = FakeClock(bootIdValue = "boot-1")
+        val store = FakeStore()
+        val anchors = FakeAnchorStore()
+        ActivitySessionManager(store, clock, anchors).start("go-for-a-walk", 10)
+
+        clock.elapsed += 120_000
+        clock.epoch += 600_000L
+
+        val restored = ActivitySessionManager(store, clock, anchors)
+        assertNotNull(restored.restore())
+        assertEquals(480_000L, restored.remainingMillis())
+    }
+
+    @Test
+    fun restoreNeverExceedsDurationAfterBackwardClockJump() = runTest {
+        val clock = FakeClock(bootIdValue = "boot-1")
+        val store = FakeStore()
+        val anchors = FakeAnchorStore()
+        ActivitySessionManager(store, clock, anchors).start("go-for-a-walk", 10)
+
+        clock.elapsed += 120_000
+        clock.epoch -= 900_000L
+
+        val restored = ActivitySessionManager(store, clock, anchors)
+        assertNotNull(restored.restore())
+        assertEquals(480_000L, restored.remainingMillis())
+        assertTrue(restored.remainingMillis() <= 600_000L)
+    }
+
+    @Test
+    fun restoreFallsBackToWallClockAfterReboot() = runTest {
+        val clock = FakeClock(bootIdValue = "boot-1")
+        val store = FakeStore()
+        val anchors = FakeAnchorStore()
+        ActivitySessionManager(store, clock, anchors).start("go-for-a-walk", 10)
+
+        clock.elapsed += 120_000
+        clock.epoch += 600_000L
+        clock.bootIdValue = "boot-2"
+
+        val restored = ActivitySessionManager(store, clock, anchors)
+        assertNotNull(restored.restore())
+        assertEquals(0L, restored.remainingMillis())
+    }
+
+    @Test
+    fun restoreIgnoresForeignNamespaceAnchor() = runTest {
+        val clock = FakeClock(bootIdValue = "boot-1")
+        val store = FakeStore()
+        val anchors = FakeAnchorStore()
+        ActivitySessionManager(store, clock, anchors).start("go-for-a-walk", 10)
+        val saved = requireNotNull(anchors.current)
+        anchors.current = saved.copy(namespace = "focus_session")
+
+        clock.elapsed += 120_000
+        clock.epoch += 600_000L
+
+        val restored = ActivitySessionManager(store, clock, anchors)
+        assertNotNull(restored.restore())
+        assertEquals(0L, restored.remainingMillis())
+    }
+
+    @Test
+    fun pauseClearsAnchorAndRestoredPausedKeepsFrozenRemaining() = runTest {
+        val clock = FakeClock(bootIdValue = "boot-1")
+        val store = FakeStore()
+        val anchors = FakeAnchorStore()
+        val manager = ActivitySessionManager(store, clock, anchors)
+
+        manager.start("stretch", 5)
+        clock.elapsed += 30_000
+        manager.pause()
+        assertNull(anchors.current)
+
+        val restored = ActivitySessionManager(store, clock, anchors)
+        assertNotNull(restored.restore())
+        assertEquals(270_000L, restored.remainingMillis())
+    }
+
+    @Test
+    fun resumePersistsAnchorAndCancelClearsIt() = runTest {
+        val clock = FakeClock(bootIdValue = "boot-1")
+        val store = FakeStore()
+        val anchors = FakeAnchorStore()
+        val manager = ActivitySessionManager(store, clock, anchors)
+
+        manager.start("stretch", 5)
+        clock.elapsed += 30_000
+        manager.pause()
+        manager.resume()
+        assertNotNull(anchors.current)
+
+        manager.cancel()
+        assertNull(anchors.current)
+    }
 }
 
-private class FakeClock : ActivityClock {
+private class FakeClock(
+    var bootIdValue: String? = null,
+) : ActivityClock {
     var elapsed: Long = 1_000_000L
     var epoch: Long = 1_700_000_000_000L
 
     override fun elapsedRealtimeMillis(): Long = elapsed
     override fun epochMillis(): Long = epoch
     override fun localEpochDay(): Long = epoch / 86_400_000L
+    override fun bootId(): String? = bootIdValue
+}
+
+private class FakeAnchorStore : ActivitySessionAnchorStore {
+    var current: ActivitySessionAnchor? = null
+
+    override suspend fun load(): ActivitySessionAnchor? = current
+    override suspend fun save(anchor: ActivitySessionAnchor) {
+        current = anchor
+    }
+
+    override suspend fun clear() {
+        current = null
+    }
 }
 
 private class FakeStore : ActivityStore {
