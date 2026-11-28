@@ -99,6 +99,7 @@ fun ActivityCompletionScreen(
 
     val activity = state.activity
     val session = state.session
+    val showCompletion = state.loaded && !state.loadFailed && session != null
     val title = activity?.let { it.title.resolve() } ?: stringResource(Res.string.activity_completed_title)
     val shareText = if (activity != null) {
         stringResource(
@@ -109,6 +110,11 @@ fun ActivityCompletionScreen(
         )
     } else {
         title
+    }
+    val retryLoad: () -> Unit = {
+        if (activityId != null && sessionId != null) {
+            viewModel.load(activityId, sessionId)
+        }
     }
 
     ActivityPage(modifier = modifier) {
@@ -148,150 +154,158 @@ fun ActivityCompletionScreen(
         ) {
             ActivityTopBar(
                 onBack = onBack,
-                favoriteSelected = activity?.let { it.id in state.favoriteIds },
-                onFavoriteClick = activity?.let { { viewModel.toggleFavorite(it.id) } },
-                onShareClick = { onShare(title, shareText) },
+                favoriteSelected = activity?.takeIf { showCompletion }?.let { it.id in state.favoriteIds },
+                onFavoriteClick = activity?.takeIf { showCompletion }?.let { { viewModel.toggleFavorite(it.id) } },
+                onShareClick = if (showCompletion) ({ onShare(title, shareText) }) else null,
                 modifier = Modifier.padding(top = 10.dp),
             )
 
-            Spacer(modifier = Modifier.weight(0.25f))
-            Box(
-                modifier = Modifier
-                    .size(174.dp)
-                    .graphicsLayer {
-                        scaleX = checkScale.value
-                        scaleY = checkScale.value
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(
-                        color = palette.accent.copy(alpha = 0.14f),
-                        radius = size.minDimension * 0.52f,
-                    )
-                    drawCircle(
-                        color = palette.accent,
-                        radius = size.minDimension * 0.46f,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
-                    )
-                }
+            if (showCompletion) {
+                Spacer(modifier = Modifier.weight(0.25f))
                 Box(
                     modifier = Modifier
-                        .matchParentSize()
-                        .nudgeyStaticGlass(
-                            shape = CircleShape,
-                            tintTop = Color.Transparent,
-                            tintBottom = Color.Transparent,
-                            borderBrush = Brush.verticalGradient(
-                                listOf(
-                                    palette.glassBorderTop.copy(alpha = 0.30f),
-                                    palette.accent.copy(alpha = 0.35f),
+                        .size(174.dp)
+                        .graphicsLayer {
+                            scaleX = checkScale.value
+                            scaleY = checkScale.value
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCircle(
+                            color = palette.accent.copy(alpha = 0.14f),
+                            radius = size.minDimension * 0.52f,
+                        )
+                        drawCircle(
+                            color = palette.accent,
+                            radius = size.minDimension * 0.46f,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .nudgeyStaticGlass(
+                                shape = CircleShape,
+                                tintTop = Color.Transparent,
+                                tintBottom = Color.Transparent,
+                                borderBrush = Brush.verticalGradient(
+                                    listOf(
+                                        palette.glassBorderTop.copy(alpha = 0.30f),
+                                        palette.accent.copy(alpha = 0.35f),
+                                    ),
                                 ),
+                                shadowRadius = 0.dp,
+                                sheenAlpha = palette.glassSheen.alpha,
                             ),
-                            shadowRadius = 0.dp,
-                            sheenAlpha = palette.glassSheen.alpha,
-                        ),
+                    )
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = palette.accentInk,
+                        modifier = Modifier.size(72.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(26.dp))
+                Text(
+                    text = stringResource(Res.string.activity_completed_title),
+                    modifier = Modifier.testTag("activity_completion"),
+                    style = MaterialTheme.typography.displayMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 42.sp,
+                        lineHeight = 46.sp,
+                    ),
+                    color = palette.textHigh,
+                    textAlign = TextAlign.Center,
                 )
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = palette.accentInk,
-                    modifier = Modifier.size(72.dp),
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(Res.string.activity_completed_subtitle),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                    ),
+                    color = palette.accentInk,
+                    textAlign = TextAlign.Center,
                 )
-            }
-            Spacer(modifier = Modifier.height(26.dp))
-            Text(
-                text = stringResource(Res.string.activity_completed_title),
-                modifier = Modifier.testTag("activity_completion"),
-                style = MaterialTheme.typography.displayMedium.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 42.sp,
-                    lineHeight = 46.sp,
-                ),
-                color = palette.textHigh,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = stringResource(Res.string.activity_completed_subtitle),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                ),
-                color = palette.accentInk,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-            Text(
-                text = stringResource(Res.string.activity_completed_body),
-                modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
-                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
-                color = palette.textMid,
-                textAlign = TextAlign.Center,
-            )
+                Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                Text(
+                    text = stringResource(Res.string.activity_completed_body),
+                    modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+                    color = palette.textMid,
+                    textAlign = TextAlign.Center,
+                )
 
-            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
-            if (session != null) {
+                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                 CompletionMetrics(
                     durationMinutes = ((session.durationMillis + 59_999L) / 60_000L).toInt(),
                     streakDays = state.stats.streakDays,
                 )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = onDone,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 56.dp)
-                        .nudgeyStaticGlass(
-                            shape = NudgeyRadius.PillShape,
-                            tintTop = palette.glassTintTop.copy(alpha = 0.08f),
-                            tintBottom = palette.glassTintBottom.copy(alpha = 0.04f),
-                            borderBrush = Brush.verticalGradient(
-                                listOf(
-                                    palette.glassBorderTop.copy(alpha = 0.18f),
-                                    palette.accent.copy(alpha = 0.28f * 0.80f),
-                                ),
-                            ),
-                            shadowRadius = 6.dp,
-                            sheenAlpha = palette.glassSheen.alpha,
-                        )
-                        .clip(NudgeyRadius.PillShape)
-                        .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.8f), NudgeyRadius.PillShape),
+                Spacer(modifier = Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(Res.string.activity_done),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = palette.textHigh,
-                    )
+                    TextButton(
+                        onClick = onDone,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 56.dp)
+                            .nudgeyStaticGlass(
+                                shape = NudgeyRadius.PillShape,
+                                tintTop = palette.glassTintTop.copy(alpha = 0.08f),
+                                tintBottom = palette.glassTintBottom.copy(alpha = 0.04f),
+                                borderBrush = Brush.verticalGradient(
+                                    listOf(
+                                        palette.glassBorderTop.copy(alpha = 0.18f),
+                                        palette.accent.copy(alpha = 0.28f * 0.80f),
+                                    ),
+                                ),
+                                shadowRadius = 6.dp,
+                                sheenAlpha = palette.glassSheen.alpha,
+                            )
+                            .clip(NudgeyRadius.PillShape)
+                            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.8f), NudgeyRadius.PillShape),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.activity_done),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = palette.textHigh,
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1.55f)) {
+                        ActivityPrimaryButton(
+                            label = stringResource(Res.string.activity_find_another),
+                            onClick = onFindAnother,
+                        )
+                    }
                 }
-                Box(modifier = Modifier.weight(1.55f)) {
-                    ActivityPrimaryButton(
-                        label = stringResource(Res.string.activity_find_another),
-                        onClick = onFindAnother,
-                    )
-                }
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             }
-            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         }
 
-        if (!state.loaded || session == null) {
-            if (state.loaded) {
-                ActivityEmptyState(
-                    title = stringResource(Res.string.activity_completion_not_found),
-                    body = stringResource(Res.string.activity_completion_not_found_body),
-                    actionLabel = stringResource(Res.string.activity_find_another),
-                    onAction = onFindAnother,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(horizontal = NudgeySpacing.XXLarge),
-                )
-            }
+        if (state.loadFailed) {
+            ActivityEmptyState(
+                title = stringResource(Res.string.status_error_title),
+                body = stringResource(Res.string.status_error_body),
+                actionLabel = stringResource(Res.string.retry),
+                onAction = retryLoad,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = NudgeySpacing.XXLarge),
+            )
+        } else if (state.loaded && session == null) {
+            ActivityEmptyState(
+                title = stringResource(Res.string.activity_completion_not_found),
+                body = stringResource(Res.string.activity_completion_not_found_body),
+                actionLabel = stringResource(Res.string.activity_find_another),
+                onAction = onFindAnother,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = NudgeySpacing.XXLarge),
+            )
         }
 
         NudgeyGlassSnackbarHost(
