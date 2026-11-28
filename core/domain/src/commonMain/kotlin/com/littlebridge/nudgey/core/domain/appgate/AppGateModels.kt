@@ -78,4 +78,7 @@ interface AppGateRepository {
     suspend fun usageFor(epochDay: Long): Map<String, Int>
     suspend fun recordEvent(event: AppGateEvent)
     suspend fun events(limit: Int = 200): List<AppGateEvent>
+
+    /** Exact count for a local day; unlike [events], this is not windowed. */
+    suspend fun snoozeCountForDay(packageName: String, epochDay: Long): Int
 }

@@ -58,8 +58,8 @@ class AppGateMonitorService : Service(), KoinComponent {
 
     @Volatile
     private var loopJob: Job? = null
-    private var lastForeground: String? = null
     private var lastUsageSave = 0L
+    // Cooldowns are per package and expire by time; switching apps must not erase them.
     private val lastShown = mutableMapOf<String, Long>()
     private val notifiedPackages = mutableSetOf<String>()
 
@@ -140,10 +140,9 @@ class AppGateMonitorService : Service(), KoinComponent {
         val now = clock.epochMillis()
         val usage = usageReader.usageTodayMinutes(rules.mapTo(mutableSetOf()) { it.packageName })
         val focusActive = runCatching { focusRepository.getActiveSession() != null }.getOrDefault(false)
-        if (foreground != lastForeground) {
-            lastForeground = foreground
-            lastShown.clear()
-        }
+        // Only a removed rule makes its cooldown irrelevant; time-based expiry
+        // is applied below for every remaining rule.
+        lastShown.keys.removeAll { pkg -> rules.none { it.packageName == pkg } }
         if (now - lastUsageSave > USAGE_SAVE_INTERVAL_MS) {
             val day = clock.localEpochDay()
             usage.forEach { (pkg, minutes) ->
