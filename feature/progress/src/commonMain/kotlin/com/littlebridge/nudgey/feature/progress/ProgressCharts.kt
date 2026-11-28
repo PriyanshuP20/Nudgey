@@ -6,6 +6,14 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
@@ -29,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +49,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -57,7 +68,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
@@ -75,6 +89,17 @@ internal fun progressChartHeight(fontScale: Float): Dp = when {
     fontScale >= 1.6f -> 264.dp
     fontScale > 1.15f -> 216.dp
     else -> 184.dp
+}
+
+/**
+ * Derived progress for one item of a chart driven by a single 0→1 reveal.
+ * Items start in a short leading window and all settle together at 1f.
+ */
+private fun chartStaggeredProgress(progress: Float, index: Int, count: Int): Float {
+    if (count <= 1) return progress.coerceIn(0f, 1f)
+    val staggerWindow = 0.45f
+    val step = staggerWindow / (count - 1)
+    return ((progress - index * step) / (1f - staggerWindow)).coerceIn(0f, 1f)
 }
 
 @Composable
@@ -136,8 +161,22 @@ internal fun ProgressBarChart(
     val bottomInset = if (largeText) 36.dp else 20.dp
     val axisWidth = if (largeText) 58.dp else 44.dp
     val haptics = rememberNudgeyHaptics()
+    val reduceMotion = rememberReduceMotion()
     var scrubIndex by remember(bars.size) { mutableIntStateOf(-1) }
     var showTable by remember { mutableStateOf(false) }
+    // One reveal per data set; individual bars derive a staggered slice of it.
+    val dataKey = remember(bars) {
+        bars.joinToString("|") { "${it.label}:${it.valueLabel}:${it.fraction}" }
+    }
+    val reveal = remember(dataKey) { Animatable(0f) }
+    val revealState = reveal.asState()
+    LaunchedEffect(dataKey, reduceMotion) {
+        if (reduceMotion) {
+            reveal.snapTo(1f)
+        } else {
+            reveal.animateTo(1f, tween(NudgeyMotion.Slow, easing = NudgeyMotion.EnterEasing))
+        }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -160,7 +199,21 @@ internal fun ProgressBarChart(
                 )
             }
         }
-        if (showTable) {
+        AnimatedContent(
+            targetState = showTable,
+            transitionSpec = {
+                val duration = motionDuration(NudgeyMotion.Standard, reduceMotion)
+                (fadeIn(tween(duration)) + expandVertically(
+                    tween(duration),
+                    expandFrom = Alignment.Top,
+                )) togetherWith (fadeOut(tween(duration)) + shrinkVertically(
+                    tween(duration),
+                    shrinkTowards = Alignment.Top,
+                ))
+            },
+            label = "progressChartTableToggle",
+        ) { table ->
+        if (table) {
             ProgressChartTable(
                 bars = bars,
                 modifier = Modifier
@@ -252,7 +305,7 @@ internal fun ProgressBarChart(
                         modifier = Modifier.fillMaxSize(),
                         verticalAlignment = Alignment.Bottom,
                     ) {
-                        bars.forEach { bar ->
+                        bars.forEachIndexed { index, bar ->
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
@@ -286,6 +339,14 @@ internal fun ProgressBarChart(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .fillMaxHeight(bar.fraction.coerceIn(0f, 1f))
+                                            .graphicsLayer {
+                                                transformOrigin = TransformOrigin(0.5f, 1f)
+                                                scaleY = chartStaggeredProgress(
+                                                    revealState.value,
+                                                    index,
+                                                    bars.size,
+                                                )
+                                            }
                                             .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                                             .background(nudgeySemanticColors().lime),
                                     )
@@ -349,6 +410,7 @@ internal fun ProgressBarChart(
                 }
             }
             }
+        }
         }
     }
 }
@@ -415,7 +477,21 @@ internal fun ProgressBreakdownDonut(
         breakdownLabel(slice.band) + " " + progressPercent(slice.percent)
     }
     val breakdownSummary = breakdownTitle + ": " + sliceSummaries.joinToString()
+    val reduceMotion = rememberReduceMotion()
     var showTable by remember { mutableStateOf(false) }
+    // One reveal per data set; slices sweep in sequence inside the draw lambda.
+    val dataKey = remember(slices) {
+        slices.joinToString("|") { "${it.band.name}:${it.percent}:${it.minutes}" }
+    }
+    val reveal = remember(dataKey) { Animatable(0f) }
+    val revealState = reveal.asState()
+    LaunchedEffect(dataKey, reduceMotion) {
+        if (reduceMotion) {
+            reveal.snapTo(1f)
+        } else {
+            reveal.animateTo(1f, tween(NudgeyMotion.Slow, easing = NudgeyMotion.EnterEasing))
+        }
+    }
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -437,7 +513,21 @@ internal fun ProgressBreakdownDonut(
                 )
             }
         }
-        if (showTable) {
+        AnimatedContent(
+            targetState = showTable,
+            transitionSpec = {
+                val duration = motionDuration(NudgeyMotion.Standard, reduceMotion)
+                (fadeIn(tween(duration)) + expandVertically(
+                    tween(duration),
+                    expandFrom = Alignment.Top,
+                )) togetherWith (fadeOut(tween(duration)) + shrinkVertically(
+                    tween(duration),
+                    shrinkTowards = Alignment.Top,
+                ))
+            },
+            label = "progressBreakdownTableToggle",
+        ) { table ->
+        if (table) {
             ProgressBreakdownTable(
                 slices = slices,
                 modifier = Modifier
@@ -470,13 +560,15 @@ internal fun ProgressBreakdownDonut(
                 )
                 if (slices.isNotEmpty()) {
                     var start = -90f
-                    slices.forEach { slice ->
+                    val progress = revealState.value
+                    slices.forEachIndexed { index, slice ->
                         val sweep = (slice.percent / 100f) * 360f
-                        if (sweep > 0f) {
+                        val grown = sweep * chartStaggeredProgress(progress, index, slices.size)
+                        if (grown > 3f) {
                             drawArc(
                                 color = colors.firstOrNull { it.first == slice.band }?.second ?: accentColor,
                                 startAngle = start + 1.5f,
-                                sweepAngle = (sweep - 3f).coerceAtLeast(0.5f),
+                                sweepAngle = grown - 3f,
                                 useCenter = false,
                                 topLeft = topLeft,
                                 size = Size(diameter, diameter),
@@ -548,6 +640,7 @@ internal fun ProgressBreakdownDonut(
             }
         }
     }
+        }
         }
     }
 }

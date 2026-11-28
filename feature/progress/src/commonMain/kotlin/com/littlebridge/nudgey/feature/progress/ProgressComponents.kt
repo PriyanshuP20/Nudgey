@@ -2,10 +2,13 @@ package com.littlebridge.nudgey.feature.progress
 
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,20 +47,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,7 +83,10 @@ import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.nudgeySpring
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
@@ -97,6 +114,8 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 
 @Composable
@@ -352,6 +371,9 @@ internal fun ProgressTabs(
     val fontScale = LocalDensity.current.fontScale
     val tabHeight = if (fontScale > 1.15f) 56.dp else 44.dp
     val useGrid = fontScale > 1.4f
+    val columns = if (useGrid) 2 else labels.size
+    val rows = if (labels.isEmpty()) 1 else (labels.size + columns - 1) / columns
+    val gap = NudgeySpacing.XSmall
     val palette = nudgeyTheme().palette
     val backdrop = LocalProgressGlassBackdrop.current
     val shape = RoundedCornerShape(NudgeyRadius.Large)
@@ -370,45 +392,88 @@ internal fun ProgressTabs(
     }
     val container = modifier
         .fillMaxWidth()
+        .height(tabHeight * rows + gap * (rows + 1))
         .then(track)
         .clip(shape)
         .border(1.dp, nudgeySemanticColors().border, shape)
-        .padding(NudgeySpacing.XSmall)
+        .padding(gap)
         .selectableGroup()
-    if (useGrid) {
-        // Two columns keep every label readable at 200% text on a phone.
-        Column(modifier = container, verticalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall)) {
-            labels.chunked(2).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall),
-                ) {
-                    row.forEach { (tab, label) ->
-                        ProgressTabItem(
-                            label = label,
-                            selected = tab == selected,
-                            onClick = { onSelect(tab) },
-                            tabHeight = tabHeight,
-                            palette = palette,
-                            testTag = "progress_tab_${tab.name.lowercase()}",
-                            modifier = Modifier.weight(1f),
-                        )
+    val layoutDirection = LocalLayoutDirection.current
+    // One spring-driven pill slides to the measured slot of the selected tab.
+    // Slots are derived from the container's own bounds so font scale and RTL
+    // reordering cannot leave it misaligned.
+    BoxWithConstraints(modifier = container) {
+        if (labels.isEmpty()) return@BoxWithConstraints
+        val slotWidth = ((maxWidth - gap * (columns - 1)) / columns).coerceAtLeast(0.dp)
+        val contentHeight = maxHeight - gap * 2
+        val slotHeight = ((contentHeight - gap * (rows - 1)) / rows).coerceAtLeast(0.dp)
+        val selectedIndex = labels.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+        val column = selectedIndex % columns
+        val row = selectedIndex / columns
+        val slotOffset = if (layoutDirection == LayoutDirection.Rtl) {
+            (slotWidth + gap) * (columns - 1 - column)
+        } else {
+            (slotWidth + gap) * column
+        }
+        val spring = nudgeySpring<Float>()
+        val pillX by animateFloatAsState(
+            targetValue = (gap + slotOffset).value,
+            animationSpec = spring,
+            label = "progressTabPillX",
+        )
+        val pillY by animateFloatAsState(
+            targetValue = (gap + (slotHeight + gap) * row).value,
+            animationSpec = spring,
+            label = "progressTabPillY",
+        )
+        val pillWidth by animateFloatAsState(
+            targetValue = slotWidth.value,
+            animationSpec = spring,
+            label = "progressTabPillWidth",
+        )
+        Box(
+            modifier = Modifier
+                .absoluteOffset { IntOffset(pillX.roundToInt(), pillY.roundToInt()) }
+                .width(with(LocalDensity.current) { pillWidth.toDp() })
+                .height(slotHeight)
+                .clip(RoundedCornerShape(NudgeyRadius.Medium))
+                .background(nudgeySemanticColors().lime),
+        )
+        if (useGrid) {
+            // Two columns keep every label readable at 200% text on a phone.
+            Column(modifier = Modifier.matchParentSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                labels.chunked(2).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                    ) {
+                        rowItems.forEach { (tab, label) ->
+                            ProgressTabItem(
+                                label = label,
+                                selected = tab == selected,
+                                onClick = { onSelect(tab) },
+                                tabHeight = tabHeight,
+                                palette = palette,
+                                testTag = "progress_tab_${tab.name.lowercase()}",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
-        }
-    } else {
-        Row(modifier = container) {
-            labels.forEach { (tab, label) ->
-                ProgressTabItem(
-                    label = label,
-                    selected = tab == selected,
-                    onClick = { onSelect(tab) },
-                    tabHeight = tabHeight,
-                    palette = palette,
-                    testTag = "progress_tab_${tab.name.lowercase()}",
-                    modifier = Modifier.weight(1f),
-                )
+        } else {
+            Row(modifier = Modifier.matchParentSize()) {
+                labels.forEach { (tab, label) ->
+                    ProgressTabItem(
+                        label = label,
+                        selected = tab == selected,
+                        onClick = { onSelect(tab) },
+                        tabHeight = tabHeight,
+                        palette = palette,
+                        testTag = "progress_tab_${tab.name.lowercase()}",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -429,7 +494,6 @@ private fun ProgressTabItem(
         modifier = modifier
             .height(tabHeight)
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
-            .background(if (isSelected) nudgeySemanticColors().lime else Color.Transparent)
             .selectable(
                 selected = isSelected,
                 role = Role.Tab,
@@ -585,42 +649,108 @@ internal fun ProgressSegmentedControl(
             .clip(shape)
             .background(palette.glassTintTop.copy(alpha = 0.18f))
     }
-    Row(
+    val density = LocalDensity.current
+    var containerOrigin by remember { mutableStateOf(Offset.Zero) }
+    val itemBounds = remember { mutableStateMapOf<Any, Rect>() }
+    val selectedKey = options.firstOrNull { it.first == selected }?.first
+    val measured = selectedKey?.let { itemBounds[it] }
+    val selectedBounds = measured?.let { rect ->
+        Rect(
+            rect.left - containerOrigin.x,
+            rect.top - containerOrigin.y,
+            rect.right - containerOrigin.x,
+            rect.bottom - containerOrigin.y,
+        )
+    }
+    // The pill follows the measured bounds of the selected option, so variable
+    // label widths, font scale and RTL ordering all stay aligned.
+    val spring = nudgeySpring<Float>()
+    val pillX = remember { Animatable(0f) }
+    val pillY = remember { Animatable(0f) }
+    val pillWidth = remember { Animatable(0f) }
+    val pillHeight = remember { Animatable(0f) }
+    val pillXState = pillX.asState()
+    val pillYState = pillY.asState()
+    val pillWidthState = pillWidth.asState()
+    val pillHeightState = pillHeight.asState()
+    var pillReady by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedBounds) {
+        val target = selectedBounds ?: return@LaunchedEffect
+        if (!pillReady) {
+            pillX.snapTo(target.left)
+            pillY.snapTo(target.top)
+            pillWidth.snapTo(target.width)
+            pillHeight.snapTo(target.height)
+            pillReady = true
+        } else {
+            launch { pillX.animateTo(target.left, spring) }
+            launch { pillY.animateTo(target.top, spring) }
+            launch { pillWidth.animateTo(target.width, spring) }
+            launch { pillHeight.animateTo(target.height, spring) }
+        }
+    }
+    Box(
         modifier = modifier
             .then(track)
             .clip(shape)
             .border(1.dp, nudgeySemanticColors().borderSoft, shape)
-            .padding(3.dp),
+            .padding(3.dp)
+            .onGloballyPositioned { containerOrigin = it.positionInRoot() },
     ) {
-        options.forEach { (key, label) ->
-            val isSelected = key == selected
+        if (pillReady) {
             Box(
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .selectable(
-                        selected = isSelected,
-                        role = Role.Tab,
-                        onClick = { onSelect(key) },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
+                    .absoluteOffset {
+                        IntOffset(
+                            pillXState.value.roundToInt(),
+                            pillYState.value.roundToInt(),
+                        )
+                    }
+                    .width(with(density) { pillWidthState.value.toDp() })
+                    .height(with(density) { pillHeightState.value.toDp() })
+                    .clip(RoundedCornerShape(NudgeyRadius.Small))
+                    .background(nudgeySemanticColors().lime),
+            )
+        }
+        Row(modifier = Modifier.fillMaxWidth()) {
+            options.forEach { (key, label) ->
+                val isSelected = key == selected
                 Box(
                     modifier = Modifier
-                        .height(30.dp)
-                        .clip(RoundedCornerShape(NudgeyRadius.Small))
-                        .background(if (isSelected) nudgeySemanticColors().lime else Color.Transparent)
-                        .padding(horizontal = 11.dp),
+                        .heightIn(min = 48.dp)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = { onSelect(key) },
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        ),
-                        color = if (isSelected) palette.onAccent else nudgeySemanticColors().textMuted,
-                        maxLines = 1,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .height(30.dp)
+                            .clip(RoundedCornerShape(NudgeyRadius.Small))
+                            .padding(horizontal = 11.dp)
+                            .onGloballyPositioned { coords ->
+                                val origin = coords.positionInRoot()
+                                itemBounds[key] = Rect(
+                                    origin.x,
+                                    origin.y,
+                                    origin.x + coords.size.width,
+                                    origin.y + coords.size.height,
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.5.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            ),
+                            color = if (isSelected) palette.onAccent else nudgeySemanticColors().textMuted,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
@@ -865,6 +995,11 @@ internal fun ProgressTrackBar(
     modifier: Modifier = Modifier,
     height: Dp = 7.dp,
 ) {
+    val animatedFraction by animateFloatAsState(
+        targetValue = fraction.coerceIn(0f, 1f),
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
+        label = "progressTrackFraction",
+    )
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -874,7 +1009,7 @@ internal fun ProgressTrackBar(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .fillMaxWidth(animatedFraction)
                 .fillMaxHeight()
                 .clip(CircleShape)
                 .background(Brush.horizontalGradient(listOf(nudgeySemanticColors().lime, progressGreen()))),

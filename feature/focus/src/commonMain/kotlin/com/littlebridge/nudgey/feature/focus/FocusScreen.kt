@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.feature.focus
 import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -161,6 +162,14 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+
+/** Per-element progress for the focus completion reveal driven by one 0→1 value. */
+private fun focusCompletionStagger(progress: Float, index: Int, count: Int): Float {
+    if (count <= 1) return progress.coerceIn(0f, 1f)
+    val staggerWindow = 0.45f
+    val step = staggerWindow / (count - 1)
+    return ((progress - index * step) / (1f - staggerWindow)).coerceIn(0f, 1f)
+}
 
 @Composable
 fun FocusRoute(
@@ -1881,6 +1890,22 @@ private fun FocusCompletedContent(
         val durationMinutes = state.completedSession?.let { (it.durationMillis / 60_000L).toInt() }
             ?: state.durationMinutes
         val stats = state.stats
+        val reduceMotion = rememberReduceMotion()
+        val reveal = remember { Animatable(if (reduceMotion) 1f else 0f) }
+        val revealState = reveal.asState()
+        LaunchedEffect(reduceMotion) {
+            if (reduceMotion) {
+                reveal.snapTo(1f)
+            } else {
+                reveal.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(
+                        NudgeyMotion.Slow,
+                        easing = NudgeyMotion.EnterEasing,
+                    ),
+                )
+            }
+        }
 
         Column(
             modifier = Modifier
@@ -2002,6 +2027,11 @@ private fun FocusCompletedContent(
                 modifier = Modifier
                     .nudgeySharedElement(sharedTransition, NudgeySharedKeys.FocusTitle)
                     .testTag("focus_completion")
+                    .graphicsLayer {
+                        val shown = focusCompletionStagger(revealState.value, 0, 4)
+                        alpha = shown
+                        translationY = (1f - shown) * 12f
+                    }
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 style = if (compact) {
                     MaterialTheme.typography.displaySmall
@@ -2014,8 +2044,26 @@ private fun FocusCompletedContent(
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Text(
                 text = stringResource(Res.string.focus_completed_body, durationMinutes),
+                modifier = Modifier.graphicsLayer {
+                    val shown = focusCompletionStagger(revealState.value, 1, 4)
+                    alpha = shown
+                    translationY = (1f - shown) * 12f
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.textMid,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(Res.string.activity_growth_line, durationMinutes),
+                modifier = Modifier
+                    .padding(top = NudgeySpacing.Small)
+                    .graphicsLayer {
+                        val shown = focusCompletionStagger(revealState.value, 2, 4)
+                        alpha = shown
+                        translationY = (1f - shown) * 12f
+                    },
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = palette.accentInk,
                 textAlign = TextAlign.Center,
             )
             if (state.intention.isNotBlank()) {
@@ -2033,12 +2081,20 @@ private fun FocusCompletedContent(
                 )
             }
             Spacer(modifier = Modifier.height(if (compact) 16.dp else 24.dp))
-            CompletionStatsCard(
-                durationMinutes = durationMinutes,
-                sessionsToday = stats.sessionsToday,
-                streakDays = stats.streakDays,
-                backdrop = backdrop,
-            )
+            Box(
+                modifier = Modifier.graphicsLayer {
+                    val shown = focusCompletionStagger(revealState.value, 3, 4)
+                    alpha = shown
+                    translationY = (1f - shown) * 12f
+                },
+            ) {
+                CompletionStatsCard(
+                    durationMinutes = durationMinutes,
+                    sessionsToday = stats.sessionsToday,
+                    streakDays = stats.streakDays,
+                    backdrop = backdrop,
+                )
+            }
             Spacer(modifier = Modifier.height(if (compact) 14.dp else 18.dp))
             FocusReflectionCard(
                 mood = state.reflectionMood,

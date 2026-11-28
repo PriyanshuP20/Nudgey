@@ -41,8 +41,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -51,7 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.common.AppLinks
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
@@ -67,6 +73,14 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
+/** Per-element progress for the staged completion reveal driven by one 0→1 animation. */
+private fun completionStagger(progress: Float, index: Int, count: Int): Float {
+    if (count <= 1) return progress.coerceIn(0f, 1f)
+    val staggerWindow = 0.5f
+    val step = staggerWindow / (count - 1)
+    return ((progress - index * step) / (1f - staggerWindow)).coerceIn(0f, 1f)
+}
+
 @Composable
 fun ActivityCompletionScreen(
     activityId: String?,
@@ -80,6 +94,7 @@ fun ActivityCompletionScreen(
 ) {
     val palette = nudgeyTheme().palette
     val reduceMotion = rememberReduceMotion()
+    val haptics = rememberNudgeyHaptics()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val favoriteError = stringResource(Res.string.activity_favorite_error)
@@ -119,17 +134,33 @@ fun ActivityCompletionScreen(
 
     ActivityPage(modifier = modifier) {
         var animationPlayed by rememberSaveable(sessionId) { mutableStateOf(false) }
-        // Start at the settled scale when the reveal already played (e.g. after
-        // rotation); otherwise the first frame flashes the 0.85f starting scale.
-        val checkScale = remember(sessionId) {
-            Animatable(if (animationPlayed) 1f else 0.85f)
+        var completionHapticPlayed by rememberSaveable(sessionId) { mutableStateOf(false) }
+        // A single reveal drives the ring sweep and every staggered element.
+        // Start settled when the reveal already played (e.g. after rotation) so
+        // the first frame never flashes the beginning of the animation.
+        val reveal = remember(sessionId) {
+            Animatable(if (animationPlayed) 1f else 0f)
         }
+        val revealState = reveal.asState()
         LaunchedEffect(sessionId, reduceMotion) {
-            if (!animationPlayed) {
-                checkScale.animateTo(1f, tween(motionDuration(NudgeyMotion.Slow, reduceMotion)))
+            if (animationPlayed || reduceMotion) {
+                reveal.snapTo(1f)
                 animationPlayed = true
             } else {
-                checkScale.snapTo(1f)
+                reveal.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(
+                        motionDuration(NudgeyMotion.Slow, reduceMotion),
+                        easing = NudgeyMotion.EnterEasing,
+                    ),
+                )
+                animationPlayed = true
+            }
+        }
+        LaunchedEffect(sessionId, showCompletion) {
+            if (showCompletion && !completionHapticPlayed) {
+                completionHapticPlayed = true
+                haptics.perform(NudgeyHaptic.COMPLETION)
             }
         }
         Box(
@@ -165,13 +196,15 @@ fun ActivityCompletionScreen(
             )
 
             if (showCompletion) {
+                val durationMinutes = ((session.durationMillis + 59_999L) / 60_000L).toInt()
                 Spacer(modifier = Modifier.weight(0.25f))
                 Box(
                     modifier = Modifier
                         .size(174.dp)
                         .graphicsLayer {
-                            scaleX = checkScale.value
-                            scaleY = checkScale.value
+                            val settled = 0.85f + 0.15f * revealState.value
+                            scaleX = settled
+                            scaleY = settled
                         },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -180,11 +213,19 @@ fun ActivityCompletionScreen(
                             color = palette.accent.copy(alpha = 0.14f),
                             radius = size.minDimension * 0.52f,
                         )
-                        drawCircle(
-                            color = palette.accent,
-                            radius = size.minDimension * 0.46f,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
-                        )
+                        val sweep = revealState.value
+                        if (sweep > 0f) {
+                            val radius = size.minDimension * 0.46f
+                            drawArc(
+                                color = palette.accent,
+                                startAngle = -90f,
+                                sweepAngle = 360f * sweep,
+                                useCenter = false,
+                                topLeft = Offset(size.width / 2f - radius, size.height / 2f - radius),
+                                size = Size(radius * 2f, radius * 2f),
+                                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier
@@ -213,7 +254,13 @@ fun ActivityCompletionScreen(
                 Spacer(modifier = Modifier.height(26.dp))
                 Text(
                     text = stringResource(Res.string.activity_completed_title),
-                    modifier = Modifier.testTag("activity_completion"),
+                    modifier = Modifier
+                        .testTag("activity_completion")
+                        .graphicsLayer {
+                            val shown = completionStagger(revealState.value, 0, 4)
+                            alpha = shown
+                            translationY = (1f - shown) * 12f
+                        },
                     style = MaterialTheme.typography.displayMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 42.sp,
@@ -225,6 +272,11 @@ fun ActivityCompletionScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(Res.string.activity_completed_subtitle),
+                    modifier = Modifier.graphicsLayer {
+                        val shown = completionStagger(revealState.value, 1, 4)
+                        alpha = shown
+                        translationY = (1f - shown) * 12f
+                    },
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
@@ -235,17 +287,44 @@ fun ActivityCompletionScreen(
                 Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                 Text(
                     text = stringResource(Res.string.activity_completed_body),
-                    modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
+                    modifier = Modifier
+                        .padding(horizontal = NudgeySpacing.XLarge)
+                        .graphicsLayer {
+                            val shown = completionStagger(revealState.value, 2, 4)
+                            alpha = shown
+                            translationY = (1f - shown) * 12f
+                        },
                     style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
                     color = palette.textMid,
                     textAlign = TextAlign.Center,
                 )
+                Text(
+                    text = stringResource(Res.string.activity_growth_line, durationMinutes),
+                    modifier = Modifier
+                        .padding(top = NudgeySpacing.Small)
+                        .graphicsLayer {
+                            val shown = completionStagger(revealState.value, 2, 4)
+                            alpha = shown
+                            translationY = (1f - shown) * 12f
+                        },
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.accentInk,
+                    textAlign = TextAlign.Center,
+                )
 
                 Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
-                CompletionMetrics(
-                    durationMinutes = ((session.durationMillis + 59_999L) / 60_000L).toInt(),
-                    streakDays = state.stats.streakDays,
-                )
+                Box(
+                    modifier = Modifier.graphicsLayer {
+                        val shown = completionStagger(revealState.value, 3, 4)
+                        alpha = shown
+                        translationY = (1f - shown) * 12f
+                    },
+                ) {
+                    CompletionMetrics(
+                        durationMinutes = durationMinutes,
+                        streakDays = state.stats.streakDays,
+                    )
+                }
                 Spacer(modifier = Modifier.weight(1f))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
