@@ -39,6 +39,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -100,6 +102,7 @@ import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.feature.home.FIRST_SESSION_MINUTES
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.MistSurface
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.OceanColorScheme
 import com.littlebridge.nudgey.core.designsystem.theme.OceanLightColorScheme
@@ -528,26 +531,68 @@ private fun GoalStep(
     val selectionAccent = if (isOcean) OceanLightColorScheme.primary else NudgeyEmerald
     val ctaColor = if (isOcean) palette.accent else NudgeyEmerald
     val ctaContent = if (isOcean) palette.onAccent else Color.White
+    val ink = if (isOcean) OceanLightColorScheme.onBackground else ForestNight
+    val inkMuted = ink.copy(alpha = 0.72f)
+    val inkFaint = ink.copy(alpha = 0.66f)
+    val pageBackground = if (isOcean) {
+        Brush.verticalGradient(
+            listOf(
+                OceanLightColorScheme.background,
+                OceanLightColorScheme.surfaceVariant,
+            ),
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                WarmCanvas,
+                MistSurface,
+            ),
+        )
+    }
+    val cardColor = if (isOcean) {
+        Color.White.copy(alpha = 0.86f)
+    } else {
+        Color.White.copy(alpha = 0.72f)
+    }
+    val cardBorder = if (isOcean) OceanLightColorScheme.outlineVariant else BorderMist
+    val badgeIcon = if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco
+    val badgeTint = if (isOcean) OceanLightColorScheme.primary else NudgeyEmerald
+    val badgeBackground = if (isOcean) OceanLightColorScheme.primaryContainer else SoftMint
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmCanvas)
+            .background(pageBackground)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large)
             .testTag("onboarding_goal_step"),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(badgeBackground),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = badgeIcon,
+                    contentDescription = null,
+                    tint = badgeTint,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Text(
                 text = stringResource(Res.string.onboarding_goal_title),
                 style = MaterialTheme.typography.displaySmall,
-                color = ForestNight,
+                color = ink,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Text(
                 text = stringResource(Res.string.onboarding_goal_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
-                color = ForestNight.copy(alpha = 0.72f),
+                color = inkMuted,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             OnboardingGoal.entries.forEach { goal ->
@@ -564,10 +609,10 @@ private fun GoalStep(
                         )
                         .padding(vertical = 5.dp)
                         .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                        .background(if (active) selectionColor else Color.White.copy(alpha = 0.72f))
+                        .background(if (active) selectionColor else cardColor)
                         .border(
                             1.dp,
-                            if (active) selectionAccent else BorderMist,
+                            if (active) selectionAccent else cardBorder,
                             RoundedCornerShape(NudgeyRadius.Medium),
                         )
                         .selectable(
@@ -583,12 +628,12 @@ private fun GoalStep(
                         Text(
                             text = stringResource(goal.titleRes()),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = ForestNight,
+                            color = ink,
                         )
                         Text(
                             text = stringResource(goal.descriptionRes()),
                             style = MaterialTheme.typography.bodySmall,
-                            color = ForestNight.copy(alpha = 0.66f),
+                            color = inkFaint,
                         )
                     }
                     if (active) {
@@ -624,7 +669,7 @@ private fun GoalStep(
             ) {
                 Text(
                     text = stringResource(Res.string.onboarding_goal_skip),
-                    color = ForestNight.copy(alpha = 0.72f),
+                    color = inkMuted,
                 )
             }
         }
