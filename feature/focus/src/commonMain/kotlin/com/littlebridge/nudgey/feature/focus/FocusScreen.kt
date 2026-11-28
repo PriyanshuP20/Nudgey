@@ -1029,6 +1029,13 @@ private fun FocusHeader(
     }
 }
 
+/**
+ * The focus and break tickers publish progress every 500 ms. Keeping the ring
+ * tween shorter than that cadence lets it settle between ticks instead of
+ * re-arming a 60 fps animation on every update.
+ */
+private const val FOCUS_PROGRESS_TWEEN_MILLIS = NudgeyMotion.Fast
+
 @Composable
 private fun FocusTimerRing(
     remainingMillis: Long,
@@ -1047,7 +1054,7 @@ private fun FocusTimerRing(
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = tween(
-            durationMillis = motionDuration(NudgeyMotion.ExtraSlow, reduceMotion),
+            durationMillis = motionDuration(FOCUS_PROGRESS_TWEEN_MILLIS, reduceMotion),
             easing = NudgeyMotion.StandardEasing,
         ),
         label = "focusProgress",
@@ -1595,9 +1602,10 @@ private fun FocusBreakContent(
     val breathScale = remember { mutableFloatStateOf(1f) }
     var breathPhase by remember { mutableStateOf(BreathPhase.INHALE) }
 
-    LaunchedEffect(state.breakPaused) {
-        if (state.breakPaused) {
-            breathScale.floatValue = 1f
+    LaunchedEffect(state.breakPaused, reduceMotion) {
+        breathScale.floatValue = 1f
+        if (state.breakPaused || reduceMotion) {
+            breathPhase = BreathPhase.INHALE
             return@LaunchedEffect
         }
         var startedAtNanos = 0L
@@ -1610,8 +1618,8 @@ private fun FocusBreakContent(
             }
         }
     }
-    LaunchedEffect(breathPhase, state.breakPaused, haptics) {
-        if (!state.breakPaused && breathPhase != BreathPhase.HOLD) {
+    LaunchedEffect(breathPhase, state.breakPaused, reduceMotion, haptics) {
+        if (!state.breakPaused && !reduceMotion && breathPhase != BreathPhase.HOLD) {
             haptics.perform(NudgeyHaptic.BREATH_CUE)
         }
     }
