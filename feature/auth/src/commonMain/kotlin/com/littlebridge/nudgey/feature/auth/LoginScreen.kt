@@ -76,6 +76,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -119,6 +120,24 @@ private val PillShape = NudgeyRadius.PillShape
 private val GoogleWhite = Color(0xFFF2F4F1) // theme-allow: Google-branded button surface
 private val GoogleInk = Color(0xFF111A14) // theme-allow: Google-branded button ink
 
+/** Shared Google token acquisition: timeout and error/cancel handling for both auth screens. */
+@Composable
+private fun rememberGoogleTokenRequester(
+    viewModel: LoginViewModel,
+    onRequestGoogleIdToken: suspend () -> String?,
+): suspend () -> String? = remember(viewModel, onRequestGoogleIdToken) {
+    {
+        try {
+            withTimeoutOrNull(GOOGLE_PROMPT_TIMEOUT_MS) {
+                onRequestGoogleIdToken()
+            }
+        } catch (_: Throwable) {
+            viewModel.onGoogleError()
+            null
+        }
+    }
+}
+
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
@@ -129,8 +148,8 @@ fun LoginScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var passwordVisible by remember { mutableStateOf(false) }
-    val urlOpener = koinInject<UrlOpener>()
     var signUpMode by remember { mutableStateOf(false) }
+    val requestGoogleToken = rememberGoogleTokenRequester(viewModel, onRequestGoogleIdToken)
 
     Box(modifier = modifier.fillMaxSize()) {
         when (
@@ -170,116 +189,94 @@ fun LoginScreen(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = NudgeySpacing.XXLarge),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(22.dp))
-            NudgeyLogo(
-                size = 70.dp,
-                modifier = Modifier
-                    .shadow(
-                        elevation = 18.dp,
-                        shape = RoundedCornerShape(NudgeyRadius.Large),
-                        ambientColor = palette.accent.copy(alpha = 0.30f),
-                        spotColor = palette.accent.copy(alpha = 0.18f),
-                    )
-                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(NudgeyRadius.Large)),
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(Res.string.brand_name),
-                style = MaterialTheme.typography.titleLarge,
-                color = palette.textHigh,
-            )
-            Spacer(Modifier.height(22.dp))
-            Text(
-                text = stringResource(Res.string.auth_stay_mindful),
-                style = MaterialTheme.typography.displayMedium,
-                color = palette.textHigh,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(Res.string.auth_screen_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = palette.textMid,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(24.dp))
-            AuthCard(
-                state = uiState,
-                signUpMode = signUpMode,
-                passwordVisible = passwordVisible,
-                onTogglePassword = { passwordVisible = !passwordVisible },
-                onNameChange = viewModel::onNameChange,
-                onEmailChange = viewModel::onEmailChange,
-                onPasswordChange = viewModel::onPasswordChange,
-                onSubmit = { viewModel.submit(signUpMode) },
-            )
-            TextButton(
-                onClick = {
-                    signUpMode = !signUpMode
-                    viewModel.clearError()
-                },
-                enabled = !uiState.isLoading,
-            ) {
-                Text(
-                    text = stringResource(
-                        if (signUpMode) Res.string.auth_toggle_sign_in else Res.string.auth_toggle_sign_up,
-                    ),
-                    color = palette.accent,
-                    style = MaterialTheme.typography.labelLarge,
+        AuthFormColumn(
+            header = {
+                Spacer(Modifier.height(22.dp))
+                NudgeyLogo(
+                    size = 70.dp,
+                    modifier = Modifier
+                        .shadow(
+                            elevation = 18.dp,
+                            shape = RoundedCornerShape(NudgeyRadius.Large),
+                            ambientColor = palette.accent.copy(alpha = 0.30f),
+                            spotColor = palette.accent.copy(alpha = 0.18f),
+                        )
+                        .border(1.dp, palette.glassBorderTop, RoundedCornerShape(NudgeyRadius.Large)),
                 )
-            }
-            Spacer(Modifier.height(20.dp))
-            OrDivider()
-            Spacer(Modifier.height(16.dp))
-            GoogleButton(
-                label = stringResource(Res.string.auth_continue_google),
-                loading = uiState.action == LoginAction.GOOGLE,
-                enabled = !uiState.isLoading,
-                onClick = {
-                    if (viewModel.beginGooglePrompt()) {
-                        scope.launch {
-                            val token = try {
-                                withTimeoutOrNull(GOOGLE_PROMPT_TIMEOUT_MS) {
-                                    onRequestGoogleIdToken()
-                                }
-                            } catch (_: Throwable) {
-                                viewModel.onGoogleError()
-                                null
-                            }
-                            if (token != null) {
-                                viewModel.signInWithGoogle(token)
-                            } else {
-                                viewModel.onGoogleCancelled()
-                            }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(Res.string.brand_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = palette.textHigh,
+                )
+                Spacer(Modifier.height(22.dp))
+                Text(
+                    text = stringResource(Res.string.auth_stay_mindful),
+                    style = MaterialTheme.typography.displayMedium,
+                    color = palette.textHigh,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(Res.string.auth_screen_subtitle),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.textMid,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(24.dp))
+            },
+            card = {
+                AuthCard(
+                    state = uiState,
+                    showNameField = signUpMode,
+                    passwordVisible = passwordVisible,
+                    onTogglePassword = { passwordVisible = !passwordVisible },
+                    onNameChange = viewModel::onNameChange,
+                    onEmailChange = viewModel::onEmailChange,
+                    onPasswordChange = viewModel::onPasswordChange,
+                    continueLabel = stringResource(
+                        if (signUpMode) Res.string.auth_create_account else Res.string.auth_continue,
+                    ),
+                    caption = stringResource(
+                        if (signUpMode) Res.string.auth_signup_caption else Res.string.auth_auto_account,
+                    ),
+                    onSubmit = { viewModel.submit(signUpMode) },
+                )
+            },
+            toggleLabel = stringResource(
+                if (signUpMode) Res.string.auth_toggle_sign_in else Res.string.auth_toggle_sign_up,
+            ),
+            onToggle = {
+                signUpMode = !signUpMode
+                viewModel.clearError()
+            },
+            toggleEnabled = !uiState.isLoading,
+            dividerTopSpacing = 20.dp,
+            googleLabel = stringResource(Res.string.auth_continue_google),
+            googleLoading = uiState.action == LoginAction.GOOGLE,
+            googleEnabled = !uiState.isLoading,
+            onGoogleClick = {
+                if (viewModel.beginGooglePrompt()) {
+                    scope.launch {
+                        val token = requestGoogleToken()
+                        if (token != null) {
+                            viewModel.signInWithGoogle(token)
+                        } else {
+                            viewModel.onGoogleCancelled()
                         }
                     }
-                },
-            )
-            Spacer(Modifier.height(12.dp))
-            GuestButton(
-                loading = uiState.action == LoginAction.GUEST,
-                enabled = !uiState.isLoading,
-                onClick = viewModel::continueAsGuest,
-            )
-            Spacer(Modifier.height(26.dp))
-            FeatureRow()
-            Spacer(Modifier.height(18.dp))
-            LegalFooter(
-                onTerms = { urlOpener.open(AppLinks.TERMS) },
-                onPrivacy = { urlOpener.open(AppLinks.PRIVACY) },
-            )
-            Spacer(Modifier.height(24.dp))
-        }
+                }
+            },
+            betweenGoogleAndFeatures = {
+                Spacer(Modifier.height(12.dp))
+                GuestButton(
+                    loading = uiState.action == LoginAction.GUEST,
+                    enabled = !uiState.isLoading,
+                    onClick = viewModel::continueAsGuest,
+                )
+                Spacer(Modifier.height(26.dp))
+            },
+        )
     }
 
     if (uiState.googleLinkRequired) {
@@ -299,12 +296,14 @@ fun LoginScreen(
 @Composable
 private fun AuthCard(
     state: LoginUiState,
-    signUpMode: Boolean,
+    showNameField: Boolean,
     passwordVisible: Boolean,
     onTogglePassword: () -> Unit,
     onNameChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
+    continueLabel: String,
+    caption: String,
     onSubmit: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
@@ -334,7 +333,7 @@ private fun AuthCard(
             focusManager.clearFocus()
             onSubmit()
         }
-        if (signUpMode) {
+        if (showNameField) {
             AuthField(
                 value = state.name,
                 onValueChange = onNameChange,
@@ -448,18 +447,14 @@ private fun AuthCard(
 
         Spacer(Modifier.height(16.dp))
         ContinueButton(
-            label = stringResource(
-                if (signUpMode) Res.string.auth_create_account else Res.string.auth_continue,
-            ),
+            label = continueLabel,
             loading = state.action == LoginAction.EMAIL,
             enabled = !state.isLoading,
             onClick = submit,
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = stringResource(
-                if (signUpMode) Res.string.auth_signup_caption else Res.string.auth_auto_account,
-            ),
+            text = caption,
             style = MaterialTheme.typography.labelSmall,
             color = palette.textLow,
             textAlign = TextAlign.Center,
@@ -817,6 +812,61 @@ private fun authErrorText(error: AppError): String = when (error) {
     else -> stringResource(Res.string.error_generic)
 }
 
+/** Shared scaffold for the login and guest-upgrade auth forms. */
+@Composable
+private fun AuthFormColumn(
+    header: @Composable () -> Unit,
+    card: @Composable () -> Unit,
+    toggleLabel: String,
+    onToggle: () -> Unit,
+    toggleEnabled: Boolean,
+    dividerTopSpacing: Dp,
+    googleLabel: String,
+    googleLoading: Boolean,
+    googleEnabled: Boolean,
+    onGoogleClick: () -> Unit,
+    betweenGoogleAndFeatures: @Composable () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val urlOpener = koinInject<UrlOpener>()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = NudgeySpacing.XXLarge),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        header()
+        card()
+        TextButton(onClick = onToggle, enabled = toggleEnabled) {
+            Text(
+                text = toggleLabel,
+                color = palette.accent,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+        Spacer(Modifier.height(dividerTopSpacing))
+        OrDivider()
+        Spacer(Modifier.height(16.dp))
+        GoogleButton(
+            label = googleLabel,
+            loading = googleLoading,
+            enabled = googleEnabled,
+            onClick = onGoogleClick,
+        )
+        betweenGoogleAndFeatures()
+        FeatureRow()
+        Spacer(Modifier.height(18.dp))
+        LegalFooter(
+            onTerms = { urlOpener.open(AppLinks.TERMS) },
+            onPrivacy = { urlOpener.open(AppLinks.PRIVACY) },
+        )
+        Spacer(Modifier.height(24.dp))
+    }
+}
 
 @Composable
 fun GuestUpgradeScreen(
@@ -831,11 +881,11 @@ fun GuestUpgradeScreen(
     val scope = rememberCoroutineScope()
     var signInMode by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
-    val urlOpener = koinInject<UrlOpener>()
     var showEmailChoice by remember { mutableStateOf(false) }
     var showGoogleChoice by remember { mutableStateOf(false) }
     var showCollision by remember { mutableStateOf(false) }
     var pendingGoogleToken by remember { mutableStateOf<String?>(null) }
+    val requestGoogleToken = rememberGoogleTokenRequester(viewModel, onRequestGoogleIdToken)
 
     var readyForCompletion by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -856,14 +906,7 @@ fun GuestUpgradeScreen(
     fun requestGoogle(signIn: Boolean) {
         if (!viewModel.beginGooglePrompt()) return
         scope.launch {
-            val token = try {
-                withTimeoutOrNull(GOOGLE_PROMPT_TIMEOUT_MS) {
-                    onRequestGoogleIdToken()
-                }
-            } catch (_: Throwable) {
-                viewModel.onGoogleError()
-                null
-            }
+            val token = requestGoogleToken()
             if (token != null) {
                 pendingGoogleToken = token
                 if (signIn) {
@@ -915,307 +958,144 @@ fun GuestUpgradeScreen(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = NudgeySpacing.XXLarge),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("login_back")
-                        .clip(NudgeyRadius.PillShape)
-                        .background(palette.glassSheen)
-                        .border(1.dp, palette.glassBorderTop, NudgeyRadius.PillShape)
-                        .clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = stringResource(Res.string.auth_back),
-                        tint = palette.textHigh,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            NudgeyLogo(
-                size = 64.dp,
-                modifier = Modifier
-                    .shadow(
-                        elevation = 16.dp,
-                        shape = RoundedCornerShape(NudgeyRadius.Large),
-                        ambientColor = palette.accent.copy(alpha = 0.28f),
-                        spotColor = palette.accent.copy(alpha = 0.16f),
-                    )
-                    .border(1.dp, palette.glassBorderTop, RoundedCornerShape(NudgeyRadius.Large)),
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(Res.string.brand_name),
-                style = MaterialTheme.typography.titleLarge,
-                color = palette.textHigh,
-            )
-            Spacer(Modifier.height(18.dp))
-            Text(
-                text = stringResource(Res.string.auth_guest_upgrade_title),
-                style = MaterialTheme.typography.displayMedium,
-                color = palette.textHigh,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(Res.string.auth_guest_upgrade_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = palette.textMid,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(18.dp))
-
-            if (signInMode) {
-                Text(
-                    text = stringResource(Res.string.auth_guest_signin_warning),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.danger,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 430.dp)
-                        .nudgeyStaticGlass(
-                            shape = RoundedCornerShape(NudgeyRadius.Medium),
-                            tintTop = palette.danger.copy(alpha = 0.14f),
-                            tintBottom = palette.danger.copy(alpha = 0.05f),
-                            sheenAlpha = palette.glassSheen.alpha,
-                            shadowRadius = 4.dp,
-                        )
-                        .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(Res.string.auth_guest_google_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textLow,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 430.dp)
-                        .padding(horizontal = NudgeySpacing.XSmall),
-                )
+        AuthFormColumn(
+            header = {
                 Spacer(Modifier.height(12.dp))
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 430.dp)
-                    .nudgeyStaticGlass(
-                        shape = CardShape,
-                        tintTop = palette.glassTintTop,
-                        tintBottom = palette.glassTintBottom,
-                        borderBrush = Brush.verticalGradient(
-                            listOf(palette.glassBorderTop, palette.glassBorderBottom),
-                        ),
-                        borderWidth = 1.dp,
-                        shadowRadius = 24.dp,
-                        shadowColor = Color.Black.copy(alpha = 0.45f),
-                        sheenAlpha = palette.glassSheen.alpha,
-                    )
-                    .padding(NudgeySpacing.Large),
-            ) {
-                val focusManager = LocalFocusManager.current
-                val submit = {
-                    focusManager.clearFocus()
-                    pendingGoogleToken = null
-                    if (signInMode) {
-                        if (uiState.email.isBlank() || uiState.password.isBlank()) {
-                            viewModel.signInExisting()
-                        } else {
-                            showEmailChoice = true
-                        }
-                    } else {
-                        viewModel.createLinkedAccount()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("login_back")
+                            .clip(NudgeyRadius.PillShape)
+                            .background(palette.glassSheen)
+                            .border(1.dp, palette.glassBorderTop, NudgeyRadius.PillShape)
+                            .clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = stringResource(Res.string.auth_back),
+                            tint = palette.textHigh,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
                 }
-                if (!signInMode) {
-                    AuthField(
-                        value = uiState.name,
-                        onValueChange = viewModel::onNameChange,
-                        placeholder = stringResource(Res.string.auth_name),
-                        leading = {
-                            Icon(
-                                imageVector = Icons.Outlined.PersonOutline,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Text,
-                            imeAction = ImeAction.Next,
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onNext = { focusManager.moveFocus(FocusDirection.Down) },
-                        ),
-                        enabled = !uiState.isLoading,
-                        error = when (uiState.nameError) {
-                            ValidationError.BLANK -> stringResource(Res.string.validation_name_required)
-                            ValidationError.TOO_LONG -> stringResource(Res.string.validation_name_long)
-                            else -> null
-                        },
-                    )
-                    Spacer(Modifier.height(10.dp))
-                }
-                AuthField(
-                    value = uiState.email,
-                    onValueChange = viewModel::onEmailChange,
-                    placeholder = stringResource(Res.string.auth_email),
-                    leading = {
-                        Icon(
-                            imageVector = Icons.Outlined.MailOutline,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                Spacer(Modifier.height(4.dp))
+                NudgeyLogo(
+                    size = 64.dp,
+                    modifier = Modifier
+                        .shadow(
+                            elevation = 16.dp,
+                            shape = RoundedCornerShape(NudgeyRadius.Large),
+                            ambientColor = palette.accent.copy(alpha = 0.28f),
+                            spotColor = palette.accent.copy(alpha = 0.16f),
                         )
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
-                        imeAction = ImeAction.Next,
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onNext = { focusManager.moveFocus(FocusDirection.Down) },
-                    ),
-                    enabled = !uiState.isLoading,
-                    error = when (uiState.emailError) {
-                        ValidationError.BLANK -> stringResource(Res.string.validation_email_required)
-                        ValidationError.INVALID_EMAIL -> stringResource(Res.string.validation_email_invalid)
-                        else -> null
-                    },
+                        .border(1.dp, palette.glassBorderTop, RoundedCornerShape(NudgeyRadius.Large)),
                 )
-                Spacer(Modifier.height(10.dp))
-                AuthField(
-                    value = uiState.password,
-                    onValueChange = viewModel::onPasswordChange,
-                    placeholder = stringResource(Res.string.auth_password),
-                    leading = {
-                        Icon(
-                            imageVector = Icons.Outlined.Lock,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
-                    trailing = {
-                        IconButton(onClick = { passwordVisible = !passwordVisible }, enabled = !uiState.isLoading) {
-                            Icon(
-                                imageVector = if (passwordVisible) {
-                                    Icons.Outlined.Visibility
-                                } else {
-                                    Icons.Outlined.VisibilityOff
-                                },
-                                contentDescription = stringResource(
-                                    if (passwordVisible) Res.string.auth_hide_password else Res.string.auth_show_password,
-                                ),
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
-                    visualTransformation = if (passwordVisible) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    enabled = !uiState.isLoading,
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(Res.string.brand_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = palette.textHigh,
                 )
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    text = stringResource(Res.string.auth_guest_upgrade_title),
+                    style = MaterialTheme.typography.displayMedium,
+                    color = palette.textHigh,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(Res.string.auth_guest_upgrade_subtitle),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.textMid,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(18.dp))
 
-                uiState.error?.let { error ->
-                    Spacer(Modifier.height(10.dp))
+                if (signInMode) {
                     Text(
-                        text = authErrorText(error),
-                        color = palette.danger,
+                        text = stringResource(Res.string.auth_guest_signin_warning),
                         style = MaterialTheme.typography.bodySmall,
+                        color = palette.danger,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .widthIn(max = 430.dp)
                             .nudgeyStaticGlass(
-                                shape = RoundedCornerShape(NudgeyRadius.Small),
-                                tintTop = palette.danger.copy(alpha = 0.13f),
+                                shape = RoundedCornerShape(NudgeyRadius.Medium),
+                                tintTop = palette.danger.copy(alpha = 0.14f),
                                 tintBottom = palette.danger.copy(alpha = 0.05f),
                                 sheenAlpha = palette.glassSheen.alpha,
-                                shadowRadius = 2.dp,
+                                shadowRadius = 4.dp,
                             )
-                            .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.Small),
+                            .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
                     )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(Res.string.auth_guest_google_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textLow,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 430.dp)
+                            .padding(horizontal = NudgeySpacing.XSmall),
+                    )
+                    Spacer(Modifier.height(12.dp))
                 }
-
-                Spacer(Modifier.height(16.dp))
-                ContinueButton(
-                    label = stringResource(
+            },
+            card = {
+                AuthCard(
+                    state = uiState,
+                    showNameField = !signInMode,
+                    passwordVisible = passwordVisible,
+                    onTogglePassword = { passwordVisible = !passwordVisible },
+                    onNameChange = viewModel::onNameChange,
+                    onEmailChange = viewModel::onEmailChange,
+                    onPasswordChange = viewModel::onPasswordChange,
+                    continueLabel = stringResource(
                         if (signInMode) Res.string.auth_sign_in else Res.string.auth_create_account,
                     ),
-                    loading = uiState.action == LoginAction.EMAIL,
-                    enabled = !uiState.isLoading,
-                    onClick = submit,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = stringResource(
+                    caption = stringResource(
                         if (signInMode) {
                             Res.string.auth_guest_signin_caption
                         } else {
                             Res.string.auth_guest_create_caption
                         },
                     ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textLow,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    onSubmit = {
+                        pendingGoogleToken = null
+                        if (signInMode) {
+                            if (uiState.email.isBlank() || uiState.password.isBlank()) {
+                                viewModel.signInExisting()
+                            } else {
+                                showEmailChoice = true
+                            }
+                        } else {
+                            viewModel.createLinkedAccount()
+                        }
+                    },
                 )
-            }
-
-            TextButton(
-                onClick = {
-                    signInMode = !signInMode
-                    pendingGoogleToken = null
-                    viewModel.clearError()
-                    viewModel.clearLinkCollision()
-                },
-                enabled = !uiState.isLoading,
-            ) {
-                Text(
-                    text = stringResource(
-                        if (signInMode) Res.string.auth_create_new_instead else Res.string.auth_sign_in_existing,
-                    ),
-                    color = palette.accent,
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-
-            Spacer(Modifier.height(4.dp))
-            OrDivider()
-            Spacer(Modifier.height(16.dp))
-            GoogleButton(
-                label = stringResource(
-                    if (signInMode) Res.string.auth_guest_google_signin else Res.string.auth_continue_google,
-                ),
-                loading = uiState.action == LoginAction.GOOGLE,
-                enabled = !uiState.isLoading,
-                onClick = { requestGoogle(signInMode) },
-            )
-            Spacer(Modifier.height(24.dp))
-            FeatureRow()
-            Spacer(Modifier.height(18.dp))
-            LegalFooter(
-                onTerms = { urlOpener.open(AppLinks.TERMS) },
-                onPrivacy = { urlOpener.open(AppLinks.PRIVACY) },
-            )
-            Spacer(Modifier.height(24.dp))
-        }
+            },
+            toggleLabel = stringResource(
+                if (signInMode) Res.string.auth_create_new_instead else Res.string.auth_sign_in_existing,
+            ),
+            onToggle = {
+                signInMode = !signInMode
+                pendingGoogleToken = null
+                viewModel.clearError()
+                viewModel.clearLinkCollision()
+            },
+            toggleEnabled = !uiState.isLoading,
+            dividerTopSpacing = 4.dp,
+            googleLabel = stringResource(
+                if (signInMode) Res.string.auth_guest_google_signin else Res.string.auth_continue_google,
+            ),
+            googleLoading = uiState.action == LoginAction.GOOGLE,
+            googleEnabled = !uiState.isLoading,
+            onGoogleClick = { requestGoogle(signInMode) },
+            betweenGoogleAndFeatures = { Spacer(Modifier.height(24.dp)) },
+        )
     }
 
     if (showEmailChoice) {
