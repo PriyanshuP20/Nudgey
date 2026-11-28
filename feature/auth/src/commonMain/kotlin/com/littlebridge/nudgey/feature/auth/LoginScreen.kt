@@ -90,6 +90,7 @@ import com.littlebridge.nudgey.core.common.GuestProgressPolicy
 import com.littlebridge.nudgey.core.common.validation.ValidationError
 import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -210,6 +211,13 @@ fun LoginScreen(
         }
 
         AuthFormColumn(
+            beforeHeader = {
+                // Unauthenticated screens have no shell top bar; the authenticated
+                // shell renders this banner itself, so do not duplicate it there.
+                NudgeyGlobalStatusBanner(
+                    modifier = Modifier.padding(bottom = NudgeySpacing.Small),
+                )
+            },
             header = {
                 Spacer(Modifier.height(22.dp))
                 NudgeyLogo(
@@ -443,6 +451,11 @@ private fun AuthCard(
                 PasswordVisualTransformation()
             },
             enabled = !state.isLoading,
+            error = when (state.passwordError) {
+                ValidationError.BLANK -> stringResource(Res.string.validation_password_required)
+                ValidationError.WEAK_PASSWORD -> stringResource(Res.string.validation_password_short)
+                else -> null
+            },
         )
 
         state.error?.let { error ->
@@ -845,6 +858,7 @@ private fun authErrorText(error: AppError): String = when (error) {
 /** Shared scaffold for the login and guest-upgrade auth forms. */
 @Composable
 private fun AuthFormColumn(
+    beforeHeader: @Composable () -> Unit = {},
     header: @Composable () -> Unit,
     card: @Composable () -> Unit,
     toggleLabel: String,
@@ -859,6 +873,11 @@ private fun AuthFormColumn(
 ) {
     val palette = nudgeyTheme().palette
     val urlOpener = koinInject<UrlOpener>()
+    val linkOpenFailed = stringResource(Res.string.error_link_open)
+    var linkError by remember { mutableStateOf(false) }
+    fun openLink(url: String) {
+        linkError = !urlOpener.open(url)
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -869,6 +888,7 @@ private fun AuthFormColumn(
             .padding(horizontal = NudgeySpacing.XXLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        beforeHeader()
         header()
         card()
         TextButton(onClick = onToggle, enabled = toggleEnabled) {
@@ -891,9 +911,22 @@ private fun AuthFormColumn(
         FeatureRow()
         Spacer(Modifier.height(18.dp))
         LegalFooter(
-            onTerms = { urlOpener.open(AppLinks.TERMS) },
-            onPrivacy = { urlOpener.open(AppLinks.PRIVACY) },
+            onTerms = { openLink(AppLinks.TERMS) },
+            onPrivacy = { openLink(AppLinks.PRIVACY) },
         )
+        if (linkError) {
+            Text(
+                text = linkOpenFailed,
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.danger,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = NudgeySpacing.Small)
+                    .testTag("auth_link_error")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

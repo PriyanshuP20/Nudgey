@@ -52,13 +52,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.BuildConfig
 import com.littlebridge.nudgey.core.common.AppLinks
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyAppHealth
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette
@@ -71,9 +76,11 @@ import com.littlebridge.nudgey.core.domain.content.MaintenancePolicy
 import com.littlebridge.nudgey.core.domain.content.MaintenanceRepository
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.error_link_open
 import com.littlebridge.nudgey.localization.maintenance_body
 import com.littlebridge.nudgey.localization.maintenance_eta
 import com.littlebridge.nudgey.localization.maintenance_retry
+import com.littlebridge.nudgey.localization.maintenance_retry_failed
 import com.littlebridge.nudgey.localization.maintenance_support
 import com.littlebridge.nudgey.localization.maintenance_title
 import com.littlebridge.nudgey.localization.update_feature_fixes
@@ -85,6 +92,7 @@ import com.littlebridge.nudgey.localization.update_now
 import com.littlebridge.nudgey.localization.update_required_body
 import com.littlebridge.nudgey.localization.update_required_title
 import com.littlebridge.nudgey.localization.update_retry
+import com.littlebridge.nudgey.localization.update_retry_failed
 import com.littlebridge.nudgey.localization.update_soft_body
 import com.littlebridge.nudgey.localization.update_soft_title
 import com.littlebridge.nudgey.localization.update_support
@@ -153,6 +161,10 @@ private fun UpdatePrompt(
     val updateProvider = koinInject<AppUpdateProvider>()
     var refreshing by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    val retryFailedText = stringResource(Res.string.update_retry_failed)
+    val linkFailedText = stringResource(Res.string.error_link_open)
+    val appHealth = LocalNudgeyAppHealth.current
 
     val softKey = "${policy.revision}:${policy.softPromptVersionCode ?: policy.softPromptVersion}"
     val prefs = remember(context) {
@@ -198,7 +210,12 @@ private fun UpdatePrompt(
         if (onRetry == null) return
         scope.launch {
             refreshing = true
-            runCatching { onRetry() }
+            val result = runCatching { onRetry() }
+            // Config repositories fall back to cached policy on a failed fetch,
+            // so a successful call alone is not proof the retry worked. Connectivity
+            // is the additional signal the shell already exposes to every screen.
+            val failed = result.isFailure || result.getOrNull() == null || appHealth.offline
+            actionError = if (failed) retryFailedText else null
             refreshing = false
         }
     }
@@ -214,10 +231,14 @@ private fun UpdatePrompt(
                     if (force) AppUpdateFlow.IMMEDIATE else AppUpdateFlow.FLEXIBLE,
                 )
             }.getOrElse { AppUpdateResult.Failed(it.message) }
-            if (result !is AppUpdateResult.Started) {
-                // Play unavailable (sideloaded/unsupported) or the flow failed:
-                // never leave Update now with a dead end.
-                opener.open(storeUrl)
+            actionError = if (result is AppUpdateResult.Started) {
+                null
+            } else if (!opener.open(storeUrl)) {
+                // Play unavailable (sideloaded/unsupported) and no browser could
+                // be launched either: never leave Update now with a dead end.
+                linkFailedText
+            } else {
+                null
             }
             updating = false
         }
@@ -234,7 +255,10 @@ private fun UpdatePrompt(
             updating = updating,
             onUpdate = ::startUpdate,
             onRetry = onRetry?.let { ::retry },
-            onSupport = { opener.open(AppLinks.supportMailto()) },
+            onSupport = {
+                if (!opener.open(AppLinks.supportMailto())) actionError = linkFailedText
+            },
+            error = actionError,
         )
     } else {
         SoftUpdateSheet(
@@ -245,6 +269,7 @@ private fun UpdatePrompt(
             updating = updating,
             onUpdate = ::startUpdate,
             onDismiss = ::dismiss,
+            error = actionError,
         )
     }
 }
@@ -261,6 +286,7 @@ private fun ForceUpdateOverlay(
     onUpdate: () -> Unit,
     onRetry: (() -> Unit)?,
     onSupport: () -> Unit,
+    error: String?,
 ) {
     BackHandler(enabled = true) { }
     val sheet = MaterialTheme.colorScheme.surface
@@ -320,6 +346,11 @@ private fun ForceUpdateOverlay(
                         Text(stringResource(Res.string.update_retry))
                     }
                 }
+                InlineActionError(
+                    message = error,
+                    palette = palette,
+                    modifier = Modifier.padding(top = NudgeySpacing.Small),
+                )
                 TextButton(
                     onClick = onSupport,
                     colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
@@ -340,6 +371,7 @@ private fun SoftUpdateSheet(
     updating: Boolean,
     onUpdate: () -> Unit,
     onDismiss: () -> Unit,
+    error: String?,
 ) {
     BackHandler(onBack = onDismiss)
     val sheet = MaterialTheme.colorScheme.surface
@@ -404,6 +436,11 @@ private fun SoftUpdateSheet(
                     arrow = false,
                     busy = updating,
                     onClick = onUpdate,
+                )
+                InlineActionError(
+                    message = error,
+                    palette = palette,
+                    modifier = Modifier.padding(top = NudgeySpacing.Small),
                 )
                 Spacer(Modifier.height(6.dp))
                 TextButton(
@@ -629,6 +666,25 @@ private fun FeatureDivider(palette: NudgeyPalette) {
 }
 
 @Composable
+private fun InlineActionError(
+    message: String?,
+    palette: NudgeyPalette,
+    modifier: Modifier = Modifier,
+) {
+    if (message == null) return
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodySmall,
+        color = palette.danger,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("policy_action_error")
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+@Composable
 private fun MaintenanceGate(
     policy: MaintenancePolicy,
     onRetry: suspend () -> MaintenancePolicy?,
@@ -640,6 +696,10 @@ private fun MaintenanceGate(
     val palette = theme.palette
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    val retryFailedText = stringResource(Res.string.maintenance_retry_failed)
+    val linkFailedText = stringResource(Res.string.error_link_open)
+    val appHealth = LocalNudgeyAppHealth.current
     val message = localized(policy.message) ?: stringResource(Res.string.maintenance_body)
     val recovery = policy.recoveryAtEpochMillis?.let {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it))
@@ -704,7 +764,11 @@ private fun MaintenanceGate(
                         .clickable(enabled = !refreshing) {
                             scope.launch {
                                 refreshing = true
-                                runCatching { onRetry() }
+                                val result = runCatching { onRetry() }
+                                val failed = result.isFailure ||
+                                    result.getOrNull() == null ||
+                                    appHealth.offline
+                                actionError = if (failed) retryFailedText else null
                                 refreshing = false
                             }
                         },
@@ -717,8 +781,15 @@ private fun MaintenanceGate(
                         color = palette.onAccent,
                     )
                 }
+                InlineActionError(
+                    message = actionError,
+                    palette = palette,
+                    modifier = Modifier.padding(top = NudgeySpacing.Small),
+                )
                 TextButton(
-                    onClick = { opener.open(AppLinks.supportMailto()) },
+                    onClick = {
+                        if (!opener.open(AppLinks.supportMailto())) actionError = linkFailedText
+                    },
                     colors = ButtonDefaults.textButtonColors(contentColor = palette.textMid),
                 ) {
                     Text(stringResource(Res.string.maintenance_support))

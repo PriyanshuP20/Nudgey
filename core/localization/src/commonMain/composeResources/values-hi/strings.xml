@@ -36,6 +36,10 @@
     <string name="validation_password_short">कम से कम 8 अक्षर इस्तेमाल करें।</string>
     <string name="validation_name_long">80 अक्षर या कम इस्तेमाल करें।</string>
     <string name="error_generic">कुछ गलत हो गया</string>
+    <string name="error_link_open">लिंक खुला नहीं। कृपया फिर से प्रयास करें।</string>
+    <string name="app_limits_load_failed">आपकी ऐप सीमाएँ लोड नहीं हो सकीं। कनेक्शन जाँचें और फिर प्रयास करें।</string>
+    <string name="update_retry_failed">अपडेट जाँचने में समस्या आई। थोड़ी देर बाद फिर प्रयास करें।</string>
+    <string name="maintenance_retry_failed">उपलब्धता जाँचने में समस्या आई। थोड़ी देर बाद फिर प्रयास करें।</string>
     <string name="error_network">नेटवर्क त्रुटि</string>
     <string name="error_storage">स्थानीय स्टोरेज त्रुटि</string>
     <string name="error_serialization">डेटा पार्स करने में विफल</string>

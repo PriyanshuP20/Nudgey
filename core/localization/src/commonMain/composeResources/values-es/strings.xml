@@ -36,6 +36,10 @@
     <string name="validation_password_short">Usa al menos 8 caracteres.</string>
     <string name="validation_name_long">Usa 80 caracteres o menos.</string>
     <string name="error_generic">Algo salió mal</string>
+    <string name="error_link_open">No se pudo abrir el enlace. Inténtalo de nuevo.</string>
+    <string name="app_limits_load_failed">No se pudieron cargar tus límites de apps. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="update_retry_failed">No se pudo comprobar si hay actualizaciones. Inténtalo de nuevo en un momento.</string>
+    <string name="maintenance_retry_failed">No se pudo comprobar la disponibilidad. Inténtalo de nuevo en un momento.</string>
     <string name="error_network">Error de red</string>
     <string name="error_storage">Error de almacenamiento local</string>
     <string name="error_serialization">No se pudieron procesar los datos</string>

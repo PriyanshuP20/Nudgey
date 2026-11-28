@@ -83,6 +83,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.component.ErrorState
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
@@ -282,7 +283,20 @@ fun AppLimitsScreen(
                 Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             }
 
-            if (state.rules.isEmpty()) {
+            if (state.failed) {
+                // ErrorState fills its parent; give it a bounded box inside the
+                // vertically scrollable page instead of an infinite height.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(320.dp),
+                ) {
+                    ErrorState(
+                        message = stringResource(Res.string.app_limits_load_failed),
+                        onRetry = viewModel::refresh,
+                    )
+                }
+            } else if (state.rules.isEmpty()) {
                 EmptyRules(
                     onAdd = { pickerOpen = true },
                     popularApps = popularApps,

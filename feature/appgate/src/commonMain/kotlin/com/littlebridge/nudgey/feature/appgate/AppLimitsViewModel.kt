@@ -26,6 +26,7 @@ data class AppLimitsUiState(
     val hardModeEnabled: Boolean = true,
     val nowEpochMillis: Long = 0L,
     val loaded: Boolean = false,
+    val failed: Boolean = false,
 ) {
     fun usageFor(rule: AppLimitRule): Int = usageMinutes[rule.packageName] ?: 0
     val enabledCount: Int get() = rules.count { it.enabled }
@@ -52,7 +53,7 @@ class AppLimitsViewModel(
         refresh()
         viewModelScope.launch {
             repository.observeRules().collect { rules ->
-                _state.update { it.copy(rules = rules) }
+                _state.update { it.copy(rules = rules, failed = false) }
                 refreshUsage()
                 syncMonitor(rules)
             }
@@ -61,14 +62,17 @@ class AppLimitsViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            val rules = runCatching { repository.rules() }.getOrDefault(emptyList())
-            val apps = withContext(Dispatchers.IO) {
-                runCatching { installedAppsProvider.launchableApps() }.getOrDefault(emptyList())
+            val rulesResult = runCatching { repository.rules() }
+            val appsResult = withContext(Dispatchers.IO) {
+                runCatching { installedAppsProvider.launchableApps() }
             }
+            val rules = rulesResult.getOrDefault(emptyList())
+            val apps = appsResult.getOrDefault(emptyList())
             _state.update {
                 it.copy(
                     rules = rules,
                     installedApps = apps,
+                    failed = rulesResult.isFailure || appsResult.isFailure,
                     usageAccessGranted = permissions.usageAccessGranted(),
                     overlayGranted = permissions.overlayGranted(),
                     hardModeEnabled = eligibility.isHardModeEnabled(),

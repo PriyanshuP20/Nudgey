@@ -5,6 +5,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -34,7 +35,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -128,6 +132,7 @@ fun HelpScreen(
     var category by remember { mutableStateOf<HelpCategory?>(null) }
     var selected by remember { mutableStateOf<HelpArticle?>(null) }
     var showContact by remember { mutableStateOf(false) }
+    var contactError by remember { mutableStateOf(false) }
     val localized = helpArticles.map { article ->
         article to (stringResource(article.title) to stringResource(article.body))
     }
@@ -244,7 +249,10 @@ fun HelpScreen(
                     .clip(NudgeyRadius.PillShape)
                     .background(palette.accent.copy(alpha = 0.14f))
                     .border(1.dp, palette.accent.copy(alpha = 0.35f), NudgeyRadius.PillShape)
-                    .clickable(role = Role.Button) { showContact = true }
+                    .clickable(role = Role.Button) {
+                        contactError = false
+                        showContact = true
+                    }
                     .padding(horizontal = NudgeySpacing.XLarge)
                     .testTag("help_contact"),
                 verticalAlignment = Alignment.CenterVertically,
@@ -286,6 +294,18 @@ fun HelpScreen(
             onDismiss = { showContact = false },
         ) {
             SettingsDialogBody(stringResource(Res.string.help_contact_body))
+            if (contactError) {
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                Text(
+                    text = stringResource(Res.string.error_link_open),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = nudgeySemanticColors().coral,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("help_contact_error")
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_cancel),
@@ -297,7 +317,6 @@ fun HelpScreen(
             SettingsDialogAction(
                 label = stringResource(Res.string.help_contact_send),
                 onClick = {
-                    showContact = false
                     val diagnostics = buildString {
                         appendLine("Nudgey support request")
                         appendLine("Version: ${deviceInfo.appVersionName} (${deviceInfo.appVersionCode})")
@@ -307,12 +326,14 @@ fun HelpScreen(
                         appendLine()
                         appendLine("Describe the issue below:")
                     }
-                    urlOpener.open(
+                    val opened = urlOpener.open(
                         AppLinks.supportMailto(
                             subject = "Nudgey support",
                             body = diagnostics,
                         ),
                     )
+                    contactError = !opened
+                    showContact = !opened
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -340,7 +361,7 @@ private fun HelpFilterChip(
                 if (selected) nudgeySemanticColors().lime.copy(alpha = 0.55f) else nudgeySemanticColors().borderSoft,
                 shape,
             )
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = NudgeySpacing.Medium, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

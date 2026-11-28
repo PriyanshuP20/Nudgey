@@ -440,7 +440,7 @@ private fun FocusSoundOptionRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = NudgeySpacing.Medium, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
