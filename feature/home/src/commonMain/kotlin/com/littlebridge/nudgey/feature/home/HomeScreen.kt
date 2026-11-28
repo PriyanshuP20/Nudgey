@@ -270,6 +270,7 @@ fun HomeScreen(
                                     apps = appLimitsApps,
                                     onClick = onAppLimitsClick,
                                     backdrop = homeBackdrop,
+                                    showUsageStats = appLimitsCount > 0,
                                 )
                             }
                         }
@@ -322,6 +323,7 @@ fun HomeScreen(
                             apps = appLimitsApps,
                             onClick = onAppLimitsClick,
                             backdrop = homeBackdrop,
+                            showUsageStats = appLimitsCount > 0,
                         )
                     }
                     if (showTideReset) {

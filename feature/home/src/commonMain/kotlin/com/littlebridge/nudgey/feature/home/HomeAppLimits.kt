@@ -78,6 +78,7 @@ fun HomeAppLimitsCard(
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
     apps: List<String> = emptyList(),
+    showUsageStats: Boolean = true,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -164,51 +165,53 @@ fun HomeAppLimitsCard(
 
                 Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Stat(
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Layers,
-                                    contentDescription = null,
-                                    tint = palette.accentInk,
-                                    modifier = Modifier.size(15.dp),
-                                )
-                            },
-                            text = if (count == 1) {
-                                stringResource(Res.string.app_limits_rules_count_one)
-                            } else {
-                                stringResource(Res.string.app_limits_rules_count, count)
-                            },
-                            color = palette.textHigh,
-                            weight = FontWeight.SemiBold,
-                        )
-                        StatDivider()
-                        Stat(
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Schedule,
-                                    contentDescription = null,
-                                    tint = if (limitReached) palette.danger else palette.textMid,
-                                    modifier = Modifier.size(15.dp),
-                                )
-                            },
-                            text = if (limitReached) {
-                                stringResource(Res.string.app_limits_limit_reached)
-                            } else {
-                                stringResource(Res.string.app_limits_time_left, remainingMinutes)
-                            },
-                            color = if (limitReached) palette.danger else palette.textMid,
-                            weight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
-                    if (!compact) {
-                        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-                        ManagePill()
+                if (showUsageStats) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Stat(
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Layers,
+                                        contentDescription = null,
+                                        tint = palette.accentInk,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                },
+                                text = if (count == 1) {
+                                    stringResource(Res.string.app_limits_rules_count_one)
+                                } else {
+                                    stringResource(Res.string.app_limits_rules_count, count)
+                                },
+                                color = palette.textHigh,
+                                weight = FontWeight.SemiBold,
+                            )
+                            StatDivider()
+                            Stat(
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Schedule,
+                                        contentDescription = null,
+                                        tint = if (limitReached) palette.danger else palette.textMid,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                },
+                                text = if (limitReached) {
+                                    stringResource(Res.string.app_limits_limit_reached)
+                                } else {
+                                    stringResource(Res.string.app_limits_time_left, remainingMinutes)
+                                },
+                                color = if (limitReached) palette.danger else palette.textMid,
+                                weight = FontWeight.Medium,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
+                        if (!compact) {
+                            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+                            ManagePill()
+                        }
                     }
                 }
 
