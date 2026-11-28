@@ -16,11 +16,11 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyAppHealth
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAppHealth
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusKind
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
-import com.littlebridge.nudgey.feature.home.HomeScreen
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -88,7 +88,7 @@ class StatusBannerTest {
     }
 
     @Test
-    fun homeShowsTheShellOfflineBanner() {
+    fun shellShowsTheOfflineBanner() {
         var retries = 0
         composeRule.setContent {
             AppTheme(ThemeChoice.FOREST) {
@@ -98,10 +98,7 @@ class StatusBannerTest {
                         onRetry = { retries++ },
                     ),
                 ) {
-                    HomeScreen(
-                        dateLabel = "SATURDAY, NOV 21",
-                        greeting = "Good evening",
-                    )
+                    NudgeyGlobalStatusBanner()
                 }
             }
         }

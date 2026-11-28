@@ -1050,6 +1050,7 @@ private fun MainScaffold() {
                         onExportCsv = accountTransfer.onExportCsv,
                         onImportData = accountTransfer.onImportData,
                         importPreview = accountTransfer.importPreview,
+                        importing = accountTransfer.importing,
                         onConfirmImport = accountTransfer.onConfirmImport,
                         onCancelImport = accountTransfer.onCancelImport,
                         onDeleteData = accountTransfer.onDeleteData,

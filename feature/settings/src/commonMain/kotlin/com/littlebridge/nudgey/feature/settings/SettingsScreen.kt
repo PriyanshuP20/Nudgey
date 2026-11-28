@@ -104,6 +104,7 @@ import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.common.DeviceInfoProvider
 import com.littlebridge.nudgey.core.domain.backup.CsvImportPreview
+import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
@@ -153,6 +154,7 @@ fun SettingsScreen(
     onExportCsv: () -> Unit = {},
     onImportData: () -> Unit = {},
     importPreview: CsvImportPreview? = null,
+    importing: Boolean = false,
     onConfirmImport: () -> Unit = {},
     onCancelImport: () -> Unit = {},
     onDeleteData: () -> Unit = {},
@@ -190,6 +192,7 @@ fun SettingsScreen(
         onExportCsv = onExportCsv,
         onImportData = onImportData,
         importPreview = importPreview,
+        importing = importing,
         onConfirmImport = onConfirmImport,
         onCancelImport = onCancelImport,
         onDeleteData = onDeleteData,
@@ -235,6 +238,7 @@ private fun SettingsContent(
     onExportCsv: () -> Unit,
     onImportData: () -> Unit,
     importPreview: CsvImportPreview?,
+    importing: Boolean,
     onConfirmImport: () -> Unit,
     onCancelImport: () -> Unit,
     onDeleteData: () -> Unit,
@@ -616,6 +620,9 @@ private fun SettingsContent(
                 }
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            if (importing) {
+                NudgeyCircularLoader(modifier = Modifier.padding(bottom = NudgeySpacing.Small))
+            }
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_cancel),
                 onClick = onCancelImport,
