@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.activities
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -86,14 +88,14 @@ object ActivityContentAssembler {
 @Composable
 fun rememberActivityContentSnapshot(): ActivityContentSnapshot {
     val repository = koinInject<ActivityContentRepository>()
-    val snapshot by repository.snapshot.collectAsState()
+    val snapshot by repository.snapshot.collectAsStateWithLifecycle()
     return snapshot
 }
 
 @Composable
 fun rememberActivityLocaleTag(): String? {
     val localeController = koinInject<LocaleController>()
-    val language by localeController.current.collectAsState()
+    val language by localeController.current.collectAsStateWithLifecycle()
     return language.tag
 }
 

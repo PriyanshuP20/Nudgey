@@ -608,7 +608,7 @@ private fun MainScaffold() {
         }
     }
 
-    LaunchedEffect(deepLinkTarget, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled) {
+    LaunchedEffect(deepLinkTarget, homeEnabled, todayAvailable, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled, appGateEnabled) {
         val target = deepLinkTarget ?: return@LaunchedEffect
         val allowed = when (target.route) {
             AppRoute.Home.route -> homeEnabled
@@ -643,7 +643,7 @@ private fun MainScaffold() {
         deepLinkController.consume()
     }
 
-    LaunchedEffect(currentRoute, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled) {
+    LaunchedEffect(currentRoute, homeEnabled, todayAvailable, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled, appGateEnabled, startRoute) {
         if (currentRoute == null) return@LaunchedEffect
         val allowed = when {
             currentRoute.startsWith("mission/") -> missionsEnabled

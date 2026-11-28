@@ -1489,8 +1489,8 @@ private fun FocusControlItem(
 private fun FocusQuoteCard(backdrop: Backdrop?) {
     val palette = nudgeyTheme().palette
     val contentRepository = koinInject<StaticContentRepository>()
-    val content by contentRepository.snapshot.collectAsState()
-    val language by koinInject<LocaleController>().current.collectAsState()
+    val content by contentRepository.snapshot.collectAsStateWithLifecycle()
+    val language by koinInject<LocaleController>().current.collectAsStateWithLifecycle()
     val clock = koinInject<FocusSessionClock>()
     // Include the local epoch day so the quote can rotate at midnight while
     // the app stays open (B-06).
