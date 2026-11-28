@@ -28,7 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,12 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 import com.littlebridge.nudgey.core.designsystem.NudgeyRingWeight
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
+/** String-backed saver so tab selection survives rotation on every KMP target. */
+private val MissionTabSaver = Saver<MissionTab, String>(
+    save = { it.name },
+    restore = { name -> MissionTab.entries.firstOrNull { it.name == name } ?: MissionTab.DAILY },
+)
+
 @Composable
 fun MissionsScreen(
     modifier: Modifier = Modifier,
@@ -72,9 +79,12 @@ fun MissionsScreen(
 ) {
     val palette = nudgeyTheme().palette
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var selectedTab by remember { mutableStateOf(MissionTab.DAILY) }
-    var showHelp by remember { mutableStateOf(false) }
-    var showLevel by remember { mutableStateOf(false) }
+    // UI-only selections survive rotation, while mission data stays in the ViewModel.
+    var selectedTab by rememberSaveable(stateSaver = MissionTabSaver) {
+        mutableStateOf(MissionTab.DAILY)
+    }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    var showLevel by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
 

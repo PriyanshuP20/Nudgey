@@ -23,6 +23,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -1087,7 +1088,9 @@ private fun StartFocusButton(onClick: () -> Unit) {
     val haptics = rememberNudgeyHaptics()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    // Read in the graphicsLayer lambda, not in composition, so press frames
+    // redraw the layer without recomposing the labels and icons.
+    val scale = animateFloatAsState(
         targetValue = if (pressed) 0.98f else 1f,
         animationSpec = nudgeySpring(
             dampingRatio = NudgeyMotion.PressSpringDamping,
@@ -1095,33 +1098,24 @@ private fun StartFocusButton(onClick: () -> Unit) {
         ),
         label = "startFocusScale",
     )
-    val elevation by animateDpAsState(
-        targetValue = if (pressed) 2.dp else 7.dp,
-        animationSpec = nudgeySpring(),
-        label = "startFocusElevation",
-    )
-    Box(
+
+    // Elevation lives in a leaf: its per-frame reads recompose only the shell,
+    // while this caller's content slot stays untouched on animation frames.
+    FocusButtonShell(
+        pressed = pressed,
+        interaction = interaction,
         modifier = Modifier
             .fillMaxWidth()
             .height(54.dp)
             .testTag("home_start_focus")
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .shadow(elevation = elevation, shape = NudgeyRadius.PillShape, clip = false)
-            .clip(NudgeyRadius.PillShape)
-            .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
-            .nudgeyFocusRing(NudgeyRadius.PillShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                onClick = {
-                    haptics.perform(NudgeyHaptic.TIMER_START)
-                    onClick()
-                },
-            ),
-        contentAlignment = Alignment.Center,
+                scaleX = scale.value
+                scaleY = scale.value
+            },
+        onClick = {
+            haptics.perform(NudgeyHaptic.TIMER_START)
+            onClick()
+        },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = NudgeySpacing.Small),
@@ -1156,6 +1150,41 @@ private fun StartFocusButton(onClick: () -> Unit) {
             Spacer(modifier = Modifier.width(NudgeySpacing.XSmall))
         }
     }
+}
+
+/**
+ * Just the animated shell around the Start focus button. Keeping the elevation
+ * animation here bounds per-frame recomposition to this leaf; the content slot
+ * supplied by [StartFocusButton] is not re-composed when the shadow changes.
+ */
+@Composable
+private fun FocusButtonShell(
+    pressed: Boolean,
+    interaction: MutableInteractionSource,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val elevation by animateDpAsState(
+        targetValue = if (pressed) 2.dp else 7.dp,
+        animationSpec = nudgeySpring(),
+        label = "startFocusElevation",
+    )
+    Box(
+        modifier = modifier
+            .shadow(elevation = elevation, shape = NudgeyRadius.PillShape, clip = false)
+            .clip(NudgeyRadius.PillShape)
+            .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
 }
 
 @Composable

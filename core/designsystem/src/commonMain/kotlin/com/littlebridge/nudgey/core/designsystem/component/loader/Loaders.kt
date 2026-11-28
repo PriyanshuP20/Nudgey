@@ -12,7 +12,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -72,27 +74,31 @@ fun NudgeyGlassPulse(
 ) {
     val palette = nudgeyTheme().palette
     val reduceMotion = rememberReduceMotion()
-    val transition = rememberInfiniteTransition(label = "nudgeyGlassPulse")
-    val animatedT by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.Pulse,
-                easing = NudgeyMotion.StandardEasing,
+    // Reduced motion gets a still dot and never registers the loop. Hold the
+    // animation as a State so frames update the layer, not composition.
+    val progress: State<Float> = if (reduceMotion) {
+        rememberUpdatedState(0f)
+    } else {
+        rememberInfiniteTransition(label = "nudgeyGlassPulse").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.Pulse,
+                    easing = NudgeyMotion.StandardEasing,
+                ),
+                repeatMode = RepeatMode.Reverse,
             ),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "pulseProgress",
-    )
-    val t = if (reduceMotion) 0f else animatedT
-    val scale = 0.85f + 0.35f * t
+            label = "pulseProgress",
+        )
+    }
     Box(
         modifier
             .size(size)
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                val t = progress.value
+                scaleX = 0.85f + 0.35f * t
+                scaleY = 0.85f + 0.35f * t
                 alpha = 0.55f + 0.45f * t
             }
             .clip(CircleShape)
@@ -108,29 +114,37 @@ fun NudgeyShimmer(
 ) {
     val palette = nudgeyTheme().palette
     val reduceMotion = rememberReduceMotion()
-    val transition = rememberInfiniteTransition(label = "nudgeyShimmer")
-    val animatedSweep by transition.animateFloat(
-        initialValue = -1f,
-        targetValue = 1.5f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.Shimmer,
-                easing = NudgeyMotion.Linear,
+    // Reduced motion parks the sheen off-canvas; no loop is registered. Hold
+    // the sweep as a State and read it in drawBehind so frames only redraw.
+    val sweepState: State<Float> = if (reduceMotion) {
+        rememberUpdatedState(1.5f)
+    } else {
+        rememberInfiniteTransition(label = "nudgeyShimmer").animateFloat(
+            initialValue = -1f,
+            targetValue = 1.5f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.Shimmer,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "shimmerSweep",
-    )
-    val sweep = if (reduceMotion) 1.5f else animatedSweep
+            label = "shimmerSweep",
+        )
+    }
+    val gradientColors = remember(palette) {
+        listOf(Color.Transparent, palette.glassBorderTop, Color.Transparent)
+    }
     Box(
         modifier
             .clip(shape)
             .drawBehind {
+                val sweep = sweepState.value
                 drawRect(palette.glassTintTop)
                 val startX = size.width * sweep - size.width
                 drawRect(
                     brush = Brush.linearGradient(
-                        colors = listOf(Color.Transparent, palette.glassBorderTop, Color.Transparent),
+                        colors = gradientColors,
                         start = Offset(startX, 0f),
                         end = Offset(startX + size.width, size.height),
                     ),

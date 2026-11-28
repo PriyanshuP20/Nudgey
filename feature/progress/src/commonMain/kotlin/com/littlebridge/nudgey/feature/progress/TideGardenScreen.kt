@@ -58,10 +58,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -168,10 +168,13 @@ private val tideGardenBubbles = listOf(
     Triple(0.76f, 0.82f, 2.5f),
 )
 
+/** Palette-derived, alpha-baked tints. Stable for the life of the theme. */
 private data class TideGardenFishColors(
     val body: Color,
     val fin: Color,
     val stripe: Color,
+    val eye: Color,
+    val pupil: Color,
 )
 
 /**
@@ -229,24 +232,24 @@ private fun TideGardenContent(
     val fraction = (sessions.toFloat() / target.toFloat()).coerceIn(0f, 1f)
     val nextStage = gardenStages.firstOrNull { sessions < it.threshold }
     val reduceMotion = rememberReduceMotion()
-    val transition = rememberInfiniteTransition(label = "tideGarden")
-    val drift = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.ShortLoop,
-                easing = NudgeyMotion.Linear,
+    // Hold the loop as a State snapshot: consumers read .value inside
+    // Canvas/graphicsLayer lambdas, which redraw without recomposing. Under
+    // reduced motion the loop is never registered — a frozen phase is enough.
+    val bobPhase: State<Float> = if (reduceMotion) {
+        rememberUpdatedState(0.25f)
+    } else {
+        rememberInfiniteTransition(label = "tideGarden").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.ShortLoop,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "tideGardenDrift",
-    )
-    // Hold the animation as a State snapshot. Reading .value here would
-    // recompose the whole dialog on every frame; consumers read it only
-    // inside Canvas/graphicsLayer lambdas, which redraw without recomposing.
-    val bobPhase = remember(reduceMotion, drift) {
-        derivedStateOf { if (reduceMotion) 0.25f else drift.value }
+            label = "tideGardenDrift",
+        )
     }
     val celebrationStore = koinInject<GardenCelebrationStore>()
     // Persisted across rotation so the unlock moment is not replayed, but
@@ -664,23 +667,36 @@ private fun ReefHero(
                 TideGardenFishColor.SILVER,
                 -> palette.backdropGradient.last()
             }
-            TideGardenFishColors(body, fin, stripe)
+            // Bake each fish's alpha in once: the draw loop can then pass the
+            // exact same colours every frame, so drawOceanFish reuses its
+            // cached paints instead of rebuilding them from new Color values.
+            TideGardenFishColors(
+                body = body.copy(alpha = body.alpha * fish.alpha),
+                fin = fin.copy(alpha = fin.alpha * fish.alpha),
+                stripe = stripe.copy(alpha = stripe.alpha * fish.alpha * 0.85f),
+                eye = palette.textHigh.copy(alpha = palette.textHigh.alpha * fish.alpha),
+                pupil = palette.backdropGradient.first().copy(alpha = fish.alpha),
+            )
         }
     }
+    val bubbleColor = remember(palette) { palette.accent.copy(alpha = 0.24f) }
     val reduceMotion = rememberReduceMotion()
-    val fishTransition = rememberInfiniteTransition(label = "tideGardenFish")
-    val fishPhase = fishTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.MaxDrift,
-                easing = NudgeyMotion.Linear,
+    val schoolPhase: State<Float> = if (reduceMotion) {
+        rememberUpdatedState(0.36f)
+    } else {
+        rememberInfiniteTransition(label = "tideGardenFish").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.MaxDrift,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "tideGardenFishPhase",
-    )
+            label = "tideGardenFishPhase",
+        )
+    }
     val shape = RoundedCornerShape(NudgeyRadius.XXLarge)
     Box(
         modifier = Modifier
@@ -713,7 +729,7 @@ private fun ReefHero(
             // Animation snapshots are read here, inside the draw lambda, so a
             // frame update triggers a redraw rather than composition.
             val phase = bobPhase.value
-            val schoolPhase = if (reduceMotion) 0.36f else fishPhase.value
+            val school = schoolPhase.value
             tideGardenBubbles.forEachIndexed { index, (x, y, radius) ->
                 val rise = if (isOcean) phase else 0f
                 val sway = if (isOcean) {
@@ -722,7 +738,7 @@ private fun ReefHero(
                     0f
                 }
                 drawCircle(
-                    color = palette.accent.copy(alpha = 0.24f),
+                    color = bubbleColor,
                     radius = radius,
                     center = Offset(
                         size.width * (x + sway),
@@ -734,27 +750,23 @@ private fun ReefHero(
                 tideGardenFishSchool.forEachIndexed { index, fish ->
                     val colors = fishColors[index]
                     val lane = fish.lane +
-                        sin((schoolPhase * 2f + fish.phase) * 6.2832f) * 0.012f
+                        sin((school * 2f + fish.phase) * 6.2832f) * 0.012f
                     drawOceanFish(
                         center = Offset(
-                            x = size.width * tideGardenFishX(fish, schoolPhase),
+                            x = size.width * tideGardenFishX(fish, school),
                             y = size.height * lane,
                         ),
                         length = size.width * fish.lengthFraction,
-                        bodyColor = colors.body.copy(alpha = colors.body.alpha * fish.alpha),
-                        finColor = colors.fin.copy(alpha = colors.fin.alpha * fish.alpha),
-                        stripeColor = colors.stripe.copy(
-                            alpha = colors.stripe.alpha * fish.alpha * 0.85f,
-                        ),
-                        eyeColor = palette.textHigh.copy(
-                            alpha = palette.textHigh.alpha * fish.alpha,
-                        ),
-                        pupilColor = palette.backdropGradient.first().copy(alpha = fish.alpha),
+                        bodyColor = colors.body,
+                        finColor = colors.fin,
+                        stripeColor = colors.stripe,
+                        eyeColor = colors.eye,
+                        pupilColor = colors.pupil,
                         rotationDegrees = if (fish.movesRight) 0f else 180f,
                         tailPhase = if (reduceMotion) {
                             0.9f + index * 1.3f
                         } else {
-                            schoolPhase * 6.2832f * 42f + index * 1.7f
+                            school * 6.2832f * 42f + index * 1.7f
                         },
                     )
                 }
@@ -1189,7 +1201,8 @@ private fun GardenUnlockCelebration(
 ) {
     val palette = nudgeyTheme().palette
     val reduceMotion = rememberReduceMotion()
-    var revealed by remember { mutableStateOf(false) }
+    // The unlock moment must play once per process, not again after rotation.
+    var revealed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { revealed = true }
 
     Dialog(
