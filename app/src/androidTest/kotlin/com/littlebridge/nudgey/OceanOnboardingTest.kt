@@ -1,7 +1,14 @@
 package com.littlebridge.nudgey
 
+import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.net.Uri
+import android.provider.MediaStore
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -9,8 +16,11 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.core.view.WindowCompat
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
+import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -32,9 +42,18 @@ class OceanOnboardingTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var scenario: ActivityScenario<MainActivity>? = null
     private var originalTheme: ThemeChoice? = null
+    private val screenshotUris = mutableListOf<Uri>()
 
     @After
     fun tearDown() {
+        val keepArtifacts = InstrumentationRegistry.getArguments()
+            .getString("keep_screenshots") == "true"
+        if (!keepArtifacts) {
+            screenshotUris.forEach { uri ->
+                runCatching { context.contentResolver.delete(uri, null, null) }
+            }
+        }
+        screenshotUris.clear()
         runCatching {
             originalTheme?.let { GlobalContext.get().get<ThemeController>().setChoice(it) }
         }
@@ -60,6 +79,67 @@ class OceanOnboardingTest {
     @Test
     fun forestOnboardingKeepsForestArtworkAndLiveDots() {
         assertOnboarding(ThemeChoice.FOREST, ForestPages, OceanPages)
+    }
+
+    @Test
+    fun goalStepUsesThemedBackdropAndArtwork() {
+        listOf(ThemeChoice.FOREST to "forest", ThemeChoice.OCEAN to "ocean").forEach { (choice, label) ->
+            context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .commit()
+            val controller = GlobalContext.get().get<ThemeController>()
+            if (originalTheme == null) originalTheme = controller.choice.value
+            controller.setChoice(choice)
+            scenario = ActivityScenario.launch(MainActivity::class.java)
+
+            waitForTag("onboarding_continue")
+            click("onboarding_continue")
+            click("onboarding_continue")
+            click("onboarding_continue")
+            waitForTag("onboarding_goal_step")
+            scenario?.onActivity { activity ->
+                val controller = WindowCompat.getInsetsController(
+                    activity.window,
+                    activity.window.decorView,
+                )
+                assertEquals(
+                    "status bar icon polarity for $label",
+                    choice == ThemeChoice.OCEAN,
+                    controller.isAppearanceLightStatusBars,
+                )
+            }
+            // Captured before selection so the artifact matches the reference art.
+            scenario?.onActivity { activity ->
+                val view = activity.window.decorView
+                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(bitmap))
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, "goal_$label.png")
+                    put(MediaStore.Downloads.MIME_TYPE, "image/png")
+                    put(MediaStore.Downloads.RELATIVE_PATH, "Download/NudgeyUi")
+                }
+                val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                uri?.let { target ->
+                    screenshotUris += target
+                    context.contentResolver.openOutputStream(target)?.use { stream ->
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+                    }
+                }
+            }
+            waitForTag("onboarding_goal_backdrop")
+            OnboardingGoal.entries.forEach { goal ->
+                waitForTag("onboarding_goal_art_${goal.name.lowercase()}")
+            }
+            composeRule.onNodeWithTag("onboarding_goal_continue", useUnmergedTree = true)
+                .assertIsNotEnabled()
+
+            click("onboarding_goal_${OnboardingGoal.BUILD_HABIT.name.lowercase()}")
+            composeRule.onNodeWithTag("onboarding_goal_continue", useUnmergedTree = true)
+                .assertIsEnabled()
+            scenario?.close()
+            scenario = null
+        }
     }
 
     @Test

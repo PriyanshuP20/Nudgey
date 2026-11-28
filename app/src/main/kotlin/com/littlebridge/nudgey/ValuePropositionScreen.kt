@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +42,10 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Forest
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -49,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -67,9 +73,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import android.app.Activity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -92,6 +101,7 @@ import com.littlebridge.nudgey.localization.onboarding_goal_sleep_better_desc
 import com.littlebridge.nudgey.localization.onboarding_goal_subtitle
 import com.littlebridge.nudgey.localization.onboarding_goal_title
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
@@ -106,6 +116,8 @@ import com.littlebridge.nudgey.core.designsystem.theme.MistSurface
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.OceanColorScheme
 import com.littlebridge.nudgey.core.designsystem.theme.OceanLightColorScheme
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -521,71 +533,92 @@ private fun GoalStep(
     onSkip: () -> Unit,
     sharedTransition: NudgeySharedTransition? = null,
 ) {
-    val context = LocalContext.current
-    val theme = nudgeyTheme()
-    val palette = theme.palette
-    val isOcean = theme.id.isOcean
-    // The goal step is a brand-light surface even in the dark Ocean theme, so
-    // use the light Ocean container/ink pair rather than the dark-surface ink.
-    val selectionColor = if (isOcean) OceanLightColorScheme.primaryContainer else SoftMint
-    val selectionAccent = if (isOcean) OceanLightColorScheme.primary else NudgeyEmerald
-    val ctaColor = if (isOcean) palette.accent else NudgeyEmerald
-    val ctaContent = if (isOcean) palette.onAccent else Color.White
-    val ink = if (isOcean) OceanLightColorScheme.onBackground else ForestNight
-    val inkMuted = ink.copy(alpha = 0.72f)
-    val inkFaint = ink.copy(alpha = 0.66f)
-    val pageBackground = if (isOcean) {
+    val isOcean = nudgeyTheme().id.isOcean
+    val backdrop = themePainterOrNull(ThemeAssetSlot.UPDATE_HERO)
+    val ink = if (isOcean) ForestNight else Color.White
+    val inkMuted = ink.copy(alpha = 0.74f)
+    val inkFaint = ink.copy(alpha = 0.62f)
+    // theme-allow: onboarding art is a full-bleed illustration that needs a
+    // theme-specific contrast scrim independent of the app palette.
+    val scrim = if (isOcean) {
         Brush.verticalGradient(
             listOf(
-                OceanLightColorScheme.background,
-                OceanLightColorScheme.surfaceVariant,
+                Color(0xD2EAFBFF),
+                Color(0xD2D8F5F2),
+                Color(0x669FDDE8),
             ),
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                WarmCanvas,
-                MistSurface,
+                Color(0x5C102419),
+                Color(0x992A5C36),
+                Color(0xD90C2513),
             ),
         )
     }
-    val cardColor = if (isOcean) {
-        Color.White.copy(alpha = 0.86f)
-    } else {
-        Color.White.copy(alpha = 0.72f)
+    val cardColor = if (isOcean) Color.White.copy(alpha = 0.78f) else Color(0x554B7C4F)
+    val selectedColor = if (isOcean) Color.White.copy(alpha = 0.92f) else Color(0x7BA3D68C)
+    val cardBorder = if (isOcean) Color.White.copy(alpha = 0.85f) else Color(0x8E8EC389)
+    val accent = if (isOcean) OceanLightColorScheme.primary else Color(0xFFBFE39E)
+    val iconBadge = if (isOcean) Color.White.copy(alpha = 0.72f) else Color(0x468EC389)
+    val iconTint = if (isOcean) OceanLightColorScheme.primary else Color(0xFFE4F6D8)
+    val ctaDisabledContainer = if (isOcean) Color.White.copy(alpha = 0.66f) else Color(0x99A9C08A)
+    val ctaDisabledContent = if (isOcean) ForestNight.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.56f)
+
+    // Goal-step art is edge-to-edge: Ocean is a light surface, every other
+    // theme is dark. MainActivity cannot know the overlay is open, so own the
+    // status-bar polarity here and restore it when the goal step closes.
+    val view = LocalView.current
+    DisposableEffect(isOcean) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previous = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = isOcean
+        onDispose {
+            if (previous != null) controller.isAppearanceLightStatusBars = previous
+        }
     }
-    val cardBorder = if (isOcean) OceanLightColorScheme.outlineVariant else BorderMist
-    val badgeIcon = if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco
-    val badgeTint = if (isOcean) OceanLightColorScheme.primary else NudgeyEmerald
-    val badgeBackground = if (isOcean) OceanLightColorScheme.primaryContainer else SoftMint
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(pageBackground)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large)
-            .testTag("onboarding_goal_step"),
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+
+    Box(modifier = Modifier.fillMaxSize().testTag("onboarding_goal_step")) {
+        backdrop?.let { painter ->
+            Image(
+                painter = painter,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().testTag("onboarding_goal_backdrop"),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        Box(modifier = Modifier.fillMaxSize().background(scrim))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large),
+        ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(badgeBackground),
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (isOcean) Color(0xFF12889B) else Color(0xFFCDEB9D))
+                    .testTag("onboarding_goal_app_icon"),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = badgeIcon,
+                    imageVector = if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco,
                     contentDescription = null,
-                    tint = badgeTint,
-                    modifier = Modifier.size(28.dp),
+                    tint = if (isOcean) Color.White else Color(0xFF1B5E20),
+                    modifier = Modifier.size(26.dp),
                 )
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Text(
                 text = stringResource(Res.string.onboarding_goal_title),
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 34.sp,
+                ),
                 color = ink,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
@@ -607,13 +640,13 @@ private fun GoalStep(
                                 Modifier
                             },
                         )
-                        .padding(vertical = 5.dp)
-                        .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                        .background(if (active) selectionColor else cardColor)
+                        .padding(vertical = 6.dp)
+                        .clip(RoundedCornerShape(NudgeyRadius.Large))
+                        .background(if (active) selectedColor else cardColor)
                         .border(
                             1.dp,
-                            if (active) selectionAccent else cardBorder,
-                            RoundedCornerShape(NudgeyRadius.Medium),
+                            if (active) accent else cardBorder,
+                            RoundedCornerShape(NudgeyRadius.Large),
                         )
                         .selectable(
                             selected = active,
@@ -621,9 +654,32 @@ private fun GoalStep(
                             onClick = { onSelect(goal) },
                         )
                         .testTag("onboarding_goal_${goal.name.lowercase()}")
-                        .padding(NudgeySpacing.Large),
+                        .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(iconBadge)
+                            .testTag("onboarding_goal_art_${goal.name.lowercase()}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = goalMotif(goal, isOcean),
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(44.dp)
+                            .background(cardBorder),
+                    )
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(goal.titleRes()),
@@ -640,7 +696,7 @@ private fun GoalStep(
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
-                            tint = selectionAccent,
+                            tint = accent,
                         )
                     }
                 }
@@ -653,10 +709,16 @@ private fun GoalStep(
                     .fillMaxWidth()
                     .height(56.dp)
                     .testTag("onboarding_goal_continue"),
-                shape = RoundedCornerShape(NudgeyRadius.Medium),
+                shape = RoundedCornerShape(percent = 50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ctaColor,
-                    contentColor = ctaContent,
+                    containerColor = if (selected != null) accent else ctaDisabledContainer,
+                    contentColor = if (selected != null) {
+                        if (isOcean) OceanLightColorScheme.onPrimary else ForestNight
+                    } else {
+                        ctaDisabledContent
+                    },
+                    disabledContainerColor = ctaDisabledContainer,
+                    disabledContentColor = ctaDisabledContent,
                 ),
             ) {
                 Text(stringResource(Res.string.onboarding_goal_continue))
@@ -669,11 +731,19 @@ private fun GoalStep(
             ) {
                 Text(
                     text = stringResource(Res.string.onboarding_goal_skip),
-                    color = inkMuted,
+                    color = ink,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
     }
+}
+
+private fun goalMotif(goal: OnboardingGoal, isOcean: Boolean) = when (goal) {
+    OnboardingGoal.LESS_FOCUS -> if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Spa
+    OnboardingGoal.BUILD_HABIT -> Icons.Outlined.Eco
+    OnboardingGoal.SLEEP_BETTER -> Icons.Outlined.DarkMode
+    OnboardingGoal.REDUCE_SCROLLING -> if (isOcean) Icons.Outlined.WaterDrop else Icons.Outlined.Forest
 }
 
 private const val FirstSessionCardKey = "premium-first-session-card"
