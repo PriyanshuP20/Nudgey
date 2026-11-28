@@ -55,6 +55,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.localization.*
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
@@ -78,6 +79,7 @@ fun ProgressScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val haptics = rememberNudgeyHaptics()
     var lastLongestStreak by rememberSaveable { mutableIntStateOf(-1) }
+    var milestoneBannerDays by rememberSaveable { mutableIntStateOf(0) }
     var overlay by remember { mutableStateOf<ProgressOverlay?>(null) }
     val tabScrollStates = ProgressTab.entries.associateWith { tab ->
         rememberSaveable(tab.name, saver = ScrollState.Saver) { ScrollState(0) }
@@ -93,8 +95,15 @@ fun ProgressScreen(
         }
         if (longest > lastLongestStreak && longest in STREAK_MILESTONE_DAYS) {
             haptics.perform(NudgeyHaptic.STREAK_MILESTONE)
+            milestoneBannerDays = longest
         }
         lastLongestStreak = longest
+    }
+    LaunchedEffect(milestoneBannerDays) {
+        if (milestoneBannerDays > 0) {
+            delay(6_000)
+            milestoneBannerDays = 0
+        }
     }
     LaunchedEffect(deepLinkDestination, state.loaded) {
         val destination = deepLinkDestination ?: return@LaunchedEffect
@@ -124,6 +133,27 @@ fun ProgressScreen(
                 rangeLabel = progressRangeLabel(state.dateRange),
                 onRangeClick = { overlay = ProgressOverlay.DateRange },
             )
+            if (milestoneBannerDays > 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(NudgeyRadius.Medium))
+                        .background(nudgeySemanticColors().lime.copy(alpha = 0.12f))
+                        .border(
+                            1.dp,
+                            nudgeySemanticColors().lime.copy(alpha = 0.38f),
+                            RoundedCornerShape(NudgeyRadius.Medium),
+                        )
+                        .padding(NudgeySpacing.Large),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.streak_milestone_banner, milestoneBannerDays),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = nudgeySemanticColors().text,
+                    )
+                }
+                Spacer(modifier = Modifier.padding(top = NudgeySpacing.Medium))
+            }
             Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large)) {
                 ProgressTabs(
                     selected = state.selectedTab,
