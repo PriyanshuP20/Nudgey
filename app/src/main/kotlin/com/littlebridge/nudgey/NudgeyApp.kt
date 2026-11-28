@@ -894,6 +894,7 @@ private fun MainScaffold() {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
+                        appLimitsEnabled = appGateEnabled,
                         appLimitsCount = if (appGateActive) enabledAppGateRules.size else 0,
                         appLimitsRemainingMinutes = appLimitsRemainingMinutes,
                         appLimitsTotalMinutes = appLimitsTotalMinutes,

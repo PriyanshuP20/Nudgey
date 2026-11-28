@@ -165,6 +165,7 @@ fun HomeScreen(
     onSeeAllActivities: () -> Unit = {},
     onActivityClick: (String) -> Unit = {},
     appLimitsCount: Int = 0,
+    appLimitsEnabled: Boolean = false,
     appLimitsRemainingMinutes: Int = 0,
     appLimitsTotalMinutes: Int = 0,
     appLimitsApps: List<String> = emptyList(),
@@ -255,12 +256,12 @@ fun HomeScreen(
                         Column(modifier = Modifier.weight(1.1f)) {
                             HomeIntro(dateLabel = dateLabel)
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                            HomeCheckInCard(
-                                mood = checkInMood,
-                                onCheckIn = onCheckIn,
-                                backdrop = homeBackdrop,
+                            FocusCard(
+                                onStartFocus = onStartFocus,
+                                focusDurationMinutes = focusDurationMinutes,
+                                sharedTransition = sharedTransition,
                             )
-                            if (appLimitsCount > 0) {
+                            if (appLimitsEnabled) {
                                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                                 HomeAppLimitsCard(
                                     count = appLimitsCount,
@@ -271,12 +272,6 @@ fun HomeScreen(
                                     backdrop = homeBackdrop,
                                 )
                             }
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                            FocusCard(
-                                onStartFocus = onStartFocus,
-                                focusDurationMinutes = focusDurationMinutes,
-                                sharedTransition = sharedTransition,
-                            )
                         }
                         Column(modifier = Modifier.weight(0.9f)) {
                             HomeStats(
@@ -307,23 +302,6 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     HomeIntro(dateLabel = dateLabel)
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                    HomeCheckInCard(
-                        mood = checkInMood,
-                        onCheckIn = onCheckIn,
-                        backdrop = homeBackdrop,
-                    )
-                    if (appLimitsCount > 0) {
-                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                        HomeAppLimitsCard(
-                            count = appLimitsCount,
-                            remainingMinutes = appLimitsRemainingMinutes,
-                            totalMinutes = appLimitsTotalMinutes,
-                            apps = appLimitsApps,
-                            onClick = onAppLimitsClick,
-                            backdrop = homeBackdrop,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(
                         onStartFocus = onStartFocus,
                         focusDurationMinutes = focusDurationMinutes,
@@ -335,6 +313,17 @@ fun HomeScreen(
                         streakDays = streakDays,
                         backdrop = homeBackdrop,
                     )
+                    if (appLimitsEnabled) {
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                        HomeAppLimitsCard(
+                            count = appLimitsCount,
+                            remainingMinutes = appLimitsRemainingMinutes,
+                            totalMinutes = appLimitsTotalMinutes,
+                            apps = appLimitsApps,
+                            onClick = onAppLimitsClick,
+                            backdrop = homeBackdrop,
+                        )
+                    }
                     if (showTideReset) {
                         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         TideResetCard(
