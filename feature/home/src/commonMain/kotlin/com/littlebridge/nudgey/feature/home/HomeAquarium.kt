@@ -23,7 +23,7 @@ import kotlin.math.sin
  * small school. The count is cumulative, so focusing is the only way to grow it.
  */
 internal fun homeFishCount(totalFocusSessions: Int): Int =
-    (1 + totalFocusSessions.coerceAtLeast(0) / 5).coerceAtMost(6)
+    (1 + totalFocusSessions.coerceAtLeast(0) / 4).coerceAtMost(10)
 
 /**
  * Slow, ambient school behind the Home content. One shared transition draws

@@ -9,9 +9,6 @@ import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -199,11 +196,15 @@ fun HomeScreen(
         HomeBackdrop(
             modifier = if (simplifyGlass) Modifier else Modifier.layerBackdrop(homeBackdrop),
         )
-        AnimatedVisibility(
-            visible = !scrolling,
-            enter = fadeIn(tween(motionDuration(NudgeyMotion.Standard, reduceMotion))),
-            exit = fadeOut(tween(motionDuration(NudgeyMotion.Fast, reduceMotion))),
-            modifier = Modifier.fillMaxSize(),
+        val ambientAlpha by animateFloatAsState(
+            targetValue = if (scrolling) 0f else 1f,
+            animationSpec = tween(motionDuration(NudgeyMotion.Fast, reduceMotion)),
+            label = "homeAmbientAlpha",
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = ambientAlpha },
         ) {
             NudgeyDeferredArt(modifier = Modifier.fillMaxSize()) {
                 OceanWaterLighting(modifier = Modifier.fillMaxSize())
