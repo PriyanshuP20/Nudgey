@@ -110,7 +110,6 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyUndoHost
 import com.littlebridge.nudgey.core.designsystem.component.rememberNudgeyUndoController
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusKind
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyPullToRefresh
@@ -217,13 +216,6 @@ fun NotificationsScreen(
                 onClearAll = viewModel::requestClearAll,
                 backdrop = glassBackdrop,
             )
-            NudgeyGlobalStatusBanner(
-                modifier = Modifier.padding(
-                    horizontal = NudgeySpacing.XLarge,
-                    vertical = NudgeySpacing.XSmall,
-                ),
-            )
-
             if (twoPane) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Row(

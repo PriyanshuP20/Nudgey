@@ -116,7 +116,6 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyReadingMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedKeys
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -162,6 +161,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     sharedTransition: NudgeySharedTransition? = null,
     bottomContentPadding: Dp = 0.dp,
+    unreadCount: Int = 0,
     onNotificationsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onStartFocus: () -> Unit = {},
@@ -233,15 +233,13 @@ fun HomeScreen(
                     .padding(top = NudgeySpacing.Small, bottom = NudgeySpacing.XXLarge + bottomContentPadding)
                     .testTag("home_scroll"),
             ) {
-                NudgeyGlobalStatusBanner(
-                    modifier = Modifier.padding(bottom = NudgeySpacing.Small),
-                )
                 HomeHeader(
                     greeting = greeting,
                     sessionsToday = sessionsToday,
                     dailyGoalSessions = dailyGoalSessions,
                     backdrop = homeBackdrop,
                     sharedTransition = sharedTransition,
+                    unreadCount = unreadCount,
                     onNotificationsClick = onNotificationsClick,
                     onProfileClick = onProfileClick,
                 )
@@ -834,6 +832,7 @@ private fun HomeHeader(
     dailyGoalSessions: Int,
     backdrop: Backdrop,
     sharedTransition: NudgeySharedTransition?,
+    unreadCount: Int = 0,
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
 ) {
@@ -855,6 +854,7 @@ private fun HomeHeader(
                 )
                 HomeHeaderActions(
                     backdrop = backdrop,
+                    unreadCount = unreadCount,
                     onNotificationsClick = onNotificationsClick,
                     onProfileClick = onProfileClick,
                 )
@@ -882,6 +882,7 @@ private fun HomeHeader(
             )
             HomeHeaderActions(
                 backdrop = backdrop,
+                unreadCount = unreadCount,
                 onNotificationsClick = onNotificationsClick,
                 onProfileClick = onProfileClick,
             )
@@ -892,15 +893,24 @@ private fun HomeHeader(
 @Composable
 private fun HomeHeaderActions(
     backdrop: Backdrop,
+    unreadCount: Int = 0,
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
+    val notificationsLabel = stringResource(Res.string.home_notifications)
+    val unreadLabel = stringResource(Res.string.nav_badge_unread, unreadCount)
+    val notificationsDescription = if (unreadCount > 0) {
+        "$notificationsLabel, $unreadLabel"
+    } else {
+        notificationsLabel
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
             NudgeyIconButton(
                 icon = Icons.Outlined.Notifications,
-                contentDescription = stringResource(Res.string.home_notifications),
+                contentDescription = notificationsDescription,
+                tooltip = notificationsLabel,
                 onClick = onNotificationsClick,
                 modifier = Modifier
                     .size(48.dp)
@@ -913,13 +923,15 @@ private fun HomeHeaderActions(
                     .border(1.dp, palette.glassBorderTop, CircleShape),
                 tint = palette.textHigh,
             )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(palette.danger),
-            )
+            if (unreadCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(palette.danger),
+                )
+            }
         }
         Spacer(modifier = Modifier.width(NudgeySpacing.Small))
         val profileLabel = stringResource(Res.string.home_profile)

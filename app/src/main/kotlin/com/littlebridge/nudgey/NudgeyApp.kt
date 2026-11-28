@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,9 +54,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -130,6 +134,7 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigatio
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyAppHealth
 import com.littlebridge.nudgey.core.designsystem.component.LocalScreenReaderActive
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAppHealth
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyUndoHost
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyNavigationRail
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -143,6 +148,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
+import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.featureflags.ConfigRefreshResult
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -361,6 +367,13 @@ private fun MainScaffold() {
     val activitiesEnabled = flagSnapshot.isEnabled(Feature.ACTIVITIES)
     val notificationsEnabled = flagSnapshot.isEnabled(Feature.NOTIFICATIONS)
     val appGateEnabled = flagSnapshot.isEnabled(Feature.APP_GATE)
+    val notificationHistory = koinInject<NotificationHistoryRepository>()
+    val notificationHistoryItems by remember(notificationHistory) {
+        notificationHistory.observeAll()
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val notificationUnreadCount = remember(notificationHistoryItems) {
+        notificationHistoryItems.count { !it.read }
+    }
     val focusRepository = koinInject<FocusRepository>()
     val focusStartRequests = koinInject<FocusStartRequests>()
     val appGateRepository = koinInject<AppGateRepository>()
@@ -698,6 +711,18 @@ private fun MainScaffold() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            // Shell-owned so the health banner stays put while destinations scroll.
+            NudgeyGlobalStatusBanner(
+                modifier = Modifier
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                        ),
+                    )
+                    .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
+            )
+        },
         floatingActionButton = {
             if (BuildConfig.DEBUG && currentRoute == AppRoute.Settings.route) {
                 FloatingActionButton(
@@ -787,6 +812,7 @@ private fun MainScaffold() {
                         onCheckIn = checkInViewModel::checkIn,
                         bestStreakDays = bestStreakDays,
                         bottomContentPadding = contentBottomPadding,
+                        unreadCount = if (notificationsEnabled) notificationUnreadCount else 0,
                         onNotificationsClick = {
                             if (notificationsEnabled) {
                                 navController.navigate(AppRoute.Notifications.route) {

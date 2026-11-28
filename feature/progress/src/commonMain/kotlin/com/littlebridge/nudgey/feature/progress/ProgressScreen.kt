@@ -50,7 +50,6 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
@@ -126,9 +125,6 @@ fun ProgressScreen(
                 onRangeClick = { overlay = ProgressOverlay.DateRange },
             )
             Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large)) {
-                NudgeyGlobalStatusBanner(
-                    modifier = Modifier.padding(bottom = NudgeySpacing.Small),
-                )
                 ProgressTabs(
                     selected = state.selectedTab,
                     onSelect = viewModel::selectTab,
