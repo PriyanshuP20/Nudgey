@@ -101,6 +101,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyGlassLevel
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
@@ -276,6 +277,10 @@ internal fun SettingsPage(
 ) {
     val glassBackdrop = rememberLayerBackdrop()
     val reduceMotion = rememberReduceMotion()
+    val scrollState = rememberScrollState()
+    // Live backdrop sampling is costly while the list moves. Flatten glass for
+    // the drag only; all content stays mounted and live glass returns at rest.
+    val simplifyGlass by remember { derivedStateOf { scrollState.isScrollInProgress } }
     val whirlpool = rememberInfiniteTransition(label = "settingsWhirlpool")
     val whirlpoolPhaseRaw = whirlpool.animateFloat(
         initialValue = 0f,
@@ -300,6 +305,7 @@ internal fun SettingsPage(
             LocalSettingsGlassBackdrop provides glassBackdrop,
             LocalSettingsWhirlpoolPhase provides whirlpoolPhase,
             LocalWideContent provides wide,
+            LocalGlassSimplified provides simplifyGlass,
         ) {
             Box(
                 modifier = Modifier
@@ -311,7 +317,7 @@ internal fun SettingsPage(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scrollState)
                         .padding(
                             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp + bottomContentPadding,
                         ),

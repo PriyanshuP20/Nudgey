@@ -298,7 +298,10 @@ class AppGateMonitorService : Service(), KoinComponent {
         const val CHANNEL_ID = "nudgey_app_limits"
         const val NOTIFICATION_ID = 4300
         private const val TAG = "AppGateMonitor"
-        private const val POLL_MILLIS = 5_000L
+        // Foreground can only be sampled on a poll. 12 s bounds enforcement
+        // latency while cutting UsageStats queries (and overlay checks) by
+        // more than half versus the previous 5 s loop.
+        private const val POLL_MILLIS = 12_000L
         private const val SCREEN_OFF_POLL_MILLIS = 30_000L
         private const val USAGE_SAVE_INTERVAL_MS = 60_000L
         private const val PAUSE_COOLDOWN_MS = 30 * 60_000L

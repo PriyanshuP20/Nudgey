@@ -66,6 +66,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -128,6 +129,7 @@ import com.littlebridge.nudgey.feature.settings.resources.settings_hero_bell
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.cos
 import kotlin.math.sin
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -295,125 +297,132 @@ private fun SettingsContent(
             "logout" -> showLogOutDialog = true
         }
     }
-    val searchEntries = listOf(
+    // The static entry graph is rebuilt only when a dynamic flag changes;
+    // query filtering still runs on each query change.
+    val openRowRef = rememberUpdatedState(openRow)
+    val searchEntries = remember { listOf(
         SettingsSearchEntry(
             id = "appearance",
-            title = stringResource(Res.string.settings_appearance),
+            titleRes = Res.string.settings_appearance,
             synonyms = "theme dark mode light mode colours colors color icon launcher",
-            action = { openRow("appearance") },
+            action = { openRowRef.value("appearance") },
         ),
         SettingsSearchEntry(
             id = "language",
-            title = stringResource(Res.string.settings_language),
+            titleRes = Res.string.settings_language,
             synonyms = "language locale English Hindi Spanish translation",
-            action = { openRow("language") },
+            action = { openRowRef.value("language") },
         ),
         SettingsSearchEntry(
             id = "notifications",
-            title = stringResource(Res.string.settings_notifications_title),
+            titleRes = Res.string.settings_notifications_title,
             synonyms = "notifications alerts reminders permission digest quiet hours",
-            action = { openRow("notifications") },
+            action = { openRowRef.value("notifications") },
         ),
         SettingsSearchEntry(
             id = "dnd",
-            title = stringResource(Res.string.settings_dnd_title),
+            titleRes = Res.string.settings_dnd_title,
             synonyms = "do not disturb silence focus interruptions",
-            action = { openRow("dnd") },
+            action = { openRowRef.value("dnd") },
         ),
         SettingsSearchEntry(
             id = "focus",
-            title = stringResource(Res.string.settings_focus_mode),
+            titleRes = Res.string.settings_focus_mode,
             synonyms = "focus mode timer session goals",
-            action = { openRow("focus") },
+            action = { openRowRef.value("focus") },
         ),
         SettingsSearchEntry(
             id = "profile",
-            title = stringResource(Res.string.profile_details_title),
+            titleRes = Res.string.profile_details_title,
             synonyms = "profile account name avatar photo email",
-            action = { openRow("profile") },
+            action = { openRowRef.value("profile") },
         ),
         SettingsSearchEntry(
             id = "accessibility",
-            title = stringResource(Res.string.settings_accessibility),
+            titleRes = Res.string.settings_accessibility,
             synonyms = "reduce motion animation haptics vibration accessibility",
-            action = { openRow("accessibility") },
+            action = { openRowRef.value("accessibility") },
         ),
         SettingsSearchEntry(
             id = "export",
-            title = stringResource(Res.string.settings_export_data),
+            titleRes = Res.string.settings_export_data,
             synonyms = "export backup download data json",
-            action = { openRow("export") },
+            action = { openRowRef.value("export") },
         ),
         SettingsSearchEntry(
             id = "exportCsv",
-            title = stringResource(Res.string.settings_export_csv),
+            titleRes = Res.string.settings_export_csv,
             synonyms = "csv spreadsheet sessions journal export backup",
-            action = { openRow("exportCsv") },
+            action = { openRowRef.value("exportCsv") },
         ),
         SettingsSearchEntry(
             id = "import",
-            title = stringResource(Res.string.settings_import_data),
+            titleRes = Res.string.settings_import_data,
             synonyms = "import restore csv json backup upload",
-            action = { openRow("import") },
+            action = { openRowRef.value("import") },
         ),
         SettingsSearchEntry(
             id = "deleteData",
-            title = stringResource(Res.string.settings_delete_data_title),
+            titleRes = Res.string.settings_delete_data_title,
             synonyms = "delete data erase clear remove all",
-            action = { openRow("deleteData") },
+            action = { openRowRef.value("deleteData") },
         ),
         SettingsSearchEntry(
             id = "deleteAccount",
-            title = stringResource(Res.string.settings_delete_account_title),
+            titleRes = Res.string.settings_delete_account_title,
             synonyms = "delete account close remove",
-            action = { openRow("deleteAccount") },
+            action = { openRowRef.value("deleteAccount") },
         ),
         SettingsSearchEntry(
             id = "logout",
-            title = stringResource(Res.string.settings_log_out),
+            titleRes = Res.string.settings_log_out,
             synonyms = "log out sign out leave account",
-            action = { openRow("logout") },
+            action = { openRowRef.value("logout") },
         ),
         SettingsSearchEntry(
             id = "help",
-            title = stringResource(Res.string.help_title),
+            titleRes = Res.string.help_title,
             synonyms = "help faq support article how to sync privacy",
-            action = { openRow("help") },
+            action = { openRowRef.value("help") },
         ),
         SettingsSearchEntry(
             id = "about",
-            title = stringResource(Res.string.settings_about_row),
+            titleRes = Res.string.settings_about_row,
             synonyms = "about version build licences legal privacy terms support diagnostics",
-            action = { openRow("about") },
+            action = { openRowRef.value("about") },
         ),
-    )
-    val allEntries = searchEntries + if (appLimitsEnabled) {
-        listOf(
-            SettingsSearchEntry(
-                id = "appLimits",
-                title = stringResource(Res.string.app_limits_title),
-                synonyms = "screen time doomscroll block instagram tiktok limits",
-                action = { openRow("appLimits") },
-            ),
-        )
-    } else {
-        emptyList()
-    } + if (state.debugTools) {
-        listOf(
-            SettingsSearchEntry(
-                id = "developer",
-                title = stringResource(Res.string.settings_developer),
-                synonyms = "developer debug feature flags diagnostics test events",
-                action = { openRow("developer") },
-            ),
-        )
-    } else {
-        emptyList()
+    ) }
+    val allEntries = remember(searchEntries, appLimitsEnabled, state.debugTools) {
+        searchEntries + if (appLimitsEnabled) {
+            listOf(
+                SettingsSearchEntry(
+                    id = "appLimits",
+                    titleRes = Res.string.app_limits_title,
+                    synonyms = "screen time doomscroll block instagram tiktok limits",
+                    action = { openRowRef.value("appLimits") },
+                ),
+            )
+        } else {
+            emptyList()
+        } + if (state.debugTools) {
+            listOf(
+                SettingsSearchEntry(
+                    id = "developer",
+                    titleRes = Res.string.settings_developer,
+                    synonyms = "developer debug feature flags diagnostics test events",
+                    action = { openRowRef.value("developer") },
+                ),
+            )
+        } else {
+            emptyList()
+        }
     }
     val filteredEntries = if (query.isBlank()) {
         emptyList()
     } else {
-        allEntries.filter { it.matches(query) }
+        allEntries.filter { entry ->
+            entry.matches(query, stringResource(entry.titleRes))
+        }
     }
     val recentEntries = recentIds.mapNotNull { id -> allEntries.firstOrNull { it.id == id } }
     LaunchedEffect(initialRow) {
@@ -443,7 +452,7 @@ private fun SettingsContent(
                     GlassSection(modifier = Modifier.fillMaxWidth()) {
                         recentEntries.forEachIndexed { index, entry ->
                             SettingsRow(
-                                title = entry.title,
+                                title = stringResource(entry.titleRes),
                                 onClick = entry.action,
                                 leading = {
                                     Icon(
@@ -849,11 +858,13 @@ private enum class SettingsDialog {
 
 private data class SettingsSearchEntry(
     val id: String,
-    val title: String,
+    // Resource ID instead of a resolved String so the cached graph stays
+    // locale-correct and can be built without composable calls.
+    val titleRes: StringResource,
     val synonyms: String,
     val action: () -> Unit,
 ) {
-    fun matches(query: String): Boolean {
+    fun matches(query: String, title: String): Boolean {
         val q = query.trim()
         return q.isNotBlank() &&
             (title.contains(q, ignoreCase = true) || synonyms.contains(q, ignoreCase = true))
@@ -918,7 +929,7 @@ private fun SettingsSearchResults(
             GlassSection(modifier = Modifier.fillMaxWidth()) {
                 entries.forEachIndexed { index, entry ->
                     SettingsRow(
-                        title = entry.title,
+                        title = stringResource(entry.titleRes),
                         onClick = entry.action,
                         leading = {
                             Icon(

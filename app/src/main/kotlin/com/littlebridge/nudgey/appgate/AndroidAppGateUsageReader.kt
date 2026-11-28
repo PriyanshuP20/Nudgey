@@ -49,12 +49,19 @@ class AndroidAppGateUsageReader(
             usageManager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, now)
         }.getOrDefault(emptyList())
         if (stats.isNotEmpty()) {
+            // Build the package -> total foreground millis map in one pass.
+            // The previous per-package rescan was O(packages x stats) on every
+            // poll, which is the dominant cost of this reader.
+            val millisByPackage = HashMap<String, Long>(stats.size)
+            stats.forEach { stat ->
+                val pkg = stat.packageName ?: return@forEach
+                val previous = millisByPackage[pkg] ?: 0L
+                if (stat.totalTimeInForeground > previous) {
+                    millisByPackage[pkg] = stat.totalTimeInForeground
+                }
+            }
             return packageNames.associateWith { pkg ->
-                val millis = stats.asSequence()
-                    .filter { it.packageName == pkg }
-                    .maxOfOrNull { it.totalTimeInForeground }
-                    ?: 0L
-                TimeUnit.MILLISECONDS.toMinutes(millis).toInt()
+                TimeUnit.MILLISECONDS.toMinutes(millisByPackage[pkg] ?: 0L).toInt()
             }
         }
 

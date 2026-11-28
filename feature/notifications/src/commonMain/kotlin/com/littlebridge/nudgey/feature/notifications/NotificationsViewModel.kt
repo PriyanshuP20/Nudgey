@@ -40,8 +40,11 @@ data class NotificationsUiState(
 ) {
     val hasNotifications: Boolean get() = notifications.isNotEmpty()
 
-    val visibleNotifications: List<AppNotification>
-        get() = notifications.filter { selectedCategory == null || it.category == selectedCategory }
+    // Eager body val: computed when state changes in the ViewModel, so repeated
+    // reads from composition (empty checks, grouping) never re-filter the feed.
+    val visibleNotifications: List<AppNotification> = notifications.filter {
+        selectedCategory == null || it.category == selectedCategory
+    }
 
     val unreadCount: Int get() = notifications.count { !it.read }
 }

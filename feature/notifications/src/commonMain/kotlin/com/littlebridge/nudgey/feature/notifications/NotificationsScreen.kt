@@ -155,6 +155,31 @@ fun NotificationsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
+    // Grouping scans + sorts the visible feed. Keep it keyed to the inputs so
+    // LazyColumn recomposition never repeats that work.
+    val groupedNotifications = remember(
+        state.notifications,
+        state.selectedCategory,
+        state.todayEpochDay,
+    ) {
+        state.visibleNotifications.groupBy { notification ->
+            when (notification.createdEpochDay) {
+                state.todayEpochDay -> 0
+                state.todayEpochDay - 1 -> 1
+                else -> 2
+            }
+        }.entries.sortedBy { it.key }.map { (kind, notifications) ->
+            NotificationGroup(
+                kind = kind,
+                label = when (kind) {
+                    0 -> Res.string.notifications_group_today
+                    1 -> Res.string.notifications_group_yesterday
+                    else -> Res.string.notifications_group_earlier
+                },
+                notifications = notifications,
+            )
+        }
+    }
     val undoController = rememberNudgeyUndoController(snackbar)
     val clearedMessage = stringResource(Res.string.notifications_cleared)
     val deletedMessage = stringResource(Res.string.notifications_deleted)
@@ -254,6 +279,7 @@ fun NotificationsScreen(
                                         if (!state.permissionGranted) {
                                             PermissionFeed(
                                                 state = state,
+                                                groups = groupedNotifications,
                                                 listState = listState,
                                                 backdrop = glassBackdrop,
                                                 onDismissBanner = viewModel::dismissPermissionBanner,
@@ -282,6 +308,7 @@ fun NotificationsScreen(
                                         } else {
                                             NotificationFeed(
                                                 state = state,
+                                                groups = groupedNotifications,
                                                 listState = listState,
                                                 selectedId = selectedNotificationId,
                                                 onOpen = { notification ->
@@ -373,6 +400,7 @@ fun NotificationsScreen(
                                 !state.permissionGranted -> {
                                     PermissionFeed(
                                         state = state,
+                                        groups = groupedNotifications,
                                         listState = listState,
                                         backdrop = glassBackdrop,
                                         onDismissBanner = viewModel::dismissPermissionBanner,
@@ -401,6 +429,7 @@ fun NotificationsScreen(
                                 else -> {
                                     NotificationFeed(
                                         state = state,
+                                        groups = groupedNotifications,
                                         listState = listState,
                                         selectedId = null,
                                         onOpen = viewModel::openNotification,
@@ -612,6 +641,7 @@ private fun NotificationFilters(
 @Composable
 private fun PermissionFeed(
     state: NotificationsUiState,
+    groups: List<NotificationGroup>,
     listState: androidx.compose.foundation.lazy.LazyListState,
     backdrop: Backdrop?,
     onDismissBanner: () -> Unit,
@@ -652,7 +682,7 @@ private fun PermissionFeed(
                 )
             }
         } else {
-            notificationGroups(state) { group, notifications ->
+            notificationGroups(groups) { group, notifications ->
                 stickyHeader(key = "header-${group.kind}") {
                     GroupHeader(group)
                 }
@@ -767,6 +797,7 @@ private fun PermissionBanner(
 @Composable
 private fun NotificationFeed(
     state: NotificationsUiState,
+    groups: List<NotificationGroup>,
     listState: androidx.compose.foundation.lazy.LazyListState,
     selectedId: String?,
     onOpen: (AppNotification) -> Unit,
@@ -780,7 +811,7 @@ private fun NotificationFeed(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = NudgeySpacing.XXLarge),
     ) {
-        notificationGroups(state) { group, notifications ->
+        notificationGroups(groups) { group, notifications ->
             stickyHeader(key = "header-${group.kind}") {
                 GroupHeader(group)
             }
@@ -1754,23 +1785,11 @@ private data class NotificationGroup(
 )
 
 private fun androidx.compose.foundation.lazy.LazyListScope.notificationGroups(
-    state: NotificationsUiState,
+    groups: List<NotificationGroup>,
     block: androidx.compose.foundation.lazy.LazyListScope.(NotificationGroup, List<AppNotification>) -> Unit,
 ) {
-    val groups = state.visibleNotifications.groupBy { notification ->
-        when (notification.createdEpochDay) {
-            state.todayEpochDay -> 0
-            state.todayEpochDay - 1 -> 1
-            else -> 2
-        }
-    }.entries.sortedBy { it.key }
-    groups.forEach { (kind, notifications) ->
-        val label = when (kind) {
-            0 -> Res.string.notifications_group_today
-            1 -> Res.string.notifications_group_yesterday
-            else -> Res.string.notifications_group_earlier
-        }
-        block(NotificationGroup(kind, label, notifications), notifications)
+    groups.forEach { group ->
+        block(group, group.notifications)
     }
 }
 

@@ -44,6 +44,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +71,7 @@ import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
+import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusBanner
@@ -121,6 +125,7 @@ internal fun ProgressPage(
 ) {
     val glassBackdrop = rememberLayerBackdrop()
     val palette = nudgeyTheme().palette
+    val simplifyGlass by remember { derivedStateOf { scrollState.isScrollInProgress } }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val wide = maxWidth >= WideContentMinWidth
         Box(
@@ -166,6 +171,7 @@ internal fun ProgressPage(
         CompositionLocalProvider(
             LocalProgressGlassBackdrop provides glassBackdrop,
             LocalWideContent provides wide,
+            LocalGlassSimplified provides simplifyGlass,
         ) {
             NudgeyPullToRefresh(
                 isRefreshing = isRefreshing,
