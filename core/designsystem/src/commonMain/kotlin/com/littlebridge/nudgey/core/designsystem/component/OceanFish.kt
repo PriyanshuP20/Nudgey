@@ -17,6 +17,223 @@ import kotlin.math.max
 import kotlin.math.sin
 
 /**
+ * Opaque colors identify a paint set. Alpha is applied per draw call so faded
+ * fish (which change alpha every frame) reuse the same cached paints.
+ */
+private data class FishColors(
+    val body: Color,
+    val fin: Color,
+    val stripe: Color,
+    val eye: Color,
+    val pupil: Color,
+)
+
+private class FishPaints(colors: FishColors) {
+    // Relative alphas are baked in; the caller supplies the palette alpha.
+    val back = lerp(colors.body, Color.Black, 0.20f)
+    val belly = lerp(colors.body, Color.White, 0.32f)
+    val body = colors.body
+    val outline = lerp(colors.body, Color.Black, 0.68f).copy(alpha = 0.78f)
+    val outline28 = outline.copy(alpha = outline.alpha * 0.28f)
+    val outline35 = outline.copy(alpha = outline.alpha * 0.35f)
+    val outline45 = outline.copy(alpha = outline.alpha * 0.45f)
+    val outline55 = outline.copy(alpha = outline.alpha * 0.55f)
+    val outline62 = outline.copy(alpha = outline.alpha * 0.62f)
+    val outline75 = outline.copy(alpha = outline.alpha * 0.75f)
+    val fin = colors.fin.copy(alpha = 0.92f)
+    val fin55 = fin.copy(alpha = fin.alpha * 0.55f)
+    val finLight = lerp(colors.fin, Color.White, 0.30f).copy(alpha = 0.85f)
+    val stripe = colors.stripe
+    val eye = colors.eye
+    val pupil = colors.pupil
+    val specular = Color.White.copy(alpha = 0.85f)
+
+    val tailBrush = Brush.linearGradient(
+        colors = listOf(finLight, fin),
+        start = Offset(-0.20f, -0.20f),
+        end = Offset(-0.51f, 0.20f),
+    )
+    val dorsalBrush = Brush.verticalGradient(
+        colors = listOf(finLight, fin),
+        startY = -0.47f,
+        endY = -0.24f,
+    )
+    val analBrush = Brush.verticalGradient(
+        colors = listOf(fin, finLight),
+        startY = 0.25f,
+        endY = 0.40f,
+    )
+    val bodyBrush = Brush.verticalGradient(
+        colors = listOf(back, body, belly),
+        startY = -0.25f,
+        endY = 0.25f,
+    )
+    val pectoralBrush = Brush.linearGradient(
+        colors = listOf(finLight, fin55),
+        start = Offset(0.19f, 0f),
+        end = Offset(-0.02f, 0.19f),
+    )
+}
+
+private fun unitBand(
+    topX: Float,
+    bottomX: Float,
+    topWidth: Float,
+    bottomWidth: Float,
+): Path = Path().apply {
+    moveTo(topX - topWidth / 2f, -0.31f)
+    cubicTo(
+        topX + 0.012f - topWidth / 2f, -0.10f,
+        bottomX + 0.012f - bottomWidth / 2f, 0.10f,
+        bottomX - bottomWidth / 2f, 0.31f,
+    )
+    lineTo(bottomX + bottomWidth / 2f, 0.31f)
+    cubicTo(
+        bottomX + 0.012f + bottomWidth / 2f, 0.10f,
+        topX + 0.012f + topWidth / 2f, -0.10f,
+        topX + topWidth / 2f, -0.31f,
+    )
+    close()
+}
+
+/** Geometry is shared by every fish; it is built once in unit coordinates. */
+private class FishPaths {
+    val tail = Path().apply {
+        moveTo(-0.21f, 0f)
+        cubicTo(
+            -0.29f, -0.02f,
+            -0.40f, -0.10f,
+            -0.48f, -0.24f,
+        )
+        cubicTo(
+            -0.44f, -0.06f,
+            -0.40f, -0.015f,
+            -0.35f, 0f,
+        )
+        cubicTo(
+            -0.40f, 0.015f,
+            -0.44f, 0.06f,
+            -0.48f, 0.24f,
+        )
+        cubicTo(
+            -0.40f, 0.10f,
+            -0.29f, 0.02f,
+            -0.21f, 0f,
+        )
+        close()
+    }
+    val dorsal = Path().apply {
+        moveTo(0.15f, -0.25f)
+        cubicTo(
+            0.12f, -0.45f,
+            -0.04f, -0.47f,
+            -0.18f, -0.26f,
+        )
+        lineTo(-0.11f, -0.24f)
+        cubicTo(
+            -0.02f, -0.39f,
+            0.06f, -0.38f,
+            0.11f, -0.24f,
+        )
+        close()
+    }
+    val anal = Path().apply {
+        moveTo(0.02f, 0.25f)
+        cubicTo(
+            0.00f, 0.40f,
+            -0.11f, 0.40f,
+            -0.18f, 0.25f,
+        )
+        lineTo(-0.11f, 0.24f)
+        cubicTo(
+            -0.07f, 0.33f,
+            -0.01f, 0.34f,
+            0.02f, 0.25f,
+        )
+        close()
+    }
+    val body = Path().apply {
+        moveTo(0.46f, 0f)
+        cubicTo(
+            0.40f, -0.13f,
+            0.22f, -0.245f,
+            0.00f, -0.235f,
+        )
+        cubicTo(
+            -0.13f, -0.225f,
+            -0.20f, -0.10f,
+            -0.21f, 0f,
+        )
+        cubicTo(
+            -0.20f, 0.10f,
+            -0.13f, 0.225f,
+            0.00f, 0.235f,
+        )
+        cubicTo(
+            0.22f, 0.245f,
+            0.40f, 0.13f,
+            0.46f, 0f,
+        )
+        close()
+    }
+    val bands = listOf(
+        unitBand(0.205f, 0.16f, 0.062f, 0.075f),
+        unitBand(0.015f, -0.020f, 0.055f, 0.068f),
+        unitBand(-0.135f, -0.155f, 0.034f, 0.044f),
+    )
+    val gill = Path().apply {
+        moveTo(0.20f, -0.16f)
+        cubicTo(
+            0.15f, -0.08f,
+            0.15f, 0.08f,
+            0.20f, 0.16f,
+        )
+    }
+    val pectoral = Path().apply {
+        moveTo(0.19f, 0.02f)
+        cubicTo(
+            0.12f, 0.10f,
+            0.05f, 0.17f,
+            -0.02f, 0.19f,
+        )
+        cubicTo(
+            0.04f, 0.10f,
+            0.11f, 0.03f,
+            0.19f, 0.02f,
+        )
+        close()
+    }
+    val mouth = Path().apply {
+        moveTo(0.455f, 0.005f)
+        quadraticTo(
+            0.415f, 0.045f,
+            0.365f, 0.035f,
+        )
+    }
+}
+
+private val fishPaths = FishPaths()
+private val fishPaints = HashMap<FishColors, FishPaints>()
+
+private fun paintsFor(
+    bodyColor: Color,
+    finColor: Color,
+    stripeColor: Color,
+    eyeColor: Color,
+    pupilColor: Color,
+): FishPaints {
+    val key = FishColors(
+        bodyColor.copy(alpha = 1f),
+        finColor.copy(alpha = 1f),
+        stripeColor.copy(alpha = 1f),
+        eyeColor.copy(alpha = 1f),
+        pupilColor.copy(alpha = 1f),
+    )
+    if (fishPaints.size >= 32) fishPaints.clear()
+    return fishPaints.getOrPut(key) { FishPaints(key) }
+}
+
+/**
  * A layered vector clownfish used by the Ocean focus ring and home aquarium.
  *
  * The silhouette is counter-shaded (darker back, pale belly), the caudal fin is
@@ -24,6 +241,9 @@ import kotlin.math.sin
  * with a specular highlight, and translucent pectoral/dorsal/anal fins give it
  * real fish proportions. Drawn in code so it scales cleanly, tints with the
  * theme, and allocates no bitmaps. The fish points along +x before rotation.
+ *
+ * Paths and derived paints are cached in unit coordinates; each frame only
+ * applies translate/scale/rotate transforms and per-color alphas.
  */
 fun DrawScope.drawOceanFish(
     center: Offset,
@@ -39,284 +259,146 @@ fun DrawScope.drawOceanFish(
     if (length <= 0f) return
 
     val bodyAlpha = bodyColor.alpha
-    val back = lerp(bodyColor, Color.Black, 0.20f).copy(alpha = bodyAlpha)
-    val belly = lerp(bodyColor, Color.White, 0.32f).copy(alpha = bodyAlpha)
-    val outline = lerp(bodyColor, Color.Black, 0.68f)
-        .copy(alpha = bodyAlpha * 0.78f)
-    val fin = finColor.copy(alpha = finColor.alpha * 0.92f)
-    val finLight = lerp(finColor, Color.White, 0.30f)
-        .copy(alpha = finColor.alpha * 0.85f)
-    val detailStroke = max(0.55f, length * 0.006f)
-    val outlineStroke = max(0.8f, length * 0.010f)
-
-    val tailSwing = sin(tailPhase) * 11f
-    val finFlutter = sin(tailPhase + 1.25f) * 12f
+    val finAlpha = finColor.alpha
+    val stripeAlpha = stripeColor.alpha
+    val eyeAlpha = eyeColor.alpha
+    val pupilAlpha = pupilColor.alpha
+    val paints = paintsFor(bodyColor, finColor, stripeColor, eyeColor, pupilColor)
+    val paths = fishPaths
+    // Stroke widths keep their pixel floors after the unit-scale transform.
+    val detailStroke = max(0.55f, length * 0.006f) / length
+    val outlineStroke = max(0.8f, length * 0.010f) / length
 
     withTransform({
         translate(center.x, center.y)
         // The default pivot is the canvas centre; after translating, the fish
-        // must rotate around its own nose-to-tail origin instead.
+        // must rotate and scale around its own nose-to-tail origin instead.
         rotate(rotationDegrees, pivot = Offset.Zero)
+        scale(length, length, pivot = Offset.Zero)
     }) {
         // Caudal fin: two swept lobes with a soft membrane and fin rays.
         withTransform({
-            rotate(tailSwing, pivot = Offset(-length * 0.20f, 0f))
+            rotate(sin(tailPhase) * 11f, pivot = Offset(-0.20f, 0f))
         }) {
-            val tail = Path().apply {
-                moveTo(-length * 0.21f, 0f)
-                cubicTo(
-                    -length * 0.29f, -length * 0.02f,
-                    -length * 0.40f, -length * 0.10f,
-                    -length * 0.48f, -length * 0.24f,
-                )
-                cubicTo(
-                    -length * 0.44f, -length * 0.06f,
-                    -length * 0.40f, -length * 0.015f,
-                    -length * 0.35f, 0f,
-                )
-                cubicTo(
-                    -length * 0.40f, length * 0.015f,
-                    -length * 0.44f, length * 0.06f,
-                    -length * 0.48f, length * 0.24f,
-                )
-                cubicTo(
-                    -length * 0.40f, length * 0.10f,
-                    -length * 0.29f, length * 0.02f,
-                    -length * 0.21f, 0f,
-                )
-                close()
-            }
-            drawPath(
-                path = tail,
-                brush = Brush.linearGradient(
-                    colors = listOf(finLight, fin),
-                    start = Offset(-length * 0.20f, -length * 0.20f),
-                    end = Offset(-length * 0.51f, length * 0.20f),
-                ),
-            )
+            drawPath(path = paths.tail, brush = paints.tailBrush, alpha = finAlpha)
             repeat(4) { ray ->
-                val y = (ray - 1.5f) * length * 0.055f
+                val y = (ray - 1.5f) * 0.055f
                 drawLine(
-                    color = outline.copy(alpha = outline.alpha * 0.35f),
-                    start = Offset(-length * 0.22f, 0f),
-                    end = Offset(-length * 0.48f, y * 1.55f),
+                    color = paints.outline35,
+                    start = Offset(-0.22f, 0f),
+                    end = Offset(-0.48f, y * 1.55f),
                     strokeWidth = detailStroke * 0.7f,
+                    alpha = bodyAlpha,
                 )
             }
             drawPath(
-                path = tail,
-                color = outline,
-                style = Stroke(width = detailStroke),
+                path = paths.tail,
+                color = paints.outline,
+                alpha = bodyAlpha,
+                style = Stroke(detailStroke),
             )
         }
 
         // Dorsal fin: a tall, slightly scalloped sail behind the body.
-        val dorsal = Path().apply {
-            moveTo(length * 0.15f, -length * 0.25f)
-            cubicTo(
-                length * 0.12f, -length * 0.45f,
-                -length * 0.04f, -length * 0.47f,
-                -length * 0.18f, -length * 0.26f,
-            )
-            lineTo(-length * 0.11f, -length * 0.24f)
-            cubicTo(
-                -length * 0.02f, -length * 0.39f,
-                length * 0.06f, -length * 0.38f,
-                length * 0.11f, -length * 0.24f,
-            )
-            close()
-        }
+        drawPath(path = paths.dorsal, brush = paints.dorsalBrush, alpha = finAlpha)
         drawPath(
-            path = dorsal,
-            brush = Brush.verticalGradient(
-                colors = listOf(finLight, fin),
-                startY = -length * 0.47f,
-                endY = -length * 0.24f,
-            ),
+            path = paths.dorsal,
+            color = paints.outline62,
+            alpha = bodyAlpha,
+            style = Stroke(detailStroke),
         )
-        drawPath(dorsal, outline.copy(alpha = outline.alpha * 0.62f), style = Stroke(detailStroke))
         repeat(4) { ray ->
-            val x = length * (0.09f - ray * 0.065f)
+            val x = 0.09f - ray * 0.065f
             drawLine(
-                color = outline.copy(alpha = outline.alpha * 0.28f),
-                start = Offset(x, -length * 0.255f),
-                end = Offset(x + length * 0.015f, -length * 0.42f),
+                color = paints.outline28,
+                start = Offset(x, -0.255f),
+                end = Offset(x + 0.015f, -0.42f),
                 strokeWidth = detailStroke * 0.6f,
+                alpha = bodyAlpha,
             )
         }
 
         // Anal fin under the rear body.
-        val anal = Path().apply {
-            moveTo(length * 0.02f, length * 0.25f)
-            cubicTo(
-                length * 0.00f, length * 0.40f,
-                -length * 0.11f, length * 0.40f,
-                -length * 0.18f, length * 0.25f,
-            )
-            lineTo(-length * 0.11f, length * 0.24f)
-            cubicTo(
-                -length * 0.07f, length * 0.33f,
-                -length * 0.01f, length * 0.34f,
-                length * 0.02f, length * 0.25f,
-            )
-            close()
-        }
+        drawPath(path = paths.anal, brush = paints.analBrush, alpha = finAlpha)
         drawPath(
-            path = anal,
-            brush = Brush.verticalGradient(
-                colors = listOf(fin, finLight),
-                startY = length * 0.25f,
-                endY = length * 0.40f,
-            ),
+            path = paths.anal,
+            color = paints.outline55,
+            alpha = bodyAlpha,
+            style = Stroke(detailStroke),
         )
-        drawPath(anal, outline.copy(alpha = outline.alpha * 0.55f), style = Stroke(detailStroke))
 
         // Body: deep oval with counter-shading.
-        val body = Path().apply {
-            moveTo(length * 0.46f, 0f)
-            cubicTo(
-                length * 0.40f, -length * 0.13f,
-                length * 0.22f, -length * 0.245f,
-                length * 0.00f, -length * 0.235f,
-            )
-            cubicTo(
-                -length * 0.13f, -length * 0.225f,
-                -length * 0.20f, -length * 0.10f,
-                -length * 0.21f, 0f,
-            )
-            cubicTo(
-                -length * 0.20f, length * 0.10f,
-                -length * 0.13f, length * 0.225f,
-                length * 0.00f, length * 0.235f,
-            )
-            cubicTo(
-                length * 0.22f, length * 0.245f,
-                length * 0.40f, length * 0.13f,
-                length * 0.46f, 0f,
-            )
-            close()
-        }
-        drawPath(
-            path = body,
-            brush = Brush.verticalGradient(
-                colors = listOf(back, bodyColor, belly),
-                startY = -length * 0.25f,
-                endY = length * 0.25f,
-            ),
-        )
+        drawPath(path = paths.body, brush = paints.bodyBrush, alpha = bodyAlpha)
 
         // Three white bands with a thin dark edge, clipped to the body.
-        clipPath(body) {
-            fun band(topX: Float, bottomX: Float, topWidth: Float, bottomWidth: Float) {
-                val path = Path().apply {
-                    moveTo(topX - topWidth / 2f, -length * 0.31f)
-                    cubicTo(
-                        topX + length * 0.012f - topWidth / 2f, -length * 0.10f,
-                        bottomX + length * 0.012f - bottomWidth / 2f, length * 0.10f,
-                        bottomX - bottomWidth / 2f, length * 0.31f,
-                    )
-                    lineTo(bottomX + bottomWidth / 2f, length * 0.31f)
-                    cubicTo(
-                        bottomX + length * 0.012f + bottomWidth / 2f, length * 0.10f,
-                        topX + length * 0.012f + topWidth / 2f, -length * 0.10f,
-                        topX + topWidth / 2f, -length * 0.31f,
-                    )
-                    close()
-                }
-                drawPath(path, stripeColor)
+        clipPath(paths.body) {
+            paths.bands.forEach { band ->
+                drawPath(path = band, color = paints.stripe, alpha = stripeAlpha)
                 drawPath(
-                    path,
-                    outline.copy(alpha = outline.alpha * 0.55f),
+                    path = band,
+                    color = paints.outline55,
+                    alpha = bodyAlpha,
                     style = Stroke(detailStroke * 1.15f),
                 )
             }
-
-            band(length * 0.205f, length * 0.16f, length * 0.062f, length * 0.075f)
-            band(length * 0.015f, -length * 0.020f, length * 0.055f, length * 0.068f)
-            band(-length * 0.135f, -length * 0.155f, length * 0.034f, length * 0.044f)
         }
 
         // Gill cover and a subtle lateral line.
-        val gill = Path().apply {
-            moveTo(length * 0.20f, -length * 0.16f)
-            cubicTo(
-                length * 0.15f, -length * 0.08f,
-                length * 0.15f, length * 0.08f,
-                length * 0.20f, length * 0.16f,
-            )
-        }
         drawPath(
-            gill,
-            outline.copy(alpha = outline.alpha * 0.45f),
+            path = paths.gill,
+            color = paints.outline45,
+            alpha = bodyAlpha,
             style = Stroke(detailStroke),
         )
 
         // Eye: sclera, iris ring, pupil, and a specular dot.
-        val eyeCenter = Offset(length * 0.305f, -length * 0.045f)
+        val eyeCenter = Offset(0.305f, -0.045f)
+        drawCircle(color = paints.eye, radius = 0.060f, center = eyeCenter, alpha = eyeAlpha)
         drawCircle(
-            color = eyeColor,
-            radius = length * 0.060f,
+            color = paints.outline55,
+            radius = 0.060f,
             center = eyeCenter,
-        )
-        drawCircle(
-            color = outline.copy(alpha = outline.alpha * 0.55f),
-            radius = length * 0.060f,
-            center = eyeCenter,
+            alpha = bodyAlpha,
             style = Stroke(detailStroke * 0.9f),
         )
         drawCircle(
-            color = pupilColor,
-            radius = length * 0.032f,
-            center = Offset(length * 0.318f, -length * 0.043f),
+            color = paints.pupil,
+            radius = 0.032f,
+            center = Offset(0.318f, -0.043f),
+            alpha = pupilAlpha,
         )
         drawCircle(
-            color = Color.White.copy(alpha = 0.85f * bodyAlpha),
-            radius = length * 0.011f,
-            center = Offset(length * 0.328f, -length * 0.058f),
+            color = paints.specular,
+            radius = 0.011f,
+            center = Offset(0.328f, -0.058f),
+            alpha = bodyAlpha,
         )
 
         // Pectoral fin in front of the body, fluttering independently.
         withTransform({
-            rotate(finFlutter, pivot = Offset(length * 0.18f, length * 0.05f))
+            rotate(sin(tailPhase + 1.25f) * 12f, pivot = Offset(0.18f, 0.05f))
         }) {
-            val pectoral = Path().apply {
-                moveTo(length * 0.19f, length * 0.02f)
-                cubicTo(
-                    length * 0.12f, length * 0.10f,
-                    length * 0.05f, length * 0.17f,
-                    -length * 0.02f, length * 0.19f,
-                )
-                cubicTo(
-                    length * 0.04f, length * 0.10f,
-                    length * 0.11f, length * 0.03f,
-                    length * 0.19f, length * 0.02f,
-                )
-                close()
-            }
+            drawPath(path = paths.pectoral, brush = paints.pectoralBrush, alpha = finAlpha)
             drawPath(
-                path = pectoral,
-                brush = Brush.linearGradient(
-                    colors = listOf(finLight, fin.copy(alpha = fin.alpha * 0.55f)),
-                    start = Offset(length * 0.19f, 0f),
-                    end = Offset(-length * 0.02f, length * 0.19f),
-                ),
+                path = paths.pectoral,
+                color = paints.outline35,
+                alpha = bodyAlpha,
+                style = Stroke(detailStroke * 0.8f),
             )
-            drawPath(pectoral, outline.copy(alpha = outline.alpha * 0.35f), style = Stroke(detailStroke * 0.8f))
         }
 
         // Mouth and a final body outline.
-        val mouth = Path().apply {
-            moveTo(length * 0.455f, length * 0.005f)
-            quadraticBezierTo(
-                length * 0.415f, length * 0.045f,
-                length * 0.365f, length * 0.035f,
-            )
-        }
         drawPath(
-            mouth,
-            outline.copy(alpha = outline.alpha * 0.75f),
+            path = paths.mouth,
+            color = paints.outline75,
+            alpha = bodyAlpha,
             style = Stroke(detailStroke),
         )
-        drawPath(body, outline, style = Stroke(outlineStroke))
+        drawPath(
+            path = paths.body,
+            color = paints.outline,
+            alpha = bodyAlpha,
+            style = Stroke(outlineStroke),
+        )
     }
 }

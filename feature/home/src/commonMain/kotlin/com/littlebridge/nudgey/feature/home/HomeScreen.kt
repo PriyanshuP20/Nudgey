@@ -5,7 +5,6 @@ import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidt
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import androidx.compose.animation.core.tween
-import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
@@ -183,13 +182,12 @@ fun HomeScreen(
 
     val homeBackdrop = rememberLayerBackdrop()
     val homeScroll = rememberScrollState()
-    val lowRam = LocalNudgeyLowRam.current
     val reduceMotion = rememberReduceMotion()
     val scrolling by remember { derivedStateOf { homeScroll.isScrollInProgress } }
-    // Keep the live glass while scrolling on normal devices. The flat fallback
-    // is only a low-RAM performance mode, and it stays opaque rather than
-    // letting the cards look transparent.
-    val simplifyGlass = scrolling && lowRam
+    // Backdrop sampling is expensive while the list moves. Swap to the flat,
+    // opaque glass only during scroll and restore live glass as soon as it
+    // stops; the ambient art stays mounted and merely fades via graphicsLayer.
+    val simplifyGlass = scrolling
 
     CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
