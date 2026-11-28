@@ -168,6 +168,7 @@ import com.littlebridge.nudgey.feature.notifications.NotificationsScreen
 import com.littlebridge.nudgey.feature.progress.ProgressDeepLink
 import com.littlebridge.nudgey.feature.progress.ProgressScreen
 import com.littlebridge.nudgey.feature.appgate.AppLimitsScreen
+import com.littlebridge.nudgey.navigation.AppRouteGate
 import com.littlebridge.nudgey.feature.settings.FocusModeSettingsScreen
 import com.littlebridge.nudgey.feature.settings.HelpScreen
 import com.littlebridge.nudgey.feature.settings.JournalScreen
@@ -359,6 +360,7 @@ private fun MainScaffold() {
     var showFeatureDiagnostics by remember { mutableStateOf(false) }
 
     val deepLinkController = koinInject<DeepLinkController>()
+    val appRouteGate = koinInject<AppRouteGate>()
     val deepLinkTarget by deepLinkController.pending.collectAsStateWithLifecycle()
     val featureFlags = koinInject<FeatureFlags>()
     val flagSnapshot by featureFlags.snapshot.collectAsStateWithLifecycle()
@@ -600,6 +602,41 @@ private fun MainScaffold() {
     }
     val startRoute = enabledRoutes.first()
 
+    fun isRouteAllowed(route: String): Boolean = when {
+        route.startsWith("mission/") -> missionsEnabled
+        route.startsWith("activities") -> activitiesEnabled
+        else -> when (route) {
+            AppRoute.Home.route -> homeEnabled
+            AppRoute.Today.route -> todayAvailable
+            AppRoute.Settings.route -> settingsEnabled
+            AppRoute.GuestUpgrade.route -> settingsEnabled
+            AppRoute.Focus.route -> focusEnabled
+            AppRoute.FocusSettings.route -> settingsEnabled && focusEnabled
+            AppRoute.Profile.route -> settingsEnabled
+            AppRoute.Journal.route -> settingsEnabled
+            AppRoute.Help.route -> settingsEnabled
+            AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
+            AppRoute.Missions.route -> missionsEnabled
+            AppRoute.Progress.route -> progressEnabled
+            AppRoute.Notifications.route -> notificationsEnabled
+            else -> false
+        }
+    }
+
+    LaunchedEffect(
+        homeEnabled,
+        todayAvailable,
+        settingsEnabled,
+        focusEnabled,
+        missionsEnabled,
+        progressEnabled,
+        activitiesEnabled,
+        notificationsEnabled,
+        appGateEnabled,
+    ) {
+        appRouteGate.update { route -> isRouteAllowed(route) }
+    }
+
     fun navigateToTopLevel(route: String) {
         navController.navigate(route) {
             popUpTo(navController.graph.startDestinationId) { saveState = true }
@@ -610,23 +647,7 @@ private fun MainScaffold() {
 
     LaunchedEffect(deepLinkTarget, homeEnabled, todayAvailable, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled, appGateEnabled) {
         val target = deepLinkTarget ?: return@LaunchedEffect
-        val allowed = when (target.route) {
-            AppRoute.Home.route -> homeEnabled
-            AppRoute.Today.route -> todayAvailable
-            AppRoute.Settings.route -> settingsEnabled
-            AppRoute.Focus.route -> focusEnabled
-            AppRoute.FocusSettings.route -> settingsEnabled && focusEnabled
-            AppRoute.Profile.route -> settingsEnabled
-            AppRoute.Journal.route -> settingsEnabled
-            AppRoute.Help.route -> settingsEnabled
-            AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
-            AppRoute.Missions.route -> missionsEnabled
-            AppRoute.Progress.route -> progressEnabled
-            AppRoute.ActivityLanding.route -> activitiesEnabled
-            AppRoute.ActivitiesAll.route -> activitiesEnabled
-            AppRoute.Notifications.route -> notificationsEnabled
-            else -> false
-        }
+        val allowed = isRouteAllowed(target.route)
         if (allowed) {
             if (target.route == AppRoute.Progress.route) {
                 progressDeepLink = when (target.arguments["destination"]) {
@@ -645,26 +666,7 @@ private fun MainScaffold() {
 
     LaunchedEffect(currentRoute, homeEnabled, todayAvailable, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled, appGateEnabled, startRoute) {
         if (currentRoute == null) return@LaunchedEffect
-        val allowed = when {
-            currentRoute.startsWith("mission/") -> missionsEnabled
-            currentRoute.startsWith("activities") -> activitiesEnabled
-            currentRoute == AppRoute.Notifications.route -> notificationsEnabled
-            else -> when (currentRoute) {
-                AppRoute.Home.route -> homeEnabled
-                AppRoute.Today.route -> todayAvailable
-                AppRoute.Settings.route -> settingsEnabled
-                AppRoute.GuestUpgrade.route -> settingsEnabled
-                AppRoute.Focus.route -> focusEnabled
-                AppRoute.FocusSettings.route -> settingsEnabled && focusEnabled
-                AppRoute.Profile.route -> settingsEnabled
-                AppRoute.Journal.route -> settingsEnabled
-                AppRoute.Help.route -> settingsEnabled
-                AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
-                AppRoute.Missions.route -> missionsEnabled
-                AppRoute.Progress.route -> progressEnabled
-                else -> false
-            }
-        }
+        val allowed = isRouteAllowed(currentRoute)
         if (!allowed) {
             navController.navigate(startRoute) {
                 popUpTo(0) { inclusive = true }

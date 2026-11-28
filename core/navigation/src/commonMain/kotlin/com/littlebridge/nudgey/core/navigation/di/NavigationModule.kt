@@ -6,5 +6,5 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 val navigationModule: Module = module {
-    single<DeepLinkResolver> { DefaultDeepLinkResolver() }
+    single<DeepLinkResolver> { DefaultDeepLinkResolver(gate = get()) }
 }
