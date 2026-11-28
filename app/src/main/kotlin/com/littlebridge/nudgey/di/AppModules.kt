@@ -132,7 +132,8 @@ import org.koin.dsl.module
  */
 private val platformModule: Module = module {
     single<LocaleTagProvider> { AndroidLocaleTagProvider(get()) }
-    single<DeepLinkGate> { AppRouteGate() }
+    single<AppRouteGate> { AppRouteGate() }
+    single<DeepLinkGate> { get<AppRouteGate>() }
     single { AppHealthController(get(), get(), get(), get(), get()) }
     single<ActivitySessionAnchorStore> { SharedPreferencesActivitySessionAnchorStore(androidContext()) }
     single { AppEnvironment(BuildConfig.DEBUG) }
