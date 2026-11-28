@@ -64,6 +64,9 @@ class FocusViewModel(
     private var keepRequested = false
     private var collectingStartRequests = false
 
+    /** A start request received while the completion glow is still running. */
+    private var startRequestAfterCompletion = false
+
     init {
         viewModelScope.launch { initialize() }
     }
@@ -462,31 +465,61 @@ class FocusViewModel(
         collectingStartRequests = true
         viewModelScope.launch {
             startRequests.requests.collect {
-                if (_uiState.value.phase == FocusPhase.COMPLETING) return@collect
-                if (_uiState.value.phase == FocusPhase.BREAK) {
-                    breakTickerJob?.cancel()
-                    runCatching { breakManager.clear() }
-                    runCatching { system.cancelBreakReminder() }
+                if (_uiState.value.phase == FocusPhase.COMPLETING) {
+                    // A notification "Start another" tap can arrive during the
+                    // completion glow. Hold it until the phase settles instead
+                    // of dropping it or restarting the timer mid-glow.
+                    startRequestAfterCompletion = true
+                    return@collect
                 }
-                tickerJob?.cancel()
-                if (_uiState.value.hasActiveSession) {
-                    startTicker()
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            phase = FocusPhase.READY,
-                            completedSession = null,
-                            stats = FocusStats(),
-                            intention = "",
-                            energy = null,
-                            reflectionMood = null,
-                            reflectionTag = null,
-                            error = null,
-                            endSessionDialogVisible = false,
-                            permissionDialog = null,
-                        )
-                    }
-                }
+                applyStartRequest()
+            }
+        }
+    }
+
+    /**
+     * Applies a start request that arrived while the completion glow was
+     * running. Called only after the phase has settled to COMPLETED or BREAK.
+     */
+    private suspend fun applyPendingStartRequest() {
+        if (!startRequestAfterCompletion) return
+        startRequestAfterCompletion = false
+        applyStartRequest()
+    }
+
+    /** Prepares the focus screen for a new session after a start request. */
+    private suspend fun applyStartRequest() {
+        startRequests.consumePendingDuration()?.let { minutes ->
+            _uiState.update {
+                it.copy(
+                    durationMinutes = minutes,
+                    remainingMillis = minutes * 60_000L,
+                    focusPreset = FocusPreset.from(minutes, it.shortBreakMinutes),
+                )
+            }
+        }
+        if (_uiState.value.phase == FocusPhase.BREAK) {
+            breakTickerJob?.cancel()
+            runCatching { breakManager.clear() }
+            runCatching { system.cancelBreakReminder() }
+        }
+        tickerJob?.cancel()
+        if (_uiState.value.hasActiveSession) {
+            startTicker()
+        } else {
+            _uiState.update {
+                it.copy(
+                    phase = FocusPhase.READY,
+                    completedSession = null,
+                    stats = FocusStats(),
+                    intention = "",
+                    energy = null,
+                    reflectionMood = null,
+                    reflectionTag = null,
+                    error = null,
+                    endSessionDialogVisible = false,
+                    permissionDialog = null,
+                )
             }
         }
     }
@@ -601,6 +634,7 @@ class FocusViewModel(
         } else {
             _uiState.update { it.copy(phase = FocusPhase.COMPLETED) }
         }
+        applyPendingStartRequest()
     }
 
     private suspend fun showPendingCompletion(session: CompletedFocusSession) {

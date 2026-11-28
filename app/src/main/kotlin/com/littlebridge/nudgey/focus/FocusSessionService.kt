@@ -11,6 +11,7 @@ import androidx.core.app.ServiceCompat
 import com.littlebridge.nudgey.audio.SoundscapePlayer
 import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
 import com.littlebridge.nudgey.core.domain.backup.LiveSessionStopper
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
@@ -147,10 +148,16 @@ class FocusSessionService : Service(), KoinComponent {
 
     private suspend fun completeDueSession() {
         val completion = runCatching { sessionManager.sync() }.getOrNull()
+        val prefs = runCatching { preferences.load() }.getOrNull()
+        // Match the in-app completion path: a background completion must also
+        // tear down the reminder and clear the persisted "keep in focus" opt-in,
+        // otherwise the toggle stays stale after the session ends.
+        systemController.stopFocusReminder()
         systemController.restoreNotificationSilencing()
-        if (!preferences.load().autoStartBreak) {
-            systemController.scheduleBreakReminder(preferences.load().shortBreakMinutes)
+        if (prefs != null && !prefs.autoStartBreak) {
+            systemController.scheduleBreakReminder(prefs.shortBreakMinutes)
         }
+        resetKeepMeInFocus(prefs)
         if (completion != null) {
             notificationFactory.postCompletion(completion.session, completion.stats)
             return
@@ -162,6 +169,20 @@ class FocusSessionService : Service(), KoinComponent {
         val stats = runCatching { repository.statsFor(pending.completedEpochDay) }
             .getOrDefault(FocusStats())
         notificationFactory.postCompletion(pending, stats)
+    }
+
+    /**
+     * Clears the persisted opt-in through [FocusPreferencesRepository.save],
+     * which enqueues the change for sync. [FocusPreferencesRepository.setKeepMeInFocus]
+     * writes locally only, so it is used just as a fallback when a fresh
+     * preferences snapshot is unavailable.
+     */
+    private suspend fun resetKeepMeInFocus(prefs: FocusPreferences?) {
+        if (prefs != null && prefs.keepMeInFocus) {
+            val saved = runCatching { preferences.save(prefs.copy(keepMeInFocus = false)) }
+            if (saved.isSuccess) return
+        }
+        runCatching { preferences.setKeepMeInFocus(false) }
     }
 
     private fun notificationForCurrentState(): Notification {

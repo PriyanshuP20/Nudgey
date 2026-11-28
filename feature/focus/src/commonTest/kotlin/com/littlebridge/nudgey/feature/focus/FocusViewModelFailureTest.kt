@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -82,10 +83,58 @@ class FocusViewModelFailureTest {
         viewModel.viewModelScope.cancel()
     }
 
+    @Test
+    fun `start request during completion glow is applied after the glow settles`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = TestClock()
+        val repository = TestRepository(clock)
+        val startRequests = FocusStartRequests()
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = TestPreferences(),
+            system = TestSystem(),
+            analytics = TestAnalytics(),
+            startRequests = startRequests,
+            notificationHistory = TestNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+        runCurrent()
+
+        clock.advance(61_000L)
+        viewModel.pauseOrResume()
+        runCurrent()
+
+        assertEquals(FocusPhase.COMPLETING, viewModel.uiState.value.phase)
+
+        startRequests.requestStart(durationMinutes = 40)
+        runCurrent()
+
+        // The queued request must not be applied mid-glow.
+        assertEquals(FocusPhase.COMPLETING, viewModel.uiState.value.phase)
+        assertEquals(1, viewModel.uiState.value.durationMinutes)
+
+        advanceTimeBy(700L)
+        runCurrent()
+
+        assertEquals(FocusPhase.READY, viewModel.uiState.value.phase)
+        assertEquals(40, viewModel.uiState.value.durationMinutes)
+        assertEquals(40 * 60_000L, viewModel.uiState.value.remainingMillis)
+        viewModel.viewModelScope.cancel()
+    }
+
     private class TestClock : FocusSessionClock {
-        override fun elapsedRealtimeMillis(): Long = 1_700_000_000_000L
-        override fun epochMillis(): Long = 1_700_000_000_000L
+        private var elapsed = 1_700_000_000_000L
+        private var epoch = 1_700_000_000_000L
+
+        override fun elapsedRealtimeMillis(): Long = elapsed
+        override fun epochMillis(): Long = epoch
         override fun localEpochDay(): Long = 20_000L
+
+        fun advance(millis: Long) {
+            elapsed += millis
+            epoch += millis
+        }
     }
 
     private class TestRepository(clock: TestClock) : FocusRepository, BreakRepository {
