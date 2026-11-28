@@ -197,17 +197,33 @@ class AppGateMonitorService : Service(), KoinComponent {
                 AppGateAction.NONE -> 0L
             }
             if (now - (lastShown[rule.packageName] ?: 0L) < cooldown) return@forEach
+            launchOverlay(rule, action, usedMinutes)
             val limitKey = "limit:$today:${rule.packageName}"
             if (notifiedPackages.add(limitKey)) {
-                notificationService.notify(
-                    id = NOTIFICATION_LIMIT_ID + rule.packageName.hashCode(),
-                    title = getString(R.string.app_gate_limit_notification_title, rule.appLabel),
-                    body = getString(R.string.app_gate_limit_notification_body, rule.dailyLimitMinutes),
-                    deepLink = "nudgey://app-limits",
-                    kind = NotificationKind.APP_LIMITS,
-                )
+                val notifyLimit = {
+                    notificationService.notify(
+                        id = NOTIFICATION_LIMIT_ID + rule.packageName.hashCode(),
+                        title = getString(R.string.app_gate_limit_notification_title, rule.appLabel),
+                        body = getString(R.string.app_gate_limit_notification_body, rule.dailyLimitMinutes),
+                        deepLink = "nudgey://app-limits",
+                        kind = NotificationKind.APP_LIMITS,
+                    )
+                }
+                if (AppGateOverlayState.isVisibleFor(rule.packageName)) {
+                    // The overlay is the intervention; hold the heads-up until it
+                    // is gone so the user is not interrupted twice. The service
+                    // scope is cancelled on destroy, so this never outlives it.
+                    scope.launch {
+                        delay(LIMIT_NOTIFICATION_DELAY_MS)
+                        if (scope.isActive && !AppGateOverlayState.isVisibleFor(rule.packageName)) {
+                            notifyLimit()
+                        }
+                    }
+                } else {
+                    // No overlay to interrupt with (for example launch failed).
+                    notifyLimit()
+                }
             }
-            launchOverlay(rule, action, usedMinutes)
             lastShown[rule.packageName] = now
             if (action == AppGateAction.OPEN_PAUSE) {
                 runCatching { repository.setPauseUntil(rule.packageName, now + PAUSE_COOLDOWN_MS) }
@@ -308,5 +324,7 @@ class AppGateMonitorService : Service(), KoinComponent {
         private const val TEN_MINUTES = 10
         private const val NOTIFICATION_TEN_MIN_ID = 4400
         private const val NOTIFICATION_LIMIT_ID = 4500
+        // Follow-up reminder after the pause overlay is dismissed.
+        private const val LIMIT_NOTIFICATION_DELAY_MS = 20_000L
     }
 }

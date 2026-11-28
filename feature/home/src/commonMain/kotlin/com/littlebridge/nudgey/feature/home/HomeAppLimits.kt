@@ -48,10 +48,13 @@ import com.kashif_e.backdrop.Backdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
+import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.app_gate_pause_body
+import com.littlebridge.nudgey.localization.app_gate_pause_choice
 import com.littlebridge.nudgey.localization.app_limits_limit_reached
 import com.littlebridge.nudgey.localization.app_limits_rules_count
 import com.littlebridge.nudgey.localization.app_limits_rules_count_one
@@ -65,8 +68,21 @@ import org.jetbrains.compose.resources.stringResource
 private const val MAX_VISIBLE_APPS = 3
 
 /**
- * Discovery card for App limits. It is intentionally passive: it only appears
- * once a rule exists and opens the full rules screen on tap.
+ * Pure context check so the discovery card can be tested without Compose. Low
+ * mood or a met daily goal are the two moments when an outcome-framed message
+ * is useful; otherwise the card stays quiet and mechanical.
+ */
+internal fun shouldSurfaceAppLimitsOutcome(
+    checkInMood: DailyMood?,
+    sessionsToday: Int,
+    dailyGoalSessions: Int,
+): Boolean = checkInMood == DailyMood.LOW ||
+    (dailyGoalSessions > 0 && sessionsToday >= dailyGoalSessions)
+
+/**
+ * Discovery card for App limits. It is always available when the feature is on,
+ * but it only speaks to outcomes when the user's context makes that relevant.
+ * Tap always opens the full rules screen.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -79,6 +95,9 @@ fun HomeAppLimitsCard(
     modifier: Modifier = Modifier,
     apps: List<String> = emptyList(),
     showUsageStats: Boolean = true,
+    checkInMood: DailyMood? = null,
+    sessionsToday: Int = 0,
+    dailyGoalSessions: Int = 4,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -89,7 +108,24 @@ fun HomeAppLimitsCard(
         ((totalMinutes - remainingMinutes).toFloat() / totalMinutes).coerceIn(0f, 1f)
     }
     val limitReached = remainingMinutes <= 0
-    val art = if (theme.isDark) themePainterOrNull(ThemeAssetSlot.APP_LIMITS_HERO) else null
+    val outcomeFocused = shouldSurfaceAppLimitsOutcome(
+        checkInMood = checkInMood,
+        sessionsToday = sessionsToday,
+        dailyGoalSessions = dailyGoalSessions,
+    )
+    // Outcome moments get the stronger glass and hero art; otherwise the card
+    // stays a quiet capability hint and does not compete with focus content.
+    val tintAlpha = if (outcomeFocused) 0.48f else 0.26f
+    val art = if (outcomeFocused && theme.isDark) {
+        themePainterOrNull(ThemeAssetSlot.APP_LIMITS_HERO)
+    } else {
+        null
+    }
+    val subtitle = when {
+        checkInMood == DailyMood.LOW -> stringResource(Res.string.app_gate_pause_body)
+        outcomeFocused -> stringResource(Res.string.app_gate_pause_choice)
+        else -> stringResource(Res.string.home_app_limits_subtitle)
+    }
     val visibleApps = apps.filter { it.isNotBlank() }.distinct().take(MAX_VISIBLE_APPS)
     val hiddenApps = (apps.filter { it.isNotBlank() }.distinct().size - visibleApps.size)
         .coerceAtLeast(0)
@@ -100,8 +136,8 @@ fun HomeAppLimitsCard(
             .nudgeyGlassSurface(
                 backdrop = backdrop,
                 shape = shape,
-                tintTop = palette.glassTintTop.copy(alpha = 0.44f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
+                tintTop = palette.glassTintTop.copy(alpha = tintAlpha),
+                tintBottom = palette.glassTintBottom.copy(alpha = tintAlpha),
                 blurRadius = 10.dp,
                 lensHeight = 14.dp,
                 lensAmount = 18.dp,
@@ -139,7 +175,7 @@ fun HomeAppLimitsCard(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = stringResource(Res.string.home_app_limits_subtitle),
+                            text = subtitle,
                             style = MaterialTheme.typography.labelMedium.copy(lineHeight = 15.sp),
                             color = palette.textMid,
                             maxLines = if (compact) 3 else 2,

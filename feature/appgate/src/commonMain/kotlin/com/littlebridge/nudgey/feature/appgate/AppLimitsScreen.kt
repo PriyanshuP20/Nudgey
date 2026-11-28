@@ -1,5 +1,8 @@
 package com.littlebridge.nudgey.feature.appgate
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +55,6 @@ import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,9 +68,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -83,14 +88,17 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.ErrorState
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
+import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyGlassPulse
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -477,10 +485,24 @@ private fun EmptyHero() {
     val theme = nudgeyTheme()
     val palette = theme.palette
     val art = if (theme.isDark) themePainterOrNull(ThemeAssetSlot.APP_LIMITS_HERO) else null
+    // One-shot reveal; nudgeyTween snaps to the settled state for reduced motion.
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val entrance by animateFloatAsState(
+        targetValue = if (entered) 1f else 0.92f,
+        animationSpec = nudgeyTween(NudgeyMotion.Emphasized, easing = NudgeyMotion.EnterEasing),
+        label = "appLimitsHeroEntrance",
+    )
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(230.dp),
+            .height(230.dp)
+            .graphicsLayer {
+                alpha = entrance
+                val scale = 0.96f + 0.04f * entrance
+                scaleX = scale
+                scaleY = scale
+            },
         contentAlignment = Alignment.Center,
     ) {
         val compact = maxWidth < 420.dp
@@ -499,18 +521,10 @@ private fun EmptyHero() {
                     .alpha(0.55f),
             )
         }
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 6.dp)
-                .size(width = 210.dp, height = 30.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(palette.accent.copy(alpha = 0.16f), Color.Transparent),
-                    ),
-                    CircleShape,
-                ),
-        )
+        // Reuses the shared pulse component; no new ambient loop is authored here.
+        Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)) {
+            NudgeyGlassPulse(size = 12.dp)
+        }
         Box(
             modifier = Modifier
                 .size(if (compact) 150.dp else 180.dp)
@@ -971,9 +985,16 @@ private fun AppLimitRuleCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.glassTintTop.copy(alpha = 0.55f))
-            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), shape)
+            .nudgeyStaticGlass(
+                shape = shape,
+                tintTop = palette.glassTintTop.copy(alpha = 0.62f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.58f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(palette.glassBorderTop, palette.glassBorderBottom),
+                ),
+                shadowRadius = 14.dp,
+                sheenAlpha = palette.glassSheen.alpha,
+            )
             .clickable(role = Role.Button, onClick = onOpen)
             .padding(NudgeySpacing.Large)
             .testTag("app_limit_${rule.packageName}"),
@@ -1004,9 +1025,9 @@ private fun AppLimitRuleCard(
                     color = palette.textMid,
                 )
             }
-            Switch(
+            LimitSwitchIndicator(
                 checked = rule.enabled,
-                onCheckedChange = onToggle,
+                onToggle = onToggle,
                 modifier = Modifier.testTag("app_limit_enabled_${rule.packageName}"),
             )
         }
@@ -1018,15 +1039,29 @@ private fun AppLimitRuleCard(
                 .clip(RoundedCornerShape(3.dp))
                 .background(palette.glassBorderBottom),
         ) {
-            val fraction = if (rule.dailyLimitMinutes <= 0) 0f else {
+            val targetFraction = if (rule.dailyLimitMinutes <= 0) 0f else {
                 (usageMinutes.toFloat() / rule.dailyLimitMinutes).coerceIn(0f, 1f)
             }
+            val fraction by animateFloatAsState(
+                targetValue = targetFraction,
+                animationSpec = nudgeyTween(NudgeyMotion.Standard),
+                label = "appLimitUsageFill",
+            )
+            val fillColor by animateColorAsState(
+                targetValue = when {
+                    targetFraction >= 1f -> palette.danger
+                    targetFraction >= 0.8f -> palette.accentSecondary
+                    else -> palette.accent
+                },
+                animationSpec = nudgeyTween(NudgeyMotion.Standard),
+                label = "appLimitUsageColor",
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction)
                     .height(5.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(if (fraction >= 1f) palette.danger else palette.accent),
+                    .background(fillColor),
             )
         }
         Spacer(modifier = Modifier.height(7.dp))
@@ -1068,6 +1103,56 @@ private fun AppLimitRuleCard(
                 color = if (left == 0) palette.danger else palette.textMid,
             )
         }
+    }
+}
+
+@Composable
+private fun LimitSwitchIndicator(
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Mirrors SettingsSwitchIndicator: same colour/thumb vocabulary and the same
+    // toggleable Switch semantics, without importing an internal settings symbol.
+    val palette = nudgeyTheme().palette
+    val track by animateColorAsState(
+        targetValue = if (checked) palette.accent else palette.glassTintBottom,
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
+        label = "appLimitSwitchTrack",
+    )
+    val border by animateColorAsState(
+        targetValue = if (checked) palette.accent.copy(alpha = 0.75f) else palette.glassBorderTop,
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
+        label = "appLimitSwitchBorder",
+    )
+    val offset by animateDpAsState(
+        targetValue = if (checked) 24.dp else 3.dp,
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
+        label = "appLimitSwitchThumb",
+    )
+    Box(
+        modifier = modifier
+            .width(52.dp)
+            .height(30.dp)
+            .clip(CircleShape)
+            .background(track)
+            .border(1.dp, border, CircleShape)
+            .nudgeyFocusRing(CircleShape)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onToggle),
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = offset, y = 3.dp)
+                .size(24.dp)
+                .shadow(
+                    elevation = if (checked) 6.dp else 2.dp,
+                    shape = CircleShape,
+                    ambientColor = palette.accent.copy(alpha = 0.35f),
+                    spotColor = palette.accent.copy(alpha = 0.35f),
+                )
+                .clip(CircleShape)
+                .background(palette.textHigh),
+        )
     }
 }
 
@@ -1316,9 +1401,9 @@ private fun AppLimitEditorOverlay(
                             color = palette.textMid,
                         )
                     }
-                    Switch(
+                    LimitSwitchIndicator(
                         checked = openPause,
-                        onCheckedChange = { openPause = it },
+                        onToggle = { openPause = it },
                         modifier = Modifier.testTag("app_limit_open_pause"),
                     )
                 }

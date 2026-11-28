@@ -270,6 +270,9 @@ fun HomeScreen(
                                     onClick = onAppLimitsClick,
                                     backdrop = homeBackdrop,
                                     showUsageStats = appLimitsCount > 0,
+                                    checkInMood = checkInMood,
+                                    sessionsToday = sessionsToday,
+                                    dailyGoalSessions = dailyGoalSessions,
                                 )
                             }
                         }
@@ -323,6 +326,9 @@ fun HomeScreen(
                             onClick = onAppLimitsClick,
                             backdrop = homeBackdrop,
                             showUsageStats = appLimitsCount > 0,
+                            checkInMood = checkInMood,
+                            sessionsToday = sessionsToday,
+                            dailyGoalSessions = dailyGoalSessions,
                         )
                     }
                     if (showTideReset) {
