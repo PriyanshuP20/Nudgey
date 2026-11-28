@@ -1415,4 +1415,5 @@ Existing data is kept and duplicates are skipped. Nothing is deleted.</string>
     <string name="settings_support_subtitle">littlebridge.team@gmail.com</string>
     <string name="settings_legal_privacy_title">Privacy Policy</string>
     <string name="settings_legal_privacy_subtitle">How your data is stored and handled</string>
+    <string name="settings_avatar_save_failed">Could not save that photo.</string>
 </resources>

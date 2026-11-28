@@ -116,6 +116,7 @@ import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
+import com.littlebridge.nudgey.core.common.AppDispatchers
 import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.common.ConnectivityMonitor
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
@@ -404,11 +405,20 @@ private fun MainScaffold() {
         focusRepository.observeCompletedSessions()
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val focusTodayEpochDay = focusClock.localEpochDay()
-    val focusStats = remember(completedFocusSessions, focusTodayEpochDay) {
-        FocusStatsCalculator.calculate(completedFocusSessions, focusTodayEpochDay)
+    val dispatchers = koinInject<AppDispatchers>()
+    var focusStats by remember {
+        mutableStateOf(FocusStatsCalculator.calculate(emptyList(), focusTodayEpochDay))
     }
-    val bestStreakDays = remember(completedFocusSessions) {
-        FocusStatsCalculator.longestStreak(completedFocusSessions)
+    var bestStreakDays by remember { mutableIntStateOf(0) }
+    LaunchedEffect(completedFocusSessions, focusTodayEpochDay) {
+        val sessions = completedFocusSessions
+        val day = focusTodayEpochDay
+        val (stats, streak) = withContext(dispatchers.default) {
+            FocusStatsCalculator.calculate(sessions, day) to
+                FocusStatsCalculator.longestStreak(sessions)
+        }
+        focusStats = stats
+        bestStreakDays = streak
     }
     var dndAccessGranted by remember {
         mutableStateOf(focusSystemController.canSilenceNotifications())
@@ -428,8 +438,10 @@ private fun MainScaffold() {
             streakDays = focusStats.streakDays,
             focusMinutesToday = focusStats.minutesToday,
         )
-        TideWidgetStore.save(widgetContext, snapshot)
-        TideWidgetProvider.refresh(widgetContext)
+        withContext(dispatchers.io) {
+            TideWidgetStore.save(widgetContext, snapshot)
+            TideWidgetProvider.refresh(widgetContext)
+        }
     }
     LaunchedEffect(currentRoute) {
         if (currentRoute == AppRoute.Home.route) {
@@ -482,6 +494,7 @@ private fun MainScaffold() {
         enabledAppGateRules.map { it.appLabel }
     }
     val comingSoonMessage = stringResource(Res.string.home_coming_soon)
+    val avatarSaveFailedMessage = stringResource(Res.string.settings_avatar_save_failed)
     val allCaughtUpMessage = stringResource(Res.string.home_all_caught_up)
     val exportFailedMessage = stringResource(Res.string.settings_export_failed)
     val dataDeletedMessage = stringResource(Res.string.settings_data_deleted)
@@ -499,7 +512,12 @@ private fun MainScaffold() {
             val userId = (authRepository.authState.value as? AuthState.Authenticated)
                 ?.session?.user?.id
             if (!userId.isNullOrBlank()) {
-                scope.launch { profileAvatarStore.save(userId, uri.toString()) }
+                scope.launch {
+                    val saved = profileAvatarStore.save(userId, uri.toString())
+                    if (saved == null) {
+                        snackbarHostState.showSnackbar(avatarSaveFailedMessage)
+                    }
+                }
             }
         }
     }
@@ -906,11 +924,18 @@ private fun MainScaffold() {
                             }
                         },
                         onDismiss = {
-                            OnboardingPreferences.dismissToday(context, focusTodayEpochDay)
-                            todayDismissedEpochDay = focusTodayEpochDay
-                            navController.navigate(AppRoute.Home.route) {
-                                popUpTo(AppRoute.Today.route) { inclusive = true }
-                                launchSingleTop = true
+                            val target = enabledRoutes.firstOrNull { it != AppRoute.Today.route }
+                            if (target != null) {
+                                OnboardingPreferences.dismissToday(context, focusTodayEpochDay)
+                                todayDismissedEpochDay = focusTodayEpochDay
+                                navController.navigate(target) {
+                                    popUpTo(AppRoute.Today.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            } else {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(comingSoonMessage)
+                                }
                             }
                         },
                         bottomContentPadding = contentBottomPadding,

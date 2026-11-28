@@ -1408,4 +1408,5 @@
     <string name="settings_support_subtitle">littlebridge.team@gmail.com</string>
     <string name="settings_legal_privacy_title">गोपनीयता नीति</string>
     <string name="settings_legal_privacy_subtitle">आपका डेटा कैसे संग्रहीत और संभाला जाता है</string>
+    <string name="settings_avatar_save_failed">वह फ़ोटो सेव नहीं हो सकी।</string>
 </resources>

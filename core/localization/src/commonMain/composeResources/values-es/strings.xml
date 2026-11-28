@@ -1405,4 +1405,5 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="settings_support_subtitle">littlebridge.team@gmail.com</string>
     <string name="settings_legal_privacy_title">Política de privacidad</string>
     <string name="settings_legal_privacy_subtitle">Cómo se guardan y tratan tus datos</string>
+    <string name="settings_avatar_save_failed">No se pudo guardar esa foto.</string>
 </resources>
