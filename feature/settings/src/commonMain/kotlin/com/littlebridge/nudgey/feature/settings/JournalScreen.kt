@@ -2,12 +2,12 @@ package com.littlebridge.nudgey.feature.settings
 
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -48,7 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
-import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStateEntrance
+import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeySkeletonList
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.focus.FocusJournalEntry
@@ -60,6 +61,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+
+private const val JournalSkeletonCards = 3
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -191,15 +194,13 @@ fun JournalScreen(
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             if (isLoading) {
-                Box(
+                NudgeySkeletonList(
+                    count = JournalSkeletonCards,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = NudgeySpacing.XXLarge)
                         .testTag("journal_loading"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    NudgeyCircularLoader()
-                }
+                )
             } else if (entries.isEmpty()) {
                 // An empty filtered result is not an empty journal; offer a way back.
                 val filteredOut = filters.hasActiveFilters()
@@ -214,7 +215,7 @@ fun JournalScreen(
                     ),
                     slot = ThemeAssetSlot.RECOMMENDATION_JOURNAL,
                     fallbackArt = SettingsRes.drawable.settings_hero_bell,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().nudgeyStateEntrance(),
                     compact = true,
                     actionLabel = if (filteredOut) {
                         stringResource(Res.string.activity_clear_filters)
@@ -281,19 +282,35 @@ private fun JournalFilterChip(
     testTag: String? = null,
 ) {
     val shape = NudgeyRadius.PillShape
+    val background by animateColorAsState(
+        targetValue = if (selected) {
+            nudgeySemanticColors().lime.copy(alpha = 0.18f)
+        } else {
+            nudgeySemanticColors().glassSoft.copy(alpha = 0.24f)
+        },
+        animationSpec = settingsSelectionSpec(),
+        label = "journalFilterBackground",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) {
+            nudgeySemanticColors().lime.copy(alpha = 0.55f)
+        } else {
+            nudgeySemanticColors().borderSoft
+        },
+        animationSpec = settingsSelectionSpec(),
+        label = "journalFilterBorder",
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) nudgeySemanticColors().text else nudgeySemanticColors().textMuted,
+        animationSpec = settingsSelectionSpec(),
+        label = "journalFilterText",
+    )
     Row(
         modifier = Modifier
             .heightIn(min = 40.dp)
             .clip(shape)
-            .background(
-                if (selected) nudgeySemanticColors().lime.copy(alpha = 0.18f)
-                else nudgeySemanticColors().glassSoft.copy(alpha = 0.24f),
-            )
-            .border(
-                1.dp,
-                if (selected) nudgeySemanticColors().lime.copy(alpha = 0.55f) else nudgeySemanticColors().borderSoft,
-                shape,
-            )
+            .background(background)
+            .border(1.dp, borderColor, shape)
             .selectableChip(selected = selected, label = label, onClick = onClick)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .padding(horizontal = NudgeySpacing.Medium, vertical = 8.dp),
@@ -302,7 +319,7 @@ private fun JournalFilterChip(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (selected) nudgeySemanticColors().text else nudgeySemanticColors().textMuted,
+            color = textColor,
             maxLines = 1,
         )
     }

@@ -2,6 +2,8 @@ package com.littlebridge.nudgey.feature.settings
 
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -62,6 +64,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -75,7 +78,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStateEntrance
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -89,6 +94,7 @@ import com.littlebridge.nudgey.core.domain.profile.OceanCompanion
 import com.littlebridge.nudgey.core.domain.profile.companionIsThriving
 import com.littlebridge.nudgey.core.domain.profile.companionLiftDp
 import com.littlebridge.nudgey.localization.*
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -248,7 +254,7 @@ private fun ProfileHistoryCard(
                 SettingsIconTile(
                     icon = Icons.Outlined.History,
                     tint = nudgeySemanticColors().blue,
-                    container = Color(0xFF1A2D45),
+                    container = nudgeySemanticColors().blue.copy(alpha = 0.14f),
                 )
                 Column(modifier = Modifier.padding(start = NudgeySpacing.Medium).weight(1f)) {
                     Text(
@@ -277,6 +283,7 @@ private fun ProfileHistoryCard(
             if (sessions.isEmpty()) {
                 Text(
                     text = stringResource(Res.string.profile_history_empty),
+                    modifier = Modifier.nudgeyStateEntrance(),
                     style = MaterialTheme.typography.bodySmall,
                     color = nudgeySemanticColors().textMuted,
                 )
@@ -656,24 +663,30 @@ private fun CompanionChoice(
         OceanCompanion.MANTA -> "profile_companion_manta"
         OceanCompanion.TURTLE -> "profile_companion_turtle"
     }
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
+    val background by animateColorAsState(
+        targetValue = if (selected) palette.accent.copy(alpha = 0.16f) else Color.Transparent,
+        animationSpec = settingsSelectionSpec(),
+        label = "companionSelectionBackground",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) palette.accent.copy(alpha = 0.55f) else Color.Transparent,
+        animationSpec = settingsSelectionSpec(),
+        label = "companionSelectionBorder",
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) nudgeySemanticColors().lime else nudgeySemanticColors().textMuted,
+        animationSpec = settingsSelectionSpec(),
+        label = "companionSelectionLabel",
+    )
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(NudgeyRadius.Large))
-            .background(
-                if (selected) {
-                    palette.accent.copy(alpha = 0.16f)
-                } else {
-                    Color.Transparent
-                },
-            )
+            .clip(shape)
+            .background(background)
             .border(
                 width = 1.dp,
-                color = if (selected) {
-                    palette.accent.copy(alpha = 0.55f)
-                } else {
-                    Color.Transparent
-                },
-                shape = RoundedCornerShape(NudgeyRadius.Large),
+                color = borderColor,
+                shape = shape,
             )
             .selectable(
                 selected = selected,
@@ -692,14 +705,53 @@ private fun CompanionChoice(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (selected) nudgeySemanticColors().lime else nudgeySemanticColors().textMuted,
+            color = labelColor,
             maxLines = 1,
         )
     }
 }
 
+/** The last frame always lands on the exact target, never a rounded estimate. */
+internal fun profileCountUpValue(target: Int, progress: Float): Int {
+    val safeTarget = target.coerceAtLeast(0)
+    return if (safeTarget == 0 || progress >= 1f) {
+        safeTarget
+    } else {
+        (safeTarget * progress.coerceIn(0f, 1f)).roundToInt()
+    }
+}
+
+/** Small, capped stagger for the four stat reveals. */
+internal fun profileStaggerDelay(index: Int): Int =
+    (index.coerceAtLeast(0) * 45).coerceAtMost(180)
+
+@Composable
+private fun countUpStat(target: Int, delayMillis: Int, enabled: Boolean): Int {
+    val progress = remember(target, enabled) {
+        Animatable(if (enabled) 0f else 1f)
+    }
+    LaunchedEffect(progress, target, enabled) {
+        if (!enabled) return@LaunchedEffect
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = NudgeyMotion.Emphasized,
+                delayMillis = delayMillis,
+                easing = NudgeyMotion.StandardEasing,
+            ),
+        )
+    }
+    return profileCountUpValue(target, progress.value)
+}
+
 @Composable
 private fun ProfileStatsCard(state: ProfileUiState) {
+    val animate = !rememberReduceMotion() && !LocalNudgeyLowRam.current
+    val statsKey = "${state.totalSessions}-${state.totalMinutes}-${state.currentStreak}-${state.bestStreak}"
+    val sessions = countUpStat(state.totalSessions, profileStaggerDelay(0), animate)
+    val minutes = countUpStat(state.totalMinutes, profileStaggerDelay(1), animate)
+    val streak = countUpStat(state.currentStreak, profileStaggerDelay(2), animate)
+    val bestStreak = countUpStat(state.bestStreak, profileStaggerDelay(3), animate)
     GlassSection {
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = NudgeySpacing.Large),
@@ -708,33 +760,45 @@ private fun ProfileStatsCard(state: ProfileUiState) {
             ProfileStat(
                 icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
                 tint = nudgeySemanticColors().lime,
-                value = state.totalSessions.toString(),
+                value = sessions.toString(),
+                finalValue = state.totalSessions.toString(),
                 label = stringResource(Res.string.profile_stat_sessions),
                 modifier = Modifier.weight(1f),
+                entranceKey = statsKey,
+                entranceDelayMillis = profileStaggerDelay(0),
             )
             StatDivider()
             ProfileStat(
                 icon = Icons.Outlined.BarChart,
                 tint = nudgeySemanticColors().teal,
-                value = focusTimeLabel(state.totalMinutes),
+                value = focusTimeLabel(minutes),
+                finalValue = focusTimeLabel(state.totalMinutes),
                 label = stringResource(Res.string.profile_stat_focus_time),
                 modifier = Modifier.weight(1f),
+                entranceKey = statsKey,
+                entranceDelayMillis = profileStaggerDelay(1),
             )
             StatDivider()
             ProfileStat(
                 icon = Icons.Outlined.LocalFireDepartment,
                 tint = nudgeySemanticColors().coral,
-                value = state.currentStreak.toString(),
+                value = streak.toString(),
+                finalValue = state.currentStreak.toString(),
                 label = stringResource(Res.string.profile_stat_day_streak),
                 modifier = Modifier.weight(1f),
+                entranceKey = statsKey,
+                entranceDelayMillis = profileStaggerDelay(2),
             )
             StatDivider()
             ProfileStat(
                 icon = Icons.Outlined.EmojiEvents,
                 tint = nudgeySemanticColors().gold,
-                value = state.bestStreak.toString(),
+                value = bestStreak.toString(),
+                finalValue = state.bestStreak.toString(),
                 label = stringResource(Res.string.profile_stat_best_streak),
                 modifier = Modifier.weight(1f),
+                entranceKey = statsKey,
+                entranceDelayMillis = profileStaggerDelay(3),
             )
         }
     }
@@ -747,6 +811,9 @@ private fun ProfileStat(
     value: String,
     label: String,
     modifier: Modifier = Modifier,
+    finalValue: String = value,
+    entranceKey: Any? = null,
+    entranceDelayMillis: Int = 0,
 ) {
     Column(
         modifier = modifier.padding(horizontal = NudgeySpacing.XSmall),
@@ -760,7 +827,11 @@ private fun ProfileStat(
         )
         Text(
             text = value,
-            modifier = Modifier.padding(top = NudgeySpacing.XSmall),
+            modifier = Modifier
+                .padding(top = NudgeySpacing.XSmall)
+                .nudgeyStateEntrance(key = entranceKey, delayMillis = entranceDelayMillis)
+                // TalkBack reads the final number, never a mid-count frame.
+                .clearAndSetSemantics { contentDescription = finalValue },
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,

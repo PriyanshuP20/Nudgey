@@ -8,11 +8,15 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.hoverable
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -21,6 +25,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -76,6 +81,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -102,6 +108,7 @@ import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
@@ -753,6 +760,21 @@ internal fun SettingsToggleRow(
     }
 }
 
+/**
+ * Shared spring feel for static selections (switches, pills, chips, tabs).
+ * Reduced motion and low-RAM devices snap to the new value instead.
+ */
+@Composable
+internal fun <T> settingsSelectionSpec(): AnimationSpec<T> =
+    if (rememberReduceMotion() || LocalNudgeyLowRam.current) {
+        snap()
+    } else {
+        spring(
+            dampingRatio = NudgeyMotion.SpringDamping,
+            stiffness = NudgeyMotion.SpringStiffness,
+        )
+    }
+
 @Composable
 internal fun SettingsSwitchIndicator(
     checked: Boolean,
@@ -761,18 +783,23 @@ internal fun SettingsSwitchIndicator(
     val palette = nudgeyTheme().palette
     val track by animateColorAsState(
         targetValue = if (checked) palette.accent else palette.glassTintBottom,
-        animationSpec = nudgeyTween(NudgeyMotion.Standard),
+        animationSpec = settingsSelectionSpec(),
         label = "settingsSwitchTrack",
     )
     val border by animateColorAsState(
         targetValue = if (checked) palette.accent.copy(alpha = 0.75f) else palette.glassBorderTop,
-        animationSpec = nudgeyTween(NudgeyMotion.Standard),
+        animationSpec = settingsSelectionSpec(),
         label = "settingsSwitchBorder",
     )
     val offset by animateDpAsState(
         targetValue = if (checked) 24.dp else 3.dp,
-        animationSpec = nudgeyTween(NudgeyMotion.Standard),
+        animationSpec = settingsSelectionSpec(),
         label = "settingsSwitchThumb",
+    )
+    val elevation by animateDpAsState(
+        targetValue = if (checked) 6.dp else 2.dp,
+        animationSpec = settingsSelectionSpec(),
+        label = "settingsSwitchElevation",
     )
     Box(
         modifier = modifier
@@ -787,7 +814,7 @@ internal fun SettingsSwitchIndicator(
                 .offset(x = offset, y = 3.dp)
                 .size(24.dp)
                 .shadow(
-                    elevation = if (checked) 6.dp else 2.dp,
+                    elevation = elevation,
                     shape = CircleShape,
                     ambientColor = nudgeySemanticColors().lime.copy(alpha = 0.35f),
                     spotColor = nudgeySemanticColors().lime.copy(alpha = 0.35f),
@@ -815,7 +842,7 @@ internal fun SelectionPill(
         } else {
             palette.glassBorderTop.copy(alpha = 0.035f)
         },
-        animationSpec = nudgeyTween(NudgeyMotion.Fast),
+        animationSpec = settingsSelectionSpec(),
         label = "pillBackground",
     )
     val glassTop by animateColorAsState(
@@ -824,7 +851,7 @@ internal fun SelectionPill(
         } else {
             palette.glassBorderTop.copy(alpha = 0.05f)
         },
-        animationSpec = nudgeyTween(NudgeyMotion.Fast),
+        animationSpec = settingsSelectionSpec(),
         label = "pillGlassTop",
     )
     val glassBottom by animateColorAsState(
@@ -833,13 +860,18 @@ internal fun SelectionPill(
         } else {
             palette.glassBorderBottom.copy(alpha = 0.025f)
         },
-        animationSpec = nudgeyTween(NudgeyMotion.Fast),
+        animationSpec = settingsSelectionSpec(),
         label = "pillGlassBottom",
     )
     val border by animateColorAsState(
         targetValue = if (selected) palette.accent.copy(alpha = 0.92f) else palette.glassBorderTop.copy(alpha = 0.24f),
-        animationSpec = nudgeyTween(NudgeyMotion.Fast),
+        animationSpec = settingsSelectionSpec(),
         label = "pillBorder",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.03f else 1f,
+        animationSpec = settingsSelectionSpec(),
+        label = "pillSelectedScale",
     )
     val surfaceModifier = if (backdrop != null) {
         Modifier.settingsGlassPill(
@@ -873,6 +905,10 @@ internal fun SelectionPill(
                 role = Role.RadioButton,
                 onClick = onClick,
             )
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .heightIn(min = 56.dp)
             .widthIn(min = 52.dp)
             .clip(shape)
@@ -922,6 +958,7 @@ internal fun NudgeySettingsDialog(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    overlay: @Composable BoxScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val closeLabel = stringResource(Res.string.settings_close)
@@ -1069,6 +1106,7 @@ internal fun NudgeySettingsDialog(
                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 content()
             }
+            overlay()
         }
     }
 }

@@ -2,8 +2,13 @@ package com.littlebridge.nudgey.feature.settings
 
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -69,6 +74,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -110,8 +116,11 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStateEntrance
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyThemeBundles
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -129,6 +138,9 @@ import com.littlebridge.nudgey.feature.settings.resources.settings_hero_bell
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -630,7 +642,11 @@ private fun SettingsContent(
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             if (importing) {
-                NudgeyCircularLoader(modifier = Modifier.padding(bottom = NudgeySpacing.Small))
+                NudgeyCircularLoader(
+                    modifier = Modifier
+                        .padding(bottom = NudgeySpacing.Small)
+                        .nudgeyStateEntrance(),
+                )
             }
             SettingsDialogAction(
                 label = stringResource(Res.string.settings_cancel),
@@ -800,10 +816,7 @@ private fun SettingsContent(
         )
         SettingsDialog.Appearance -> SettingsThemeDialog(
             selected = state.themeChoice,
-            onSelect = {
-                onSelectTheme(it)
-                dialog = null
-            },
+            onCommit = onSelectTheme,
             onDismiss = { dialog = null },
         )
         SettingsDialog.Accessibility -> SettingsAccessibilityDialog(
@@ -924,7 +937,9 @@ private fun SettingsSearchResults(
             .testTag("settings_search_results"),
     ) {
         if (entries.isEmpty()) {
-            SettingsDialogBody(stringResource(Res.string.settings_search_empty))
+            Box(modifier = Modifier.nudgeyStateEntrance()) {
+                SettingsDialogBody(stringResource(Res.string.settings_search_empty))
+            }
         } else {
             GlassSection(modifier = Modifier.fillMaxWidth()) {
                 entries.forEachIndexed { index, entry ->
@@ -1491,17 +1506,94 @@ private fun SettingsNotificationsDialog(
     }
 }
 
+/** Wash is capped so a slow identity change can never hold the dialog open. */
+private const val ThemeResolutionTimeoutMs = 120L
+
+internal fun themeWashDurationMs(reduceMotion: Boolean, lowRam: Boolean): Int =
+    if (reduceMotion || lowRam) {
+        NudgeyMotion.Instant
+    } else {
+        NudgeyMotion.Standard.coerceAtMost(NudgeyMotion.Slow)
+    }
+
 @Composable
 private fun SettingsThemeDialog(
     selected: ThemeChoice,
-    onSelect: (ThemeChoice) -> Unit,
+    onCommit: (ThemeChoice) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val iconController = koinInject<LauncherIconController>()
     val palette = nudgeyTheme().palette
     var launcherIcon by remember { mutableStateOf(iconController.current()) }
     var iconUpdateSucceeded by remember { mutableStateOf<Boolean?>(null) }
-    NudgeySettingsDialog(title = stringResource(Res.string.settings_theme_dialog_title), onDismiss = onDismiss) {
+
+    // The tile is selected visually on tap, but the theme is committed only
+    // after the short accent wash. That avoids the hard cut while keeping the
+    // interaction single-source-of-truth: state.themeChoice stays authoritative.
+    var pending by remember { mutableStateOf<ThemeChoice?>(null) }
+    val effectiveSelected = pending ?: selected
+    val washDuration = themeWashDurationMs(rememberReduceMotion(), LocalNudgeyLowRam.current)
+    val wash = remember { Animatable(0f) }
+    val latestSelected by rememberUpdatedState(selected)
+    val latestCommit by rememberUpdatedState(onCommit)
+    val latestDismiss by rememberUpdatedState(onDismiss)
+
+    LaunchedEffect(pending, washDuration) {
+        if (pending == null) {
+            wash.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (washDuration == NudgeyMotion.Instant) {
+            wash.snapTo(1f)
+        } else {
+            wash.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = washDuration,
+                    easing = NudgeyMotion.StandardEasing,
+                ),
+            )
+        }
+    }
+
+    LaunchedEffect(pending, washDuration) {
+        val target = pending ?: return@LaunchedEffect
+        if (washDuration > NudgeyMotion.Instant) delay(washDuration.toLong())
+        latestCommit(target)
+        // Hold briefly for the resolved identity, with an unconditional cap so
+        // a slow repository never strands the dialog on screen.
+        withTimeoutOrNull(ThemeResolutionTimeoutMs) {
+            snapshotFlow { latestSelected }.first { it == target }
+        }
+        latestDismiss()
+    }
+
+    val washRadius = with(LocalDensity.current) { 320.dp.toPx() }
+    NudgeySettingsDialog(
+        title = stringResource(Res.string.settings_theme_dialog_title),
+        onDismiss = onDismiss,
+        overlay = {
+            val target = pending
+            if (target != null) {
+                val targetPalette = NudgeyThemeBundles.of(target.resolve(isSystemInDarkTheme())).palette
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer { alpha = wash.value * 0.5f }
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    targetPalette.accentGlow,
+                                    targetPalette.accent.copy(alpha = 0.22f),
+                                    Color.Transparent,
+                                ),
+                                radius = washRadius,
+                            ),
+                        ),
+                )
+            }
+        },
+    ) {
         ThemeChoice.entries.chunked(2).forEach { rowChoices ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1510,9 +1602,9 @@ private fun SettingsThemeDialog(
                 rowChoices.forEach { choice ->
                     ThemePreviewTile(
                         choice = choice,
-                        selected = selected == choice,
+                        selected = effectiveSelected == choice,
                         modifier = Modifier.weight(1f),
-                        onClick = { onSelect(choice) },
+                        onClick = { pending = choice },
                     )
                 }
                 if (rowChoices.size == 1) {
@@ -1599,14 +1691,32 @@ private fun ThemePreviewTile(
     val largeText = LocalDensity.current.fontScale > 1.15f
     val haptics = rememberNudgeyHaptics()
     val shape = RoundedCornerShape(NudgeyRadius.Medium)
+    val borderWidth by animateDpAsState(
+        targetValue = if (selected) 2.2.dp else 1.dp,
+        animationSpec = settingsSelectionSpec(),
+        label = "themeTileBorderWidth",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) palette.accent else palette.glassBorderTop,
+        animationSpec = settingsSelectionSpec(),
+        label = "themeTileBorderColor",
+    )
+    val checkProgress by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = settingsSelectionSpec(),
+        label = "themeTileCheck",
+    )
+    val previewSpec = nudgeyTween<Float>(
+        durationMillis = if (LocalNudgeyLowRam.current) NudgeyMotion.Instant else NudgeyMotion.Fast,
+    )
     Column(
         modifier = modifier
             .testTag("theme_${choice.name.lowercase()}")
             .clip(shape)
             .background(palette.glassTintTop)
             .border(
-                width = if (selected) 1.8.dp else 1.dp,
-                color = if (selected) palette.accent else palette.glassBorderTop,
+                width = borderWidth,
+                color = borderColor,
                 shape = shape,
             )
             .clickable(role = Role.RadioButton) {
@@ -1622,10 +1732,16 @@ private fun ThemePreviewTile(
                 .clip(RoundedCornerShape(11.dp))
                 .background(Brush.verticalGradient(palette.backdropGradient)),
         ) {
-            ThemeMiniPreview(
-                palette = palette,
-                modifier = Modifier.fillMaxSize().padding(6.dp),
-            )
+            Crossfade(
+                targetState = palette,
+                animationSpec = previewSpec,
+                label = "themeMiniPreview",
+            ) { crossfadePalette ->
+                ThemeMiniPreview(
+                    palette = crossfadePalette,
+                    modifier = Modifier.fillMaxSize().padding(6.dp),
+                )
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp, end = 2.dp),
@@ -1639,14 +1755,18 @@ private fun ThemePreviewTile(
                 maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = palette.accent,
-                    modifier = Modifier.size(15.dp),
-                )
-            }
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = palette.accent,
+                modifier = Modifier
+                    .size(15.dp)
+                    .graphicsLayer {
+                        alpha = checkProgress
+                        scaleX = checkProgress
+                        scaleY = checkProgress
+                    },
+            )
         }
     }
 }
