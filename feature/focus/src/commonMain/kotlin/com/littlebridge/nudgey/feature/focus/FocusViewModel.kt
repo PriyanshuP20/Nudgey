@@ -24,6 +24,7 @@ import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusCompletion
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -74,10 +75,12 @@ class FocusViewModel(
         viewModelScope.launch {
             startSession(draft.durationMinutes)
             val active = sessionManager.active.value ?: return@launch
-            runCatching {
+            val saved = execute("saveFocusIntention", error = FocusError.COMPLETE_FAILED) {
                 repository.saveFocusIntention(active.id, intention, draft.energy)
+            }.isSuccess
+            if (saved) {
+                _uiState.update { it.copy(intention = intention.orEmpty()) }
             }
-            _uiState.update { it.copy(intention = intention.orEmpty()) }
         }
     }
 
@@ -92,7 +95,7 @@ class FocusViewModel(
     fun saveReflection(mood: FocusReflectionMood) {
         val sessionId = _uiState.value.completedSession?.id ?: return
         viewModelScope.launch {
-            val saved = runCatching {
+            val saved = execute("saveFocusReflectionMood", error = FocusError.COMPLETE_FAILED) {
                 repository.saveFocusReflectionMood(sessionId, mood)
             }.isSuccess
             if (saved) {
@@ -104,7 +107,7 @@ class FocusViewModel(
     fun saveReflectionTag(tag: String?) {
         val sessionId = _uiState.value.completedSession?.id ?: return
         viewModelScope.launch {
-            val saved = runCatching {
+            val saved = execute("saveFocusReflectionTag", error = FocusError.COMPLETE_FAILED) {
                 repository.saveFocusReflectionTag(sessionId, tag)
             }.isSuccess
             if (saved) {
@@ -120,8 +123,13 @@ class FocusViewModel(
             startFocus()
             return
         }
+        val operationFailure = if (state.phase == FocusPhase.RUNNING) {
+            FocusError.PAUSE_FAILED
+        } else {
+            FocusError.RESUME_FAILED
+        }
         viewModelScope.launch {
-            try {
+            execute("pauseOrResume", error = operationFailure) {
                 if (state.phase == FocusPhase.RUNNING) {
                     if (sessionManager.pause()) {
                         applySession(sessionManager.active.value)
@@ -136,18 +144,8 @@ class FocusViewModel(
                         syncReminderService()
                         analytics.logEvent("focus_resumed")
                     } else {
-                        _uiState.update { it.copy(error = FocusError.RESUME_FAILED) }
+                        _stateError(FocusError.RESUME_FAILED)
                     }
-                }
-            } catch (_: Throwable) {
-                _uiState.update {
-                    it.copy(
-                        error = if (state.phase == FocusPhase.RUNNING) {
-                            FocusError.PAUSE_FAILED
-                        } else {
-                            FocusError.RESUME_FAILED
-                        },
-                    )
                 }
             }
         }
@@ -177,8 +175,11 @@ class FocusViewModel(
         _uiState.update { it.copy(endSessionDialogVisible = false) }
         viewModelScope.launch {
             tickerJob?.cancel()
-            runCatching { sessionManager.cancel() }
-            runCatching {
+            val cancelled = execute("cancelFocusSession", error = FocusError.COMPLETE_FAILED) {
+                sessionManager.cancel()
+            }.isSuccess
+            if (!cancelled) return@launch
+            execute("stopFocusServices", error = FocusError.SYSTEM_FAILED) {
                 system.stopFocusReminder()
                 system.restoreNotificationSilencing()
                 system.cancelBreakReminder()
@@ -196,7 +197,9 @@ class FocusViewModel(
             val latest = _uiState.value
             when (latest.notificationToggle) {
                 FocusToggleState.ON -> {
-                    runCatching { system.restoreNotificationSilencing() }
+                    execute("restoreNotificationSilencing", error = FocusError.SYSTEM_FAILED) {
+                        system.restoreNotificationSilencing()
+                    }
                     refreshSystemStateInternal()
                     syncReminderService()
                 }
@@ -206,7 +209,9 @@ class FocusViewModel(
                 FocusToggleState.ENABLING -> Unit
                 FocusToggleState.OFF -> {
                     _uiState.update { it.copy(notificationToggle = FocusToggleState.ENABLING) }
-                    val enabled = runCatching { system.silenceNotifications() }.getOrDefault(false)
+                    val enabled = execute("silenceNotifications") {
+                        system.silenceNotifications()
+                    }.getOrDefault(false)
                     if (enabled) {
                         _uiState.update { it.copy(notificationToggle = FocusToggleState.ON) }
                         analytics.logEvent("focus_notifications_silenced")
@@ -227,8 +232,12 @@ class FocusViewModel(
             when (state.keepMeInFocusToggle) {
                 FocusToggleState.ON -> {
                     keepRequested = false
-                    preferences.setKeepMeInFocus(false)
-                    system.stopFocusReminder()
+                    execute("setKeepMeInFocus(false)", error = FocusError.SYSTEM_FAILED) {
+                        preferences.setKeepMeInFocus(false)
+                    }
+                    execute("stopFocusReminder", error = FocusError.SYSTEM_FAILED) {
+                        system.stopFocusReminder()
+                    }
                     syncReminderService()
                     refreshSystemStateInternal()
                 }
@@ -238,15 +247,21 @@ class FocusViewModel(
                 FocusToggleState.ENABLING -> Unit
                 FocusToggleState.OFF -> {
                     _uiState.update { it.copy(keepMeInFocusToggle = FocusToggleState.ENABLING) }
-                    val started = runCatching { system.startFocusReminder() }.getOrDefault(false)
+                    val started = execute("startFocusReminder") {
+                        system.startFocusReminder()
+                    }.getOrDefault(false)
                     if (started) {
                         keepRequested = true
-                        preferences.setKeepMeInFocus(true)
+                        execute("setKeepMeInFocus(true)", error = FocusError.SYSTEM_FAILED) {
+                            preferences.setKeepMeInFocus(true)
+                        }
                         analytics.logEvent("focus_reminder_enabled")
                     } else {
                         keepRequested = false
-                        preferences.setKeepMeInFocus(false)
-                        _uiState.update { it.copy(error = FocusError.SYSTEM_FAILED) }
+                        execute("setKeepMeInFocus(false)", error = FocusError.SYSTEM_FAILED) {
+                            preferences.setKeepMeInFocus(false)
+                        }
+                        _stateError(FocusError.SYSTEM_FAILED)
                     }
                     refreshSystemStateInternal()
                     syncReminderService()
@@ -357,7 +372,7 @@ class FocusViewModel(
     private suspend fun initialize() {
         if (initialized) return
         initialized = true
-        try {
+        val initializedOk = execute("initialize") {
             val prefs = preferences.load()
             val requestedDuration = startRequests.consumePendingDuration()
             keepRequested = prefs.keepMeInFocus
@@ -395,8 +410,7 @@ class FocusViewModel(
                 }
                 applyBreak(activeBreak)
                 startBreakTicker()
-                startStartRequestCollection()
-                return
+                return@execute
             }
             if (activeBreak != null) {
                 runCatching { breakManager.clear() }
@@ -436,7 +450,8 @@ class FocusViewModel(
                     }
                 }
             }
-        } catch (_: Throwable) {
+        }.isSuccess
+        if (!initializedOk) {
             _uiState.update { it.copy(phase = FocusPhase.ERROR, error = FocusError.START_FAILED) }
         }
         startStartRequestCollection()
@@ -477,7 +492,7 @@ class FocusViewModel(
     }
 
     private suspend fun startSession(durationMinutes: Int) {
-        try {
+        val started = execute("startSession") {
             val session = sessionManager.start(durationMinutes)
             runCatching { system.cancelBreakReminder() }
             _uiState.update { it.copy(durationMinutes = durationMinutes, error = null) }
@@ -486,7 +501,8 @@ class FocusViewModel(
             startTicker()
             syncReminderService()
             analytics.logEvent("focus_session_started", mapOf("duration_minutes" to durationMinutes))
-        } catch (_: Throwable) {
+        }.isSuccess
+        if (!started) {
             _uiState.update { it.copy(phase = FocusPhase.ERROR, error = FocusError.START_FAILED) }
         }
     }
@@ -501,12 +517,9 @@ class FocusViewModel(
                 ) {
                     break
                 }
-                val completion = try {
+                val completion = execute("tickerSync", error = FocusError.COMPLETE_FAILED) {
                     sessionManager.sync()
-                } catch (t: Throwable) {
-                    _uiState.update { it.copy(error = FocusError.COMPLETE_FAILED) }
-                    null
-                }
+                }.getOrNull()
                 if (completion != null) {
                     handleCompletion(completion)
                     break
@@ -544,7 +557,9 @@ class FocusViewModel(
 
     private suspend fun completeIfDue() {
         tickerJob?.cancel()
-        val completion = runCatching { sessionManager.sync() }.getOrNull()
+        val completion = execute("syncDue", error = FocusError.COMPLETE_FAILED) {
+            sessionManager.sync()
+        }.getOrNull()
         if (completion != null) {
             handleCompletion(completion)
         }
@@ -694,6 +709,31 @@ class FocusViewModel(
                 breakIsLong = session.type == BreakType.LONG,
             )
         }
+    }
+
+    /**
+     * Runs a fallible Focus operation, records its failure on the existing
+     * analytics seam and optionally surfaces a user-visible [FocusError].
+     * Cancellation is rethrown so structured concurrency is never swallowed.
+     */
+    private inline fun <T> execute(
+        logTag: String,
+        error: FocusError? = null,
+        block: () -> T,
+    ): Result<T> = try {
+        Result.success(block())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        analytics.logEvent(
+            "focus_operation_failed",
+            mapOf(
+                "operation" to logTag,
+                "type" to (failure::class.simpleName ?: "Exception"),
+            ),
+        )
+        if (error != null) _stateError(error)
+        Result.failure(failure)
     }
 
     private fun _stateError(error: FocusError) {
