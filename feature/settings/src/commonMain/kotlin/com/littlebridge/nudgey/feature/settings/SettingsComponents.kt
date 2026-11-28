@@ -633,7 +633,7 @@ internal fun SettingsRow(
     val hovered by interactionSource.collectIsHoveredAsState()
     val hoverBackground by animateColorAsState(
         targetValue = if (hovered) nudgeySemanticColors().glassSoft.copy(alpha = 0.30f) else Color.Transparent,
-        animationSpec = tween(120),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "settingsRowHover",
     )
     Row(
@@ -698,7 +698,7 @@ internal fun SettingsToggleRow(
     val hovered by interactionSource.collectIsHoveredAsState()
     val hoverBackground by animateColorAsState(
         targetValue = if (hovered) nudgeySemanticColors().glassSoft.copy(alpha = 0.30f) else Color.Transparent,
-        animationSpec = tween(120),
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "settingsToggleHover",
     )
     Row(

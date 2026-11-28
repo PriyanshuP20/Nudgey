@@ -343,8 +343,12 @@ fun AppLimitsScreen(
     }
 
     if (pickerOpen) {
+        val candidates = remember(state.installedApps, state.rules) {
+            val ruledPackages = state.rules.mapTo(mutableSetOf()) { it.packageName }
+            state.installedApps.filter { it.packageName !in ruledPackages }
+        }
         AppPickerDialog(
-            apps = state.installedApps.filter { app -> state.rules.none { it.packageName == app.packageName } },
+            apps = candidates,
             onPick = { app ->
                 pickerOpen = false
                 editing = app.toDefaultRule()
@@ -1489,9 +1493,11 @@ private fun AppPickerDialog(
 ) {
     val palette = nudgeyTheme().palette
     var query by rememberSaveable { mutableStateOf("") }
-    val filtered = apps.filter {
-        query.isBlank() || it.label.contains(query, ignoreCase = true) ||
-            it.packageName.contains(query, ignoreCase = true)
+    val filtered = remember(apps, query) {
+        apps.filter {
+            query.isBlank() || it.label.contains(query, ignoreCase = true) ||
+                it.packageName.contains(query, ignoreCase = true)
+        }
     }
     NudgeyGlassDialog(
         title = stringResource(Res.string.app_limits_pick_title),

@@ -92,19 +92,24 @@ fun AppGateOverlayScreen(
         }
     }
     val breath = rememberInfiniteTransition(label = "appGateBreath")
-    val pulse by breath.animateFloat(
-        initialValue = 0.86f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.FocusGlow,
-                easing = NudgeyMotion.StandardEasing,
+    // Keep the pulse as State and read it in graphicsLayer; no loop is registered
+    // when the user asked for reduced motion.
+    val pulse = if (!reduceMotion) {
+        breath.animateFloat(
+            initialValue = 0.86f,
+            targetValue = 1.04f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.FocusGlow,
+                    easing = NudgeyMotion.StandardEasing,
+                ),
+                repeatMode = RepeatMode.Reverse,
             ),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "appGateBreathScale",
-    )
-    val scale = if (reduceMotion) 1f else pulse
+            label = "appGateBreathScale",
+        )
+    } else {
+        null
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -151,6 +156,7 @@ fun AppGateOverlayScreen(
                 modifier = Modifier
                     .size(86.dp)
                     .graphicsLayer {
+                        val scale = pulse?.value ?: 1f
                         scaleX = scale
                         scaleY = scale
                     }

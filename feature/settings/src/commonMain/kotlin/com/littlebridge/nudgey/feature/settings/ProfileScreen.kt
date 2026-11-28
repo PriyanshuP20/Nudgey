@@ -515,25 +515,25 @@ private fun TideCompanionCard(
     val palette = nudgeyTheme().palette
     val reduceMotion = rememberReduceMotion()
     val transition = rememberInfiniteTransition(label = "companionBob")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.Profile,
-                easing = NudgeyMotion.Linear,
+    // Keep the phase as State so the sine/lift math runs in graphicsLayer only.
+    val phase = if (!reduceMotion) {
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.Profile,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "companionPhase",
-    )
+            label = "companionPhase",
+        )
+    } else {
+        null
+    }
     val liftPx = with(LocalDensity.current) {
         companionLiftDp(streakDays).dp.toPx()
-    }
-    val lift = if (reduceMotion) {
-        0f
-    } else {
-        sin(phase * 6.2832f).toFloat() * liftPx
     }
     GlassSection {
         Column(
@@ -558,7 +558,13 @@ private fun TideCompanionCard(
             Box(
                 modifier = Modifier
                     .size(128.dp)
-                    .graphicsLayer { translationY = lift },
+                    .graphicsLayer {
+                        translationY = if (phase == null) {
+                            0f
+                        } else {
+                            sin(phase.value * 6.2832f) * liftPx
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(

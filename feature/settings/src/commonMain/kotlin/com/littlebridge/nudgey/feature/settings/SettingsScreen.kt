@@ -1117,33 +1117,42 @@ private fun SettingsHeroGear(
 ) {
     val palette = nudgeyTheme().palette
     val reduceMotion = rememberReduceMotion()
+    val animate = isOcean && !reduceMotion
     val transition = rememberInfiniteTransition(label = "settingsHeroGear")
-    val gearRotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.Drift,
-                easing = NudgeyMotion.Linear,
+    // Hold the animation State rather than delegating it: reading `.value` only
+    // inside graphicsLayer/Canvas keeps each tick off the composition path.
+    val gearRotation = if (animate) {
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.Drift,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "settingsHeroGearRotation",
-    )
-    val whirlpoolRotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.MediumLoop,
-                easing = NudgeyMotion.Linear,
+            label = "settingsHeroGearRotation",
+        )
+    } else {
+        null
+    }
+    val whirlpoolRotation = if (animate) {
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.MediumLoop,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "settingsHeroWhirlpool",
-    )
-    val gearAngle = if (isOcean && !reduceMotion) gearRotation else 0f
-    val whirlpoolAngle = if (reduceMotion) 20f else whirlpoolRotation
+            label = "settingsHeroWhirlpool",
+        )
+    } else {
+        null
+    }
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
@@ -1155,12 +1164,12 @@ private fun SettingsHeroGear(
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { rotationZ = gearAngle },
+                .graphicsLayer { rotationZ = gearRotation?.value ?: 0f },
         )
         if (isOcean) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val radius = size.minDimension
-                withTransform({ rotate(whirlpoolAngle, pivot = center) }) {
+                withTransform({ rotate(whirlpoolRotation?.value ?: 20f, pivot = center) }) {
                     repeat(3) { index ->
                         val ringRadius = radius * (0.35f + index * 0.05f)
                         val start = -24f + index * 125f

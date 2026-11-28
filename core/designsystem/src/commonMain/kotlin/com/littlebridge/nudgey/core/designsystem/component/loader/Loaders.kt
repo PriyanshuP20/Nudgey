@@ -44,12 +44,24 @@ fun NudgeyCircularLoader(
     strokeWidth: Dp = 3.dp,
 ) {
     val palette = nudgeyTheme().palette
-    CircularProgressIndicator(
-        modifier = modifier.size(size),
-        color = palette.accent,
-        trackColor = palette.glassBorderTop,
-        strokeWidth = strokeWidth,
-    )
+    val reduceMotion = rememberReduceMotion()
+    if (reduceMotion) {
+        // A fixed arc still reads as "loading" without the indeterminate spin.
+        CircularProgressIndicator(
+            progress = { 0.25f },
+            modifier = modifier.size(size),
+            color = palette.accent,
+            trackColor = palette.glassBorderTop,
+            strokeWidth = strokeWidth,
+        )
+    } else {
+        CircularProgressIndicator(
+            modifier = modifier.size(size),
+            color = palette.accent,
+            trackColor = palette.glassBorderTop,
+            strokeWidth = strokeWidth,
+        )
+    }
 }
 
 /** Breathing accent dot — replaces hand-rolled focus-session pulses. */

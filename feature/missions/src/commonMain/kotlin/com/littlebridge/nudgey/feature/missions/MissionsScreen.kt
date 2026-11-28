@@ -251,21 +251,24 @@ private fun MissionsHero(
     val isOcean = nudgeyTheme().id.isOcean
     val reduceMotion = rememberReduceMotion()
     val swimTransition = rememberInfiniteTransition(label = "missionsTurtle")
-    val swim by swimTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 6.2832f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.LongLoop,
-                easing = NudgeyMotion.Linear,
+    // Keep the swim phase as State; derive drift/bob inside graphicsLayer so the
+    // loop invalidates only the layer, and never register it outside Ocean.
+    val swim = if (isOcean && !reduceMotion) {
+        swimTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 6.2832f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.LongLoop,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "missionsTurtleSwim",
-    )
-    val phase = if (reduceMotion) 0.9f else swim
-    val drift = sin(phase).toFloat()
-    val bob = sin(phase * 2f + 0.9f).toFloat()
+            label = "missionsTurtleSwim",
+        )
+    } else {
+        null
+    }
     Box(modifier = Modifier.fillMaxWidth().height(326.dp)) {
         Box(
             modifier = Modifier
@@ -315,6 +318,9 @@ private fun MissionsHero(
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
+                                val phase = swim?.value ?: 0.9f
+                                val drift = sin(phase)
+                                val bob = sin(phase * 2f + 0.9f)
                                 // Crop the baked-in ring outside the porthole and
                                 // let the turtle glide inside its circular frame.
                                 val zoom = 1.07f + 0.010f * sin(phase * 0.5f)
