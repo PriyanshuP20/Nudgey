@@ -42,7 +42,7 @@ class PullToRefreshAccessibilityTest {
     fun notificationsExposeRefreshAction() {
         launchApp()
 
-        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        composeRule.onNodeWithContentDescription("Notifications", substring = true).performClick()
         waitForTag("notifications_screen")
         assertRefreshAction()
 

@@ -151,7 +151,7 @@ class AdaptiveLayoutTest {
             repository.add(seedNotification(NOTIFICATION_IDS[1], "Tablet notification two"))
         }
 
-        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        composeRule.onNodeWithContentDescription("Notifications", substring = true).performClick()
         waitForTag("notifications_wide")
         assertSideBySide("notifications_list_pane", "notifications_detail_pane")
         waitForTag("notification_card_${NOTIFICATION_IDS[0]}")

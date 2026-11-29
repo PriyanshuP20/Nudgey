@@ -67,7 +67,7 @@ class NotificationFeedbackTest {
             repository.add(seed("undo-2", "Undo coverage two"))
         }
 
-        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        composeRule.onNodeWithContentDescription("Notifications", substring = true).performClick()
         waitForTag("notifications_screen")
         composeRule.onNodeWithTag("notifications_overflow").performClick()
         waitForTag("notifications_clear_all")
@@ -102,7 +102,7 @@ class NotificationFeedbackTest {
             repository.add(seedVisible(SINGLE_ID, "Single undo coverage"))
         }
 
-        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        composeRule.onNodeWithContentDescription("Notifications", substring = true).performClick()
         waitForTag("notifications_screen")
         waitForTag("notification_options_$SINGLE_ID")
         composeRule.onNodeWithTag("notification_options_$SINGLE_ID", useUnmergedTree = true)
@@ -132,7 +132,7 @@ class NotificationFeedbackTest {
             repository.add(seedVisible(SWIPE_READ_ID, "Swipe read coverage"))
         }
 
-        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        composeRule.onNodeWithContentDescription("Notifications", substring = true).performClick()
         waitForTag("notification_card_$SWIPE_READ_ID")
         composeRule.onNodeWithTag("notification_card_$SWIPE_READ_ID", useUnmergedTree = true)
             .performTouchInput { swipeRight() }
@@ -153,7 +153,7 @@ class NotificationFeedbackTest {
             repository.add(seedVisible(SWIPE_DELETE_ID, "Swipe delete coverage"))
         }
 
-        composeRule.onNodeWithContentDescription("Notifications").performClick()
+        composeRule.onNodeWithContentDescription("Notifications", substring = true).performClick()
         waitForTag("notification_card_$SWIPE_DELETE_ID")
         composeRule.onNodeWithTag("notification_card_$SWIPE_DELETE_ID", useUnmergedTree = true)
             .performTouchInput { swipeLeft() }
