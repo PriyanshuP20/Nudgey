@@ -60,6 +60,7 @@ import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -110,6 +111,7 @@ import com.littlebridge.nudgey.core.common.LauncherIcon
 import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.common.DeviceInfoProvider
+import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.core.domain.backup.CsvImportPreview
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
@@ -176,6 +178,8 @@ fun SettingsScreen(
     onUpgradeGuest: () -> Unit = {},
     onSimulateDeepLink: (String) -> Unit = {},
     onTelemetryConsentChange: (Boolean) -> Unit = {},
+    onboardingGoal: OnboardingGoal? = null,
+    onGoalChange: (OnboardingGoal) -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -219,6 +223,8 @@ fun SettingsScreen(
         onClearFeatureOverrides = viewModel::clearFeatureOverrides,
         onSelectLanguage = viewModel::setLanguage,
         onSelectTheme = viewModel::setThemeChoice,
+        onboardingGoal = onboardingGoal,
+        onGoalChange = onGoalChange,
         onReduceMotionChange = viewModel::setReduceMotion,
         onHapticsChange = viewModel::setHapticsEnabled,
         onSimulateDeepLink = onSimulateDeepLink,
@@ -265,6 +271,8 @@ private fun SettingsContent(
     onClearFeatureOverrides: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (ThemeChoice) -> Unit,
+    onboardingGoal: OnboardingGoal?,
+    onGoalChange: (OnboardingGoal) -> Unit,
     onReduceMotionChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
     onSimulateDeepLink: (String) -> Unit,
@@ -291,6 +299,7 @@ private fun SettingsContent(
         recentIds = (listOf(id) + recentIds).distinct().take(3)
         when (id) {
             "appearance" -> dialog = SettingsDialog.Appearance
+            "goal" -> dialog = SettingsDialog.Goal
             "language" -> dialog = SettingsDialog.Language
             "notifications" -> dialog = SettingsDialog.Notifications
             "dnd" -> dialog = SettingsDialog.Dnd
@@ -342,6 +351,12 @@ private fun SettingsContent(
             titleRes = Res.string.settings_focus_mode,
             synonyms = "focus mode timer session goals",
             action = { openRowRef.value("focus") },
+        ),
+        SettingsSearchEntry(
+            id = "goal",
+            titleRes = Res.string.onboarding_goal_title,
+            synonyms = "intention personal plan daily focus goal onboarding",
+            action = { openRowRef.value("goal") },
         ),
         SettingsSearchEntry(
             id = "profile",
@@ -515,6 +530,8 @@ private fun SettingsContent(
                         SettingsPersonalizationSection(
                             themesFeatureEnabled = state.themesFeatureEnabled,
                             onAppearanceClick = { dialog = SettingsDialog.Appearance },
+                            goalLabel = goalLabel(onboardingGoal),
+                            onGoalClick = { dialog = SettingsDialog.Goal },
                             onLanguageClick = { dialog = SettingsDialog.Language },
                         )
                         Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
@@ -575,6 +592,8 @@ private fun SettingsContent(
                     SettingsPersonalizationSection(
                         themesFeatureEnabled = state.themesFeatureEnabled,
                         onAppearanceClick = { dialog = SettingsDialog.Appearance },
+                        goalLabel = goalLabel(onboardingGoal),
+                        onGoalClick = { dialog = SettingsDialog.Goal },
                         onLanguageClick = { dialog = SettingsDialog.Language },
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
@@ -819,6 +838,14 @@ private fun SettingsContent(
             onCommit = onSelectTheme,
             onDismiss = { dialog = null },
         )
+        SettingsDialog.Goal -> SettingsGoalDialog(
+            selected = onboardingGoal,
+            onSelect = {
+                onGoalChange(it)
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
         SettingsDialog.Accessibility -> SettingsAccessibilityDialog(
             reduceMotion = state.reduceMotion,
             hapticsEnabled = state.hapticsEnabled,
@@ -863,6 +890,7 @@ private enum class SettingsDialog {
     Notifications,
     Dnd,
     Appearance,
+    Goal,
     Accessibility,
     Language,
     About,
@@ -1924,6 +1952,51 @@ private fun LauncherIconOption(
 }
 
 @Composable
+private fun goalLabel(goal: OnboardingGoal?): String = when (goal) {
+    OnboardingGoal.LESS_FOCUS -> stringResource(Res.string.onboarding_goal_less_focus)
+    OnboardingGoal.BUILD_HABIT -> stringResource(Res.string.onboarding_goal_build_habit)
+    OnboardingGoal.SLEEP_BETTER -> stringResource(Res.string.onboarding_goal_sleep_better)
+    OnboardingGoal.REDUCE_SCROLLING -> stringResource(Res.string.onboarding_goal_reduce_scrolling)
+    null -> stringResource(Res.string.onboarding_goal_title)
+}
+
+@Composable
+private fun SettingsGoalDialog(
+    selected: OnboardingGoal?,
+    onSelect: (OnboardingGoal) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NudgeySettingsDialog(
+        title = stringResource(Res.string.onboarding_goal_title),
+        onDismiss = onDismiss,
+    ) {
+        SettingsDialogBody(stringResource(Res.string.onboarding_goal_subtitle))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        OnboardingGoal.entries.forEach { goal ->
+            val title = when (goal) {
+                OnboardingGoal.LESS_FOCUS -> Res.string.onboarding_goal_less_focus
+                OnboardingGoal.BUILD_HABIT -> Res.string.onboarding_goal_build_habit
+                OnboardingGoal.SLEEP_BETTER -> Res.string.onboarding_goal_sleep_better
+                OnboardingGoal.REDUCE_SCROLLING -> Res.string.onboarding_goal_reduce_scrolling
+            }
+            val body = when (goal) {
+                OnboardingGoal.LESS_FOCUS -> Res.string.onboarding_goal_less_focus_desc
+                OnboardingGoal.BUILD_HABIT -> Res.string.onboarding_goal_build_habit_desc
+                OnboardingGoal.SLEEP_BETTER -> Res.string.onboarding_goal_sleep_better_desc
+                OnboardingGoal.REDUCE_SCROLLING -> Res.string.onboarding_goal_reduce_scrolling_desc
+            }
+            SettingsChoiceRow(
+                label = stringResource(title),
+                supportingText = stringResource(body),
+                selected = selected == goal,
+                onClick = { onSelect(goal) },
+                modifier = Modifier.testTag("settings_goal_${goal.name.lowercase()}"),
+            )
+        }
+    }
+}
+
+@Composable
 private fun SettingsLanguageDialog(
     languages: List<AppLanguage>,
     selectedTag: String?,
@@ -2294,7 +2367,9 @@ private fun SettingsFocusExperienceSection(
 @Composable
 private fun SettingsPersonalizationSection(
     themesFeatureEnabled: Boolean,
+    goalLabel: String,
     onAppearanceClick: () -> Unit,
+    onGoalClick: () -> Unit,
     onLanguageClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
@@ -2318,6 +2393,20 @@ private fun SettingsPersonalizationSection(
                 )
                 SettingsDivider()
             }
+            SettingsRow(
+                title = stringResource(Res.string.onboarding_goal_title),
+                subtitle = goalLabel,
+                onClick = onGoalClick,
+                modifier = Modifier.testTag("settings_goal"),
+                leading = {
+                    SettingsIconTile(
+                        icon = Icons.Outlined.TrackChanges,
+                        tint = nudgeySemanticColors().lime,
+                        container = palette.accent.copy(alpha = 0.14f),
+                    )
+                },
+            )
+            SettingsDivider()
             SettingsRow(
                 title = stringResource(Res.string.settings_language),
                 subtitle = stringResource(Res.string.settings_language_subtitle),

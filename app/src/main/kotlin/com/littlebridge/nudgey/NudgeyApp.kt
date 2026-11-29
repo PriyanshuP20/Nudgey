@@ -565,7 +565,7 @@ private fun MainScaffold(
     }
     val greeting = stringResource(greetingResourceFor(LocalTime.now().hour))
 
-    val onboardingGoal = remember(context) { OnboardingPreferences.goal(context) }
+    var onboardingGoal by remember { mutableStateOf(OnboardingPreferences.goal(context)) }
     var todayDismissedEpochDay by remember {
         mutableLongStateOf(OnboardingPreferences.todayDismissedEpochDay(context))
     }
@@ -1112,6 +1112,11 @@ private fun MainScaffold(
                             navController.navigate(AppRoute.GuestUpgrade.route) {
                                 launchSingleTop = true
                             }
+                        },
+                        onboardingGoal = onboardingGoal,
+                        onGoalChange = { goal ->
+                            OnboardingPreferences.setGoal(context, goal)
+                            onboardingGoal = goal
                         },
                         onSimulateDeepLink = deepLinkController::handle,
                     )
