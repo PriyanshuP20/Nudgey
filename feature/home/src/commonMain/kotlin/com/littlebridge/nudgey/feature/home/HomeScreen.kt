@@ -4,9 +4,7 @@ import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidt
 
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
-import androidx.compose.animation.core.tween
 import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -105,8 +103,6 @@ import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeySpring
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
-import com.littlebridge.nudgey.core.designsystem.motionDuration
-import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyReadingMaxWidth
@@ -184,28 +180,18 @@ fun HomeScreen(
 
     val homeBackdrop = rememberLayerBackdrop()
     val homeScroll = rememberScrollState()
-    val reduceMotion = rememberReduceMotion()
-    val scrolling by remember { derivedStateOf { homeScroll.isScrollInProgress } }
-    // Backdrop sampling is expensive while the list moves. Swap to the flat,
-    // opaque glass only during scroll and restore live glass as soon as it
-    // stops; the ambient art stays mounted and merely fades via graphicsLayer.
-    val simplifyGlass = scrolling
+    // Glass fidelity and the ambient top art must be identical at rest and in
+    // motion. Scrolling must never flatten the cards into a flat fallback (which
+    // makes them read as transparent) nor fade the ambient animation out. Keep
+    // live backdrop sampling and the art at full opacity for the whole screen.
+    val simplifyGlass = false
 
     CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         HomeBackdrop(
-            modifier = if (simplifyGlass) Modifier else Modifier.layerBackdrop(homeBackdrop),
+            modifier = Modifier.layerBackdrop(homeBackdrop),
         )
-        val ambientAlpha by animateFloatAsState(
-            targetValue = if (scrolling) 0f else 1f,
-            animationSpec = tween(motionDuration(NudgeyMotion.Fast, reduceMotion)),
-            label = "homeAmbientAlpha",
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = ambientAlpha },
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             NudgeyDeferredArt(modifier = Modifier.fillMaxSize()) {
                 OceanWaterLighting(modifier = Modifier.fillMaxSize())
                 OceanHomeAquarium(

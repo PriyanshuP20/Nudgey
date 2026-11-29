@@ -40,7 +40,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,19 +115,11 @@ fun TodayScreen(
     val plan = remember(goal, mood, sessionsToday, dailyGoalSessions, activities) {
         recommendToday(goal, mood, sessionsToday, dailyGoalSessions, activities)
     }
-    val reduceMotion = rememberReduceMotion()
     val todayBackdrop = rememberLayerBackdrop()
     val todayScroll = rememberScrollState()
-    // Mirror Home: sample the live backdrop at rest, but flatten the glass into
-    // an opaque tint while the column drags. Ambient art only fades; it stays
-    // mounted so the composition cost is paid once.
-    val scrolling by remember { derivedStateOf { todayScroll.isScrollInProgress } }
-    val simplifyGlass = scrolling
-    val ambientAlpha by animateFloatAsState(
-        targetValue = if (scrolling) 0f else 1f,
-        animationSpec = tween(motionDuration(NudgeyMotion.Fast, reduceMotion)),
-        label = "todayAmbientAlpha",
-    )
+    // Scrolling must not flatten the cards or fade the ambient art: live glass
+    // and the top animation stay identical at rest and in motion.
+    val simplifyGlass = false
     val planRim = when (mood) {
         DailyMood.LOW -> palette.accentSecondary
         DailyMood.HIGH -> palette.accent
@@ -137,13 +128,9 @@ fun TodayScreen(
 
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         TodayBackdrop(
-            modifier = if (simplifyGlass) Modifier else Modifier.layerBackdrop(todayBackdrop),
+            modifier = Modifier.layerBackdrop(todayBackdrop),
         )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = ambientAlpha },
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             NudgeyDeferredArt(modifier = Modifier.fillMaxSize()) {
                 OceanWaterLighting(modifier = Modifier.fillMaxSize())
                 OceanHomeAquarium(totalFocusSessions = 0, modifier = Modifier.fillMaxSize())
