@@ -5,6 +5,10 @@ of them on every change is slow, needs a physical device for some cases, and
 mutates global device state. This suite groups them by priority so a change
 runs only the tiers that can plausibly be affected.
 
+> **2026-11-29 WIP note:** the working tree adds a `goalStepUsesThemedBackdropAndArtwork`
+> method to `OceanOnboardingTest` (uncommitted, not yet run). Once it is committed and verified,
+> the count becomes 93 and this note should be removed.
+
 The tier map has one source of truth:
 [`scripts/ci/ui_test_tiers.py`](../scripts/ci/ui_test_tiers.py). The wrapper
 [`scripts/ci/run_ui_test_tier.sh`](../scripts/ci/run_ui_test_tier.sh) reads it.
@@ -141,6 +145,11 @@ the device tiers below are local/manual until a device runner is configured.
 Before each device run: unlock the device, keep it awake, and clear app data.
 A locked/dozing SM-X115 previously produced 36 failures with "No compose
 hierarchies found" (`TEST_COVERAGE_REPORT.md`).
+
+`gradle.properties` sets `android.injected.androidTest.leaveApksInstalledAfterRun=true`.
+AGP 8.1+ otherwise uninstalls the app under test (and the test APK) at the end of
+every `connectedAndroidTest` run, which removes the app from the device. With the
+flag set, the app stays installed after a tier completes.
 
 ## Adding or moving a test
 
