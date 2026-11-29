@@ -172,7 +172,7 @@ fun LoginScreen(
     var signUpMode by remember { mutableStateOf(false) }
     val requestGoogleToken = rememberGoogleTokenRequester(viewModel, onRequestGoogleIdToken)
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().testTag("login_screen")) {
         when (
             val backdrop = themedBackdrop(
                 BackdropSlot.LOGIN,
@@ -699,7 +699,8 @@ private fun GuestButton(
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 430.dp)
-            .height(56.dp),
+            .height(56.dp)
+            .testTag("auth_guest_button"),
     ) {
         if (loading) {
             NudgeyCircularLoader(
