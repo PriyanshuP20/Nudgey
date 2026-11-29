@@ -88,6 +88,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import com.littlebridge.nudgey.localization.onboarding_goal_build_habit
 import com.littlebridge.nudgey.localization.onboarding_goal_build_habit_desc
 import com.littlebridge.nudgey.localization.onboarding_goal_continue
@@ -117,6 +118,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.OceanColorScheme
 import com.littlebridge.nudgey.core.designsystem.theme.OceanLightColorScheme
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.firstSessionArtPainter
 import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
@@ -762,7 +764,9 @@ fun FirstSessionScreen(
     modifier: Modifier = Modifier,
     sharedTransition: NudgeySharedTransition? = null,
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isOcean = theme.id.isOcean
     val haptics = rememberNudgeyHaptics()
     var entered by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -770,17 +774,37 @@ fun FirstSessionScreen(
         // Exactly one selection cue for the hand-off from goal to first action.
         haptics.perform(NudgeyHaptic.SELECTION)
     }
-    val cardShape = RoundedCornerShape(NudgeyRadius.XLarge)
+    val cardShape = RoundedCornerShape(NudgeyRadius.XXLarge)
+    val art = firstSessionArtPainter()
+
+    // Brand-light onboarding art on every theme; the reference uses a bright
+    // sunlit-water scene for Ocean and a light botanical wash for Forest.
+    // theme-allow: onboarding art is intentionally theme-owned, not palette-owned.
+    val ink = ForestNight
+    val inkMuted = ForestNight.copy(alpha = 0.72f)
+    val badgeContainer = if (isOcean) Color(0xFFCFF3F1) else Color(0xFFE4F3D4)
+    val badgeTint = if (isOcean) Color(0xFF0B7F77) else Color(0xFF3F8F2E)
+    val minutesContainer = if (isOcean) Color(0xFFD3F2F0) else Color(0xFFE6F4D8)
+    val minutesInk = if (isOcean) Color(0xFF0B7F77) else Color(0xFF3F8F2E)
+    val ctaContainer = if (isOcean) {
+        Brush.horizontalGradient(listOf(Color(0xFF159E96), Color(0xFF0B837C)))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFF8BE04E), Color(0xFF6FCF33)))
+    }
+    val ctaContent = if (isOcean) Color.White else Color(0xFF12200D)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(WarmCanvas) // theme-allow: onboarding art is brand-light on every theme
-            .statusBarsPadding()
-            .navigationBarsPadding()
             .testTag("premium_first_session"),
         contentAlignment = Alignment.Center,
     ) {
+        Image(
+            painter = art,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize().testTag("first_session_backdrop"),
+            contentScale = ContentScale.Crop,
+        )
         AnimatedVisibility(
             visible = entered,
             enter = fadeIn(nudgeyTween(NudgeyMotion.Slow)) +
@@ -790,45 +814,48 @@ fun FirstSessionScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = NudgeySpacing.XXLarge)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
                     .nudgeySharedElement(sharedTransition, FirstSessionCardKey)
                     .nudgeyStaticGlass(
                         shape = cardShape,
-                        tintTop = Color.White.copy(alpha = 0.92f),
-                        tintBottom = WarmCanvas.copy(alpha = 0.96f),
+                        tintTop = Color.White.copy(alpha = 0.78f),
+                        tintBottom = Color.White.copy(alpha = 0.62f),
                         borderBrush = Brush.verticalGradient(
                             listOf(
-                                palette.glassBorderTop.copy(alpha = 0.30f),
-                                palette.accent.copy(alpha = 0.32f),
+                                Color.White.copy(alpha = 0.85f),
+                                if (isOcean) Color(0xFF9FD9D4).copy(alpha = 0.55f)
+                                else Color(0xFFBEE0A6).copy(alpha = 0.55f),
                             ),
                         ),
-                        shadowRadius = 20.dp,
-                        sheenAlpha = 0.08f,
+                        shadowRadius = 24.dp,
+                        sheenAlpha = 0.10f,
                     )
                     .clip(cardShape)
-                    .padding(NudgeySpacing.XXLarge)
+                    .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XXLarge)
                     .testTag("premium_first_session_card"),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(62.dp)
                         .clip(CircleShape)
-                        .background(palette.accent.copy(alpha = 0.14f)),
+                        .background(badgeContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.WbSunny,
                         contentDescription = null,
-                        tint = palette.accentInk,
-                        modifier = Modifier.size(28.dp),
+                        tint = badgeTint,
+                        modifier = Modifier.size(30.dp),
                     )
                 }
                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 Text(
                     text = stringResource(Res.string.premium_first_session_title),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = ForestNight,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ink,
+                    textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                 Text(
@@ -837,30 +864,48 @@ fun FirstSessionScreen(
                         stringResource(goal.titleRes()),
                     ),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = ForestNight.copy(alpha = 0.76f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    color = inkMuted,
+                    textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-                Text(
-                    text = stringResource(Res.string.today_focus_minutes, firstSessionMinutes(goal)),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = palette.accentInk,
-                    modifier = Modifier.testTag("onboarding_first_session_minutes"),
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(minutesContainer)
+                        .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.today_focus_minutes, firstSessionMinutes(goal)),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = minutesInk,
+                        modifier = Modifier.testTag("onboarding_first_session_minutes"),
+                    )
+                }
                 Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                 Button(
                     onClick = onStart,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(58.dp)
                         .testTag("premium_first_session_start"),
-                    shape = RoundedCornerShape(NudgeyRadius.Medium),
+                    shape = RoundedCornerShape(percent = 50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = palette.accent,
-                        contentColor = palette.onAccent,
+                        containerColor = Color.Transparent,
+                        contentColor = ctaContent,
                     ),
                 ) {
-                    Text(stringResource(Res.string.today_start_focus))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(ctaContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            stringResource(Res.string.today_start_focus),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
                 }
                 TextButton(
                     onClick = onSkip,
@@ -870,7 +915,8 @@ fun FirstSessionScreen(
                 ) {
                     Text(
                         text = stringResource(Res.string.onboarding_goal_skip),
-                        color = ForestNight.copy(alpha = 0.72f),
+                        color = inkMuted,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     )
                 }
             }

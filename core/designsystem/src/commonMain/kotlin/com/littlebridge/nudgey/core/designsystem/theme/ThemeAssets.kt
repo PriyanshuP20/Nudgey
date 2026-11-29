@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import com.littlebridge.nudgey.core.designsystem.resources.Res
 import com.littlebridge.nudgey.core.designsystem.resources.forest_settings_hero_gear
 import com.littlebridge.nudgey.core.designsystem.resources.forest_update_backdrop
+import com.littlebridge.nudgey.core.designsystem.resources.first_session_forest
+import com.littlebridge.nudgey.core.designsystem.resources.first_session_ocean
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_forest
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_leaves
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling
@@ -301,5 +303,18 @@ fun themePainterOrNull(slot: ThemeAssetSlot): Painter? {
         ThemeId.FOREST -> ForestThemeAssets.drawable(slot)
         else -> null
     } ?: return null
+    return painterResource(drawable)
+}
+
+/** Bright, text-free first-session backdrop. Ocean identities get the sunlit
+ * water scene; every other theme (including Charcoal, which shares the Forest
+ * artwork family) gets the light botanical scene. All six ThemeIds are covered
+ * so the full-bleed surface is never transparent. */
+@Composable
+fun firstSessionArtPainter(): Painter {
+    val drawable = when (nudgeyTheme().id) {
+        ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> Res.drawable.first_session_ocean
+        else -> Res.drawable.first_session_forest
+    }
     return painterResource(drawable)
 }

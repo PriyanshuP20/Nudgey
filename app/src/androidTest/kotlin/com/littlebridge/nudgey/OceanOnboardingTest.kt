@@ -143,6 +143,54 @@ class OceanOnboardingTest {
     }
 
     @Test
+    fun firstSessionUsesThemedBackdropForOceanAndForest() {
+        listOf(
+            ThemeChoice.OCEAN to "ocean",
+            ThemeChoice.FOREST to "forest",
+            ThemeChoice.DARK to "charcoal",
+        ).forEach { (choice, label) ->
+            context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .commit()
+            val controller = GlobalContext.get().get<ThemeController>()
+            if (originalTheme == null) originalTheme = controller.choice.value
+            controller.setChoice(choice)
+            scenario = ActivityScenario.launch(MainActivity::class.java)
+
+            waitForTag("onboarding_continue")
+            repeat(3) { click("onboarding_continue") }
+            waitForTag("onboarding_goal_step")
+            click("onboarding_goal_${OnboardingGoal.LESS_FOCUS.name.lowercase()}")
+            click("onboarding_goal_continue")
+            waitForTag("premium_first_session")
+            waitForTag("first_session_backdrop")
+            composeRule.onNodeWithTag("first_session_backdrop", useUnmergedTree = true)
+                .assertIsDisplayed()
+
+            scenario?.onActivity { activity ->
+                val view = activity.window.decorView
+                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(bitmap))
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, "first_session_$label.png")
+                    put(MediaStore.Downloads.MIME_TYPE, "image/png")
+                    put(MediaStore.Downloads.RELATIVE_PATH, "Download/NudgeyUi")
+                }
+                val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                uri?.let { target ->
+                    screenshotUris += target
+                    context.contentResolver.openOutputStream(target)?.use { stream ->
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+                    }
+                }
+            }
+            scenario?.close()
+            scenario = null
+        }
+    }
+
+    @Test
     fun backDismissesGoalStepInsteadOfScrollingThePager() {
         context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
             .edit()

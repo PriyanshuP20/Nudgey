@@ -66,6 +66,9 @@ class CriticalFlowTest {
         composeRule.onNodeWithTag("onboarding_goal_continue").performClick()
 
         waitForTag("premium_first_session_start")
+        waitForTag("first_session_backdrop")
+        composeRule.onNodeWithTag("first_session_backdrop", useUnmergedTree = true)
+            .assertIsDisplayed()
         assertEquals(
             runBlocking { getString(Res.string.today_focus_minutes, 15) },
             textOf("onboarding_first_session_minutes"),
