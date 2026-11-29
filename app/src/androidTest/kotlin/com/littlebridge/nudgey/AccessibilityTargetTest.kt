@@ -115,7 +115,13 @@ class AccessibilityTargetTest {
         composeRule.onNodeWithTag("activity_landing_list")
             .performScrollToNode(hasTestTag("activity_favorite"))
         composeRule.waitForIdle()
-        waitForTag("activity_favorite")
+        // Scrolling may leave the node laid out but just outside the viewport;
+        // wait for a node with real bounds before measuring its target size.
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithTag("activity_favorite", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .any { it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f }
+        }
         assertVisibleMinTarget("activity_favorite")
     }
 
