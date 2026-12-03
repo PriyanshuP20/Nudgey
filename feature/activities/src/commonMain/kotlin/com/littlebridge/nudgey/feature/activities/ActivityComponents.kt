@@ -32,6 +32,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
@@ -613,6 +614,8 @@ internal fun FeaturedActivityCard(
     activity: ResolvedActivity,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    energyLabel: String? = null,
+    tried: Boolean = false,
     artModifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
@@ -653,13 +656,26 @@ internal fun FeaturedActivityCard(
                 overlay = oceanArt == null,
                 modifier = Modifier.fillMaxSize().then(artModifier),
             )
-            ActivityPill(
-                text = activity.durationLabel,
-                icon = Icons.Outlined.Schedule,
-                opaque = oceanArt != null,
-                prominent = oceanArt != null,
+            Row(
                 modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Medium),
-            )
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (energyLabel != null) {
+                    ActivityPill(
+                        text = energyLabel,
+                        icon = Icons.Outlined.Bolt,
+                        opaque = oceanArt != null,
+                        prominent = oceanArt != null,
+                    )
+                }
+                ActivityPill(
+                    text = activity.durationLabel,
+                    icon = Icons.Outlined.Schedule,
+                    opaque = oceanArt != null,
+                    prominent = oceanArt != null,
+                )
+            }
             if (oceanArt == null) {
                 Box(
                     modifier = Modifier
@@ -700,6 +716,13 @@ internal fun FeaturedActivityCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (tried) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    ActivityPill(
+                        text = stringResource(Res.string.activity_tried),
+                        icon = Icons.Filled.Check,
+                    )
+                }
             }
             ActivityCircleButton(
                 icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -724,6 +747,8 @@ internal fun QuickPickCard(
     onClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
+    energyLabel: String? = null,
+    tried: Boolean = false,
 ) {
     val palette = nudgeyTheme().palette
     Column(
@@ -783,18 +808,41 @@ internal fun QuickPickCard(
                         )
                     }
                 }
-                ActivityPill(
-                    text = activity.durationLabel,
-                    icon = Icons.Outlined.Schedule,
-                    opaque = true,
+                Column(
                     modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Small),
-                )
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ActivityPill(
+                        text = activity.durationLabel,
+                        icon = Icons.Outlined.Schedule,
+                        opaque = true,
+                    )
+                    if (energyLabel != null) {
+                        ActivityPill(
+                            text = energyLabel,
+                            icon = Icons.Outlined.Bolt,
+                            opaque = true,
+                        )
+                    }
+                }
             } else {
-                ActivityPill(
-                    text = activity.durationLabel,
-                    icon = Icons.Outlined.Schedule,
+                Column(
                     modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Small),
-                )
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ActivityPill(
+                        text = activity.durationLabel,
+                        icon = Icons.Outlined.Schedule,
+                    )
+                    if (energyLabel != null) {
+                        ActivityPill(
+                            text = energyLabel,
+                            icon = Icons.Outlined.Bolt,
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -837,6 +885,13 @@ internal fun QuickPickCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (tried) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    ActivityPill(
+                        text = stringResource(Res.string.activity_tried),
+                        icon = Icons.Filled.Check,
+                    )
+                }
             }
             if (oceanArt == null) {
                 IconButton(
