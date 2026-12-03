@@ -312,18 +312,20 @@ private fun SettingsTuneChip(
                 .clip(CircleShape)
                 .background(
                     if (spec.tuned) {
-                        palette.accent.copy(alpha = 0.20f)
+                        palette.accent.copy(alpha = 0.24f)
                     } else {
                         palette.glassTintTop.copy(alpha = 0.10f)
                     },
                 ),
             contentAlignment = Alignment.Center,
         ) {
+            // Tuned state lives in the medallion so the label keeps the full
+            // width; the trailing seal is gone and text may wrap freely.
             Icon(
-                imageVector = spec.icon,
+                imageVector = if (spec.tuned) Icons.Filled.Check else spec.icon,
                 contentDescription = null,
                 tint = if (spec.tuned) palette.accent else palette.textMid,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(if (spec.tuned) 16.dp else 15.dp),
             )
         }
         Spacer(modifier = Modifier.width(NudgeySpacing.Small))
@@ -336,26 +338,7 @@ private fun SettingsTuneChip(
                 lineHeight = 17.sp,
             ),
             color = palette.textHigh,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
-        if (spec.tuned) {
-            Spacer(modifier = Modifier.width(NudgeySpacing.XSmall))
-            Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(palette.accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = palette.onAccent,
-                    modifier = Modifier.size(12.dp),
-                )
-            }
-        }
     }
 }
 
@@ -486,8 +469,6 @@ private fun SettingsKeeperStat(
             style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp),
             color = palette.textMid,
             textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
