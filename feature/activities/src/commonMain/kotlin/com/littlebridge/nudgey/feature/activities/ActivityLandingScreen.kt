@@ -319,6 +319,19 @@ fun ActivityLandingScreen(
                         }
                     }
                 }
+                item(key = "featured_header") {
+                    ClearingItem {
+                        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                            // Always visible so All Activities stays reachable
+                            // when the filtered list has zero or one result.
+                            ActivitySectionHeader(
+                                title = stringResource(Res.string.activity_featured),
+                                onSeeAll = onOpenAll,
+                            )
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                        }
+                    }
+                }
                 item(key = "featured") {
                     ClearingItem {
                         val featured = activities.firstOrNull()

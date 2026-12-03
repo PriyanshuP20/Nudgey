@@ -105,11 +105,27 @@ class ActivityLandingTest {
     fun timeChoiceFilters() {
         openClearing()
 
+        scrollToTag("activity_result_count")
+        val allResults = textOf("activity_result_count")
+
         selectTag("activity_time_5")
         assertSelected("activity_time_5", true)
 
+        // Mirrors the energy assertion: the live count must change when the
+        // duration filter is applied, proving the screen passes `state.duration`
+        // into the catalogue filter.
+        scrollToTag("activity_result_count")
+        composeRule.waitUntil(SELECTION_TIMEOUT_MILLIS) {
+            textOf("activity_result_count") != allResults
+        }
+
         selectTag("activity_time_5")
         assertSelected("activity_time_5", false)
+
+        scrollToTag("activity_result_count")
+        composeRule.waitUntil(SELECTION_TIMEOUT_MILLIS) {
+            textOf("activity_result_count") == allResults
+        }
     }
 
     @Test

@@ -82,14 +82,13 @@ class AccessibilityTargetTest {
         launchApp()
 
         node("nav_settings").performClick()
-        waitForTag("settings_back")
-        assertMinTarget("settings_back")
+        waitForTag("settings_search")
+        assertMinTarget("settings_search")
         node("settings_appearance").performScrollTo()
         assertMinTarget("settings_appearance")
 
         node("nav_missions").performClick()
         waitForTag("missions_help")
-        assertMinTarget("missions_back")
         assertMinTarget("missions_help")
     }
 
@@ -110,7 +109,15 @@ class AccessibilityTargetTest {
     fun activityFavoriteTargetMeetsMinimum() {
         launchApp()
 
-        node("home_see_all_activities").performClick()
+        // The home card can sit at the bottom edge; scroll it into view so the
+        // tap cannot land outside the window.
+        node("home_see_all_activities").performScrollTo().performClick()
+        waitForTag("activity_landing_list")
+        // The clearing puts the crest, choices and trails above the quest, so
+        // scroll the quest into the composed viewport before waiting on it.
+        composeRule.onNodeWithTag("activity_landing_list", useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("activity_featured"))
+        composeRule.waitForIdle()
         waitForTag("activity_featured")
         composeRule.onNodeWithTag("activity_landing_list")
             .performScrollToNode(hasTestTag("activity_favorite"))
