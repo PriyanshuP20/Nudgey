@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,8 +63,6 @@ import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.activity_completed_streak
-import com.littlebridge.nudgey.localization.activity_energy_low
-import com.littlebridge.nudgey.localization.activity_energy_medium
 import com.littlebridge.nudgey.localization.activity_today
 import com.littlebridge.nudgey.localization.activity_trail_complete
 import com.littlebridge.nudgey.localization.activity_tried
@@ -360,7 +357,8 @@ private fun EnergyStop(
             .background(container)
             .border(
                 width = if (selected) 2.dp else 1.dp,
-                color = if (selected) palette.accent else palette.glassBorderTop.copy(alpha = 0.35f),
+                // textMid keeps the unselected outline >= 3:1 in light themes.
+                color = if (selected) palette.accent else palette.textMid,
                 shape = shape,
             )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
@@ -454,7 +452,8 @@ private fun TimeToken(
             .background(container)
             .border(
                 width = if (selected) 2.dp else 1.dp,
-                color = if (selected) palette.accent else palette.glassBorderTop.copy(alpha = 0.35f),
+                // textMid keeps the unselected outline >= 3:1 in light themes.
+                color = if (selected) palette.accent else palette.textMid,
                 shape = shape,
             )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
@@ -509,17 +508,6 @@ internal fun ActivityTrailCard(
             append(completeLabel)
         }
     }
-    val state = buildString {
-        append(safeTried)
-        append(" / ")
-        append(safeTotal)
-        append(' ')
-        append(triedLabel)
-        if (complete) {
-            append(", ")
-            append(completeLabel)
-        }
-    }
     val shape = RoundedCornerShape(NudgeyRadius.Large)
     val animatedFraction by animateFloatAsState(
         targetValue = fraction,
@@ -542,14 +530,14 @@ internal fun ActivityTrailCard(
             .background(if (selected) palette.accent.copy(alpha = 0.10f) else Color.Transparent)
             .border(
                 width = if (selected) 2.dp else 1.dp,
-                color = if (selected) palette.accent else palette.accent.copy(alpha = 0.28f * 0.60f),
+                // textMid keeps the unselected outline >= 3:1 in light themes.
+                color = if (selected) palette.accent else palette.textMid,
                 shape = shape,
             )
-            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
+            .selectable(selected = selected, role = Role.Button, onClick = onClick)
             .testTag("activity_trail_${category.name.lowercase()}")
             .semantics(mergeDescendants = true) {
                 contentDescription = description
-                stateDescription = state
             }
             .padding(NudgeySpacing.Medium),
         verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
@@ -599,6 +587,16 @@ internal fun ActivityTrailCard(
                         color = palette.textMid,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                // Non-colour selected cue. The tag/description above are the
+                // accessibility surface, so this icon stays decorative.
+                if (selected) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = palette.accentInk,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }

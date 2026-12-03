@@ -129,16 +129,56 @@ class ActivityLandingTest {
     }
 
     @Test
+    fun featuredHeaderSurvivesSingleResult() {
+        openClearing()
+
+        scrollToTag("activity_result_count")
+        val allResults = textOf("activity_result_count")
+
+        // 30+ minutes matches a single catalogue activity today, so the
+        // always-visible featured header is the only route to All Activities.
+        selectTag("activity_time_30")
+        assertSelected("activity_time_30", true)
+        scrollToTag("activity_result_count")
+        composeRule.waitUntil(SELECTION_TIMEOUT_MILLIS) {
+            textOf("activity_result_count") != allResults
+        }
+
+        assertTagExists("activity_featured_header")
+        assertTagExists("activity_featured")
+
+        selectTag("activity_time_30")
+        assertSelected("activity_time_30", false)
+    }
+
+    @Test
     fun trailsExist() {
         openClearing()
 
+        scrollToTag("activity_result_count")
+        val allResults = textOf("activity_result_count")
+
         assertTagExists("activity_trail_move")
         assertNonEmptyContentDescription("activity_trail_move")
+
+        selectTag("activity_trail_move")
+        assertSelected("activity_trail_move", true)
+        scrollToTag("activity_result_count")
+        composeRule.waitUntil(SELECTION_TIMEOUT_MILLIS) {
+            textOf("activity_result_count") != allResults
+        }
 
         assertTagExists("activity_trail_create")
         assertTagExists("activity_trail_unwind")
         assertTagExists("activity_trail_learn")
         assertTagExists("activity_trail_connect")
+
+        selectTag("activity_trail_move")
+        assertSelected("activity_trail_move", false)
+        scrollToTag("activity_result_count")
+        composeRule.waitUntil(SELECTION_TIMEOUT_MILLIS) {
+            textOf("activity_result_count") == allResults
+        }
     }
 
     private fun openClearing() {

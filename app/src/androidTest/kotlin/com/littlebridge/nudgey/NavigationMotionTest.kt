@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -44,7 +45,7 @@ class NavigationMotionTest {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         waitForTag("home_start_focus")
 
-        node("home_see_all_activities").performClick()
+        node("home_see_all_activities").performScrollTo().performClick()
         waitForTag("activity_landing")
 
         // The clearing puts the crest, choices and trails above the quest, so

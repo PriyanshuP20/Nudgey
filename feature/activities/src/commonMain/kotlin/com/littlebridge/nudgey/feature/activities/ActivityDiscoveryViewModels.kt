@@ -43,7 +43,10 @@ class ActivityLandingViewModel(
         }
         viewModelScope.launch {
             store.observeCompletedSessions()
-                .catch { emit(emptyList()) }
+                // A transient store failure must not erase progress the user
+                // has already seen; keep the last known value rather than
+                // emitting an empty list.
+                .catch { }
                 .collect { sessions ->
                     _state.update { it.copy(progress = activityProgressFor(sessions, clock.localEpochDay())) }
                 }

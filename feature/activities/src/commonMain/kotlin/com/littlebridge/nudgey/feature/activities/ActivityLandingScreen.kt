@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -201,6 +202,7 @@ fun ActivityLandingScreen(
                             Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                             Text(
                                 text = stringResource(Res.string.activity_landing_title_top),
+                                modifier = Modifier.semantics { heading() },
                                 style = MaterialTheme.typography.displaySmall.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 36.sp,
@@ -257,6 +259,7 @@ fun ActivityLandingScreen(
                                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                                 Text(
                                     text = stringResource(Res.string.activity_energy_prompt),
+                                    modifier = Modifier.semantics { heading() },
                                     style = MaterialTheme.typography.titleSmall.copy(
                                         fontWeight = FontWeight.Bold,
                                     ),
@@ -272,6 +275,7 @@ fun ActivityLandingScreen(
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             Text(
                                 text = stringResource(Res.string.activity_time_prompt),
+                                modifier = Modifier.semantics { heading() },
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                 ),
@@ -287,7 +291,15 @@ fun ActivityLandingScreen(
                                 text = resultCount,
                                 modifier = Modifier
                                     .testTag("activity_result_count")
-                                    .semantics { liveRegion = LiveRegionMode.Polite },
+                                    // Announce chip/trail changes, not every
+                                    // keystroke while the user is typing. This
+                                    // Compose version has no "None" live-region
+                                    // value, so omit the property while typing.
+                                    .semantics {
+                                        if (state.query.isBlank()) {
+                                            liveRegion = LiveRegionMode.Polite
+                                        }
+                                    },
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                 ),
@@ -321,7 +333,11 @@ fun ActivityLandingScreen(
                 }
                 item(key = "featured_header") {
                     ClearingItem {
-                        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                        Column(
+                            modifier = Modifier
+                                .padding(horizontal = NudgeySpacing.XLarge)
+                                .testTag("activity_featured_header"),
+                        ) {
                             // Always visible so All Activities stays reachable
                             // when the filtered list has zero or one result.
                             ActivitySectionHeader(
@@ -375,7 +391,11 @@ fun ActivityLandingScreen(
                                         viewModel.selectDuration(state.duration)
                                     }
                                 },
-                                modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge),
+                                modifier = Modifier
+                                    .padding(horizontal = NudgeySpacing.XLarge)
+                                    // Zero results are a state change worth
+                                    // announcing once.
+                                    .semantics { liveRegion = LiveRegionMode.Polite },
                             )
                         }
                     }
