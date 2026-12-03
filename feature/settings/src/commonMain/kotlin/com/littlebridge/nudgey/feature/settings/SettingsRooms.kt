@@ -189,8 +189,9 @@ internal fun SettingsRoom(
 
 /**
  * The optional "Tune your grove" capability track: a label and four chips in a
- * 2x2 grid (one row of four when width allows). Chips reflect real state and
- * open the matching dialog; nothing here is required or scored.
+ * 2x2 grid (one row of four when width allows, one column at large font so
+ * labels never break mid-word). Chips reflect real state and open the matching
+ * dialog; nothing here is required or scored.
  */
 @Composable
 internal fun SettingsTuneTrack(
@@ -201,6 +202,7 @@ internal fun SettingsTuneTrack(
     onGoal: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val fontScale = LocalDensity.current.fontScale
     val chips = listOf(
         TuneChipSpec(
             tag = "settings_tune_limits",
@@ -240,20 +242,19 @@ internal fun SettingsTuneTrack(
         SettingsSectionLabel(stringResource(Res.string.settings_tune_title))
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val oneRow = maxWidth >= TuneTrackWideBreakpoint
-            if (oneRow) {
-                Row(horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small)) {
-                    chips.forEach { chip ->
-                        SettingsTuneChip(spec = chip, modifier = Modifier.weight(1f))
-                    }
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small)) {
-                    chips.chunked(2).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small)) {
-                            row.forEach { chip ->
-                                SettingsTuneChip(spec = chip, modifier = Modifier.weight(1f))
-                            }
+            val columns = when {
+                fontScale > 1.3f -> 1
+                maxWidth >= TuneTrackWideBreakpoint -> 4
+                else -> 2
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small)) {
+                chips.chunked(columns).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small)) {
+                        row.forEach { chip ->
+                            SettingsTuneChip(spec = chip, modifier = Modifier.weight(1f))
+                        }
+                        repeat(columns - row.size) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
