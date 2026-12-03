@@ -1,16 +1,20 @@
 package com.littlebridge.nudgey
 
 import android.content.Context
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,15 +47,43 @@ class MissionsQuestTrailTest {
     fun chapterTabsSwitchContent() {
         launchMissions()
         waitForTag("missions_chapters")
+        waitForTag("missions_quest_trail")
 
         composeRule.onNodeWithText("Weekly").performClick()
         waitForTag("missions_weekly_board")
+        // The Daily overview must be gone, not merely overlapped by the board.
+        composeRule.onAllNodesWithTag("missions_quest_trail").assertCountEquals(0)
 
         composeRule.onNodeWithText("Special").performClick()
         waitForTag("missions_special_section")
+        composeRule.onAllNodesWithTag("missions_weekly_board").assertCountEquals(0)
 
         composeRule.onNodeWithText("Completed").performClick()
         waitForTag("missions_completed_shelf")
+        composeRule.onAllNodesWithTag("missions_quest_trail").assertCountEquals(0)
+    }
+
+    @Test
+    fun viewAllOpensSpecial() {
+        launchMissions()
+        waitForTag("missions_quest_trail")
+        composeRule.onNodeWithText("View all").performScrollTo().performClick()
+        waitForTag("missions_special_section")
+        composeRule.onAllNodesWithTag("missions_quest_trail").assertCountEquals(0)
+    }
+
+    @Test
+    fun crestOpensLevelDialog() {
+        launchMissions()
+        waitForTag("missions_level_badge")
+        val height = composeRule.onNodeWithTag("missions_level_badge")
+            .fetchSemanticsNode().boundsInRoot.height
+        val minTarget = with(composeRule.density) { 48.dp.toPx() }
+        assertTrue("crest target $height < $minTarget", height >= minTarget)
+        composeRule.onNodeWithTag("missions_level_badge").performClick()
+        composeRule.waitUntil(15_000) {
+            composeRule.onAllNodesWithText("Your growth level").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
