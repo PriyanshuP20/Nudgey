@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -58,7 +57,9 @@ class SettingsWorkshopTest {
         launchSettings()
 
         clickTag("settings_tune_goal")
-        waitForText("What brings you here?")
+        // The goal-row title already renders "What brings you here?" on the
+        // Settings page, so assert a tag only the dialog emits.
+        waitForTag("settings_goal_less_focus")
     }
 
     @Test
@@ -123,14 +124,6 @@ class SettingsWorkshopTest {
     private fun waitForTag(tag: String, timeoutMillis: Long = 20_000) {
         composeRule.waitUntil(timeoutMillis) {
             composeRule.onAllNodesWithTag(tag, useUnmergedTree = true)
-                .fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.waitForIdle()
-    }
-
-    private fun waitForText(text: String, timeoutMillis: Long = 20_000) {
-        composeRule.waitUntil(timeoutMillis) {
-            composeRule.onAllNodesWithText(text, useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
