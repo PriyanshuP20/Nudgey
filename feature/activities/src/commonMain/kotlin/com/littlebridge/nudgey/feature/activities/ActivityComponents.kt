@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
 package com.littlebridge.nudgey.feature.activities
 
 import androidx.compose.animation.animateColorAsState
@@ -12,6 +14,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -491,7 +495,10 @@ internal fun ActivityPill(
                 fontSize = if (prominent) 12.sp else 11.sp,
             ),
             color = palette.textHigh,
-            maxLines = 1,
+            // Badges sit in fixed-width cards; allow a second line so large
+            // font scales wrap instead of clipping inside the pill.
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -656,10 +663,11 @@ internal fun FeaturedActivityCard(
                 overlay = oceanArt == null,
                 modifier = Modifier.fillMaxSize().then(artModifier),
             )
-            Row(
+            FlowRow(
                 modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Medium),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 if (energyLabel != null) {
                     ActivityPill(
@@ -862,53 +870,56 @@ internal fun QuickPickCard(
                 }
             }
         }
-        Row(
+        Column(
             modifier = Modifier.padding(start = 11.dp, top = 9.dp, end = 7.dp, bottom = NudgeySpacing.Medium),
-            verticalAlignment = Alignment.Top,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = activity.title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = palette.textHigh,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
-                Text(
-                    text = activity.shortDescription,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textMid,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (tried) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    ActivityPill(
-                        text = stringResource(Res.string.activity_tried),
-                        icon = Icons.Filled.Check,
+            Row(verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = activity.title,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = palette.textHigh,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+                    Text(
+                        text = activity.shortDescription,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textMid,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (oceanArt == null) {
+                    IconButton(
+                        onClick = onFavoriteClick,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("activity_favorite"),
+                    ) {
+                        Icon(
+                            imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = stringResource(
+                                if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
+                            ),
+                            tint = if (favorite) palette.accentInk else palette.textHigh,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
-            if (oceanArt == null) {
-                IconButton(
-                    onClick = onFavoriteClick,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("activity_favorite"),
-                ) {
-                    Icon(
-                        imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = stringResource(
-                            if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
-                        ),
-                        tint = if (favorite) palette.accentInk else palette.textHigh,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+            // The tried badge gets the full card width so it does not wrap
+            // per-character next to the 48dp favourite target at large fonts.
+            if (tried) {
+                Spacer(modifier = Modifier.height(4.dp))
+                ActivityPill(
+                    text = stringResource(Res.string.activity_tried),
+                    icon = Icons.Filled.Check,
+                )
             }
         }
     }

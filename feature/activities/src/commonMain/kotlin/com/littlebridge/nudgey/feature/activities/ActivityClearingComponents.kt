@@ -598,6 +598,7 @@ internal fun ActivityTrailCard(
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                         color = palette.textMid,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -645,6 +646,7 @@ internal fun ActivityTrailCard(
                         ),
                         color = palette.accentInk,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

@@ -74,8 +74,19 @@ class ActivityLandingTest {
     fun energyChoiceFilters() {
         openClearing()
 
+        scrollToTag("activity_result_count")
+        val allResults = textOf("activity_result_count")
+
         selectTag("activity_energy_medium")
         assertSelected("activity_energy_medium", true)
+
+        // The live count must change when the energy filter is applied. This
+        // proves the screen passes `state.energy` into the catalogue filter
+        // rather than only toggling the chip's selected state.
+        scrollToTag("activity_result_count")
+        composeRule.waitUntil(SELECTION_TIMEOUT_MILLIS) {
+            textOf("activity_result_count") != allResults
+        }
 
         // Filtering must not tear down the hero or the quest card.
         assertTagExists("activity_explorer_crest")
@@ -83,6 +94,11 @@ class ActivityLandingTest {
 
         selectTag("activity_energy_medium")
         assertSelected("activity_energy_medium", false)
+
+        scrollToTag("activity_result_count")
+        composeRule.waitUntil(SELECTION_TIMEOUT_MILLIS) {
+            textOf("activity_result_count") == allResults
+        }
     }
 
     @Test
@@ -157,6 +173,16 @@ class ActivityLandingTest {
 
     private fun selectedOf(tag: String): Boolean? =
         semanticsConfigs(tag).firstNotNullOfOrNull { it.getOrNull(SemanticsProperties.Selected) }
+
+    /** Visible text of a tagged node; empty when it is not composed yet. */
+    private fun textOf(tag: String): String {
+        val node = composeRule.onAllNodesWithTag(tag, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .firstOrNull() ?: return ""
+        return node.config.getOrNull(SemanticsProperties.Text)
+            ?.joinToString("") { it.text }
+            .orEmpty()
+    }
 
     private fun assertNonEmptyContentDescription(tag: String) {
         val description = semanticsConfigs(tag)
