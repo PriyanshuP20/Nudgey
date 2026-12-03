@@ -1129,6 +1129,12 @@
     <string name="activity_completed_activity">Activity</string>
     <string name="activity_completed_activity_label">Completed</string>
     <string name="activity_completed_streak">Streak</string>
+    <string name="activity_tried">Tried</string>
+    <string name="activity_trails_title">Explore trails</string>
+    <string name="activity_energy_prompt">Pick your energy</string>
+    <string name="activity_time_prompt">How much time?</string>
+    <string name="activity_trail_complete">Trail complete</string>
+    <string name="activity_today">Today</string>
     <string name="activity_done">Done</string>
     <string name="activity_find_another">Find another activity</string>
     <string name="activity_completion_not_found">Pause not found</string>

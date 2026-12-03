@@ -63,6 +63,7 @@ fun filterActivities(
     sort: ActivitySortOrder,
     favorites: Set<String>,
     favoritesOnly: Boolean = false,
+    energy: ActivityEnergy? = null,
 ): List<ResolvedActivity> {
     val normalizedQuery = query.trim()
     return activities
@@ -75,6 +76,7 @@ fun filterActivities(
         }
         .filter { activity -> category == null || activity.activity.category == category }
         .filter { activity -> duration.matches(activity.activity.durationMinutes) }
+        .filter { activity -> energy == null || activity.activity.energy == energy }
         .filter { activity -> !favoritesOnly || activity.id in favorites }
         .sortedWith(sort.comparator())
         .toList()
