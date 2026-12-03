@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -95,6 +98,7 @@ private val RepresentativeThemes = listOf(
  * under reduced motion and on low-RAM devices. The animated values are read
  * only inside [graphicsLayer], so entrance ticks never recompose the rows.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsRoom(
     title: String,
@@ -172,12 +176,14 @@ internal fun SettingsRoom(
                 )
             }
             if (status != null) {
-                Row(
+                // FlowRow rather than Row: on narrow phones and at large font the
+                // three lamp labels wrap onto extra lines instead of clipping.
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = NudgeySpacing.Small),
                     horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall),
                     content = status,
                 )
             }
@@ -203,43 +209,56 @@ internal fun SettingsTuneTrack(
     modifier: Modifier = Modifier,
 ) {
     val fontScale = LocalDensity.current.fontScale
-    val chips = listOf(
-        TuneChipSpec(
-            tag = "settings_tune_limits",
-            icon = Icons.Outlined.HourglassEmpty,
-            label = stringResource(Res.string.app_limits_title),
-            tuned = tune.limits,
-            onClick = onLimits,
-        ),
-        TuneChipSpec(
-            tag = "settings_tune_notifications",
-            icon = Icons.Outlined.NotificationsActive,
-            label = stringResource(Res.string.settings_notifications_title),
-            tuned = tune.notifications,
-            onClick = onNotifications,
-        ),
-        TuneChipSpec(
-            tag = "settings_tune_dnd",
-            icon = Icons.Outlined.DarkMode,
-            label = stringResource(Res.string.settings_dnd_title),
-            tuned = tune.dnd,
-            onClick = onDnd,
-        ),
-        TuneChipSpec(
-            tag = "settings_tune_goal",
-            icon = Icons.Outlined.TrackChanges,
-            label = stringResource(Res.string.settings_tune_goal),
-            tuned = tune.goal,
-            onClick = onGoal,
-        ),
-    )
+    val chips = buildList {
+        if (tune.limitsAvailable) {
+            add(
+                TuneChipSpec(
+                    tag = "settings_tune_limits",
+                    icon = Icons.Outlined.HourglassEmpty,
+                    label = stringResource(Res.string.app_limits_title),
+                    tuned = tune.limits,
+                    onClick = onLimits,
+                ),
+            )
+        }
+        add(
+            TuneChipSpec(
+                tag = "settings_tune_notifications",
+                icon = Icons.Outlined.NotificationsActive,
+                label = stringResource(Res.string.settings_notifications_title),
+                tuned = tune.notifications,
+                onClick = onNotifications,
+            ),
+        )
+        add(
+            TuneChipSpec(
+                tag = "settings_tune_dnd",
+                icon = Icons.Outlined.DarkMode,
+                label = stringResource(Res.string.settings_dnd_title),
+                tuned = tune.dnd,
+                onClick = onDnd,
+            ),
+        )
+        add(
+            TuneChipSpec(
+                tag = "settings_tune_goal",
+                icon = Icons.Outlined.TrackChanges,
+                label = stringResource(Res.string.settings_tune_goal),
+                tuned = tune.goal,
+                onClick = onGoal,
+            ),
+        )
+    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .testTag("settings_tune_track"),
     ) {
-        SettingsSectionLabel(stringResource(Res.string.settings_tune_title))
+        SettingsSectionLabel(
+            text = stringResource(Res.string.settings_tune_title),
+            modifier = Modifier.semantics { heading() },
+        )
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val columns = when {
@@ -297,7 +316,10 @@ private fun SettingsTuneChip(
                 color = if (spec.tuned) {
                     palette.accent.copy(alpha = 0.60f)
                 } else {
-                    palette.glassBorderTop.copy(alpha = 0.28f)
+                    // glassBorderTop @ 0.28 is ~1.1:1 and disappears on the chip
+                    // fill; textMid keeps the untuned outline >= 3:1 without
+                    // competing with the tuned accent border.
+                    palette.textMid.copy(alpha = 0.72f)
                 },
                 shape = shape,
             )
@@ -356,6 +378,8 @@ internal fun SettingsHarmonyChip(
     val palette = nudgeyTheme().palette
     val safeTotal = total.coerceAtLeast(0)
     val safeTuned = tuned.coerceIn(0, safeTotal)
+    val countLabel = stringResource(Res.string.settings_tuned_count, safeTuned, safeTotal)
+    val tuneLabel = stringResource(Res.string.settings_tune_title)
     Row(
         modifier = modifier
             .testTag("settings_harmony")
@@ -363,12 +387,17 @@ internal fun SettingsHarmonyChip(
             .background(palette.accent.copy(alpha = 0.10f))
             .border(1.dp, palette.accent.copy(alpha = 0.30f), SettingsPillShape)
             .padding(horizontal = NudgeySpacing.Medium, vertical = 6.dp)
-            .semantics(mergeDescendants = true) {},
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$tuneLabel, $countLabel"
+            },
         horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(Res.string.settings_tuned_count, safeTuned, safeTotal),
+            text = countLabel,
+            // Merged chip description speaks the full sentence; drop the
+            // duplicate text from the accessibility tree.
+            modifier = Modifier.clearAndSetSemantics {},
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = palette.textHigh,
             maxLines = 1,
@@ -451,11 +480,16 @@ private fun SettingsKeeperStat(
             )
             .border(1.dp, palette.glassBorderTop.copy(alpha = 0.30f), shape)
             .padding(horizontal = NudgeySpacing.Small, vertical = 10.dp)
-            .semantics(mergeDescendants = true) {},
+            .semantics(mergeDescendants = true) {
+                // Label-first so TalkBack says "Current streak: 0" rather than
+                // reading the bare number before its meaning.
+                contentDescription = "$label: $value"
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = value,
+            modifier = Modifier.clearAndSetSemantics {},
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
@@ -466,7 +500,12 @@ private fun SettingsKeeperStat(
         )
         Text(
             text = label,
-            modifier = Modifier.padding(top = 2.dp),
+            modifier = Modifier
+                .padding(top = 2.dp)
+                // The chip's merged contentDescription already speaks the
+                // label and value; clear the children so TalkBack does not
+                // repeat "0, Current streak" after it.
+                .clearAndSetSemantics {},
             style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp),
             color = palette.textMid,
             textAlign = TextAlign.Center,
@@ -528,9 +567,10 @@ internal fun SettingsStatusLamp(
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium, lineHeight = 14.sp),
             color = if (on) palette.textHigh else palette.textMid,
-            maxLines = 1,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -538,11 +578,13 @@ internal fun SettingsStatusLamp(
 /**
  * An inline preview of the current theme: four real palettes with the active
  * choice ringed. Dots are decorative; the row is one tap target that opens the
- * Appearance dialog (no new apply behaviour).
+ * Appearance dialog (no new apply behaviour). [selectedLabel] is spoken as the
+ * current selection so TalkBack does not announce four unlabelled dots.
  */
 @Composable
 internal fun SettingsThemeSwatches(
     selected: ThemeChoice,
+    selectedLabel: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -561,7 +603,10 @@ internal fun SettingsThemeSwatches(
             .clip(SettingsPillShape)
             .nudgeyFocusRing(SettingsPillShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = appearanceLabel }
+            .semantics {
+                contentDescription = appearanceLabel
+                stateDescription = selectedLabel
+            }
             .padding(horizontal = 2.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,

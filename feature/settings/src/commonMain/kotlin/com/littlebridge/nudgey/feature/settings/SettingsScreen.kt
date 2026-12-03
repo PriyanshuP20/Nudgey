@@ -81,6 +81,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
@@ -166,6 +168,7 @@ fun SettingsScreen(
     onHelpClick: () -> Unit = {},
     onAppLimitsClick: () -> Unit = {},
     appLimitsEnabled: Boolean = false,
+    appLimitsCount: Int = 0,
     onExportData: () -> Unit = {},
     onExportCsv: () -> Unit = {},
     onImportData: () -> Unit = {},
@@ -209,6 +212,7 @@ fun SettingsScreen(
         onHelpClick = onHelpClick,
         onAppLimitsClick = onAppLimitsClick,
         appLimitsEnabled = appLimitsEnabled,
+        appLimitsCount = appLimitsCount,
         onExportData = onExportData,
         onExportCsv = onExportCsv,
         onImportData = onImportData,
@@ -260,6 +264,7 @@ private fun SettingsContent(
     onHelpClick: () -> Unit,
     onAppLimitsClick: () -> Unit,
     appLimitsEnabled: Boolean,
+    appLimitsCount: Int,
     onExportData: () -> Unit,
     onExportCsv: () -> Unit,
     onImportData: () -> Unit,
@@ -467,7 +472,8 @@ private fun SettingsContent(
         onRowHandled()
     }
     val tune = settingsTuneFor(
-        appLimitsEnabled = appLimitsEnabled,
+        limitsAvailable = appLimitsEnabled,
+        limitsConfigured = appLimitsCount > 0,
         notificationGranted = state.notificationPermissionGranted,
         dndGranted = dndAccessGranted,
         hasGoal = onboardingGoal != null,
@@ -502,7 +508,10 @@ private fun SettingsContent(
                 )
             } else {
                 if (recentEntries.isNotEmpty()) {
-                    SettingsSectionLabel(stringResource(Res.string.settings_recent))
+                    SettingsSectionLabel(
+                        text = stringResource(Res.string.settings_recent),
+                        modifier = Modifier.semantics { heading() },
+                    )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                     GlassSection(modifier = Modifier.fillMaxWidth()) {
                         recentEntries.forEachIndexed { index, entry ->
@@ -955,12 +964,16 @@ private fun SettingsSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
 ) {
+    val searchHint = stringResource(Res.string.settings_search_hint)
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("settings_search"),
+            .testTag("settings_search")
+            // Placeholder-only fields lose their name once text is entered; a
+            // persistent content description keeps the field identifiable.
+            .semantics { contentDescription = searchHint },
         singleLine = true,
         shape = RoundedCornerShape(NudgeyRadius.Medium),
         placeholder = {
@@ -1181,6 +1194,7 @@ private fun SettingsHero(
                     Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
                     Text(
                         text = stringResource(Res.string.settings_title),
+                        modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.displaySmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 36.sp,
@@ -1192,6 +1206,7 @@ private fun SettingsHero(
             } else {
                 Text(
                     text = stringResource(Res.string.settings_title),
+                    modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.displaySmall.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 36.sp,
@@ -1410,12 +1425,14 @@ private fun ProfilePreviewRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("settings_profile_preview")
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = NudgeySpacing.Large, vertical = 14.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(NudgeyRadius.Medium))
+                .testTag("settings_profile_preview")
+                .clickable(role = Role.Button, onClick = onClick),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -1482,6 +1499,9 @@ private fun ProfilePreviewRow(
             SettingsChevron()
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        // Stats are siblings of the clickable crest row, each with its own
+        // label-first announcement, so TalkBack does not merge all four values
+        // into one "View profile" button.
         SettingsKeeperStats(
             streakDays = streakDays,
             sessionsToday = sessionsToday,
@@ -2562,11 +2582,16 @@ private fun SettingsPersonalizationSection(
         container = palette.accent.copy(alpha = 0.14f),
         tag = "settings_room_style",
         index = 2,
-        status = {
-            SettingsThemeSwatches(
-                selected = themeChoice,
-                onClick = onAppearanceClick,
-            )
+        status = if (themesFeatureEnabled) {
+            {
+                SettingsThemeSwatches(
+                    selected = themeChoice,
+                    selectedLabel = themeChoiceLabel(themeChoice),
+                    onClick = onAppearanceClick,
+                )
+            }
+        } else {
+            null
         },
     ) {
         if (themesFeatureEnabled) {

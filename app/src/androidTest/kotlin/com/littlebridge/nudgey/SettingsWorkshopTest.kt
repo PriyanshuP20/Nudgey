@@ -2,6 +2,10 @@ package com.littlebridge.nudgey
 
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,11 +23,14 @@ import org.junit.runner.RunWith
 
 /**
  * Contract tests for the keeper's workshop Settings layout. These pin the
- * externally visible tags and navigation paths Tasks 3-4 must emit: the
- * harmony chip, the tune track and its chips, the six rooms, the keeper
- * stats and the search-to-Appearance path. They intentionally assert only
- * user-visible structure (tags, dialog title, theme choices) rather than how
- * the screen is composed.
+ * externally visible tags and navigation paths: the harmony chip, the tune
+ * track and its chips, the six rooms, the keeper stats and the
+ * search-to-Appearance path. They intentionally assert only user-visible
+ * structure (tags, dialog title, theme choices, state descriptions) rather than
+ * how the screen is composed.
+ *
+ * App limits are feature-gated (`APP_GATE`), so `settings_tune_limits` is not
+ * asserted unconditionally; the remaining three tune chips always exist.
  */
 @RunWith(AndroidJUnit4::class)
 class SettingsWorkshopTest {
@@ -46,10 +53,19 @@ class SettingsWorkshopTest {
 
         waitForTag("settings_harmony")
         waitForTag("settings_tune_track")
-        assertTagExists("settings_tune_limits")
+        // APP_GATE can be off, so the limits chip is optional; the other three
+        // capabilities always exist.
         assertTagExists("settings_tune_notifications")
         assertTagExists("settings_tune_dnd")
         assertTagExists("settings_tune_goal")
+
+        // The test setup records the Build-a-habit goal, so that chip is tuned.
+        composeRule.onNodeWithTag("settings_tune_goal", useUnmergedTree = true)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "On"))
+
+        // Harmony is spoken as "Tune your grove, N of M tuned".
+        composeRule.onNodeWithTag("settings_harmony")
+            .assert(hasTextOrDescriptionContaining("of", "tuned"))
     }
 
     @Test
@@ -67,6 +83,7 @@ class SettingsWorkshopTest {
         launchSettings()
 
         listOf(
+            "settings_room_account",
             "settings_room_focus",
             "settings_room_style",
             "settings_room_quiet",
@@ -76,6 +93,12 @@ class SettingsWorkshopTest {
             composeRule.onNodeWithTag(tag, useUnmergedTree = true).performScrollTo()
             assertTagExists(tag)
         }
+
+        composeRule.onNodeWithTag("settings_room_focus", useUnmergedTree = true)
+            .performScrollTo()
+        assertTagExists("settings_room_status_limits")
+        assertTagExists("settings_room_status_alerts")
+        assertTagExists("settings_room_status_quiet")
 
         assertTagExists("settings_keeper_streak")
         assertTagExists("settings_keeper_today")
@@ -98,6 +121,9 @@ class SettingsWorkshopTest {
         context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_VALUE_PROPS_SEEN, true)
+            // Deterministic goal so the focus-goal tune chip is reliably "On"
+            // regardless of what earlier runs left on the device.
+            .putString(KEY_GOAL, GOAL_BUILD_HABIT)
             .commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         waitForTag("home_start_focus")
@@ -121,6 +147,23 @@ class SettingsWorkshopTest {
         composeRule.onNodeWithTag(tag, useUnmergedTree = true).assertExists()
     }
 
+    /**
+     * True when the node's spoken content (description or text) contains every
+     * supplied fragment, regardless of whether they sit in one merged field.
+     */
+    private fun hasTextOrDescriptionContaining(vararg fragments: String) =
+        SemanticsMatcher("content contains ${fragments.joinToString()}") { node ->
+            val spoken = buildList {
+                node.config.getOrNull(SemanticsProperties.ContentDescription)
+                    ?.let { addAll(it) }
+                node.config.getOrNull(SemanticsProperties.Text)
+                    ?.mapTo(this) { it.text }
+            }
+            fragments.all { fragment ->
+                spoken.any { it.contains(fragment, ignoreCase = true) }
+            }
+        }
+
     private fun waitForTag(tag: String, timeoutMillis: Long = 20_000) {
         composeRule.waitUntil(timeoutMillis) {
             composeRule.onAllNodesWithTag(tag, useUnmergedTree = true)
@@ -132,5 +175,7 @@ class SettingsWorkshopTest {
     private companion object {
         const val ONBOARDING_PREFS = "nudgey_onboarding"
         const val KEY_VALUE_PROPS_SEEN = "value_props_seen"
+        const val KEY_GOAL = "onboarding_goal"
+        const val GOAL_BUILD_HABIT = "BUILD_HABIT"
     }
 }

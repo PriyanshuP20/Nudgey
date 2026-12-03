@@ -1096,6 +1096,7 @@ private fun MainScaffold(
                             navController.navigate(AppRoute.Help.route) { launchSingleTop = true }
                         },
                         appLimitsEnabled = appGateEnabled,
+                        appLimitsCount = if (appGateEnabled) enabledAppGateRules.size else 0,
                         onAppLimitsClick = {
                             navController.navigate(AppRoute.AppLimits.route) { launchSingleTop = true }
                         },
