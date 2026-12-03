@@ -102,6 +102,8 @@ data class MissionsUiState(
     val level: Int = 1,
     val levelStage: MissionLevelStage = MissionLevelStage.SEEDLING,
     val nextLevelXp: Int = 100,
+    /** Lifetime XP at which the current level began; 0 on the first level. */
+    val levelStartXp: Int = 0,
     val dailyMissions: List<MissionProgress> = emptyList(),
     val weeklyMissions: List<MissionProgress> = emptyList(),
     val specialMissions: List<MissionProgress> = emptyList(),
@@ -113,6 +115,41 @@ data class MissionsUiState(
     fun mission(id: String?): MissionProgress? =
         (dailyMissions + weeklyMissions + specialMissions).firstOrNull { it.id == id }
 
+    /** XP earned inside the current level, never negative. */
+    val levelXp: Int
+        get() = (totalXp - levelStartXp).coerceAtLeast(0)
+
+    /** Total XP the current level spans; zero at the top level. */
+    val levelXpSpan: Int
+        get() = (nextLevelXp - levelStartXp).coerceAtLeast(0)
+
+    val isMaxLevel: Boolean
+        get() = levelXpSpan <= 0
+
+    /** Progress inside the current level, matching the within-level XP numbers. */
     val experienceProgress: Float
-        get() = if (nextLevelXp <= 0) 0f else (totalXp.toFloat() / nextLevelXp).coerceIn(0f, 1f)
+        get() = if (isMaxLevel) 1f else (levelXp.toFloat() / levelXpSpan).coerceIn(0f, 1f)
+}
+
+/** One reward beat: summed XP for missions that completed together, plus a level-up. */
+@Immutable
+data class MissionReward(
+    val xp: Int,
+    val levelUp: Int? = null,
+)
+
+/**
+ * Builds the single reward for one state emission. Several missions completing
+ * together collapse to one summed beat; a level-up is carried with it.
+ */
+internal fun missionRewardFor(
+    newlyCompleted: List<MissionProgress>,
+    previousLevel: Int,
+    currentLevel: Int,
+): MissionReward? {
+    if (newlyCompleted.isEmpty()) return null
+    return MissionReward(
+        xp = newlyCompleted.sumOf { it.rewardXp },
+        levelUp = currentLevel.takeIf { it > previousLevel },
+    )
 }

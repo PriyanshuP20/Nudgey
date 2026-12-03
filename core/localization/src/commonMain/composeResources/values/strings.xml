@@ -760,6 +760,8 @@
     <string name="missions_level_dialog_title">Your growth level</string>
     <string name="missions_level_dialog_body">Earn XP by completing missions. Each mission rewards XP once per cycle, so progress is always earned.</string>
     <string name="missions_level_next">Next level at %1$d XP</string>
+    <string name="missions_level_next_remaining">%1$d XP to next level</string>
+    <string name="missions_level_details_cta">View level details</string>
     <string name="missions_tab_daily">Daily</string>
     <string name="missions_tab_weekly">Weekly</string>
     <string name="missions_tab_special">Special</string>
