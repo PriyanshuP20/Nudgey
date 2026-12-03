@@ -1118,6 +1118,9 @@ private fun MainScaffold(
                             OnboardingPreferences.setGoal(context, goal)
                             onboardingGoal = goal
                         },
+                        streakDays = focusStats.streakDays,
+                        sessionsToday = focusStats.sessionsToday,
+                        bestStreakDays = bestStreakDays,
                         onSimulateDeepLink = deepLinkController::handle,
                     )
                 }

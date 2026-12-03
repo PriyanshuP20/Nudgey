@@ -312,6 +312,10 @@
 
     <!-- Settings and focus-mode settings -->
     <string name="settings_hero_subtitle">Customize Nudgey to fit your focus journey.</string>
+    <string name="settings_tune_title">Tune your grove</string>
+    <string name="settings_tuned_count">%1$d of %2$d tuned</string>
+    <string name="settings_keeper_today">Today</string>
+    <string name="settings_tune_goal">Focus goal</string>
     <string name="settings_account">Account</string>
     <string name="settings_demo_profile_name">Priyanshu Patel</string>
     <string name="settings_demo_profile_email">priyanshu.patel@gmail.com</string>
