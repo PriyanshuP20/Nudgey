@@ -16,7 +16,8 @@ Documentation for the doomscroll-limits feature (backlog FEAT-32).
 - Backlog: `docs/APP_IMPROVEMENTS_100.md` → FEAT-32
 - Original plan: `docs/tasks/FEAT-32_app_gate_plan.md`
 - Feature flag: `Feature.APP_GATE` (implemented, default off); `Feature.APP_GATE_HARD` gates PREVENT mode
-- Current phase: **v1 implemented and device-verified on SM-X115 (22 Nov 2026)**
+- Current phase: **v1 implemented; beta (2026-11-29 audit)** — the feature flag is live; hard gates
+  and the foreground monitor are not launch-ready until the audit findings below are addressed
 
 ### v1 implementation
 
@@ -42,6 +43,31 @@ Documentation for the doomscroll-limits feature (backlog FEAT-32).
 
 Accessibility fast-detect, the multi-step setup wizard, weekly insight, grouped/per-weekday limits,
 hold-to-confirm Continue in PREVENT, and TalkBack/200% text/large-tablet screenshot passes.
+
+### 2026-11-29 audit — must fix before promoting hard gates
+
+Independent QA/accessibility audit of the v1 implementation found:
+
+- **Lifecycle:** foreground-service start after reboot can fail silently; app limits stop until the
+  app is opened. DND can remain on after crash/reboot/force-stop. A reboot during a session can shift
+  the completion day/streak.
+- **Usage:** empty UsageStats is treated as zero, producing false interventions and “limit reached”
+  notifications while under the limit.
+- **Enforcement:** PREVENT is one-tap dismissible and then re-gates (~45 s); no hold-to-confirm, no
+  global off switch. Denying overlay permission disables enforcement instead of the documented
+  notification-only degraded mode. Permission revocation leaves a foreground service/notification
+  running.
+- **UX:** permission cards lead the screen as two equal neon CTAs; notification permission is not in
+  the sequence; a zero-rule Home card hides the Manage action; local DB failures say “check your
+  connection.”
+- **Accessibility:** overlay/editor are non-scrollable, miss navigation-bar insets, read Close first
+  in TalkBack, and have no selected semantics for mode chips. 200%/RTL/tablet passes remain deferred.
+- **Product:** the hard gate is a restrictive layer inside a “supportive, not restrictive” product;
+  keep the opt-in pause/focus shield in production and put hard gates behind a flag + Play-policy
+  review until these are fixed.
+
+See [`../../reviews/2026-11-29-product-ux-audit.md`](../../reviews/2026-11-29-product-ux-audit.md)
+for the full evidence and release recommendation.
 
 ### Screenshots
 
