@@ -167,14 +167,18 @@ private data class GroveFirefly(
     val driftX: Float,
     val driftY: Float,
     val phase: Float,
-    val speed: Float,
+    /** Whole wander cycles per ambient loop, so the loop restart never snaps. */
+    val driftCycles: Int,
+    /** Whole twinkle cycles per ambient loop. */
+    val twinkleCycles: Int,
     val radius: Float,
 )
 
 private data class GroveLeaf(
     val x: Float,
     val y: Float,
-    val speed: Float,
+    /** Whole falls per ambient loop; fractional wraps would jump at restart. */
+    val wraps: Int,
     val sway: Float,
     val swayPhase: Float,
     val size: Float,
@@ -393,7 +397,8 @@ private fun buildGroveScene(stageIndex: Int, hero: Boolean): GroveScene {
                 driftX = 0.012f + random.nextFloat() * 0.026f,
                 driftY = 0.008f + random.nextFloat() * 0.018f,
                 phase = random.nextFloat(),
-                speed = 0.6f + random.nextFloat() * 0.8f,
+                driftCycles = 1 + index % 2,
+                twinkleCycles = 2 + index % 3,
                 radius = 0.0035f + random.nextFloat() * 0.0045f,
             )
         }
@@ -407,7 +412,7 @@ private fun buildGroveScene(stageIndex: Int, hero: Boolean): GroveScene {
             GroveLeaf(
                 x = random.nextFloat(),
                 y = random.nextFloat(),
-                speed = 0.20f + random.nextFloat() * 0.45f,
+                wraps = 1 + index % 2,
                 sway = 0.012f + random.nextFloat() * 0.028f,
                 swayPhase = random.nextFloat() * TAU,
                 size = 0.010f + random.nextFloat() * 0.010f,
@@ -453,6 +458,11 @@ private fun groveHillPath(baseY: Float, amplitude: Float, phase: Float): Path = 
 /**
  * Forest's living hero: hills, light, a trunk/branch system and a layered
  * crown that grow with `fraction` and `stageIndex`.
+ *
+ * @param fraction progress from 0 to 1 **within** [stageIndex] — 0 at that
+ * stage's threshold and 1 at the next unlock. It is not the level fraction:
+ * this composable adds [stageIndex] itself to build the growth axis.
+ * @param stageIndex current grove stage, 0..3.
  *
  * Decorative only. The caller owns the single ambient loop and passes it in;
  * under reduced motion or low-RAM the art stops reading the phase and stays
@@ -745,7 +755,7 @@ private fun DrawScope.drawGroveTree(
                 val sizePx = treeMin * blossom.size * reveal
                 translate(x, y) {
                     rotate(
-                        degrees = blossom.rotation + sin(wave * 0.7f + blossom.swayPhase) * 4f,
+                        degrees = blossom.rotation + sin(wave + blossom.swayPhase) * 4f,
                         pivot = Offset.Zero,
                     ) {
                         scale(sizePx, sizePx, pivot = Offset.Zero) {
@@ -764,7 +774,7 @@ private fun DrawScope.drawGroveTree(
 }
 
 private fun DrawScope.drawLightShafts(colors: GroveColors, wave: Float) {
-    val shift = sin(wave * 0.3f) * size.width * 0.015f
+    val shift = sin(wave) * size.width * 0.015f
     repeat(3) { index ->
         val x = size.width * (0.22f + index * 0.23f) + shift
         val top = Offset(x, -size.height * 0.06f)
@@ -797,12 +807,13 @@ private fun DrawScope.drawGroveFireflies(
     for (index in 0 until visible) {
         val firefly = scene.fireflies[index]
         val x = size.width * (
-            firefly.x + sin(wave * firefly.speed + firefly.phase * TAU) * firefly.driftX
+            firefly.x + sin(wave * firefly.driftCycles + firefly.phase * TAU) * firefly.driftX
             )
         val y = size.height * (
-            firefly.y + cos(wave * firefly.speed * 0.8f + firefly.phase * TAU) * firefly.driftY
+            firefly.y +
+                cos(wave * (firefly.driftCycles + 1) + firefly.phase * TAU) * firefly.driftY
             )
-        val twinkle = 0.5f + 0.5f * sin(wave * 2.4f + firefly.phase * TAU * 2f)
+        val twinkle = 0.5f + 0.5f * sin(wave * firefly.twinkleCycles + firefly.phase * TAU)
         val radius = size.minDimension * firefly.radius
         drawCircle(
             color = colors.fireflyHalo.copy(alpha = 0.06f + 0.12f * twinkle),
@@ -818,16 +829,19 @@ private fun DrawScope.drawGroveFireflies(
 }
 
 private fun DrawScope.drawGroveLeaves(scene: GroveScene, colors: GroveColors, phase: Float) {
+    val wave = phase * TAU
     scene.leaves.forEach { leaf ->
-        val travel = (leaf.y + phase * leaf.speed * 1.4f + leaf.swayPhase / TAU) % 1f
+        // Whole wraps per loop: the leaf is back at its start when the ambient
+        // loop restarts, so there is no visible jump.
+        val travel = (leaf.y + phase * leaf.wraps + leaf.swayPhase / TAU) % 1f
         val x = size.width * (
-            leaf.x + sin((phase * 1.6f + leaf.swayPhase) * TAU) * leaf.sway
+            leaf.x + sin(wave + leaf.swayPhase) * leaf.sway
             )
         val y = size.height * travel
         val leafSize = size.minDimension * leaf.size
         translate(x, y) {
             rotate(
-                degrees = leaf.swayPhase * 57.2958f + sin(phase * TAU + leaf.swayPhase) * 30f,
+                degrees = leaf.swayPhase * 57.2958f + sin(wave + leaf.swayPhase) * 30f,
                 pivot = Offset.Zero,
             ) {
                 scale(leafSize, leafSize, pivot = Offset.Zero) {
