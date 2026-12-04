@@ -68,7 +68,10 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,6 +79,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -89,6 +93,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -97,11 +102,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
@@ -110,13 +117,13 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyUndoHost
 import com.littlebridge.nudgey.core.designsystem.component.rememberNudgeyUndoController
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyStatusKind
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyPullToRefresh
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
+import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyGlassPulse
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -150,12 +157,42 @@ fun NotificationsScreen(
     onSelectedNotificationChange: (String?) -> Unit,
     onTwoPaneChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 0.dp,
     viewModel: NotificationsViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    // Do not flatten the glass while the list is dragged: the switch was
+    // visible as cards changing appearance mid-scroll. Keep the full glass
+    // treatment; only genuinely low-RAM devices use the static fallback.
+    val simplifyGlass = LocalNudgeyLowRam.current
     val snackbar = remember { SnackbarHostState() }
+    // Grouping scans + sorts the visible feed. Keep it keyed to the inputs so
+    // LazyColumn recomposition never repeats that work.
+    val groupedNotifications = remember(
+        state.notifications,
+        state.selectedCategory,
+        state.todayEpochDay,
+    ) {
+        state.visibleNotifications.groupBy { notification ->
+            when (notification.createdEpochDay) {
+                state.todayEpochDay -> 0
+                state.todayEpochDay - 1 -> 1
+                else -> 2
+            }
+        }.entries.sortedBy { it.key }.map { (kind, notifications) ->
+            NotificationGroup(
+                kind = kind,
+                label = when (kind) {
+                    0 -> Res.string.notifications_group_today
+                    1 -> Res.string.notifications_group_yesterday
+                    else -> Res.string.notifications_group_earlier
+                },
+                notifications = notifications,
+            )
+        }
+    }
     val undoController = rememberNudgeyUndoController(snackbar)
     val clearedMessage = stringResource(Res.string.notifications_cleared)
     val deletedMessage = stringResource(Res.string.notifications_deleted)
@@ -201,6 +238,8 @@ fun NotificationsScreen(
                 .background(Brush.verticalGradient(palette.backdropGradient))
                 .layerBackdrop(glassBackdrop),
         )
+        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -217,13 +256,6 @@ fun NotificationsScreen(
                 onClearAll = viewModel::requestClearAll,
                 backdrop = glassBackdrop,
             )
-            NudgeyGlobalStatusBanner(
-                modifier = Modifier.padding(
-                    horizontal = NudgeySpacing.XLarge,
-                    vertical = NudgeySpacing.XSmall,
-                ),
-            )
-
             if (twoPane) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Row(
@@ -262,7 +294,9 @@ fun NotificationsScreen(
                                         if (!state.permissionGranted) {
                                             PermissionFeed(
                                                 state = state,
+                                                groups = groupedNotifications,
                                                 listState = listState,
+                                                bottomContentPadding = bottomContentPadding,
                                                 backdrop = glassBackdrop,
                                                 onDismissBanner = viewModel::dismissPermissionBanner,
                                                 onEnable = viewModel::enableNotifications,
@@ -290,8 +324,11 @@ fun NotificationsScreen(
                                         } else {
                                             NotificationFeed(
                                                 state = state,
+                                                groups = groupedNotifications,
                                                 listState = listState,
+                                                bottomContentPadding = bottomContentPadding,
                                                 selectedId = selectedNotificationId,
+                                                backdrop = glassBackdrop,
                                                 onOpen = { notification ->
                                                     onSelectedNotificationChange(notification.id)
                                                     viewModel.setRead(notification.id, true)
@@ -381,7 +418,9 @@ fun NotificationsScreen(
                                 !state.permissionGranted -> {
                                     PermissionFeed(
                                         state = state,
+                                        groups = groupedNotifications,
                                         listState = listState,
+                                                bottomContentPadding = bottomContentPadding,
                                         backdrop = glassBackdrop,
                                         onDismissBanner = viewModel::dismissPermissionBanner,
                                         onEnable = viewModel::enableNotifications,
@@ -409,8 +448,11 @@ fun NotificationsScreen(
                                 else -> {
                                     NotificationFeed(
                                         state = state,
+                                        groups = groupedNotifications,
                                         listState = listState,
+                                                bottomContentPadding = bottomContentPadding,
                                         selectedId = null,
+                                        backdrop = glassBackdrop,
                                         onOpen = viewModel::openNotification,
                                         onAction = viewModel::performAction,
                                         onDismissAction = viewModel::dismissAction,
@@ -423,6 +465,7 @@ fun NotificationsScreen(
                     }
                 }
             }
+        }
         }
         NudgeyUndoHost(
             hostState = snackbar,
@@ -558,15 +601,15 @@ private fun NotificationFilters(
         NotificationCategory.UPDATE to Res.string.notifications_filter_updates,
         NotificationCategory.TIP to Res.string.notifications_filter_tips,
     )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .selectableGroup()
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XSmall),
-        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-    ) {
-        filters.forEach { (category, label) ->
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup()
+                .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XSmall),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+        ) {        filters.forEach { (category, label) ->
             val isSelected = selected == category
             val container by animateColorAsState(
                 targetValue = if (isSelected) palette.accent else palette.glassTintTop,
@@ -578,17 +621,34 @@ private fun NotificationFilters(
                 animationSpec = nudgeyTween(NudgeyMotion.Fast),
                 label = "notificationFilterContent",
             )
-            val shape = RoundedCornerShape(50)
-            val chipSurface = if (!isSelected && backdrop != null) {
-                Modifier.nudgeyGlassPill(
+            val shape = NudgeyRadius.PillShape
+            // The fill must carry the shape itself: drawing a plain background
+            // before .clip() keeps it rectangular (the square selected chip).
+            val chipSurface = when {
+                isSelected -> Modifier
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = shape,
+                        ambientColor = palette.accent,
+                        spotColor = palette.accent,
+                    )
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                palette.accent,
+                                palette.accentSecondary,
+                            ),
+                        ),
+                        shape,
+                    )
+                backdrop != null -> Modifier.nudgeyGlassPill(
                     backdrop = backdrop,
                     shape = shape,
                     tintTop = palette.glassTintTop.copy(alpha = 0.30f),
                     tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
                     shadowRadius = 6.dp,
                 )
-            } else {
-                Modifier.background(container)
+                else -> Modifier.background(container, shape)
             }
             Row(
                 modifier = Modifier
@@ -613,6 +673,22 @@ private fun NotificationFilters(
                 )
             }
         }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = NudgeySpacing.XLarge)
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Transparent,
+                            palette.accent.copy(alpha = 0.22f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
     }
 }
 
@@ -620,8 +696,10 @@ private fun NotificationFilters(
 @Composable
 private fun PermissionFeed(
     state: NotificationsUiState,
+    groups: List<NotificationGroup>,
     listState: androidx.compose.foundation.lazy.LazyListState,
-    backdrop: Backdrop?,
+    bottomContentPadding: Dp,
+    backdrop: Backdrop,
     onDismissBanner: () -> Unit,
     onEnable: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -635,7 +713,9 @@ private fun PermissionFeed(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = NudgeySpacing.XXLarge),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            bottom = bottomContentPadding + NudgeySpacing.XXLarge,
+        ),
     ) {
         item {
             AnimatedVisibility(
@@ -660,7 +740,7 @@ private fun PermissionFeed(
                 )
             }
         } else {
-            notificationGroups(state) { group, notifications ->
+            notificationGroups(groups) { group, notifications ->
                 stickyHeader(key = "header-${group.kind}") {
                     GroupHeader(group)
                 }
@@ -668,6 +748,7 @@ private fun PermissionFeed(
                     NotificationCard(
                         notification = notification,
                         nowEpochMillis = state.nowEpochMillis,
+                        backdrop = backdrop,
                         modifier = Modifier.animateItem(),
                         onOpen = { onOpen(notification) },
                         onAction = { onAction(notification) },
@@ -775,8 +856,11 @@ private fun PermissionBanner(
 @Composable
 private fun NotificationFeed(
     state: NotificationsUiState,
+    groups: List<NotificationGroup>,
     listState: androidx.compose.foundation.lazy.LazyListState,
     selectedId: String?,
+    bottomContentPadding: Dp,
+    backdrop: Backdrop,
     onOpen: (AppNotification) -> Unit,
     onAction: (AppNotification) -> Unit,
     onDismissAction: (AppNotification) -> Unit,
@@ -786,9 +870,11 @@ private fun NotificationFeed(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = NudgeySpacing.XXLarge),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            bottom = bottomContentPadding + NudgeySpacing.XXLarge,
+        ),
     ) {
-        notificationGroups(state) { group, notifications ->
+        notificationGroups(groups) { group, notifications ->
             stickyHeader(key = "header-${group.kind}") {
                 GroupHeader(group)
             }
@@ -796,6 +882,8 @@ private fun NotificationFeed(
                 NotificationCard(
                     notification = notification,
                     nowEpochMillis = state.nowEpochMillis,
+                    backdrop = backdrop,
+                    modifier = Modifier.animateItem(),
                     onOpen = { onOpen(notification) },
                     onAction = { onAction(notification) },
                     onDismissAction = { onDismissAction(notification) },
@@ -813,7 +901,16 @@ private fun GroupHeader(group: NotificationGroup) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(palette.glassTintTop.copy(alpha = 0.96f))
+            // A flat light band read as a hard rectangle in the two-pane
+            // landscape layout. Use the screen background fading to transparent
+            // instead: no visible band at rest, still legible while sticky.
+            .background(
+                Brush.verticalGradient(
+                    0f to nudgeySemanticColors().background,
+                    0.82f to nudgeySemanticColors().background,
+                    1f to Color.Transparent,
+                ),
+            )
             .padding(start = NudgeySpacing.XLarge, end = NudgeySpacing.XLarge, top = NudgeySpacing.XLarge, bottom = NudgeySpacing.Small)
             .testTag("notifications_sticky_header"),
         verticalAlignment = Alignment.CenterVertically,
@@ -837,6 +934,7 @@ private fun GroupHeader(group: NotificationGroup) {
 private fun NotificationCard(
     notification: AppNotification,
     nowEpochMillis: Long,
+    backdrop: Backdrop,
     selected: Boolean = false,
     modifier: Modifier = Modifier,
     onOpen: () -> Unit,
@@ -848,6 +946,12 @@ private fun NotificationCard(
     val palette = nudgeyTheme().palette
     val haptics = rememberNudgeyHaptics()
     var menuExpanded by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(NudgeyRadius.Large)
+    val cardRim = when {
+        selected -> palette.accent.copy(alpha = 0.72f)
+        notification.read -> palette.accent.copy(alpha = 0.28f * 0.4f)
+        else -> palette.accent.copy(alpha = 0.40f)
+    }
     val actionLabel = notification.action.actionLabel()
     val unreadDescription = stringResource(Res.string.notifications_unread)
     val markLabel = stringResource(
@@ -930,37 +1034,25 @@ private fun NotificationCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(NudgeyRadius.Large))
-                .background(
-                when {
-                    selected -> Brush.verticalGradient(
-                        listOf(
-                            palette.accent.copy(alpha = 0.22f),
-                            palette.glassTintBottom.copy(alpha = 0.88f),
-                        ),
-                    )
-                    notification.read -> Brush.verticalGradient(
-                        listOf(
-                            palette.glassTintTop.copy(alpha = 0.70f),
-                            palette.glassTintBottom.copy(alpha = 0.70f),
-                        ),
-                    )
-                    else -> Brush.verticalGradient(
-                        listOf(palette.glassTintTop, palette.glassTintBottom),
-                    )
-                },
-            )
-            .border(
-                if (selected) 1.5.dp else 1.dp,
-                when {
-                    selected -> palette.accent.copy(alpha = 0.72f)
-                    notification.read -> palette.accent.copy(alpha = 0.28f * 0.4f)
-                    else -> palette.accent.copy(alpha = 0.40f)
-                },
-                RoundedCornerShape(NudgeyRadius.Large),
-            )
-            .clickable(onClick = onOpen)
-            .padding(13.dp),
+                .nudgeyGlassSurface(
+                    backdrop = backdrop,
+                    shape = cardShape,
+                    tintTop = when {
+                        selected -> palette.accent.copy(alpha = 0.22f)
+                        notification.read -> palette.glassTintTop.copy(alpha = 0.84f)
+                        else -> palette.glassTintTop.copy(alpha = 0.94f)
+                    },
+                    tintBottom = when {
+                        selected -> palette.glassTintBottom.copy(alpha = 0.92f)
+                        notification.read -> palette.glassTintBottom.copy(alpha = 0.84f)
+                        else -> palette.glassTintBottom.copy(alpha = 0.96f)
+                    },
+                    shadowRadius = 12.dp,
+                    shadowColor = Color.Black.copy(alpha = 0.20f),
+                    border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
+                )
+                .clickable(onClick = onOpen)
+                .padding(13.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Box(
@@ -981,11 +1073,24 @@ private fun NotificationCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(notification.category.label()),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = categoryAccent(notification.category),
-                        )
+                        val categoryTint = categoryAccent(notification.category)
+                        Box(
+                            modifier = Modifier
+                                .clip(NudgeyRadius.PillShape)
+                                .background(categoryTint.copy(alpha = 0.14f))
+                                .border(
+                                    1.dp,
+                                    categoryTint.copy(alpha = 0.26f),
+                                    NudgeyRadius.PillShape,
+                                )
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(notification.category.label()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = categoryTint,
+                            )
+                        }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = notification.title,
@@ -1002,13 +1107,13 @@ private fun NotificationCard(
                         color = palette.textLow,
                     )
                     if (!notification.read) {
-                        Box(
+                        // Shared breathing accent: reduced motion freezes it as a
+                        // still dot while unread semantics stay identical.
+                        NudgeyGlassPulse(
                             modifier = Modifier
                                 .padding(start = 6.dp, top = 3.dp)
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(palette.accent)
                                 .semantics { contentDescription = unreadDescription },
+                            size = 8.dp,
                         )
                     }
                     Box {
@@ -1297,10 +1402,10 @@ private fun NotificationActionButton(label: String, onClick: () -> Unit) {
     val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
-            .heightIn(min = 38.dp)
-            .clip(RoundedCornerShape(50))
+            .heightIn(min = 48.dp)
+            .clip(NudgeyRadius.PillShape)
             .background(palette.accent)
-            .nudgeyFocusRing(RoundedCornerShape(50))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1739,9 +1844,9 @@ private fun NotificationPrimaryButton(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(palette.accent)
-            .nudgeyFocusRing(RoundedCornerShape(50))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
             .clickable(onClick = onClick)
             .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large),
         horizontalArrangement = Arrangement.Center,
@@ -1762,23 +1867,11 @@ private data class NotificationGroup(
 )
 
 private fun androidx.compose.foundation.lazy.LazyListScope.notificationGroups(
-    state: NotificationsUiState,
+    groups: List<NotificationGroup>,
     block: androidx.compose.foundation.lazy.LazyListScope.(NotificationGroup, List<AppNotification>) -> Unit,
 ) {
-    val groups = state.visibleNotifications.groupBy { notification ->
-        when (notification.createdEpochDay) {
-            state.todayEpochDay -> 0
-            state.todayEpochDay - 1 -> 1
-            else -> 2
-        }
-    }.entries.sortedBy { it.key }
-    groups.forEach { (kind, notifications) ->
-        val label = when (kind) {
-            0 -> Res.string.notifications_group_today
-            1 -> Res.string.notifications_group_yesterday
-            else -> Res.string.notifications_group_earlier
-        }
-        block(NotificationGroup(kind, label, notifications), notifications)
+    groups.forEach { group ->
+        block(group, group.notifications)
     }
 }
 

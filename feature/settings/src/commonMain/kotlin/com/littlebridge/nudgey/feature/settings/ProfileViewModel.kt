@@ -1,13 +1,14 @@
 package com.littlebridge.nudgey.feature.settings
 
+import androidx.compose.runtime.Immutable
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.auth.AuthMode
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.ApiState
-import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
-import com.littlebridge.nudgey.core.data.sync.SyncStore
+import com.littlebridge.nudgey.core.domain.sync.ProfileSyncActions
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
@@ -33,6 +34,7 @@ data class ProfileHistoryItem(
     val daysAgo: Long,
 )
 
+@Immutable
 data class ProfileUiState(
     val accountName: String? = null,
     val accountEmail: String? = null,
@@ -56,8 +58,7 @@ class ProfileViewModel(
     private val companionRepository: CompanionRepository,
     private val authRepository: AuthRepository,
     private val avatarStore: ProfileAvatarStore,
-    private val syncStore: SyncStore,
-    private val syncCoordinator: SyncCoordinator,
+    private val profileSyncActions: ProfileSyncActions,
     private val clock: ActivityClock,
     private val currentDayProvider: CurrentDayProvider,
     authMode: AuthMode,
@@ -128,8 +129,8 @@ class ProfileViewModel(
             when (authRepository.updateDisplayName(name)) {
                 is ApiState.Success -> {
                     if (!openAccess) {
-                        runCatching { syncStore.enqueueProfile(name, clock.epochMillis()) }
-                            .onSuccess { syncCoordinator.requestSync() }
+                        runCatching { profileSyncActions.enqueueProfile(name, clock.epochMillis()) }
+                            .onSuccess { profileSyncActions.requestSync() }
                     }
                     _uiState.update {
                         it.copy(

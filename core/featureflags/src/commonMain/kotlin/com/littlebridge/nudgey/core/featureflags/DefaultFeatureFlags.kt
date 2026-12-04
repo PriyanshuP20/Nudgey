@@ -126,6 +126,12 @@ class DefaultFeatureFlags(
         _snapshot.value = evaluate(store.cachedConfig())
     }
 
+    override fun resetAll() {
+        store.clearOverrides()
+        store.clearCachedConfig()
+        _snapshot.value = evaluate(null)
+    }
+
     private fun evaluate(config: CachedFeatureConfig?): FeatureFlagSnapshot {
         val cached = config ?: CachedFeatureConfig()
         val rules = cached.rules.associateBy { it.key }

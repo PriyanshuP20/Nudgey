@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -115,7 +116,8 @@ fun NudgeyGlobalStatusBanner(
  *
  * - severity is carried by icon + accent, while body text stays on the theme's
  *   high-contrast text ramp;
- * - a polite live region announces the title when the banner appears;
+ * - a polite live region announces the title and message together when the
+ *   banner appears;
  * - retry is disabled while [isRetrying] so a burst of taps cannot fan out;
  * - details expand in place for users who want the full explanation.
  */
@@ -178,7 +180,13 @@ fun NudgeyStatusBanner(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = titleText,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    // Keep one live node: announcing the message separately would
+                    // speak the banner twice. TalkBack reads this label instead of
+                    // the title alone, so both strings arrive in one announcement.
+                    contentDescription = "$titleText. $messageText"
+                },
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
             )

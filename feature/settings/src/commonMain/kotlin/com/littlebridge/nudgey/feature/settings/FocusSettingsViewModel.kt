@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.settings
 
+import androidx.compose.runtime.Immutable
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
@@ -15,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+@Immutable
 data class FocusSettingsUiState(
     val defaultDurationMinutes: Int = FocusPreferences.DEFAULT_DURATION_MINUTES,
     val shortBreakMinutes: Int = FocusPreferences.DEFAULT_SHORT_BREAK_MINUTES,

@@ -139,6 +139,7 @@ class MissionCenter(
                 level = level.level,
                 levelStage = level.stage,
                 nextLevelXp = level.nextLevelXp,
+                levelStartXp = level.startXp,
                 dailyMissions = dailyProgress,
                 weeklyMissions = weeklyProgress,
                 specialMissions = specialProgress,
@@ -298,6 +299,7 @@ class MissionCenter(
                 else -> MissionLevelStage.ROOTED
             },
             nextLevelXp = thresholds.getOrNull(index + 1) ?: thresholds.last(),
+            startXp = thresholds[index],
         )
     }
 
@@ -315,6 +317,7 @@ class MissionCenter(
         val level: Int,
         val stage: MissionLevelStage,
         val nextLevelXp: Int,
+        val startXp: Int,
     )
 
     private companion object {

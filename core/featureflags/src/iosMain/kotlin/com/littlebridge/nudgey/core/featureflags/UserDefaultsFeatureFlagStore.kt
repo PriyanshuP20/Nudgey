@@ -28,6 +28,11 @@ class UserDefaultsFeatureFlagStore : FeatureFlagLocalStore {
         defaults.setObject(FeatureFlagCodec.encodeRules(config.rules), KEY_RULES)
     }
 
+    override fun clearCachedConfig() {
+        defaults.removeObjectForKey(KEY_CONFIG)
+        defaults.removeObjectForKey(KEY_RULES)
+    }
+
     override fun cachedRules(): List<FeatureFlagRule> =
         defaults.stringForKey(KEY_CONFIG)?.let(FeatureFlagCodec::decodeConfig)?.rules
             ?: defaults.stringForKey(KEY_RULES)?.let(FeatureFlagCodec::decodeRules)

@@ -8,6 +8,14 @@
 > and live. The upload keystore lives outside the repo; `1.0.0` (`versionCode 3`) is live on Play and
 > tagged `v1.0.0`. The remaining open items in this tracker still apply — see the individual findings
 > below and `docs/STATUS.md`.
+>
+> **Status update — 29 November 2026:** current development is `1.1.0` (`versionCode 5`) on
+> `feature/ui-ux-improvements`. The new product/UX/QA/accessibility review is
+> [`docs/reviews/2026-11-29-product-ux-audit.md`](docs/reviews/2026-11-29-product-ux-audit.md);
+> current state is [`docs/STATUS.md`](docs/STATUS.md). New findings since this tracker began include
+> the App Limits beta lifecycle/accessibility risks, the flag-off Today/goal-promise gap, the
+> 4/day-vs-3/week target mismatch, and silent guest cloud identity/sync. Re-verify the open
+> security/reliability items against the 1.1.0 code before release decisions.
 
 ## Status legend
 

@@ -215,7 +215,7 @@ object FeatureParams {
         "config.focus.volume", 55, 0, 100, "Default focus sound volume (%)",
     )
     val HOME_DAILY_GOAL = IntParam(
-        "config.home.dailyGoal", 4, 1, 20, "Daily focus goal (sessions)",
+        "config.home.dailyGoal", 2, 1, 20, "Daily focus goal (sessions)",
     )
     val MISSIONS_DAILY_COUNT = IntParam(
         "config.missions.dailyCount", 3, 1, 10, "Daily missions shown",

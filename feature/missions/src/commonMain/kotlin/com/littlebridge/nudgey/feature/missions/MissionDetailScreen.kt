@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -120,6 +121,10 @@ fun MissionDetailScreen(
             }
         },
     ) {
+        // Stable marker for navigation tests.
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.testTag("mission_detail"),
+        )
         MissionDetailHero(onBack = onBack)
         if (id == null || mission == null) {
             return@MissionsPage

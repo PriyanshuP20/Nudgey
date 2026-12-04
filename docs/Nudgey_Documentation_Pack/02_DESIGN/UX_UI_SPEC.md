@@ -1,6 +1,10 @@
 # UX / UI Specification
 
-Version 3.0 | Updated 17 November 2026 | Nudgey
+Version 3.1 | Updated 29 November 2026 | Nudgey
+
+> **29 Nov 2026 audit:** see [`../../reviews/2026-11-29-product-ux-audit.md`](../../reviews/2026-11-29-product-ux-audit.md)
+> for the current product/UX/QA/accessibility findings. This spec describes the intended experience;
+> the live feature-flag state and known gaps are tracked in that report and in `docs/STATUS.md`.
 
 ## 1. Experience principles
 
@@ -13,8 +17,9 @@ Version 3.0 | Updated 17 November 2026 | Nudgey
 6. Respect Android navigation, font scaling, TalkBack, and reduced motion.
 
 > **Theme note:** screen descriptions below often use the Forest theme as the visual reference. The
-> active theme (System, Forest, Ocean, White, or Dark) changes the backdrop, glass, text, accents,
-> and app artwork across the whole app. Surface descriptions are not Forest-only claims.
+> active theme (System, Forest, Ocean, Ocean Light, Simple Light, Charcoal, or Plain Dark) changes the
+> backdrop, glass, text, accents, and app artwork across the whole app. Surface descriptions are not
+> Forest-only claims.
 
 ## 2. Design tokens
 
@@ -29,12 +34,14 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 | Value proposition carousel | Implemented | Three full-screen pages, swipe or side-tap navigation, hints, dots, CTA |
 | Login | Implemented | Visible in `on_device` or `provider` auth modes |
 | Home | Implemented | Nudgey home UI with live focus-time/streak stats; activity shortcuts open discovery; hero duration comes from Focus settings |
-| Today | Planned | Daily mission, quick actions, progress strip |
-| Onboarding | Partial | Three-page value-proposition carousel implemented; goal/routine selection not implemented |
+| Today | Implemented behind `Feature.TODAY` | Goal-based daily plan (focus minutes, activity, mission, mood check-in); **off in the live config** (rev 9), so not visible in production |
+| Onboarding | Partial | Three-page value-proposition carousel + goal step + first-session card implemented; the goal is not editable later and Home does not use the goal plan |
+| App Limits | Implemented, beta | Feature-flagged and live; permission cards, rules, NUDGE/PREVENT/open-pause overlays, focus shield; lifecycle/accessibility hardening pending |
+| Journal | Implemented | Searchable focus-reflection journal, reachable from Profile |
 | Focus session | Implemented | Persistent timer with configurable default duration, pause/resume, end confirmation, optional DND/reminder controls |
 | Session complete | Implemented | Sapling completion state with real focus-time, sessions-today, and streak stats |
-| Usage permission | Planned | Optional Usage Access explanation |
-| Interruption experiment | On hold | Policy and reliability review required |
+| Usage permission | Implemented for App Limits | Optional Usage Access with an in-screen explanation; overlay permission is required for interventions; degraded mode and permission sequencing need work |
+| Interruption experiment | On hold | Policy and reliability review required; the app-limits gate is the current implementation and is in beta |
 | Settings | Implemented | Themed hero (Forest by default), rich profile preview, journey shortcuts, grouped rows, branded sheets |
 | Profile | Implemented | Live stats, Focus Tree, quote, achievements, statistics, history, goals |
 | Focus Mode settings | Implemented | Duration pills, break controls, quotes, ambient animation, screen-awake, and About card; unsupported sound/schedule rows hidden |

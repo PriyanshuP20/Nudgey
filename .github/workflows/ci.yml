@@ -98,7 +98,9 @@ jobs:
 
       - name: Check for hardcoded UI text
         run: |
-          if grep -rnE 'Text\("|contentDescription = "|EmptyState\("' \
+          # Only flag literal content descriptions; interpolated text already
+          # comes from stringResource/getString and must not fail the gate.
+          if grep -rnE 'Text\("|contentDescription[[:space:]]*=[[:space:]]*"[^"$]*"|EmptyState\("' \
             --include='*.kt' \
             app/src/main/kotlin \
             feature/*/src/commonMain \

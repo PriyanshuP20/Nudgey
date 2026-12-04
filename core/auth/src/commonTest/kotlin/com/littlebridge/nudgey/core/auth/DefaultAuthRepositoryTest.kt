@@ -4,6 +4,7 @@ import com.littlebridge.nudgey.core.auth.model.AuthError
 import com.littlebridge.nudgey.core.auth.model.AuthSession
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.model.AuthUser
+import com.littlebridge.nudgey.core.auth.AuthIds
 import com.littlebridge.nudgey.core.auth.model.GoogleLinkOutcome
 import com.littlebridge.nudgey.core.auth.provider.AuthProvider
 import com.littlebridge.nudgey.core.auth.provider.AuthProviderException
@@ -34,6 +35,30 @@ class DefaultAuthRepositoryTest {
     fun restoreWithoutStoredSessionIsUnauthenticated() = runTest {
         repository.restore()
         assertEquals(AuthState.Unauthenticated, repository.authState.value)
+    }
+
+    @Test
+    fun restoreNeverCreatesAnAnonymousIdentityImplicitly() = runTest {
+        // A first launch must stay local; an anonymous/cloud identity is only
+        // created by an explicit signInAsGuest() opt-in. Use a provider that
+        // CAN create an anonymous identity: if restore() still bootstrapped
+        // silently, this test would see Authenticated instead of Unauthenticated.
+        val guestSession = AuthSession(
+            user = AuthUser(id = AuthIds.opaque("guest@local"), email = "guest@local"),
+            accessToken = "token-guest@local",
+        )
+        val anonymousProvider = object : AuthProvider by provider {
+            override suspend fun signInAnonymously(): AuthSession = guestSession
+        }
+        val anonymousRepo = DefaultAuthRepository(anonymousProvider, store, TestDispatchers())
+        anonymousRepo.restore()
+        assertEquals(AuthState.Unauthenticated, anonymousRepo.authState.value)
+        assertNull(store.stored)
+
+        // Explicit opt-in still creates the identity and starts the session.
+        val result = anonymousRepo.signInAsGuest()
+        assertIs<ApiState.Success<AuthSession>>(result)
+        assertIs<AuthState.Authenticated>(anonymousRepo.authState.value)
     }
 
     @Test

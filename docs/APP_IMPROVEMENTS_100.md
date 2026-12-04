@@ -201,7 +201,7 @@ Notification detail, Auth, Onboarding, About and all dialogs.
 **Accept:** no clipped text, overlapping controls or unreachable buttons at 130%/200% on phone and
 tablet; screenshots for each screen.  
 **Touch:** all `feature/*` modules; token-level typography first.  
-**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — completed the large-text pass on the remaining surfaces: onboarding page 1/3 at 200% keeps Page 1 of 3, Skip, the indicator, Back and Next reachable with no clipped labels; the guest-upgrade/login form scrolls with full-height fields at 200%; About is a dialog (no separate destination) and its version/licence/diagnostic actions wrap; the new Settings search results and Accessibility dialog fit at 200%. Earlier passes covered Home, Settings, Missions, Notifications, Focus/Break/Completion, Tide Garden, the custom-duration dialog, theme picker and Progress. Bottom-nav labels intentionally become icon-only above 1.5× so nothing truncates, and the landscape rail now fits every label at 112 dp.
+**Status:** ✅ Verified on SM-X115 (21 Nov 2026) — completed the large-text pass on the remaining surfaces: onboarding page 1/3 at 200% keeps Page 1 of 3, Skip, the indicator, Back and Next reachable with no clipped labels; the guest-upgrade/login form scrolls with full-height fields at 200%; About is a dialog (no separate destination) and its version/licence/diagnostic actions wrap; the new Settings search results and Accessibility dialog fit at 200%. Earlier passes covered Home, Settings, Missions, Notifications, Focus/Break/Completion, Tide Garden, the custom-duration dialog, theme picker and Progress. Bottom-nav labels intentionally become icon-only whenever a slot cannot fit the scaled label (and always above 1.5×) so nothing truncates, and the landscape rail now fits every label at 112 dp.
 
 ### UI-12 — Two-pane tablet layouts for remaining screens
 **P1 · L · Adaptive**  
@@ -326,7 +326,7 @@ font scales and in landscape.
 **Accept:** indicator follows selection without lag; labels never truncate at 200%; TalkBack announces
 the selected tab.  
 **Touch:** `core/navigation`, `app/NudgeyApp.kt`.
-**Status:** ✅ Verified (21 Nov 2026) — the bottom navigation bubble offset animates with the shared motion tokens and reduced-motion duration, items expose `selected` plus a full label to TalkBack, and above 150% font scale the bar intentionally switches to icon-only so no label is truncated at 200%. The landscape rail was widened to 112 dp after device testing showed clipped labels; Home/Missions/Progress/Settings now fit.
+**Status:** ✅ Verified (21 Nov 2026) — the bottom navigation bubble offset animates with the shared motion tokens and reduced-motion duration, items expose `selected` plus a full label to TalkBack, and the bar switches to icon-only whenever a slot cannot fit the scaled label (always above 150% font scale) so no label is truncated. The landscape rail was widened to 112 dp after device testing showed clipped labels; Home/Missions/Progress/Settings now fit.
 
 ## Data visualisation & progress
 

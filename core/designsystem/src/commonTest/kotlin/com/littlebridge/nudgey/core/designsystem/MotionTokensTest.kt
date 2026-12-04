@@ -61,6 +61,14 @@ class MotionTokensTest {
     }
 
     @Test
+    fun resolvedReduceMotionLetsPlatformWin() {
+        assertTrue(resolveReduceMotion(appPreference = false, platformReduceMotion = true))
+        assertTrue(resolveReduceMotion(appPreference = true, platformReduceMotion = false))
+        assertTrue(resolveReduceMotion(appPreference = true, platformReduceMotion = true))
+        assertEquals(false, resolveReduceMotion(appPreference = false, platformReduceMotion = false))
+    }
+
+    @Test
     fun navigationSlideStaysSubtle() {
         assertTrue(NudgeyMotion.NavigationSlideFraction in 0.01f..0.25f)
     }

@@ -72,6 +72,10 @@ VALUES (?, ?, ?, ?);
 selectAppGateEvents:
 SELECT * FROM app_gate_event ORDER BY timestamp_epoch_ms DESC LIMIT ?;
 
+countAppGateSnoozesForDay:
+SELECT COUNT(*) AS snooze_count FROM app_gate_event
+WHERE package_name = ? AND type = 'SNOOZED' AND epoch_day = ?;
+
 deleteAllAppGateRules:
 DELETE FROM app_gate_rule;
 

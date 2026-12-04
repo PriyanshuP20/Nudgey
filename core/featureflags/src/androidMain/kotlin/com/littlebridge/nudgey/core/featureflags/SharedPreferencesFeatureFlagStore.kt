@@ -32,6 +32,10 @@ class SharedPreferencesFeatureFlagStore(
             .apply()
     }
 
+    override fun clearCachedConfig() {
+        prefs.edit().remove(KEY_CONFIG).remove(KEY_RULES).apply()
+    }
+
     override fun cachedRules(): List<FeatureFlagRule> =
         prefs.getString(KEY_CONFIG, null)?.let(FeatureFlagCodec::decodeConfig)?.rules
             ?: prefs.getString(KEY_RULES, null)?.let(FeatureFlagCodec::decodeRules)

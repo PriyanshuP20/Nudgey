@@ -30,13 +30,41 @@ class AndroidAppGateUsageReader(
 
     fun hasUsageAccess(): Boolean {
         val appOps = appContext.getSystemService(AppOpsManager::class.java)
-        val mode = appOps.unsafeCheckOpNoThrow(
-            AppOpsManager.OPSTR_GET_USAGE_STATS,
-            Process.myUid(),
-            appContext.packageName,
-        )
-        return mode == AppOpsManager.MODE_ALLOWED
+        val mode = appOps?.let {
+            runCatching {
+                it.unsafeCheckOpNoThrow(
+                    AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    Process.myUid(),
+                    appContext.packageName,
+                )
+            }.getOrNull()
+        }
+        return when (mode) {
+            AppOpsManager.MODE_ALLOWED -> true
+            AppOpsManager.MODE_IGNORED, AppOpsManager.MODE_ERRORED -> false
+            // MODE_DEFAULT (or an unreadable mode): a package update can reset
+            // the recorded AppOps row while the grant is still live, which made
+            // the UI claim "usage access is not granted" until the user toggled
+            // it off and on again. A readable usage query proves access even
+            // when the recorded mode says default.
+            else -> probeUsageAccess()
+        }
     }
+
+    /**
+     * True when the system actually serves usage data. Denied access returns an
+     * empty list, so a non-empty answer is proof enough; the probe window is a
+     * day to keep a granted-but-idle device from flapping.
+     */
+    private fun probeUsageAccess(): Boolean = runCatching {
+        val manager = usageManager ?: return false
+        val now = System.currentTimeMillis()
+        manager.queryUsageStats(
+            UsageStatsManager.INTERVAL_DAILY,
+            now - PROBE_WINDOW_MS,
+            now,
+        ).orEmpty().isNotEmpty()
+    }.getOrDefault(false)
 
     override fun usageTodayMinutes(packageNames: Set<String>): Map<String, Int> {
         if (packageNames.isEmpty() || !hasUsageAccess() || usageManager == null) return emptyMap()
@@ -49,12 +77,19 @@ class AndroidAppGateUsageReader(
             usageManager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, now)
         }.getOrDefault(emptyList())
         if (stats.isNotEmpty()) {
+            // Build the package -> total foreground millis map in one pass.
+            // The previous per-package rescan was O(packages x stats) on every
+            // poll, which is the dominant cost of this reader.
+            val millisByPackage = HashMap<String, Long>(stats.size)
+            stats.forEach { stat ->
+                val pkg = stat.packageName ?: return@forEach
+                val previous = millisByPackage[pkg] ?: 0L
+                if (stat.totalTimeInForeground > previous) {
+                    millisByPackage[pkg] = stat.totalTimeInForeground
+                }
+            }
             return packageNames.associateWith { pkg ->
-                val millis = stats.asSequence()
-                    .filter { it.packageName == pkg }
-                    .maxOfOrNull { it.totalTimeInForeground }
-                    ?: 0L
-                TimeUnit.MILLISECONDS.toMinutes(millis).toInt()
+                TimeUnit.MILLISECONDS.toMinutes(millisByPackage[pkg] ?: 0L).toInt()
             }
         }
 
@@ -137,5 +172,6 @@ class AndroidAppGateUsageReader(
     private companion object {
         const val FOREGROUND_LOOKBACK_MS = 60_000L
         const val INITIAL_LOOKBACK_MS = 24 * 60 * 60_000L
+        const val PROBE_WINDOW_MS = 24 * 60 * 60_000L
     }
 }

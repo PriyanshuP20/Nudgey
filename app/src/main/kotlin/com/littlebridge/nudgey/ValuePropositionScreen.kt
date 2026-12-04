@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+
 package com.littlebridge.nudgey
 
 import androidx.compose.ui.semantics.Role
@@ -7,8 +9,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.activity.compose.BackHandler
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,13 +32,21 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Waves
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Forest
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -42,8 +54,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,19 +67,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import android.app.Activity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import com.littlebridge.nudgey.localization.onboarding_goal_build_habit
 import com.littlebridge.nudgey.localization.onboarding_goal_build_habit_desc
 import com.littlebridge.nudgey.localization.onboarding_goal_continue
@@ -79,16 +102,37 @@ import com.littlebridge.nudgey.localization.onboarding_goal_sleep_better_desc
 import com.littlebridge.nudgey.localization.onboarding_goal_subtitle
 import com.littlebridge.nudgey.localization.onboarding_goal_title
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
+import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
+import com.littlebridge.nudgey.feature.home.firstSessionMinutes
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.MistSurface
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
+import com.littlebridge.nudgey.core.designsystem.theme.OceanColorScheme
+import com.littlebridge.nudgey.core.designsystem.theme.OceanLightColorScheme
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
+import com.littlebridge.nudgey.core.designsystem.theme.firstSessionArtPainter
+import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.premium_first_session_body
+import com.littlebridge.nudgey.localization.premium_first_session_title
+import com.littlebridge.nudgey.localization.today_focus_minutes
+import com.littlebridge.nudgey.localization.today_start_focus
 import com.littlebridge.nudgey.localization.value_prop_back
 import com.littlebridge.nudgey.localization.value_prop_cta
 import com.littlebridge.nudgey.localization.value_prop_next
+import com.littlebridge.nudgey.localization.value_prop_next_page
+import com.littlebridge.nudgey.localization.value_prop_previous_page
 import com.littlebridge.nudgey.localization.value_prop_skip
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.localization.value_prop_page_1_description
@@ -107,18 +151,42 @@ private data class ValueProposition(
     val description: StringResource,
 )
 
-private val valuePropositions = listOf(
-    ValueProposition(R.drawable.nudgey_value_prop_1, Res.string.value_prop_page_1_description),
-    ValueProposition(R.drawable.nudgey_value_prop_2, Res.string.value_prop_page_2_description),
-    ValueProposition(R.drawable.nudgey_value_prop_3, Res.string.value_prop_page_3_description),
+private val valuePropositionDescriptions = listOf(
+    Res.string.value_prop_page_1_description,
+    Res.string.value_prop_page_2_description,
+    Res.string.value_prop_page_3_description,
 )
+
+private fun valuePropositionsFor(themeId: ThemeId): List<ValueProposition> =
+    // zip keeps the pager size tied to whichever list is shorter instead of
+    // throwing if a future pack ever adds or drops a page.
+    valuePropositionArt(themeId).zip(valuePropositionDescriptions) { imageRes, description ->
+        ValueProposition(imageRes, description)
+    }
 
 @Composable
 fun ValuePropositionScreen(
     onContinue: (OnboardingGoal?) -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
 ) {
     val context = LocalContext.current
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isOcean = theme.id.isOcean
+    val valuePropositions = remember(theme.id) { valuePropositionsFor(theme.id) }
+    // Ocean art is a bright sunrise illustration; the default forest near-black
+    // still reads on it, but the bottom scrim should take the Ocean deep-water
+    // tone instead of tinting the sea green. Ocean Light uses the same art, so
+    // it needs the same deep scrim rather than its pale backdrop token.
+    val bottomScrim = if (isOcean) OceanColorScheme.background else ForestNight
+    // Baked Ocean dots sit at ~61% of the art height. Crop/TopCenter hides them
+    // once the window is wider than ~0.75:1 (landscape, split-screen), so fall
+    // back to the live pill there instead of losing the progress indicator.
+    val configuration = LocalConfiguration.current
+    val screenAspect = configuration.screenWidthDp.toFloat() /
+        configuration.screenHeightDp.coerceAtLeast(1)
+    val showLiveDots = !isOcean || screenAspect > 0.75f
     val lastPage = valuePropositions.lastIndex
     val savedPage = remember { OnboardingPreferences.page(context).coerceIn(0, lastPage) }
     val pagerState = rememberPagerState(
@@ -130,19 +198,29 @@ fun ValuePropositionScreen(
     var hintsVisible by rememberSaveable { mutableStateOf(true) }
     var goalStep by rememberSaveable { mutableStateOf(false) }
     var selectedGoal by rememberSaveable { mutableStateOf<OnboardingGoal?>(null) }
-    val palette = nudgeyTheme().palette
+    val previousPageLabel = stringResource(Res.string.value_prop_previous_page)
+    val nextPageLabel = stringResource(Res.string.value_prop_next_page)
 
     BackHandler(enabled = goalStep) { goalStep = false }
 
-    BackHandler(enabled = pagerState.currentPage > 0) {
+    // Mutually exclusive: while the goal overlay is open, Back must dismiss
+    // it instead of scrolling the pager underneath.
+    BackHandler(enabled = !goalStep && pagerState.currentPage > 0) {
         scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
     }
     LaunchedEffect(pagerState.settledPage) {
         OnboardingPreferences.setPage(context, pagerState.settledPage)
     }
 
+    var hintsDeadline by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
-        delay(5_000)
+        if (!hintsVisible) return@LaunchedEffect
+        // An absolute deadline survives rotation; recreation waits out only the
+        // remaining time instead of showing the hints for another five seconds.
+        val deadline = if (hintsDeadline == 0L) {
+            (SystemClock.elapsedRealtime() + 5_000L).also { hintsDeadline = it }
+        } else hintsDeadline
+        delay((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
         hintsVisible = false
     }
 
@@ -157,7 +235,33 @@ fun ValuePropositionScreen(
             state = pagerState,
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(valuePropositions.size) {
+                .semantics {
+                    customActions = buildList {
+                        if (pagerState.currentPage > 0) {
+                            add(
+                                CustomAccessibilityAction(previousPageLabel) {
+                                    hintsVisible = false
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                    }
+                                    true
+                                },
+                            )
+                        }
+                        if (pagerState.currentPage < valuePropositions.lastIndex) {
+                            add(
+                                CustomAccessibilityAction(nextPageLabel) {
+                                    hintsVisible = false
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                    }
+                                    true
+                                },
+                            )
+                        }
+                    }
+                }
+                .pointerInput(valuePropositions.size, layoutDirection) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val up = waitForUpOrCancellation() ?: return@awaitEachGesture
@@ -183,7 +287,11 @@ fun ValuePropositionScreen(
                 contentDescription = stringResource(proposition.description),
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    // Include the actual drawable id so tests catch a pack that
+                    // was accidentally wired to the wrong resources.
+                    .testTag("onboarding_art_${page + 1}_${proposition.imageRes}"),
             )
         }
 
@@ -195,13 +303,37 @@ fun ValuePropositionScreen(
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        1f to ForestNight.copy(alpha = 0.55f), // theme-allow: brand scrim under the value-prop CTA
+                        // Ocean art already fades to deep water; a lighter scrim
+                        // keeps the reef visible while hiding the extension seam.
+                        1f to bottomScrim.copy(alpha = if (isOcean) 0.46f else 0.55f), // theme-allow: brand scrim under the value-prop CTA
                     ),
                 ),
         )
 
+        if (isOcean) {
+            // The Ocean art starts with dark seaweed at the very top; a light
+            // scrim keeps the dark status-bar icons readable without changing
+            // the rest of the composition.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.40f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+        }
+
+        // The Ocean pages carry their own dots and a strong CTA; the translucent
+        // Forest-style side arrows lose contrast over the bright artwork.
         AnimatedVisibility(
-            visible = hintsVisible && pagerState.currentPage > 0,
+            visible = hintsVisible && !isOcean && pagerState.currentPage > 0,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = NudgeySpacing.Medium),
             enter = fadeIn(nudgeyTween()),
             exit = fadeOut(nudgeyTween()),
@@ -210,7 +342,7 @@ fun ValuePropositionScreen(
         }
 
         AnimatedVisibility(
-            visible = hintsVisible && pagerState.currentPage < valuePropositions.lastIndex,
+            visible = hintsVisible && !isOcean && pagerState.currentPage < valuePropositions.lastIndex,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = NudgeySpacing.Medium),
             enter = fadeIn(nudgeyTween()),
             exit = fadeOut(nudgeyTween()),
@@ -255,45 +387,51 @@ fun ValuePropositionScreen(
                 .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.XLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val indicatorDescription = stringResource(
-                Res.string.value_prop_page_indicator,
-                pagerState.currentPage + 1,
-                valuePropositions.size,
-            )
-            Row(
-                modifier = Modifier
-                    .shadow(
-                        elevation = 14.dp,
-                        shape = RoundedCornerShape(50),
-                        ambientColor = Color.Black.copy(alpha = 0.26f),
-                        spotColor = Color.Black.copy(alpha = 0.18f),
-                    )
-                    .clip(RoundedCornerShape(50))
-                    .background( // theme-allow: indicator pill floats on brand-light onboarding imagery
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.58f),
-                                WarmCanvas.copy(alpha = 0.78f),
+            // Ocean pages carry their own progress dots in the baked artwork;
+            // drawing the live pill too would show two indicators. Short/wide
+            // windows crop the baked dots, so the live pill returns there.
+            if (showLiveDots) {
+                val indicatorDescription = stringResource(
+                    Res.string.value_prop_page_indicator,
+                    pagerState.currentPage + 1,
+                    valuePropositions.size,
+                )
+                Row(
+                    modifier = Modifier
+                        .shadow(
+                            elevation = 14.dp,
+                            shape = NudgeyRadius.PillShape,
+                            ambientColor = Color.Black.copy(alpha = 0.26f),
+                            spotColor = Color.Black.copy(alpha = 0.18f),
+                        )
+                        .clip(NudgeyRadius.PillShape)
+                        .background( // theme-allow: indicator pill floats on brand-light onboarding imagery
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.58f),
+                                    WarmCanvas.copy(alpha = 0.78f),
+                                ),
                             ),
-                        ),
-                    )
-                    .border(1.dp, Color.White.copy(alpha = 0.62f), RoundedCornerShape(50)) // theme-allow: light pill rim
-                    .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp)
-                    .semantics { contentDescription = indicatorDescription },
-                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                repeat(valuePropositions.size) { index ->
-                    val active = pagerState.currentPage == index
-                    Box(
-                        modifier = Modifier
-                            .size(if (active) 10.dp else 8.dp)
-                            .clip(CircleShape)
-                            .background(if (active) NudgeyEmerald else ForestNight.copy(alpha = 0.22f)), // theme-allow: dots sit on the light onboarding pill
-                    )
+                        )
+                        .border(1.dp, Color.White.copy(alpha = 0.62f), NudgeyRadius.PillShape) // theme-allow: light pill rim
+                        .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp)
+                        .testTag("onboarding_page_dots")
+                        .semantics { contentDescription = indicatorDescription },
+                    horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    repeat(valuePropositions.size) { index ->
+                        val active = pagerState.currentPage == index
+                        Box(
+                            modifier = Modifier
+                                .size(if (active) 10.dp else 8.dp)
+                                .clip(CircleShape)
+                                .background(if (active) NudgeyEmerald else ForestNight.copy(alpha = 0.22f)), // theme-allow: dots sit on the light onboarding pill
+                        )
+                    }
                 }
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             }
-            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -307,11 +445,40 @@ fun ValuePropositionScreen(
                         },
                         modifier = Modifier.testTag("onboarding_back"),
                     ) {
-                        Text(
-                            text = stringResource(Res.string.value_prop_back),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = ForestNight,
-                        )
+                        // Ocean's bright page 3 window leaves white text just
+                        // under AA; a small dark pill keeps it legible on both
+                        // the dark character and the bright window.
+                        Box(
+                            modifier = if (isOcean) {
+                                Modifier
+                                    .background(
+                                        ForestNight.copy(alpha = 0.55f),
+                                        NudgeyRadius.PillShape,
+                                    )
+                                    .padding(
+                                        horizontal = NudgeySpacing.Medium,
+                                        vertical = 2.dp,
+                                    )
+                            } else {
+                                Modifier
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.value_prop_back),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    shadow = if (isOcean) {
+                                        Shadow(
+                                            color = ForestNight.copy(alpha = 0.72f),
+                                            offset = Offset(0f, 1f),
+                                            blurRadius = 5f,
+                                        )
+                                    } else {
+                                        null
+                                    },
+                                ),
+                                color = if (isOcean) Color.White else ForestNight,
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.weight(1f))
@@ -353,6 +520,7 @@ fun ValuePropositionScreen(
                 onSelect = { selectedGoal = it },
                 onContinue = { onContinue(selectedGoal) },
                 onSkip = { onContinue(null) },
+                sharedTransition = sharedTransition,
             )
         }
     }
@@ -365,28 +533,101 @@ private fun GoalStep(
     onSelect: (OnboardingGoal) -> Unit,
     onContinue: () -> Unit,
     onSkip: () -> Unit,
+    sharedTransition: NudgeySharedTransition? = null,
 ) {
-    val context = LocalContext.current
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(WarmCanvas)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large)
-            .testTag("onboarding_goal_step"),
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+    val isOcean = nudgeyTheme().id.isOcean
+    val backdrop = themePainterOrNull(ThemeAssetSlot.UPDATE_HERO)
+    val ink = if (isOcean) ForestNight else Color.White
+    val inkMuted = ink.copy(alpha = 0.74f)
+    val inkFaint = ink.copy(alpha = 0.62f)
+    // theme-allow: onboarding art is a full-bleed illustration that needs a
+    // theme-specific contrast scrim independent of the app palette.
+    val scrim = if (isOcean) {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xD2EAFBFF),
+                Color(0xD2D8F5F2),
+                Color(0x669FDDE8),
+            ),
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color(0x5C102419),
+                Color(0x992A5C36),
+                Color(0xD90C2513),
+            ),
+        )
+    }
+    val cardColor = if (isOcean) Color.White.copy(alpha = 0.78f) else Color(0x554B7C4F)
+    val selectedColor = if (isOcean) Color.White.copy(alpha = 0.92f) else Color(0x7BA3D68C)
+    val cardBorder = if (isOcean) Color.White.copy(alpha = 0.85f) else Color(0x8E8EC389)
+    val accent = if (isOcean) OceanLightColorScheme.primary else Color(0xFFBFE39E)
+    val iconBadge = if (isOcean) Color.White.copy(alpha = 0.72f) else Color(0x468EC389)
+    val iconTint = if (isOcean) OceanLightColorScheme.primary else Color(0xFFE4F6D8)
+    val ctaDisabledContainer = if (isOcean) Color.White.copy(alpha = 0.66f) else Color(0x99A9C08A)
+    val ctaDisabledContent = if (isOcean) ForestNight.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.56f)
+
+    // Goal-step art is edge-to-edge: Ocean is a light surface, every other
+    // theme is dark. MainActivity cannot know the overlay is open, so own the
+    // status-bar polarity here and restore it when the goal step closes.
+    val view = LocalView.current
+    DisposableEffect(isOcean) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previous = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = isOcean
+        onDispose {
+            if (previous != null) controller.isAppearanceLightStatusBars = previous
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().testTag("onboarding_goal_step")) {
+        backdrop?.let { painter ->
+            Image(
+                painter = painter,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().testTag("onboarding_goal_backdrop"),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        Box(modifier = Modifier.fillMaxSize().background(scrim))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (isOcean) Color(0xFF12889B) else Color(0xFFCDEB9D))
+                    .testTag("onboarding_goal_app_icon"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco,
+                    contentDescription = null,
+                    tint = if (isOcean) Color.White else Color(0xFF1B5E20),
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Text(
                 text = stringResource(Res.string.onboarding_goal_title),
-                style = MaterialTheme.typography.displaySmall,
-                color = ForestNight,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 34.sp,
+                ),
+                color = ink,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Text(
                 text = stringResource(Res.string.onboarding_goal_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
-                color = ForestNight.copy(alpha = 0.72f),
+                color = inkMuted,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
             OnboardingGoal.entries.forEach { goal ->
@@ -394,13 +635,20 @@ private fun GoalStep(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 5.dp)
-                        .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                        .background(if (active) SoftMint else Color.White.copy(alpha = 0.72f))
+                        .then(
+                            if (active) {
+                                Modifier.nudgeySharedElement(sharedTransition, FirstSessionCardKey)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(vertical = 6.dp)
+                        .clip(RoundedCornerShape(NudgeyRadius.Large))
+                        .background(if (active) selectedColor else cardColor)
                         .border(
                             1.dp,
-                            if (active) NudgeyEmerald else BorderMist,
-                            RoundedCornerShape(NudgeyRadius.Medium),
+                            if (active) accent else cardBorder,
+                            RoundedCornerShape(NudgeyRadius.Large),
                         )
                         .selectable(
                             selected = active,
@@ -408,26 +656,49 @@ private fun GoalStep(
                             onClick = { onSelect(goal) },
                         )
                         .testTag("onboarding_goal_${goal.name.lowercase()}")
-                        .padding(NudgeySpacing.Large),
+                        .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(iconBadge)
+                            .testTag("onboarding_goal_art_${goal.name.lowercase()}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = goalMotif(goal, isOcean),
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(44.dp)
+                            .background(cardBorder),
+                    )
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(goal.titleRes()),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = ForestNight,
+                            color = ink,
                         )
                         Text(
                             text = stringResource(goal.descriptionRes()),
                             style = MaterialTheme.typography.bodySmall,
-                            color = ForestNight.copy(alpha = 0.66f),
+                            color = inkFaint,
                         )
                     }
                     if (active) {
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
-                            tint = NudgeyEmerald,
+                            tint = accent,
                         )
                     }
                 }
@@ -440,10 +711,16 @@ private fun GoalStep(
                     .fillMaxWidth()
                     .height(56.dp)
                     .testTag("onboarding_goal_continue"),
-                shape = RoundedCornerShape(NudgeyRadius.Medium),
+                shape = RoundedCornerShape(percent = 50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = NudgeyEmerald,
-                    contentColor = Color.White,
+                    containerColor = if (selected != null) accent else ctaDisabledContainer,
+                    contentColor = if (selected != null) {
+                        if (isOcean) OceanLightColorScheme.onPrimary else ForestNight
+                    } else {
+                        ctaDisabledContent
+                    },
+                    disabledContainerColor = ctaDisabledContainer,
+                    disabledContentColor = ctaDisabledContent,
                 ),
             ) {
                 Text(stringResource(Res.string.onboarding_goal_continue))
@@ -456,8 +733,192 @@ private fun GoalStep(
             ) {
                 Text(
                     text = stringResource(Res.string.onboarding_goal_skip),
-                    color = ForestNight.copy(alpha = 0.72f),
+                    color = ink,
+                    fontWeight = FontWeight.SemiBold,
                 )
+            }
+        }
+    }
+}
+
+private fun goalMotif(goal: OnboardingGoal, isOcean: Boolean) = when (goal) {
+    OnboardingGoal.LESS_FOCUS -> if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Spa
+    OnboardingGoal.BUILD_HABIT -> Icons.Outlined.Eco
+    OnboardingGoal.SLEEP_BETTER -> Icons.Outlined.DarkMode
+    OnboardingGoal.REDUCE_SCROLLING -> if (isOcean) Icons.Outlined.WaterDrop else Icons.Outlined.Forest
+}
+
+private const val FirstSessionCardKey = "premium-first-session-card"
+
+/**
+ * The single card a user lands on after choosing a goal: it makes the choice
+ * concrete, then offers one gentle focus session or an Explore escape hatch.
+ * The card shares its bounds with the selected goal row so the two screens read
+ * as one choreographed step rather than a navigation jump.
+ */
+@Composable
+fun FirstSessionScreen(
+    goal: OnboardingGoal,
+    onStart: () -> Unit,
+    onSkip: () -> Unit,
+    modifier: Modifier = Modifier,
+    sharedTransition: NudgeySharedTransition? = null,
+) {
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isOcean = theme.id.isOcean
+    val haptics = rememberNudgeyHaptics()
+    var entered by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        entered = true
+        // Exactly one selection cue for the hand-off from goal to first action.
+        haptics.perform(NudgeyHaptic.SELECTION)
+    }
+    val cardShape = RoundedCornerShape(NudgeyRadius.XXLarge)
+    val art = firstSessionArtPainter()
+
+    // Brand-light onboarding art on every theme; the reference uses a bright
+    // sunlit-water scene for Ocean and a light botanical wash for Forest.
+    // theme-allow: onboarding art is intentionally theme-owned, not palette-owned.
+    val ink = ForestNight
+    val inkMuted = ForestNight.copy(alpha = 0.72f)
+    val badgeContainer = if (isOcean) Color(0xFFCFF3F1) else Color(0xFFE4F3D4)
+    val badgeTint = if (isOcean) Color(0xFF0B7F77) else Color(0xFF3F8F2E)
+    val minutesContainer = if (isOcean) Color(0xFFD3F2F0) else Color(0xFFE6F4D8)
+    val minutesInk = if (isOcean) Color(0xFF0B7F77) else Color(0xFF3F8F2E)
+    val ctaContainer = if (isOcean) {
+        Brush.horizontalGradient(listOf(Color(0xFF159E96), Color(0xFF0B837C)))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFF8BE04E), Color(0xFF6FCF33)))
+    }
+    val ctaContent = if (isOcean) Color.White else Color(0xFF12200D)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("premium_first_session"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = art,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize().testTag("first_session_backdrop"),
+            contentScale = ContentScale.Crop,
+        )
+        AnimatedVisibility(
+            visible = entered,
+            enter = fadeIn(nudgeyTween(NudgeyMotion.Slow)) +
+                slideInVertically(nudgeyTween(NudgeyMotion.Slow)) { it / 10 },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NudgeySpacing.XXLarge)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .nudgeySharedElement(sharedTransition, FirstSessionCardKey)
+                    .nudgeyStaticGlass(
+                        shape = cardShape,
+                        tintTop = Color.White.copy(alpha = 0.78f),
+                        tintBottom = Color.White.copy(alpha = 0.62f),
+                        borderBrush = Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.85f),
+                                if (isOcean) Color(0xFF9FD9D4).copy(alpha = 0.55f)
+                                else Color(0xFFBEE0A6).copy(alpha = 0.55f),
+                            ),
+                        ),
+                        shadowRadius = 24.dp,
+                        sheenAlpha = 0.10f,
+                    )
+                    .clip(cardShape)
+                    .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XXLarge)
+                    .testTag("premium_first_session_card"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(62.dp)
+                        .clip(CircleShape)
+                        .background(badgeContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.WbSunny,
+                        contentDescription = null,
+                        tint = badgeTint,
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                Text(
+                    text = stringResource(Res.string.premium_first_session_title),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ink,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                Text(
+                    text = stringResource(
+                        Res.string.premium_first_session_body,
+                        stringResource(goal.titleRes()),
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = inkMuted,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(minutesContainer)
+                        .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.today_focus_minutes, firstSessionMinutes(goal)),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = minutesInk,
+                        modifier = Modifier.testTag("onboarding_first_session_minutes"),
+                    )
+                }
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+                Button(
+                    onClick = onStart,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(58.dp)
+                        .testTag("premium_first_session_start"),
+                    shape = RoundedCornerShape(percent = 50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent,
+                        contentColor = ctaContent,
+                    ),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(ctaContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            stringResource(Res.string.today_start_focus),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = onSkip,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("premium_first_session_explore"),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.onboarding_goal_skip),
+                        color = inkMuted,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                }
             }
         }
     }
@@ -502,7 +963,11 @@ private fun PagerArrow(pointsLeft: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = if (pointsLeft) Icons.Default.KeyboardArrowLeft else Icons.Default.KeyboardArrowRight,
+            imageVector = if (pointsLeft) {
+                Icons.AutoMirrored.Filled.KeyboardArrowLeft
+            } else {
+                Icons.AutoMirrored.Filled.KeyboardArrowRight
+            },
             contentDescription = null,
             tint = palette.textHigh,
             modifier = Modifier.size(28.dp),

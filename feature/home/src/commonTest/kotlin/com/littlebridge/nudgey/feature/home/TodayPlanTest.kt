@@ -31,6 +31,14 @@ class TodayPlanTest {
         assertNull(result.activity)
     }
 
+    @Test
+    fun `first session length follows the chosen intention`() {
+        assertEquals(10, firstSessionMinutes(OnboardingGoal.LESS_FOCUS))
+        assertEquals(15, firstSessionMinutes(OnboardingGoal.BUILD_HABIT))
+        assertEquals(15, firstSessionMinutes(OnboardingGoal.SLEEP_BETTER))
+        assertEquals(25, firstSessionMinutes(OnboardingGoal.REDUCE_SCROLLING))
+    }
+
     private fun plan(goal: OnboardingGoal, mood: DailyMood?) = recommendToday(
         goal = goal,
         mood = mood,

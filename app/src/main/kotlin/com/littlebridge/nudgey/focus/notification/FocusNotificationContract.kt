@@ -20,4 +20,5 @@ object FocusNotificationContract {
 
     const val DEEP_LINK_FOCUS = "nudgey://focus"
     const val DEEP_LINK_HOME = "nudgey://home"
+    const val DEEP_LINK_PROGRESS = "nudgey://progress"
 }

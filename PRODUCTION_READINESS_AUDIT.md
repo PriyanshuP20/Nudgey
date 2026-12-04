@@ -9,6 +9,14 @@
 > versioning (REL-01) are resolved: `1.0.0` (`versionCode 3`) is live on Play and tagged `v1.0.0`.
 > Staging separation, backup/restore, observability, FCM credentials, and CI remain open as
 > post-launch hardening. Current state: `docs/STATUS.md` and `PRODUCTION_REMEDIATION_TRACKER.md`.
+>
+> **Status update — 29 November 2026:** this audit predates `1.1.0` (`versionCode 5`) and the new
+> product surface (premium onboarding, Today code behind a flag, App Limits v1, Journal, sounds,
+> streak milestones, Ocean onboarding). Do not use its feature inventory as current. The current
+> product/UX/QA/accessibility review is
+> [`docs/reviews/2026-11-29-product-ux-audit.md`](docs/reviews/2026-11-29-product-ux-audit.md);
+> current state is [`docs/STATUS.md`](docs/STATUS.md). The security/reliability findings below still
+> require re-verification against the 1.1.0 code before release decisions.
 
 ---
 

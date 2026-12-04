@@ -63,12 +63,6 @@ data class AppGateEvent(
     val epochDay: Long,
 )
 
-data class AppGateUsage(
-    val epochDay: Long,
-    val packageName: String,
-    val minutes: Int,
-)
-
 interface AppGateRepository {
     fun observeRules(): kotlinx.coroutines.flow.Flow<List<AppLimitRule>>
     suspend fun rules(): List<AppLimitRule>
@@ -84,4 +78,7 @@ interface AppGateRepository {
     suspend fun usageFor(epochDay: Long): Map<String, Int>
     suspend fun recordEvent(event: AppGateEvent)
     suspend fun events(limit: Int = 200): List<AppGateEvent>
+
+    /** Exact count for a local day; unlike [events], this is not windowed. */
+    suspend fun snoozeCountForDay(packageName: String, epochDay: Long): Int
 }

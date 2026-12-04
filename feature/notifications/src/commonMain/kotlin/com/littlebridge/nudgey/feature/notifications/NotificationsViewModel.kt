@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.notifications
 
+import androidx.compose.runtime.Immutable
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
@@ -22,6 +24,7 @@ import kotlinx.coroutines.launch
 
 private const val REFRESH_FEEDBACK_MILLIS = 450L
 
+@Immutable
 data class NotificationsUiState(
     val permissionGranted: Boolean = false,
     val canRequestPermission: Boolean = false,
@@ -37,8 +40,11 @@ data class NotificationsUiState(
 ) {
     val hasNotifications: Boolean get() = notifications.isNotEmpty()
 
-    val visibleNotifications: List<AppNotification>
-        get() = notifications.filter { selectedCategory == null || it.category == selectedCategory }
+    // Eager body val: computed when state changes in the ViewModel, so repeated
+    // reads from composition (empty checks, grouping) never re-filter the feed.
+    val visibleNotifications: List<AppNotification> = notifications.filter {
+        selectedCategory == null || it.category == selectedCategory
+    }
 
     val unreadCount: Int get() = notifications.count { !it.read }
 }

@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.notifications
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.Edit
@@ -46,8 +48,8 @@ data class NotificationRecommendation(
 @Composable
 internal fun rememberNotificationRecommendations(): List<NotificationRecommendation> {
     val repository = koinInject<ActivityContentRepository>()
-    val snapshot by repository.snapshot.collectAsState()
-    val language by koinInject<LocaleController>().current.collectAsState()
+    val snapshot by repository.snapshot.collectAsStateWithLifecycle()
+    val language by koinInject<LocaleController>().current.collectAsStateWithLifecycle()
 
     if (snapshot.revision <= 0) {
         return listOf(
