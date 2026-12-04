@@ -444,6 +444,19 @@
     <string name="progress_garden_unlock_body">%1$s now lives in your Tide Garden.</string>
     <string name="progress_garden_continue">Continue</string>
     <string name="progress_garden_view_stage">View stage details</string>
+    <!-- Focus Grove (Forest garden variant) -->
+    <string name="progress_grove_title">Focus Grove</string>
+    <string name="progress_grove_subtitle">Every focused session grows your grove.</string>
+    <string name="progress_grove_stage_seedling_desc">Every grove begins with a single seed and a little patience.</string>
+    <string name="progress_grove_stage_growing_desc">Five focused sessions grow a young trunk and fresh leaves.</string>
+    <string name="progress_grove_stage_flourishing_desc">Ten sessions fill the canopy with blossoms and light.</string>
+    <string name="progress_grove_stage_rooted_desc">Twenty sessions root a grove that shades every season.</string>
+    <string name="progress_grove_footer">Small steps. A living grove.</string>
+    <string name="progress_grove_empty_title">Your grove is waiting</string>
+    <string name="progress_grove_empty_body">Complete your first focus session to plant the seed.</string>
+    <string name="progress_grove_new_stage_title">New grove stage</string>
+    <string name="progress_grove_unlock_body">%1$s now grows in your Focus Grove.</string>
+    <string name="progress_grove_complete">Your grove is fully grown.</string>
     <string name="settings_theme_dialog_title">Appearance</string>
     <string name="settings_language_search">Search languages</string>
     <string name="settings_language_dialog_title">Language</string>
