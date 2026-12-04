@@ -17,7 +17,6 @@ kotlin {
             implementation(project(":core:navigation"))
             implementation(project(":core:notification"))
             implementation(project(":core:auth"))
-            implementation(project(":core:data"))
             implementation(project(":core:analytics"))
             implementation(project(":core:featureflags"))
             implementation(project(":core:localization"))

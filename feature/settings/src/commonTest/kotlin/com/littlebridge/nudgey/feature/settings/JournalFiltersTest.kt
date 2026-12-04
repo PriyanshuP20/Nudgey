@@ -21,6 +21,25 @@ class JournalFiltersTest {
     }
 
     @Test
+    fun `an empty filtered result differs from an empty journal`() {
+        assertEquals(entries.size, applyJournalFilters(entries, JournalFilters(), todayEpochDay = 100).size)
+        assertEquals(
+            emptyList<FocusJournalEntry>(),
+            applyJournalFilters(entries, JournalFilters(query = "no-such-entry"), todayEpochDay = 100),
+        )
+    }
+
+    @Test
+    fun `only non-default filters mark the journal as filtered`() {
+        assertEquals(false, JournalFilters().hasActiveFilters())
+        assertEquals(true, JournalFilters(query = "reading").hasActiveFilters())
+        assertEquals(true, JournalFilters(date = JournalDateFilter.LAST_7_DAYS).hasActiveFilters())
+        assertEquals(true, JournalFilters(duration = JournalDurationFilter.SHORT).hasActiveFilters())
+        assertEquals(true, JournalFilters(mood = FocusReflectionMood.OKAY).hasActiveFilters())
+        assertEquals(true, JournalFilters(tag = "study").hasActiveFilters())
+    }
+
+    @Test
     fun `date duration mood and tag filters compose`() {
         assertEquals(listOf("a", "b"), filtered(JournalFilters(date = JournalDateFilter.LAST_7_DAYS)).map { it.sessionId })
         assertEquals(listOf("b"), filtered(JournalFilters(duration = JournalDurationFilter.SHORT)).map { it.sessionId })

@@ -2,7 +2,12 @@ package com.littlebridge.nudgey.core.common
 
 /** Opens external web/email content. Bound by the platform shell. */
 interface UrlOpener {
-    fun open(url: String)
+    /**
+     * Launches an external handler for [url].
+     * Returns false when no handler could be started so callers can surface a
+     * visible fallback instead of a dead end.
+     */
+    fun open(url: String): Boolean
 }
 
 /** Canonical external links shown inside the app. */

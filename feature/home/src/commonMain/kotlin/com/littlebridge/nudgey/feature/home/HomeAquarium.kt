@@ -7,9 +7,12 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.component.drawOceanFish
@@ -23,12 +26,21 @@ import kotlin.math.sin
  * small school. The count is cumulative, so focusing is the only way to grow it.
  */
 internal fun homeFishCount(totalFocusSessions: Int): Int =
-    (1 + totalFocusSessions.coerceAtLeast(0) / 5).coerceAtMost(6)
+    (1 + totalFocusSessions.coerceAtLeast(0) / 4).coerceAtMost(10)
+
+/** Alpha-baked fish tints; identical values reuse drawOceanFish's paint cache. */
+private data class AquariumFishTints(
+    val body: Color,
+    val fin: Color,
+    val stripe: Color,
+    val eye: Color,
+    val pupil: Color,
+)
 
 /**
  * Slow, ambient school behind the Home content. One shared transition draws
  * every fish; Forest/White/Dark render nothing. Reduced motion parks the school
- * at stable positions instead of swimming.
+ * at stable phases and skips the transition entirely.
  */
 @Composable
 internal fun OceanHomeAquarium(
@@ -39,35 +51,56 @@ internal fun OceanHomeAquarium(
     if (!theme.id.isOcean) return
     val palette = theme.palette
     val reduceMotion = rememberReduceMotion()
-    val transition = rememberInfiniteTransition(label = "homeAquarium")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.MaxDrift,
-                easing = NudgeyMotion.Linear,
+    // Hold the loop as a State so frame updates redraw the Canvas instead of
+    // recomposing the school; reduced motion needs only a frozen phase.
+    val progress: State<Float> = if (reduceMotion) {
+        rememberUpdatedState(0f)
+    } else {
+        rememberInfiniteTransition(label = "homeAquarium").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.MaxDrift,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "homeAquariumSwim",
-    )
+            label = "homeAquariumSwim",
+        )
+    }
     val fishCount = homeFishCount(totalFocusSessions)
-    val bodyColors = listOf(
-        palette.danger,
-        palette.accent,
-        palette.accentSecondary,
-        palette.textHigh,
-    )
+    val tints = remember(palette, fishCount) {
+        val bodyColors = listOf(
+            palette.danger,
+            palette.accent,
+            palette.accentSecondary,
+            palette.textHigh,
+        )
+        val fin = palette.accentSecondary.copy(alpha = 0.50f)
+        val stripe = palette.textHigh.copy(alpha = 0.68f)
+        val eye = palette.textHigh.copy(alpha = 0.90f)
+        val pupil = palette.backdropGradient.last()
+        List(fishCount) { index ->
+            AquariumFishTints(
+                body = bodyColors[index % bodyColors.size].copy(alpha = 0.62f),
+                fin = fin,
+                stripe = stripe,
+                eye = eye,
+                pupil = pupil,
+            )
+        }
+    }
 
     Canvas(
         modifier = modifier
             .testTag("home_aquarium"),
     ) {
+        val animatedPhase = progress.value
         repeat(fishCount) { index ->
             val direction = if (index % 2 == 0) 1f else -1f
             val phase = (
-                (if (reduceMotion) 0.18f + index * 0.16f else progress) +
+                (if (reduceMotion) 0.18f + index * 0.16f else animatedPhase) +
                     index * 0.17f
                 ) % 1f
             val x = if (direction > 0f) {
@@ -80,17 +113,21 @@ internal fun OceanHomeAquarium(
             val y = size.height * (0.07f + 0.048f * (index % 3)) +
                 sin((phase * 6.28f) + index) * size.height * 0.012f
             val length = (17 + (index % 3) * 5).dp.toPx()
-            val body = bodyColors[index % bodyColors.size]
+            val color = tints[index]
             drawOceanFish(
                 center = Offset(x, y),
                 length = length,
-                bodyColor = body.copy(alpha = 0.62f),
-                finColor = palette.accentSecondary.copy(alpha = 0.50f),
-                stripeColor = palette.textHigh.copy(alpha = 0.68f),
-                eyeColor = palette.textHigh.copy(alpha = 0.90f),
-                pupilColor = palette.backdropGradient.last(),
+                bodyColor = color.body,
+                finColor = color.fin,
+                stripeColor = color.stripe,
+                eyeColor = color.eye,
+                pupilColor = color.pupil,
                 rotationDegrees = if (direction > 0f) 0f else 180f,
-                tailPhase = if (reduceMotion) 0.9f else progress * 6.28f * 3f + index,
+                tailPhase = if (reduceMotion) {
+                    0.9f
+                } else {
+                    animatedPhase * 6.28f * 3f + index
+                },
             )
         }
     }

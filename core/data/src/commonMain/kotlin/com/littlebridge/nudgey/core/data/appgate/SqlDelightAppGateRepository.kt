@@ -112,6 +112,14 @@ class SqlDelightAppGateRepository(
             }
     }
 
+    override suspend fun snoozeCountForDay(packageName: String, epochDay: Long): Int =
+        withContext(dispatchers.io) {
+            database.appGateQueries
+                .countAppGateSnoozesForDay(package_name = packageName, epoch_day = epochDay)
+                .executeAsOne()
+                .toInt()
+        }
+
     private fun com.littlebridge.nudgey.core.database.focus.App_gate_rule.toDomain(): AppLimitRule =
         AppLimitRule(
             id = id,

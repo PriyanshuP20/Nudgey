@@ -9,6 +9,9 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import com.littlebridge.nudgey.audio.SoundscapePlayer
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionStopper
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
@@ -22,9 +25,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -42,7 +47,30 @@ class FocusSessionService : Service(), KoinComponent {
     private val soundscapePlayer: SoundscapePlayer by inject()
     private val notificationFactory by lazy { FocusNotificationFactory(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Volatile
     private var monitorJob: Job? = null
+
+    private val deletionStopper = object : LiveSessionStopper {
+        override val priority = 0
+
+        override suspend fun stop() {
+            // Stop first: an in-flight monitor iteration that has already seen
+            // a due session must finish before the local data is wiped.
+            systemController.stopFocusReminder()
+            systemController.restoreNotificationSilencing()
+            monitorJob?.cancelAndJoin()
+            ServiceCompat.stopForeground(
+                this@FocusSessionService,
+                ServiceCompat.STOP_FOREGROUND_REMOVE,
+            )
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        LiveSessionRegistry.register(deletionStopper)
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         return try {
@@ -65,6 +93,7 @@ class FocusSessionService : Service(), KoinComponent {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        LiveSessionRegistry.unregister(deletionStopper)
         soundscapePlayer.release()
         scope.cancel()
         super.onDestroy()
@@ -119,10 +148,16 @@ class FocusSessionService : Service(), KoinComponent {
 
     private suspend fun completeDueSession() {
         val completion = runCatching { sessionManager.sync() }.getOrNull()
+        val prefs = runCatching { preferences.load() }.getOrNull()
+        // Match the in-app completion path: a background completion must also
+        // tear down the reminder and clear the persisted "keep in focus" opt-in,
+        // otherwise the toggle stays stale after the session ends.
+        systemController.stopFocusReminder()
         systemController.restoreNotificationSilencing()
-        if (!preferences.load().autoStartBreak) {
-            systemController.scheduleBreakReminder(preferences.load().shortBreakMinutes)
+        if (prefs != null && !prefs.autoStartBreak) {
+            systemController.scheduleBreakReminder(prefs.shortBreakMinutes)
         }
+        resetKeepMeInFocus(prefs)
         if (completion != null) {
             notificationFactory.postCompletion(completion.session, completion.stats)
             return
@@ -134,6 +169,20 @@ class FocusSessionService : Service(), KoinComponent {
         val stats = runCatching { repository.statsFor(pending.completedEpochDay) }
             .getOrDefault(FocusStats())
         notificationFactory.postCompletion(pending, stats)
+    }
+
+    /**
+     * Clears the persisted opt-in through [FocusPreferencesRepository.save],
+     * which enqueues the change for sync. [FocusPreferencesRepository.setKeepMeInFocus]
+     * writes locally only, so it is used just as a fallback when a fresh
+     * preferences snapshot is unavailable.
+     */
+    private suspend fun resetKeepMeInFocus(prefs: FocusPreferences?) {
+        if (prefs != null && prefs.keepMeInFocus) {
+            val saved = runCatching { preferences.save(prefs.copy(keepMeInFocus = false)) }
+            if (saved.isSuccess) return
+        }
+        runCatching { preferences.setKeepMeInFocus(false) }
     }
 
     private fun notificationForCurrentState(): Notification {

@@ -25,6 +25,14 @@ import androidx.compose.ui.unit.dp
  */
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
+/**
+ * Marks [LocalReduceMotion] as carrying a fully resolved value: the app
+ * preference combined with the platform setting. A root host provides this once
+ * so [rememberReduceMotion] can return the local value directly instead of
+ * registering platform observers at every call site.
+ */
+val LocalReduceMotionResolved = staticCompositionLocalOf { false }
+
 /** App-level haptics gate; the platform's own haptics setting still applies. */
 val LocalHapticsEnabled = staticCompositionLocalOf { true }
 
@@ -131,6 +139,13 @@ object NudgeyMotion {
  */
 fun motionDuration(durationMillis: Int, reduceMotion: Boolean): Int =
     if (reduceMotion) 0 else durationMillis
+
+/**
+ * Combines the app preference with the platform reduce-motion signal. The
+ * platform setting ("Remove animations") always wins, so it is OR'd in.
+ */
+fun resolveReduceMotion(appPreference: Boolean, platformReduceMotion: Boolean): Boolean =
+    appPreference || platformReduceMotion
 
 /** Composition-aware version of [motionDuration]. */
 @Composable

@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.settings
 
+import androidx.compose.runtime.Immutable
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.analytics.AnalyticsService
@@ -12,8 +14,9 @@ import com.littlebridge.nudgey.core.auth.repository.AuthRepository
 import com.littlebridge.nudgey.core.common.AppEnvironment
 import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.common.NetworkConfig
-import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
+import com.littlebridge.nudgey.core.domain.sync.SyncNowAction
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestFrequency
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestPreferences
@@ -44,6 +47,7 @@ data class FeatureFlagRow(
 )
 
 /** Screen state for the Settings feature. */
+@Immutable
 data class SettingsUiState(
     val notificationPermissionGranted: Boolean = false,
     val notificationPermissionRequestable: Boolean = false,
@@ -76,7 +80,7 @@ class SettingsViewModel(
     private val notificationDigestSettings: NotificationDigestSettings,
     private val notificationDigestScheduler: NotificationDigestScheduler,
     private val authRepository: AuthRepository,
-    private val syncCoordinator: SyncCoordinator,
+    private val syncNowAction: SyncNowAction,
     private val userDataManager: UserDataManager,
     private val avatarStore: ProfileAvatarStore,
     private val analytics: AnalyticsService,
@@ -202,10 +206,15 @@ class SettingsViewModel(
                 // A guest identity cannot be recovered after logout, so remove
                 // the local progress and photo the confirmation dialog warns about.
                 _uiState.value.accountId?.let { avatarStore.clear(it) }
-                runCatching { userDataManager.deleteAll() }
+                runCatching {
+                    // Guest identity cannot be recovered: stop any live session
+                    // before the wipe so it cannot re-insert a completion.
+                    LiveSessionRegistry.stopAll()
+                    userDataManager.deleteAll()
+                }
             } else {
                 // Best-effort final flush so unsynced local sessions are not lost.
-                runCatching { withTimeoutOrNull(5_000) { syncCoordinator.syncNow() } }
+                runCatching { withTimeoutOrNull(5_000) { syncNowAction.syncNow() } }
             }
             authRepository.signOut()
         }

@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -62,7 +63,7 @@ internal fun ProgressGoalsTab(
             label = stringResource(Res.string.progress_metric_daily_goals),
             value = progressFraction(goals.dailyCurrent, goals.dailyTarget),
             icon = Icons.Outlined.TrackChanges,
-            tint = ProgressColors.Lime,
+            tint = nudgeySemanticColors().lime,
             container = palette.accent.copy(alpha = 0.14f),
             accentText = progressPercent(percent(goals.dailyCurrent, goals.dailyTarget)),
         ),
@@ -70,7 +71,7 @@ internal fun ProgressGoalsTab(
             label = stringResource(Res.string.progress_metric_weekly_goals),
             value = progressFraction(goals.weeklyCurrent, goals.weeklyTarget),
             icon = Icons.Outlined.CalendarMonth,
-            tint = ProgressColors.Purple,
+            tint = nudgeySemanticColors().purple,
             container = palette.accent.copy(alpha = 0.14f),
             accentText = progressPercent(percent(goals.weeklyCurrent, goals.weeklyTarget)),
         ),
@@ -78,7 +79,7 @@ internal fun ProgressGoalsTab(
             label = stringResource(Res.string.progress_metric_monthly_goals),
             value = progressFraction(goals.monthlyCurrent, goals.monthlyTarget),
             icon = Icons.Outlined.EmojiEvents,
-            tint = ProgressColors.Gold,
+            tint = nudgeySemanticColors().gold,
             container = palette.accent.copy(alpha = 0.14f),
             accentText = progressPercent(percent(goals.monthlyCurrent, goals.monthlyTarget)),
         ),
@@ -86,7 +87,7 @@ internal fun ProgressGoalsTab(
             label = stringResource(Res.string.progress_metric_habit_days),
             value = progressFraction(goals.habitDays, goals.habitRangeDays),
             icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
-            tint = ProgressColors.Lime,
+            tint = nudgeySemanticColors().lime,
             container = palette.accent.copy(alpha = 0.14f),
             accentText = progressPercent(percent(goals.habitDays, goals.habitRangeDays)),
         ),
@@ -147,34 +148,19 @@ private fun GoalsListCard(
     val goals = state.goals
     ProgressGlassCard {
         Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = progressGoalListTitle(state.goalListRange),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = ProgressColors.Text,
-                    )
-                    Text(
-                        text = progressDateSpan(goals.listRange),
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                        color = ProgressColors.TextMuted,
-                    )
-                }
+            ProgressChartHeader(
+                title = progressGoalListTitle(state.goalListRange),
+                subtitle = progressDateSpan(goals.listRange),
+            ) { controlModifier ->
                 ProgressSegmentedControl(
-                    options = listOf(
-                        GoalListRange.DAILY to stringResource(Res.string.progress_chart_daily),
-                        GoalListRange.WEEKLY to stringResource(Res.string.progress_chart_weekly),
-                        GoalListRange.MONTHLY to stringResource(Res.string.progress_chart_monthly),
-                    ),
+                        options = listOf(
+                            GoalListRange.DAILY to stringResource(Res.string.progress_chart_daily),
+                            GoalListRange.WEEKLY to stringResource(Res.string.progress_chart_weekly),
+                            GoalListRange.MONTHLY to stringResource(Res.string.progress_chart_monthly),
+                        ),
                     selected = state.goalListRange,
                     onSelect = { onGoalListRange(it as GoalListRange) },
+                    modifier = controlModifier,
                 )
             }
             Spacer(modifier = Modifier.height(11.dp))
@@ -232,14 +218,14 @@ private fun GoalRow(
                     lineHeight = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = ProgressColors.Text,
+                color = nudgeySemanticColors().text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = progressGoalDescription(item),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 8.5.sp, lineHeight = 12.sp),
-                color = ProgressColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -256,13 +242,13 @@ private fun GoalRow(
                     text = progressGoalProgress(item),
                     modifier = Modifier.padding(start = NudgeySpacing.Small),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = if (fraction >= 1f) ProgressColors.Lime else ProgressColors.TextMuted,
+                    color = if (fraction >= 1f) nudgeySemanticColors().lime else nudgeySemanticColors().textMuted,
                     maxLines = 1,
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = ProgressColors.TextMuted,
+                    tint = nudgeySemanticColors().textMuted,
                     modifier = Modifier.padding(start = 2.dp).size(15.dp),
                 )
             }
@@ -313,7 +299,7 @@ private fun GoalCategoryTile(
         modifier = modifier
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
             .background(palette.glassBorderTop.copy(alpha = 0.028f))
-            .border(1.dp, ProgressColors.BorderSoft, RoundedCornerShape(NudgeyRadius.Medium))
+            .border(1.dp, nudgeySemanticColors().borderSoft, RoundedCornerShape(NudgeyRadius.Medium))
             .padding(10.dp),
     ) {
         ProgressIconTile(
@@ -330,7 +316,7 @@ private fun GoalCategoryTile(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
             ),
-            color = ProgressColors.Text,
+            color = nudgeySemanticColors().text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -338,7 +324,7 @@ private fun GoalCategoryTile(
             text = categoryValue(category),
             modifier = Modifier.padding(top = 1.dp),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
-            color = ProgressColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
             maxLines = 1,
         )
         Row(
@@ -382,23 +368,23 @@ private data class GoalVisual(
 private fun goalVisual(kind: GoalItemKind): GoalVisual = when (kind) {
     GoalItemKind.SESSIONS -> GoalVisual(
         Icons.Outlined.TrackChanges,
-        ProgressColors.Purple,
-        ProgressColors.Purple.copy(alpha = 0.14f),
+        nudgeySemanticColors().purple,
+        nudgeySemanticColors().purple.copy(alpha = 0.14f),
     )
     GoalItemKind.GOAL_DAYS -> GoalVisual(
         Icons.Outlined.CalendarMonth,
-        ProgressColors.Lime,
-        ProgressColors.Lime.copy(alpha = 0.14f),
+        nudgeySemanticColors().lime,
+        nudgeySemanticColors().lime.copy(alpha = 0.14f),
     )
     GoalItemKind.MINUTES -> GoalVisual(
         Icons.Outlined.Schedule,
-        ProgressColors.Blue,
-        ProgressColors.Blue.copy(alpha = 0.14f),
+        nudgeySemanticColors().blue,
+        nudgeySemanticColors().blue.copy(alpha = 0.14f),
     )
     GoalItemKind.STREAK -> GoalVisual(
         Icons.Outlined.LocalFireDepartment,
-        ProgressColors.Coral,
-        ProgressColors.Coral.copy(alpha = 0.16f),
+        nudgeySemanticColors().coral,
+        nudgeySemanticColors().coral.copy(alpha = 0.16f),
     )
 }
 
@@ -406,23 +392,23 @@ private fun goalVisual(kind: GoalItemKind): GoalVisual = when (kind) {
 private fun goalCategoryVisual(kind: GoalCategoryKind): GoalVisual = when (kind) {
     GoalCategoryKind.FOCUS -> GoalVisual(
         themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
-        ProgressColors.Lime,
-        ProgressColors.Lime.copy(alpha = 0.14f),
+        nudgeySemanticColors().lime,
+        nudgeySemanticColors().lime.copy(alpha = 0.14f),
     )
     GoalCategoryKind.CONSISTENCY -> GoalVisual(
         Icons.Outlined.CalendarMonth,
-        ProgressColors.Purple,
-        ProgressColors.Purple.copy(alpha = 0.14f),
+        nudgeySemanticColors().purple,
+        nudgeySemanticColors().purple.copy(alpha = 0.14f),
     )
     GoalCategoryKind.FOCUS_TIME -> GoalVisual(
         Icons.Outlined.Schedule,
-        ProgressColors.Blue,
-        ProgressColors.Blue.copy(alpha = 0.14f),
+        nudgeySemanticColors().blue,
+        nudgeySemanticColors().blue.copy(alpha = 0.14f),
     )
     GoalCategoryKind.STREAK -> GoalVisual(
         Icons.Outlined.LocalFireDepartment,
-        ProgressColors.Coral,
-        ProgressColors.Coral.copy(alpha = 0.16f),
+        nudgeySemanticColors().coral,
+        nudgeySemanticColors().coral.copy(alpha = 0.16f),
     )
 }
 

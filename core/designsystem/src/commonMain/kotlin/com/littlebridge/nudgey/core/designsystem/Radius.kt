@@ -21,4 +21,7 @@ object NudgeyRadius {
     val LargeShape = RoundedCornerShape(Large)
     val XLargeShape = RoundedCornerShape(XLarge)
     val XXLargeShape = RoundedCornerShape(XXLarge)
+
+    /** Fully rounded capsule used by chips, pills and search fields. */
+    val PillShape = RoundedCornerShape(50)
 }

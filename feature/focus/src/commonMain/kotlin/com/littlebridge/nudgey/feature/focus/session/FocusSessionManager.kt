@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.focus.session
 
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionStopper
 import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
@@ -38,6 +40,13 @@ class FocusSessionManager(
 
     @Volatile
     private var anchorRemainingMillis: Long = 0L
+
+    init {
+        LiveSessionRegistry.register(object : LiveSessionStopper {
+            override val priority = 10
+            override suspend fun stop() = this@FocusSessionManager.cancel()
+        })
+    }
 
     suspend fun restore(): ActiveFocusSession? = mutex.withLock {
         val session = repository.getActiveSession()

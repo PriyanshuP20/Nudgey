@@ -12,7 +12,7 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val activitiesModule: Module = module {
-    single { ActivitySessionManager(get(), get()) }
+    single { ActivitySessionManager(get(), get(), get()) }
     single { ActivityStartOptions() }
     viewModelOf(::ActivityLandingViewModel)
     viewModelOf(::AllActivitiesViewModel)

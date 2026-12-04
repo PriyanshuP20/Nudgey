@@ -1,6 +1,9 @@
 # Theming — packs, art slots, and Ocean
 
 > **Current build:** System, Forest, Ocean, Ocean Light, Simple Light, Charcoal, and Plain Dark; default **Forest**.
+> **Updated 2026-11-29:** the Ocean/Ocean Light value-proposition art and the themed goal step are
+> shipped on `feature/ui-ux-improvements`; the dated product/UX audit is
+> [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md).
 > System resolves to Simple Light on a light OS and Plain Dark on a dark OS. Current status: [`STATUS.md`](STATUS.md).
 
 Nudgey treats a theme as a small bundle of **color + copy + art**, not just a color scheme.
@@ -65,6 +68,32 @@ Output: `core/designsystem/src/commonMain/composeResources/drawable/ocean_*.png`
 
 Android notification art and wave icons live in `app/src/main/res/drawable-nodpi/` and
 `app/src/main/res/drawable/ocean_ic_*.xml`.
+
+### Onboarding value-proposition art
+
+The first-run carousel is baked art selected by theme in
+`app/.../ValuePropositionArt.kt`:
+
+- Forest, Charcoal, Simple Light, Plain Dark → `nudgey_value_prop_1..3`
+- Ocean and Ocean Light → `nudgey_value_prop_ocean_1..3`
+
+The Ocean pages are full-bleed mockup art with the status bar, top chrome,
+Back label, and CTA removed; live Compose still owns Skip, page counter, Back,
+Next/Get started, the goal step, and the first-session card. Ocean pages keep
+their baked progress dots in portrait, so the live dots pill is suppressed
+there; on short/wide windows where `Crop` + `TopCenter` hides the baked dots,
+the live pill returns. The side pager arrows are suppressed for Ocean because
+the translucent Forest-style arrows lose contrast over the bright artwork.
+
+The goal step is Compose-owned and theme-aware: Forest uses a warm
+cream-to-sage surface with a leaf motif, Ocean/Ocean Light a pale-aqua surface
+with a waves motif, and the selected card/CTA use the theme accent. A
+full-bleed goal-step backdrop variant with per-goal motifs is present in the
+working tree as of 2026-11-29 (uncommitted, compiles, not yet device-verified);
+treat it as WIP until it is committed and verified.
+
+The three Ocean onboarding PNGs add ~5.5 MB to the app resources. Keep the
+asset-size budget in mind when adding further onboarding variants.
 
 ### Generated neutral assets
 

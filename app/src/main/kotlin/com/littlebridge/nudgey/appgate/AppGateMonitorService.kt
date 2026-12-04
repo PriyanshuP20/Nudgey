@@ -16,29 +16,31 @@ import com.littlebridge.nudgey.MainActivity
 import com.littlebridge.nudgey.R
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.appgate.AppGateAction
-import com.littlebridge.nudgey.core.domain.appgate.AppGateEvent
 import com.littlebridge.nudgey.core.domain.appgate.AppGateEventType
 import com.littlebridge.nudgey.core.domain.appgate.AppGatePolicyEngine
 import com.littlebridge.nudgey.core.domain.appgate.AppGateRepository
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitMode
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitRule
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionStopper
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
-import com.littlebridge.nudgey.core.featureflags.Feature
-import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.notification.NotificationKind
 import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.focus.notification.currentNotificationAccent
 import com.littlebridge.nudgey.push.APP_LIMITS_NOTIFICATION_GROUP
-import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
+import com.littlebridge.nudgey.feature.appgate.AppGateActions
+import com.littlebridge.nudgey.feature.appgate.AppGateEligibility
 import com.littlebridge.nudgey.feature.appgate.AppGateUsageReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -46,23 +48,41 @@ class AppGateMonitorService : Service(), KoinComponent {
 
     private val repository: AppGateRepository by inject()
     private val usageReader: AppGateUsageReader by inject()
-    private val permissions: AppGatePermissions by inject()
+    private val eligibility: AppGateEligibility by inject()
+    private val actions: AppGateActions by inject()
     private val focusRepository: FocusRepository by inject()
-    private val featureFlags: FeatureFlags by inject()
     private val clock: ActivityClock by inject()
     private val notificationService: NotificationService by inject()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Volatile
     private var loopJob: Job? = null
-    private var lastForeground: String? = null
     private var lastUsageSave = 0L
+    // Cooldowns are per package and expire by time; switching apps must not erase them.
     private val lastShown = mutableMapOf<String, Long>()
     private val notifiedPackages = mutableSetOf<String>()
+
+    private val deletionStopper = object : LiveSessionStopper {
+        override val priority = 0
+
+        override suspend fun stop() {
+            // Join the monitor loop so it cannot save usage or record an event
+            // after the user's local data has been deleted.
+            stopSelf()
+            loopJob?.cancelAndJoin()
+            ServiceCompat.stopForeground(
+                this@AppGateMonitorService,
+                ServiceCompat.STOP_FOREGROUND_REMOVE,
+            )
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        LiveSessionRegistry.register(deletionStopper)
         createChannel()
         startForegroundSafely()
     }
@@ -79,6 +99,7 @@ class AppGateMonitorService : Service(), KoinComponent {
     }
 
     override fun onDestroy() {
+        LiveSessionRegistry.unregister(deletionStopper)
         loopJob?.cancel()
         scope.cancel()
         AppGateOverlayState.clear()
@@ -88,7 +109,7 @@ class AppGateMonitorService : Service(), KoinComponent {
     private suspend fun monitorLoop() {
         val powerManager = getSystemService(PowerManager::class.java)
         while (scope.isActive) {
-            if (!featureFlags.isEnabled(Feature.APP_GATE)) {
+            if (!eligibility.isFeatureEnabled()) {
                 stopSelf()
                 return
             }
@@ -97,7 +118,7 @@ class AppGateMonitorService : Service(), KoinComponent {
                 stopSelf()
                 return
             }
-            if (!permissions.usageAccessGranted() || !permissions.overlayGranted()) {
+            if (!eligibility.hasUsageAccess()) {
                 delay(5_000)
                 continue
             }
@@ -119,10 +140,9 @@ class AppGateMonitorService : Service(), KoinComponent {
         val now = clock.epochMillis()
         val usage = usageReader.usageTodayMinutes(rules.mapTo(mutableSetOf()) { it.packageName })
         val focusActive = runCatching { focusRepository.getActiveSession() != null }.getOrDefault(false)
-        if (foreground != lastForeground) {
-            lastForeground = foreground
-            lastShown.clear()
-        }
+        // Only a removed rule makes its cooldown irrelevant; time-based expiry
+        // is applied below for every remaining rule.
+        lastShown.keys.removeAll { pkg -> rules.none { it.packageName == pkg } }
         if (now - lastUsageSave > USAGE_SAVE_INTERVAL_MS) {
             val day = clock.localEpochDay()
             usage.forEach { (pkg, minutes) ->
@@ -155,7 +175,7 @@ class AppGateMonitorService : Service(), KoinComponent {
             val usedMinutes = usage[rule.packageName] ?: 0
             val effectiveRule = if (
                 rule.mode == AppLimitMode.PREVENT &&
-                !featureFlags.isEnabled(Feature.APP_GATE_HARD)
+                !eligibility.isHardModeEnabled()
             ) {
                 rule.copy(mode = AppLimitMode.NUDGE)
             } else {
@@ -169,16 +189,26 @@ class AppGateMonitorService : Service(), KoinComponent {
                 nowEpochMillis = now,
             )
             if (action == AppGateAction.NONE) return@forEach
-            if (AppGateOverlayState.isVisibleFor(rule.packageName)) return@forEach
+            val overlayAvailable = eligibility.canOverlay()
+            if (overlayAvailable && AppGateOverlayState.isVisibleFor(rule.packageName)) return@forEach
             val cooldown = when (action) {
                 AppGateAction.OPEN_PAUSE -> 15 * 60_000L
                 AppGateAction.NUDGE -> 5 * 60_000L
-                AppGateAction.HARD_GATE -> 45_000L
+                // Prevent must re-assert promptly when the user backgrounds the
+                // gate and returns to the limited app.
+                AppGateAction.HARD_GATE -> HARD_GATE_COOLDOWN_MS
                 AppGateAction.NONE -> 0L
             }
             if (now - (lastShown[rule.packageName] ?: 0L) < cooldown) return@forEach
+            // Without overlay access the system blocks background activity
+            // launches, so fall through to the notification path instead of
+            // trying and failing. The nudge still reaches the user.
+            val overlayShown = overlayAvailable && launchOverlay(rule, action, usedMinutes)
             val limitKey = "limit:$today:${rule.packageName}"
-            if (notifiedPackages.add(limitKey)) {
+            // Only notify when the overlay could not carry the intervention:
+            // a notification arriving while (or seconds after) the gate is on
+            // screen is the "timing is off" complaint.
+            if (!overlayShown && notifiedPackages.add(limitKey)) {
                 notificationService.notify(
                     id = NOTIFICATION_LIMIT_ID + rule.packageName.hashCode(),
                     title = getString(R.string.app_gate_limit_notification_title, rule.appLabel),
@@ -187,20 +217,20 @@ class AppGateMonitorService : Service(), KoinComponent {
                     kind = NotificationKind.APP_LIMITS,
                 )
             }
-            launchOverlay(rule, action, usedMinutes)
             lastShown[rule.packageName] = now
             if (action == AppGateAction.OPEN_PAUSE) {
                 runCatching { repository.setPauseUntil(rule.packageName, now + PAUSE_COOLDOWN_MS) }
-                record(rule, AppGateEventType.OPEN_PAUSE_SHOWN)
-            } else if (action == AppGateAction.NUDGE) {
-                record(rule, AppGateEventType.LIMIT_NUDGE_SHOWN)
+                actions.record(rule.packageName, AppGateEventType.OPEN_PAUSE_SHOWN)
+            } else if (action == AppGateAction.NUDGE || !overlayAvailable) {
+                // Without an overlay a HARD_GATE can only surface as a nudge.
+                actions.record(rule.packageName, AppGateEventType.LIMIT_NUDGE_SHOWN)
             } else {
-                record(rule, AppGateEventType.LIMIT_GATE_SHOWN)
+                actions.record(rule.packageName, AppGateEventType.LIMIT_GATE_SHOWN)
             }
         }
     }
 
-    private fun launchOverlay(rule: AppLimitRule, action: AppGateAction, usageMinutes: Int) {
+    private fun launchOverlay(rule: AppLimitRule, action: AppGateAction, usageMinutes: Int): Boolean {
         AppGateOverlayState.markVisible(rule.packageName)
         val intent = Intent(this, AppGateOverlayActivity::class.java)
             .putExtra(AppGateOverlayActivity.EXTRA_PACKAGE, rule.packageName)
@@ -214,24 +244,12 @@ class AppGateMonitorService : Service(), KoinComponent {
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or
                     Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS,
             )
-        runCatching { startActivity(intent) }
+        return runCatching { startActivity(intent) }
             .onFailure {
                 Log.w(TAG, "Unable to show app gate overlay", it)
                 AppGateOverlayState.clear(rule.packageName)
             }
-    }
-
-    private suspend fun record(rule: AppLimitRule, type: AppGateEventType) {
-        runCatching {
-            repository.recordEvent(
-                AppGateEvent(
-                    packageName = rule.packageName,
-                    type = type,
-                    timestampEpochMillis = clock.epochMillis(),
-                    epochDay = clock.localEpochDay(),
-                ),
-            )
-        }
+            .isSuccess
     }
 
     private fun startForegroundSafely() {
@@ -242,7 +260,7 @@ class AppGateMonitorService : Service(), KoinComponent {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_app_limits_notification)
+            .setSmallIcon(R.drawable.ic_notification_leaf)
             .setColor(currentNotificationAccent(this))
             .setContentTitle(getString(R.string.app_gate_monitor_title))
             .setContentText(getString(R.string.app_gate_monitor_body))
@@ -291,8 +309,12 @@ class AppGateMonitorService : Service(), KoinComponent {
         const val CHANNEL_ID = "nudgey_app_limits"
         const val NOTIFICATION_ID = 4300
         private const val TAG = "AppGateMonitor"
-        private const val POLL_MILLIS = 5_000L
+        // Foreground can only be sampled on a poll, so this is the hard bound on
+        // how late an intervention can appear after an app is opened. 3 s keeps
+        // the nudge feeling immediate; the previous 12 s read as "very late".
+        private const val POLL_MILLIS = 3_000L
         private const val SCREEN_OFF_POLL_MILLIS = 30_000L
+        private const val HARD_GATE_COOLDOWN_MS = 5_000L
         private const val USAGE_SAVE_INTERVAL_MS = 60_000L
         private const val PAUSE_COOLDOWN_MS = 30 * 60_000L
         private const val TEN_MINUTES = 10

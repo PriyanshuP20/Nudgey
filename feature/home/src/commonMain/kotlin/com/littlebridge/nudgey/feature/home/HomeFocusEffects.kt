@@ -14,7 +14,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
@@ -49,56 +50,62 @@ internal fun FocusCardSurface(
     val reduceMotion = rememberReduceMotion()
     val glowLime = palette.accent
     val glowEmerald = palette.accentSecondary
-    val glowTransition = rememberInfiniteTransition(label = "focusCardGlow")
-    val animatedGlowAlpha by glowTransition.animateFloat(
-        initialValue = 0.17f,
-        targetValue = 0.31f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.FocusGlow,
-                easing = NudgeyMotion.StandardEasing,
+
+    // Resting phases for reduced motion and neutral themes. The animated states
+    // below are only registered when the loops can actually run, so neither case
+    // pays for three infinite transitions or per-frame recomposition.
+    var glowAlpha: State<Float> = rememberUpdatedState(if (theme.id.isNeutral) 0f else 0.17f)
+    var glowScale: State<Float> = rememberUpdatedState(1.0f)
+    var orbit: State<Float> = rememberUpdatedState(0f)
+    if (!reduceMotion && !theme.id.isNeutral) {
+        val glowTransition = rememberInfiniteTransition(label = "focusCardGlow")
+        glowAlpha = glowTransition.animateFloat(
+            initialValue = 0.17f,
+            targetValue = 0.31f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.FocusGlow,
+                    easing = NudgeyMotion.StandardEasing,
+                ),
+                repeatMode = RepeatMode.Reverse,
             ),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "focusGlowAlpha",
-    )
-    val glowAlpha = if (theme.id.isNeutral) 0f else if (reduceMotion) 0.17f else animatedGlowAlpha
-    val animatedGlowScale by glowTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.018f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.FocusGlow,
-                easing = NudgeyMotion.StandardEasing,
+            label = "focusGlowAlpha",
+        )
+        glowScale = glowTransition.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.018f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.FocusGlow,
+                    easing = NudgeyMotion.StandardEasing,
+                ),
+                repeatMode = RepeatMode.Reverse,
             ),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "focusGlowScale",
-    )
-    val glowScale = if (reduceMotion) 1.0f else animatedGlowScale
-    val orbitTransition = rememberInfiniteTransition(label = "focusCardOrbit")
-    val animatedOrbit by orbitTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.HomeFocus,
-                easing = NudgeyMotion.Linear,
+            label = "focusGlowScale",
+        )
+        val orbitTransition = rememberInfiniteTransition(label = "focusCardOrbit")
+        orbit = orbitTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.HomeFocus,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "focusOrbit",
-    )
-    val orbit = if (reduceMotion) 0f else animatedOrbit
+            label = "focusOrbit",
+        )
+    }
 
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .graphicsLayer {
-                    scaleX = glowScale
-                    scaleY = glowScale
-                    alpha = glowAlpha
+                    scaleX = glowScale.value
+                    scaleY = glowScale.value
+                    alpha = glowAlpha.value
                 }
                 .blur(radius = 30.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
                 .background(
@@ -118,7 +125,7 @@ internal fun FocusCardSurface(
                 .graphicsLayer {
                     scaleX = 1.015f
                     scaleY = 1.015f
-                    alpha = glowAlpha * 0.72f
+                    alpha = glowAlpha.value * 0.72f
                 }
                 .blur(radius = 58.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
                 .background(
@@ -166,7 +173,7 @@ internal fun FocusCardSurface(
         )
         if (!theme.id.isNeutral) {
             androidx.compose.foundation.Canvas(modifier = Modifier.matchParentSize()) {
-                drawPerimeterLight(orbit, glowLime, palette.textHigh)
+                drawPerimeterLight(orbit.value, glowLime, palette.textHigh)
             }
         }
     }

@@ -1,13 +1,13 @@
 package com.littlebridge.nudgey.feature.appgate
 
+import androidx.compose.runtime.Immutable
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.appgate.AppGateRepository
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitMode
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitRule
-import com.littlebridge.nudgey.core.featureflags.Feature
-import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@Immutable
 data class AppLimitsUiState(
     val rules: List<AppLimitRule> = emptyList(),
     val usageMinutes: Map<String, Int> = emptyMap(),
@@ -25,6 +26,7 @@ data class AppLimitsUiState(
     val hardModeEnabled: Boolean = true,
     val nowEpochMillis: Long = 0L,
     val loaded: Boolean = false,
+    val failed: Boolean = false,
 ) {
     fun usageFor(rule: AppLimitRule): Int = usageMinutes[rule.packageName] ?: 0
     val enabledCount: Int get() = rules.count { it.enabled }
@@ -40,7 +42,8 @@ class AppLimitsViewModel(
     private val permissions: AppGatePermissions,
     private val monitorControl: AppGateMonitorControl,
     private val clock: ActivityClock,
-    private val featureFlags: FeatureFlags,
+    private val eligibility: AppGateEligibility,
+    private val actions: AppGateActions,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AppLimitsUiState())
@@ -50,7 +53,7 @@ class AppLimitsViewModel(
         refresh()
         viewModelScope.launch {
             repository.observeRules().collect { rules ->
-                _state.update { it.copy(rules = rules) }
+                _state.update { it.copy(rules = rules, failed = false) }
                 refreshUsage()
                 syncMonitor(rules)
             }
@@ -59,17 +62,25 @@ class AppLimitsViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            val rules = runCatching { repository.rules() }.getOrDefault(emptyList())
-            val apps = withContext(Dispatchers.IO) {
-                runCatching { installedAppsProvider.launchableApps() }.getOrDefault(emptyList())
+            val rulesResult = runCatching { repository.rules() }
+            val appsResult = withContext(Dispatchers.IO) {
+                runCatching { installedAppsProvider.launchableApps() }
             }
+            // AppOps checks (and the usage probe fallback) touch system
+            // services, so keep them off the main thread.
+            val (usageGranted, overlayGranted) = withContext(Dispatchers.IO) {
+                permissions.usageAccessGranted() to permissions.overlayGranted()
+            }
+            val rules = rulesResult.getOrDefault(emptyList())
+            val apps = appsResult.getOrDefault(emptyList())
             _state.update {
                 it.copy(
                     rules = rules,
                     installedApps = apps,
-                    usageAccessGranted = permissions.usageAccessGranted(),
-                    overlayGranted = permissions.overlayGranted(),
-                    hardModeEnabled = featureFlags.isEnabled(Feature.APP_GATE_HARD),
+                    failed = rulesResult.isFailure || appsResult.isFailure,
+                    usageAccessGranted = usageGranted,
+                    overlayGranted = overlayGranted,
+                    hardModeEnabled = eligibility.isHardModeEnabled(),
                     nowEpochMillis = clock.epochMillis(),
                     loaded = true,
                 )
@@ -105,10 +116,7 @@ class AppLimitsViewModel(
 
     fun snooze(packageName: String) {
         viewModelScope.launch {
-            repository.setSnooze(
-                packageName,
-                clock.epochMillis() + AppLimitRule.DEFAULT_SNOOZE_MINUTES * 60_000L,
-            )
+            actions.snooze(packageName, AppLimitRule.DEFAULT_SNOOZE_MINUTES)
         }
     }
 
@@ -123,10 +131,7 @@ class AppLimitsViewModel(
     }
 
     private fun syncMonitor(rules: List<AppLimitRule>) {
-        val shouldRun = featureFlags.isEnabled(Feature.APP_GATE) &&
-            rules.any { it.enabled } &&
-            permissions.usageAccessGranted() &&
-            permissions.overlayGranted()
+        val shouldRun = eligibility.canMonitor(rules)
         runCatching {
             if (shouldRun) monitorControl.start() else monitorControl.stop()
         }

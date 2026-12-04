@@ -65,6 +65,7 @@
                 <data android:scheme="nudgey" android:host="home" />
                 <data android:scheme="nudgey" android:host="settings" />
                 <data android:scheme="nudgey" android:host="focus" />
+                <data android:scheme="nudgey" android:host="progress" />
                 <data android:scheme="nudgey" android:host="notifications" />
                 <data android:scheme="nudgey" android:host="app-limits" />
                 <data android:scheme="nudgey" android:host="garden" />

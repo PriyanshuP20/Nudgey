@@ -12,6 +12,7 @@ import com.littlebridge.nudgey.core.data.backup.SqlDelightUserDataManager
 import com.littlebridge.nudgey.core.data.focus.FocusRepositoryImpl
 import com.littlebridge.nudgey.core.data.mission.SqlDelightMissionStore
 import com.littlebridge.nudgey.core.data.notification.SqlDelightNotificationHistoryRepository
+import com.littlebridge.nudgey.core.data.sync.DataSyncActions
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.data.sync.SyncScheduler
 import com.littlebridge.nudgey.core.data.sync.SyncStore
@@ -30,6 +31,8 @@ import com.littlebridge.nudgey.core.data.profile.CompanionRepositoryImpl
 import com.littlebridge.nudgey.core.domain.profile.CompanionRepository
 import com.littlebridge.nudgey.core.domain.profile.DailyMoodRepository
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
+import com.littlebridge.nudgey.core.domain.sync.ProfileSyncActions
+import com.littlebridge.nudgey.core.domain.sync.SyncNowAction
 import org.koin.core.module.Module
 import kotlinx.serialization.json.Json
 import org.koin.dsl.module
@@ -41,6 +44,9 @@ val dataModule: Module = module {
     single { AccountLifecycleManager(get(), get(), get(), get(), get()) }
     single { SyncCoordinator(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single<SyncScheduler> { get<SyncCoordinator>() }
+    single { DataSyncActions(get(), get()) }
+    single<ProfileSyncActions> { get<DataSyncActions>() }
+    single<SyncNowAction> { get<DataSyncActions>() }
 
     single<ActivityContentRepository> { SqlDelightActivityContentRepository(get(), get(), get()) }
     single<StaticContentRepository> { SqlDelightStaticContentRepository(get(), get(), get()) }

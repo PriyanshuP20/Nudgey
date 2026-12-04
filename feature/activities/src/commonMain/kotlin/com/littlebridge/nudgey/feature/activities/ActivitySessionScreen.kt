@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -178,9 +179,29 @@ fun ActivitySessionScreen(
                         modifier = Modifier.fillMaxSize().padding(NudgeySpacing.XLarge),
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        val (minutes, seconds) = activityTimeParts(state.remainingMillis)
+                        val timeStateLabel = stringResource(
+                            if (state.paused) {
+                                Res.string.activity_session_paused
+                            } else {
+                                Res.string.activity_session_remaining
+                            },
+                        )
+                        val timeDescription = stringResource(
+                            Res.string.activity_minutes,
+                            minutes.toInt(),
+                        ) + " " + seconds.toString().padStart(2, '0') + " " + timeStateLabel
                         Text(
                             text = formatActivityTime(state.remainingMillis),
-                            modifier = Modifier.testTag("activity_session_time"),
+                            modifier = Modifier
+                                .testTag("activity_session_time")
+                                .semantics {
+                                    contentDescription = timeDescription
+                                    progressBarRangeInfo = ProgressBarRangeInfo(
+                                        state.progress.coerceIn(0f, 1f),
+                                        0f..1f,
+                                    )
+                                },
                             style = MaterialTheme.typography.displayMedium.copy(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 54.sp,
@@ -406,9 +427,12 @@ private fun TimerRing(progress: Float, modifier: Modifier = Modifier) {
     }
 }
 
-private fun formatActivityTime(remainingMillis: Long): String {
+private fun activityTimeParts(remainingMillis: Long): Pair<Long, Long> {
     val totalSeconds = ((remainingMillis.coerceAtLeast(0L) + 999L) / 1_000L)
-    val minutes = totalSeconds / 60L
-    val seconds = totalSeconds % 60L
+    return totalSeconds / 60L to totalSeconds % 60L
+}
+
+private fun formatActivityTime(remainingMillis: Long): String {
+    val (minutes, seconds) = activityTimeParts(remainingMillis)
     return "${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}"
 }
