@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -30,25 +31,32 @@ class AppLimitsViewModelLoadFailureTest {
         try {
             val repository = FakeRepository(fail = true)
             val viewModel = viewModel(repository)
-            advanceUntilIdle()
+            // The installed-app and permission reads run on Dispatchers.IO, so
+            // real I/O is outside the virtual clock. Advance it and let the
+            // real dispatcher settle before asserting.
+            awaitUntil { viewModel.state.value.loaded }
 
             assertTrue(viewModel.state.value.loaded)
             assertTrue(viewModel.state.value.failed)
 
             repository.fail = false
             viewModel.refresh()
-            // The installed-app read runs on Dispatchers.IO; real I/O work is
-            // outside the test dispatcher's virtual clock, so let it settle.
-            repeat(100) {
-                advanceUntilIdle()
-                if (!viewModel.state.value.failed) return@repeat
-                Thread.sleep(10)
-            }
+            awaitUntil { !viewModel.state.value.failed }
 
             assertFalse(viewModel.state.value.failed)
         } finally {
             Dispatchers.resetMain()
         }
+    }
+
+    /** Advance the test clock while real IO completes, up to [timeoutMs]. */
+    private fun TestScope.awaitUntil(timeoutMs: Long = 2_000, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (!condition() && System.currentTimeMillis() < deadline) {
+            advanceUntilIdle()
+            Thread.sleep(10)
+        }
+        advanceUntilIdle()
     }
 
     private fun viewModel(repository: AppGateRepository): AppLimitsViewModel {
