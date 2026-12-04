@@ -419,6 +419,7 @@
     <string name="progress_garden_next">Next: %1$s at %2$d sessions</string>
     <string name="progress_garden_sessions_to_unlock">%1$d sessions to unlock</string>
     <string name="progress_garden_unlocked">Unlocked</string>
+    <string name="progress_garden_current">Current stage</string>
     <string name="progress_garden_locked">Locked</string>
     <string name="progress_garden_stage_coral">Coral Seedling</string>
     <string name="progress_garden_stage_jellyfish">Jellyfish Drift</string>
@@ -455,7 +456,7 @@
     <string name="progress_grove_empty_title">Your grove is waiting</string>
     <string name="progress_grove_empty_body">Complete your first focus session to plant the seed.</string>
     <string name="progress_grove_new_stage_title">New grove stage</string>
-    <string name="progress_grove_unlock_body">%1$s now grows in your Focus Grove.</string>
+    <string name="progress_grove_unlock_body">A new stage in your Focus Grove: %1$s.</string>
     <string name="progress_grove_complete">Your grove is fully grown.</string>
     <string name="settings_theme_dialog_title">Appearance</string>
     <string name="settings_language_search">Search languages</string>
