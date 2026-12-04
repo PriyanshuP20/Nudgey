@@ -113,6 +113,31 @@ internal fun bottomNavBarHeight(fontScale: Float, baseHeight: Dp = 76.dp): Dp {
     return baseHeight + ((scale - 1f) * 40f).dp
 }
 
+/** Font scale above which the bar is icon-only by product decision (see docs/APP_IMPROVEMENTS_100.md). */
+internal const val NAV_LABELS_MAX_FONT_SCALE = 1.5f
+
+/**
+ * Minimum slot width that fits the widest destination label on one line at
+ * [fontScale]. Inter Medium/Semibold advances at the shipped 12 sp label style
+ * peak near 53 dp for "Progress"/"Progreso" (es); the extra 8 dp is breathing
+ * room. The budget follows the user's font scale and shares
+ * [bottomNavBarHeight]'s 3x cap.
+ */
+internal fun minimumLabelSlotWidth(fontScale: Float): Dp =
+    (53.dp * fontScale.coerceIn(0.85f, 3f)) + 8.dp
+
+/**
+ * Whether a slot can show a label. Slots collapse to an icon-only target when
+ * the scaled label would not fit the slot, or when the user's font scale passes
+ * [NAV_LABELS_MAX_FONT_SCALE]; the label stays available to accessibility
+ * services through the slot's content description.
+ *
+ * Reversal note: an earlier revision always drew labels and only grew the bar,
+ * which collided at 320 dp/1.3x. Approved by the user on 2026-11-30.
+ */
+internal fun bottomNavLabelFits(slotWidth: Dp, fontScale: Float): Boolean =
+    fontScale <= NAV_LABELS_MAX_FONT_SCALE && slotWidth >= minimumLabelSlotWidth(fontScale)
+
 /**
  * Floating, equal-slot bottom navigation. The lime bubble is intentionally
  * measured from the selected slot rather than from label content, so route
@@ -144,25 +169,31 @@ fun NudgeyBottomNavigationBar(
     val lowRam = LocalNudgeyLowRam.current
     val flatGlass = LocalGlassSimplified.current || lowRam
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .widthIn(max = 600.dp)
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = horizontalMargin, vertical = verticalMargin),
     ) {
+        // maxWidth here already excludes horizontalMargin. Subtract the content
+        // inset to get the width the slots actually divide up, then let the
+        // label decision drive the height so an icon-only bar does not keep the
+        // two-line-label budget.
+        val slotWidth = ((maxWidth - contentHorizontalInset * 2) / items.size).coerceAtLeast(0.dp)
+        val showLabels = bottomNavLabelFits(slotWidth, fontScale)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(bottomNavBarHeight(fontScale, barHeight))
+                .height(bottomNavBarHeight(if (showLabels) fontScale else 1f, barHeight))
                 .then(
                     if (flatGlass) {
                         Modifier.background(
                             Brush.verticalGradient(
                                 listOf(
-                                    nav.barTop.copy(alpha = 0.88f),
-                                    nav.barMid.copy(alpha = 0.92f),
-                                    nav.barBottom.copy(alpha = 0.96f),
+                                    nav.barTop.copy(alpha = 0.36f),
+                                    nav.barMid.copy(alpha = 0.42f),
+                                    nav.barBottom.copy(alpha = 0.48f),
                                 ),
                             ),
                         )
@@ -173,9 +204,9 @@ fun NudgeyBottomNavigationBar(
                             effects = {
                                 vibrancy()
                                 colorControls(
-                                    brightness = -0.12f,
-                                    contrast = 1.14f,
-                                    saturation = 1.20f,
+                                    brightness = -0.04f,
+                                    contrast = 1.08f,
+                                    saturation = 1.14f,
                                 )
                                 blur(radius = 8.dp.toPx())
                                 lens(
@@ -194,24 +225,24 @@ fun NudgeyBottomNavigationBar(
                             },
                             shadow = {
                                 Shadow(
-                                    radius = 26.dp,
+                                    radius = 18.dp,
                                     offset = DpOffset.Zero,
-                                    color = Color.Black.copy(alpha = 0.60f),
+                                    color = Color.Black.copy(alpha = 0.34f),
                                 )
                             },
                             innerShadow = {
                                 InnerShadow(
                                     radius = 18.dp,
-                                    color = Color.Black.copy(alpha = 0.32f),
+                                    color = Color.Black.copy(alpha = 0.20f),
                                 )
                             },
                             onDrawSurface = {
                                 drawRect(
                                     brush = Brush.verticalGradient(
                                         listOf(
-                                            nav.barTop.copy(alpha = 0.22f),
-                                            nav.barMid.copy(alpha = 0.28f),
-                                            nav.barBottom.copy(alpha = 0.34f),
+                                            nav.barTop.copy(alpha = 0.24f),
+                                            nav.barMid.copy(alpha = 0.30f),
+                                            nav.barBottom.copy(alpha = 0.36f),
                                         ),
                                     ),
                                 )
@@ -269,7 +300,6 @@ fun NudgeyBottomNavigationBar(
                     .fillMaxSize()
                     .padding(horizontal = contentHorizontalInset, vertical = contentVerticalInset),
             ) {
-                val slotWidth = maxWidth / items.size
                 val bubbleWidth = (slotWidth - bubbleHorizontalInset * 2).coerceAtLeast(0.dp)
                 val bubbleHeight = (maxHeight - bubbleVerticalInset * 2).coerceAtLeast(0.dp)
                 val bubbleOffset by animateDpAsState(
@@ -359,8 +389,8 @@ fun NudgeyBottomNavigationBar(
                                             drawRect(
                                                 brush = Brush.verticalGradient(
                                                     listOf(
-                                                        nav.activeFillTop.copy(alpha = 0.24f),
-                                                        nav.activeFillBottom.copy(alpha = 0.32f),
+                                                        nav.activeFillTop.copy(alpha = 0.34f),
+                                                        nav.activeFillBottom.copy(alpha = 0.44f),
                                                     ),
                                                 ),
                                             )
@@ -397,6 +427,7 @@ fun NudgeyBottomNavigationBar(
                         NavSlot(
                             item = item,
                             selected = selected,
+                            showLabel = showLabels,
                             onClick = { onSelect(item) },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
@@ -430,34 +461,35 @@ private fun LiquidGlassSheen(modifier: Modifier = Modifier) {
     }
     val phase = animatedPhase?.value ?: 1f
     Canvas(modifier = modifier) {
-        val radius = size.height * 1.65f
+        // A glint along the rim, not a full-height orb: a large tinted blob
+        // read as a second selected tab when it passed a destination.
+        val radius = size.height * 0.85f
         val travel = size.width + radius * 2f
         val head = -radius + phase * travel
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    nav.glassHighlight.copy(alpha = 0.16f),
-                    nav.glow.copy(alpha = 0.07f),
+                    nav.glassHighlight.copy(alpha = 0.10f),
                     Color.Transparent,
                 ),
-                center = Offset(head, size.height * 0.42f),
+                center = Offset(head, size.height * 0.16f),
                 radius = radius,
             ),
             radius = radius,
-            center = Offset(head, size.height * 0.42f),
+            center = Offset(head, size.height * 0.16f),
         )
         val tail = size.width + radius - phase * travel
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    nav.glassTint.copy(alpha = 0.08f),
+                    nav.glassTint.copy(alpha = 0.045f),
                     Color.Transparent,
                 ),
-                center = Offset(tail, size.height * 0.68f),
-                radius = radius * 0.82f,
+                center = Offset(tail, size.height * 0.86f),
+                radius = radius * 0.6f,
             ),
-            radius = radius * 0.82f,
-            center = Offset(tail, size.height * 0.68f),
+            radius = radius * 0.6f,
+            center = Offset(tail, size.height * 0.86f),
         )
     }
 }
@@ -468,6 +500,7 @@ private fun NavSlot(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showLabel: Boolean,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptics = rememberNudgeyHaptics()
@@ -566,19 +599,21 @@ private fun NavSlot(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = item.label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 12.sp,
-                    lineHeight = 14.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                ),
-                color = labelColor,
-                maxLines = 2,
-                softWrap = true,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (showLabel) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = item.label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    ),
+                    color = labelColor,
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

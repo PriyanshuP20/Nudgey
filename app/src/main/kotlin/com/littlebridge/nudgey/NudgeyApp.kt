@@ -646,10 +646,16 @@ private fun MainScaffold(
     }
 
     fun navigateToTopLevel(route: String) {
-        navController.navigate(route) {
-            popUpTo(navController.graph.startDestinationId) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
+        if (route == navController.graph.startDestinationRoute) {
+            // Returning to the start destination: popUpTo(start)+restoreState is
+            // a no-op when the target IS the start destination, so pop explicitly.
+            navController.popBackStack(route, inclusive = false)
+        } else {
+            navController.navigate(route) {
+                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
         }
     }
 
@@ -985,6 +991,7 @@ private fun MainScaffold(
                         selectedNotificationId = null
                     }
                     NotificationsScreen(
+                        bottomContentPadding = FloatingNavContentPadding,
                         selectedNotificationId = selectedNotificationId,
                         onSelectedNotificationChange = { selectedNotificationId = it },
                         onTwoPaneChange = { notificationsTwoPane = it },
@@ -1071,11 +1078,6 @@ private fun MainScaffold(
                     SettingsScreen(
                         // SettingsPage adds the navigation-bar inset itself.
                         bottomContentPadding = FloatingNavContentPadding,
-                        onBack = {
-                            if (!navController.popBackStack()) {
-                                navController.navigate(startRoute) { launchSingleTop = true }
-                            }
-                        },
                         onFocusModeClick = {
                             navController.navigate(AppRoute.FocusSettings.route) {
                                 launchSingleTop = true
@@ -1198,11 +1200,6 @@ private fun MainScaffold(
                     MissionsScreen(
                         // MissionsPage adds the navigation-bar inset itself.
                         bottomContentPadding = FloatingNavContentPadding,
-                        onBack = {
-                            if (!navController.popBackStack()) {
-                                navController.navigate(startRoute) { launchSingleTop = true }
-                            }
-                        },
                         onMissionClick = { missionId ->
                             navController.navigate(AppRoute.MissionDetail.path(missionId)) {
                                 launchSingleTop = true

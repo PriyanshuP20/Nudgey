@@ -37,9 +37,7 @@ import com.littlebridge.nudgey.core.designsystem.LocalReduceMotionResolved
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.resolveReduceMotion
-import com.littlebridge.nudgey.core.designsystem.component.ForestAmbientFireflies
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
-import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
@@ -158,16 +156,12 @@ class MainActivity : ComponentActivity(), KoinComponent {
                         isAppearanceLightStatusBars = useDarkStatusBarIcons
                         isAppearanceLightNavigationBars = useDarkNavigationBarIcons
                     }
-                    // Edge-to-edge scrim on 3-button devices ignores app themes;
-                    // pin the bar to the resolved surface so it always matches.
-                    window.navigationBarColor = when (resolvedTheme) {
-                        ThemeId.FOREST -> 0xFF071A16.toInt()
-                        ThemeId.OCEAN -> 0xFF02121F.toInt()
-                        ThemeId.OCEAN_LIGHT -> 0xFFF4FCFD.toInt()
-                        ThemeId.LIGHT -> 0xFFFAFAFA.toInt()
-                        ThemeId.DARK -> 0xFF0B0C0B.toInt()
-                        ThemeId.DARK_PLAIN -> 0xFF0B0C0B.toInt()
-                    }
+                    // Edge-to-edge: the app's own background must show behind the
+                    // system navigation bar. Pinning a solid colour here painted
+                    // an opaque strip over it (the "not displaying behind the nav
+                    // bar" report). Keep the bar transparent and its scrim off.
+                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                    window.statusBarColor = android.graphics.Color.TRANSPARENT
                     window.isNavigationBarContrastEnforced = false
                 }
                 localeProvider.Provide(language.tag) {
@@ -243,16 +237,6 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                             )
                                         }
                                     }
-                                }
-                                if (!showSplash) {
-                                    OceanAmbientBubbles(
-                                        modifier = Modifier.matchParentSize(),
-                                        alphaScale = if (onboardingSurface) 0.35f else 0.55f,
-                                    )
-                                    ForestAmbientFireflies(
-                                        modifier = Modifier.matchParentSize(),
-                                        alphaScale = if (onboardingSurface) 0.35f else 0.55f,
-                                    )
                                 }
                                 AppPolicyGate()
                             }
