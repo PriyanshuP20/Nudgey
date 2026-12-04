@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
@@ -40,6 +42,15 @@ import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+
+/**
+ * Rail labels wrap to two lines, so item targets grow with text scale. The cap
+ * keeps extreme system scales from pushing destinations off screen.
+ */
+internal fun navigationRailItemHeight(fontScale: Float, baseHeight: Dp = 64.dp): Dp {
+    val scale = fontScale.coerceIn(1f, 3f)
+    return baseHeight + ((scale - 1f) * 32f).dp
+}
 
 /**
  * Wide-screen navigation rail. The bottom bar remains the phone pattern; this
@@ -57,6 +68,7 @@ fun NudgeyNavigationRail(
     val palette = nudgeyTheme().palette
     val haptics = rememberNudgeyHaptics()
     val nav = palette.nav
+    val fontScale = LocalDensity.current.fontScale
     Box(
         modifier = modifier
             .width(112.dp)
@@ -86,7 +98,7 @@ fun NudgeyNavigationRail(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(64.dp)
+                        .height(navigationRailItemHeight(fontScale))
                         .clip(RoundedCornerShape(NudgeyRadius.Large))
                         .background(
                             if (selected) {
@@ -143,9 +155,9 @@ fun NudgeyNavigationRail(
                             selected -> nav.activeLabel
                             else -> nav.inactiveLabel
                         },
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Visible,
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )

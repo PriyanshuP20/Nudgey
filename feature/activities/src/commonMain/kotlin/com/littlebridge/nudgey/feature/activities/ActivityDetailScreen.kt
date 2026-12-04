@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -61,6 +62,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyCardGlass
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
@@ -139,16 +141,21 @@ fun ActivityDetailScreen(
                 listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 120
             }
         }
-        val topBarColor by animateColorAsState(
-            targetValue = if (scrolled) MaterialTheme.colorScheme.background else Color.Transparent,
+        val topBarBackground = MaterialTheme.colorScheme.background
+        val topBarColor = animateColorAsState(
+            targetValue = if (scrolled) topBarBackground else Color.Transparent,
             animationSpec = nudgeyTween(NudgeyMotion.Fast),
             label = "detailTopBar",
         )
         val detailBackdrop = LocalActivityGlassBackdrop.current
-        val topBarBacking = if (scrolled) {
-            Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.98f))
-        } else {
-            Modifier
+        // Follow the animated colour's alpha instead of popping the backing in
+        // at the scroll threshold. Reading it in drawBehind keeps the fade off
+        // the composition path.
+        val topBarBacking = Modifier.drawBehind {
+            drawRect(
+                color = topBarBackground,
+                alpha = topBarColor.value.alpha * 0.98f,
+            )
         }
         val topBarSurface = if (scrolled && detailBackdrop != null) {
             Modifier.nudgeyGlassSurface(
@@ -165,7 +172,7 @@ fun ActivityDetailScreen(
                 veilAlpha = 0f,
             )
         } else {
-            Modifier.background(topBarColor)
+            Modifier
         }
 
         LazyColumn(
@@ -312,7 +319,7 @@ fun ActivityDetailScreen(
                     Spacer(modifier = Modifier.height(15.dp))
                 }
             }
-            itemsIndexed(activity.steps) { index, step ->
+            itemsIndexed(activity.steps, key = { _, step -> step.title.hashCode() }) { index, step ->
                 ActivityStepRow(
                     number = index + 1,
                     title = step.title.resolve(),
@@ -443,7 +450,7 @@ private fun DurationChoice(
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     Box(
         modifier = Modifier
             .testTag("activity_duration_$minutes")
@@ -480,23 +487,12 @@ private fun ActivityMetrics(
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
     val shape = RoundedCornerShape(NudgeyRadius.XLarge)
-    val surface = if (backdrop != null) {
-        Modifier.nudgeyGlassSurface(
-            backdrop = backdrop,
-            shape = shape,
-            tintTop = palette.glassTintTop.copy(alpha = 0.30f),
-            tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
-            blurRadius = 10.dp,
-            lensHeight = 12.dp,
-            lensAmount = 18.dp,
-            shadowRadius = 12.dp,
-            shadowColor = Color.Black.copy(alpha = 0.28f),
-        )
-    } else {
-        Modifier
-            .clip(shape)
-            .background(palette.glassTintTop.copy(alpha = 0.9f))
-    }
+    val surface = Modifier.nudgeyCardGlass(
+        backdrop = backdrop,
+        shape = shape,
+        tintTop = palette.glassTintTop.copy(alpha = 0.30f),
+        tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()

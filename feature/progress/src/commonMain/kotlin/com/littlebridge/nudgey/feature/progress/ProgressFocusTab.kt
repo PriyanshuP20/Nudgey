@@ -1,9 +1,10 @@
 package com.littlebridge.nudgey.feature.progress
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -63,7 +64,7 @@ internal fun ProgressFocusTab(
             label = stringResource(Res.string.progress_metric_total_focus_time),
             value = progressDuration(focus.totalMinutes),
             icon = Icons.Outlined.Schedule,
-            tint = ProgressColors.Lime,
+            tint = nudgeySemanticColors().lime,
             container = palette.accent.copy(alpha = 0.14f),
             change = focus.minutesChange,
         ),
@@ -71,7 +72,7 @@ internal fun ProgressFocusTab(
             label = stringResource(Res.string.progress_metric_focus_sessions),
             value = focus.sessions.toString(),
             icon = Icons.Outlined.BarChart,
-            tint = ProgressColors.Lime,
+            tint = nudgeySemanticColors().lime,
             container = palette.accent.copy(alpha = 0.14f),
             change = focus.sessionsChange,
         ),
@@ -79,7 +80,7 @@ internal fun ProgressFocusTab(
             label = stringResource(Res.string.progress_metric_average_session),
             value = progressDuration(focus.averageSessionMinutes),
             icon = Icons.Outlined.Timer,
-            tint = ProgressColors.Blue,
+            tint = nudgeySemanticColors().blue,
             container = palette.accent.copy(alpha = 0.14f),
             change = focus.averageChange,
         ),
@@ -87,7 +88,7 @@ internal fun ProgressFocusTab(
             label = stringResource(Res.string.progress_metric_daily_average),
             value = progressDuration(focus.dailyAverageMinutes),
             icon = Icons.Outlined.WbSunny,
-            tint = ProgressColors.Lime,
+            tint = nudgeySemanticColors().lime,
             container = palette.accent.copy(alpha = 0.14f),
             change = focus.dailyAverageChange,
         ),
@@ -122,7 +123,7 @@ internal fun ProgressFocusTab(
                         value = progressTimeRange(focus.bestFocusStartHour, focus.bestFocusEndHour) ?: emptyValue,
                         description = stringResource(Res.string.progress_best_focus_time_desc),
                         icon = Icons.Outlined.WbSunny,
-                        tint = ProgressColors.Gold,
+                        tint = nudgeySemanticColors().gold,
                         container = palette.accent.copy(alpha = 0.14f),
                         onClick = { onInfo(bestFocusTitle, bestFocusBody) },
                         modifier = Modifier.weight(1f),
@@ -137,7 +138,7 @@ internal fun ProgressFocusTab(
                         },
                         description = stringResource(Res.string.progress_longest_session_desc),
                         icon = Icons.Outlined.EmojiEvents,
-                        tint = ProgressColors.Gold,
+                        tint = nudgeySemanticColors().gold,
                         container = palette.accent.copy(alpha = 0.14f),
                         onClick = { onInfo(longestTitle, longestBody) },
                         modifier = Modifier.weight(1f),
@@ -174,7 +175,7 @@ internal fun ProgressFocusTab(
                 value = progressTimeRange(focus.bestFocusStartHour, focus.bestFocusEndHour) ?: emptyValue,
                 description = stringResource(Res.string.progress_best_focus_time_desc),
                 icon = Icons.Outlined.WbSunny,
-                tint = ProgressColors.Gold,
+                tint = nudgeySemanticColors().gold,
                 container = palette.accent.copy(alpha = 0.14f),
                 onClick = { onInfo(bestFocusTitle, bestFocusBody) },
                 modifier = Modifier.weight(1f),
@@ -189,7 +190,7 @@ internal fun ProgressFocusTab(
                 },
                 description = stringResource(Res.string.progress_longest_session_desc),
                 icon = Icons.Outlined.EmojiEvents,
-                tint = ProgressColors.Gold,
+                tint = nudgeySemanticColors().gold,
                 container = palette.accent.copy(alpha = 0.14f),
                 onClick = { onInfo(longestTitle, longestBody) },
                 modifier = Modifier.weight(1f),
@@ -222,34 +223,19 @@ private fun FocusChartCard(
     }
     ProgressGlassCard {
         Column(modifier = Modifier.padding(15.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(Res.string.progress_chart_title_focus),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = ProgressColors.Text,
-                    )
-                    Text(
-                        text = progressDateSpan(state.focus.chartRange),
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                        color = ProgressColors.TextMuted,
-                    )
-                }
+            ProgressChartHeader(
+                title = stringResource(Res.string.progress_chart_title_focus),
+                subtitle = progressDateSpan(state.focus.chartRange),
+            ) { controlModifier ->
                 ProgressSegmentedControl(
-                    options = listOf(
-                        FocusChartMode.DAILY to stringResource(Res.string.progress_chart_daily),
-                        FocusChartMode.WEEKLY to stringResource(Res.string.progress_chart_weekly),
-                        FocusChartMode.MONTHLY to stringResource(Res.string.progress_chart_monthly),
-                    ),
+                        options = listOf(
+                            FocusChartMode.DAILY to stringResource(Res.string.progress_chart_daily),
+                            FocusChartMode.WEEKLY to stringResource(Res.string.progress_chart_weekly),
+                            FocusChartMode.MONTHLY to stringResource(Res.string.progress_chart_monthly),
+                        ),
                     selected = state.focusChartMode,
                     onSelect = { onChartMode(it as FocusChartMode) },
+                    modifier = controlModifier,
                 )
             }
             Spacer(modifier = Modifier.height(13.dp))
@@ -295,7 +281,7 @@ private fun FocusDetailTile(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = ProgressColors.TextMuted,
+                    tint = nudgeySemanticColors().textMuted,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -303,7 +289,7 @@ private fun FocusDetailTile(
                 text = title,
                 modifier = Modifier.padding(top = 9.dp),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                color = ProgressColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -314,7 +300,7 @@ private fun FocusDetailTile(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                 ),
-                color = ProgressColors.Text,
+                color = nudgeySemanticColors().text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -322,7 +308,7 @@ private fun FocusDetailTile(
                 text = description,
                 modifier = Modifier.padding(top = 3.dp),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 8.5.sp, lineHeight = 12.sp),
-                color = ProgressColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

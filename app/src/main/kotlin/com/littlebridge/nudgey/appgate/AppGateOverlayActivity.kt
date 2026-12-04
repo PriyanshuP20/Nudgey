@@ -6,6 +6,7 @@ import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,16 +18,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.littlebridge.nudgey.MainActivity
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
-import com.littlebridge.nudgey.core.domain.activity.ActivityClock
-import com.littlebridge.nudgey.core.domain.appgate.AppGateEvent
 import com.littlebridge.nudgey.core.domain.appgate.AppGateEventType
 import com.littlebridge.nudgey.core.domain.appgate.AppGateRepository
 import com.littlebridge.nudgey.core.domain.appgate.AppLimitRule
-import com.littlebridge.nudgey.core.featureflags.Feature
-import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.core.localization.LocaleProvider
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
+import com.littlebridge.nudgey.feature.appgate.AppGateActions
+import com.littlebridge.nudgey.feature.appgate.AppGateEligibility
 import com.littlebridge.nudgey.feature.appgate.AppGateOverlayKind
 import com.littlebridge.nudgey.feature.appgate.AppGateOverlayScreen
 import kotlinx.coroutines.launch
@@ -36,17 +35,18 @@ import org.koin.core.component.inject
 class AppGateOverlayActivity : ComponentActivity(), KoinComponent {
 
     private val repository: AppGateRepository by inject()
-    private val featureFlags: FeatureFlags by inject()
+    private val eligibility: AppGateEligibility by inject()
+    private val actions: AppGateActions by inject()
     private val themeController: ThemeController by inject()
     private val localeController: LocaleController by inject()
     private val localeProvider: LocaleProvider by inject()
-    private val clock: ActivityClock by inject()
     private var overlayPackage: String? = null
+    private var overlayKind: AppGateOverlayKind = AppGateOverlayKind.NUDGE
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val packageName = intent.getStringExtra(EXTRA_PACKAGE)
-        if (packageName == null || !featureFlags.isEnabled(Feature.APP_GATE)) {
+        if (packageName == null || !eligibility.isFeatureEnabled()) {
             finish()
             return
         }
@@ -57,6 +57,17 @@ class AppGateOverlayActivity : ComponentActivity(), KoinComponent {
         val kind = runCatching {
             AppGateOverlayKind.valueOf(intent.getStringExtra(EXTRA_KIND) ?: "")
         }.getOrDefault(AppGateOverlayKind.NUDGE)
+        overlayKind = kind
+        // Prevent is a hard gate: back must not dismiss it. Snooze and Focus are
+        // the sanctioned exits, and both are bounded.
+        if (kind == AppGateOverlayKind.HARD_GATE) {
+            onBackPressedDispatcher.addCallback(
+                this,
+                object : OnBackPressedCallback(true) {
+                    override fun handleOnBackPressed() = Unit
+                },
+            )
+        }
 
         setContent {
             val choice by themeController.choice.collectAsStateWithLifecycle()
@@ -69,7 +80,7 @@ class AppGateOverlayActivity : ComponentActivity(), KoinComponent {
                     finish()
                     return@LaunchedEffect
                 }
-                snoozeAvailable = snoozesToday(packageName) < AppLimitRule.MAX_SNOOZES_PER_DAY
+                snoozeAvailable = actions.canSnooze(packageName)
             }
             localeProvider.Provide(language.tag) {
                 AppTheme(choice = choice) {
@@ -106,7 +117,7 @@ class AppGateOverlayActivity : ComponentActivity(), KoinComponent {
         val next = intent.getStringExtra(EXTRA_PACKAGE)
         AppGateOverlayState.clear(overlayPackage)
         overlayPackage = next
-        if (next == null || !featureFlags.isEnabled(Feature.APP_GATE)) {
+        if (next == null || !eligibility.isFeatureEnabled()) {
             finish()
             return
         }
@@ -117,7 +128,17 @@ class AppGateOverlayActivity : ComponentActivity(), KoinComponent {
 
     override fun onResume() {
         super.onResume()
-        if (!featureFlags.isEnabled(Feature.APP_GATE)) finish()
+        if (!eligibility.isFeatureEnabled()) finish()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // A hard gate that leaves the screen (Home/recents) must stop suppressing
+        // the monitor, otherwise returning to the app is ungated until the
+        // process restarts. The monitor re-asserts on its next foreground poll.
+        if (overlayKind == AppGateOverlayKind.HARD_GATE) {
+            AppGateOverlayState.clear(overlayPackage)
+        }
     }
 
     override fun onDestroy() {
@@ -127,56 +148,25 @@ class AppGateOverlayActivity : ComponentActivity(), KoinComponent {
 
     private fun snooze(packageName: String, minutes: Int) {
         lifecycleScope.launch {
-            if (snoozesToday(packageName) >= AppLimitRule.MAX_SNOOZES_PER_DAY) {
-                finish()
-                return@launch
-            }
-            val now = clock.epochMillis()
-            runCatching { repository.setSnooze(packageName, now + minutes * 60_000L) }
-            record(packageName, AppGateEventType.SNOOZED)
+            actions.snooze(packageName, minutes)
             finish()
         }
     }
 
-    private suspend fun snoozesToday(packageName: String): Int {
-        val today = clock.localEpochDay()
-        return runCatching {
-            repository.events(500).count {
-                it.packageName == packageName &&
-                    it.type == AppGateEventType.SNOOZED &&
-                    it.epochDay == today
-            }
-        }.getOrDefault(0)
-    }
-
     private fun allowBriefly(packageName: String) {
         lifecycleScope.launch {
-            val now = clock.epochMillis()
-            runCatching { repository.setGrace(packageName, now + 2 * 60_000L) }
-            record(packageName, AppGateEventType.CONTINUED_ANYWAY)
+            actions.applyGrace(
+                packageName,
+                AppLimitRule.DEFAULT_GRACE_MINUTES,
+                AppGateEventType.CONTINUED_ANYWAY,
+            )
             finish()
         }
     }
 
     /** Writes before the focus screen opens so finishing this activity cannot cancel them. */
     private suspend fun pauseAndRecord(packageName: String) {
-        runCatching {
-            repository.setGrace(packageName, clock.epochMillis() + 5 * 60_000L)
-        }
-        record(packageName, AppGateEventType.FOCUS_STARTED)
-    }
-
-    private suspend fun record(packageName: String, type: AppGateEventType) {
-        runCatching {
-            repository.recordEvent(
-                AppGateEvent(
-                    packageName = packageName,
-                    type = type,
-                    timestampEpochMillis = clock.epochMillis(),
-                    epochDay = clock.localEpochDay(),
-                ),
-            )
-        }
+        actions.applyGrace(packageName, FOCUS_GRACE_MINUTES, AppGateEventType.FOCUS_STARTED)
     }
 
     private fun openFocus() {
@@ -199,5 +189,6 @@ class AppGateOverlayActivity : ComponentActivity(), KoinComponent {
         const val EXTRA_KIND = "app_gate_kind"
         const val EXTRA_USAGE_MINUTES = "app_gate_usage"
         const val EXTRA_LIMIT_MINUTES = "app_gate_limit"
+        private const val FOCUS_GRACE_MINUTES = 5
     }
 }

@@ -27,7 +27,15 @@ import com.littlebridge.nudgey.localization.notifications_activity_body
 import com.littlebridge.nudgey.localization.notifications_activity_title
 import org.jetbrains.compose.resources.getString
 
-enum class ActivitySessionError { MISSING_ACTIVITY, START_FAILED, PAUSE_FAILED, RESUME_FAILED, COMPLETE_FAILED, END_FAILED }
+enum class ActivitySessionError {
+    MISSING_ACTIVITY,
+    ACTIVE_SESSION_IN_PROGRESS,
+    START_FAILED,
+    PAUSE_FAILED,
+    RESUME_FAILED,
+    COMPLETE_FAILED,
+    END_FAILED,
+}
 
 data class ActivitySessionUiState(
     val loaded: Boolean = false,
@@ -78,13 +86,31 @@ class ActivitySessionViewModel(
                 return@launch
             }
             runCatching {
-                val active = manager.restore()
-                    ?: manager.start(
+                val restored = manager.restore()
+                val active = when {
+                    restored == null -> manager.start(
                         activityId,
                         startOptions.consume() ?: activity.durationMinutes,
                     )
-                val resolvedActivity = findActivity(active.activityId) ?: activity
-                applyActive(active.status == ActivitySessionStatus.PAUSED, resolvedActivity)
+
+                    restored.activityId == activityId -> restored
+
+                    else -> {
+                        // Ending the in-flight session would throw away the user's
+                        // progress, so keep it and show that session explicitly. The
+                        // mismatch is surfaced with the existing error copy rather
+                        // than silently timing activity B as activity A.
+                        _state.update {
+                            it.copy(error = ActivitySessionError.ACTIVE_SESSION_IN_PROGRESS)
+                        }
+                        restored
+                    }
+                }
+                val sessionActivity = findActivity(active.activityId)
+                if (sessionActivity == null) {
+                    _state.update { it.copy(error = ActivitySessionError.MISSING_ACTIVITY) }
+                }
+                applyActive(active.status == ActivitySessionStatus.PAUSED, sessionActivity)
                 if (manager.remainingMillis() <= 0L && active.status == ActivitySessionStatus.RUNNING) {
                     completeIfDue()
                 } else {

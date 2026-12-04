@@ -36,6 +36,10 @@
     <string name="validation_password_short">Use at least 8 characters.</string>
     <string name="validation_name_long">Use 80 characters or fewer.</string>
     <string name="error_generic">Something went wrong</string>
+    <string name="error_link_open">Couldn't open the link. Try again later.</string>
+    <string name="app_limits_load_failed">Couldn't load your app limits. Check your connection and try again.</string>
+    <string name="update_retry_failed">Couldn't check for updates. Try again in a moment.</string>
+    <string name="maintenance_retry_failed">Couldn't check availability. Try again in a moment.</string>
     <string name="error_network">Network error</string>
     <string name="error_storage">Local storage error</string>
     <string name="error_serialization">Failed to parse data</string>
@@ -191,6 +195,8 @@
     <string name="onboarding_goal_skip">Skip for now</string>
     <string name="value_prop_skip">Skip</string>
     <string name="value_prop_next">Next</string>
+    <string name="value_prop_next_page">Next page</string>
+    <string name="value_prop_previous_page">Previous page</string>
     <string name="value_prop_back">Back</string>
     <string name="value_prop_cta">Get started</string>
     <string name="value_prop_page_indicator">Page %1$d of %2$d</string>
@@ -219,6 +225,7 @@
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_night">Good night</string>
     <string name="home_start_break">START YOUR BREAK</string>
     <string name="home_hero_title">Take %1$d minutes back.</string>
     <string name="home_hero_body">Step away from the feed. Do something that feels good offline.</string>
@@ -305,6 +312,10 @@
 
     <!-- Settings and focus-mode settings -->
     <string name="settings_hero_subtitle">Customize Nudgey to fit your focus journey.</string>
+    <string name="settings_tune_title">Tune your grove</string>
+    <string name="settings_tuned_count">%1$d of %2$d tuned</string>
+    <string name="settings_keeper_today">Today</string>
+    <string name="settings_tune_goal">Focus goal</string>
     <string name="settings_account">Account</string>
     <string name="settings_demo_profile_name">Priyanshu Patel</string>
     <string name="settings_demo_profile_email">priyanshu.patel@gmail.com</string>
@@ -408,6 +419,7 @@
     <string name="progress_garden_next">Next: %1$s at %2$d sessions</string>
     <string name="progress_garden_sessions_to_unlock">%1$d sessions to unlock</string>
     <string name="progress_garden_unlocked">Unlocked</string>
+    <string name="progress_garden_current">Current stage</string>
     <string name="progress_garden_locked">Locked</string>
     <string name="progress_garden_stage_coral">Coral Seedling</string>
     <string name="progress_garden_stage_jellyfish">Jellyfish Drift</string>
@@ -433,6 +445,19 @@
     <string name="progress_garden_unlock_body">%1$s now lives in your Tide Garden.</string>
     <string name="progress_garden_continue">Continue</string>
     <string name="progress_garden_view_stage">View stage details</string>
+    <!-- Focus Grove (Forest garden variant) -->
+    <string name="progress_grove_title">Focus Grove</string>
+    <string name="progress_grove_subtitle">Every focused session grows your grove.</string>
+    <string name="progress_grove_stage_seedling_desc">Every grove begins with a single seed and a little patience.</string>
+    <string name="progress_grove_stage_growing_desc">Five focused sessions grow a young trunk and fresh leaves.</string>
+    <string name="progress_grove_stage_flourishing_desc">Ten sessions fill the canopy with blossoms and light.</string>
+    <string name="progress_grove_stage_rooted_desc">Twenty sessions root a grove that shades every season.</string>
+    <string name="progress_grove_footer">Small steps. A living grove.</string>
+    <string name="progress_grove_empty_title">Your grove is waiting</string>
+    <string name="progress_grove_empty_body">Complete your first focus session to plant the seed.</string>
+    <string name="progress_grove_new_stage_title">New grove stage</string>
+    <string name="progress_grove_unlock_body">A new stage in your Focus Grove: %1$s.</string>
+    <string name="progress_grove_complete">Your grove is fully grown.</string>
     <string name="settings_theme_dialog_title">Appearance</string>
     <string name="settings_language_search">Search languages</string>
     <string name="settings_language_dialog_title">Language</string>
@@ -753,6 +778,8 @@
     <string name="missions_level_dialog_title">Your growth level</string>
     <string name="missions_level_dialog_body">Earn XP by completing missions. Each mission rewards XP once per cycle, so progress is always earned.</string>
     <string name="missions_level_next">Next level at %1$d XP</string>
+    <string name="missions_level_next_remaining">%1$d XP to next level</string>
+    <string name="missions_level_details_cta">View level details</string>
     <string name="missions_tab_daily">Daily</string>
     <string name="missions_tab_weekly">Weekly</string>
     <string name="missions_tab_special">Special</string>
@@ -1116,6 +1143,12 @@
     <string name="activity_completed_activity">Activity</string>
     <string name="activity_completed_activity_label">Completed</string>
     <string name="activity_completed_streak">Streak</string>
+    <string name="activity_tried">Tried</string>
+    <string name="activity_trails_title">Explore trails</string>
+    <string name="activity_energy_prompt">Pick your energy</string>
+    <string name="activity_time_prompt">How much time?</string>
+    <string name="activity_trail_complete">Trail complete</string>
+    <string name="activity_today">Today</string>
     <string name="activity_done">Done</string>
     <string name="activity_find_another">Find another activity</string>
     <string name="activity_completion_not_found">Pause not found</string>
@@ -1409,9 +1442,15 @@ Existing data is kept and duplicates are skipped. Nothing is deleted.</string>
     <string name="settings_support_subtitle">littlebridge.team@gmail.com</string>
     <string name="settings_legal_privacy_title">Privacy Policy</string>
     <string name="settings_legal_privacy_subtitle">How your data is stored and handled</string>
-    <string name="diagnostics_title">Remote config diagnostics</string>
-    <string name="diagnostics_subtitle">Debug build only · values update after each config refresh</string>
+    <string name="settings_avatar_save_failed">Could not save that photo.</string>
+    <string name="premium_first_session_title">Your first session</string>
+    <string name="premium_first_session_body">You chose %1$s. Let's begin gently.</string>
+    <string name="app_gate_pause_choice">What would you rather do with the next ten minutes?</string>
+    <string name="streak_milestone_banner">%1$d days of showing up. Your world grew.</string>
+    <string name="activity_growth_line">Those %1$d minutes added a leaf to your tree.</string>
     <string name="diagnostics_copy_report">Copy report</string>
     <string name="diagnostics_close">Close</string>
+    <string name="diagnostics_title">Remote config diagnostics</string>
+    <string name="diagnostics_subtitle">Debug build only · values update after each config refresh</string>
     <string name="diagnostics_content_description">Remote config diagnostics</string>
 </resources>

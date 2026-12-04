@@ -16,6 +16,9 @@ enum class ActivityUiError { FAVORITE_FAILED }
 data class ActivityLandingUiState(
     val query: String = "",
     val category: ActivityCategory? = null,
+    val duration: ActivityDurationFilter = ActivityDurationFilter.ALL,
+    val energy: ActivityEnergy? = null,
+    val progress: ActivityProgress = ActivityProgress(),
     val favoritesOnly: Boolean = false,
     val favoriteIds: Set<String> = emptySet(),
     val filtersVisible: Boolean = false,
@@ -38,6 +41,16 @@ class ActivityLandingViewModel(
                     _state.update { it.copy(favoriteIds = favorites) }
                 }
         }
+        viewModelScope.launch {
+            store.observeCompletedSessions()
+                // A transient store failure must not erase progress the user
+                // has already seen; keep the last known value rather than
+                // emitting an empty list.
+                .catch { }
+                .collect { sessions ->
+                    _state.update { it.copy(progress = activityProgressFor(sessions, clock.localEpochDay())) }
+                }
+        }
     }
 
     fun setQuery(query: String) {
@@ -46,6 +59,18 @@ class ActivityLandingViewModel(
 
     fun selectCategory(category: ActivityCategory?) {
         _state.update { it.copy(category = category) }
+    }
+
+    /** Tapping the current energy again clears the filter back to "any". */
+    fun selectEnergy(energy: ActivityEnergy) {
+        _state.update { it.copy(energy = if (it.energy == energy) null else energy) }
+    }
+
+    /** Tapping the current time token again clears the filter back to ALL. */
+    fun selectDuration(duration: ActivityDurationFilter) {
+        _state.update {
+            it.copy(duration = if (it.duration == duration) ActivityDurationFilter.ALL else duration)
+        }
     }
 
     fun setFavoritesOnly(enabled: Boolean) {

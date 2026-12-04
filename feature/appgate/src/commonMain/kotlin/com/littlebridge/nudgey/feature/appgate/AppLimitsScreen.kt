@@ -1,5 +1,8 @@
 package com.littlebridge.nudgey.feature.appgate
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +55,6 @@ import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,9 +68,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -83,13 +88,18 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
+import com.littlebridge.nudgey.core.designsystem.component.ErrorState
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
+import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyGlassPulse
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -174,6 +184,7 @@ fun AppLimitsScreen(
                 .fillMaxSize()
                 .background(backdropOverlay),
         )
+        NudgeyAmbientField(modifier = Modifier.matchParentSize())
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -262,11 +273,11 @@ fun AppLimitsScreen(
                 )
                 Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             }
-            if (state.usageAccessGranted && state.overlayGranted && state.rules.any { it.enabled }) {
+            if (state.usageAccessGranted && state.rules.any { it.enabled }) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(50))
+                        .clip(NudgeyRadius.PillShape)
                         .background(palette.accent.copy(alpha = 0.10f))
                         .padding(horizontal = NudgeySpacing.Medium, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -282,7 +293,20 @@ fun AppLimitsScreen(
                 Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             }
 
-            if (state.rules.isEmpty()) {
+            if (state.failed) {
+                // ErrorState fills its parent; give it a bounded box inside the
+                // vertically scrollable page instead of an infinite height.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(320.dp),
+                ) {
+                    ErrorState(
+                        message = stringResource(Res.string.app_limits_load_failed),
+                        onRetry = viewModel::refresh,
+                    )
+                }
+            } else if (state.rules.isEmpty()) {
                 EmptyRules(
                     onAdd = { pickerOpen = true },
                     popularApps = popularApps,
@@ -343,8 +367,12 @@ fun AppLimitsScreen(
     }
 
     if (pickerOpen) {
+        val candidates = remember(state.installedApps, state.rules) {
+            val ruledPackages = state.rules.mapTo(mutableSetOf()) { it.packageName }
+            state.installedApps.filter { it.packageName !in ruledPackages }
+        }
         AppPickerDialog(
-            apps = state.installedApps.filter { app -> state.rules.none { it.packageName == app.packageName } },
+            apps = candidates,
             onPick = { app ->
                 pickerOpen = false
                 editing = app.toDefaultRule()
@@ -459,10 +487,24 @@ private fun EmptyHero() {
     val theme = nudgeyTheme()
     val palette = theme.palette
     val art = if (theme.isDark) themePainterOrNull(ThemeAssetSlot.APP_LIMITS_HERO) else null
+    // One-shot reveal; nudgeyTween snaps to the settled state for reduced motion.
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val entrance by animateFloatAsState(
+        targetValue = if (entered) 1f else 0.92f,
+        animationSpec = nudgeyTween(NudgeyMotion.Emphasized, easing = NudgeyMotion.EnterEasing),
+        label = "appLimitsHeroEntrance",
+    )
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(230.dp),
+            .height(230.dp)
+            .graphicsLayer {
+                alpha = entrance
+                val scale = 0.96f + 0.04f * entrance
+                scaleX = scale
+                scaleY = scale
+            },
         contentAlignment = Alignment.Center,
     ) {
         val compact = maxWidth < 420.dp
@@ -481,18 +523,10 @@ private fun EmptyHero() {
                     .alpha(0.55f),
             )
         }
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 6.dp)
-                .size(width = 210.dp, height = 30.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(palette.accent.copy(alpha = 0.16f), Color.Transparent),
-                    ),
-                    CircleShape,
-                ),
-        )
+        // Reuses the shared pulse component; no new ambient loop is authored here.
+        Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)) {
+            NudgeyGlassPulse(size = 12.dp)
+        }
         Box(
             modifier = Modifier
                 .size(if (compact) 150.dp else 180.dp)
@@ -613,9 +647,9 @@ private fun PopularAppChip(app: InstalledApp, onClick: () -> Unit) {
     val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(palette.glassTintTop.copy(alpha = 0.50f))
-            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.35f), NudgeyRadius.PillShape)
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 7.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)
@@ -853,20 +887,17 @@ private fun PermissionCard(
             }
             Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = title,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = palette.textHigh,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-                    PermissionBadge(dark = theme.isDark)
-                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = palette.textHigh,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                PermissionBadge(dark = theme.isDark)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = body,
@@ -880,13 +911,13 @@ private fun PermissionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(NudgeyRadius.PillShape)
                 .background(
                     Brush.horizontalGradient(
                         listOf(palette.accent, palette.accentSecondary),
                     ),
                 )
-                .nudgeyFocusRing(RoundedCornerShape(50))
+                .nudgeyFocusRing(NudgeyRadius.PillShape)
                 .clickable(role = Role.Button, onClick = onClick)
                 .testTag("${testTag}_action"),
         ) {
@@ -917,9 +948,9 @@ private fun PermissionBadge(dark: Boolean) {
     val ink = if (dark) Color(0xFFF3D08A) else Color(0xFF5C3B00)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(background)
-            .border(1.dp, border, RoundedCornerShape(50))
+            .border(1.dp, border, NudgeyRadius.PillShape)
             .padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -953,9 +984,16 @@ private fun AppLimitRuleCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(palette.glassTintTop.copy(alpha = 0.55f))
-            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), shape)
+            .nudgeyStaticGlass(
+                shape = shape,
+                tintTop = palette.glassTintTop.copy(alpha = 0.62f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.58f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(palette.glassBorderTop, palette.glassBorderBottom),
+                ),
+                shadowRadius = 14.dp,
+                sheenAlpha = palette.glassSheen.alpha,
+            )
             .clickable(role = Role.Button, onClick = onOpen)
             .padding(NudgeySpacing.Large)
             .testTag("app_limit_${rule.packageName}"),
@@ -986,9 +1024,9 @@ private fun AppLimitRuleCard(
                     color = palette.textMid,
                 )
             }
-            Switch(
+            LimitSwitchIndicator(
                 checked = rule.enabled,
-                onCheckedChange = onToggle,
+                onToggle = onToggle,
                 modifier = Modifier.testTag("app_limit_enabled_${rule.packageName}"),
             )
         }
@@ -1000,15 +1038,29 @@ private fun AppLimitRuleCard(
                 .clip(RoundedCornerShape(3.dp))
                 .background(palette.glassBorderBottom),
         ) {
-            val fraction = if (rule.dailyLimitMinutes <= 0) 0f else {
+            val targetFraction = if (rule.dailyLimitMinutes <= 0) 0f else {
                 (usageMinutes.toFloat() / rule.dailyLimitMinutes).coerceIn(0f, 1f)
             }
+            val fraction by animateFloatAsState(
+                targetValue = targetFraction,
+                animationSpec = nudgeyTween(NudgeyMotion.Standard),
+                label = "appLimitUsageFill",
+            )
+            val fillColor by animateColorAsState(
+                targetValue = when {
+                    targetFraction >= 1f -> palette.danger
+                    targetFraction >= 0.8f -> palette.accentSecondary
+                    else -> palette.accent
+                },
+                animationSpec = nudgeyTween(NudgeyMotion.Standard),
+                label = "appLimitUsageColor",
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction)
                     .height(5.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(if (fraction >= 1f) palette.danger else palette.accent),
+                    .background(fillColor),
             )
         }
         Spacer(modifier = Modifier.height(7.dp))
@@ -1050,6 +1102,56 @@ private fun AppLimitRuleCard(
                 color = if (left == 0) palette.danger else palette.textMid,
             )
         }
+    }
+}
+
+@Composable
+private fun LimitSwitchIndicator(
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Mirrors SettingsSwitchIndicator: same colour/thumb vocabulary and the same
+    // toggleable Switch semantics, without importing an internal settings symbol.
+    val palette = nudgeyTheme().palette
+    val track by animateColorAsState(
+        targetValue = if (checked) palette.accent else palette.glassTintBottom,
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
+        label = "appLimitSwitchTrack",
+    )
+    val border by animateColorAsState(
+        targetValue = if (checked) palette.accent.copy(alpha = 0.75f) else palette.glassBorderTop,
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
+        label = "appLimitSwitchBorder",
+    )
+    val offset by animateDpAsState(
+        targetValue = if (checked) 24.dp else 3.dp,
+        animationSpec = nudgeyTween(NudgeyMotion.Standard),
+        label = "appLimitSwitchThumb",
+    )
+    Box(
+        modifier = modifier
+            .width(52.dp)
+            .height(30.dp)
+            .clip(CircleShape)
+            .background(track)
+            .border(1.dp, border, CircleShape)
+            .nudgeyFocusRing(CircleShape)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onToggle),
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = offset, y = 3.dp)
+                .size(24.dp)
+                .shadow(
+                    elevation = if (checked) 6.dp else 2.dp,
+                    shape = CircleShape,
+                    ambientColor = palette.accent.copy(alpha = 0.35f),
+                    spotColor = palette.accent.copy(alpha = 0.35f),
+                )
+                .clip(CircleShape)
+                .background(palette.textHigh),
+        )
     }
 }
 
@@ -1152,7 +1254,7 @@ private fun AppLimitEditorOverlay(
                             Row(
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(50))
+                                    .clip(NudgeyRadius.PillShape)
                                     .background(
                                         if (selected) {
                                             palette.accent.copy(alpha = 0.12f)
@@ -1167,7 +1269,7 @@ private fun AppLimitEditorOverlay(
                                         } else {
                                             palette.glassBorderTop.copy(alpha = 0.35f)
                                         },
-                                        RoundedCornerShape(50),
+                                        NudgeyRadius.PillShape,
                                     )
                                     .clickable(role = Role.RadioButton) { mode = option }
                                     .padding(horizontal = 20.dp),
@@ -1298,9 +1400,9 @@ private fun AppLimitEditorOverlay(
                             color = palette.textMid,
                         )
                     }
-                    Switch(
+                    LimitSwitchIndicator(
                         checked = openPause,
-                        onCheckedChange = { openPause = it },
+                        onToggle = { openPause = it },
                         modifier = Modifier.testTag("app_limit_open_pause"),
                     )
                 }
@@ -1489,9 +1591,11 @@ private fun AppPickerDialog(
 ) {
     val palette = nudgeyTheme().palette
     var query by rememberSaveable { mutableStateOf("") }
-    val filtered = apps.filter {
-        query.isBlank() || it.label.contains(query, ignoreCase = true) ||
-            it.packageName.contains(query, ignoreCase = true)
+    val filtered = remember(apps, query) {
+        apps.filter {
+            query.isBlank() || it.label.contains(query, ignoreCase = true) ||
+                it.packageName.contains(query, ignoreCase = true)
+        }
     }
     NudgeyGlassDialog(
         title = stringResource(Res.string.app_limits_pick_title),
@@ -1596,9 +1700,9 @@ private fun PrimaryAction(label: String, onClick: () -> Unit, testTag: String) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
-            .nudgeyFocusRing(RoundedCornerShape(50))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
             .clickable(role = Role.Button, onClick = onClick)
             .testTag(testTag),
         horizontalArrangement = Arrangement.Center,

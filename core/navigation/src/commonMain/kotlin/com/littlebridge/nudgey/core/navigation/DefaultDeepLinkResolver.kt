@@ -33,6 +33,7 @@ class DefaultDeepLinkResolver(
                 )
             }
             "focus" -> DeepLinkTarget(AppRoute.Focus.route)
+            "progress" -> DeepLinkTarget(AppRoute.Progress.route)
             "notifications" -> DeepLinkTarget(AppRoute.Notifications.route)
             "app-limits" -> DeepLinkTarget(AppRoute.AppLimits.route)
             "garden" -> DeepLinkTarget(

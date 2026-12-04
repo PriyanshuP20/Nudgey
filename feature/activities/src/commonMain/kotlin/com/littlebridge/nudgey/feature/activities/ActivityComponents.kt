@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
 package com.littlebridge.nudgey.feature.activities
 
 import androidx.compose.animation.animateColorAsState
@@ -12,6 +14,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -32,6 +36,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
@@ -62,6 +67,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -250,8 +260,12 @@ internal fun ActivitySearchField(
     filterActive: Boolean = false,
 ) {
     val palette = nudgeyTheme().palette
+    // The placeholder is only a visual sibling; the field itself needs a
+    // persistent name for TalkBack. There is no separate hint string, so the
+    // placeholder copy doubles as the accessible name.
+    val searchDescription = stringResource(Res.string.activity_search_placeholder)
     val backdrop = LocalActivityGlassBackdrop.current
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     val surface = if (backdrop != null) {
         Modifier.nudgeyGlassPill(
             backdrop = backdrop,
@@ -294,7 +308,9 @@ internal fun ActivitySearchField(
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = searchDescription },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.textHigh),
                 singleLine = true,
                 cursorBrush = SolidColor(palette.accent),
@@ -311,7 +327,10 @@ internal fun ActivitySearchField(
             }
         }
         if (onFilterClick != null) {
-            IconButton(onClick = onFilterClick) {
+            IconButton(
+                onClick = onFilterClick,
+                modifier = Modifier.semantics { selected = filterActive },
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Tune,
                     contentDescription = stringResource(Res.string.activity_filter),
@@ -442,7 +461,7 @@ internal fun ActivityPill(
 ) {
     val palette = nudgeyTheme().palette
     val backdrop = LocalActivityGlassBackdrop.current
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     val surface = if (opaque) {
         Modifier
             .clip(shape)
@@ -490,7 +509,10 @@ internal fun ActivityPill(
                 fontSize = if (prominent) 12.sp else 11.sp,
             ),
             color = palette.textHigh,
-            maxLines = 1,
+            // Badges sit in fixed-width cards; allow a second line so large
+            // font scales wrap instead of clipping inside the pill.
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -568,6 +590,7 @@ internal fun ActivitySectionHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
@@ -587,7 +610,7 @@ internal fun ActivitySectionHeader(
             Row(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .clickable(onClick = onSeeAll)
                     .padding(start = NudgeySpacing.Small),
                 verticalAlignment = Alignment.CenterVertically,
@@ -613,6 +636,8 @@ internal fun FeaturedActivityCard(
     activity: ResolvedActivity,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    energyLabel: String? = null,
+    tried: Boolean = false,
     artModifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
@@ -653,13 +678,31 @@ internal fun FeaturedActivityCard(
                 overlay = oceanArt == null,
                 modifier = Modifier.fillMaxSize().then(artModifier),
             )
-            ActivityPill(
-                text = activity.durationLabel,
-                icon = Icons.Outlined.Schedule,
-                opaque = oceanArt != null,
-                prominent = oceanArt != null,
+            FlowRow(
                 modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Medium),
-            )
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (energyLabel != null) {
+                    val energyDescription = stringResource(Res.string.activity_details_energy) + ": " + energyLabel
+                    ActivityPill(
+                        text = energyLabel,
+                        icon = Icons.Outlined.Bolt,
+                        opaque = oceanArt != null,
+                        prominent = oceanArt != null,
+                        modifier = Modifier.clearAndSetSemantics {
+                            contentDescription = energyDescription
+                        },
+                    )
+                }
+                ActivityPill(
+                    text = activity.durationLabel,
+                    icon = Icons.Outlined.Schedule,
+                    opaque = oceanArt != null,
+                    prominent = oceanArt != null,
+                )
+            }
             if (oceanArt == null) {
                 Box(
                     modifier = Modifier
@@ -700,19 +743,31 @@ internal fun FeaturedActivityCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (tried) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    ActivityPill(
+                        text = stringResource(Res.string.activity_tried),
+                        icon = Icons.Filled.Check,
+                    )
+                }
             }
-            ActivityCircleButton(
-                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = activity.title,
-                onClick = onClick,
+            // Visual affordance only: the card is already one click target, so
+            // a second tappable node would duplicate the action and its label.
+            Box(
                 modifier = Modifier
                     .padding(start = 10.dp)
                     .size(48.dp)
-                    .then(Modifier),
-                tint = palette.onAccent,
-                container = palette.accent,
-                border = palette.accent,
-            )
+                    .clip(CircleShape)
+                    .background(palette.accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = palette.onAccent,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
     }
 }
@@ -724,6 +779,8 @@ internal fun QuickPickCard(
     onClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
+    energyLabel: String? = null,
+    tried: Boolean = false,
 ) {
     val palette = nudgeyTheme().palette
     Column(
@@ -783,18 +840,49 @@ internal fun QuickPickCard(
                         )
                     }
                 }
-                ActivityPill(
-                    text = activity.durationLabel,
-                    icon = Icons.Outlined.Schedule,
-                    opaque = true,
+                Column(
                     modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Small),
-                )
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ActivityPill(
+                        text = activity.durationLabel,
+                        icon = Icons.Outlined.Schedule,
+                        opaque = true,
+                    )
+                    if (energyLabel != null) {
+                        val energyDescription = stringResource(Res.string.activity_details_energy) + ": " + energyLabel
+                        ActivityPill(
+                            text = energyLabel,
+                            icon = Icons.Outlined.Bolt,
+                            opaque = true,
+                            modifier = Modifier.clearAndSetSemantics {
+                                contentDescription = energyDescription
+                            },
+                        )
+                    }
+                }
             } else {
-                ActivityPill(
-                    text = activity.durationLabel,
-                    icon = Icons.Outlined.Schedule,
+                Column(
                     modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Small),
-                )
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ActivityPill(
+                        text = activity.durationLabel,
+                        icon = Icons.Outlined.Schedule,
+                    )
+                    if (energyLabel != null) {
+                        val energyDescription = stringResource(Res.string.activity_details_energy) + ": " + energyLabel
+                        ActivityPill(
+                            text = energyLabel,
+                            icon = Icons.Outlined.Bolt,
+                            modifier = Modifier.clearAndSetSemantics {
+                                contentDescription = energyDescription
+                            },
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -814,46 +902,56 @@ internal fun QuickPickCard(
                 }
             }
         }
-        Row(
+        Column(
             modifier = Modifier.padding(start = 11.dp, top = 9.dp, end = 7.dp, bottom = NudgeySpacing.Medium),
-            verticalAlignment = Alignment.Top,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = activity.title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = palette.textHigh,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
-                Text(
-                    text = activity.shortDescription,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textMid,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (oceanArt == null) {
-                IconButton(
-                    onClick = onFavoriteClick,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("activity_favorite"),
-                ) {
-                    Icon(
-                        imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = stringResource(
-                            if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
+            Row(verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = activity.title,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
                         ),
-                        tint = if (favorite) palette.accentInk else palette.textHigh,
-                        modifier = Modifier.size(20.dp),
+                        color = palette.textHigh,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+                    Text(
+                        text = activity.shortDescription,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textMid,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
+                if (oceanArt == null) {
+                    IconButton(
+                        onClick = onFavoriteClick,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("activity_favorite"),
+                    ) {
+                        Icon(
+                            imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = stringResource(
+                                if (favorite) Res.string.activity_favorite_remove else Res.string.activity_favorite_add,
+                            ),
+                            tint = if (favorite) palette.accentInk else palette.textHigh,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+            // The tried badge gets the full card width so it does not wrap
+            // per-character next to the 48dp favourite target at large fonts.
+            if (tried) {
+                Spacer(modifier = Modifier.height(4.dp))
+                ActivityPill(
+                    text = stringResource(Res.string.activity_tried),
+                    icon = Icons.Filled.Check,
+                )
             }
         }
     }
@@ -968,7 +1066,7 @@ internal fun ActivityPrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(if (enabled) palette.accent else palette.accent.copy(alpha = 0.28f))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = NudgeySpacing.XXLarge, vertical = NudgeySpacing.Large),

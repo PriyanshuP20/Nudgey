@@ -13,6 +13,8 @@
         <item quantity="other">%1$d días de racha</item>
     </plurals>
     <string name="widget_start">Empezar enfoque</string>
+    <string name="notification_digest_title">Tu resumen de Nudgey</string>
+    <string name="notification_digest_body">%1$d actualizaciones pendientes (%2$s)</string>
     <string name="app_gate_monitor_title">Los límites están activos</string>
     <string name="app_gate_monitor_body">Nudgey vigila los límites que elegiste.</string>
     <string name="app_gate_monitor_channel">Límites de apps</string>
@@ -20,6 +22,4 @@
     <string name="app_gate_ten_min_body">Quedan %1$d minutos para tu límite diario.</string>
     <string name="app_gate_limit_notification_title">Límite de %1$s alcanzado</string>
     <string name="app_gate_limit_notification_body">Has alcanzado tu límite diario de %1$d min. Respira o empieza una sesión de concentración.</string>
-    <string name="notification_digest_title">Tu resumen de Nudgey</string>
-    <string name="notification_digest_body">%1$d actualizaciones pendientes (%2$s)</string>
 </resources>

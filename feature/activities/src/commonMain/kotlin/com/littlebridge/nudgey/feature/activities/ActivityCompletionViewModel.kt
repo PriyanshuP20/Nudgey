@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 
 data class ActivityCompletionUiState(
     val loaded: Boolean = false,
+    val loadFailed: Boolean = false,
     val activity: Activity? = null,
     val session: CompletedActivitySession? = null,
     val stats: ActivityStats = ActivityStats(),
@@ -46,26 +47,40 @@ class ActivityCompletionViewModel(
 
     fun load(activityId: String, sessionId: String) {
         if (_state.value.loaded) return
+        _state.update { it.copy(loadFailed = false) }
         viewModelScope.launch {
-            val session = runCatching { store.getCompletedSession(sessionId) }.getOrNull()
+            val sessionResult = runCatching { store.getCompletedSession(sessionId) }
+            if (sessionResult.isFailure) {
+                markLoadFailed()
+                return@launch
+            }
+            val session = sessionResult.getOrThrow()
             val activity = ActivityContentAssembler.find(
                 contentRepository.snapshot.value,
                 session?.activityId ?: activityId,
                 localeController.current.value.tag,
             )
-            val stats = runCatching {
+            val statsResult = runCatching {
                 val today = clock.localEpochDay()
                 ActivityStatsCalculator.calculate(store.observeCompletedSessions().first(), today)
-            }.getOrDefault(ActivityStats())
+            }
+            if (statsResult.isFailure) {
+                markLoadFailed()
+                return@launch
+            }
             _state.update {
                 it.copy(
                     loaded = true,
                     activity = activity,
                     session = session,
-                    stats = stats,
+                    stats = statsResult.getOrThrow(),
                 )
             }
         }
+    }
+
+    private fun markLoadFailed() {
+        _state.update { it.copy(loaded = false, loadFailed = true) }
     }
 
     fun toggleFavorite(activityId: String) {

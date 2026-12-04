@@ -56,6 +56,12 @@ class AndroidInstalledAppsProvider(
                     pm.getApplicationIcon(packageName).toImageBitmap(ICON_PIXELS)
                 }.getOrNull()
                 iconCache[packageName] = loaded
+                // mutableMapOf preserves insertion order, so trimming the oldest
+                // entries bounds decoded icon memory without clearing the cache
+                // on every refresh.
+                while (iconCache.size > MAX_CACHED_ICONS) {
+                    iconCache.remove(iconCache.keys.first())
+                }
                 loaded
             }
         }
@@ -70,5 +76,6 @@ class AndroidInstalledAppsProvider(
 
     private companion object {
         const val ICON_PIXELS = 96
+        const val MAX_CACHED_ICONS = 256
     }
 }

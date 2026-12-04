@@ -1,10 +1,13 @@
 package com.littlebridge.nudgey
 
 import android.content.Context
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -42,8 +45,14 @@ class NavigationMotionTest {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         waitForTag("home_start_focus")
 
-        node("home_see_all_activities").performClick()
+        node("home_see_all_activities").performScrollTo().performClick()
         waitForTag("activity_landing")
+
+        // The clearing puts the crest, choices and trails above the quest, so
+        // the featured card starts outside the composed viewport.
+        composeRule.onNodeWithTag("activity_landing_list", useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("activity_featured"))
+        composeRule.waitForIdle()
 
         node("activity_featured").performClick()
         waitForTag("activity_detail")

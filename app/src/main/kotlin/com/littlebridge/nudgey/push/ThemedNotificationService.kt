@@ -52,7 +52,9 @@ class ThemedNotificationService(
 
         val ocean = currentNotificationIsOcean(context)
         val smallIcon = when (kind) {
-            NotificationKind.APP_LIMITS -> R.drawable.ic_app_limits_notification
+            // The status bar masks small icons to a silhouette, so use the app's
+            // leaf mark rather than the old hourglass.
+            NotificationKind.APP_LIMITS -> R.drawable.ic_notification_leaf
             NotificationKind.GENERAL -> if (ocean) {
                 R.drawable.ocean_ic_focus_notification
             } else {
@@ -68,6 +70,9 @@ class ThemedNotificationService(
             .apply {
                 if (kind == NotificationKind.APP_LIMITS) {
                     setGroup(APP_LIMITS_NOTIFICATION_GROUP)
+                    // The colourful app icon, as requested, in the notification
+                    // body. Small icons cannot be colourful on Android.
+                    launcherIcon()?.let(::setLargeIcon)
                 }
             }
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -97,6 +102,20 @@ class ThemedNotificationService(
             // POST_NOTIFICATIONS was revoked between the check and the post.
         }
     }
+
+    /** The real launcher mark, for the notification body; null when unavailable. */
+    private fun launcherIcon(): Bitmap? = runCatching {
+        val drawable = androidx.core.content.ContextCompat.getDrawable(
+            context,
+            R.mipmap.ic_launcher,
+        ) ?: return null
+        val size = context.resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width)
+        Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { bitmap ->
+            val canvas = android.graphics.Canvas(bitmap)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(canvas)
+        }
+    }.getOrNull()
 
     override fun areNotificationsEnabled(): Boolean = manager.areNotificationsEnabled()
 

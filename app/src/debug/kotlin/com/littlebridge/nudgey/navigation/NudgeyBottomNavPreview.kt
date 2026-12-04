@@ -18,7 +18,9 @@ import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigationBar
+import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 private val previewItems = listOf(
@@ -33,25 +35,27 @@ private fun PreviewBar(
     selectedRoute: String,
     items: List<NudgeyBottomNavItem> = previewItems,
 ) {
-    val backdrop = rememberLayerBackdrop()
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(ForestNight)
-            .padding(horizontal = NudgeySpacing.Small, vertical = NudgeySpacing.Medium),
-    ) {
+    AppTheme(choice = ThemeChoice.FOREST) {
+        val backdrop = rememberLayerBackdrop()
         Box(
             modifier = Modifier
-                .matchParentSize()
-                .layerBackdrop(backdrop)
-                .background(ForestNight),
-        )
-        NudgeyBottomNavigationBar(
-            items = items,
-            selectedRoute = selectedRoute,
-            backdrop = backdrop,
-            onSelect = {},
-        )
+                .fillMaxWidth()
+                .background(ForestNight)
+                .padding(horizontal = NudgeySpacing.Small, vertical = NudgeySpacing.Medium),
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .layerBackdrop(backdrop)
+                    .background(ForestNight),
+            )
+            NudgeyBottomNavigationBar(
+                items = items,
+                selectedRoute = selectedRoute,
+                backdrop = backdrop,
+                onSelect = {},
+            )
+        }
     }
 }
 
@@ -101,5 +105,24 @@ private fun BottomNavBadgePreview() {
 )
 @Composable
 private fun BottomNavNarrowPreview() {
+    PreviewBar("progress")
+}
+
+/**
+ * The boundary from the other side: a 412 dp phone at 1.3x leaves about 87 dp
+ * per slot in the preview environment (layoutlib adds 8 dp horizontal system
+ * insets per side; a real portrait phone leaves ~91 dp), so labels stay visible
+ * either way. 320 dp at the same scale cannot fit them and collapses to
+ * icon-only.
+ */
+@Preview(
+    name = "Bottom nav — Phone, large font",
+    showBackground = true,
+    backgroundColor = 0xFF071A16,
+    widthDp = 412,
+    fontScale = 1.3f,
+)
+@Composable
+private fun BottomNavPhoneLargeFontPreview() {
     PreviewBar("progress")
 }

@@ -1,5 +1,11 @@
 package com.littlebridge.nudgey
 
+import com.littlebridge.nudgey.health.AppHealthController
+
+import com.littlebridge.nudgey.account.rememberAccountTransferController
+
+import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
+
 import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
 import com.littlebridge.nudgey.feature.appgate.AppGateUsageReader
 import com.littlebridge.nudgey.feature.appgate.AppGateMonitorControl
@@ -40,6 +46,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,9 +54,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -106,6 +116,7 @@ import com.littlebridge.nudgey.core.analytics.AnalyticsService
 import com.littlebridge.nudgey.core.analytics.CrashReporter
 import com.littlebridge.nudgey.core.auth.model.AuthState
 import com.littlebridge.nudgey.core.auth.repository.AuthRepository
+import com.littlebridge.nudgey.core.common.AppDispatchers
 import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.common.ConnectivityMonitor
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
@@ -113,8 +124,8 @@ import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.LocalNudgeyPosture
-import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyPosture
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
@@ -124,6 +135,7 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavigatio
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyAppHealth
 import com.littlebridge.nudgey.core.designsystem.component.LocalScreenReaderActive
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAppHealth
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyUndoHost
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyNavigationRail
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -137,6 +149,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
+import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.featureflags.ConfigRefreshResult
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -166,12 +179,12 @@ import com.littlebridge.nudgey.feature.notifications.NotificationsScreen
 import com.littlebridge.nudgey.feature.progress.ProgressDeepLink
 import com.littlebridge.nudgey.feature.progress.ProgressScreen
 import com.littlebridge.nudgey.feature.appgate.AppLimitsScreen
+import com.littlebridge.nudgey.navigation.AppRouteGate
 import com.littlebridge.nudgey.feature.settings.FocusModeSettingsScreen
 import com.littlebridge.nudgey.feature.settings.HelpScreen
 import com.littlebridge.nudgey.feature.settings.JournalScreen
 import com.littlebridge.nudgey.feature.settings.ProfileScreen
 import com.littlebridge.nudgey.feature.settings.SettingsScreen
-import com.littlebridge.nudgey.focus.FocusSystemBars
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.ui.FeatureDiagnosticsDialog
 import com.littlebridge.nudgey.widget.TideWidgetProvider
@@ -190,15 +203,17 @@ private val FloatingNavContentPadding = 92.dp
 private val FloatingNavSnackbarPadding = 88.dp
 
 @Composable
-fun NudgeyApp() {
+fun NudgeyApp(
+    initialFocusMinutes: Int? = null,
+    onInitialFocusConsumed: () -> Unit = {},
+) {
     val authRepository = koinInject<AuthRepository>()
     val featureFlags = koinInject<FeatureFlags>()
+    val appHealthController = koinInject<AppHealthController>()
     val analytics = koinInject<AnalyticsService>()
     val crashReporter = koinInject<CrashReporter>()
     val syncCoordinator = koinInject<SyncCoordinator>()
-    val systemBarsAppearance = koinInject<SystemBarsAppearance>()
     val motionPreferences = koinInject<MotionPreferences>()
-    val reduceMotion by motionPreferences.reduceMotion.collectAsStateWithLifecycle()
     val hapticsEnabled by motionPreferences.hapticsEnabled.collectAsStateWithLifecycle()
     val posture = rememberNudgeyPosture()
     val contentRepository = koinInject<ActivityContentRepository>()
@@ -231,49 +246,33 @@ fun NudgeyApp() {
     val authState by authRepository.authState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val remoteRefreshScope = rememberCoroutineScope()
-    var lastRemoteRefreshAt by remember { mutableLongStateOf(0L) }
-    var backendDegraded by remember { mutableStateOf(false) }
+    val backendDegraded by appHealthController.backendDegraded.collectAsStateWithLifecycle()
     var healthRetrying by remember { mutableStateOf(false) }
     var wasOnline by remember { mutableStateOf(isOnline) }
-
-    suspend fun refreshRemoteState(force: Boolean) {
-        val now = SystemClock.elapsedRealtime()
-        if (!force && now - lastRemoteRefreshAt < REMOTE_REFRESH_MIN_INTERVAL_MS) return
-        lastRemoteRefreshAt = now
-        val remoteContent = featureFlags.isEnabled(Feature.CONTENT_REMOTE)
-        val flagsResult = runCatching { featureFlags.refresh() }.getOrNull()
-        // Server-driven content: keep the cached snapshot when a fetch fails.
-        val activityContentOk = runCatching { contentRepository.refresh() }.getOrDefault(false)
-        updatePolicyRepository.refresh()
-        maintenanceRepository.refresh()
-        val staticContentOk = runCatching { staticContentRepository.refresh() }.getOrDefault(false)
-        if (isOnline) {
-            backendDegraded = flagsResult == null ||
-                flagsResult is ConfigRefreshResult.Failed ||
-                (remoteContent && (!activityContentOk || !staticContentOk))
-        }
-    }
 
     LaunchedEffect(Unit) {
         authRepository.restore()
         analytics.logEvent("app_open")
-        refreshRemoteState(force = true)
+        appHealthController.refresh(force = true, isOnline = isOnline)
     }
 
     LaunchedEffect(isOnline) {
         if (isOnline && !wasOnline) {
             // Coming back online: refresh immediately and flush queued work
             // instead of waiting for the next resume or periodic sync.
-            remoteRefreshScope.launch { refreshRemoteState(force = true) }
+            remoteRefreshScope.launch { appHealthController.refresh(force = true, isOnline = isOnline) }
             syncCoordinator.requestSync()
         }
         wasOnline = isOnline
     }
 
+    val currentOnline = rememberUpdatedState(isOnline)
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                remoteRefreshScope.launch { refreshRemoteState(force = false) }
+                remoteRefreshScope.launch {
+                    appHealthController.refresh(force = false, isOnline = currentOnline.value)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -286,8 +285,6 @@ fun NudgeyApp() {
         crashReporter.setUserId(userId)
         if (authState is AuthState.Authenticated) {
             syncCoordinator.start()
-        } else if (authState is AuthState.Unauthenticated) {
-            systemBarsAppearance.setDarkSurface(true)
         }
     }
 
@@ -299,7 +296,7 @@ fun NudgeyApp() {
             healthRetrying = true
             remoteRefreshScope.launch {
                 try {
-                    refreshRemoteState(force = true)
+                    appHealthController.refresh(force = true, isOnline = isOnline)
                     syncCoordinator.syncNow()
                 } finally {
                     healthRetrying = false
@@ -326,7 +323,6 @@ fun NudgeyApp() {
     }
 
     CompositionLocalProvider(
-        LocalReduceMotion provides reduceMotion,
         LocalHapticsEnabled provides hapticsEnabled,
         LocalNudgeyAppHealth provides appHealth,
         LocalScreenReaderActive provides screenReaderActive,
@@ -337,7 +333,10 @@ fun NudgeyApp() {
             AuthState.Unauthenticated -> LoginScreen(
                 onRequestGoogleIdToken = { googleSignInClient.idToken() },
             )
-            is AuthState.Authenticated -> MainScaffold()
+            is AuthState.Authenticated -> MainScaffold(
+                initialFocusMinutes = initialFocusMinutes,
+                onInitialFocusConsumed = onInitialFocusConsumed,
+            )
         }
     }
 }
@@ -349,18 +348,23 @@ fun NudgeyApp() {
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun MainScaffold() {
+private fun MainScaffold(
+    initialFocusMinutes: Int? = null,
+    onInitialFocusConsumed: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val navBackdrop = rememberLayerBackdrop()
-    val navReduceMotion = LocalReduceMotion.current
+    val navReduceMotion = rememberReduceMotion()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val canNavigateBack = navController.previousBackStackEntry != null
     var progressDeepLink by remember { mutableStateOf<ProgressDeepLink?>(null) }
     var settingsDeepLinkRow by remember { mutableStateOf<String?>(null) }
     var showFeatureDiagnostics by remember { mutableStateOf(false) }
+    var initialFocusHandled by rememberSaveable { mutableStateOf(false) }
 
     val deepLinkController = koinInject<DeepLinkController>()
+    val appRouteGate = koinInject<AppRouteGate>()
     val deepLinkTarget by deepLinkController.pending.collectAsStateWithLifecycle()
     val featureFlags = koinInject<FeatureFlags>()
     val flagSnapshot by featureFlags.snapshot.collectAsStateWithLifecycle()
@@ -372,6 +376,13 @@ private fun MainScaffold() {
     val activitiesEnabled = flagSnapshot.isEnabled(Feature.ACTIVITIES)
     val notificationsEnabled = flagSnapshot.isEnabled(Feature.NOTIFICATIONS)
     val appGateEnabled = flagSnapshot.isEnabled(Feature.APP_GATE)
+    val notificationHistory = koinInject<NotificationHistoryRepository>()
+    val notificationHistoryItems by remember(notificationHistory) {
+        notificationHistory.observeAll()
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val notificationUnreadCount = remember(notificationHistoryItems) {
+        notificationHistoryItems.count { !it.read }
+    }
     val focusRepository = koinInject<FocusRepository>()
     val focusStartRequests = koinInject<FocusStartRequests>()
     val appGateRepository = koinInject<AppGateRepository>()
@@ -397,7 +408,6 @@ private fun MainScaffold() {
     val accountLifecycle = koinInject<AccountLifecycleManager>()
     val focusClock = koinInject<FocusSessionClock>()
     val focusSystemController = koinInject<FocusSystemController>()
-    val systemBarsAppearance = koinInject<SystemBarsAppearance>()
     val contentRepository = koinInject<ActivityContentRepository>()
     val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
     val staticContentRepository = koinInject<StaticContentRepository>()
@@ -405,11 +415,20 @@ private fun MainScaffold() {
         focusRepository.observeCompletedSessions()
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val focusTodayEpochDay = focusClock.localEpochDay()
-    val focusStats = remember(completedFocusSessions, focusTodayEpochDay) {
-        FocusStatsCalculator.calculate(completedFocusSessions, focusTodayEpochDay)
+    val dispatchers = koinInject<AppDispatchers>()
+    var focusStats by remember {
+        mutableStateOf(FocusStatsCalculator.calculate(emptyList(), focusTodayEpochDay))
     }
-    val bestStreakDays = remember(completedFocusSessions) {
-        FocusStatsCalculator.longestStreak(completedFocusSessions)
+    var bestStreakDays by remember { mutableIntStateOf(0) }
+    LaunchedEffect(completedFocusSessions, focusTodayEpochDay) {
+        val sessions = completedFocusSessions
+        val day = focusTodayEpochDay
+        val (stats, streak) = withContext(dispatchers.default) {
+            FocusStatsCalculator.calculate(sessions, day) to
+                FocusStatsCalculator.longestStreak(sessions)
+        }
+        focusStats = stats
+        bestStreakDays = streak
     }
     var dndAccessGranted by remember {
         mutableStateOf(focusSystemController.canSilenceNotifications())
@@ -429,8 +448,10 @@ private fun MainScaffold() {
             streakDays = focusStats.streakDays,
             focusMinutesToday = focusStats.minutesToday,
         )
-        TideWidgetStore.save(widgetContext, snapshot)
-        TideWidgetProvider.refresh(widgetContext)
+        withContext(dispatchers.io) {
+            TideWidgetStore.save(widgetContext, snapshot)
+            TideWidgetProvider.refresh(widgetContext)
+        }
     }
     LaunchedEffect(currentRoute) {
         if (currentRoute == AppRoute.Home.route) {
@@ -483,6 +504,7 @@ private fun MainScaffold() {
         enabledAppGateRules.map { it.appLabel }
     }
     val comingSoonMessage = stringResource(Res.string.home_coming_soon)
+    val avatarSaveFailedMessage = stringResource(Res.string.settings_avatar_save_failed)
     val allCaughtUpMessage = stringResource(Res.string.home_all_caught_up)
     val exportFailedMessage = stringResource(Res.string.settings_export_failed)
     val dataDeletedMessage = stringResource(Res.string.settings_data_deleted)
@@ -500,7 +522,12 @@ private fun MainScaffold() {
             val userId = (authRepository.authState.value as? AuthState.Authenticated)
                 ?.session?.user?.id
             if (!userId.isNullOrBlank()) {
-                scope.launch { profileAvatarStore.save(userId, uri.toString()) }
+                scope.launch {
+                    val saved = profileAvatarStore.save(userId, uri.toString())
+                    if (saved == null) {
+                        snackbarHostState.showSnackbar(avatarSaveFailedMessage)
+                    }
+                }
             }
         }
     }
@@ -513,56 +540,21 @@ private fun MainScaffold() {
         context.startActivity(Intent.createChooser(send, title))
     }
 
-    var csvExportContent by remember { mutableStateOf<String?>(null) }
-    val csvExportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv"),
-    ) { uri ->
-        val content = csvExportContent
-        if (uri != null && content != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(content) }
-            }.onFailure {
-                scope.launch { snackbarHostState.showSnackbar(exportFailedMessage) }
-            }
-        }
-        csvExportContent = null
-    }
-    var importContent by remember { mutableStateOf<String?>(null) }
-    var importPreview by remember { mutableStateOf<CsvImportPreview?>(null) }
-    var importResult by remember { mutableStateOf<CsvImportResult?>(null) }
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val text = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    }.getOrNull()
-                }
-                if (text == null) {
-                    snackbarHostState.showSnackbar(exportFailedMessage)
-                } else {
-                    importContent = text
-                    importPreview = withContext(Dispatchers.IO) { userDataManager.previewImport(text) }
-                }
-            }
-        }
-    }
-    val importDoneText = importResult?.let { result ->
-        stringResource(
-            Res.string.settings_import_done,
-            result.importedSessions,
-            result.importedReflections,
-            result.skippedDuplicates,
-        )
-    }
-    LaunchedEffect(importDoneText) {
-        if (!importDoneText.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(importDoneText)
-            importResult = null
-        }
-    }
+    val accountTransfer = rememberAccountTransferController(
+        userDataManager = userDataManager,
+        exportManager = exportManager,
+        accountLifecycle = accountLifecycle,
+        authRepository = authRepository,
+        profileAvatarStore = profileAvatarStore,
+        scope = scope,
+        snackbarHostState = snackbarHostState,
+        exportFailedMessage = exportFailedMessage,
+        exportShareTitle = exportShareTitle,
+        dataDeletedMessage = dataDeletedMessage,
+        accountDeletedMessage = accountDeletedMessage,
+        accountDeleteFailedMessage = accountDeleteFailedMessage,
+        shareActivity = shareActivity,
+    )
 
     val configuration = LocalConfiguration.current
     val dateLocale = configuration.locales[0]
@@ -571,15 +563,9 @@ private fun MainScaffold() {
             .format(DateTimeFormatter.ofPattern("EEEE, MMM d", dateLocale))
             .uppercase(dateLocale)
     }
-    val greeting = stringResource(
-        when (LocalTime.now().hour) {
-            in 5..11 -> Res.string.home_greeting_morning
-            in 12..16 -> Res.string.home_greeting_afternoon
-            else -> Res.string.home_greeting_evening
-        },
-    )
+    val greeting = stringResource(greetingResourceFor(LocalTime.now().hour))
 
-    val onboardingGoal = remember(context) { OnboardingPreferences.goal(context) }
+    var onboardingGoal by remember { mutableStateOf(OnboardingPreferences.goal(context)) }
     var todayDismissedEpochDay by remember {
         mutableLongStateOf(OnboardingPreferences.todayDismissedEpochDay(context))
     }
@@ -603,20 +589,14 @@ private fun MainScaffold() {
     }
     val startRoute = enabledRoutes.first()
 
-    fun navigateToTopLevel(route: String) {
-        navController.navigate(route) {
-            popUpTo(navController.graph.startDestinationId) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
-
-    LaunchedEffect(deepLinkTarget, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled) {
-        val target = deepLinkTarget ?: return@LaunchedEffect
-        val allowed = when (target.route) {
+    fun isRouteAllowed(route: String): Boolean = when {
+        route.startsWith("mission/") -> missionsEnabled
+        route.startsWith("activities") -> activitiesEnabled
+        else -> when (route) {
             AppRoute.Home.route -> homeEnabled
             AppRoute.Today.route -> todayAvailable
             AppRoute.Settings.route -> settingsEnabled
+            AppRoute.GuestUpgrade.route -> settingsEnabled
             AppRoute.Focus.route -> focusEnabled
             AppRoute.FocusSettings.route -> settingsEnabled && focusEnabled
             AppRoute.Profile.route -> settingsEnabled
@@ -625,11 +605,63 @@ private fun MainScaffold() {
             AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
             AppRoute.Missions.route -> missionsEnabled
             AppRoute.Progress.route -> progressEnabled
-            AppRoute.ActivityLanding.route -> activitiesEnabled
-            AppRoute.ActivitiesAll.route -> activitiesEnabled
             AppRoute.Notifications.route -> notificationsEnabled
             else -> false
         }
+    }
+
+    LaunchedEffect(
+        homeEnabled,
+        todayAvailable,
+        settingsEnabled,
+        focusEnabled,
+        missionsEnabled,
+        progressEnabled,
+        activitiesEnabled,
+        notificationsEnabled,
+        appGateEnabled,
+    ) {
+        appRouteGate.update { route -> isRouteAllowed(route) }
+    }
+
+    // A goal chosen during onboarding can ask the shell to open Focus with a
+    // recommended length. Wait until Focus is actually on screen before emitting
+    // the request: FocusStartRequests is not replayed, so emitting earlier would
+    // silently drop the very first session.
+    LaunchedEffect(initialFocusMinutes, currentRoute, focusEnabled) {
+        val minutes = initialFocusMinutes ?: return@LaunchedEffect
+        if (initialFocusHandled) return@LaunchedEffect
+        if (!focusEnabled) {
+            initialFocusHandled = true
+            onInitialFocusConsumed()
+            return@LaunchedEffect
+        }
+        if (currentRoute == AppRoute.Focus.route) {
+            focusStartRequests.requestStart(minutes)
+            initialFocusHandled = true
+            onInitialFocusConsumed()
+        } else {
+            navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+        }
+    }
+
+    fun navigateToTopLevel(route: String) {
+        if (route == navController.graph.startDestinationRoute) {
+            // Returning to the start destination: popUpTo(start)+restoreState is
+            // a no-op when the target IS the start destination, so pop explicitly.
+            navController.popBackStack(route, inclusive = false)
+        } else {
+            navController.navigate(route) {
+                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
+    LaunchedEffect(deepLinkTarget, homeEnabled, todayAvailable, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled, appGateEnabled) {
+        val target = deepLinkTarget ?: return@LaunchedEffect
+        val allowed = isRouteAllowed(target.route)
         if (allowed) {
             if (target.route == AppRoute.Progress.route) {
                 progressDeepLink = when (target.arguments["destination"]) {
@@ -646,48 +678,9 @@ private fun MainScaffold() {
         deepLinkController.consume()
     }
 
-    LaunchedEffect(currentRoute) {
-        systemBarsAppearance.setDarkSurface(
-            currentRoute == AppRoute.Home.route ||
-                currentRoute == AppRoute.Today.route ||
-                currentRoute == AppRoute.Settings.route ||
-                currentRoute == AppRoute.GuestUpgrade.route ||
-                currentRoute == AppRoute.FocusSettings.route ||
-                currentRoute == AppRoute.Focus.route ||
-                currentRoute == AppRoute.Profile.route ||
-                currentRoute == AppRoute.Journal.route ||
-                currentRoute == AppRoute.Help.route ||
-                currentRoute == AppRoute.AppLimits.route ||
-                currentRoute == AppRoute.Missions.route ||
-                currentRoute == AppRoute.Progress.route ||
-                currentRoute?.startsWith("mission/") == true ||
-                currentRoute?.startsWith("activities") == true ||
-                currentRoute == AppRoute.Notifications.route,
-        )
-    }
-
-    LaunchedEffect(currentRoute, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled) {
+    LaunchedEffect(currentRoute, homeEnabled, todayAvailable, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled, appGateEnabled, startRoute) {
         if (currentRoute == null) return@LaunchedEffect
-        val allowed = when {
-            currentRoute.startsWith("mission/") -> missionsEnabled
-            currentRoute.startsWith("activities") -> activitiesEnabled
-            currentRoute == AppRoute.Notifications.route -> notificationsEnabled
-            else -> when (currentRoute) {
-                AppRoute.Home.route -> homeEnabled
-                AppRoute.Today.route -> todayAvailable
-                AppRoute.Settings.route -> settingsEnabled
-                AppRoute.GuestUpgrade.route -> settingsEnabled
-                AppRoute.Focus.route -> focusEnabled
-                AppRoute.FocusSettings.route -> settingsEnabled && focusEnabled
-                AppRoute.Profile.route -> settingsEnabled
-                AppRoute.Journal.route -> settingsEnabled
-                AppRoute.Help.route -> settingsEnabled
-                AppRoute.AppLimits.route -> appGateEnabled && settingsEnabled
-                AppRoute.Missions.route -> missionsEnabled
-                AppRoute.Progress.route -> progressEnabled
-                else -> false
-            }
-        }
+        val allowed = isRouteAllowed(currentRoute)
         if (!allowed) {
             navController.navigate(startRoute) {
                 popUpTo(0) { inclusive = true }
@@ -704,6 +697,10 @@ private fun MainScaffold() {
                     label = stringResource(Res.string.nav_home),
                     icon = Icons.Filled.Home,
                     route = AppRoute.Home.route,
+                    // Home owns the notification entry point. Keep the unread
+                    // count visible in both the bottom bar and the wide rail.
+                    badgeCount = if (notificationsEnabled) notificationUnreadCount else 0,
+                    badgeContentDescription = stringResource(Res.string.notifications_unread),
                 ),
             )
         }
@@ -765,6 +762,18 @@ private fun MainScaffold() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            // Shell-owned so the health banner stays put while destinations scroll.
+            NudgeyGlobalStatusBanner(
+                modifier = Modifier
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                        ),
+                    )
+                    .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
+            )
+        },
         floatingActionButton = {
             if (BuildConfig.DEBUG && currentRoute == AppRoute.Settings.route) {
                 FloatingActionButton(
@@ -795,7 +804,7 @@ private fun MainScaffold() {
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            val wide = maxWidth > maxHeight && maxWidth >= 700.dp
+            val wide = maxWidth > maxHeight && maxWidth >= WideNavigationMinWidth
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -839,7 +848,6 @@ private fun MainScaffold() {
                     },
                 ) {
                 composable(AppRoute.Home.route) {
-                    FocusSystemBars()
                     val checkInViewModel: HomeCheckInViewModel = koinViewModel()
                     val checkInState by checkInViewModel.state.collectAsStateWithLifecycle()
                     val sharedTransition = NudgeySharedTransition(sharedScope, this)
@@ -857,6 +865,7 @@ private fun MainScaffold() {
                         onCheckIn = checkInViewModel::checkIn,
                         bestStreakDays = bestStreakDays,
                         bottomContentPadding = contentBottomPadding,
+                        unreadCount = if (notificationsEnabled) notificationUnreadCount else 0,
                         onNotificationsClick = {
                             if (notificationsEnabled) {
                                 navController.navigate(AppRoute.Notifications.route) {
@@ -869,6 +878,8 @@ private fun MainScaffold() {
                         onProfileClick = {
                             if (settingsEnabled) {
                                 navController.navigate(AppRoute.Profile.route) { launchSingleTop = true }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
                         onStartFocus = {
@@ -896,6 +907,7 @@ private fun MainScaffold() {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
+                        appLimitsEnabled = appGateEnabled,
                         appLimitsCount = if (appGateActive) enabledAppGateRules.size else 0,
                         appLimitsRemainingMinutes = appLimitsRemainingMinutes,
                         appLimitsTotalMinutes = appLimitsTotalMinutes,
@@ -908,7 +920,6 @@ private fun MainScaffold() {
                     )
                 }
                 composable(AppRoute.Today.route) {
-                    FocusSystemBars()
                     val activeGoal = onboardingGoal ?: return@composable
                     val checkInViewModel: HomeCheckInViewModel = koinViewModel()
                     val checkInState by checkInViewModel.state.collectAsStateWithLifecycle()
@@ -920,8 +931,9 @@ private fun MainScaffold() {
                         dailyGoalSessions = focusDailyGoal,
                         streakDays = focusStats.streakDays,
                         dateLabel = dateLabel,
-                        missionTitle = nextMission?.let { missionProgressTitle(it) },
-                        missionDescription = nextMission?.let { missionProgressDescription(it) },
+                        missionTitle = if (missionsEnabled) nextMission?.let { missionProgressTitle(it) } else null,
+                        missionDescription = if (missionsEnabled) nextMission?.let { missionProgressDescription(it) } else null,
+                        onCheckIn = checkInViewModel::checkIn,
                         onStartFocus = { minutes ->
                             if (focusEnabled) {
                                 focusStartRequests.requestStart(minutes)
@@ -945,21 +957,29 @@ private fun MainScaffold() {
                                 navController.navigate(AppRoute.MissionDetail.path(id)) {
                                     launchSingleTop = true
                                 }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
                         onDismiss = {
-                            OnboardingPreferences.dismissToday(context, focusTodayEpochDay)
-                            todayDismissedEpochDay = focusTodayEpochDay
-                            navController.navigate(AppRoute.Home.route) {
-                                popUpTo(AppRoute.Today.route) { inclusive = true }
-                                launchSingleTop = true
+                            val target = enabledRoutes.firstOrNull { it != AppRoute.Today.route }
+                            if (target != null) {
+                                OnboardingPreferences.dismissToday(context, focusTodayEpochDay)
+                                todayDismissedEpochDay = focusTodayEpochDay
+                                navController.navigate(target) {
+                                    popUpTo(AppRoute.Today.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            } else {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(comingSoonMessage)
+                                }
                             }
                         },
                         bottomContentPadding = contentBottomPadding,
                     )
                 }
                 composable(AppRoute.Notifications.route) {
-                    FocusSystemBars()
                     var selectedNotificationId by rememberSaveable { mutableStateOf<String?>(null) }
                     var notificationsTwoPane by remember { mutableStateOf(false) }
                     BackHandler(enabled = !canNavigateBack) {
@@ -973,6 +993,7 @@ private fun MainScaffold() {
                         selectedNotificationId = null
                     }
                     NotificationsScreen(
+                        bottomContentPadding = FloatingNavContentPadding,
                         selectedNotificationId = selectedNotificationId,
                         onSelectedNotificationChange = { selectedNotificationId = it },
                         onTwoPaneChange = { notificationsTwoPane = it },
@@ -990,6 +1011,8 @@ private fun MainScaffold() {
                                         ) {
                                             launchSingleTop = true
                                         }
+                                    } else {
+                                        scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                                     }
                                 }
                                 NotificationAction.OpenActivityLanding -> {
@@ -997,6 +1020,8 @@ private fun MainScaffold() {
                                         navController.navigate(AppRoute.ActivityLanding.route) {
                                             launchSingleTop = true
                                         }
+                                    } else {
+                                        scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                                     }
                                 }
                                 NotificationAction.OpenFocus -> {
@@ -1013,6 +1038,8 @@ private fun MainScaffold() {
                                         navController.navigate(AppRoute.Progress.route) {
                                             launchSingleTop = true
                                         }
+                                    } else {
+                                        scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                                     }
                                 }
                                 NotificationAction.None -> Unit
@@ -1023,12 +1050,13 @@ private fun MainScaffold() {
                                 navController.navigate(AppRoute.ActivityDetail.path(activityId)) {
                                     launchSingleTop = true
                                 }
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
                     )
                 }
                 composable(AppRoute.GuestUpgrade.route) {
-                    FocusSystemBars()
                     BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
@@ -1049,15 +1077,9 @@ private fun MainScaffold() {
                     )
                 }
                 composable(AppRoute.Settings.route) {
-                    FocusSystemBars()
                     SettingsScreen(
                         // SettingsPage adds the navigation-bar inset itself.
                         bottomContentPadding = FloatingNavContentPadding,
-                        onBack = {
-                            if (!navController.popBackStack()) {
-                                navController.navigate(startRoute) { launchSingleTop = true }
-                            }
-                        },
                         onFocusModeClick = {
                             navController.navigate(AppRoute.FocusSettings.route) {
                                 launchSingleTop = true
@@ -1078,83 +1100,36 @@ private fun MainScaffold() {
                             navController.navigate(AppRoute.Help.route) { launchSingleTop = true }
                         },
                         appLimitsEnabled = appGateEnabled,
+                        appLimitsCount = if (appGateEnabled) enabledAppGateRules.size else 0,
                         onAppLimitsClick = {
                             navController.navigate(AppRoute.AppLimits.route) { launchSingleTop = true }
                         },
-                        onExportData = {
-                            scope.launch {
-                                val json = runCatching { exportManager.combinedExport() }.getOrNull()
-                                if (json != null) {
-                                    shareActivity(exportShareTitle, json)
-                                } else {
-                                    snackbarHostState.showSnackbar(exportFailedMessage)
-                                }
-                            }
-                        },
-                        onExportCsv = {
-                            scope.launch {
-                                csvExportContent = withContext(Dispatchers.IO) {
-                                    userDataManager.exportCsv()
-                                }
-                                csvExportLauncher.launch("nudgey-sessions.csv")
-                            }
-                        },
-                        onImportData = {
-                            importLauncher.launch(
-                                arrayOf(
-                                    "text/csv",
-                                    "text/comma-separated-values",
-                                    "application/json",
-                                    "text/plain",
-                                ),
-                            )
-                        },
-                        importPreview = importPreview,
-                        onConfirmImport = {
-                            val content = importContent
-                            if (content != null) {
-                                scope.launch {
-                                    importPreview = null
-                                    importContent = null
-                                    importResult = withContext(Dispatchers.IO) {
-                                        userDataManager.importData(content)
-                                    }
-                                }
-                            }
-                        },
-                        onCancelImport = {
-                            importPreview = null
-                            importContent = null
-                        },
-                        onDeleteData = {
-                            scope.launch {
-                                runCatching { userDataManager.deleteAll() }
-                                    .onSuccess { snackbarHostState.showSnackbar(dataDeletedMessage) }
-                                    .onFailure { snackbarHostState.showSnackbar(exportFailedMessage) }
-                            }
-                        },
-                        onDeleteAccount = {
-                            val userId = (authRepository.authState.value as? AuthState.Authenticated)
-                                ?.session?.user?.id
-                            scope.launch {
-                                accountLifecycle.deleteAccount("Deleted from Settings")
-                                    .onSuccess {
-                                        userId?.let { profileAvatarStore.clear(it) }
-                                        snackbarHostState.showSnackbar(accountDeletedMessage)
-                                    }
-                                    .onFailure { snackbarHostState.showSnackbar(accountDeleteFailedMessage) }
-                            }
-                        },
+                        onExportData = accountTransfer.onExportData,
+                        onExportCsv = accountTransfer.onExportCsv,
+                        onImportData = accountTransfer.onImportData,
+                        importPreview = accountTransfer.importPreview,
+                        importing = accountTransfer.importing,
+                        onConfirmImport = accountTransfer.onConfirmImport,
+                        onCancelImport = accountTransfer.onCancelImport,
+                        onDeleteData = accountTransfer.onDeleteData,
+                        onDeleteAccount = accountTransfer.onDeleteAccount,
                         onUpgradeGuest = {
                             navController.navigate(AppRoute.GuestUpgrade.route) {
                                 launchSingleTop = true
                             }
                         },
+                        onboardingGoal = onboardingGoal,
+                        onGoalChange = { goal ->
+                            OnboardingPreferences.setGoal(context, goal)
+                            onboardingGoal = goal
+                        },
+                        streakDays = focusStats.streakDays,
+                        sessionsToday = focusStats.sessionsToday,
+                        bestStreakDays = bestStreakDays,
                         onSimulateDeepLink = deepLinkController::handle,
                     )
                 }
                 composable(AppRoute.Profile.route) {
-                    FocusSystemBars()
                     BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
@@ -1219,7 +1194,6 @@ private fun MainScaffold() {
                     )
                 }
                 composable(AppRoute.Missions.route) {
-                    FocusSystemBars()
                     BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(startRoute) { launchSingleTop = true }
@@ -1228,11 +1202,6 @@ private fun MainScaffold() {
                     MissionsScreen(
                         // MissionsPage adds the navigation-bar inset itself.
                         bottomContentPadding = FloatingNavContentPadding,
-                        onBack = {
-                            if (!navController.popBackStack()) {
-                                navController.navigate(startRoute) { launchSingleTop = true }
-                            }
-                        },
                         onMissionClick = { missionId ->
                             navController.navigate(AppRoute.MissionDetail.path(missionId)) {
                                 launchSingleTop = true
@@ -1241,7 +1210,6 @@ private fun MainScaffold() {
                     )
                 }
                 composable(AppRoute.Progress.route) {
-                    FocusSystemBars()
                     ProgressScreen(
                         contentBottomPadding = contentBottomPadding,
                         deepLinkDestination = progressDeepLink,
@@ -1269,7 +1237,6 @@ private fun MainScaffold() {
                     route = AppRoute.MissionDetail.route,
                     arguments = listOf(navArgument("missionId") { type = NavType.StringType }),
                 ) { entry ->
-                    FocusSystemBars()
                     BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Missions.route) { launchSingleTop = true }
@@ -1292,7 +1259,6 @@ private fun MainScaffold() {
                     )
                 }
                 composable(AppRoute.FocusSettings.route) {
-                    FocusSystemBars()
                     BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
                             navController.navigate(AppRoute.Settings.route) { launchSingleTop = true }
@@ -1307,7 +1273,6 @@ private fun MainScaffold() {
                     )
                 }
                 composable(AppRoute.ActivityLanding.route) {
-                    FocusSystemBars()
                     val sharedTransition = NudgeySharedTransition(sharedScope, this)
                     BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
@@ -1334,7 +1299,6 @@ private fun MainScaffold() {
                     )
                 }
                 composable(AppRoute.ActivitiesAll.route) {
-                    FocusSystemBars()
                     val sharedTransition = NudgeySharedTransition(sharedScope, this)
                     BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
@@ -1359,7 +1323,6 @@ private fun MainScaffold() {
                     route = AppRoute.ActivityDetail.route,
                     arguments = listOf(navArgument("activityId") { type = NavType.StringType }),
                 ) { entry ->
-                    FocusSystemBars()
                     val sharedTransition = NudgeySharedTransition(sharedScope, this)
                     BackHandler(enabled = !canNavigateBack) {
                         if (!navController.popBackStack()) {
@@ -1386,7 +1349,6 @@ private fun MainScaffold() {
                     route = AppRoute.ActivitySession.route,
                     arguments = listOf(navArgument("activityId") { type = NavType.StringType }),
                 ) { entry ->
-                    FocusSystemBars()
                     val activityId = entry.arguments?.getString("activityId")
                     val sessionViewModel: ActivitySessionViewModel = koinViewModel()
                     BackHandler { sessionViewModel.requestEnd() }
@@ -1419,7 +1381,6 @@ private fun MainScaffold() {
                         navArgument("sessionId") { type = NavType.StringType },
                     ),
                 ) { entry ->
-                    FocusSystemBars()
                     val activityId = entry.arguments?.getString("activityId")
                     val sessionId = entry.arguments?.getString("sessionId")
                     val completionViewModel: ActivityCompletionViewModel = koinViewModel()
@@ -1448,7 +1409,6 @@ private fun MainScaffold() {
                 composable(AppRoute.Focus.route) {
                     val focusViewModel: FocusViewModel = koinViewModel()
                     val focusState by focusViewModel.uiState.collectAsStateWithLifecycle()
-                    FocusSystemBars()
                     // Only intercept back while a session is live, where ending
                     // needs confirmation. An idle Focus screen lets the system
                     // run the predictive-back preview into Home.
@@ -1526,7 +1486,7 @@ private fun NoFeaturesEnabled() {
                 textAlign = TextAlign.Center,
             )
             Button(
-                onClick = { featureFlags.clearOverrides() },
+                onClick = { featureFlags.resetAll() },
                 modifier = Modifier.padding(top = NudgeySpacing.Large),
             ) {
                 Text(stringResource(Res.string.reset_feature_overrides))

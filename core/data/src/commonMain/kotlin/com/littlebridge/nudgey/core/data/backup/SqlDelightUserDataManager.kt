@@ -7,6 +7,7 @@ import com.littlebridge.nudgey.core.domain.backup.CsvBackupSession
 import com.littlebridge.nudgey.core.domain.backup.CsvImportIssue
 import com.littlebridge.nudgey.core.domain.backup.CsvImportPreview
 import com.littlebridge.nudgey.core.domain.backup.CsvImportResult
+import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
 import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
 import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
@@ -206,6 +207,10 @@ class SqlDelightUserDataManager(
         }
 
     override suspend fun deleteAll(): Unit = withContext(dispatchers.io) {
+        // A live session or foreground service can still insert a completion or
+        // usage row after this wipe. Stop and join every such owner first so no
+        // write can land after the transaction below.
+        LiveSessionRegistry.stopAll()
         database.transaction {
             database.focusQueries.deleteAllActive()
             database.focusQueries.deleteAllCompleted()

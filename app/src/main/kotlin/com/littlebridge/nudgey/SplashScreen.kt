@@ -18,7 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,9 +34,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.component.ForestAmbientFireflies
+import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
-import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
@@ -53,10 +56,20 @@ fun NudgeySplashScreen(
     modifier: Modifier = Modifier,
     animateReveal: Boolean = true,
 ) {
-    val reveal = remember(animateReveal) { Animatable(if (animateReveal) 0f else 1f) }
-    val reduceMotion = rememberReduceMotion()
-    LaunchedEffect(animateReveal) {
-        if (animateReveal) {
+    val reduceMotion = LocalReduceMotion.current
+    // Persist that the reveal already ran so rotation recreates the mark at its
+    // final opacity instead of replaying the entrance.
+    var revealDone by rememberSaveable { mutableStateOf(false) }
+    val reveal = remember(animateReveal) {
+        Animatable(if (animateReveal && !revealDone && !reduceMotion) 0f else 1f)
+    }
+    LaunchedEffect(animateReveal, reduceMotion) {
+        if (!animateReveal) return@LaunchedEffect
+        if (reduceMotion) {
+            reveal.snapTo(1f)
+            revealDone = true
+        } else if (!revealDone) {
+            revealDone = true
             reveal.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(

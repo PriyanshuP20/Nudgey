@@ -1,7 +1,8 @@
 # Roadmap
 
-Updated 17 November 2026. Current implementation and verification details live in
-[`../../STATUS.md`](../../STATUS.md).
+Updated 29 November 2026. Current implementation and verification details live in
+[`../../STATUS.md`](../../STATUS.md); the dated product/UX findings are in
+[`../../reviews/2026-11-29-product-ux-audit.md`](../../reviews/2026-11-29-product-ux-audit.md).
 
 ## Current baseline
 
@@ -16,15 +17,39 @@ Implemented on Android:
 - Optional account sync, local outbox, WorkManager periodic sync
 - Live backend: content revisions, feature flags, update policy, account/sync/progress/export routes
 - English, Hindi, Spanish
-- 72 Android host tests and 5 backend integration tests passing
+- 1.1.0 development work: premium onboarding, goal-based Today code, Journal, focus sounds,
+  streak milestones, Ocean/Ocean Light onboarding art, themed goal step, App Limits v1
+- 72 Android host tests and 5 backend integration tests passing (21 Nov baseline; targeted suites
+  re-run 29 Nov)
 
-Not shipped:
+Not shipped / not live:
 
 - Runnable iOS app shell and iOS notification bridge
 - Server-side FCM delivery without a Firebase service account
-- Onboarding goal selection and a separate Today destination
-- Usage Access insights and app interruption experiments
-- Premium, backgrounds, widgets, cloud backup
+- Today is built but `Feature.TODAY` is off in the live config (rev 9); the goal is not editable and
+  Home does not use the goal plan
+- App Limits is built and live (`feature.app_gate=true`) but is beta; hard-gate/overlay lifecycle and
+  accessibility hardening are pending
+- Usage Access insights outside App Limits and app interruption experiments
+- Premium, backgrounds, cloud backup; the tide widget is shipped
+
+## Now — product/UX (2026-11-29 audit)
+
+The smallest coherent release is **“First Three”**; see the audit for evidence and trade-offs.
+
+1. Make the goal promise real: goal editor, goal-aware first session (10/15/25), Home uses the
+   goal-based plan; remove the Today tab (merge into Home) and the dismiss state.
+2. Make the guest truly local; create an anonymous/cloud identity only on explicit opt-in; do not
+   start sync before that.
+3. Frame progress weekly (3 sessions/week), not a 4/day ring; keep a daily target optional (1–2).
+4. Add one opt-in daily reminder after the first completed session, with permission at that moment.
+5. Move App Limits to beta: default NUDGE, sequential permissions, global off, honest PREVENT,
+   scrollable/modal overlay, reboot/DND/unknown-usage/permission-revocation fixes.
+6. Fix accessibility blockers: goal-step scroll/modal, Forest Back/CTA contrast, onboarding baked
+   English, overlay 200%/RTL/TalkBack.
+7. Remove dead surfaces (`HomeCheckInCard`, `TideGardenScreen`), reduce dialogs, and add
+   consent-gated activation/retention events.
+8. Update docs and status pages; keep the dated audit as the product source of truth.
 
 ## Now — post-launch hardening
 

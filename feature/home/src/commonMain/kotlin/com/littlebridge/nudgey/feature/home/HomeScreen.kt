@@ -1,16 +1,12 @@
 package com.littlebridge.nudgey.feature.home
 
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
+import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
+
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
-import androidx.compose.animation.core.tween
-import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassEffects
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.AnimatedVisibility
+import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -26,6 +22,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -113,7 +110,6 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyReadingMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedKeys
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -127,6 +123,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.WarmAmber
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
@@ -148,7 +145,7 @@ fun HomeScreen(
     dateLabel: String,
     greeting: String,
     sessionsToday: Int = 0,
-    dailyGoalSessions: Int = 4,
+    dailyGoalSessions: Int = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS,
     focusMinutesToday: Int = 0,
     streakDays: Int = 0,
     totalFocusSessions: Int = 0,
@@ -159,12 +156,14 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     sharedTransition: NudgeySharedTransition? = null,
     bottomContentPadding: Dp = 0.dp,
+    unreadCount: Int = 0,
     onNotificationsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onStartFocus: () -> Unit = {},
     onSeeAllActivities: () -> Unit = {},
     onActivityClick: (String) -> Unit = {},
     appLimitsCount: Int = 0,
+    appLimitsEnabled: Boolean = false,
     appLimitsRemainingMinutes: Int = 0,
     appLimitsTotalMinutes: Int = 0,
     appLimitsApps: List<String> = emptyList(),
@@ -182,27 +181,18 @@ fun HomeScreen(
 
     val homeBackdrop = rememberLayerBackdrop()
     val homeScroll = rememberScrollState()
-    val lowRam = LocalNudgeyLowRam.current
-    val scrolling by remember { derivedStateOf { homeScroll.isScrollInProgress } }
-    // Keep the live glass while scrolling on normal devices. The flat fallback
-    // is only a low-RAM performance mode, and it stays opaque rather than
-    // letting the cards look transparent.
-    val simplifyGlass = scrolling && lowRam
-    SideEffect { NudgeyGlassEffects.simplified = simplifyGlass }
-    DisposableEffect(Unit) {
-        onDispose { NudgeyGlassEffects.simplified = false }
-    }
+    // Glass fidelity and the ambient top art must be identical at rest and in
+    // motion. Scrolling must never flatten the cards into a flat fallback (which
+    // makes them read as transparent) nor fade the ambient animation out. Keep
+    // live backdrop sampling and the art at full opacity for the whole screen.
+    val simplifyGlass = false
 
+    CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     Box(modifier = modifier.fillMaxSize().background(theme.material.background)) {
         HomeBackdrop(
-            modifier = if (simplifyGlass) Modifier else Modifier.layerBackdrop(homeBackdrop),
+            modifier = Modifier.layerBackdrop(homeBackdrop),
         )
-        AnimatedVisibility(
-            visible = !scrolling,
-            enter = fadeIn(tween(280)),
-            exit = fadeOut(tween(140)),
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             NudgeyDeferredArt(modifier = Modifier.fillMaxSize()) {
                 OceanWaterLighting(modifier = Modifier.fillMaxSize())
                 OceanHomeAquarium(
@@ -216,8 +206,10 @@ fun HomeScreen(
             }
         }
 
+        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val wide = maxWidth > maxHeight && maxWidth >= 700.dp
+            val wide = maxWidth > maxHeight && maxWidth >= WideNavigationMinWidth
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -231,15 +223,13 @@ fun HomeScreen(
                     .padding(top = NudgeySpacing.Small, bottom = NudgeySpacing.XXLarge + bottomContentPadding)
                     .testTag("home_scroll"),
             ) {
-                NudgeyGlobalStatusBanner(
-                    modifier = Modifier.padding(bottom = NudgeySpacing.Small),
-                )
                 HomeHeader(
                     greeting = greeting,
                     sessionsToday = sessionsToday,
                     dailyGoalSessions = dailyGoalSessions,
                     backdrop = homeBackdrop,
                     sharedTransition = sharedTransition,
+                    unreadCount = unreadCount,
                     onNotificationsClick = onNotificationsClick,
                     onProfileClick = onProfileClick,
                 )
@@ -255,12 +245,12 @@ fun HomeScreen(
                         Column(modifier = Modifier.weight(1.1f)) {
                             HomeIntro(dateLabel = dateLabel)
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                            HomeCheckInCard(
-                                mood = checkInMood,
-                                onCheckIn = onCheckIn,
-                                backdrop = homeBackdrop,
+                            FocusCard(
+                                onStartFocus = onStartFocus,
+                                focusDurationMinutes = focusDurationMinutes,
+                                sharedTransition = sharedTransition,
                             )
-                            if (appLimitsCount > 0) {
+                            if (appLimitsEnabled) {
                                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                                 HomeAppLimitsCard(
                                     count = appLimitsCount,
@@ -269,14 +259,12 @@ fun HomeScreen(
                                     apps = appLimitsApps,
                                     onClick = onAppLimitsClick,
                                     backdrop = homeBackdrop,
+                                    showUsageStats = appLimitsCount > 0,
+                                    checkInMood = checkInMood,
+                                    sessionsToday = sessionsToday,
+                                    dailyGoalSessions = dailyGoalSessions,
                                 )
                             }
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                            FocusCard(
-                                onStartFocus = onStartFocus,
-                                focusDurationMinutes = focusDurationMinutes,
-                                sharedTransition = sharedTransition,
-                            )
                         }
                         Column(modifier = Modifier.weight(0.9f)) {
                             HomeStats(
@@ -307,23 +295,6 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     HomeIntro(dateLabel = dateLabel)
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                    HomeCheckInCard(
-                        mood = checkInMood,
-                        onCheckIn = onCheckIn,
-                        backdrop = homeBackdrop,
-                    )
-                    if (appLimitsCount > 0) {
-                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                        HomeAppLimitsCard(
-                            count = appLimitsCount,
-                            remainingMinutes = appLimitsRemainingMinutes,
-                            totalMinutes = appLimitsTotalMinutes,
-                            apps = appLimitsApps,
-                            onClick = onAppLimitsClick,
-                            backdrop = homeBackdrop,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(
                         onStartFocus = onStartFocus,
                         focusDurationMinutes = focusDurationMinutes,
@@ -335,6 +306,21 @@ fun HomeScreen(
                         streakDays = streakDays,
                         backdrop = homeBackdrop,
                     )
+                    if (appLimitsEnabled) {
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                        HomeAppLimitsCard(
+                            count = appLimitsCount,
+                            remainingMinutes = appLimitsRemainingMinutes,
+                            totalMinutes = appLimitsTotalMinutes,
+                            apps = appLimitsApps,
+                            onClick = onAppLimitsClick,
+                            backdrop = homeBackdrop,
+                            showUsageStats = appLimitsCount > 0,
+                            checkInMood = checkInMood,
+                            sessionsToday = sessionsToday,
+                            dailyGoalSessions = dailyGoalSessions,
+                        )
+                    }
                     if (showTideReset) {
                         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         TideResetCard(
@@ -355,6 +341,7 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
 }
 
@@ -448,7 +435,7 @@ private fun HomeMoodChip(
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(50)
+    val shape = NudgeyRadius.PillShape
     Box(
         modifier = Modifier
             .testTag(tag)
@@ -612,7 +599,7 @@ private fun TideResetCard(
             Box(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .background(palette.accent)
                     .clickable(onClick = onStart)
                     .testTag("home_tide_reset_start")
@@ -665,7 +652,7 @@ private fun HomeActivities(
             Row(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .testTag("home_see_all_activities")
                     .clickable(onClick = onSeeAll)
                     .padding(start = NudgeySpacing.Small),
@@ -841,6 +828,7 @@ private fun HomeHeader(
     dailyGoalSessions: Int,
     backdrop: Backdrop,
     sharedTransition: NudgeySharedTransition?,
+    unreadCount: Int = 0,
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
 ) {
@@ -862,6 +850,7 @@ private fun HomeHeader(
                 )
                 HomeHeaderActions(
                     backdrop = backdrop,
+                    unreadCount = unreadCount,
                     onNotificationsClick = onNotificationsClick,
                     onProfileClick = onProfileClick,
                 )
@@ -889,6 +878,7 @@ private fun HomeHeader(
             )
             HomeHeaderActions(
                 backdrop = backdrop,
+                unreadCount = unreadCount,
                 onNotificationsClick = onNotificationsClick,
                 onProfileClick = onProfileClick,
             )
@@ -899,15 +889,24 @@ private fun HomeHeader(
 @Composable
 private fun HomeHeaderActions(
     backdrop: Backdrop,
+    unreadCount: Int = 0,
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
+    val notificationsLabel = stringResource(Res.string.home_notifications)
+    val unreadLabel = stringResource(Res.string.nav_badge_unread, unreadCount)
+    val notificationsDescription = if (unreadCount > 0) {
+        "$notificationsLabel, $unreadLabel"
+    } else {
+        notificationsLabel
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
             NudgeyIconButton(
                 icon = Icons.Outlined.Notifications,
-                contentDescription = stringResource(Res.string.home_notifications),
+                contentDescription = notificationsDescription,
+                tooltip = notificationsLabel,
                 onClick = onNotificationsClick,
                 modifier = Modifier
                     .size(48.dp)
@@ -920,13 +919,15 @@ private fun HomeHeaderActions(
                     .border(1.dp, palette.glassBorderTop, CircleShape),
                 tint = palette.textHigh,
             )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(palette.danger),
-            )
+            if (unreadCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(palette.danger),
+                )
+            }
         }
         Spacer(modifier = Modifier.width(NudgeySpacing.Small))
         val profileLabel = stringResource(Res.string.home_profile)
@@ -1083,7 +1084,9 @@ private fun StartFocusButton(onClick: () -> Unit) {
     val haptics = rememberNudgeyHaptics()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    // Read in the graphicsLayer lambda, not in composition, so press frames
+    // redraw the layer without recomposing the labels and icons.
+    val scale = animateFloatAsState(
         targetValue = if (pressed) 0.98f else 1f,
         animationSpec = nudgeySpring(
             dampingRatio = NudgeyMotion.PressSpringDamping,
@@ -1091,33 +1094,24 @@ private fun StartFocusButton(onClick: () -> Unit) {
         ),
         label = "startFocusScale",
     )
-    val elevation by animateDpAsState(
-        targetValue = if (pressed) 2.dp else 7.dp,
-        animationSpec = nudgeySpring(),
-        label = "startFocusElevation",
-    )
-    Box(
+
+    // Elevation lives in a leaf: its per-frame reads recompose only the shell,
+    // while this caller's content slot stays untouched on animation frames.
+    FocusButtonShell(
+        pressed = pressed,
+        interaction = interaction,
         modifier = Modifier
             .fillMaxWidth()
             .height(54.dp)
             .testTag("home_start_focus")
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .shadow(elevation = elevation, shape = RoundedCornerShape(50), clip = false)
-            .clip(RoundedCornerShape(50))
-            .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
-            .nudgeyFocusRing(RoundedCornerShape(50))
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                onClick = {
-                    haptics.perform(NudgeyHaptic.TIMER_START)
-                    onClick()
-                },
-            ),
-        contentAlignment = Alignment.Center,
+                scaleX = scale.value
+                scaleY = scale.value
+            },
+        onClick = {
+            haptics.perform(NudgeyHaptic.TIMER_START)
+            onClick()
+        },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = NudgeySpacing.Small),
@@ -1154,6 +1148,41 @@ private fun StartFocusButton(onClick: () -> Unit) {
     }
 }
 
+/**
+ * Just the animated shell around the Start focus button. Keeping the elevation
+ * animation here bounds per-frame recomposition to this leaf; the content slot
+ * supplied by [StartFocusButton] is not re-composed when the shadow changes.
+ */
+@Composable
+private fun FocusButtonShell(
+    pressed: Boolean,
+    interaction: MutableInteractionSource,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val elevation by animateDpAsState(
+        targetValue = if (pressed) 2.dp else 7.dp,
+        animationSpec = nudgeySpring(),
+        label = "startFocusElevation",
+    )
+    Box(
+        modifier = modifier
+            .shadow(elevation = elevation, shape = NudgeyRadius.PillShape, clip = false)
+            .clip(NudgeyRadius.PillShape)
+            .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
+}
+
 @Composable
 private fun HeroChip(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
     val palette = nudgeyTheme().palette
@@ -1161,7 +1190,7 @@ private fun HeroChip(icon: ImageVector, text: String, modifier: Modifier = Modif
         modifier = modifier
             .heightIn(min = 36.dp)
             .nudgeyStaticGlass(
-                shape = RoundedCornerShape(50),
+                shape = NudgeyRadius.PillShape,
                 tintTop = palette.glassTintTop.copy(alpha = 0.58f),
                 tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
                 borderBrush = Brush.verticalGradient(
@@ -1260,7 +1289,7 @@ private fun StatCard(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textMid,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1391,6 +1420,7 @@ private fun ActivityCard(
     }
 }
 
+@Composable
 private fun Modifier.homeGlassCircle(
     backdrop: Backdrop,
     tintTop: Color,
@@ -1414,6 +1444,7 @@ private fun Modifier.homeGlassCircle(
     veilAlpha = 0f,
 )
 
+@Composable
 private fun Modifier.homeGlassCard(
     backdrop: Backdrop,
     shape: Shape,

@@ -1,15 +1,20 @@
 # Nudgey UI Inventory — Screens, States, Sheets & Dialogs
 
-**Date:** 22 November 2026
+**Date:** 29 November 2026
 **Method:** source scan of `app/`, `feature/`, `core/` (build outputs excluded). Counts are distinct user-facing composables/surfaces, not call sites.
+
+**2026-11-29 note:** App Limits added a route/screen; Today is implemented but gated by
+`Feature.TODAY` (off in the live config). The App Limits and audit findings are in
+[`../reviews/2026-11-29-product-ux-audit.md`](../reviews/2026-11-29-product-ux-audit.md).
 
 ## Summary
 
 | Category | Count |
 |---|---|
-| Navigation routes | **18** |
-| Active screen composables | **21** (18 routes + Login, Splash, Value Proposition) |
+| Navigation routes | **19** |
+| Active screen composables | **22** (19 routes + Login, Splash, Value Proposition) |
 | Unused screen composable | **1** (`TideGardenScreen`) |
+| Unused screen-level composable | **1** (`HomeCheckInCard` — no call site) |
 | Explicit screen state holders | **14** (`*UiState` / `State`) |
 | Additional modal state machines | **4** (Settings 7, Progress 7, Focus permission 2, Update 2) |
 | Material bottom sheets | **0** |
@@ -18,12 +23,13 @@
 
 ## 1. Screens
 
-### Navigation destinations (18)
+### Navigation destinations (19)
 
 | Route | Screen | State holder |
 |---|---|---|
 | `home` | `HomeScreen` | local + `HomeCheckIn.State` |
-| `today` | `TodayScreen` | local |
+| `today` | `TodayScreen` (behind `Feature.TODAY`; off in live config) | local + `TodayPlan` |
+| `app-limits` | `AppLimitsScreen` (feature-flagged, live) | `AppLimitsUiState` |
 | `settings` | `SettingsScreen` | `SettingsUiState` |
 | `guest-upgrade` | `GuestUpgradeScreen` | reuses auth/guest state |
 | `focus` | `FocusScreen` | `FocusUiState` |

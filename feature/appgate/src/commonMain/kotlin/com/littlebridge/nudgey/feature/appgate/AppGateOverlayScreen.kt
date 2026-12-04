@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.appgate
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -25,8 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,21 +41,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
@@ -80,6 +84,7 @@ fun AppGateOverlayScreen(
 ) {
     val palette = nudgeyTheme().palette
     val reduceMotion = rememberReduceMotion()
+    val haptics = rememberNudgeyHaptics()
     var breathSeconds by remember(openPauseSeconds) {
         mutableIntStateOf(openPauseSeconds.coerceAtLeast(0))
     }
@@ -91,20 +96,52 @@ fun AppGateOverlayScreen(
             }
         }
     }
-    val breath = rememberInfiniteTransition(label = "appGateBreath")
-    val pulse by breath.animateFloat(
-        initialValue = 0.86f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.FocusGlow,
-                easing = NudgeyMotion.StandardEasing,
-            ),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "appGateBreathScale",
+    // Finite scale+fade entrance. nudgeyTween collapses to a snap when the user
+    // asked for reduced motion, so there is no motion to perceive in that case.
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val entrance by animateFloatAsState(
+        targetValue = if (entered || reduceMotion) 1f else 0.92f,
+        animationSpec = nudgeyTween(NudgeyMotion.Fast, easing = NudgeyMotion.EnterEasing),
+        label = "appGateEntrance",
     )
-    val scale = if (reduceMotion) 1f else pulse
+    // Reuse the break's halo rhythm instead of a generic pulsing timer. The
+    // infinite transition is only registered when motion is allowed.
+    val breath = rememberInfiniteTransition(label = "appGateBreath")
+    val haloScale = if (!reduceMotion) {
+        breath.animateFloat(
+            initialValue = 0.94f,
+            targetValue = 1.06f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.FocusGlow / 2,
+                    easing = NudgeyMotion.StandardEasing,
+                ),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "appGateBreathScale",
+        )
+    } else {
+        null
+    }
+    var inhaling by remember { mutableStateOf(true) }
+    LaunchedEffect(reduceMotion, haptics) {
+        if (reduceMotion) {
+            inhaling = true
+            return@LaunchedEffect
+        }
+        // Same paced cue as the focus break: BREATH_CUE on each phase change.
+        while (true) {
+            delay(NudgeyMotion.Ambient.FocusGlow / 2L)
+            inhaling = !inhaling
+            haptics.perform(NudgeyHaptic.BREATH_CUE)
+        }
+    }
+    val breathCue = if (reduceMotion) {
+        stringResource(Res.string.app_gate_breathe)
+    } else {
+        stringResource(if (inhaling) Res.string.app_gate_breath_in else Res.string.app_gate_breath_out)
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -121,19 +158,26 @@ fun AppGateOverlayScreen(
             .padding(NudgeySpacing.XLarge)
             .testTag("app_gate_overlay"),
     ) {
-        Box(modifier = Modifier.align(Alignment.TopEnd)) {
-            NudgeyIconButton(
-                icon = Icons.Outlined.Close,
-                contentDescription = stringResource(Res.string.app_gate_dismiss),
-                onClick = onDismiss,
-                tint = palette.textMid,
-            )
+        if (kind != AppGateOverlayKind.HARD_GATE) {
+            Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                NudgeyIconButton(
+                    icon = Icons.Outlined.Close,
+                    contentDescription = stringResource(Res.string.app_gate_dismiss),
+                    onClick = onDismiss,
+                    tint = palette.textMid,
+                )
+            }
         }
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
                 .widthIn(max = 460.dp)
                 .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = entrance
+                    scaleY = entrance
+                    alpha = entrance
+                }
                 .nudgeyStaticGlass(
                     shape = RoundedCornerShape(NudgeyRadius.XXLarge),
                     tintTop = palette.glassTintTop.copy(alpha = 0.86f),
@@ -149,64 +193,69 @@ fun AppGateOverlayScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(86.dp)
+                    .size(104.dp)
                     .graphicsLayer {
+                        val scale = haloScale?.value ?: 1f
                         scaleX = scale
                         scaleY = scale
                     }
-                    .clip(CircleShape)
                     .background(
                         Brush.radialGradient(
                             listOf(
-                                palette.accent.copy(alpha = 0.28f),
-                                palette.accent.copy(alpha = 0.04f),
+                                palette.accent.copy(alpha = 0.22f),
+                                palette.accent.copy(alpha = 0.07f),
+                                Color.Transparent,
                             ),
                         ),
+                        CircleShape,
                     )
-                    .border(1.dp, palette.accent.copy(alpha = 0.30f), CircleShape),
+                    .border(1.dp, palette.accent.copy(alpha = 0.26f), CircleShape)
+                    .testTag("app_gate_breath_halo"),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Timer,
-                    contentDescription = null,
-                    tint = palette.accentInk,
-                    modifier = Modifier.size(32.dp),
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(palette.accent.copy(alpha = 0.16f)),
                 )
             }
-            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Text(
-                text = when (kind) {
-                    AppGateOverlayKind.OPEN_PAUSE -> stringResource(Res.string.app_gate_pause_title, appLabel)
-                    AppGateOverlayKind.NUDGE -> stringResource(Res.string.app_gate_nudge_title, appLabel)
-                    AppGateOverlayKind.HARD_GATE -> stringResource(Res.string.app_gate_gate_title, appLabel)
-                },
+                text = breathCue,
+                modifier = Modifier
+                    .testTag("app_gate_breath_cue")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = palette.accentInk,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            Text(
+                text = stringResource(Res.string.app_gate_pause_title, appLabel),
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             Text(
-                text = when (kind) {
-                    AppGateOverlayKind.OPEN_PAUSE -> stringResource(Res.string.app_gate_pause_body)
-                    AppGateOverlayKind.NUDGE -> stringResource(
-                        Res.string.app_gate_nudge_body,
-                        usageMinutes,
-                        limitMinutes,
-                    )
-                    AppGateOverlayKind.HARD_GATE -> stringResource(
-                        Res.string.app_gate_gate_body,
-                        limitMinutes,
-                    )
-                },
+                text = stringResource(Res.string.app_gate_pause_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.textMid,
                 textAlign = TextAlign.Center,
             )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            Text(
+                text = stringResource(Res.string.app_gate_pause_choice),
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.accentInk,
+                textAlign = TextAlign.Center,
+            )
             if (kind != AppGateOverlayKind.OPEN_PAUSE) {
-                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(NudgeyRadius.PillShape)
                         .background(palette.accent.copy(alpha = 0.10f))
                         .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
                     verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +269,7 @@ fun AppGateOverlayScreen(
                     Text(
                         text = "$usageMinutes / $limitMinutes min",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = palette.accentInk,
+                        color = if (usageMinutes >= limitMinutes) palette.danger else palette.accentInk,
                     )
                 }
             }
@@ -297,9 +346,9 @@ private fun OverlayPrimaryAction(
             .fillMaxWidth()
             .heightIn(min = 54.dp)
             .alpha(if (enabled) 1f else 0.6f)
-            .clip(RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
             .background(Brush.horizontalGradient(listOf(palette.accent, palette.accentSecondary)))
-            .nudgeyFocusRing(RoundedCornerShape(50))
+            .nudgeyFocusRing(NudgeyRadius.PillShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .testTag(testTag),
         horizontalArrangement = Arrangement.Center,
@@ -320,8 +369,8 @@ private fun OverlaySecondaryAction(label: String, onClick: () -> Unit, testTag: 
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(50))
-            .border(1.dp, palette.glassBorderTop, RoundedCornerShape(50))
+            .clip(NudgeyRadius.PillShape)
+            .border(1.dp, palette.glassBorderTop, NudgeyRadius.PillShape)
             .clickable(role = Role.Button, onClick = onClick)
             .testTag(testTag),
         horizontalArrangement = Arrangement.Center,

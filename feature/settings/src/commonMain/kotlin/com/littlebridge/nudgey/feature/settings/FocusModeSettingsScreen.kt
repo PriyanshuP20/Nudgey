@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.settings
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -262,7 +264,7 @@ fun FocusModeSettingsScreen(
                     leading = {
                         SettingsIconTile(
                             icon = Icons.Outlined.LocalCafe,
-                            tint = SettingsColors.Lime,
+                            tint = nudgeySemanticColors().lime,
                             container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
                             iconSize = 20.dp,
@@ -278,7 +280,7 @@ fun FocusModeSettingsScreen(
                     leading = {
                         SettingsIconTile(
                             icon = Icons.Outlined.FormatQuote,
-                            tint = SettingsColors.Gold,
+                            tint = nudgeySemanticColors().gold,
                             container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
                             iconSize = 20.dp,
@@ -294,7 +296,7 @@ fun FocusModeSettingsScreen(
                     leading = {
                         SettingsIconTile(
                             icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
-                            tint = SettingsColors.Lime,
+                            tint = nudgeySemanticColors().lime,
                             container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
                             iconSize = 20.dp,
@@ -310,7 +312,7 @@ fun FocusModeSettingsScreen(
                     leading = {
                         SettingsIconTile(
                             icon = Icons.Outlined.WbSunny,
-                            tint = SettingsColors.Gold,
+                            tint = nudgeySemanticColors().gold,
                             container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
                             iconSize = 20.dp,
@@ -367,7 +369,7 @@ private fun FocusSoundSection(
                 Text(
                     text = focusSoundLabel(sound),
                     style = MaterialTheme.typography.bodySmall,
-                    color = SettingsColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
                 SettingsChevron()
             },
@@ -380,7 +382,7 @@ private fun FocusSoundSection(
                         text = stringResource(Res.string.focus_settings_sound_volume),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = SettingsColors.Text,
+                        color = nudgeySemanticColors().text,
                     )
                     Text(
                         text = stringResource(Res.string.focus_settings_sound_percent, volume),
@@ -400,7 +402,7 @@ private fun FocusSoundSection(
                 Text(
                     text = stringResource(Res.string.focus_settings_sound_media_note),
                     style = MaterialTheme.typography.bodySmall,
-                    color = SettingsColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             }
         }
@@ -438,7 +440,7 @@ private fun FocusSoundOptionRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(NudgeyRadius.Medium))
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = NudgeySpacing.Medium, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -446,7 +448,7 @@ private fun FocusSoundOptionRow(
             text = label,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-            color = SettingsColors.Text,
+            color = nudgeySemanticColors().text,
         )
         if (selected) {
             Icon(
@@ -506,13 +508,13 @@ private fun FocusPresetSettingsCard(
             Text(
                 text = stringResource(Res.string.focus_preset_title),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = SettingsColors.Text,
+                color = nudgeySemanticColors().text,
             )
             Text(
                 text = stringResource(Res.string.focus_preset_subtitle),
                 modifier = Modifier.padding(top = 2.dp),
                 style = MaterialTheme.typography.bodySmall,
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             FlowRow(
@@ -521,19 +523,19 @@ private fun FocusPresetSettingsCard(
             ) {
                 FocusPreset.entries.forEach { preset ->
                     val active = preset == selected
-                    val shape = RoundedCornerShape(50)
+                    val shape = NudgeyRadius.PillShape
                     Row(
                         modifier = Modifier
                             .heightIn(min = 44.dp)
                             .clip(shape)
                             .background(
                                 if (active) palette.accent.copy(alpha = 0.16f)
-                                else SettingsColors.GlassSoft.copy(alpha = 0.24f),
+                                else nudgeySemanticColors().glassSoft.copy(alpha = 0.24f),
                             )
                             .border(
                                 1.dp,
                                 if (active) palette.accent.copy(alpha = 0.55f)
-                                else SettingsColors.BorderSoft,
+                                else nudgeySemanticColors().borderSoft,
                                 shape,
                             )
                             .selectable(
@@ -553,7 +555,7 @@ private fun FocusPresetSettingsCard(
                                 FocusPreset.CUSTOM -> stringResource(Res.string.focus_preset_custom)
                             },
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (active) SettingsColors.Text else SettingsColors.TextMuted,
+                            color = if (active) nudgeySemanticColors().text else nudgeySemanticColors().textMuted,
                             maxLines = 1,
                         )
                         val presetDuration = preset.durationMinutes
@@ -567,7 +569,7 @@ private fun FocusPresetSettingsCard(
                                     presetBreak,
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = SettingsColors.TextFaint,
+                                color = nudgeySemanticColors().textFaint,
                                 maxLines = 1,
                             )
                         }
@@ -597,7 +599,7 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            (if (isOcean) palette.accent else SettingsColors.Lime).copy(alpha = 0.20f),
+                            (if (isOcean) palette.accent else nudgeySemanticColors().lime).copy(alpha = 0.20f),
                             Color.Transparent,
                         ),
                     ),
@@ -620,9 +622,9 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            SettingsColors.Background.copy(alpha = 0.72f),
-                            SettingsColors.Background.copy(alpha = 0.30f),
-                            SettingsColors.Background.copy(alpha = 0.96f),
+                            nudgeySemanticColors().background.copy(alpha = 0.72f),
+                            nudgeySemanticColors().background.copy(alpha = 0.30f),
+                            nudgeySemanticColors().background.copy(alpha = 0.96f),
                         ),
                     ),
                 ),
@@ -632,7 +634,7 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0f to SettingsColors.Background.copy(alpha = 0.50f),
+                        0f to nudgeySemanticColors().background.copy(alpha = 0.50f),
                         0.65f to Color.Transparent,
                     ),
                 ),
@@ -677,7 +679,7 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                             fontSize = 34.sp,
                             lineHeight = 40.sp,
                         ),
-                        color = SettingsColors.Text,
+                        color = nudgeySemanticColors().text,
                     )
                 }
             } else {
@@ -688,14 +690,14 @@ private fun FocusSettingsHero(onBack: () -> Unit) {
                         fontSize = 34.sp,
                         lineHeight = 40.sp,
                     ),
-                    color = SettingsColors.Text,
+                    color = nudgeySemanticColors().text,
                 )
             }
             Text(
                 text = stringResource(Res.string.focus_settings_subtitle),
                 modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                 style = MaterialTheme.typography.bodyMedium,
-                color = SettingsColors.TextMuted,
+                color = nudgeySemanticColors().textMuted,
             )
         }
     }
@@ -767,13 +769,13 @@ private fun DurationSelector(
                         lineHeight = 21.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    color = SettingsColors.Text,
+                    color = nudgeySemanticColors().text,
                 )
                 Text(
                     text = subtitle,
                     modifier = Modifier.padding(top = 3.dp),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
-                    color = SettingsColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             }
         }
@@ -836,7 +838,7 @@ private fun CustomPill(
             .then(surfaceModifier)
             .border(
                 if (selected) 1.5.dp else 1.dp,
-                if (selected) SettingsColors.Lime else SettingsColors.Teal.copy(alpha = 0.24f),
+                if (selected) nudgeySemanticColors().lime else nudgeySemanticColors().teal.copy(alpha = 0.24f),
                 shape,
             )
             .selectablePill(selected = selected, onClick = onClick)
@@ -848,14 +850,14 @@ private fun CustomPill(
             Text(
                 text = stringResource(Res.string.focus_settings_custom),
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
-                color = if (selected) SettingsColors.Lime else SettingsColors.TextMuted,
+                color = if (selected) nudgeySemanticColors().lime else nudgeySemanticColors().textMuted,
                 maxLines = 1,
             )
             if (selected) {
                 Text(
                     text = "$customValue $customUnit",
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 12.sp),
-                    color = SettingsColors.Lime.copy(alpha = 0.85f),
+                    color = nudgeySemanticColors().lime.copy(alpha = 0.85f),
                     maxLines = 1,
                 )
             }
@@ -863,7 +865,7 @@ private fun CustomPill(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = if (selected) SettingsColors.Lime else SettingsColors.TextFaint,
+            tint = if (selected) nudgeySemanticColors().lime else nudgeySemanticColors().textFaint,
             modifier = Modifier.size(16.dp),
         )
     }
@@ -890,7 +892,7 @@ private fun FocusAboutCard() {
                 Icon(
                     imageVector = Icons.Outlined.Info,
                     contentDescription = null,
-                    tint = SettingsColors.Blue,
+                    tint = nudgeySemanticColors().blue,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -901,13 +903,13 @@ private fun FocusAboutCard() {
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    color = SettingsColors.Text,
+                    color = nudgeySemanticColors().text,
                 )
                 Text(
                     text = stringResource(Res.string.focus_settings_about_body),
                     modifier = Modifier.padding(top = 3.dp),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
-                    color = SettingsColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             }
         }
@@ -945,12 +947,12 @@ private fun CustomNumberDialog(
                         fontWeight = FontWeight.Bold,
                         fontSize = 38.sp,
                     ),
-                    color = SettingsColors.Text,
+                    color = nudgeySemanticColors().text,
                 )
                 Text(
                     text = editor.unit(value),
                     style = MaterialTheme.typography.labelMedium,
-                    color = SettingsColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             }
             StepperButton(
@@ -1001,7 +1003,7 @@ private fun StepperButton(
             .size(48.dp)
             .then(surfaceModifier)
             .clip(CircleShape)
-            .border(1.dp, SettingsColors.BorderSoft, CircleShape)
+            .border(1.dp, nudgeySemanticColors().borderSoft, CircleShape)
             .clickable(role = Role.Button, enabled = enabled, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
@@ -1009,7 +1011,7 @@ private fun StepperButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) SettingsColors.Text else SettingsColors.TextFaint.copy(alpha = 0.4f),
+            tint = if (enabled) nudgeySemanticColors().text else nudgeySemanticColors().textFaint.copy(alpha = 0.4f),
             modifier = Modifier.size(22.dp),
         )
     }

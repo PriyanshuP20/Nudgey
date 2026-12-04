@@ -1,5 +1,19 @@
 package com.littlebridge.nudgey.feature.progress
 
+import com.littlebridge.nudgey.feature.progress.progressGreen
+
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
+import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
@@ -23,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +49,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -51,7 +68,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
@@ -69,6 +89,17 @@ internal fun progressChartHeight(fontScale: Float): Dp = when {
     fontScale >= 1.6f -> 264.dp
     fontScale > 1.15f -> 216.dp
     else -> 184.dp
+}
+
+/**
+ * Derived progress for one item of a chart driven by a single 0→1 reveal.
+ * Items start in a short leading window and all settle together at 1f.
+ */
+private fun chartStaggeredProgress(progress: Float, index: Int, count: Int): Float {
+    if (count <= 1) return progress.coerceIn(0f, 1f)
+    val staggerWindow = 0.45f
+    val step = staggerWindow / (count - 1)
+    return ((progress - index * step) / (1f - staggerWindow)).coerceIn(0f, 1f)
 }
 
 @Composable
@@ -89,18 +120,18 @@ private fun ProgressBreakdownTable(
                     text = breakdownLabel(slice.band),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall,
-                    color = ProgressColors.Text,
+                    color = nudgeySemanticColors().text,
                 )
                 Text(
                     text = progressDuration(slice.minutes),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = ProgressColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
                 Text(
                     text = progressPercent(slice.percent),
                     modifier = Modifier.padding(start = NudgeySpacing.Small),
                     style = MaterialTheme.typography.labelSmall,
-                    color = ProgressColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             }
             if (index != slices.lastIndex) {
@@ -108,7 +139,7 @@ private fun ProgressBreakdownTable(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(ProgressColors.BorderSoft.copy(alpha = 0.16f)),
+                        .background(nudgeySemanticColors().borderSoft.copy(alpha = 0.16f)),
                 )
             }
         }
@@ -130,8 +161,22 @@ internal fun ProgressBarChart(
     val bottomInset = if (largeText) 36.dp else 20.dp
     val axisWidth = if (largeText) 58.dp else 44.dp
     val haptics = rememberNudgeyHaptics()
+    val reduceMotion = rememberReduceMotion()
     var scrubIndex by remember(bars.size) { mutableIntStateOf(-1) }
     var showTable by remember { mutableStateOf(false) }
+    // One reveal per data set; individual bars derive a staggered slice of it.
+    val dataKey = remember(bars) {
+        bars.joinToString("|") { "${it.label}:${it.valueLabel}:${it.fraction}" }
+    }
+    val reveal = remember(dataKey) { Animatable(0f) }
+    val revealState = reveal.asState()
+    LaunchedEffect(dataKey, reduceMotion) {
+        if (reduceMotion) {
+            reveal.snapTo(1f)
+        } else {
+            reveal.animateTo(1f, tween(NudgeyMotion.Slow, easing = NudgeyMotion.EnterEasing))
+        }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -150,11 +195,25 @@ internal fun ProgressBarChart(
                         else Res.string.progress_chart_view_table,
                     ),
                     style = MaterialTheme.typography.labelMedium,
-                    color = ProgressColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             }
         }
-        if (showTable) {
+        AnimatedContent(
+            targetState = showTable,
+            transitionSpec = {
+                val duration = motionDuration(NudgeyMotion.Standard, reduceMotion)
+                (fadeIn(tween(duration)) + expandVertically(
+                    tween(duration),
+                    expandFrom = Alignment.Top,
+                )) togetherWith (fadeOut(tween(duration)) + shrinkVertically(
+                    tween(duration),
+                    shrinkTowards = Alignment.Top,
+                ))
+            },
+            label = "progressChartTableToggle",
+        ) { table ->
+        if (table) {
             ProgressChartTable(
                 bars = bars,
                 modifier = Modifier
@@ -181,7 +240,7 @@ internal fun ProgressBarChart(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = ProgressColors.TextFaint,
+                            color = nudgeySemanticColors().textFaint,
                             maxLines = 1,
                         )
                     }
@@ -222,7 +281,7 @@ internal fun ProgressBarChart(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(1.dp)
-                                    .background(ProgressColors.BorderSoft.copy(alpha = 0.07f)),
+                                    .background(nudgeySemanticColors().borderSoft.copy(alpha = 0.07f)),
                             )
                         }
                     }
@@ -235,7 +294,7 @@ internal fun ProgressBarChart(
                                             modifier = Modifier
                                                 .fillMaxHeight()
                                                 .width(1.dp)
-                                                .background(ProgressColors.Lime.copy(alpha = 0.35f)),
+                                                .background(nudgeySemanticColors().lime.copy(alpha = 0.35f)),
                                         )
                                     }
                                 }
@@ -246,7 +305,7 @@ internal fun ProgressBarChart(
                         modifier = Modifier.fillMaxSize(),
                         verticalAlignment = Alignment.Bottom,
                     ) {
-                        bars.forEach { bar ->
+                        bars.forEachIndexed { index, bar ->
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
@@ -257,7 +316,7 @@ internal fun ProgressBarChart(
                                 Text(
                                     text = bar.valueLabel,
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    color = ProgressColors.TextMuted,
+                                    color = nudgeySemanticColors().textMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Clip,
                                     modifier = Modifier.padding(bottom = 2.dp),
@@ -280,14 +339,22 @@ internal fun ProgressBarChart(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .fillMaxHeight(bar.fraction.coerceIn(0f, 1f))
+                                            .graphicsLayer {
+                                                transformOrigin = TransformOrigin(0.5f, 1f)
+                                                scaleY = chartStaggeredProgress(
+                                                    revealState.value,
+                                                    index,
+                                                    bars.size,
+                                                )
+                                            }
                                             .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                            .background(ProgressColors.Lime),
+                                            .background(nudgeySemanticColors().lime),
                                     )
                                 }
                                 Text(
                                     text = bar.label,
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    color = ProgressColors.TextMuted,
+                                    color = nudgeySemanticColors().textMuted,
                                     maxLines = 1,
                                     modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                                 )
@@ -307,15 +374,15 @@ internal fun ProgressBarChart(
                                     if (index == scrubIndex) {
                                         Box(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
-                                                .background(ProgressColors.Background.copy(alpha = 0.94f))
+                                                .clip(NudgeyRadius.PillShape)
+                                                .background(nudgeySemanticColors().background.copy(alpha = 0.94f))
                                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                                                 .clearAndSetSemantics {},
                                         ) {
                                             Text(
                                                 text = bar.valueLabel,
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                color = ProgressColors.Lime,
+                                                color = nudgeySemanticColors().lime,
                                                 maxLines = 1,
                                             )
                                         }
@@ -329,13 +396,13 @@ internal fun ProgressBarChart(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(top = topInset, bottom = bottomInset)
-                                .background(ProgressColors.Background.copy(alpha = 0.38f)),
+                                .background(nudgeySemanticColors().background.copy(alpha = 0.38f)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = emptyText,
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                color = ProgressColors.TextMuted,
+                                color = nudgeySemanticColors().textMuted,
                                 modifier = Modifier.padding(horizontal = NudgeySpacing.Small),
                             )
                         }
@@ -343,6 +410,7 @@ internal fun ProgressBarChart(
                 }
             }
             }
+        }
         }
     }
 }
@@ -371,12 +439,12 @@ private fun ProgressChartTable(
                     text = bar.label,
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall,
-                    color = ProgressColors.Text,
+                    color = nudgeySemanticColors().text,
                 )
                 Text(
                     text = bar.valueLabel,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = ProgressColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             }
             if (index != bars.lastIndex) {
@@ -384,7 +452,7 @@ private fun ProgressChartTable(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(ProgressColors.BorderSoft.copy(alpha = 0.16f)),
+                        .background(nudgeySemanticColors().borderSoft.copy(alpha = 0.16f)),
                 )
             }
         }
@@ -398,18 +466,32 @@ internal fun ProgressBreakdownDonut(
     modifier: Modifier = Modifier,
 ) {
     val colors = listOf(
-        FocusBand.DEEP to ProgressColors.Lime,
-        FocusBand.STEADY to ProgressColors.Green,
-        FocusBand.SHORT to ProgressColors.Teal,
+        FocusBand.DEEP to nudgeySemanticColors().lime,
+        FocusBand.STEADY to progressGreen(),
+        FocusBand.SHORT to nudgeySemanticColors().teal,
     )
-    val trackColor = ProgressColors.BorderSoft.copy(alpha = 0.07f)
-    val accentColor = ProgressColors.Lime
+    val trackColor = nudgeySemanticColors().borderSoft.copy(alpha = 0.07f)
+    val accentColor = nudgeySemanticColors().lime
     val breakdownTitle = stringResource(Res.string.progress_focus_breakdown)
     val sliceSummaries = slices.map { slice ->
         breakdownLabel(slice.band) + " " + progressPercent(slice.percent)
     }
     val breakdownSummary = breakdownTitle + ": " + sliceSummaries.joinToString()
+    val reduceMotion = rememberReduceMotion()
     var showTable by remember { mutableStateOf(false) }
+    // One reveal per data set; slices sweep in sequence inside the draw lambda.
+    val dataKey = remember(slices) {
+        slices.joinToString("|") { "${it.band.name}:${it.percent}:${it.minutes}" }
+    }
+    val reveal = remember(dataKey) { Animatable(0f) }
+    val revealState = reveal.asState()
+    LaunchedEffect(dataKey, reduceMotion) {
+        if (reduceMotion) {
+            reveal.snapTo(1f)
+        } else {
+            reveal.animateTo(1f, tween(NudgeyMotion.Slow, easing = NudgeyMotion.EnterEasing))
+        }
+    }
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -427,11 +509,25 @@ internal fun ProgressBreakdownDonut(
                         else Res.string.progress_chart_view_table,
                     ),
                     style = MaterialTheme.typography.labelMedium,
-                    color = ProgressColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             }
         }
-        if (showTable) {
+        AnimatedContent(
+            targetState = showTable,
+            transitionSpec = {
+                val duration = motionDuration(NudgeyMotion.Standard, reduceMotion)
+                (fadeIn(tween(duration)) + expandVertically(
+                    tween(duration),
+                    expandFrom = Alignment.Top,
+                )) togetherWith (fadeOut(tween(duration)) + shrinkVertically(
+                    tween(duration),
+                    shrinkTowards = Alignment.Top,
+                ))
+            },
+            label = "progressBreakdownTableToggle",
+        ) { table ->
+        if (table) {
             ProgressBreakdownTable(
                 slices = slices,
                 modifier = Modifier
@@ -464,13 +560,15 @@ internal fun ProgressBreakdownDonut(
                 )
                 if (slices.isNotEmpty()) {
                     var start = -90f
-                    slices.forEach { slice ->
+                    val progress = revealState.value
+                    slices.forEachIndexed { index, slice ->
                         val sweep = (slice.percent / 100f) * 360f
-                        if (sweep > 0f) {
+                        val grown = sweep * chartStaggeredProgress(progress, index, slices.size)
+                        if (grown > 3f) {
                             drawArc(
                                 color = colors.firstOrNull { it.first == slice.band }?.second ?: accentColor,
                                 startAngle = start + 1.5f,
-                                sweepAngle = (sweep - 3f).coerceAtLeast(0.5f),
+                                sweepAngle = grown - 3f,
                                 useCenter = false,
                                 topLeft = topLeft,
                                 size = Size(diameter, diameter),
@@ -488,12 +586,12 @@ internal fun ProgressBreakdownDonut(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = ProgressColors.Text,
+                    color = nudgeySemanticColors().text,
                 )
                 Text(
                     text = stringResource(Res.string.progress_breakdown_total),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = ProgressColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             }
         }
@@ -507,11 +605,11 @@ internal fun ProgressBreakdownDonut(
                 Text(
                     text = stringResource(Res.string.progress_chart_empty),
                     style = MaterialTheme.typography.bodySmall,
-                    color = ProgressColors.TextMuted,
+                    color = nudgeySemanticColors().textMuted,
                 )
             } else {
                 slices.forEach { slice ->
-                    val color = colors.firstOrNull { it.first == slice.band }?.second ?: ProgressColors.Lime
+                    val color = colors.firstOrNull { it.first == slice.band }?.second ?: nudgeySemanticColors().lime
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier.size(8.dp).clip(CircleShape).background(color),
@@ -520,14 +618,14 @@ internal fun ProgressBreakdownDonut(
                             text = breakdownLabel(slice.band),
                             modifier = Modifier.weight(1f).padding(start = 7.dp),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp),
-                            color = ProgressColors.TextMuted,
+                            color = nudgeySemanticColors().textMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = progressDuration(slice.minutes),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                            color = ProgressColors.Text,
+                            color = nudgeySemanticColors().text,
                             maxLines = 1,
                         )
                         Text(
@@ -542,6 +640,7 @@ internal fun ProgressBreakdownDonut(
             }
         }
     }
+        }
         }
     }
 }

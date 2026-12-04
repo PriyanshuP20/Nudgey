@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -96,7 +98,7 @@ internal fun ProgressStreakTab(
             label = stringResource(Res.string.progress_metric_current_streak),
             value = progressDayCount(streak.currentStreak),
             icon = Icons.Outlined.LocalFireDepartment,
-            tint = ProgressColors.Coral,
+            tint = nudgeySemanticColors().coral,
             container = palette.danger.copy(alpha = 0.16f),
             change = streak.currentStreakChange,
         ),
@@ -104,7 +106,7 @@ internal fun ProgressStreakTab(
             label = stringResource(Res.string.progress_metric_longest_streak),
             value = progressDayCount(streak.longestStreak),
             icon = Icons.Outlined.WorkspacePremium,
-            tint = ProgressColors.Gold,
+            tint = nudgeySemanticColors().gold,
             container = palette.accent.copy(alpha = 0.14f),
             change = null,
             footnote = stringResource(Res.string.progress_all_time),
@@ -113,7 +115,7 @@ internal fun ProgressStreakTab(
             label = stringResource(Res.string.progress_metric_consistency),
             value = progressPercent(streak.consistencyPercent),
             icon = Icons.Outlined.CalendarMonth,
-            tint = ProgressColors.Lime,
+            tint = nudgeySemanticColors().lime,
             container = palette.accent.copy(alpha = 0.14f),
             change = streak.consistencyChange,
         ),
@@ -121,7 +123,7 @@ internal fun ProgressStreakTab(
             label = stringResource(Res.string.progress_metric_total_streaks),
             value = streak.totalStreaks.toString(),
             icon = Icons.Outlined.EmojiEvents,
-            tint = ProgressColors.Purple,
+            tint = nudgeySemanticColors().purple,
             container = palette.accent.copy(alpha = 0.14f),
             change = null,
             footnote = stringResource(Res.string.progress_all_time),
@@ -231,7 +233,7 @@ private fun ProgressTideResetCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProgressIconTile(
                     icon = Icons.Outlined.WbSunny,
-                    tint = ProgressColors.Gold,
+                    tint = nudgeySemanticColors().gold,
                     container = palette.accent.copy(alpha = 0.14f),
                     size = 36.dp,
                     iconSize = 18.dp,
@@ -243,13 +245,13 @@ private fun ProgressTideResetCard(
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                         ),
-                        color = ProgressColors.Text,
+                        color = nudgeySemanticColors().text,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = stringResource(Res.string.tide_reset_body, bestStreakDays),
                         style = MaterialTheme.typography.bodySmall,
-                        color = ProgressColors.TextMuted,
+                        color = nudgeySemanticColors().textMuted,
                     )
                 }
             }
@@ -258,7 +260,7 @@ private fun ProgressTideResetCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(NudgeyRadius.PillShape)
                     .background(palette.accent)
                     .clickable(onClick = onStartFocus)
                     .testTag("progress_tide_reset_start"),
@@ -322,7 +324,7 @@ private fun StreakInsightsCard(
                     value = bestDay ?: emptyValue,
                     description = stringResource(Res.string.progress_best_day_desc),
                     icon = Icons.Outlined.LocalFireDepartment,
-                    tint = ProgressColors.Coral,
+                    tint = nudgeySemanticColors().coral,
                     container = palette.danger.copy(alpha = 0.16f),
                     onClick = { onInfo(bestDayTitle, bestDayBody) },
                     modifier = Modifier.weight(1f),
@@ -333,7 +335,7 @@ private fun StreakInsightsCard(
                     value = commonTime ?: emptyValue,
                     description = stringResource(Res.string.progress_common_time_desc),
                     icon = Icons.Outlined.Schedule,
-                    tint = ProgressColors.Gold,
+                    tint = nudgeySemanticColors().gold,
                     container = palette.accent.copy(alpha = 0.14f),
                     onClick = { onInfo(commonTimeTitle, commonTimeBody) },
                     modifier = Modifier.weight(1f),
@@ -344,7 +346,7 @@ private fun StreakInsightsCard(
                     value = progressFraction(activeDays, rangeDays),
                     description = activeDaysBody,
                     icon = Icons.Outlined.CalendarMonth,
-                    tint = ProgressColors.Purple,
+                    tint = nudgeySemanticColors().purple,
                     container = palette.accent.copy(alpha = 0.14f),
                     onClick = { onInfo(activeDaysTitle, activeDaysBody) },
                     modifier = Modifier.weight(1f),
@@ -372,7 +374,7 @@ private fun StreakInsightTile(
             .padding(horizontal = 1.dp)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(NudgeyRadius.Medium))
             .background(palette.glassBorderTop.copy(alpha = 0.035f))
-            .border(1.dp, ProgressColors.BorderSoft, androidx.compose.foundation.shape.RoundedCornerShape(NudgeyRadius.Medium))
+            .border(1.dp, nudgeySemanticColors().borderSoft, androidx.compose.foundation.shape.RoundedCornerShape(NudgeyRadius.Medium))
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(NudgeySpacing.Small),
     ) {
@@ -387,7 +389,7 @@ private fun StreakInsightTile(
             text = title,
             modifier = Modifier.padding(top = 5.dp),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = ProgressColors.TextMuted,
+            color = nudgeySemanticColors().textMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -397,7 +399,7 @@ private fun StreakInsightTile(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
             ),
-            color = ProgressColors.Text,
+            color = nudgeySemanticColors().text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -405,7 +407,7 @@ private fun StreakInsightTile(
             text = description,
             modifier = Modifier.padding(top = 2.dp),
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 7.3.sp, lineHeight = 10.sp),
-            color = ProgressColors.TextFaint,
+            color = nudgeySemanticColors().textFaint,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

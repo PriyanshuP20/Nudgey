@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +24,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -31,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -45,9 +54,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kashif_e.backdrop.Backdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyGlassLevel
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 
 /**
  * Shared glass dialog shell for the feature modules.
@@ -118,12 +132,58 @@ fun NudgeyGlassDialog(
             .clip(CircleShape)
             .background(resolvedCloseTintTop)
     }
+    val reduceMotion = rememberReduceMotion()
+    val enterDuration = motionDuration(NudgeyMotion.Standard, reduceMotion)
+    val exitDuration = motionDuration(NudgeyMotion.Fast, reduceMotion)
+    val dialogScale = remember { Animatable(0.92f) }
+    val dialogAlpha = remember { Animatable(0f) }
+    val scaleState = dialogScale.asState()
+    val alphaState = dialogAlpha.asState()
+    LaunchedEffect(Unit) {
+        if (reduceMotion) {
+            dialogScale.snapTo(1f)
+            dialogAlpha.snapTo(1f)
+        } else {
+            val jobs = listOf(
+                launch { dialogScale.animateTo(1f, tween(enterDuration, easing = NudgeyMotion.EnterEasing)) },
+                launch { dialogAlpha.animateTo(1f, tween(enterDuration)) },
+            )
+            jobs.joinAll()
+        }
+    }
+    val scope = rememberCoroutineScope()
+    var dismissing by remember { mutableStateOf(false) }
+    val requestDismiss: () -> Unit = {
+        // Back/scrim and the close button share one exit path; the guard keeps
+        // a second back press from calling onDismiss twice.
+        if (!dismissing) {
+            dismissing = true
+            scope.launch {
+                if (reduceMotion) {
+                    dialogScale.snapTo(0.92f)
+                    dialogAlpha.snapTo(0f)
+                } else {
+                    val jobs = listOf(
+                        launch { dialogScale.animateTo(0.92f, tween(exitDuration, easing = NudgeyMotion.ExitEasing)) },
+                        launch { dialogAlpha.animateTo(0f, tween(exitDuration)) },
+                    )
+                    jobs.joinAll()
+                }
+                onDismiss()
+            }
+        }
+    }
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = requestDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Box(
             modifier = modifier
+                .graphicsLayer {
+                    scaleX = scaleState.value
+                    scaleY = scaleState.value
+                    alpha = alphaState.value
+                }
                 .fillMaxWidth(0.9f)
                 .widthIn(max = 420.dp)
                 .then(surface)
@@ -193,7 +253,7 @@ fun NudgeyGlassDialog(
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("dialog_close")
-                            .clickable(role = Role.Button, onClick = onDismiss)
+                            .clickable(role = Role.Button, onClick = requestDismiss)
                             .semantics { contentDescription = closeContentDescription },
                         contentAlignment = Alignment.Center,
                     ) {

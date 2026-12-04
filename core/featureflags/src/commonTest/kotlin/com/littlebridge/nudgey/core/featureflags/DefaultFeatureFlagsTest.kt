@@ -327,6 +327,7 @@ class DefaultFeatureFlagsTest {
 
         override fun cachedConfig(): CachedFeatureConfig? = config
         override fun saveConfig(config: CachedFeatureConfig) { this.config = config }
+        override fun clearCachedConfig() { config = null }
         override fun overrides(): Map<String, Boolean> = overrides.toMap()
         override fun setOverride(key: String, enabled: Boolean) { overrides[key] = enabled }
         override fun clearOverride(key: String) { overrides.remove(key) }

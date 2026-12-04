@@ -20,8 +20,12 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.today_focus_minutes
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,17 +65,32 @@ class CriticalFlowTest {
         composeRule.onNodeWithTag("onboarding_goal_build_habit").performClick()
         composeRule.onNodeWithTag("onboarding_goal_continue").performClick()
 
+        waitForTag("premium_first_session_start")
+        waitForTag("first_session_backdrop")
+        composeRule.onNodeWithTag("first_session_backdrop", useUnmergedTree = true)
+            .assertIsDisplayed()
+        assertEquals(
+            runBlocking { getString(Res.string.today_focus_minutes, 15) },
+            textOf("onboarding_first_session_minutes"),
+        )
+        composeRule.onNodeWithTag("premium_first_session_explore").performClick()
+
         waitForTag("home_start_focus")
         composeRule.onNodeWithTag("home_start_focus").assertIsDisplayed()
     }
 
     @Test
-    fun onboardingSkipEntersHomeWithoutAGoal() {
+    fun onboardingSkipEntersHomeWithDefaultGoal() {
         launchApp(seenValueProps = false)
 
         composeRule.onNodeWithTag("onboarding_skip").performClick()
         waitForTag("home_start_focus")
         composeRule.onNodeWithTag("home_start_focus").assertIsDisplayed()
+        assertEquals(
+            "BUILD_HABIT",
+            context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+                .getString("onboarding_goal", null),
+        )
     }
 
     @Test

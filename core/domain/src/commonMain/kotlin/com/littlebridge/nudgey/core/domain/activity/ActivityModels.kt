@@ -65,4 +65,7 @@ interface ActivityClock {
     fun localEpochDay(): Long
     fun localEpochDayAt(epochMillis: Long): Long = epochMillis / 86_400_000L
     fun timeZoneId(): String = "UTC"
+
+    /** Identifier that changes when the device reboots; null when unsupported. */
+    fun bootId(): String? = null
 }

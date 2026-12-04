@@ -7,7 +7,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -45,7 +44,8 @@ private val oceanBubbles = listOf(
  * The animation lives in one canvas above the screen content, so every Ocean
  * surface inherits it without per-screen animation instances. It is purely
  * decorative, never consumes input, and freezes at a stable phase when the
- * user asks for reduced motion.
+ * user asks for reduced motion or the device is low on RAM — those cases skip
+ * the infinite transition entirely instead of ticking frames for a static art.
  */
 @Composable
 fun OceanAmbientBubbles(
@@ -56,24 +56,28 @@ fun OceanAmbientBubbles(
     if (!theme.id.isOcean) return
     val palette = theme.palette
     val reduceMotion = rememberReduceMotion()
-    val transition = rememberInfiniteTransition(label = "oceanAmbientBubbles")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.Bubbles,
-                easing = NudgeyMotion.Linear,
+    // Low-RAM devices and reduced-motion users get the same artwork at a fixed
+    // phase, without paying for a running infinite transition.
+    val animate = !reduceMotion && !LocalNudgeyLowRam.current
+    val progress = if (animate) {
+        rememberInfiniteTransition(label = "oceanAmbientBubbles").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.Bubbles,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
             ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "oceanAmbientRise",
-    )
+            label = "oceanAmbientRise",
+        )
+    } else null
     val fill = palette.accentInk.copy(alpha = 0.07f * alphaScale)
     val stroke = palette.accentInk.copy(alpha = 0.20f * alphaScale)
 
     Canvas(modifier = modifier.testTag("theme_ambient_bubbles")) {
-        val phase = if (reduceMotion) 0.42f else progress
+        val phase = progress?.value ?: 0.42f
         oceanBubbles.forEach { bubble ->
             val rise = (phase + bubble.phase) % 1f
             val x = size.width * bubble.x + sin((rise * 6.28f) + bubble.phase * 6.28f) * 14f

@@ -31,6 +31,9 @@ interface FeatureFlags {
     fun clearOverride(feature: Feature)
 
     fun clearOverrides()
+
+    /** Escape hatch: clears overrides and cached remote config, restoring defaults. */
+    fun resetAll() = clearOverrides()
 }
 
 sealed interface ConfigRefreshResult {

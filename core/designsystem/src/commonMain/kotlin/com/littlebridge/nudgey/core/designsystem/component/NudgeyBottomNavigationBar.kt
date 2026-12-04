@@ -104,6 +104,41 @@ data class NudgeyBottomNavItem(
 )
 
 /**
+ * Geometry-only accommodation for scaled text: the approved 76 dp bar keeps its
+ * baseline at 1x and grows so two-line labels fit. The cap keeps extreme system
+ * scales from consuming the screen.
+ */
+internal fun bottomNavBarHeight(fontScale: Float, baseHeight: Dp = 76.dp): Dp {
+    val scale = fontScale.coerceIn(1f, 3f)
+    return baseHeight + ((scale - 1f) * 40f).dp
+}
+
+/** Font scale above which the bar is icon-only by product decision (see docs/APP_IMPROVEMENTS_100.md). */
+internal const val NAV_LABELS_MAX_FONT_SCALE = 1.5f
+
+/**
+ * Minimum slot width that fits the widest destination label on one line at
+ * [fontScale]. Inter Medium/Semibold advances at the shipped 12 sp label style
+ * peak near 53 dp for "Progress"/"Progreso" (es); the extra 8 dp is breathing
+ * room. The budget follows the user's font scale and shares
+ * [bottomNavBarHeight]'s 3x cap.
+ */
+internal fun minimumLabelSlotWidth(fontScale: Float): Dp =
+    (53.dp * fontScale.coerceIn(0.85f, 3f)) + 8.dp
+
+/**
+ * Whether a slot can show a label. Slots collapse to an icon-only target when
+ * the scaled label would not fit the slot, or when the user's font scale passes
+ * [NAV_LABELS_MAX_FONT_SCALE]; the label stays available to accessibility
+ * services through the slot's content description.
+ *
+ * Reversal note: an earlier revision always drew labels and only grew the bar,
+ * which collided at 320 dp/1.3x. Approved by the user on 2026-11-30.
+ */
+internal fun bottomNavLabelFits(slotWidth: Dp, fontScale: Float): Boolean =
+    fontScale <= NAV_LABELS_MAX_FONT_SCALE && slotWidth >= minimumLabelSlotWidth(fontScale)
+
+/**
  * Floating, equal-slot bottom navigation. The lime bubble is intentionally
  * measured from the selected slot rather than from label content, so route
  * changes never alter slot widths or bar dimensions.
@@ -125,67 +160,93 @@ fun NudgeyBottomNavigationBar(
 ) {
     if (items.isEmpty()) return
     val nav = nudgeyTheme().palette.nav
+    val fontScale = LocalDensity.current.fontScale
     val selectedIndex = items.indexOfFirst { it.enabled && it.route == selectedRoute }
     val outerShape = RoundedCornerShape(38.dp)
+    // Two live backdrop samples and the animated sheen run every frame. Swap
+    // them for flat, opaque equivalents when the host is scrolling or the
+    // device is low on RAM; the resting, full-quality look is unchanged.
+    val lowRam = LocalNudgeyLowRam.current
+    val flatGlass = LocalGlassSimplified.current || lowRam
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .widthIn(max = 600.dp)
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = horizontalMargin, vertical = verticalMargin),
     ) {
+        // maxWidth here already excludes horizontalMargin. Subtract the content
+        // inset to get the width the slots actually divide up, then let the
+        // label decision drive the height so an icon-only bar does not keep the
+        // two-line-label budget.
+        val slotWidth = ((maxWidth - contentHorizontalInset * 2) / items.size).coerceAtLeast(0.dp)
+        val showLabels = bottomNavLabelFits(slotWidth, fontScale)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(barHeight)
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { outerShape },
-                    effects = {
-                        vibrancy()
-                        colorControls(
-                            brightness = -0.12f,
-                            contrast = 1.14f,
-                            saturation = 1.20f,
-                        )
-                        blur(radius = 8.dp.toPx())
-                        lens(
-                            refractionHeight = 40.dp.toPx(),
-                            refractionAmount = 54.dp.toPx(),
-                            depthEffect = true,
-                            chromaticAberration = true,
-                        )
-                    },
-                    highlight = {
-                        Highlight.Ambient.copy(
-                            width = 2.5.dp,
-                            blurRadius = 2.5.dp,
-                            alpha = 1f,
-                        )
-                    },
-                    shadow = {
-                        Shadow(
-                            radius = 26.dp,
-                            offset = DpOffset.Zero,
-                            color = Color.Black.copy(alpha = 0.60f),
-                        )
-                    },
-                    innerShadow = {
-                        InnerShadow(
-                            radius = 18.dp,
-                            color = Color.Black.copy(alpha = 0.32f),
-                        )
-                    },
-                    onDrawSurface = {
-                        drawRect(
-                            brush = Brush.verticalGradient(
+                .height(bottomNavBarHeight(if (showLabels) fontScale else 1f, barHeight))
+                .then(
+                    if (flatGlass) {
+                        Modifier.background(
+                            Brush.verticalGradient(
                                 listOf(
-                                    nav.barTop.copy(alpha = 0.22f),
-                                    nav.barMid.copy(alpha = 0.28f),
-                                    nav.barBottom.copy(alpha = 0.34f),
+                                    nav.barTop.copy(alpha = 0.36f),
+                                    nav.barMid.copy(alpha = 0.42f),
+                                    nav.barBottom.copy(alpha = 0.48f),
                                 ),
                             ),
+                        )
+                    } else {
+                        Modifier.drawBackdrop(
+                            backdrop = backdrop,
+                            shape = { outerShape },
+                            effects = {
+                                vibrancy()
+                                colorControls(
+                                    brightness = -0.04f,
+                                    contrast = 1.08f,
+                                    saturation = 1.14f,
+                                )
+                                blur(radius = 8.dp.toPx())
+                                lens(
+                                    refractionHeight = 40.dp.toPx(),
+                                    refractionAmount = 54.dp.toPx(),
+                                    depthEffect = true,
+                                    chromaticAberration = true,
+                                )
+                            },
+                            highlight = {
+                                Highlight.Ambient.copy(
+                                    width = 2.5.dp,
+                                    blurRadius = 2.5.dp,
+                                    alpha = 1f,
+                                )
+                            },
+                            shadow = {
+                                Shadow(
+                                    radius = 18.dp,
+                                    offset = DpOffset.Zero,
+                                    color = Color.Black.copy(alpha = 0.34f),
+                                )
+                            },
+                            innerShadow = {
+                                InnerShadow(
+                                    radius = 18.dp,
+                                    color = Color.Black.copy(alpha = 0.20f),
+                                )
+                            },
+                            onDrawSurface = {
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        listOf(
+                                            nav.barTop.copy(alpha = 0.24f),
+                                            nav.barMid.copy(alpha = 0.30f),
+                                            nav.barBottom.copy(alpha = 0.36f),
+                                        ),
+                                    ),
+                                )
+                            },
                         )
                     },
                 )
@@ -239,7 +300,6 @@ fun NudgeyBottomNavigationBar(
                     .fillMaxSize()
                     .padding(horizontal = contentHorizontalInset, vertical = contentVerticalInset),
             ) {
-                val slotWidth = maxWidth / items.size
                 val bubbleWidth = (slotWidth - bubbleHorizontalInset * 2).coerceAtLeast(0.dp)
                 val bubbleHeight = (maxHeight - bubbleVerticalInset * 2).coerceAtLeast(0.dp)
                 val bubbleOffset by animateDpAsState(
@@ -255,7 +315,16 @@ fun NudgeyBottomNavigationBar(
                             .offset(x = bubbleOffset + bubbleHorizontalInset)
                             .width(bubbleWidth)
                             .height(bubbleHeight)
-                            .blur(radius = 10.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                            .then(
+                                if (lowRam) {
+                                    Modifier
+                                } else {
+                                    Modifier.blur(
+                                        radius = 10.dp,
+                                        edgeTreatment = BlurredEdgeTreatment.Unbounded,
+                                    )
+                                },
+                            )
                             .background(
                                 nav.glow.copy(alpha = 0.14f),
                                 RoundedCornerShape(30.dp),
@@ -267,53 +336,67 @@ fun NudgeyBottomNavigationBar(
                             .offset(x = bubbleOffset + bubbleHorizontalInset)
                             .width(bubbleWidth)
                             .height(bubbleHeight)
-                            .drawBackdrop(
-                                backdrop = backdrop,
-                                shape = { RoundedCornerShape(30.dp) },
-                                effects = {
-                                    vibrancy()
-                                    colorControls(
-                                        brightness = -0.04f,
-                                        contrast = 1.08f,
-                                        saturation = 1.22f,
-                                    )
-                                    blur(radius = 6.dp.toPx())
-                                    lens(
-                                        refractionHeight = 18.dp.toPx(),
-                                        refractionAmount = 24.dp.toPx(),
-                                        depthEffect = true,
-                                        chromaticAberration = true,
-                                    )
-                                },
-                                highlight = {
-                                    Highlight.Ambient.copy(
-                                        width = 1.5.dp,
-                                        blurRadius = 1.5.dp,
-                                        alpha = 1f,
-                                    )
-                                },
-                                shadow = {
-                                    Shadow(
-                                        radius = 12.dp,
-                                        color = nav.glow.copy(alpha = 0.32f),
-                                    )
-                                },
-                                innerShadow = {
-                                    InnerShadow(
-                                        radius = 10.dp,
-                                        color = Color.Black.copy(alpha = 0.26f),
-                                    )
-                                },
-                                onDrawSurface = {
-                                    drawRect(
-                                        brush = Brush.verticalGradient(
+                            .then(
+                                if (flatGlass) {
+                                    Modifier.background(
+                                        Brush.verticalGradient(
                                             listOf(
-                                                nav.activeFillTop.copy(alpha = 0.24f),
-                                                nav.activeFillBottom.copy(alpha = 0.32f),
+                                                nav.activeFillTop.copy(alpha = 0.88f),
+                                                nav.activeFillBottom.copy(alpha = 0.94f),
                                             ),
                                         ),
+                                        RoundedCornerShape(30.dp),
                                     )
-                                    drawRect(nav.glow.copy(alpha = 0.08f))
+                                } else {
+                                    Modifier.drawBackdrop(
+                                        backdrop = backdrop,
+                                        shape = { RoundedCornerShape(30.dp) },
+                                        effects = {
+                                            vibrancy()
+                                            colorControls(
+                                                brightness = -0.04f,
+                                                contrast = 1.08f,
+                                                saturation = 1.22f,
+                                            )
+                                            blur(radius = 6.dp.toPx())
+                                            lens(
+                                                refractionHeight = 18.dp.toPx(),
+                                                refractionAmount = 24.dp.toPx(),
+                                                depthEffect = true,
+                                                chromaticAberration = true,
+                                            )
+                                        },
+                                        highlight = {
+                                            Highlight.Ambient.copy(
+                                                width = 1.5.dp,
+                                                blurRadius = 1.5.dp,
+                                                alpha = 1f,
+                                            )
+                                        },
+                                        shadow = {
+                                            Shadow(
+                                                radius = 12.dp,
+                                                color = nav.glow.copy(alpha = 0.32f),
+                                            )
+                                        },
+                                        innerShadow = {
+                                            InnerShadow(
+                                                radius = 10.dp,
+                                                color = Color.Black.copy(alpha = 0.26f),
+                                            )
+                                        },
+                                        onDrawSurface = {
+                                            drawRect(
+                                                brush = Brush.verticalGradient(
+                                                    listOf(
+                                                        nav.activeFillTop.copy(alpha = 0.34f),
+                                                        nav.activeFillBottom.copy(alpha = 0.44f),
+                                                    ),
+                                                ),
+                                            )
+                                            drawRect(nav.glow.copy(alpha = 0.08f))
+                                        },
+                                    )
                                 },
                             )
                             .clip(RoundedCornerShape(30.dp))
@@ -344,6 +427,7 @@ fun NudgeyBottomNavigationBar(
                         NavSlot(
                             item = item,
                             selected = selected,
+                            showLabel = showLabels,
                             onClick = { onSelect(item) },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
@@ -358,46 +442,54 @@ fun NudgeyBottomNavigationBar(
 private fun LiquidGlassSheen(modifier: Modifier = Modifier) {
     val nav = nudgeyTheme().palette.nav
     val reduceMotion = rememberReduceMotion()
+    val lowRam = LocalNudgeyLowRam.current
+    if (lowRam) return
+    val animate = !reduceMotion && !lowRam
     val transition = rememberInfiniteTransition(label = "bottomNavLiquidGlass")
-    val animatedPhase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = NudgeyMotion.Ambient.NavSheen, easing = NudgeyMotion.Linear),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "bottomNavSheenPhase",
-    )
-    val phase = if (reduceMotion) 1f else animatedPhase
+    val animatedPhase = if (animate) {
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = NudgeyMotion.Ambient.NavSheen, easing = NudgeyMotion.Linear),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "bottomNavSheenPhase",
+        )
+    } else {
+        null
+    }
+    val phase = animatedPhase?.value ?: 1f
     Canvas(modifier = modifier) {
-        val radius = size.height * 1.65f
+        // A glint along the rim, not a full-height orb: a large tinted blob
+        // read as a second selected tab when it passed a destination.
+        val radius = size.height * 0.85f
         val travel = size.width + radius * 2f
         val head = -radius + phase * travel
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    nav.glassHighlight.copy(alpha = 0.16f),
-                    nav.glow.copy(alpha = 0.07f),
+                    nav.glassHighlight.copy(alpha = 0.10f),
                     Color.Transparent,
                 ),
-                center = Offset(head, size.height * 0.42f),
+                center = Offset(head, size.height * 0.16f),
                 radius = radius,
             ),
             radius = radius,
-            center = Offset(head, size.height * 0.42f),
+            center = Offset(head, size.height * 0.16f),
         )
         val tail = size.width + radius - phase * travel
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    nav.glassTint.copy(alpha = 0.08f),
+                    nav.glassTint.copy(alpha = 0.045f),
                     Color.Transparent,
                 ),
-                center = Offset(tail, size.height * 0.68f),
-                radius = radius * 0.82f,
+                center = Offset(tail, size.height * 0.86f),
+                radius = radius * 0.6f,
             ),
-            radius = radius * 0.82f,
-            center = Offset(tail, size.height * 0.68f),
+            radius = radius * 0.6f,
+            center = Offset(tail, size.height * 0.86f),
         )
     }
 }
@@ -408,6 +500,7 @@ private fun NavSlot(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showLabel: Boolean,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptics = rememberNudgeyHaptics()
@@ -441,7 +534,6 @@ private fun NavSlot(
     }
     val badgeDescription = if (badgeText != null) item.badgeContentDescription else null
     val accessibilityLabel = item.label
-    val showLabel = LocalDensity.current.fontScale <= 1.5f
 
     Column(
         modifier = modifier
@@ -517,7 +609,8 @@ private fun NavSlot(
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     ),
                     color = labelColor,
-                    maxLines = 1,
+                    maxLines = 2,
+                    softWrap = true,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

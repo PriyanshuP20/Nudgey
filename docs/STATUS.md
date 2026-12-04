@@ -1,6 +1,6 @@
 # Nudgey — Current Status
 
-Last updated: **2026-11-21**
+Last updated: **2026-11-29**
 Scope: Android app, shared KMP modules, backend, marketing website, and Play release.
 
 This is the single current status page. Completed task records, old audits, and superseded planning
@@ -12,7 +12,7 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 
 | Area | State |
 |---|---|
-| Android app | ✅ Release `1.0.0` (`versionCode 3`) installed and smoke-tested on the Samsung SM-X115 (Android 16 / API 36) |
+| Android app | ✅ Play release `1.0.0` (`versionCode 3`); current development `1.1.0` (`versionCode 5`) on `feature/ui-ux-improvements`, installed and smoke-tested on the Samsung SM-X115 (Android 16 / API 36) |
 | Core daily loop | ✅ Home, Focus, Activities, Missions, Progress, Profile, Notifications, Settings |
 | Themes | ✅ System, Forest, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark; default **Forest** |
 | Auth | ✅ `nudgey.authMode=provider` with Firebase; guest mode available |
@@ -24,6 +24,26 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 | iOS | ⚠️ Shared targets exist; no runnable iOS app shell or notification bridge |
 | Release | ✅ `1.0.0` (`versionCode 3`) **live on Play**; Play App Signing confirmed; tag `v1.0.0` |
 | Website | ✅ Live at `https://nudgey-littlebridge.web.app`; Ocean default, all themes, admin dashboard, CSP allows Firebase Auth/API |
+| Product/UX audit | ⚠️ 2026-11-29 audit: Today is built but flag-off in the live config; the goal promise is not delivered; App Limits is live but beta; 4/day goal conflicts with the 3/week north star. See [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md) |
+
+---
+
+## Current development — 2026-11-29
+
+- **Version:** `1.1.0` (`versionCode 5`) on `feature/ui-ux-improvements`; the Play release remains
+  `1.0.0` (`versionCode 3`).
+- **Shipped on this branch:** Ocean/Ocean Light value-proposition art, themed goal step, premium
+  onboarding/Today code, Journal, focus sounds, streak milestones, and App Limits v1.
+- **Live feature state:** `feature.app_gate=true`; `feature.today` is **absent** from the live
+  `/v1/content/config` flags (revision 9), so the Today plan is not visible in production.
+- **Goal promise gap:** the goal step collects an intention, but the only `setGoal` call is in
+  onboarding; Home still uses the configured focus duration, not the goal-based `recommendToday`
+  plan, and Settings has no goal editor.
+- **App Limits:** implemented and feature-flag enabled, but beta — see the app-limits README for
+  the 2026-11-29 lifecycle/accessibility audit before promoting hard gates.
+- **Verification:** targeted unit/device tests and color/tier checks are green; the full connected
+  suite and `:app:lintDebug` are not green (pre-existing failures). See
+  [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md).
 
 ---
 
@@ -65,7 +85,7 @@ The theme picker is in Settings → Personalization → Appearance. The Android 
 
 ## Implemented
 
-- Three-page value-proposition carousel and first-run flow
+- Three-page value-proposition carousel and first-run flow (Ocean and Ocean Light use Ocean artwork; Forest and other themes keep the shipped pages)
 - Home with live focus stats, streak, Start Focus, and activity discovery
 - Focus sessions: start, pause/resume, end confirmation, completion summary, breaks, DND/ongoing notification controls
 - Mindful activities: landing, search/filter/sort, favorites, details, timed sessions, completion
@@ -92,10 +112,12 @@ The theme picker is in Settings → Personalization → Appearance. The Android 
 | Demo auth provider | `StubAuthProvider` is in-memory and only used when `authMode=open`; current build uses Firebase provider auth |
 | Analytics/crash no-ops | Only used when `telemetry=none`; current build uses Firebase telemetry |
 | Feature-flag no-op provider | Seam only; the app uses `ApiFeatureFlagProvider` backed by `/v1/content/config` |
-| Onboarding goal selection / Today | Not implemented; onboarding is the value-proposition carousel |
-| Activity metrics in focus progress | Activities keep their own streak; not merged into focus stats |
-| Usage Access / interruption | Not implemented; on hold |
+| Onboarding goal selection / Today | Goal step implemented and themed; Today code implemented behind `Feature.TODAY`, which is **off** in the live config (rev 9); the goal is not editable and Home does not use the goal plan |
+| Activity metrics in focus progress | Activities keep their own streak; not merged into focus stats (FEAT-03 deferred) |
+| App Limits / Usage Access | v1 implemented, feature-flag **on** in production (`feature.app_gate=true`); beta — lifecycle, permission, overlay and accessibility risks in the 2026-11-29 audit |
+| App interruption experiments | On hold; no AccessibilityService, no hard blocking outside the app-limits gate |
 | Premium / Backgrounds / cloud backup | Not implemented; surfaces hidden |
+| Journal | Implemented as a searchable focus-reflection journal, reachable from Profile |
 | Deep links | Limited allowlist: Home, Settings, Focus |
 | CI | Workflow exists but is not the release gate; tests run locally |
 
@@ -104,11 +126,12 @@ The theme picker is in Settings → Personalization → Appearance. The Android 
 **Live:** `https://nudgey.onrender.com`
 **Deployed commit:** `788a4bb` · **API:** v1 · **Environment:** production · **Database:** PostgreSQL via Supabase · **Schema:** V6
 
-Verified on 2026-11-21:
+Verified on 2026-11-21 and rechecked 2026-11-29:
 
 - `GET /v1/healthz` → 200, `dbState: ok`
 - `GET /v1/readyz` → 200, `database: ok`, `auth: ok`
-- `GET /v1/content/config` → revision **5**, **16** feature flags, ETag/304
+- `GET /v1/content/config` → revision **9** (29 Nov; revision 5 on 21 Nov), **16** feature flags,
+  ETag/304. The 29 Nov check confirms `feature.app_gate=true`; `feature.today` is absent.
 - Activities: 10 items, revision 1
 - Missions: revision 1
 - Quotes: 5 items
@@ -118,9 +141,9 @@ Verified on 2026-11-21:
 
 Full API status and route inventory: [`api/CURRENT_API_STATUS.md`](api/CURRENT_API_STATUS.md).
 
-**Operational caveats:** production config is now at revision 5 (not the untouched revision from the
-E2E); server FCM delivery depends on the Render service account; Supabase Storage is optional and
-falls back to Postgres for export artifacts.
+**Operational caveats:** production config is now at revision **9** (29 Nov; not the untouched
+revision from the E2E); server FCM delivery depends on the Render service account; Supabase Storage
+is optional and falls back to Postgres for export artifacts.
 
 ## Verification snapshot
 
@@ -129,10 +152,11 @@ falls back to Postgres for export artifacts.
 | Android host tests (`testAndroidHostTest`) | **178 tests, 0 failures** (21 Nov 2026) |
 | App unit tests (`:app:testDebugUnitTest`) | **19 tests, 0 failures** (21 Nov 2026) |
 | Backend tests (embedded PostgreSQL) | **30 tests, 0 failures** (21 Nov 2026) |
-| Android instrumentation | Baseline: 45 tests on SM-X115 (18 Nov). The 21 Nov full re-run was blocked by the tablet sleeping on the lock screen (36 Compose tests reported `No compose hierarchies found`, 5 opt-in skipped, 11 passed); the targeted icon/device suites pass |
-| Release build | Signed APK + AAB, `versionCode 3`; APK smoke-tested on SM-X115 |
-| Android lint | Last full run: 0 errors (17 Nov); not re-run in this pass |
-| Docs | This page and the living release docs updated 21 Nov 2026 |
+| Android instrumentation | Baseline: 45 tests on SM-X115 (18 Nov). The 21 Nov full re-run was blocked by the tablet sleeping on the lock screen (36 Compose tests reported `No compose hierarchies found`, 5 opt-in skipped, 11 passed); the targeted icon/device suites pass. 29 Nov targeted onboarding: `CriticalFlowTest` 7 + `OceanOnboardingTest` 4 = **11/11**; `OceanOnboardingTest` alone **4/4** |
+| Android unit tests | 29 Nov: `:app:testDebugUnitTest` passed; domain+focus host audit **49/49** |
+| Release build | Signed APK + AAB, `versionCode 3`; APK smoke-tested on SM-X115. Development APK `1.1.0` (code 5) installed for this audit |
+| Android lint | Last full run: 8 pre-existing errors in untouched `themes.xml`/`strings.xml` (29 Nov); no findings in the Ocean onboarding files |
+| Docs | This page updated 29 Nov 2026; product/UX audit at [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md) |
 
 ## Next priorities
 
