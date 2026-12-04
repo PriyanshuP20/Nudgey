@@ -67,6 +67,10 @@ PRIMARY_TIERS: dict[str, tuple[str, ...]] = {
         "AppGateRepositoryTest",
         "EmptyStateTest",
         "TodayScreenFlowTest",
+        "ActivityLandingTest",
+        "GardenGroveTest",
+        "MissionsQuestTrailTest",
+        "SettingsWorkshopTest",
     ),
     "p3-core": (
         "AccessibilityTargetTest",
@@ -84,6 +88,7 @@ PRIMARY_TIERS: dict[str, tuple[str, ...]] = {
         "ThemeAmbientFirefliesTest",
         "FoldPostureTest",
         "OceanOnboardingTest",
+        "BottomNavLabelCollapseTest",
     ),
     "p3-device": (
         "ReducedMotionTest",

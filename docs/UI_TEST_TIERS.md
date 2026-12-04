@@ -1,13 +1,9 @@
 # Tiered instrumented UI tests
 
-Nudgey has 92 `@Test` methods across 43 instrumented test classes. Running all
+Nudgey has 110 `@Test` methods across 48 instrumented test classes. Running all
 of them on every change is slow, needs a physical device for some cases, and
 mutates global device state. This suite groups them by priority so a change
 runs only the tiers that can plausibly be affected.
-
-> **2026-11-29 WIP note:** the working tree adds a `goalStepUsesThemedBackdropAndArtwork`
-> method to `OceanOnboardingTest` (uncommitted, not yet run). Once it is committed and verified,
-> the count becomes 93 and this note should be removed.
 
 The tier map has one source of truth:
 [`scripts/ci/ui_test_tiers.py`](../scripts/ci/ui_test_tiers.py). The wrapper
@@ -21,8 +17,8 @@ class is left unassigned or a tier lists a class that no longer exists.
 |---|---|---|---|
 | `p0` | 7 methods | App launch, onboarding entry, focus start/pause/resume/cancel, duplicate-start guard, one deep link, one activity quick-start | **Every PR that touches app/feature/core code**, and before merge |
 | `p1` | 11 classes | Critical flows: sessions across recreation/backgrounding, activity pause/resume/cancel, focus completion, app-gate overlay, notification undo, Google link collision, deep links, navigation motion, backup data integrity | Any change to navigation, session lifecycle, auth, notifications, app gate, or data import |
-| `p2` | 13 classes | Preferences, localization, offline banner, App Limits discovery, Today check-in, progress scroll, tide garden/reset/widget, empty states, app-gate repository | Changes to a specific feature or preference screen |
-| `p3-core` | 15 classes | Touch target sizes, TalkBack semantics, keyboard focus, RTL, undo snackbar, haptics, layout-overlap regressions, launcher icon artwork, ambient theme art, fold posture composables, Ocean onboarding art | UI/layout/theming changes; nightly |
+| `p2` | 17 classes | Preferences, localization, offline banner, App Limits discovery, Today check-in, progress scroll, tide garden/reset/widget, empty states, app-gate repository | Changes to a specific feature or preference screen |
+| `p3-core` | 16 classes | Touch target sizes, TalkBack semantics, keyboard focus, RTL, undo snackbar, haptics, layout-overlap regressions, launcher icon artwork, ambient theme art, fold posture composables, Ocean onboarding art | UI/layout/theming changes; nightly |
 | `p3-device` | 3 classes | Reduced motion (global animator scale), soundscape media playback (`dumpsys audio`), device identity | Nightly on a dedicated physical device |
 | `p3-adaptive` | 1 class | Window-size and posture layouts; requires `-e adaptive true` and mutates `wm size`/rotation | Nightly on SM-X115; opt-in only |
 | `all` | everything | Full suite, including `AdaptiveLayoutTest` (the adaptive flag is set automatically) | Release candidate only, on a dedicated device: `AdaptiveLayoutTest` mutates `wm size` and rotation |
@@ -43,13 +39,14 @@ tiers (P1, P2, P3-core, P3-device, P3-adaptive).
   `AccessibilityPreferencesTest`, `LocalizationTest`, `StatusBannerTest`,
   `HomeAppLimitsDiscoveryTest`, `ProgressScrollTest`, `TideGardenTest`,
   `TideResetTest`, `TideWidgetTest`, `AppGateRepositoryTest`,
-  `EmptyStateTest`, `TodayScreenFlowTest`.
+  `EmptyStateTest`, `TodayScreenFlowTest`, `ActivityLandingTest`,
+  `GardenGroveTest`, `MissionsQuestTrailTest`, `SettingsWorkshopTest`.
 - **P3-core** — `AccessibilityTargetTest`, `TalkBackSemanticsTest`,
   `PullToRefreshAccessibilityTest`, `KeyboardFocusTest`, `RtlLayoutTest`,
   `UndoSnackbarTest`, `HapticFeedbackTest`, `LayoutRegressionTest`,
   `LauncherIconResourcesTest`, `ForestGroveTest`, `OceanAquariumTest`,
   `ThemeAmbientBubblesTest`, `ThemeAmbientFirefliesTest`, `FoldPostureTest`,
-  `OceanOnboardingTest`.
+  `OceanOnboardingTest`, `BottomNavLabelCollapseTest`.
 - **P3-device** — `ReducedMotionTest`, `SoundscapePlaybackTest`,
   `DeviceIdentityTest`.
 - **P3-adaptive** — `AdaptiveLayoutTest`.
