@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.home
 
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
 
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
@@ -204,6 +205,8 @@ fun HomeScreen(
                 )
             }
         }
+
+        NudgeyAmbientField(modifier = Modifier.matchParentSize())
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth > maxHeight && maxWidth >= WideNavigationMinWidth
@@ -1286,7 +1289,7 @@ private fun StatCard(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textMid,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

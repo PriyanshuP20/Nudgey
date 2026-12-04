@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.feature.settings
 
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -287,7 +288,9 @@ internal fun SettingsPage(
     val scrollState = rememberScrollState()
     // Live backdrop sampling is costly while the list moves. Flatten glass for
     // the drag only; all content stays mounted and live glass returns at rest.
-    val simplifyGlass by remember { derivedStateOf { scrollState.isScrollInProgress } }
+    // Glass never changes while scrolling; only a low-RAM device uses the
+    // static fallback, so a drag cannot repaint the cards.
+    val simplifyGlass = LocalNudgeyLowRam.current
     val whirlpool = rememberInfiniteTransition(label = "settingsWhirlpool")
     val whirlpoolPhaseRaw = whirlpool.animateFloat(
         initialValue = 0f,
@@ -308,6 +311,7 @@ internal fun SettingsPage(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val wide = maxWidth >= WideContentMinWidth
         SettingsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
+        NudgeyAmbientField(modifier = Modifier.matchParentSize())
         CompositionLocalProvider(
             LocalSettingsGlassBackdrop provides glassBackdrop,
             LocalSettingsWhirlpoolPhase provides whirlpoolPhase,

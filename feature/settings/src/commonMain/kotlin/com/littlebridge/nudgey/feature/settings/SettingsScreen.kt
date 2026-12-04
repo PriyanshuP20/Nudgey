@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -156,7 +155,6 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
-    onBack: () -> Unit = {},
     onFocusModeClick: () -> Unit = {},
     onOpenDndSettings: () -> Unit = {},
     initialRow: String? = null,
@@ -195,7 +193,6 @@ fun SettingsScreen(
     }
     SettingsContent(
         state = uiState,
-        onBack = onBack,
         onFocusModeClick = onFocusModeClick,
         onOpenDndSettings = onOpenDndSettings,
         initialRow = initialRow,
@@ -247,7 +244,6 @@ fun SettingsScreen(
 @Composable
 private fun SettingsContent(
     state: SettingsUiState,
-    onBack: () -> Unit,
     onFocusModeClick: () -> Unit,
     onOpenDndSettings: () -> Unit,
     initialRow: String?,
@@ -481,7 +477,6 @@ private fun SettingsContent(
 
     SettingsPage(modifier = modifier, bottomContentPadding = bottomContentPadding) {
         SettingsHero(
-            onBack = onBack,
             tuned = tune.tunedCount,
             total = tune.total,
         )
@@ -1089,7 +1084,6 @@ private fun SettingsAccessibilityDialog(
 
 @Composable
 private fun SettingsHero(
-    onBack: () -> Unit,
     tuned: Int,
     total: Int,
 ) {
@@ -1161,13 +1155,6 @@ private fun SettingsHero(
                         listOf(Color.Transparent, nudgeySemanticColors().background.copy(alpha = 0.96f)),
                     ),
                 ),
-        )
-        SettingsHeroBackButton(
-            onClick = onBack,
-            modifier = Modifier
-                .statusBarsPadding()
-                .padding(start = NudgeySpacing.XLarge, top = 10.dp)
-                .align(Alignment.TopStart),
         )
         Column(
             modifier = Modifier

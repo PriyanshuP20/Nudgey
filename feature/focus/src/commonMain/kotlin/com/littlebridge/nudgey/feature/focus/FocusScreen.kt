@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.focus
 
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
 
 import androidx.compose.animation.AnimatedContent
@@ -121,6 +122,7 @@ import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.withScope
@@ -283,6 +285,8 @@ fun FocusScreen(
         NudgeyDeferredArt(modifier = Modifier.fillMaxSize()) {
             FocusAmbientLayer(active = state.ambientAnimation)
         }
+
+        NudgeyAmbientField(modifier = Modifier.matchParentSize())
 
         // Hold the animation as State: a glow tick invalidates the layer rather
         // than recomposing the whole screen. The gate reads only the threshold
@@ -513,9 +517,7 @@ private fun FocusInProgressContent(
     val palette = nudgeyTheme().palette
     val controlsScroll = rememberScrollState()
     val mainScroll = rememberScrollState()
-    val simplifyGlass by remember {
-        derivedStateOf { controlsScroll.isScrollInProgress || mainScroll.isScrollInProgress }
-    }
+    val simplifyGlass = LocalNudgeyLowRam.current
     CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
@@ -1670,7 +1672,7 @@ private fun FocusBreakContent(
         Modifier
     }
     val breakScroll = rememberScrollState()
-    val simplifyGlass by remember { derivedStateOf { breakScroll.isScrollInProgress } }
+    val simplifyGlass = LocalNudgeyLowRam.current
     CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 690.dp
@@ -1882,7 +1884,7 @@ private fun FocusCompletedContent(
         Modifier
     }
     val completedScroll = rememberScrollState()
-    val simplifyGlass by remember { derivedStateOf { completedScroll.isScrollInProgress } }
+    val simplifyGlass = LocalNudgeyLowRam.current
     CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxHeight < 720.dp

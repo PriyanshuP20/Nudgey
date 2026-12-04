@@ -70,7 +70,6 @@ private val MissionTabSaver = Saver<MissionTab, String>(
 fun MissionsScreen(
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
-    onBack: () -> Unit = {},
     onMissionClick: (String) -> Unit = {},
     viewModel: MissionsViewModel = koinViewModel(),
 ) {
@@ -143,7 +142,6 @@ fun MissionsScreen(
                 levelXpSpan = state.levelXpSpan,
                 xpFraction = state.experienceProgress,
                 sessionsToday = state.sessionsToday,
-                onBack = onBack,
                 onHelp = { showHelp = true },
                 onLevel = { showLevel = true },
             )
@@ -381,7 +379,6 @@ private fun MissionsHero(
     levelXpSpan: Int,
     xpFraction: Float,
     sessionsToday: Int,
-    onBack: () -> Unit,
     onHelp: () -> Unit,
     onLevel: () -> Unit,
 ) {
@@ -424,13 +421,6 @@ private fun MissionsHero(
             sessionsToday = sessionsToday,
             showMedallion = !largeText,
             modifier = Modifier.matchParentSize(),
-        )
-        MissionsBackButton(
-            onClick = onBack,
-            modifier = Modifier
-                .statusBarsPadding()
-                .padding(start = NudgeySpacing.XLarge, top = NudgeySpacing.Large)
-                .align(Alignment.TopStart),
         )
         MissionsHelpButton(
             onClick = onHelp,

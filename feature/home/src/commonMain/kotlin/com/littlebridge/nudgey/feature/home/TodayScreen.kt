@@ -68,6 +68,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
@@ -137,6 +138,8 @@ fun TodayScreen(
                 ForestHomeGrove(totalFocusSessions = 0, modifier = Modifier.fillMaxSize())
             }
         }
+
+        NudgeyAmbientField(modifier = Modifier.matchParentSize())
 
         CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
             Column(
