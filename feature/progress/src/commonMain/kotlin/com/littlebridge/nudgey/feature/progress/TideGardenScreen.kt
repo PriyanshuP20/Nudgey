@@ -420,7 +420,7 @@ private fun GardenHeader(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.textMid,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -691,10 +691,11 @@ private fun GardenZeroSessionCard(
 }
 
 /**
- * A compact, merged growth summary under the hero: real streak, unlocked
- * stages, and the next stage (or the complete state) with a 48dp action.
- * Labels come first so TalkBack reads "Day streak, 3 days" rather than a bare
- * number, and the layout stacks under large font scales.
+ * A compact, merged growth summary under the hero: real streak and unlocked
+ * stages. The progress card directly below owns the next-stage text and 48dp
+ * action, so the crest does not duplicate that line. Labels come first so
+ * TalkBack reads "Day streak, 3 days" rather than a bare number, and the
+ * layout stacks under large font scales.
  */
 @Composable
 private fun GardenCrest(
@@ -738,40 +739,7 @@ private fun GardenCrest(
                 CrestStat(label = stagesLabel, value = stagesValue, modifier = Modifier.weight(1f))
             }
         }
-        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        if (nextStage != null && onNextStage != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                    .clickable(role = Role.Button, onClick = onNextStage),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(
-                        Res.string.progress_garden_next,
-                        stringResource(nextStage.titleRes),
-                        nextStage.threshold,
-                    ),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textMid,
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = stringResource(Res.string.progress_garden_view_stage),
-                    tint = palette.accentInk,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        } else {
-            Text(
-                text = stringResource(copy.completeRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textMid,
-            )
-        }
+        // Next-stage copy/action stays in GardenProgressCard below.
     }
 }
 
@@ -787,8 +755,6 @@ private fun CrestStat(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = palette.textMid,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = value,
