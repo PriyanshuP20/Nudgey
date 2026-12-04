@@ -47,6 +47,12 @@ private val forestFireflies = listOf(
     AmbientFirefly(0.78f, 0.52f, 3.5f, 0.77f, 0.61f, 9f),
     AmbientFirefly(0.44f, 0.78f, 4f, 0.29f, 0.38f, 11f),
     AmbientFirefly(0.68f, 0.85f, 5f, 0.63f, 0.15f, 14f),
+    // Extra field for tall screens: fills the mid/lower gaps so the ambience
+    // reads on every surface instead of clustering near the top.
+    AmbientFirefly(0.18f, 0.68f, 4.5f, 0.91f, 0.44f, 12f),
+    AmbientFirefly(0.40f, 0.38f, 5.5f, 0.37f, 0.81f, 15f),
+    AmbientFirefly(0.86f, 0.70f, 4f, 0.58f, 0.24f, 10f),
+    AmbientFirefly(0.62f, 0.93f, 4.5f, 0.71f, 0.66f, 13f),
 )
 
 /**
@@ -62,7 +68,7 @@ private val forestFireflies = listOf(
 @Composable
 fun ForestAmbientFireflies(
     modifier: Modifier = Modifier,
-    alphaScale: Float = 0.55f,
+    alphaScale: Float = 0.78f,
 ) {
     val theme = nudgeyTheme()
     if (!theme.id.isForest) return
@@ -103,10 +109,10 @@ fun ForestAmbientFireflies(
             val twinkle = 0.5f + 0.5f * sin(
                 wave * (2f + firefly.twinklePhase * 6f) + firefly.twinklePhase * 6.2832f,
             )
-            val haloRadius = firefly.haloRadius.dp.toPx() * 3f
+            val haloRadius = firefly.haloRadius.dp.toPx() * 3.4f
             val center = Offset(x, y)
-            val haloAlpha = (0.10f + 0.12f * twinkle) * alphaScale
-            val coreAlpha = (0.35f + 0.40f * twinkle) * alphaScale
+            val haloAlpha = (0.14f + 0.16f * twinkle) * alphaScale
+            val coreAlpha = (0.45f + 0.45f * twinkle) * alphaScale
 
             drawCircle(
                 brush = Brush.radialGradient(
@@ -127,4 +133,18 @@ fun ForestAmbientFireflies(
             )
         }
     }
+}
+
+/**
+ * The theme's ambient field for a screen's background stack. Draw it after the
+ * backdrop and before the content so particles float behind cards and only show
+ * in the gaps, never over the UI.
+ */
+@Composable
+fun NudgeyAmbientField(
+    modifier: Modifier = Modifier,
+    alphaScale: Float = 0.78f,
+) {
+    OceanAmbientBubbles(modifier = modifier, alphaScale = alphaScale)
+    ForestAmbientFireflies(modifier = modifier, alphaScale = alphaScale)
 }
