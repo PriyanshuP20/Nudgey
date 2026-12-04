@@ -129,9 +129,23 @@ fun ProgressScreen(
             modifier = modifier,
         ) {
             val wide = LocalWideContent.current
-            ProgressHeader(
+            ProgressCanopyHeader(
                 rangeLabel = progressRangeLabel(state.dateRange),
                 onRangeClick = { overlay = ProgressOverlay.DateRange },
+                treeLevel = state.overview.treeLevel,
+                treeStage = state.overview.treeStage,
+                treeSessions = state.overview.treeSessions,
+                treeTargetSessions = state.overview.treeTargetSessions,
+            )
+            TodayQuestStrip(
+                streakDays = state.streak.currentStreak,
+                dailyCurrent = state.goals.dailyCurrent,
+                dailyTarget = state.goals.dailyTarget,
+                modifier = Modifier.padding(
+                    start = NudgeySpacing.Large,
+                    end = NudgeySpacing.Large,
+                    bottom = NudgeySpacing.Medium,
+                ),
             )
             if (milestoneBannerDays > 0) {
                 Box(

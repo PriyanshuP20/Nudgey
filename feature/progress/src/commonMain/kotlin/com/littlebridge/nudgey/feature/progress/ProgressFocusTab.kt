@@ -5,7 +5,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -224,34 +223,19 @@ private fun FocusChartCard(
     }
     ProgressGlassCard {
         Column(modifier = Modifier.padding(15.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(Res.string.progress_chart_title_focus),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = nudgeySemanticColors().text,
-                    )
-                    Text(
-                        text = progressDateSpan(state.focus.chartRange),
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                        color = nudgeySemanticColors().textMuted,
-                    )
-                }
+            ProgressChartHeader(
+                title = stringResource(Res.string.progress_chart_title_focus),
+                subtitle = progressDateSpan(state.focus.chartRange),
+            ) { controlModifier ->
                 ProgressSegmentedControl(
-                    options = listOf(
-                        FocusChartMode.DAILY to stringResource(Res.string.progress_chart_daily),
-                        FocusChartMode.WEEKLY to stringResource(Res.string.progress_chart_weekly),
-                        FocusChartMode.MONTHLY to stringResource(Res.string.progress_chart_monthly),
-                    ),
+                        options = listOf(
+                            FocusChartMode.DAILY to stringResource(Res.string.progress_chart_daily),
+                            FocusChartMode.WEEKLY to stringResource(Res.string.progress_chart_weekly),
+                            FocusChartMode.MONTHLY to stringResource(Res.string.progress_chart_monthly),
+                        ),
                     selected = state.focusChartMode,
                     onSelect = { onChartMode(it as FocusChartMode) },
+                    modifier = controlModifier,
                 )
             }
             Spacer(modifier = Modifier.height(13.dp))

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -149,34 +148,19 @@ private fun GoalsListCard(
     val goals = state.goals
     ProgressGlassCard {
         Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = progressGoalListTitle(state.goalListRange),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = nudgeySemanticColors().text,
-                    )
-                    Text(
-                        text = progressDateSpan(goals.listRange),
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                        color = nudgeySemanticColors().textMuted,
-                    )
-                }
+            ProgressChartHeader(
+                title = progressGoalListTitle(state.goalListRange),
+                subtitle = progressDateSpan(goals.listRange),
+            ) { controlModifier ->
                 ProgressSegmentedControl(
-                    options = listOf(
-                        GoalListRange.DAILY to stringResource(Res.string.progress_chart_daily),
-                        GoalListRange.WEEKLY to stringResource(Res.string.progress_chart_weekly),
-                        GoalListRange.MONTHLY to stringResource(Res.string.progress_chart_monthly),
-                    ),
+                        options = listOf(
+                            GoalListRange.DAILY to stringResource(Res.string.progress_chart_daily),
+                            GoalListRange.WEEKLY to stringResource(Res.string.progress_chart_weekly),
+                            GoalListRange.MONTHLY to stringResource(Res.string.progress_chart_monthly),
+                        ),
                     selected = state.goalListRange,
                     onSelect = { onGoalListRange(it as GoalListRange) },
+                    modifier = controlModifier,
                 )
             }
             Spacer(modifier = Modifier.height(11.dp))
