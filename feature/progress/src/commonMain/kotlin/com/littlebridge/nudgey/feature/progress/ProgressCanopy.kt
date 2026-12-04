@@ -1,3 +1,4 @@
+// theme-allow: procedural scene art; white is a light/shading value, not a themed surface.
 package com.littlebridge.nudgey.feature.progress
 
 import androidx.compose.animation.core.RepeatMode
