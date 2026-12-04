@@ -2,16 +2,12 @@ package com.littlebridge.nudgey.feature.progress
 
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.outlined.BarChart
@@ -40,10 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,17 +43,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
-import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
-import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.max
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
@@ -147,7 +136,13 @@ internal fun ProgressOverviewTab(
                     .weight(1f)
                     .testTag("progress_right_column"),
             ) {
-                FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
+                FocusJourneyCard(
+                    treeLevel = overview.treeLevel,
+                    treeStage = overview.treeStage,
+                    treeSessions = overview.treeSessions,
+                    treeTargetSessions = overview.treeTargetSessions,
+                    onClick = if (gardenOpensFromJourney(nudgeyTheme().id)) onOpenGarden else onOpenProfile,
+                )
                 overview.weeklyReport?.let { report ->
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     WeeklyTideReportCard(report = report, onShareReport = onShareReport)
@@ -173,7 +168,13 @@ internal fun ProgressOverviewTab(
         }
         ProgressMetricGrid(metrics = metrics, modifier = modifier, showChangeNote = !showFirstWeek)
         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-        FocusTreeCard(state = overview, onOpenProfile = onOpenProfile, onOpenGarden = onOpenGarden)
+        FocusJourneyCard(
+                    treeLevel = overview.treeLevel,
+                    treeStage = overview.treeStage,
+                    treeSessions = overview.treeSessions,
+                    treeTargetSessions = overview.treeTargetSessions,
+                    onClick = if (gardenOpensFromJourney(nudgeyTheme().id)) onOpenGarden else onOpenProfile,
+                )
         overview.weeklyReport?.let { report ->
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             WeeklyTideReportCard(report = report, onShareReport = onShareReport)
@@ -380,182 +381,6 @@ private fun activityReportLabel(id: String?): String = when {
 }
 
 @Composable
-private fun FocusTreeCard(
-    state: OverviewData,
-    onOpenProfile: (() -> Unit)?,
-    onOpenGarden: () -> Unit,
-) {
-    val palette = nudgeyTheme().palette
-    val isOcean = nudgeyTheme().id.isOcean
-    val onClick: (() -> Unit)? = if (isOcean) onOpenGarden else onOpenProfile
-    val fraction = if (state.treeTargetSessions <= 0) 0f else {
-        state.treeSessions.toFloat() / state.treeTargetSessions
-    }
-    val fontScale = LocalDensity.current.fontScale
-    // Extra room for the stacked level/session line at large font scales.
-    val cardHeight = (166f + (fontScale.coerceIn(1f, 2f) - 1f) * 70f).dp
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(cardHeight)
-            .testTag("progress_tide_garden")
-            .clip(ProgressCardShape)
-            .background(
-                Brush.horizontalGradient(listOf(palette.glassTintTop, palette.glassTintBottom)),
-            )
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClick = onClick)
-                } else {
-                    Modifier
-                },
-            )
-            .border(1.dp, nudgeySemanticColors().border.copy(alpha = 0.80f), ProgressCardShape),
-    ) {
-        Image(
-            painter = themePainter(ThemeAssetSlot.PROGRESS_SAPLING, ProgressRes.drawable.progress_sapling),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.BottomEnd,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .width(170.dp)
-                .height(162.dp),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to palette.screenOverlayTop.copy(alpha = 0.90f),
-                        0.62f to palette.screenOverlayMid.copy(alpha = 0.30f),
-                        1f to Color.Transparent,
-                    ),
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .nudgeyStaticGlass(
-                    shape = ProgressCardShape,
-                    tintTop = Color.Transparent,
-                    tintBottom = Color.Transparent,
-                    borderBrush = Brush.verticalGradient(
-                        listOf(
-                            palette.glassBorderTop,
-                            palette.glassBorderTop,
-                        ),
-                    ),
-                    shadowRadius = 0.dp,
-                    sheenAlpha = palette.glassSheen.alpha,
-                ),
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth(0.68f)
-                .padding(15.dp),
-        ) {
-            Text(
-                text = stringResource(nudgeyTheme().copy.focusJourneyTitle),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = nudgeySemanticColors().text,
-            )
-            Text(
-                text = stringResource(nudgeyTheme().copy.focusJourneyBody),
-                modifier = Modifier.padding(top = 3.dp),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 15.sp),
-                color = nudgeySemanticColors().textMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            val fontScale = LocalDensity.current.fontScale
-            val levelText = stringResource(
-                Res.string.progress_tree_level,
-                state.treeLevel,
-                progressTreeStageLabel(state.treeStage),
-            )
-            val sessionsText = stringResource(
-                Res.string.progress_tree_sessions,
-                state.treeSessions,
-                state.treeTargetSessions,
-            )
-            if (fontScale > 1.3f) {
-                // Stack the level and session count at large font scales instead
-                // of squeezing both into one ellipsized row.
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = levelText,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = if (state.treeLevel > 1) nudgeySemanticColors().lime else nudgeySemanticColors().text,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = sessionsText,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = nudgeySemanticColors().textMuted,
-                            maxLines = 1,
-                        )
-                        if (onClick != null) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = nudgeySemanticColors().textMuted,
-                                modifier = Modifier.padding(start = NudgeySpacing.XSmall).size(17.dp),
-                            )
-                        }
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = levelText,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = if (state.treeLevel > 1) nudgeySemanticColors().lime else nudgeySemanticColors().text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = sessionsText,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = nudgeySemanticColors().textMuted,
-                        maxLines = 1,
-                    )
-                    if (onClick != null) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = nudgeySemanticColors().textMuted,
-                            modifier = Modifier.padding(start = NudgeySpacing.XSmall).size(17.dp),
-                        )
-                    }
-                }
-            }
-            ProgressTrackBar(
-                fraction = fraction,
-                modifier = Modifier.padding(top = 7.dp),
-                height = 6.dp,
-            )
-        }
-    }
-}
-
-@Composable
 private fun OverviewChartCard(
     state: ProgressUiState,
     onChartMode: (OverviewChartMode) -> Unit,
@@ -594,33 +419,18 @@ private fun OverviewChartCard(
     }
     ProgressGlassCard {
         Column(modifier = Modifier.padding(15.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = progressRangeLabel(state.dateRange),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = nudgeySemanticColors().text,
-                    )
-                    Text(
-                        text = progressDateSpan(state.range),
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                        color = nudgeySemanticColors().textMuted,
-                    )
-                }
+            ProgressChartHeader(
+                title = progressRangeLabel(state.dateRange),
+                subtitle = progressDateSpan(state.range),
+            ) { controlModifier ->
                 ProgressSegmentedControl(
-                    options = listOf(
-                        OverviewChartMode.TIME to stringResource(Res.string.progress_chart_time),
-                        OverviewChartMode.SESSIONS to stringResource(Res.string.progress_chart_sessions),
-                    ),
+                        options = listOf(
+                            OverviewChartMode.TIME to stringResource(Res.string.progress_chart_time),
+                            OverviewChartMode.SESSIONS to stringResource(Res.string.progress_chart_sessions),
+                        ),
                     selected = state.overviewChartMode,
                     onSelect = { onChartMode(it as OverviewChartMode) },
+                    modifier = controlModifier,
                 )
             }
             Spacer(modifier = Modifier.height(13.dp))
