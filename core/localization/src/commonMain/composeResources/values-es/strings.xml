@@ -1428,5 +1428,7 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="update_support">Contactar con soporte</string>
     <string name="diagnostics_copy_report">Copiar informe</string>
     <string name="diagnostics_close">Cerrar</string>
-    <string name="diagnostics_remote_config_title">Diagnóstico de configuración remota</string>
+    <string name="diagnostics_title">Diagnóstico de configuración remota</string>
+    <string name="diagnostics_subtitle">Solo compilación de depuración · los valores se actualizan tras cada actualización de configuración</string>
+    <string name="diagnostics_content_description">Diagnóstico de configuración remota</string>
 </resources>

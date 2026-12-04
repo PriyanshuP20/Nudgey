@@ -26,6 +26,7 @@ PACKAGE_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$")
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 ALLOWED_HOSTS = {"androidpublisher.googleapis.com"}
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
+PLAY_SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 
 
 class PreflightError(RuntimeError):
@@ -211,6 +212,43 @@ def preflight(
                 )
 
 
+def resolve_access_token() -> str:
+    """Read a Play token from the environment or mint one from a local key.
+
+    The local-key path signs a JWT and exchanges it at Google's OAuth token
+    endpoint. It does not call the IAM Credentials API, so it needs no
+    ``iam.serviceAccounts.getAccessToken`` permission.
+    """
+    explicit = os.environ.get("GOOGLE_PLAY_ACCESS_TOKEN", "")
+    if explicit:
+        return explicit
+    credentials_path = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "")
+    if not credentials_path:
+        raise PreflightError(
+            "Google Play access token is missing; set GOOGLE_PLAY_ACCESS_TOKEN "
+            "or GOOGLE_APPLICATION_CREDENTIALS"
+        )
+    try:
+        from google.auth.transport.requests import Request
+        from google.oauth2.service_account import Credentials
+    except ImportError as error:
+        raise PreflightError(
+            "google-auth is required when using GOOGLE_APPLICATION_CREDENTIALS"
+        ) from error
+    try:
+        credentials = Credentials.from_service_account_file(
+            credentials_path, scopes=[PLAY_SCOPE]
+        )
+        credentials.refresh(Request())
+    except Exception as error:
+        raise PreflightError(
+            f"Failed to mint a Google Play access token from the service account: {error}"
+        ) from error
+    if not credentials.token:
+        raise PreflightError("Google Play access token is empty after refresh")
+    return credentials.token
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package", required=True)
@@ -220,8 +258,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=30.0)
     parser.add_argument("--retry-delay", type=float, default=2.0)
     args = parser.parse_args(argv)
-    token = os.environ.get("GOOGLE_PLAY_ACCESS_TOKEN", "")
     try:
+        token = resolve_access_token()
         result = preflight(
             args.package,
             args.track,

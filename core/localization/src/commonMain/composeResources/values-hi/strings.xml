@@ -1428,5 +1428,7 @@
     <string name="update_support">सहायता से संपर्क करें</string>
     <string name="diagnostics_copy_report">रिपोर्ट कॉपी करें</string>
     <string name="diagnostics_close">बंद करें</string>
-    <string name="diagnostics_remote_config_title">रिमोट कॉन्फ़िगरेशन निदान</string>
+    <string name="diagnostics_title">रिमोट कॉन्फ़िग डायग्नोस्टिक्स</string>
+    <string name="diagnostics_subtitle">केवल डीबग बिल्ड · हर कॉन्फ़िग रीफ़्रेश के बाद मान अपडेट होते हैं</string>
+    <string name="diagnostics_content_description">रिमोट कॉन्फ़िग डायग्नोस्टिक्स</string>
 </resources>

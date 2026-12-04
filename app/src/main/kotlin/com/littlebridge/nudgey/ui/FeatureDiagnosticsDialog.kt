@@ -36,6 +36,8 @@ import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.diagnostics_close
 import com.littlebridge.nudgey.localization.diagnostics_copy_report
+import com.littlebridge.nudgey.localization.diagnostics_subtitle
+import com.littlebridge.nudgey.localization.diagnostics_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import java.text.DateFormat
@@ -95,11 +97,11 @@ fun FeatureDiagnosticsDialog(onDismiss: () -> Unit) {
             ) {
                 item {
                     Text(
-                        text = "Remote config diagnostics",
+                        text = stringResource(Res.string.diagnostics_title),
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Text(
-                        text = "Debug build only · values update after each config refresh",
+                        text = stringResource(Res.string.diagnostics_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

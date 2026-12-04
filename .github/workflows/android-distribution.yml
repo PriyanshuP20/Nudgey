@@ -544,13 +544,14 @@ jobs:
         uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           credentials_json: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+
+      - name: Install Play preflight dependencies
+        run: python3 -m pip install --quiet google-auth
 
       - name: Preflight Play destination and version code
         shell: bash
         env:
-          GOOGLE_PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
           PACKAGE_NAME: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
           TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
           VERSION_CODE: ${{ needs.validate.outputs.version_code }}

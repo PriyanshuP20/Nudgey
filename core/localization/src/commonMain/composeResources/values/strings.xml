@@ -1450,5 +1450,7 @@ Existing data is kept and duplicates are skipped. Nothing is deleted.</string>
     <string name="activity_growth_line">Those %1$d minutes added a leaf to your tree.</string>
     <string name="diagnostics_copy_report">Copy report</string>
     <string name="diagnostics_close">Close</string>
-    <string name="diagnostics_remote_config_title">Remote config diagnostics</string>
+    <string name="diagnostics_title">Remote config diagnostics</string>
+    <string name="diagnostics_subtitle">Debug build only · values update after each config refresh</string>
+    <string name="diagnostics_content_description">Remote config diagnostics</string>
 </resources>
