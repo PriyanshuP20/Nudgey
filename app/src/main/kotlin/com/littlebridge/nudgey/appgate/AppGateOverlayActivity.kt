@@ -6,6 +6,7 @@ import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +41,7 @@ class AppGateOverlayActivity : ComponentActivity(), KoinComponent {
     private val localeController: LocaleController by inject()
     private val localeProvider: LocaleProvider by inject()
     private var overlayPackage: String? = null
+    private var overlayKind: AppGateOverlayKind = AppGateOverlayKind.NUDGE
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +57,17 @@ class AppGateOverlayActivity : ComponentActivity(), KoinComponent {
         val kind = runCatching {
             AppGateOverlayKind.valueOf(intent.getStringExtra(EXTRA_KIND) ?: "")
         }.getOrDefault(AppGateOverlayKind.NUDGE)
+        overlayKind = kind
+        // Prevent is a hard gate: back must not dismiss it. Snooze and Focus are
+        // the sanctioned exits, and both are bounded.
+        if (kind == AppGateOverlayKind.HARD_GATE) {
+            onBackPressedDispatcher.addCallback(
+                this,
+                object : OnBackPressedCallback(true) {
+                    override fun handleOnBackPressed() = Unit
+                },
+            )
+        }
 
         setContent {
             val choice by themeController.choice.collectAsStateWithLifecycle()
@@ -116,6 +129,16 @@ class AppGateOverlayActivity : ComponentActivity(), KoinComponent {
     override fun onResume() {
         super.onResume()
         if (!eligibility.isFeatureEnabled()) finish()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // A hard gate that leaves the screen (Home/recents) must stop suppressing
+        // the monitor, otherwise returning to the app is ungated until the
+        // process restarts. The monitor re-asserts on its next foreground poll.
+        if (overlayKind == AppGateOverlayKind.HARD_GATE) {
+            AppGateOverlayState.clear(overlayPackage)
+        }
     }
 
     override fun onDestroy() {

@@ -89,6 +89,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.ErrorState
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
@@ -183,6 +184,7 @@ fun AppLimitsScreen(
                 .fillMaxSize()
                 .background(backdropOverlay),
         )
+        NudgeyAmbientField(modifier = Modifier.matchParentSize())
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -271,7 +273,7 @@ fun AppLimitsScreen(
                 )
                 Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             }
-            if (state.usageAccessGranted && state.overlayGranted && state.rules.any { it.enabled }) {
+            if (state.usageAccessGranted && state.rules.any { it.enabled }) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -885,20 +887,17 @@ private fun PermissionCard(
             }
             Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = title,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = palette.textHigh,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-                    PermissionBadge(dark = theme.isDark)
-                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = palette.textHigh,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                PermissionBadge(dark = theme.isDark)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = body,

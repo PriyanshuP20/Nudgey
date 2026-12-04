@@ -158,13 +158,15 @@ fun AppGateOverlayScreen(
             .padding(NudgeySpacing.XLarge)
             .testTag("app_gate_overlay"),
     ) {
-        Box(modifier = Modifier.align(Alignment.TopEnd)) {
-            NudgeyIconButton(
-                icon = Icons.Outlined.Close,
-                contentDescription = stringResource(Res.string.app_gate_dismiss),
-                onClick = onDismiss,
-                tint = palette.textMid,
-            )
+        if (kind != AppGateOverlayKind.HARD_GATE) {
+            Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                NudgeyIconButton(
+                    icon = Icons.Outlined.Close,
+                    contentDescription = stringResource(Res.string.app_gate_dismiss),
+                    onClick = onDismiss,
+                    tint = palette.textMid,
+                )
+            }
         }
         Column(
             modifier = Modifier

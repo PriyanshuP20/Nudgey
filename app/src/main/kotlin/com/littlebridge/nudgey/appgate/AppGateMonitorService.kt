@@ -118,7 +118,7 @@ class AppGateMonitorService : Service(), KoinComponent {
                 stopSelf()
                 return
             }
-            if (!eligibility.hasPermissions()) {
+            if (!eligibility.hasUsageAccess()) {
                 delay(5_000)
                 continue
             }
@@ -189,46 +189,40 @@ class AppGateMonitorService : Service(), KoinComponent {
                 nowEpochMillis = now,
             )
             if (action == AppGateAction.NONE) return@forEach
-            if (AppGateOverlayState.isVisibleFor(rule.packageName)) return@forEach
+            val overlayAvailable = eligibility.canOverlay()
+            if (overlayAvailable && AppGateOverlayState.isVisibleFor(rule.packageName)) return@forEach
             val cooldown = when (action) {
                 AppGateAction.OPEN_PAUSE -> 15 * 60_000L
                 AppGateAction.NUDGE -> 5 * 60_000L
-                AppGateAction.HARD_GATE -> 45_000L
+                // Prevent must re-assert promptly when the user backgrounds the
+                // gate and returns to the limited app.
+                AppGateAction.HARD_GATE -> HARD_GATE_COOLDOWN_MS
                 AppGateAction.NONE -> 0L
             }
             if (now - (lastShown[rule.packageName] ?: 0L) < cooldown) return@forEach
-            launchOverlay(rule, action, usedMinutes)
+            // Without overlay access the system blocks background activity
+            // launches, so fall through to the notification path instead of
+            // trying and failing. The nudge still reaches the user.
+            val overlayShown = overlayAvailable && launchOverlay(rule, action, usedMinutes)
             val limitKey = "limit:$today:${rule.packageName}"
-            if (notifiedPackages.add(limitKey)) {
-                val notifyLimit = {
-                    notificationService.notify(
-                        id = NOTIFICATION_LIMIT_ID + rule.packageName.hashCode(),
-                        title = getString(R.string.app_gate_limit_notification_title, rule.appLabel),
-                        body = getString(R.string.app_gate_limit_notification_body, rule.dailyLimitMinutes),
-                        deepLink = "nudgey://app-limits",
-                        kind = NotificationKind.APP_LIMITS,
-                    )
-                }
-                if (AppGateOverlayState.isVisibleFor(rule.packageName)) {
-                    // The overlay is the intervention; hold the heads-up until it
-                    // is gone so the user is not interrupted twice. The service
-                    // scope is cancelled on destroy, so this never outlives it.
-                    scope.launch {
-                        delay(LIMIT_NOTIFICATION_DELAY_MS)
-                        if (scope.isActive && !AppGateOverlayState.isVisibleFor(rule.packageName)) {
-                            notifyLimit()
-                        }
-                    }
-                } else {
-                    // No overlay to interrupt with (for example launch failed).
-                    notifyLimit()
-                }
+            // Only notify when the overlay could not carry the intervention:
+            // a notification arriving while (or seconds after) the gate is on
+            // screen is the "timing is off" complaint.
+            if (!overlayShown && notifiedPackages.add(limitKey)) {
+                notificationService.notify(
+                    id = NOTIFICATION_LIMIT_ID + rule.packageName.hashCode(),
+                    title = getString(R.string.app_gate_limit_notification_title, rule.appLabel),
+                    body = getString(R.string.app_gate_limit_notification_body, rule.dailyLimitMinutes),
+                    deepLink = "nudgey://app-limits",
+                    kind = NotificationKind.APP_LIMITS,
+                )
             }
             lastShown[rule.packageName] = now
             if (action == AppGateAction.OPEN_PAUSE) {
                 runCatching { repository.setPauseUntil(rule.packageName, now + PAUSE_COOLDOWN_MS) }
                 actions.record(rule.packageName, AppGateEventType.OPEN_PAUSE_SHOWN)
-            } else if (action == AppGateAction.NUDGE) {
+            } else if (action == AppGateAction.NUDGE || !overlayAvailable) {
+                // Without an overlay a HARD_GATE can only surface as a nudge.
                 actions.record(rule.packageName, AppGateEventType.LIMIT_NUDGE_SHOWN)
             } else {
                 actions.record(rule.packageName, AppGateEventType.LIMIT_GATE_SHOWN)
@@ -236,7 +230,7 @@ class AppGateMonitorService : Service(), KoinComponent {
         }
     }
 
-    private fun launchOverlay(rule: AppLimitRule, action: AppGateAction, usageMinutes: Int) {
+    private fun launchOverlay(rule: AppLimitRule, action: AppGateAction, usageMinutes: Int): Boolean {
         AppGateOverlayState.markVisible(rule.packageName)
         val intent = Intent(this, AppGateOverlayActivity::class.java)
             .putExtra(AppGateOverlayActivity.EXTRA_PACKAGE, rule.packageName)
@@ -250,11 +244,12 @@ class AppGateMonitorService : Service(), KoinComponent {
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or
                     Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS,
             )
-        runCatching { startActivity(intent) }
+        return runCatching { startActivity(intent) }
             .onFailure {
                 Log.w(TAG, "Unable to show app gate overlay", it)
                 AppGateOverlayState.clear(rule.packageName)
             }
+            .isSuccess
     }
 
     private fun startForegroundSafely() {
@@ -265,7 +260,7 @@ class AppGateMonitorService : Service(), KoinComponent {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_app_limits_notification)
+            .setSmallIcon(R.drawable.ic_notification_leaf)
             .setColor(currentNotificationAccent(this))
             .setContentTitle(getString(R.string.app_gate_monitor_title))
             .setContentText(getString(R.string.app_gate_monitor_body))
@@ -314,17 +309,16 @@ class AppGateMonitorService : Service(), KoinComponent {
         const val CHANNEL_ID = "nudgey_app_limits"
         const val NOTIFICATION_ID = 4300
         private const val TAG = "AppGateMonitor"
-        // Foreground can only be sampled on a poll. 12 s bounds enforcement
-        // latency while cutting UsageStats queries (and overlay checks) by
-        // more than half versus the previous 5 s loop.
-        private const val POLL_MILLIS = 12_000L
+        // Foreground can only be sampled on a poll, so this is the hard bound on
+        // how late an intervention can appear after an app is opened. 3 s keeps
+        // the nudge feeling immediate; the previous 12 s read as "very late".
+        private const val POLL_MILLIS = 3_000L
         private const val SCREEN_OFF_POLL_MILLIS = 30_000L
+        private const val HARD_GATE_COOLDOWN_MS = 5_000L
         private const val USAGE_SAVE_INTERVAL_MS = 60_000L
         private const val PAUSE_COOLDOWN_MS = 30 * 60_000L
         private const val TEN_MINUTES = 10
         private const val NOTIFICATION_TEN_MIN_ID = 4400
         private const val NOTIFICATION_LIMIT_ID = 4500
-        // Follow-up reminder after the pause overlay is dismissed.
-        private const val LIMIT_NOTIFICATION_DELAY_MS = 20_000L
     }
 }

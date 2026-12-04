@@ -66,6 +66,11 @@ class AppLimitsViewModel(
             val appsResult = withContext(Dispatchers.IO) {
                 runCatching { installedAppsProvider.launchableApps() }
             }
+            // AppOps checks (and the usage probe fallback) touch system
+            // services, so keep them off the main thread.
+            val (usageGranted, overlayGranted) = withContext(Dispatchers.IO) {
+                permissions.usageAccessGranted() to permissions.overlayGranted()
+            }
             val rules = rulesResult.getOrDefault(emptyList())
             val apps = appsResult.getOrDefault(emptyList())
             _state.update {
@@ -73,8 +78,8 @@ class AppLimitsViewModel(
                     rules = rules,
                     installedApps = apps,
                     failed = rulesResult.isFailure || appsResult.isFailure,
-                    usageAccessGranted = permissions.usageAccessGranted(),
-                    overlayGranted = permissions.overlayGranted(),
+                    usageAccessGranted = usageGranted,
+                    overlayGranted = overlayGranted,
                     hardModeEnabled = eligibility.isHardModeEnabled(),
                     nowEpochMillis = clock.epochMillis(),
                     loaded = true,

@@ -19,14 +19,21 @@ class AppGateEligibility(
 
     fun isHardModeEnabled(): Boolean = featureFlags.isEnabled(Feature.APP_GATE_HARD)
 
-    fun hasPermissions(): Boolean =
-        permissions.usageAccessGranted() && permissions.overlayGranted()
+    /** Usage access is the one hard requirement: without it nothing can be measured. */
+    fun hasUsageAccess(): Boolean = permissions.usageAccessGranted()
+
+    /**
+     * Overlays are an enhancement, not a prerequisite. Without them the monitor
+     * still runs and interventions degrade to notifications instead of
+     * silently doing nothing.
+     */
+    fun canOverlay(): Boolean = permissions.overlayGranted()
 
     /** Eligibility for callers that already loaded the rules. */
     fun canMonitor(rules: List<AppLimitRule>): Boolean =
-        isFeatureEnabled() && hasPermissions() && rules.any { it.enabled }
+        isFeatureEnabled() && hasUsageAccess() && rules.any { it.enabled }
 
     /** Eligibility for entry points that must load the rules themselves. */
     suspend fun canMonitor(): Boolean =
-        isFeatureEnabled() && hasPermissions() && repository.enabledRules().isNotEmpty()
+        isFeatureEnabled() && hasUsageAccess() && repository.enabledRules().isNotEmpty()
 }
