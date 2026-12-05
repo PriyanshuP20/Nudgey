@@ -563,7 +563,7 @@ private fun AuthField(
             disabledContainerColor = palette.glassTintTop.copy(alpha = 0.10f),
             cursorColor = palette.accent,
             focusedBorderColor = palette.accent.copy(alpha = 0.55f),
-            unfocusedBorderColor = palette.glassBorderTop,
+            unfocusedBorderColor = palette.controlBorder,
             disabledBorderColor = palette.glassBorderBottom,
             errorBorderColor = MaterialTheme.colorScheme.error,
             errorContainerColor = palette.glassTintTop.copy(alpha = 0.20f),

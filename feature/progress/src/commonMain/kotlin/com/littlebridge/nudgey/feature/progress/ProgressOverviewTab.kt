@@ -221,6 +221,7 @@ private fun WeeklyTideReportCard(
     onShareReport: (String, String) -> Unit,
 ) {
     val palette = nudgeyTheme().palette
+    val themeCopy = nudgeyTheme().copy
     val duration = progressDuration(report.focusMinutes)
     val bestWindow = progressTimeRange(report.bestStartHour, report.bestEndHour)
         ?: stringResource(Res.string.progress_report_none)
@@ -228,7 +229,7 @@ private fun WeeklyTideReportCard(
     val stage = progressTreeStageLabel(report.reefStage)
     val shareTitle = stringResource(Res.string.progress_report_share_title)
     val shareBody = stringResource(
-        Res.string.progress_report_share_body,
+        themeCopy.reportShareBody,
         duration,
         report.sessions,
         bestWindow,
@@ -313,7 +314,7 @@ private fun WeeklyTideReportCard(
                 )
                 WeeklyReportStat(
                     icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
-                    label = stringResource(Res.string.progress_report_reef),
+                    label = stringResource(themeCopy.reportStageLabel),
                     value = stringResource(
                         Res.string.progress_report_reef_value,
                         report.reefLevel,

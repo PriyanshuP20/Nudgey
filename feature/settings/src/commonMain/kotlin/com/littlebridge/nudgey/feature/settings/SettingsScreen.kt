@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -123,6 +124,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStateEntrance
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
@@ -1234,7 +1236,9 @@ private fun SettingsHeroGear(
     total: Int,
     modifier: Modifier = Modifier,
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isFire = theme.id.isFire
     val reduceMotion = rememberReduceMotion()
     val lowRam = LocalNudgeyLowRam.current
     val animate = !reduceMotion && !lowRam
@@ -1313,6 +1317,34 @@ private fun SettingsHeroGear(
                             center = Offset(
                                 x = center.x + cos(tip).toFloat() * ringRadius,
                                 y = center.y + sin(tip).toFloat() * ringRadius,
+                            ),
+                        )
+                    }
+                }
+            }
+        } else if (isFire) {
+            // Ember: a quiet ring of sparks orbiting the gear, not leaves.
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val orbitRadius = size.minDimension * 0.40f
+                withTransform({ rotate(orbitRotation?.value ?: 0f, pivot = center) }) {
+                    drawCircle(
+                        color = palette.accent.copy(alpha = 0.14f),
+                        radius = orbitRadius,
+                        center = center,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                    repeat(6) { index ->
+                        val radians = Math.toRadians((index * 60f).toDouble())
+                        drawCircle(
+                            color = if (index % 2 == 0) {
+                                palette.accentTertiary
+                            } else {
+                                palette.accent
+                            }.copy(alpha = 0.44f + (index % 2) * 0.22f),
+                            radius = (2.4f + (index % 3) * 0.6f).dp.toPx(),
+                            center = Offset(
+                                x = center.x + cos(radians).toFloat() * orbitRadius,
+                                y = center.y + sin(radians).toFloat() * orbitRadius,
                             ),
                         )
                     }
@@ -1782,6 +1814,7 @@ private fun SettingsThemeDialog(
             }
         },
     ) {
+        Column(modifier = Modifier.selectableGroup()) {
         ThemeChoice.entries.chunked(2).forEach { rowChoices ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1801,6 +1834,7 @@ private fun SettingsThemeDialog(
             }
             Spacer(modifier = Modifier.height(10.dp))
         }
+        }
         Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
         Text(
             text = stringResource(Res.string.settings_app_icon),
@@ -1814,7 +1848,10 @@ private fun SettingsThemeDialog(
             color = nudgeySemanticColors().textMuted,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-        Row(horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge)) {
+        Row(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
+        ) {
             LauncherIconOption(
                 label = stringResource(Res.string.settings_app_icon_classic),
                 drawable = SettingsRes.drawable.app_icon_classic,
@@ -1908,6 +1945,7 @@ private fun ThemePreviewTile(
                 color = borderColor,
                 shape = shape,
             )
+            .nudgeyFocusRing(shape)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -2121,7 +2159,11 @@ private fun LauncherIconOption(
                 )
                 .padding(NudgeySpacing.XSmall)
                 .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                .clickable(role = Role.RadioButton) {
+                .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
+                .selectable(
+                    selected = selected,
+                    role = Role.RadioButton,
+                ) {
                     haptics.perform(NudgeyHaptic.SELECTION)
                     onClick()
                 },

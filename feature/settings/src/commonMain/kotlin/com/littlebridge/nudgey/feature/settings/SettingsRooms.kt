@@ -651,7 +651,9 @@ internal fun SettingsBreathingLeaf(
     animate: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isFire = theme.id.isFire
     val reduceMotion = rememberReduceMotion()
     val lowRam = LocalNudgeyLowRam.current
     val active = animate && !reduceMotion && !lowRam
@@ -694,6 +696,48 @@ internal fun SettingsBreathingLeaf(
         )
         val leafScale = 0.90f + 0.10f * breathe
         withTransform({ scale(leafScale, leafScale, pivot = center) }) {
+            if (isFire) {
+                // Ember's quiet room breathes a flame, not a leaf.
+                val flame = Path().apply {
+                    moveTo(center.x, size.height * 0.08f)
+                    cubicTo(
+                        size.width * 0.72f,
+                        size.height * 0.28f,
+                        size.width * 0.78f,
+                        size.height * 0.58f,
+                        center.x,
+                        size.height * 0.90f,
+                    )
+                    cubicTo(
+                        size.width * 0.22f,
+                        size.height * 0.58f,
+                        size.width * 0.28f,
+                        size.height * 0.28f,
+                        center.x,
+                        size.height * 0.08f,
+                    )
+                    close()
+                }
+                drawPath(
+                    path = flame,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            palette.accentTertiary.copy(alpha = 0.96f),
+                            palette.accent.copy(alpha = 0.55f),
+                        ),
+                        start = Offset(center.x, size.height * 0.08f),
+                        end = Offset(center.x, size.height * 0.90f),
+                    ),
+                )
+                drawLine(
+                    color = palette.onAccent.copy(alpha = 0.34f),
+                    start = Offset(center.x, size.height * 0.24f),
+                    end = Offset(center.x, size.height * 0.78f),
+                    strokeWidth = 1.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+                return@withTransform
+            }
             val leaf = Path().apply {
                 moveTo(center.x, size.height * 0.10f)
                 cubicTo(

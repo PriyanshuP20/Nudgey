@@ -63,6 +63,8 @@ data class NudgeyPalette(
      * equal to their solid accent; Ember runs accent → accentSecondary.
      */
     val actionGradient: List<Color> = listOf(accent, accent),
+    /** Non-text control boundary; Fire raises this to meet 3:1. */
+    val controlBorder: Color = glassBorderTop,
 )
 
 /** Token set for the floating liquid-glass bottom navigation bar. */
@@ -458,4 +460,5 @@ val FIRE_PALETTE = NudgeyPalette(
 
     backdropGradient = listOf(Color(0xFF140D0B), Color(0xFF1B0F0B), Color(0xFF2A150E)),
     actionGradient = listOf(EmberAccent, EmberAccentSecondary),
+    controlBorder = EmberControlBorder,
 )

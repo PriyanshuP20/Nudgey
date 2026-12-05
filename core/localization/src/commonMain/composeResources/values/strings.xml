@@ -172,6 +172,8 @@
     <string name="theme_fire_streak_desc">Each focused day keeps your ember alive.</string>
     <string name="theme_fire_report_title">Weekly ember report</string>
     <string name="theme_fire_report_subtitle">This week\'s fire at a glance.</string>
+    <string name="theme_fire_report_stage">Ember</string>
+    <string name="theme_fire_report_share_body">I focused for %1$s across %2$d sessions this week. Best window: %3$s. Top activity: %4$s. %5$d-day streak. Ember: Level %6$d · %7$s. #Nudgey</string>
     <string name="theme_fire_mood_low">Low ember today</string>
     <string name="theme_fire_mood_high">High ember today</string>
     <string name="theme_fire_reset_title">Your ember dimmed</string>

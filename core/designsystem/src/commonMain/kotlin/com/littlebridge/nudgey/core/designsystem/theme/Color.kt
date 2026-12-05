@@ -32,6 +32,7 @@ val EmberDeep = Color(0xFFB93824)
 val EmberTextHigh = Color(0xFFFFF4EA)
 val EmberTextMid = Color(0xFFBDA99D)
 val EmberOutline = Color(0xFF493027)
+val EmberControlBorder = Color(0xFF8A6A58)
 val EmberSuccess = Color(0xFFA6D98C)
 val EmberDanger = Color(0xFFFF8A72)
 
@@ -331,7 +332,7 @@ val FireColorScheme = darkColorScheme(
     onError = Color(0xFF1C0B04),
     errorContainer = Color(0xFF5A1F15),
     onErrorContainer = Color(0xFFFFDAD2),
-    outline = EmberOutline,
+    outline = EmberControlBorder,
     outlineVariant = Color(0xFF35221B),
     scrim = Color.Black,
 )

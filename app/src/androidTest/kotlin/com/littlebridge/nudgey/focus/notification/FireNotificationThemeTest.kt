@@ -85,11 +85,11 @@ class FireNotificationThemeTest {
             notificationTimerIcon(ThemeId.FIRE, R.drawable.ic_notification_leaf),
         )
         assertEquals(
-            R.drawable.ic_notification_pause,
+            R.drawable.fire_ic_notification_pause,
             notificationTimerIcon(ThemeId.FIRE, R.drawable.ic_notification_pause),
         )
         assertEquals(
-            R.drawable.ic_notification_end,
+            R.drawable.fire_ic_notification_end,
             notificationActionIcon(ThemeId.FIRE, R.drawable.ic_notification_end),
         )
     }

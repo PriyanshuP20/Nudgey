@@ -20,8 +20,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -298,7 +301,13 @@ fun ValuePropositionScreen(
             Box(modifier = Modifier.fillMaxSize()) {
                 Image(
                     painter = painterResource(proposition.imageRes),
-                    contentDescription = stringResource(proposition.description),
+                    // Ember pages carry the promise as live text below; do not
+                    // announce the same paragraph twice.
+                    contentDescription = if (isFire) {
+                        null
+                    } else {
+                        stringResource(proposition.description)
+                    },
                     contentScale = ContentScale.Crop,
                     alignment = Alignment.TopCenter,
                     modifier = Modifier
@@ -474,7 +483,17 @@ fun ValuePropositionScreen(
                         )
                         .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp)
                         .testTag("onboarding_page_dots")
-                        .semantics { contentDescription = indicatorDescription },
+                        // The visible page counter already announces this for
+                        // Ember; keep the dots decorative there.
+                        .then(
+                            if (isFire) {
+                                Modifier
+                            } else {
+                                Modifier.semantics {
+                                    contentDescription = indicatorDescription
+                                }
+                            },
+                        ),
                     horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -563,35 +582,54 @@ fun ValuePropositionScreen(
                     Res.string.value_prop_cta
                 },
             )
-            Button(
-                onClick = {
-                    if (pagerState.currentPage < valuePropositions.lastIndex) {
-                        scope.launch {
-                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                        }
-                    } else {
-                        goalStep = true
+            val ctaShape = RoundedCornerShape(NudgeyRadius.Medium)
+            val onCtaClick: () -> Unit = {
+                if (pagerState.currentPage < valuePropositions.lastIndex) {
+                    scope.launch {
+                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
                     }
-                },
-                modifier = Modifier.fillMaxWidth().height(56.dp).testTag("onboarding_continue"),
-                shape = RoundedCornerShape(NudgeyRadius.Medium),
-                border = BorderStroke(1.dp, palette.glassBorderTop.copy(alpha = 0.34f)),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isFire) Color.Transparent else palette.accent,
-                    contentColor = palette.onAccent,
-                ),
-            ) {
-                if (isFire) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                            .background(Brush.horizontalGradient(palette.actionGradient)),
-                        contentAlignment = Alignment.Center,
+                } else {
+                    goalStep = true
+                }
+            }
+            if (isFire) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .clip(ctaShape)
+                        .background(Brush.horizontalGradient(palette.actionGradient))
+                        .border(
+                            1.dp,
+                            palette.glassBorderTop.copy(alpha = 0.34f),
+                            ctaShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Button(
+                        onClick = onCtaClick,
+                        modifier = Modifier.fillMaxSize().testTag("onboarding_continue"),
+                        shape = ctaShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = palette.onAccent,
+                        ),
+                        contentPadding = PaddingValues(0.dp),
                     ) {
                         Text(text = ctaText, style = MaterialTheme.typography.labelLarge)
                     }
-                } else {
+                }
+            } else {
+                Button(
+                    onClick = onCtaClick,
+                    modifier = Modifier.fillMaxWidth().height(56.dp).testTag("onboarding_continue"),
+                    shape = ctaShape,
+                    border = BorderStroke(1.dp, palette.glassBorderTop.copy(alpha = 0.34f)),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.accent,
+                        contentColor = palette.onAccent,
+                    ),
+                ) {
                     Text(text = ctaText, style = MaterialTheme.typography.labelLarge)
                 }
             }
@@ -772,6 +810,14 @@ private fun GoalStep(
                 color = inkMuted,
             )
             Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            // The goal list scrolls independently so 200% text and long
+            // locales never push the Continue CTA off-screen.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            ) {
             OnboardingGoal.entries.forEach { goal ->
                 val active = goal == selected
                 Row(
@@ -845,42 +891,54 @@ private fun GoalStep(
                     }
                 }
             }
-            Spacer(modifier = Modifier.weight(1f))
-            Button(
-                onClick = onContinue,
-                enabled = selected != null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .testTag("onboarding_goal_continue"),
-                shape = RoundedCornerShape(percent = 50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = when {
-                        selected == null -> ctaDisabledContainer
-                        isFire -> Color.Transparent
-                        else -> accent
-                    },
-                    contentColor = when {
-                        selected == null -> ctaDisabledContent
-                        isFire -> palette.onAccent
-                        isOcean -> OceanLightColorScheme.onPrimary
-                        else -> ForestNight
-                    },
-                    disabledContainerColor = ctaDisabledContainer,
-                    disabledContentColor = ctaDisabledContent,
-                ),
-            ) {
-                if (isFire && selected != null) {
-                    Box(
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            val goalCtaShape = RoundedCornerShape(percent = 50)
+            if (isFire && selected != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .clip(goalCtaShape)
+                        .background(Brush.horizontalGradient(palette.actionGradient)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Button(
+                        onClick = onContinue,
+                        enabled = true,
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(percent = 50))
-                            .background(Brush.horizontalGradient(palette.actionGradient)),
-                        contentAlignment = Alignment.Center,
+                            .testTag("onboarding_goal_continue"),
+                        shape = goalCtaShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = palette.onAccent,
+                        ),
+                        contentPadding = PaddingValues(0.dp),
                     ) {
                         Text(stringResource(Res.string.onboarding_goal_continue))
                     }
-                } else {
+                }
+            } else {
+                Button(
+                    onClick = onContinue,
+                    enabled = selected != null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .testTag("onboarding_goal_continue"),
+                    shape = goalCtaShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (selected == null) ctaDisabledContainer else accent,
+                        contentColor = when {
+                            selected == null -> ctaDisabledContent
+                            isOcean -> OceanLightColorScheme.onPrimary
+                            else -> ForestNight
+                        },
+                        disabledContainerColor = ctaDisabledContainer,
+                        disabledContentColor = ctaDisabledContent,
+                    ),
+                ) {
                     Text(stringResource(Res.string.onboarding_goal_continue))
                 }
             }
@@ -1110,29 +1168,63 @@ fun FirstSessionScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
-                Button(
-                    onClick = onStart,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(58.dp)
-                        .testTag("premium_first_session_start"),
-                    shape = RoundedCornerShape(percent = 50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Transparent,
-                        contentColor = ctaContent,
-                    ),
-                ) {
+                val firstSessionShape = RoundedCornerShape(percent = 50)
+                if (isFire) {
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(percent = 50))
+                            .fillMaxWidth()
+                            .height(58.dp)
+                            .clip(firstSessionShape)
                             .background(ctaContainer),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            stringResource(Res.string.today_start_focus),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        )
+                        Button(
+                            onClick = onStart,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("premium_first_session_start"),
+                            shape = firstSessionShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = ctaContent,
+                            ),
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
+                            Text(
+                                stringResource(Res.string.today_start_focus),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            )
+                        }
+                    }
+                } else {
+                    Button(
+                        onClick = onStart,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(58.dp)
+                            .testTag("premium_first_session_start"),
+                        shape = firstSessionShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = ctaContent,
+                        ),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(firstSessionShape)
+                                .background(ctaContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(Res.string.today_start_focus),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            )
+                        }
                     }
                 }
                 TextButton(

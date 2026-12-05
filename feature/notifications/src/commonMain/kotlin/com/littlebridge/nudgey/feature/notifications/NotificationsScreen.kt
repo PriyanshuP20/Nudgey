@@ -1893,7 +1893,11 @@ private fun categoryAccent(category: NotificationCategory): Color {
     return when (category) {
         NotificationCategory.REMINDER -> palette.accentInk
         NotificationCategory.UPDATE -> WarmAmber
-        NotificationCategory.TIP -> GrowthGreen
+        NotificationCategory.TIP -> if (nudgeyTheme().id.isFire) {
+            palette.success
+        } else {
+            GrowthGreen
+        }
     }
 }
 

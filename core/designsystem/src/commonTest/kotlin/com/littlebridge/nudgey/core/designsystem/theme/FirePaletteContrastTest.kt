@@ -18,9 +18,25 @@ class FirePaletteContrastTest {
         assertAtLeast("onAccent/accent", FIRE_PALETTE.onAccent, FIRE_PALETTE.accent, 4.5)
         assertAtLeast("textHigh/background", FIRE_PALETTE.textHigh, FireColorScheme.background, 4.5)
         assertAtLeast("textMid/surface", FIRE_PALETTE.textMid, FireColorScheme.surface, 4.5)
+        assertAtLeast("textLow/background", FIRE_PALETTE.textLow, FireColorScheme.background, 4.5)
+        assertAtLeast("textLow/surface", FIRE_PALETTE.textLow, FireColorScheme.surface, 4.5)
         assertAtLeast("textFaint/background", FIRE_PALETTE.textFaint, FireColorScheme.background, 4.5)
         assertAtLeast("accentInk/background", FIRE_PALETTE.accentInk, FireColorScheme.background, 4.5)
         assertAtLeast("danger/background", FIRE_PALETTE.danger, FireColorScheme.background, 4.5)
+    }
+
+    @Test
+    fun `fire control borders meet the non-text contrast floor`() {
+        assertEquals(EmberControlBorder, FireColorScheme.outline)
+        assertEquals(EmberControlBorder, FIRE_PALETTE.controlBorder)
+        assertAtLeast("controlBorder/background", FIRE_PALETTE.controlBorder, FireColorScheme.background, 3.0)
+        assertAtLeast("controlBorder/surface", FIRE_PALETTE.controlBorder, FireColorScheme.surface, 3.0)
+        assertAtLeast(
+            "controlBorder/surfaceElevated",
+            FIRE_PALETTE.controlBorder,
+            Color(0xFF2B1914),
+            3.0,
+        )
     }
 
     @Test

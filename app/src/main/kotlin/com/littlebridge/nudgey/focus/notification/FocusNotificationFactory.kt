@@ -593,18 +593,32 @@ internal fun notificationArt(theme: ThemeId, resId: Int): Int = when {
 }
 
 internal fun notificationTimerIcon(theme: ThemeId, resId: Int): Int = when {
-    theme.isFire && resId == R.drawable.ic_notification_leaf -> R.drawable.fire_ic_notification_ember
+    theme.isFire -> when (resId) {
+        R.drawable.ic_notification_leaf -> R.drawable.fire_ic_notification_ember
+        R.drawable.ic_notification_pause -> R.drawable.fire_ic_notification_pause
+        R.drawable.ic_notification_play -> R.drawable.fire_ic_notification_play
+        R.drawable.ic_notification_end -> R.drawable.fire_ic_notification_end
+        R.drawable.ic_notification_progress -> R.drawable.fire_ic_notification_progress
+        R.drawable.ic_notification_restart -> R.drawable.fire_ic_notification_restart
+        R.drawable.ic_notification_dismiss -> R.drawable.fire_ic_notification_dismiss
+        else -> resId
+    }
     theme.isOcean && resId == R.drawable.ic_notification_leaf -> R.drawable.ocean_ic_notification_wave
     else -> resId
 }
 
-/**
- * Focus action icons stay the neutral brand set for Fire in this pass; only
- * Ocean swaps them for identity glyphs.
- */
-internal fun notificationActionIcon(theme: ThemeId, resId: Int): Int {
-    if (!theme.isOcean) return resId
-    return when (resId) {
+/** Fire and Ocean use identity action glyphs; Forest/neutral keep the shipped set. */
+internal fun notificationActionIcon(theme: ThemeId, resId: Int): Int = when {
+    theme.isFire -> when (resId) {
+        R.drawable.ic_notification_pause -> R.drawable.fire_ic_notification_pause
+        R.drawable.ic_notification_play -> R.drawable.fire_ic_notification_play
+        R.drawable.ic_notification_end -> R.drawable.fire_ic_notification_end
+        R.drawable.ic_notification_progress -> R.drawable.fire_ic_notification_progress
+        R.drawable.ic_notification_restart -> R.drawable.fire_ic_notification_restart
+        R.drawable.ic_notification_dismiss -> R.drawable.fire_ic_notification_dismiss
+        else -> resId
+    }
+    theme.isOcean -> when (resId) {
         R.drawable.ic_notification_pause -> R.drawable.ocean_ic_notification_pause
         R.drawable.ic_notification_play -> R.drawable.ocean_ic_notification_play
         R.drawable.ic_notification_end -> R.drawable.ocean_ic_notification_end
@@ -613,4 +627,5 @@ internal fun notificationActionIcon(theme: ThemeId, resId: Int): Int {
         R.drawable.ic_notification_dismiss -> R.drawable.ocean_ic_notification_dismiss
         else -> resId
     }
+    else -> resId
 }

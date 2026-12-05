@@ -1087,6 +1087,7 @@ internal fun NudgeySettingsDialog(
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("dialog_close")
+                            .nudgeyFocusRing(CircleShape)
                             .clickable(role = Role.Button, onClick = onDismiss)
                             .semantics { contentDescription = closeLabel },
                         contentAlignment = Alignment.Center,
