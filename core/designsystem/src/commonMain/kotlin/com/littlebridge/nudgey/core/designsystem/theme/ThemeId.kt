@@ -6,6 +6,7 @@ package com.littlebridge.nudgey.core.designsystem.theme
  */
 enum class ThemeId {
     FOREST,
+    FIRE,
     OCEAN,
     OCEAN_LIGHT,
     LIGHT,
@@ -23,6 +24,9 @@ enum class ThemeId {
 
     /** Forest is the shipped growth identity; motion layers key off this. */
     val isForest: Boolean get() = this == FOREST
+
+    /** Ember/Fire is the dark volcanic identity; Fire layers key off this. */
+    val isFire: Boolean get() = this == FIRE
 }
 
 /**
@@ -33,6 +37,7 @@ enum class ThemeId {
 enum class ThemeChoice {
     SYSTEM,
     FOREST,
+    FIRE,
     OCEAN,
     OCEAN_LIGHT,
     LIGHT,
@@ -42,6 +47,7 @@ enum class ThemeChoice {
     fun resolve(systemDark: Boolean): ThemeId = when (this) {
         SYSTEM -> if (systemDark) ThemeId.DARK_PLAIN else ThemeId.LIGHT
         FOREST -> ThemeId.FOREST
+        FIRE -> ThemeId.FIRE
         OCEAN -> ThemeId.OCEAN
         OCEAN_LIGHT -> ThemeId.OCEAN_LIGHT
         LIGHT -> ThemeId.LIGHT
@@ -62,6 +68,8 @@ enum class ThemeChoice {
             "DARK_PLAIN" -> DARK_PLAIN
             "SYSTEM" -> SYSTEM
             "FOREST" -> FOREST
+            "FIRE" -> FIRE
+            "EMBER" -> FIRE
             "OCEAN" -> OCEAN
             else -> FOREST
         }

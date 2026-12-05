@@ -17,6 +17,8 @@ import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import kotlinx.coroutines.runBlocking
@@ -43,23 +45,68 @@ class FocusCompletionTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var scenario: ActivityScenario<MainActivity>? = null
     private var originalPreferences: FocusPreferences? = null
+    private var originalTheme: ThemeChoice? = null
 
     @After
     fun tearDown() {
         scenario?.close()
         scenario = null
-        originalPreferences?.let { preferences ->
-            runCatching {
+        runCatching {
+            val koin = GlobalContext.get()
+            originalTheme?.let { koin.get<ThemeController>().setChoice(it) }
+            originalPreferences?.let { preferences ->
                 runBlocking {
-                    GlobalContext.get().get<FocusPreferencesRepository>().save(preferences)
+                    koin.get<FocusPreferencesRepository>().save(preferences)
                 }
             }
         }
         originalPreferences = null
+        originalTheme = null
     }
 
     @Test
     fun pendingCompletionRendersCompletionSurface() {
+        seedPendingCompletion()
+
+        launchOnboardedApp()
+        waitForTag("focus_completion")
+        composeRule.onNodeWithTag("focus_completion").assertIsDisplayed()
+
+        val target = File(context.filesDir, "focus_completion.png")
+        FileOutputStream(target).use { output ->
+            composeRule.onRoot().captureToImage().asAndroidBitmap()
+                .compress(Bitmap.CompressFormat.PNG, 100, output)
+        }
+
+        acknowledgePendingCompletion()
+    }
+
+    @Test
+    fun firePendingCompletionRendersCelebration() {
+        seedPendingCompletion()
+
+        launchOnboardedApp(clickStart = false)
+        val themeController = GlobalContext.get().get<ThemeController>()
+        originalTheme = themeController.choice.value
+        themeController.setChoice(ThemeChoice.FIRE)
+        waitForTag("home_identity_accent")
+        composeRule.onNodeWithTag("home_start_focus").performClick()
+
+        waitForTag("focus_completion")
+        waitForTag("fire_completion_glow")
+        composeRule.onNodeWithTag("fire_completion_glow", useUnmergedTree = true)
+            .assertIsDisplayed()
+
+        val target = File(context.filesDir, "fire_focus_completion.png")
+        FileOutputStream(target).use { output ->
+            composeRule.onRoot().captureToImage().asAndroidBitmap()
+                .compress(Bitmap.CompressFormat.PNG, 100, output)
+        }
+
+        acknowledgePendingCompletion()
+    }
+
+    private fun seedPendingCompletion() {
         val koin = GlobalContext.get()
         val repository = koin.get<FocusRepository>()
         val preferencesRepository = koin.get<FocusPreferencesRepository>()
@@ -85,27 +132,26 @@ class FocusCompletionTest {
                 ),
             )
         }
+    }
 
+    private fun acknowledgePendingCompletion() {
+        runBlocking {
+            val repository = GlobalContext.get().get<FocusRepository>()
+            repository.latestUnacknowledgedCompletion()?.let {
+                repository.acknowledgeCompletion(it.id)
+            }
+        }
+    }
+
+    private fun launchOnboardedApp(clickStart: Boolean = true) {
         context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_VALUE_PROPS_SEEN, true)
             .commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         waitForTag("home_start_focus")
-        composeRule.onNodeWithTag("home_start_focus").performClick()
-        waitForTag("focus_completion")
-        composeRule.onNodeWithTag("focus_completion").assertIsDisplayed()
-
-        val target = File(context.filesDir, "focus_completion.png")
-        FileOutputStream(target).use { output ->
-            composeRule.onRoot().captureToImage().asAndroidBitmap()
-                .compress(Bitmap.CompressFormat.PNG, 100, output)
-        }
-
-        runBlocking {
-            repository.latestUnacknowledgedCompletion()?.let {
-                repository.acknowledgeCompletion(it.id)
-            }
+        if (clickStart) {
+            composeRule.onNodeWithTag("home_start_focus").performClick()
         }
     }
 

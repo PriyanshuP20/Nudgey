@@ -221,6 +221,7 @@ private fun WeeklyTideReportCard(
     onShareReport: (String, String) -> Unit,
 ) {
     val palette = nudgeyTheme().palette
+    val themeCopy = nudgeyTheme().copy
     val duration = progressDuration(report.focusMinutes)
     val bestWindow = progressTimeRange(report.bestStartHour, report.bestEndHour)
         ?: stringResource(Res.string.progress_report_none)
@@ -228,7 +229,7 @@ private fun WeeklyTideReportCard(
     val stage = progressTreeStageLabel(report.reefStage)
     val shareTitle = stringResource(Res.string.progress_report_share_title)
     val shareBody = stringResource(
-        Res.string.progress_report_share_body,
+        themeCopy.reportShareBody,
         duration,
         report.sessions,
         bestWindow,
@@ -243,14 +244,14 @@ private fun WeeklyTideReportCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(Res.string.progress_report_title),
+                        text = stringResource(nudgeyTheme().copy.reportTitle),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                         ),
                         color = nudgeySemanticColors().text,
                     )
                     Text(
-                        text = stringResource(Res.string.progress_report_subtitle),
+                        text = stringResource(nudgeyTheme().copy.reportSubtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = nudgeySemanticColors().textMuted,
                     )
@@ -313,7 +314,7 @@ private fun WeeklyTideReportCard(
                 )
                 WeeklyReportStat(
                     icon = themeMotif(Icons.Outlined.Eco, Icons.Outlined.Waves),
-                    label = stringResource(Res.string.progress_report_reef),
+                    label = stringResource(themeCopy.reportStageLabel),
                     value = stringResource(
                         Res.string.progress_report_reef_value,
                         report.reefLevel,
@@ -525,9 +526,9 @@ private fun KeyInsightsCard(
             state.overview.dailyMood?.let { mood ->
                 val moodTitle = stringResource(
                     when (mood) {
-                        DailyMood.LOW -> Res.string.progress_insight_mood_low_title
+                        DailyMood.LOW -> nudgeyTheme().copy.moodLowTitle
                         DailyMood.STEADY -> Res.string.progress_insight_mood_steady_title
-                        DailyMood.HIGH -> Res.string.progress_insight_mood_high_title
+                        DailyMood.HIGH -> nudgeyTheme().copy.moodHighTitle
                     },
                 )
                 val moodBody = stringResource(

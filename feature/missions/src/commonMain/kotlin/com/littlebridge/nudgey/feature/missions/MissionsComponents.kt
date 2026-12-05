@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -98,6 +100,7 @@ import com.littlebridge.nudgey.core.designsystem.nudgeySpring
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
@@ -122,6 +125,7 @@ import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import kotlin.math.abs
 
 internal val MissionCardShape = RoundedCornerShape(NudgeyRadius.XLarge)
 internal val MissionTileShape = RoundedCornerShape(NudgeyRadius.Medium)
@@ -188,7 +192,10 @@ internal fun MissionsPage(
     ) {
         val wide = maxWidth >= WideContentMinWidth
         MissionsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (!nudgeyTheme().id.isFire) {
+            // EmberlandsScene already owns the volcanic ember field.
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
         CompositionLocalProvider(
             LocalMissionGlassBackdrop provides glassBackdrop,
             LocalWideContent provides wide,
@@ -608,18 +615,29 @@ internal fun MissionProgressBar(
 /**
  * One-shot completion choreography for a mission card leaf. The saved guards keep
  * the pop and haptic from replaying after rotation or unrelated recomposition;
- * the returned state is read inside graphicsLayer lambdas so animation ticks do
- * not recompose the card.
+ * the returned pop value is read inside graphicsLayer/draw lambdas so animation
+ * ticks do not recompose the card.
+ *
+ * [active] is true only while the one-shot is actually playing, so identity
+ * glows can ride the same animatable without lingering after it settles.
+ * Reduced motion snaps instead of animating, so [active] stays false.
  */
+private class MissionCompletionCelebration(
+    val pop: State<Float>,
+    val active: Boolean,
+)
+
 @Composable
 private fun rememberMissionCompletionCelebration(
     key: Any,
     completed: Boolean,
-): State<Float> {
+): MissionCompletionCelebration {
     val reduceMotion = rememberReduceMotion()
     val haptics = rememberNudgeyHaptics()
     var wasCompleted by rememberSaveable(key) { mutableStateOf(completed) }
     var played by rememberSaveable(key) { mutableStateOf(false) }
+    // Not saveable: a rotation mid-celebration must not replay the glow.
+    var active by remember(key) { mutableStateOf(false) }
     val pop = remember(key) {
         Animatable(if (completed || played) 1f else 0f)
     }
@@ -635,18 +653,59 @@ private fun rememberMissionCompletionCelebration(
         if (reduceMotion) {
             pop.snapTo(1f)
         } else {
-            pop.animateTo(
-                targetValue = 1f,
-                animationSpec = keyframes {
-                    durationMillis = NudgeyMotion.Emphasized
-                    0.55f at 0
-                    1.14f at (NudgeyMotion.Emphasized * 0.62f).toInt()
-                    1f at NudgeyMotion.Emphasized
-                },
+            active = true
+            try {
+                pop.animateTo(
+                    targetValue = 1f,
+                    animationSpec = keyframes {
+                        durationMillis = NudgeyMotion.Emphasized
+                        0.55f at 0
+                        1.14f at (NudgeyMotion.Emphasized * 0.62f).toInt()
+                        1f at NudgeyMotion.Emphasized
+                    },
+                )
+            } finally {
+                active = false
+            }
+        }
+    }
+    return MissionCompletionCelebration(pop = pop.asState(), active = active)
+}
+
+/**
+ * Short warm bloom behind Fire's completion content. It rides the existing
+ * completion animatable, and the phase is read inside the draw lambda so frames
+ * redraw without recomposing the card. Never composed for other identities.
+ */
+@Composable
+private fun MissionFireGlow(
+    active: Boolean,
+    pop: State<Float>,
+    modifier: Modifier = Modifier,
+) {
+    if (!active || LocalNudgeyLowRam.current) return
+    val palette = nudgeyTheme().palette
+    Canvas(modifier = modifier.testTag("mission_fire_glow")) {
+        // The pop settles at 1f, so its distance from rest is the bloom energy:
+        // brightest as the claim fires, gone exactly when the one-shot ends.
+        val energy = (abs(pop.value - 1f) * 2.5f).coerceIn(0f, 1f)
+        if (energy > 0f) {
+            val center = Offset(size.width * 0.72f, size.height * 0.58f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        palette.accentGlow.copy(alpha = 0.34f * energy),
+                        palette.accent.copy(alpha = 0.14f * energy),
+                        Color.Transparent,
+                    ),
+                    center = center,
+                    radius = size.minDimension * 1.05f,
+                ),
+                radius = size.minDimension * 1.05f,
+                center = center,
             )
         }
     }
-    return pop.asState()
 }
 
 @Composable
@@ -860,7 +919,9 @@ internal fun MissionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isFire = theme.id.isFire
     val celebration = rememberMissionCompletionCelebration(key = title, completed = completed)
     Box(
         modifier = modifier
@@ -881,6 +942,13 @@ internal fun MissionCard(
             .clickable(role = Role.Button, onClick = onClick)
             .padding(NudgeySpacing.Medium),
     ) {
+        if (isFire) {
+            MissionFireGlow(
+                active = celebration.active,
+                pop = celebration.pop,
+                modifier = Modifier.matchParentSize().clip(MissionCardShape),
+            )
+        }
         Row(verticalAlignment = Alignment.Top) {
             MissionIconTile(
                 icon = icon,
@@ -921,7 +989,7 @@ internal fun MissionCard(
                             .padding(start = 2.dp)
                             .size(18.dp)
                             .graphicsLayer {
-                                val scale = celebration.value
+                                val scale = celebration.pop.value
                                 scaleX = scale
                                 scaleY = scale
                             },
@@ -951,7 +1019,7 @@ internal fun MissionCard(
                         xp = rewardXp,
                         completed = completed,
                         modifier = Modifier.graphicsLayer {
-                            val emphasis = 1f + (celebration.value - 1f).coerceAtLeast(0f) * 0.6f
+                            val emphasis = 1f + (celebration.pop.value - 1f).coerceAtLeast(0f) * 0.6f
                             scaleX = emphasis
                             scaleY = emphasis
                         },
@@ -973,7 +1041,9 @@ internal fun SpecialMissionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isFire = theme.id.isFire
     val celebration = rememberMissionCompletionCelebration(key = title, completed = completed)
     Box(
         modifier = modifier
@@ -988,6 +1058,13 @@ internal fun SpecialMissionCard(
             .border(1.dp, palette.accent.copy(alpha = 0.38f), MissionCardShape)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
+        if (isFire) {
+            MissionFireGlow(
+                active = celebration.active,
+                pop = celebration.pop,
+                modifier = Modifier.matchParentSize().clip(MissionCardShape),
+            )
+        }
         Image(
             painter = themePainter(ThemeAssetSlot.MISSIONS_SAPLING, MissionsRes.drawable.missions_sapling),
             contentDescription = null,
@@ -1072,7 +1149,7 @@ internal fun SpecialMissionCard(
                     xp = rewardXp,
                     completed = completed,
                     modifier = Modifier.graphicsLayer {
-                        val emphasis = 1f + (celebration.value - 1f).coerceAtLeast(0f) * 0.6f
+                        val emphasis = 1f + (celebration.pop.value - 1f).coerceAtLeast(0f) * 0.6f
                         scaleX = emphasis
                         scaleY = emphasis
                     },

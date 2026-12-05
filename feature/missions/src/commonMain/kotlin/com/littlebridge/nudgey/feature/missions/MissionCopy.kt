@@ -196,6 +196,15 @@ internal fun missionLevelStageLabel(stage: MissionLevelStage): String {
                 stringResource(Res.string.progress_garden_stage_turtle)
         }
     }
+    if (id.isFire) {
+        return when (stage) {
+            MissionLevelStage.SEEDLING -> stringResource(Res.string.progress_ember_stage_spark)
+            MissionLevelStage.GROWING -> stringResource(Res.string.progress_ember_stage_flame)
+            MissionLevelStage.FLOURISHING -> stringResource(Res.string.progress_ember_stage_blaze)
+            MissionLevelStage.BLOOMING, MissionLevelStage.ROOTED ->
+                stringResource(Res.string.progress_ember_stage_everlasting)
+        }
+    }
     if (id.isNeutral) {
         return when (stage) {
             MissionLevelStage.SEEDLING -> stringResource(Res.string.progress_light_stage_starter)

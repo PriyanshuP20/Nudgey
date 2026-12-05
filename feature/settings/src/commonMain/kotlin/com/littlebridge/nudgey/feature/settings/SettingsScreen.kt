@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -121,6 +123,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.drawEmberlandsSigil
+import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStateEntrance
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
@@ -1089,7 +1093,7 @@ private fun SettingsHero(
 ) {
     val theme = nudgeyTheme()
     val isOcean = theme.id.isOcean
-    val usesGear = isOcean || theme.id == ThemeId.FOREST
+    val usesGear = isOcean || theme.id == ThemeId.FOREST || theme.id.isFire
     val palette = theme.palette
     val fontScale = LocalDensity.current.fontScale
     // Past 1.5x the art is dropped and only the title, subtitle and harmony
@@ -1232,7 +1236,9 @@ private fun SettingsHeroGear(
     total: Int,
     modifier: Modifier = Modifier,
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isFire = theme.id.isFire
     val reduceMotion = rememberReduceMotion()
     val lowRam = LocalNudgeyLowRam.current
     val animate = !reduceMotion && !lowRam
@@ -1311,6 +1317,34 @@ private fun SettingsHeroGear(
                             center = Offset(
                                 x = center.x + cos(tip).toFloat() * ringRadius,
                                 y = center.y + sin(tip).toFloat() * ringRadius,
+                            ),
+                        )
+                    }
+                }
+            }
+        } else if (isFire) {
+            // Ember: a quiet ring of sparks orbiting the gear, not leaves.
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val orbitRadius = size.minDimension * 0.40f
+                withTransform({ rotate(orbitRotation?.value ?: 0f, pivot = center) }) {
+                    drawCircle(
+                        color = palette.accent.copy(alpha = 0.14f),
+                        radius = orbitRadius,
+                        center = center,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                    repeat(6) { index ->
+                        val radians = Math.toRadians((index * 60f).toDouble())
+                        drawCircle(
+                            color = if (index % 2 == 0) {
+                                palette.accentTertiary
+                            } else {
+                                palette.accent
+                            }.copy(alpha = 0.44f + (index % 2) * 0.22f),
+                            radius = (2.4f + (index % 3) * 0.6f).dp.toPx(),
+                            center = Offset(
+                                x = center.x + cos(radians).toFloat() * orbitRadius,
+                                y = center.y + sin(radians).toFloat() * orbitRadius,
                             ),
                         )
                     }
@@ -1780,6 +1814,7 @@ private fun SettingsThemeDialog(
             }
         },
     ) {
+        Column(modifier = Modifier.selectableGroup()) {
         ThemeChoice.entries.chunked(2).forEach { rowChoices ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1799,6 +1834,7 @@ private fun SettingsThemeDialog(
             }
             Spacer(modifier = Modifier.height(10.dp))
         }
+        }
         Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
         Text(
             text = stringResource(Res.string.settings_app_icon),
@@ -1812,7 +1848,10 @@ private fun SettingsThemeDialog(
             color = nudgeySemanticColors().textMuted,
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-        Row(horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge)) {
+        Row(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
+        ) {
             LauncherIconOption(
                 label = stringResource(Res.string.settings_app_icon_classic),
                 drawable = SettingsRes.drawable.app_icon_classic,
@@ -1858,6 +1897,7 @@ private fun SettingsThemeDialog(
 private fun themeChoiceLabel(choice: ThemeChoice): String = when (choice) {
     ThemeChoice.SYSTEM -> stringResource(Res.string.theme_system)
     ThemeChoice.FOREST -> stringResource(Res.string.theme_forest)
+    ThemeChoice.FIRE -> stringResource(Res.string.theme_fire)
     ThemeChoice.OCEAN -> stringResource(Res.string.theme_ocean)
     ThemeChoice.OCEAN_LIGHT -> stringResource(Res.string.theme_ocean_light)
     ThemeChoice.LIGHT -> stringResource(Res.string.theme_light)
@@ -1905,10 +1945,15 @@ private fun ThemePreviewTile(
                 color = borderColor,
                 shape = shape,
             )
-            .clickable(role = Role.RadioButton) {
-                haptics.perform(NudgeyHaptic.SELECTION)
-                onClick()
-            }
+            .nudgeyFocusRing(shape)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = {
+                    haptics.perform(NudgeyHaptic.SELECTION)
+                    onClick()
+                },
+            )
             .padding(6.dp),
     ) {
         Box(
@@ -1925,6 +1970,7 @@ private fun ThemePreviewTile(
             ) { crossfadePalette ->
                 ThemeMiniPreview(
                     palette = crossfadePalette,
+                    themeId = preview.id,
                     modifier = Modifier.fillMaxSize().padding(6.dp),
                 )
             }
@@ -1960,11 +2006,27 @@ private fun ThemePreviewTile(
 @Composable
 private fun ThemeMiniPreview(
     palette: com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette,
+    themeId: ThemeId,
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
+        if (themeId.isFire) {
+            // Fire-only molten wash behind the mini UI; other tiles untouched.
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        palette.accent.copy(alpha = 0.28f),
+                        palette.accentSecondary.copy(alpha = 0.10f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(w * 0.78f, h * 0.34f),
+                    radius = w * 0.78f,
+                ),
+                size = size,
+            )
+        }
         val cardWidth = w * 0.56f
         val cardHeight = h * 0.60f
         drawRoundRect(
@@ -1997,23 +2059,32 @@ private fun ThemeMiniPreview(
             size = Size(w * 0.24f, 5.dp.toPx()),
             cornerRadius = CornerRadius(2.5.dp.toPx()),
         )
-        val timerCenter = Offset(w * 0.79f, h * 0.40f)
-        val timerRadius = h * 0.22f
-        drawCircle(
-            color = palette.glassBorderTop.copy(alpha = 0.35f),
-            radius = timerRadius,
-            center = timerCenter,
-            style = Stroke(width = 3.dp.toPx()),
-        )
-        drawArc(
-            color = palette.accentSecondary,
-            startAngle = -90f,
-            sweepAngle = 235f,
-            useCenter = false,
-            topLeft = Offset(timerCenter.x - timerRadius, timerCenter.y - timerRadius),
-            size = Size(timerRadius * 2f, timerRadius * 2f),
-            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
-        )
+        if (themeId.isFire) {
+            // Ember tile uses the Emberlands crest, not a generic flame glyph.
+            drawEmberlandsSigil(
+                center = Offset(w * 0.79f, h * 0.41f),
+                radius = h * 0.26f,
+                palette = palette,
+            )
+        } else {
+            val timerCenter = Offset(w * 0.79f, h * 0.40f)
+            val timerRadius = h * 0.22f
+            drawCircle(
+                color = palette.glassBorderTop.copy(alpha = 0.35f),
+                radius = timerRadius,
+                center = timerCenter,
+                style = Stroke(width = 3.dp.toPx()),
+            )
+            drawArc(
+                color = palette.accentSecondary,
+                startAngle = -90f,
+                sweepAngle = 235f,
+                useCenter = false,
+                topLeft = Offset(timerCenter.x - timerRadius, timerCenter.y - timerRadius),
+                size = Size(timerRadius * 2f, timerRadius * 2f),
+                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
         val barBase = h * 0.86f
         listOf(0.55f, 0.82f, 0.68f).forEachIndexed { index, height ->
             drawRoundRect(
@@ -2049,7 +2120,11 @@ private fun LauncherIconOption(
                 )
                 .padding(NudgeySpacing.XSmall)
                 .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                .clickable(role = Role.RadioButton) {
+                .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
+                .selectable(
+                    selected = selected,
+                    role = Role.RadioButton,
+                ) {
                     haptics.perform(NudgeyHaptic.SELECTION)
                     onClick()
                 },

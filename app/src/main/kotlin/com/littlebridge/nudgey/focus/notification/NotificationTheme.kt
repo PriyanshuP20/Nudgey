@@ -31,3 +31,6 @@ internal fun currentNotificationAccent(context: Context): Int =
 
 internal fun currentNotificationIsOcean(context: Context): Boolean =
     currentNotificationThemeId(context).isOcean
+
+internal fun currentNotificationIsFire(context: Context): Boolean =
+    currentNotificationThemeId(context).isFire

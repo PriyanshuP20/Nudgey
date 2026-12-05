@@ -6,8 +6,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +60,10 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHost
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberSpirit
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberSpiritVariant
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
 import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -140,37 +148,46 @@ fun ActivityLandingScreen(
     }
 
     ActivityPage(modifier = modifier.testTag("activity_landing")) {
-        val isOcean = nudgeyTheme().id.isOcean
-        Image(
-            painter = themePainter(ThemeAssetSlot.ACTIVITY_LEAVES, ActivitiesRes.drawable.activity_leaves),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .size(280.dp)
-                .alpha(if (isOcean) 0.38f else 0.72f)
-                .then(
-                    if (isOcean) {
-                        Modifier.drawWithContent {
-                            drawContent()
-                            drawRect(
-                                brush = Brush.horizontalGradient(
-                                    listOf(Color.Transparent, Color.Black, Color.Black),
-                                ),
-                                blendMode = BlendMode.DstIn,
-                            )
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    listOf(Color.Black, Color.Black, Color.Transparent),
-                                ),
-                                blendMode = BlendMode.DstIn,
-                            )
-                        }
-                    } else {
-                        Modifier
-                    },
-                ),
-        )
+        val theme = nudgeyTheme()
+        val isOcean = theme.id.isOcean
+        val isFire = theme.id.isFire
+        if (isFire) {
+            // Fire swaps the leaf hero for the Emberlands discovery clearing:
+            // a volcanic valley behind the crest and a floating Sol companion
+            // that recommends exploring the trails below.
+            ActivityEmberlandsDiscovery()
+        } else {
+            Image(
+                painter = themePainter(ThemeAssetSlot.ACTIVITY_LEAVES, ActivitiesRes.drawable.activity_leaves),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(280.dp)
+                    .alpha(if (isOcean) 0.38f else 0.72f)
+                    .then(
+                        if (isOcean) {
+                            Modifier.drawWithContent {
+                                drawContent()
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        listOf(Color.Transparent, Color.Black, Color.Black),
+                                    ),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        listOf(Color.Black, Color.Black, Color.Transparent),
+                                    ),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
+        }
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth >= WideContentMinWidth
             LazyColumn(
@@ -198,67 +215,97 @@ fun ActivityLandingScreen(
                 }
                 item(key = "hero") {
                     ClearingItem {
-                        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-                            Text(
-                                text = stringResource(Res.string.activity_landing_title_top),
-                                modifier = Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.displaySmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 36.sp,
-                                    lineHeight = 40.sp,
-                                ),
-                                color = palette.textHigh,
-                            )
-                            Text(
-                                text = stringResource(Res.string.activity_landing_title_highlight),
-                                style = MaterialTheme.typography.displaySmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 36.sp,
-                                    lineHeight = 40.sp,
-                                ),
-                                color = palette.accentInk,
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = stringResource(Res.string.activity_landing_subtitle),
-                                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 23.sp),
-                                color = palette.textMid,
-                                modifier = Modifier.fillMaxWidth(0.78f),
-                            )
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                            ActivityExplorerCrest(
-                                tried = localTried.size,
-                                total = all.size,
-                                completedToday = state.progress.completedToday,
-                                streakDays = state.progress.streakDays,
-                            )
-                            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
-                            ActivitySearchField(
-                                query = state.query,
-                                onQueryChange = viewModel::setQuery,
-                                onFilterClick = viewModel::toggleFilters,
-                                filterExpanded = state.filtersVisible,
-                                filterActive = state.category != null,
-                            )
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-                            AnimatedVisibility(
-                                visible = state.filtersVisible,
-                                enter = fadeIn(nudgeyTween()) + expandVertically(nudgeyTween<IntSize>()),
-                                exit = fadeOut(nudgeyTween()) + shrinkVertically(nudgeyTween<IntSize>()),
-                            ) {
-                                Column {
-                                    ActivityCategoryRail(
-                                        selected = state.category,
-                                        onSelect = viewModel::selectCategory,
-                                    )
-                                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
-                                }
+                        Box(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                            // Fire's Sol companion is part of the hero, not a
+                            // screen-fixed overlay: it floats over the scene and
+                            // scrolls away with the header instead of covering the
+                            // trails, filters or "See all" actions below.
+                            if (isFire) {
+                                EmberSpiritRecommendation(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 20.dp)
+                                        .offset(x = 22.dp)
+                                        .testTag("activity_ember_spirit_recommendation"),
+                                )
                             }
-                            if (availableEnergies.isNotEmpty()) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                                Text(
+                                    text = stringResource(Res.string.activity_landing_title_top),
+                                    modifier = Modifier.semantics { heading() },
+                                    style = MaterialTheme.typography.displaySmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 36.sp,
+                                        lineHeight = 40.sp,
+                                    ),
+                                    color = palette.textHigh,
+                                )
+                                Text(
+                                    text = stringResource(Res.string.activity_landing_title_highlight),
+                                    style = MaterialTheme.typography.displaySmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 36.sp,
+                                        lineHeight = 40.sp,
+                                    ),
+                                    color = palette.accentInk,
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = stringResource(Res.string.activity_landing_subtitle),
+                                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 23.sp),
+                                    color = palette.textMid,
+                                    modifier = Modifier.fillMaxWidth(0.78f),
+                                )
+                                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                                ActivityExplorerCrest(
+                                    tried = localTried.size,
+                                    total = all.size,
+                                    completedToday = state.progress.completedToday,
+                                    streakDays = state.progress.streakDays,
+                                )
+                                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+                                ActivitySearchField(
+                                    query = state.query,
+                                    onQueryChange = viewModel::setQuery,
+                                    onFilterClick = viewModel::toggleFilters,
+                                    filterExpanded = state.filtersVisible,
+                                    filterActive = state.category != null,
+                                )
+                                Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                                AnimatedVisibility(
+                                    visible = state.filtersVisible,
+                                    enter = fadeIn(nudgeyTween()) + expandVertically(nudgeyTween<IntSize>()),
+                                    exit = fadeOut(nudgeyTween()) + shrinkVertically(nudgeyTween<IntSize>()),
+                                ) {
+                                    Column {
+                                        ActivityCategoryRail(
+                                            selected = state.category,
+                                            onSelect = viewModel::selectCategory,
+                                        )
+                                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                                    }
+                                }
+                                if (availableEnergies.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                                    Text(
+                                        text = stringResource(Res.string.activity_energy_prompt),
+                                        modifier = Modifier.semantics { heading() },
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        color = palette.textHigh,
+                                    )
+                                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                                    ActivityMoodDial(
+                                        selected = state.energy,
+                                        available = availableEnergies,
+                                        onSelect = viewModel::selectEnergy,
+                                    )
+                                }
                                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                                 Text(
-                                    text = stringResource(Res.string.activity_energy_prompt),
+                                    text = stringResource(Res.string.activity_time_prompt),
                                     modifier = Modifier.semantics { heading() },
                                     style = MaterialTheme.typography.titleSmall.copy(
                                         fontWeight = FontWeight.Bold,
@@ -266,46 +313,31 @@ fun ActivityLandingScreen(
                                     color = palette.textHigh,
                                 )
                                 Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-                                ActivityMoodDial(
-                                    selected = state.energy,
-                                    available = availableEnergies,
-                                    onSelect = viewModel::selectEnergy,
+                                ActivityTimeTokens(
+                                    selected = state.duration,
+                                    onSelect = viewModel::selectDuration,
                                 )
+                                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                                Text(
+                                    text = resultCount,
+                                    modifier = Modifier
+                                        .testTag("activity_result_count")
+                                        // Announce chip/trail changes, not every
+                                        // keystroke while the user is typing. This
+                                        // Compose version has no "None" live-region
+                                        // value, so omit the property while typing.
+                                        .semantics {
+                                            if (state.query.isBlank()) {
+                                                liveRegion = LiveRegionMode.Polite
+                                            }
+                                        },
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = palette.textHigh,
+                                )
+                                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                             }
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                            Text(
-                                text = stringResource(Res.string.activity_time_prompt),
-                                modifier = Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                                color = palette.textHigh,
-                            )
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-                            ActivityTimeTokens(
-                                selected = state.duration,
-                                onSelect = viewModel::selectDuration,
-                            )
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                            Text(
-                                text = resultCount,
-                                modifier = Modifier
-                                    .testTag("activity_result_count")
-                                    // Announce chip/trail changes, not every
-                                    // keystroke while the user is typing. This
-                                    // Compose version has no "None" live-region
-                                    // value, so omit the property while typing.
-                                    .semantics {
-                                        if (state.query.isBlank()) {
-                                            liveRegion = LiveRegionMode.Polite
-                                        }
-                                    },
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                                color = palette.textHigh,
-                            )
-                            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                         }
                     }
                 }
@@ -442,6 +474,69 @@ fun ActivityLandingScreen(
         NudgeyGlassSnackbarHost(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter).padding(NudgeySpacing.Large),
+        )
+    }
+}
+
+/**
+ * Fire discovery environment: the Emberlands valley replaces the top-right
+ * leaf illustration and fades into the clearing gradient before the search
+ * field.
+ *
+ * The layer is purely decorative and sits behind the scrolling list, so the
+ * top bar, filters and cards keep their existing touch targets and contrast.
+ */
+@Composable
+private fun BoxScope.ActivityEmberlandsDiscovery() {
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .fillMaxWidth()
+            .height(420.dp)
+            .testTag("activity_emberlands_scene")
+            .drawWithContent {
+                drawContent()
+                // Fade the scene into the clearing gradient so the horizon and
+                // lava river never end on a hard edge behind the search field.
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to Color.Black,
+                        0.62f to Color.Black,
+                        1f to Color.Transparent,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    ) {
+        EmberlandsScene(
+            variant = EmberlandsSceneVariant.ACTIVITIES,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+/**
+ * Fire's cheerful Sol spirit recommending the hero's discovery choices. It is
+ * part of the hero content so it scrolls away instead of covering controls,
+ * and it sits behind the title/subtitle glyphs.
+ */
+@Composable
+private fun EmberSpiritRecommendation(modifier: Modifier = Modifier) {
+    val accent = nudgeyTheme().palette.accent
+    Box(
+        modifier = modifier
+            .size(100.dp)
+            .background(
+                brush = Brush.radialGradient(
+                    listOf(accent.copy(alpha = 0.14f), Color.Transparent),
+                ),
+                shape = CircleShape,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        EmberSpirit(
+            variant = EmberSpiritVariant.SOL,
+            size = 88.dp,
         )
     }
 }

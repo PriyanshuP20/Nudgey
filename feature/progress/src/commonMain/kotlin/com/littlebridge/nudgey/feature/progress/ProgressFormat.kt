@@ -1,9 +1,11 @@
 package com.littlebridge.nudgey.feature.progress
 
 import androidx.compose.runtime.Composable
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixStage
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -219,32 +221,62 @@ internal fun progressMilestoneName(milestone: StreakMilestone): String = when (m
 }
 
 @Composable
-internal fun progressTreeStageLabel(stage: ProgressTreeStage): String {
-    val id = nudgeyTheme().id
-    if (id.isOcean) {
-        return when (stage) {
-            ProgressTreeStage.SEEDLING -> stringResource(Res.string.progress_garden_stage_coral)
-            ProgressTreeStage.GROWING -> stringResource(Res.string.progress_garden_stage_jellyfish)
-            ProgressTreeStage.FLOURISHING -> stringResource(Res.string.progress_garden_stage_manta)
-            ProgressTreeStage.BLOOMING, ProgressTreeStage.ROOTED ->
-                stringResource(Res.string.progress_garden_stage_turtle)
-        }
+internal fun progressTreeStageLabel(stage: ProgressTreeStage): String =
+    stringResource(progressTreeStageLabelRes(nudgeyTheme().id, stage))
+
+/** Fire's real phoenix stage name, derived from the same tree stage. */
+@Composable
+internal fun progressPhoenixStageLabel(stage: PhoenixStage): String =
+    stringResource(progressPhoenixStageLabelRes(stage))
+
+/**
+ * Pure stage-to-resource mapping for the Emberlands phoenix. The phoenix does
+ * not invent progression: it is the existing tree stage rendered as a creature.
+ */
+internal fun progressPhoenixStageLabelRes(stage: PhoenixStage): StringResource = when (stage) {
+    PhoenixStage.EGG -> Res.string.emberlands_phoenix_egg
+    PhoenixStage.HATCHLING -> Res.string.emberlands_phoenix_hatchling
+    PhoenixStage.YOUNG -> Res.string.emberlands_phoenix_young
+    PhoenixStage.GROWING -> Res.string.emberlands_phoenix_growing
+    PhoenixStage.EVOLVED -> Res.string.emberlands_phoenix_evolved
+}
+
+/**
+ * Pure theme-to-resource mapping for the tree-stage chip. Kept out of
+ * composition so the identity contract (Forest/Ocean/Fire/neutral) can be
+ * unit-tested without a resource environment.
+ */
+internal fun progressTreeStageLabelRes(
+    themeId: ThemeId,
+    stage: ProgressTreeStage,
+): StringResource = when {
+    themeId.isOcean -> when (stage) {
+        ProgressTreeStage.SEEDLING -> Res.string.progress_garden_stage_coral
+        ProgressTreeStage.GROWING -> Res.string.progress_garden_stage_jellyfish
+        ProgressTreeStage.FLOURISHING -> Res.string.progress_garden_stage_manta
+        ProgressTreeStage.BLOOMING, ProgressTreeStage.ROOTED ->
+            Res.string.progress_garden_stage_turtle
     }
-    if (id.isNeutral) {
-        return when (stage) {
-            ProgressTreeStage.SEEDLING -> stringResource(Res.string.progress_light_stage_starter)
-            ProgressTreeStage.GROWING -> stringResource(Res.string.progress_light_stage_building)
-            ProgressTreeStage.FLOURISHING -> stringResource(Res.string.progress_light_stage_steady)
-            ProgressTreeStage.BLOOMING -> stringResource(Res.string.progress_light_stage_focused)
-            ProgressTreeStage.ROOTED -> stringResource(Res.string.progress_light_stage_consistent)
-        }
+    themeId.isFire -> when (stage) {
+        ProgressTreeStage.SEEDLING -> Res.string.progress_ember_stage_spark
+        ProgressTreeStage.GROWING -> Res.string.progress_ember_stage_flame
+        ProgressTreeStage.FLOURISHING -> Res.string.progress_ember_stage_blaze
+        ProgressTreeStage.BLOOMING, ProgressTreeStage.ROOTED ->
+            Res.string.progress_ember_stage_everlasting
     }
-    return when (stage) {
-        ProgressTreeStage.SEEDLING -> stringResource(Res.string.progress_tree_stage_seedling)
-        ProgressTreeStage.GROWING -> stringResource(Res.string.progress_tree_stage_growing)
-        ProgressTreeStage.FLOURISHING -> stringResource(Res.string.progress_tree_stage_flourishing)
-        ProgressTreeStage.BLOOMING -> stringResource(Res.string.progress_tree_stage_blooming)
-        ProgressTreeStage.ROOTED -> stringResource(Res.string.progress_tree_stage_rooted)
+    themeId.isNeutral -> when (stage) {
+        ProgressTreeStage.SEEDLING -> Res.string.progress_light_stage_starter
+        ProgressTreeStage.GROWING -> Res.string.progress_light_stage_building
+        ProgressTreeStage.FLOURISHING -> Res.string.progress_light_stage_steady
+        ProgressTreeStage.BLOOMING -> Res.string.progress_light_stage_focused
+        ProgressTreeStage.ROOTED -> Res.string.progress_light_stage_consistent
+    }
+    else -> when (stage) {
+        ProgressTreeStage.SEEDLING -> Res.string.progress_tree_stage_seedling
+        ProgressTreeStage.GROWING -> Res.string.progress_tree_stage_growing
+        ProgressTreeStage.FLOURISHING -> Res.string.progress_tree_stage_flourishing
+        ProgressTreeStage.BLOOMING -> Res.string.progress_tree_stage_blooming
+        ProgressTreeStage.ROOTED -> Res.string.progress_tree_stage_rooted
     }
 }
 

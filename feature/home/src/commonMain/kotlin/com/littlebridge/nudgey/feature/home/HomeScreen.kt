@@ -107,6 +107,10 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyReadingMaxWidth
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberSpirit
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberSpiritVariant
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
@@ -206,7 +210,10 @@ fun HomeScreen(
             }
         }
 
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (!theme.id.isFire) {
+            // EmberlandsScene already draws the volcanic ember atmosphere.
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth > maxHeight && maxWidth >= WideNavigationMinWidth
@@ -243,7 +250,10 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
                     ) {
                         Column(modifier = Modifier.weight(1.1f)) {
-                            HomeIntro(dateLabel = dateLabel)
+                            HomeIntro(
+                                dateLabel = dateLabel,
+                                totalFocusSessions = totalFocusSessions,
+                            )
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             FocusCard(
                                 onStartFocus = onStartFocus,
@@ -293,7 +303,10 @@ fun HomeScreen(
                     }
                 } else {
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                    HomeIntro(dateLabel = dateLabel)
+                    HomeIntro(
+                        dateLabel = dateLabel,
+                        totalFocusSessions = totalFocusSessions,
+                    )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(
                         onStartFocus = onStartFocus,
@@ -469,12 +482,29 @@ private fun HomeMoodChip(
     }
 }
 
+/**
+ * Emberlands companion for Home. Purely decorative growth: which spirit greets
+ * the user depends on cumulative sessions, mirroring the grove/aquarium logic
+ * without touching streak or XP rules.
+ */
+internal fun homeEmberSpiritVariant(totalFocusSessions: Int): EmberSpiritVariant = when {
+    totalFocusSessions < 5 -> EmberSpiritVariant.EMBERLING
+    totalFocusSessions < 20 -> EmberSpiritVariant.SOL
+    totalFocusSessions < 50 -> EmberSpiritVariant.FLARE
+    else -> EmberSpiritVariant.PYRA
+}
+
 @Composable
 private fun HomeIntro(
     dateLabel: String,
+    totalFocusSessions: Int,
     modifier: Modifier = Modifier,
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    // Decorative only: drop the spirit when display text is scaled up so the
+    // headline always keeps its full width.
+    val showEmberCompanion = theme.id.isFire && LocalDensity.current.fontScale <= 1.3f
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = dateLabel,
@@ -500,6 +530,23 @@ private fun HomeIntro(
                 color = palette.accent,
             )
             LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            if (showEmberCompanion) {
+                // In-flow companion: it never covers the headline or the
+                // controls, and EmberSpirit only consumes taps inside its own
+                // 78.dp box so the page keeps scrolling normally.
+                Spacer(modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .padding(start = NudgeySpacing.Small)
+                        .testTag("home_emberlands_companion"),
+                    contentAlignment = Alignment.BottomEnd,
+                ) {
+                    EmberSpirit(
+                        variant = homeEmberSpiritVariant(totalFocusSessions),
+                        size = 78.dp,
+                    )
+                }
+            }
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         Text(
@@ -582,13 +629,13 @@ private fun TideResetCard(
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(Res.string.tide_reset_title),
+                    text = stringResource(nudgeyTheme().copy.resetTitle),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = stringResource(Res.string.tide_reset_body, bestStreakDays),
+                    text = stringResource(nudgeyTheme().copy.resetBody, bestStreakDays),
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.textMid,
                 )
@@ -607,7 +654,7 @@ private fun TideResetCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(Res.string.tide_reset_action),
+                    text = stringResource(nudgeyTheme().copy.resetAction),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = palette.onAccent,
                 )
@@ -693,52 +740,63 @@ private fun HomeActivities(
 
 @Composable
 private fun HomeBackdrop(modifier: Modifier = Modifier) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        when (
-            val backdrop = themedBackdrop(
-                BackdropSlot.HOME,
-                painterResource(HomeRes.drawable.home_forest_bg),
+        if (theme.id.isFire) {
+            // The Emberlands scene replaces the Fire gradient plate. It lives
+            // inside the same layer-backdrop box, so glass cards keep sampling
+            // the volcanic artwork instead of a flat fill.
+            EmberlandsScene(
+                variant = EmberlandsSceneVariant.HOME,
+                modifier = Modifier.fillMaxSize(),
             )
-        ) {
-            is ThemedBackdrop.Artwork -> {
-                Image(
-                    painter = backdrop.painter,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter,
-                    modifier = Modifier.fillMaxSize(),
+        } else {
+            when (
+                val backdrop = themedBackdrop(
+                    BackdropSlot.HOME,
+                    painterResource(HomeRes.drawable.home_forest_bg),
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to palette.screenOverlayTop,
-                                0.5f to palette.screenOverlayMid,
-                                1f to palette.screenOverlayBottom,
-                            ),
-                        ),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    palette.screenOverlayTop,
-                                    Color.Transparent,
-                                    palette.screenOverlayTop,
+            ) {
+                is ThemedBackdrop.Artwork -> {
+                    Image(
+                        painter = backdrop.painter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to palette.screenOverlayTop,
+                                    0.5f to palette.screenOverlayMid,
+                                    1f to palette.screenOverlayBottom,
                                 ),
                             ),
-                        ),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        palette.screenOverlayTop,
+                                        Color.Transparent,
+                                        palette.screenOverlayTop,
+                                    ),
+                                ),
+                            ),
+                    )
+                }
+                is ThemedBackdrop.Gradient -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(backdrop.colors)),
                 )
             }
-            is ThemedBackdrop.Gradient -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(backdrop.colors)),
-            )
         }
     }
 }
@@ -967,13 +1025,28 @@ private fun FocusCard(
     val palette = theme.palette
     FocusCardSurface(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            Image(
-                painter = themePainter(ThemeAssetSlot.HOME_CARD, HomeRes.drawable.nudgey_home_card_bg),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.CenterEnd,
-                modifier = Modifier.matchParentSize(),
-            )
+            if (theme.id.isFire) {
+                // The hero card is a window into Emberlands, not the old
+                // generic flame plate. Static so the page keeps one scene loop.
+                EmberlandsScene(
+                    variant = EmberlandsSceneVariant.HOME,
+                    modifier = Modifier.matchParentSize(),
+                    alpha = 0.92f,
+                    animate = false,
+                    tag = "emberlands_home_card_scene",
+                )
+            } else {
+                Image(
+                    painter = themePainter(
+                        ThemeAssetSlot.HOME_CARD,
+                        HomeRes.drawable.nudgey_home_card_bg,
+                    ),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.CenterEnd,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -1476,7 +1549,17 @@ private fun Modifier.homeGlassCard(
 private fun LeafAccent(modifier: Modifier = Modifier) {
     val theme = nudgeyTheme()
     val palette = theme.palette
-    Canvas(modifier = modifier.size(28.dp)) {
+    Canvas(
+        modifier = modifier
+            .size(28.dp)
+            .then(
+                if (theme.id.isFire) {
+                    Modifier.testTag("home_identity_accent")
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
         if (theme.id.isNeutral) {
             // Neutral themes: a plain ring, no leaf or wave.
             drawCircle(
@@ -1517,6 +1600,36 @@ private fun LeafAccent(modifier: Modifier = Modifier) {
                 swell,
                 color = palette.accent.copy(alpha = 0.55f),
                 style = Stroke(width = stroke * 0.72f, cap = StrokeCap.Round),
+            )
+        } else if (theme.id.isFire) {
+            // Emberlands crystal mark, not a generic flame.
+            val width = size.width
+            val height = size.height
+            val crystal = Path().apply {
+                moveTo(width * 0.50f, height * 0.03f)
+                lineTo(width * 0.84f, height * 0.36f)
+                lineTo(width * 0.68f, height * 0.94f)
+                lineTo(width * 0.50f, height * 0.80f)
+                lineTo(width * 0.32f, height * 0.94f)
+                lineTo(width * 0.16f, height * 0.36f)
+                close()
+            }
+            drawPath(crystal, color = palette.accent.copy(alpha = 0.88f))
+            drawPath(
+                crystal,
+                color = palette.accentTertiary,
+                style = Stroke(width = 1.4.dp.toPx()),
+            )
+            drawLine(
+                color = palette.accentTertiary.copy(alpha = 0.72f),
+                start = Offset(width * 0.50f, height * 0.08f),
+                end = Offset(width * 0.50f, height * 0.78f),
+                strokeWidth = 1.dp.toPx(),
+            )
+            drawCircle(
+                color = palette.accentSecondary,
+                radius = width * 0.07f,
+                center = Offset(width * 0.50f, height * 0.46f),
             )
         } else {
             rotate(degrees = -28f) {

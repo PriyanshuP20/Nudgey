@@ -3,6 +3,22 @@ package com.littlebridge.nudgey.feature.progress
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.progress_ember_complete
+import com.littlebridge.nudgey.localization.progress_ember_empty_body
+import com.littlebridge.nudgey.localization.progress_ember_empty_title
+import com.littlebridge.nudgey.localization.progress_ember_footer
+import com.littlebridge.nudgey.localization.progress_ember_new_stage_title
+import com.littlebridge.nudgey.localization.progress_ember_stage_blaze
+import com.littlebridge.nudgey.localization.progress_ember_stage_blaze_desc
+import com.littlebridge.nudgey.localization.progress_ember_stage_everlasting
+import com.littlebridge.nudgey.localization.progress_ember_stage_everlasting_desc
+import com.littlebridge.nudgey.localization.progress_ember_stage_flame
+import com.littlebridge.nudgey.localization.progress_ember_stage_flame_desc
+import com.littlebridge.nudgey.localization.progress_ember_stage_spark
+import com.littlebridge.nudgey.localization.progress_ember_stage_spark_desc
+import com.littlebridge.nudgey.localization.progress_ember_subtitle
+import com.littlebridge.nudgey.localization.progress_ember_title
+import com.littlebridge.nudgey.localization.progress_ember_unlock_body
 import com.littlebridge.nudgey.localization.progress_garden_complete
 import com.littlebridge.nudgey.localization.progress_garden_empty_body
 import com.littlebridge.nudgey.localization.progress_garden_empty_title
@@ -44,17 +60,18 @@ import org.jetbrains.compose.resources.StringResource
 internal val gardenStageThresholds = listOf(0, 5, 10, 20)
 
 /**
- * Which garden identity a theme renders. Forest grows the Focus Grove; every
- * other theme — Ocean and the neutral identities alike — keeps the reef.
+ * Which garden identity a theme renders. Forest grows the Focus Grove, Fire
+ * kindles the Ember Garden, and every other theme — Ocean and the neutral
+ * identities alike — keeps the reef.
  */
-internal enum class GardenVariant { GROVE, REEF }
+internal enum class GardenVariant { GROVE, EMBER, REEF }
 
-/** How a stage is drawn: a procedural Forest tree or an Ocean theme asset. */
+/** How a stage is drawn: a procedural Forest tree or a theme asset. */
 internal sealed interface GardenStageArt {
     /** Grove stages are drawn procedurally so the tree can grow within a stage. */
     data class ProceduralTree(val stageIndex: Int) : GardenStageArt
 
-    /** Reef stages keep the theme-painted Ocean artwork. */
+    /** Reef and Ember stages keep the theme-painted artwork. */
     data class Asset(val slot: ThemeAssetSlot) : GardenStageArt
 }
 
@@ -79,11 +96,13 @@ internal data class GardenCopy(
 )
 
 /**
- * Theme mapping (design §6): only Forest is the Grove. Ocean/Ocean Light and
- * the neutral themes (including the GARDEN deep link) fall back to the Reef.
+ * Theme mapping (design §6): Forest is the Grove, Fire is the Ember Garden.
+ * Ocean/Ocean Light and the neutral themes (including the GARDEN deep link)
+ * fall back to the Reef.
  */
 internal fun gardenVariantFor(themeId: ThemeId): GardenVariant = when (themeId) {
     ThemeId.FOREST -> GardenVariant.GROVE
+    ThemeId.FIRE -> GardenVariant.EMBER
     ThemeId.OCEAN,
     ThemeId.OCEAN_LIGHT,
     ThemeId.LIGHT,
@@ -93,15 +112,16 @@ internal fun gardenVariantFor(themeId: ThemeId): GardenVariant = when (themeId) 
 }
 
 /**
- * Forest's Focus Journey card opens the Garden; Ocean keeps its existing
- * entry point. Neutral themes keep opening Profile and only reach the Reef
- * through the deep link.
+ * Forest's Focus Journey card opens the Garden, and Fire's Ember identity
+ * opens the Ember Garden. Ocean keeps its existing entry point. Neutral themes
+ * keep opening Profile and only reach the Reef through the deep link.
  */
 internal fun gardenOpensFromJourney(themeId: ThemeId): Boolean =
-    themeId == ThemeId.FOREST || themeId.isOcean
+    themeId == ThemeId.FOREST || themeId == ThemeId.FIRE || themeId.isOcean
 
 internal fun gardenCopyFor(variant: GardenVariant): GardenCopy = when (variant) {
     GardenVariant.GROVE -> groveCopy
+    GardenVariant.EMBER -> emberCopy
     GardenVariant.REEF -> reefCopy
 }
 
@@ -139,6 +159,44 @@ private val groveCopy = GardenCopy(
             titleRes = Res.string.progress_tree_stage_rooted,
             descriptionRes = Res.string.progress_grove_stage_rooted_desc,
             art = GardenStageArt.ProceduralTree(stageIndex = 3),
+        ),
+    ),
+)
+
+/** Fire: the Ember Garden reuses the shared garden slots with Ember copy. */
+private val emberCopy = GardenCopy(
+    titleRes = Res.string.progress_ember_title,
+    subtitleRes = Res.string.progress_ember_subtitle,
+    footerRes = Res.string.progress_ember_footer,
+    emptyTitleRes = Res.string.progress_ember_empty_title,
+    emptyBodyRes = Res.string.progress_ember_empty_body,
+    newStageTitleRes = Res.string.progress_ember_new_stage_title,
+    unlockBodyRes = Res.string.progress_ember_unlock_body,
+    completeRes = Res.string.progress_ember_complete,
+    stages = listOf(
+        GardenStageCopy(
+            threshold = gardenStageThresholds[0],
+            titleRes = Res.string.progress_ember_stage_spark,
+            descriptionRes = Res.string.progress_ember_stage_spark_desc,
+            art = GardenStageArt.Asset(ThemeAssetSlot.GARDEN_CORAL),
+        ),
+        GardenStageCopy(
+            threshold = gardenStageThresholds[1],
+            titleRes = Res.string.progress_ember_stage_flame,
+            descriptionRes = Res.string.progress_ember_stage_flame_desc,
+            art = GardenStageArt.Asset(ThemeAssetSlot.GARDEN_JELLYFISH),
+        ),
+        GardenStageCopy(
+            threshold = gardenStageThresholds[2],
+            titleRes = Res.string.progress_ember_stage_blaze,
+            descriptionRes = Res.string.progress_ember_stage_blaze_desc,
+            art = GardenStageArt.Asset(ThemeAssetSlot.GARDEN_MANTA),
+        ),
+        GardenStageCopy(
+            threshold = gardenStageThresholds[3],
+            titleRes = Res.string.progress_ember_stage_everlasting,
+            descriptionRes = Res.string.progress_ember_stage_everlasting_desc,
+            art = GardenStageArt.Asset(ThemeAssetSlot.GARDEN_TURTLE),
         ),
     ),
 )
