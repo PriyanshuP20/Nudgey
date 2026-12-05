@@ -127,6 +127,13 @@
     <string name="theme_fire_completion_line">उन %1$d मिनटों ने आपके अंगार को और प्रज्वलित किया।</string>
     <string name="theme_fire_settings_tune">अपनी आग को साधें</string>
     <string name="theme_fire_streak_desc">हर फ़ोकस दिन आपके अंगार को जीवित रखता है।</string>
+    <string name="theme_fire_report_title">साप्ताहिक अंगार रिपोर्ट</string>
+    <string name="theme_fire_report_subtitle">इस सप्ताह की आग एक नज़र में।</string>
+    <string name="theme_fire_mood_low">आज अंगार धीमा है</string>
+    <string name="theme_fire_mood_high">आज अंगार तेज़ है</string>
+    <string name="theme_fire_reset_title">आपका अंगार मंद पड़ गया</string>
+    <string name="theme_fire_reset_body">विराम भी लय का हिस्सा है। आपकी सबसे लंबी लय %1$d दिनों की रही — आज नया अंगार जलाएँ।</string>
+    <string name="theme_fire_reset_action">नया अंगार जलाएँ</string>
     <string name="theme_light_focus_journey_title">आपकी फ़ोकस यात्रा</string>
     <string name="theme_light_focus_journey_body">अपनी लय बनाने और नए पड़ाव खोलने के लिए फ़ोकस करते रहें।</string>
     <string name="theme_light_ambient_desc">हल्की परिवेशी गति दिखाएँ।</string>

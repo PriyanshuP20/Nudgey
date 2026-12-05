@@ -170,6 +170,13 @@
     <string name="theme_fire_completion_line">Those %1$d minutes fed your ember.</string>
     <string name="theme_fire_settings_tune">Tune your fire</string>
     <string name="theme_fire_streak_desc">Each focused day keeps your ember alive.</string>
+    <string name="theme_fire_report_title">Weekly ember report</string>
+    <string name="theme_fire_report_subtitle">This week\'s fire at a glance.</string>
+    <string name="theme_fire_mood_low">Low ember today</string>
+    <string name="theme_fire_mood_high">High ember today</string>
+    <string name="theme_fire_reset_title">Your ember dimmed</string>
+    <string name="theme_fire_reset_body">A pause is part of the rhythm. Your best is %1$d days — light a new ember today.</string>
+    <string name="theme_fire_reset_action">Light a new ember</string>
     <string name="theme_light_focus_journey_title">Your Focus Journey</string>
     <string name="theme_light_focus_journey_body">Keep focusing to build your rhythm and unlock new milestones.</string>
     <string name="theme_light_ambient_desc">Show subtle ambient motion.</string>

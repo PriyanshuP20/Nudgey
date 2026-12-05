@@ -582,13 +582,13 @@ private fun TideResetCard(
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(Res.string.tide_reset_title),
+                    text = stringResource(nudgeyTheme().copy.resetTitle),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = stringResource(Res.string.tide_reset_body, bestStreakDays),
+                    text = stringResource(nudgeyTheme().copy.resetBody, bestStreakDays),
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.textMid,
                 )
@@ -607,7 +607,7 @@ private fun TideResetCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(Res.string.tide_reset_action),
+                    text = stringResource(nudgeyTheme().copy.resetAction),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = palette.onAccent,
                 )

@@ -243,14 +243,14 @@ private fun WeeklyTideReportCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(Res.string.progress_report_title),
+                        text = stringResource(nudgeyTheme().copy.reportTitle),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                         ),
                         color = nudgeySemanticColors().text,
                     )
                     Text(
-                        text = stringResource(Res.string.progress_report_subtitle),
+                        text = stringResource(nudgeyTheme().copy.reportSubtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = nudgeySemanticColors().textMuted,
                     )
@@ -525,9 +525,9 @@ private fun KeyInsightsCard(
             state.overview.dailyMood?.let { mood ->
                 val moodTitle = stringResource(
                     when (mood) {
-                        DailyMood.LOW -> Res.string.progress_insight_mood_low_title
+                        DailyMood.LOW -> nudgeyTheme().copy.moodLowTitle
                         DailyMood.STEADY -> Res.string.progress_insight_mood_steady_title
-                        DailyMood.HIGH -> Res.string.progress_insight_mood_high_title
+                        DailyMood.HIGH -> nudgeyTheme().copy.moodHighTitle
                     },
                 )
                 val moodBody = stringResource(

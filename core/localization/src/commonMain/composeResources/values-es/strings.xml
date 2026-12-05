@@ -127,6 +127,13 @@
     <string name="theme_fire_completion_line">Esos %1$d minutos alimentaron tu ascua.</string>
     <string name="theme_fire_settings_tune">Ajusta tu fuego</string>
     <string name="theme_fire_streak_desc">Cada día de concentración mantiene viva tu ascua.</string>
+    <string name="theme_fire_report_title">Informe semanal de brasas</string>
+    <string name="theme_fire_report_subtitle">El fuego de esta semana de un vistazo.</string>
+    <string name="theme_fire_mood_low">Brasa baja hoy</string>
+    <string name="theme_fire_mood_high">Brasa alta hoy</string>
+    <string name="theme_fire_reset_title">Tu ascua se atenuó</string>
+    <string name="theme_fire_reset_body">Una pausa es parte del ritmo. Tu mejor racha es de %1$d días: enciende una nueva ascua hoy.</string>
+    <string name="theme_fire_reset_action">Encender una nueva ascua</string>
     <string name="theme_light_focus_journey_title">Tu viaje de enfoque</string>
     <string name="theme_light_focus_journey_body">Sigue enfocándote para crear tu ritmo y desbloquear nuevos logros.</string>
     <string name="theme_light_ambient_desc">Muestra un movimiento ambiental sutil.</string>
