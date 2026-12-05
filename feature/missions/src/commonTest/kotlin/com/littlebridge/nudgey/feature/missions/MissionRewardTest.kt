@@ -33,6 +33,11 @@ class MissionRewardTest {
     }
 
     @Test
+    fun `zero xp completion emits no reward`() {
+        assertNull(missionRewardFor(listOf(mission("manual", 0)), previousLevel = 1, currentLevel = 1))
+    }
+
+    @Test
     fun `level up is carried with the summed xp`() {
         val reward = missionRewardFor(listOf(mission("a", 50)), previousLevel = 1, currentLevel = 2)
         assertEquals(50, reward?.xp)

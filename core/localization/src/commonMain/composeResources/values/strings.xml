@@ -3,7 +3,6 @@
     <string name="undo">Undo</string>
     <string name="refresh">Refresh</string>
 
-    <string name="nav_today">Today</string>
     <string name="nav_home">Home</string>
     <string name="nav_settings">Settings</string>
 
@@ -857,7 +856,7 @@
     <string name="missions_status_expired">Expired</string>
     <string name="mission_focus_title">Complete today’s focus</string>
     <string name="mission_focus_desc">Finish one focus session at your planned length.</string>
-    <string name="mission_focus_step1_title">Start today\'s focus session</string>
+    <string name="mission_focus_step1_title">Start today’s focus session</string>
     <string name="mission_focus_step1_desc">Choose a time and tap Start Focus.</string>
     <string name="mission_focus_step2_title">Stay focused</string>
     <string name="mission_focus_step2_desc">Keep distractions away and let the timer run.</string>

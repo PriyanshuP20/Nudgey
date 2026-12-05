@@ -160,8 +160,8 @@ internal fun missionRewardFor(
     currentLevel: Int,
 ): MissionReward? {
     if (newlyCompleted.isEmpty()) return null
-    return MissionReward(
-        xp = newlyCompleted.sumOf { it.rewardXp },
-        levelUp = currentLevel.takeIf { it > previousLevel },
-    )
+    val xp = newlyCompleted.sumOf { it.rewardXp }
+    val levelUp = currentLevel.takeIf { it > previousLevel }
+    if (xp <= 0 && levelUp == null) return null
+    return MissionReward(xp = xp, levelUp = levelUp)
 }

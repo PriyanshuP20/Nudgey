@@ -1161,16 +1161,18 @@ private fun TrophyRow(entry: MissionHistoryEntry) {
                 color = palette.textMid,
             )
         }
-        Text(
-            text = stringResource(Res.string.missions_reward_xp, entry.xp),
-            modifier = Modifier.padding(start = 8.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-            color = palette.accentInk,
-            maxLines = 1,
-        )
+        if (entry.xp > 0) {
+            Text(
+                text = stringResource(Res.string.missions_reward_xp, entry.xp),
+                modifier = Modifier.padding(start = 8.dp),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = palette.accentInk,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -1184,6 +1186,7 @@ internal fun MissionRewardChip(
     stageLabel: String?,
     modifier: Modifier = Modifier,
 ) {
+    if (reward.xp <= 0 && reward.levelUp == null) return
     val palette = nudgeyTheme().palette
     val shape = RoundedCornerShape(50)
     val label = if (reward.levelUp != null) {

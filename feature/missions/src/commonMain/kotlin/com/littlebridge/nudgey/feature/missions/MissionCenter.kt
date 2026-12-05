@@ -27,6 +27,9 @@ import kotlinx.coroutines.sync.withLock
 internal fun qualifiesForDailyPlan(sessionMinutes: Int, planMinutes: Int): Boolean =
     sessionMinutes >= planMinutes.coerceAtLeast(1)
 
+internal fun isDailyPlanMissionComplete(claimed: Boolean, hasPlanSession: Boolean): Boolean =
+    claimed && hasPlanSession
+
 class MissionCenter(
     private val focusRepository: FocusRepository,
     private val store: MissionStore,
@@ -157,7 +160,7 @@ class MissionCenter(
         }
     }
 
-    private fun progressFor(
+    private suspend fun progressFor(
         definitions: List<MissionDefinition>,
         period: MissionPeriod,
         daily: DailyMetrics,
@@ -175,7 +178,12 @@ class MissionCenter(
         .sortedBy { it.sortKey }
         .take(dailyLimit)
         .map { definition ->
-            val completed = claimKey(definition, cycleKey(definition, dayProvider.currentEpochDay())) in claims
+            val claimed = claimKey(definition, cycleKey(definition, dayProvider.currentEpochDay())) in claims
+            val completed = if (definition.rule == MissionId.FOCUS_25) {
+                isDailyPlanMissionComplete(claimed, daily.hasPlanSession)
+            } else {
+                claimed
+            }
             MissionProgress(
                 definition = definition,
                 current = if (completed) {
@@ -217,7 +225,7 @@ class MissionCenter(
             )
         }.sortedBy { it.daysAgo ?: Long.MAX_VALUE }.take(HISTORY_LIMIT)
 
-    private fun expiredHistory(today: Long, definitions: List<MissionDefinition>): List<MissionHistoryEntry> {
+    private suspend fun expiredHistory(today: Long, definitions: List<MissionDefinition>): List<MissionHistoryEntry> {
         val yesterday = today - 1
         val lastWeekStart = weekStart(today) - 7
         val dailyExpired = if (dailyMetrics(yesterday).sessionCount > 0) {
@@ -243,7 +251,7 @@ class MissionCenter(
         return dailyExpired + weeklyExpired
     }
 
-    private fun dailyMetrics(day: Long): DailyMetrics {
+    private suspend fun dailyMetrics(day: Long): DailyMetrics {
         val todaySessions = sessions.filter { it.completedEpochDay == day }
         val planMinutes = planProvider.plannedMinutes().coerceAtLeast(1)
         return DailyMetrics(

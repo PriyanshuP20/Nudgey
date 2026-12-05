@@ -15,6 +15,7 @@ import com.littlebridge.nudgey.OnboardingPreferences
 import com.littlebridge.nudgey.R
 import com.littlebridge.nudgey.core.domain.focus.FocusPlanProvider
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.feature.home.firstSessionMinutes
 import com.littlebridge.nudgey.auth.AndroidProfileAvatarStore
 import com.littlebridge.nudgey.auth.FirebaseAuthProvider
@@ -151,10 +152,11 @@ private val platformModule: Module = module {
     single { SoundscapePlayer(androidContext()) }
     single<FocusPlanProvider> {
         val context = androidContext()
+        val preferences = get<FocusPreferencesRepository>()
         FocusPlanProvider {
             OnboardingPreferences.goal(context)
                 ?.let(::firstSessionMinutes)
-                ?: FocusPreferences.DEFAULT_DURATION_MINUTES
+                ?: preferences.load().defaultDurationMinutes
         }
     }
     single<NotificationService> {

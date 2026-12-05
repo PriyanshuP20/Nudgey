@@ -234,12 +234,3 @@ internal fun missionHistoryCycleLabel(entry: MissionHistoryEntry): String = when
         entry.daysAgo.toInt(),
     )
 }
-
-/** Public bridge for cross-feature surfaces (Today). */
-@Composable
-fun missionProgressTitle(progress: MissionProgress): String = missionTitle(progress.definition)
-
-/** Public bridge for cross-feature surfaces (Today). */
-@Composable
-fun missionProgressDescription(progress: MissionProgress): String =
-    missionDescription(progress.definition)

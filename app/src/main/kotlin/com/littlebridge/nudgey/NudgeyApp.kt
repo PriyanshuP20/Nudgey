@@ -168,6 +168,7 @@ import com.littlebridge.nudgey.feature.focus.FocusViewModel
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 import com.littlebridge.nudgey.feature.home.HomeCheckInViewModel
+import com.littlebridge.nudgey.feature.home.plannedFocusMinutes
 import com.littlebridge.nudgey.feature.home.HomeScreen
 import com.littlebridge.nudgey.feature.missions.MissionDetailScreen
 import com.littlebridge.nudgey.feature.missions.MissionsScreen
@@ -1171,6 +1172,9 @@ private fun MainScaffold(
                         },
                         onStartFocus = {
                             if (focusEnabled) {
+                                focusStartRequests.requestStart(
+                                    plannedFocusMinutes(onboardingGoal, focusDefaultDuration),
+                                )
                                 navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
                             } else {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }

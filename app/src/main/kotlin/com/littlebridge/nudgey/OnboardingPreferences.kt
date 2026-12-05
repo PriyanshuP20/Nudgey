@@ -3,7 +3,7 @@ package com.littlebridge.nudgey
 import android.content.Context
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 
-/** Small prefs bridge shared by onboarding, Today and the app shell. */
+/** Small prefs bridge shared by onboarding and the app shell. */
 object OnboardingPreferences {
     private const val FILE = "nudgey_onboarding"
     private const val KEY_SEEN = "value_props_seen"

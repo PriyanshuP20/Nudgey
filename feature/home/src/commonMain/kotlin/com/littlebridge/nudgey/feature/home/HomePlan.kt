@@ -8,6 +8,9 @@ internal data class HomePlan(
     val orderedActivities: List<FeaturedActivity>,
 )
 
+fun plannedFocusMinutes(goal: OnboardingGoal?, fallbackMinutes: Int): Int =
+    goal?.let(::firstSessionMinutes) ?: fallbackMinutes
+
 internal fun homePlan(
     goal: OnboardingGoal?,
     fallbackMinutes: Int,
@@ -34,7 +37,7 @@ internal fun homePlan(
         listOf(preferred) + activities.filterNot { it.id == preferred.id }
     }
     return HomePlan(
-        focusMinutes = firstSessionMinutes(goal),
+        focusMinutes = plannedFocusMinutes(goal, fallbackMinutes),
         orderedActivities = ordered,
     )
 }

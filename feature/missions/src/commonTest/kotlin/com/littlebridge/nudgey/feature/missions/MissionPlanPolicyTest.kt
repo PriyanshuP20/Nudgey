@@ -17,4 +17,11 @@ class MissionPlanPolicyTest {
     fun `zero plan falls back to one minute`() {
         assertTrue(qualifiesForDailyPlan(sessionMinutes = 1, planMinutes = 0))
     }
+
+    @Test
+    fun `a claimed focus mission is only complete when the current plan is met`() {
+        assertTrue(isDailyPlanMissionComplete(claimed = true, hasPlanSession = true))
+        assertFalse(isDailyPlanMissionComplete(claimed = true, hasPlanSession = false))
+        assertFalse(isDailyPlanMissionComplete(claimed = false, hasPlanSession = true))
+    }
 }

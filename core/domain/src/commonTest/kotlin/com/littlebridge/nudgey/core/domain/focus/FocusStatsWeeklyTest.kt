@@ -16,7 +16,8 @@ class FocusStatsWeeklyTest {
     @Test
     fun `sessions this week include today and exclude last week`() {
         val sessions = listOf(
-            session(20786), // Sunday before the current Monday
+            session(20786), // Two weeks before the current Monday
+            session(20793), // Sunday immediately before the current Monday
             session(20794), // Monday
             session(20800), // Sunday
         )

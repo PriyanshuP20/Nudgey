@@ -17,6 +17,12 @@ class HomePlanTest {
     }
 
     @Test
+    fun `planned minutes use the goal or configured fallback`() {
+        assertEquals(15, plannedFocusMinutes(OnboardingGoal.BUILD_HABIT, 25))
+        assertEquals(10, plannedFocusMinutes(null, 10))
+    }
+
+    @Test
     fun `missing goal keeps configured duration and activity order`() {
         val result = homePlan(
             goal = null,

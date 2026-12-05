@@ -55,7 +55,7 @@ data class PreferencesDto(
     val autoStartScheduledSession: Boolean = false,
     val schedule: String = "OFF",
     val endSessionOnAppExit: Boolean = false,
-    val dailyGoalSessions: Int = 2,
+    val dailyGoalSessions: Int = 1,
 )
 
 @Serializable
