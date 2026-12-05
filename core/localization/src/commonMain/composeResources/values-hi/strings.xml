@@ -217,6 +217,8 @@
     <string name="home_chip_calmer">थोड़ा शांत आप</string>
     <string name="home_focus_time_today">आज का फ़ोकस समय</string>
     <string name="home_current_streak">मौजूदा स्ट्रीक</string>
+    <string name="home_week_progress">%2$d में से %1$d सेशन</string>
+    <string name="home_week_complete">सप्ताह पूरा</string>
     <string name="home_minutes_value">%1$d मिनट</string>
     <plurals name="home_days_value">
         <item quantity="one">%1$d दिन</item>

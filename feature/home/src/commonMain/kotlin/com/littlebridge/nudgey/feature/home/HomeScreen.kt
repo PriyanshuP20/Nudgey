@@ -92,6 +92,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -156,6 +157,8 @@ fun HomeScreen(
     totalFocusSessions: Int = 0,
     focusDurationMinutes: Int = 25,
     onboardingGoal: OnboardingGoal? = null,
+    sessionsThisWeek: Int = 0,
+    weeklyTarget: Int = 3,
     checkInMood: DailyMood? = null,
     onCheckIn: (DailyMood) -> Unit = {},
     bestStreakDays: Int = 0,
@@ -249,8 +252,8 @@ fun HomeScreen(
             ) {
                 HomeHeader(
                     greeting = greeting,
-                    sessionsToday = sessionsToday,
-                    dailyGoalSessions = dailyGoalSessions,
+                    sessionsThisWeek = sessionsThisWeek,
+                    weeklyTarget = weeklyTarget,
                     backdrop = homeBackdrop,
                     sharedTransition = sharedTransition,
                     unreadCount = unreadCount,
@@ -819,78 +822,53 @@ private fun HomeBackdrop(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DailyGoalHeader(
+private fun WeeklySuccessHeader(
     greeting: String,
-    sessionsToday: Int,
-    dailyGoalSessions: Int,
-    sharedTransition: NudgeySharedTransition?,
+    sessionsThisWeek: Int,
+    weeklyTarget: Int,
     modifier: Modifier = Modifier,
     showGreeting: Boolean = true,
 ) {
     val palette = nudgeyTheme().palette
-    val fontScale = LocalDensity.current.fontScale
-    val ringSize = (52 * fontScale.coerceIn(1f, 1.75f)).dp
-    val goal = dailyGoalSessions.coerceAtLeast(1)
-    val progress by animateFloatAsState(
-        targetValue = (sessionsToday.toFloat() / goal).coerceIn(0f, 1f),
-        animationSpec = nudgeySpring(),
-        label = "dailyGoalProgress",
-    )
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(ringSize)
-                .nudgeySharedElement(sharedTransition, NudgeySharedKeys.FocusOrb),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = 4.dp.toPx()
-                val inset = strokeWidth / 2f
-                val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-                drawArc(
-                    color = palette.glassBorderTop.copy(alpha = 0.45f),
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth),
-                )
-                drawArc(
-                    color = palette.accentInk,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progress,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                )
-            }
+    val target = weeklyTarget.coerceIn(1, 8)
+    val capped = sessionsThisWeek.coerceIn(0, target)
+    val complete = capped >= target
+    Column(modifier = modifier) {
+        if (showGreeting) {
             Text(
-                text = stringResource(Res.string.progress_goal_fraction, sessionsToday, goal),
-                modifier = Modifier.padding(horizontal = NudgeySpacing.XSmall),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                text = greeting,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
-                maxLines = 1,
-                softWrap = false,
             )
         }
-        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
-        Column {
-            if (showGreeting) {
-                Text(
-                    text = greeting,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = palette.textHigh,
+        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            repeat(target) { index ->
+                Box(
+                    modifier = Modifier
+                        .padding(end = NudgeySpacing.XSmall)
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (index < capped) {
+                                palette.accentInk
+                            } else {
+                                palette.glassBorderTop.copy(alpha = 0.45f)
+                            },
+                        )
+                        .clearAndSetSemantics {},
                 )
             }
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
             Text(
-                text = stringResource(Res.string.profile_goal_title),
+                text = if (complete) {
+                    stringResource(Res.string.home_week_complete)
+                } else {
+                    stringResource(Res.string.home_week_progress, capped, target)
+                },
+                modifier = Modifier.testTag("home_week_progress"),
                 style = MaterialTheme.typography.bodySmall,
-                color = palette.textMid,
+                color = if (complete) palette.accentInk else palette.textMid,
             )
         }
     }
@@ -899,8 +877,8 @@ private fun DailyGoalHeader(
 @Composable
 private fun HomeHeader(
     greeting: String,
-    sessionsToday: Int,
-    dailyGoalSessions: Int,
+    sessionsThisWeek: Int,
+    weeklyTarget: Int,
     backdrop: Backdrop,
     sharedTransition: NudgeySharedTransition?,
     unreadCount: Int = 0,
@@ -931,11 +909,10 @@ private fun HomeHeader(
                 )
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-            DailyGoalHeader(
+            WeeklySuccessHeader(
                 greeting = greeting,
-                sessionsToday = sessionsToday,
-                dailyGoalSessions = dailyGoalSessions,
-                sharedTransition = sharedTransition,
+                sessionsThisWeek = sessionsThisWeek,
+                weeklyTarget = weeklyTarget,
                 showGreeting = false,
             )
         }
@@ -944,11 +921,10 @@ private fun HomeHeader(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DailyGoalHeader(
+            WeeklySuccessHeader(
                 greeting = greeting,
-                sessionsToday = sessionsToday,
-                dailyGoalSessions = dailyGoalSessions,
-                sharedTransition = sharedTransition,
+                sessionsThisWeek = sessionsThisWeek,
+                weeklyTarget = weeklyTarget,
                 modifier = Modifier.weight(1f),
             )
             HomeHeaderActions(

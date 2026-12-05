@@ -260,6 +260,8 @@
     <string name="home_chip_calmer">A calmer you</string>
     <string name="home_focus_time_today">Focus time today</string>
     <string name="home_current_streak">Current streak</string>
+    <string name="home_week_progress">%1$d of %2$d sessions</string>
+    <string name="home_week_complete">Week complete</string>
     <string name="home_minutes_value">%1$d min</string>
     <plurals name="home_days_value">
         <item quantity="one">%1$d day</item>

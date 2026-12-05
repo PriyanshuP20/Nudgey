@@ -862,6 +862,8 @@ private fun MainScaffold(
                         totalFocusSessions = completedFocusSessions.size,
                         focusDurationMinutes = focusDefaultDuration,
                         onboardingGoal = onboardingGoal,
+                        sessionsThisWeek = focusStats.sessionsThisWeek,
+                        weeklyTarget = 3,
                         checkInMood = checkInState.mood,
                         onCheckIn = checkInViewModel::checkIn,
                         bestStreakDays = bestStreakDays,
