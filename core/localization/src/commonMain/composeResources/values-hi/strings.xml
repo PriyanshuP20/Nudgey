@@ -124,6 +124,9 @@
     <string name="theme_fire_break_title_short">अंगार को शांत होने दें</string>
     <string name="theme_fire_break_title_long">आग के पास आराम करें</string>
     <string name="theme_fire_break_body">स्क्रीन से दूर जाएँ और गर्मी को कम होने दें।</string>
+    <string name="theme_fire_completion_line">उन %1$d मिनटों ने आपके अंगार को और प्रज्वलित किया।</string>
+    <string name="theme_fire_settings_tune">अपनी आग को साधें</string>
+    <string name="theme_fire_streak_desc">हर फ़ोकस दिन आपके अंगार को जीवित रखता है।</string>
     <string name="theme_light_focus_journey_title">आपकी फ़ोकस यात्रा</string>
     <string name="theme_light_focus_journey_body">अपनी लय बनाने और नए पड़ाव खोलने के लिए फ़ोकस करते रहें।</string>
     <string name="theme_light_ambient_desc">हल्की परिवेशी गति दिखाएँ।</string>

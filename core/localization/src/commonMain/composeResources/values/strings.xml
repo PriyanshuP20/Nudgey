@@ -167,6 +167,9 @@
     <string name="theme_fire_break_title_short">Let the ember settle</string>
     <string name="theme_fire_break_title_long">Rest by the fire</string>
     <string name="theme_fire_break_body">Step away and let the heat fade.</string>
+    <string name="theme_fire_completion_line">Those %1$d minutes fed your ember.</string>
+    <string name="theme_fire_settings_tune">Tune your fire</string>
+    <string name="theme_fire_streak_desc">Each focused day keeps your ember alive.</string>
     <string name="theme_light_focus_journey_title">Your Focus Journey</string>
     <string name="theme_light_focus_journey_body">Keep focusing to build your rhythm and unlock new milestones.</string>
     <string name="theme_light_ambient_desc">Show subtle ambient motion.</string>

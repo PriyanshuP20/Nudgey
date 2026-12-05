@@ -257,7 +257,7 @@ internal fun SettingsTuneTrack(
             .testTag("settings_tune_track"),
     ) {
         SettingsSectionLabel(
-            text = stringResource(Res.string.settings_tune_title),
+            text = stringResource(nudgeyTheme().copy.settingsTuneTitle),
             modifier = Modifier.semantics { heading() },
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
@@ -380,7 +380,7 @@ internal fun SettingsHarmonyChip(
     val safeTotal = total.coerceAtLeast(0)
     val safeTuned = tuned.coerceIn(0, safeTotal)
     val countLabel = stringResource(Res.string.settings_tuned_count, safeTuned, safeTotal)
-    val tuneLabel = stringResource(Res.string.settings_tune_title)
+    val tuneLabel = stringResource(nudgeyTheme().copy.settingsTuneTitle)
     Row(
         modifier = modifier
             .testTag("settings_harmony")

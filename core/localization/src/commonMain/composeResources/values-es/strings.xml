@@ -124,6 +124,9 @@
     <string name="theme_fire_break_title_short">Deja que el ascua se asiente</string>
     <string name="theme_fire_break_title_long">Descansa junto al fuego</string>
     <string name="theme_fire_break_body">Aléjate y deja que el calor se disipe.</string>
+    <string name="theme_fire_completion_line">Esos %1$d minutos alimentaron tu ascua.</string>
+    <string name="theme_fire_settings_tune">Ajusta tu fuego</string>
+    <string name="theme_fire_streak_desc">Cada día de concentración mantiene viva tu ascua.</string>
     <string name="theme_light_focus_journey_title">Tu viaje de enfoque</string>
     <string name="theme_light_focus_journey_body">Sigue enfocándote para crear tu ritmo y desbloquear nuevos logros.</string>
     <string name="theme_light_ambient_desc">Muestra un movimiento ambiental sutil.</string>

@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.core.designsystem.theme
 
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.activity_growth_line
 import com.littlebridge.nudgey.localization.focus_break_body
 import com.littlebridge.nudgey.localization.focus_break_eyebrow
 import com.littlebridge.nudgey.localization.focus_break_title_long
@@ -8,13 +9,18 @@ import com.littlebridge.nudgey.localization.focus_break_title_short
 import com.littlebridge.nudgey.localization.focus_settings_ambient_desc
 import com.littlebridge.nudgey.localization.progress_focus_tree
 import com.littlebridge.nudgey.localization.progress_focus_tree_desc
+import com.littlebridge.nudgey.localization.progress_streak_calendar_desc
+import com.littlebridge.nudgey.localization.settings_tune_title
 import com.littlebridge.nudgey.localization.theme_fire_ambient_desc
 import com.littlebridge.nudgey.localization.theme_fire_break_body
 import com.littlebridge.nudgey.localization.theme_fire_break_eyebrow
 import com.littlebridge.nudgey.localization.theme_fire_break_title_long
 import com.littlebridge.nudgey.localization.theme_fire_break_title_short
+import com.littlebridge.nudgey.localization.theme_fire_completion_line
 import com.littlebridge.nudgey.localization.theme_fire_focus_journey_body
 import com.littlebridge.nudgey.localization.theme_fire_focus_journey_title
+import com.littlebridge.nudgey.localization.theme_fire_settings_tune
+import com.littlebridge.nudgey.localization.theme_fire_streak_desc
 import com.littlebridge.nudgey.localization.theme_light_ambient_desc
 import com.littlebridge.nudgey.localization.theme_light_break_body
 import com.littlebridge.nudgey.localization.theme_light_break_eyebrow
@@ -44,6 +50,9 @@ data class NudgeyThemeCopy(
     val breakTitleShort: StringResource,
     val breakTitleLong: StringResource,
     val breakBody: StringResource,
+    val completionGrowthLine: StringResource,
+    val settingsTuneTitle: StringResource,
+    val streakCalendarDescription: StringResource,
 )
 
 internal val FOREST_COPY = NudgeyThemeCopy(
@@ -54,6 +63,9 @@ internal val FOREST_COPY = NudgeyThemeCopy(
     breakTitleShort = Res.string.focus_break_title_short,
     breakTitleLong = Res.string.focus_break_title_long,
     breakBody = Res.string.focus_break_body,
+    completionGrowthLine = Res.string.activity_growth_line,
+    settingsTuneTitle = Res.string.settings_tune_title,
+    streakCalendarDescription = Res.string.progress_streak_calendar_desc,
 )
 
 internal val FIRE_COPY = NudgeyThemeCopy(
@@ -64,6 +76,9 @@ internal val FIRE_COPY = NudgeyThemeCopy(
     breakTitleShort = Res.string.theme_fire_break_title_short,
     breakTitleLong = Res.string.theme_fire_break_title_long,
     breakBody = Res.string.theme_fire_break_body,
+    completionGrowthLine = Res.string.theme_fire_completion_line,
+    settingsTuneTitle = Res.string.theme_fire_settings_tune,
+    streakCalendarDescription = Res.string.theme_fire_streak_desc,
 )
 
 internal val OCEAN_COPY = NudgeyThemeCopy(
@@ -74,6 +89,9 @@ internal val OCEAN_COPY = NudgeyThemeCopy(
     breakTitleShort = Res.string.theme_ocean_break_title_short,
     breakTitleLong = Res.string.theme_ocean_break_title_long,
     breakBody = Res.string.theme_ocean_break_body,
+    completionGrowthLine = Res.string.activity_growth_line,
+    settingsTuneTitle = Res.string.settings_tune_title,
+    streakCalendarDescription = Res.string.progress_streak_calendar_desc,
 )
 
 /** Neutral wording shared by Simple Light and Plain Dark. */
@@ -85,4 +103,7 @@ internal val NEUTRAL_COPY = NudgeyThemeCopy(
     breakTitleShort = Res.string.theme_light_break_title_short,
     breakTitleLong = Res.string.theme_light_break_title_long,
     breakBody = Res.string.theme_light_break_body,
+    completionGrowthLine = Res.string.activity_growth_line,
+    settingsTuneTitle = Res.string.settings_tune_title,
+    streakCalendarDescription = Res.string.progress_streak_calendar_desc,
 )

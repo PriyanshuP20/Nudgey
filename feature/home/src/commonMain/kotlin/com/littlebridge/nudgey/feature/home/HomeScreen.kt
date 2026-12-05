@@ -1476,7 +1476,17 @@ private fun Modifier.homeGlassCard(
 private fun LeafAccent(modifier: Modifier = Modifier) {
     val theme = nudgeyTheme()
     val palette = theme.palette
-    Canvas(modifier = modifier.size(28.dp)) {
+    Canvas(
+        modifier = modifier
+            .size(28.dp)
+            .then(
+                if (theme.id.isFire) {
+                    Modifier.testTag("home_identity_accent")
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
         if (theme.id.isNeutral) {
             // Neutral themes: a plain ring, no leaf or wave.
             drawCircle(
@@ -1518,6 +1528,50 @@ private fun LeafAccent(modifier: Modifier = Modifier) {
                 color = palette.accent.copy(alpha = 0.55f),
                 style = Stroke(width = stroke * 0.72f, cap = StrokeCap.Round),
             )
+        } else if (theme.id.isFire) {
+            // Ember flame: a tapered teardrop with a molten core.
+            val width = size.width
+            val height = size.height
+            val flame = Path().apply {
+                moveTo(width * 0.50f, height * 0.04f)
+                cubicTo(
+                    width * 0.82f, height * 0.24f,
+                    width * 0.94f, height * 0.52f,
+                    width * 0.66f, height * 0.90f,
+                )
+                cubicTo(
+                    width * 0.60f, height * 0.72f,
+                    width * 0.44f, height * 0.66f,
+                    width * 0.30f, height * 0.84f,
+                )
+                cubicTo(
+                    width * 0.16f, height * 0.58f,
+                    width * 0.24f, height * 0.32f,
+                    width * 0.50f, height * 0.04f,
+                )
+                close()
+            }
+            drawPath(flame, color = palette.accent)
+            val core = Path().apply {
+                moveTo(width * 0.52f, height * 0.34f)
+                cubicTo(
+                    width * 0.68f, height * 0.48f,
+                    width * 0.70f, height * 0.66f,
+                    width * 0.56f, height * 0.78f,
+                )
+                cubicTo(
+                    width * 0.50f, height * 0.68f,
+                    width * 0.40f, height * 0.68f,
+                    width * 0.36f, height * 0.74f,
+                )
+                cubicTo(
+                    width * 0.32f, height * 0.60f,
+                    width * 0.38f, height * 0.46f,
+                    width * 0.52f, height * 0.34f,
+                )
+                close()
+            }
+            drawPath(core, color = palette.accentTertiary.copy(alpha = 0.92f))
         } else {
             rotate(degrees = -28f) {
                 drawOval(
