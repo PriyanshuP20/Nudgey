@@ -17,6 +17,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.littlebridge.nudgey.MainActivity
 import com.littlebridge.nudgey.R
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.domain.focus.ActiveFocusSession
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
@@ -248,16 +249,11 @@ class FocusNotificationFactory(private val context: Context) {
     }
 
     private fun build(content: Content): Notification {
-        val collapsed = bindCollapsed(content)
-        val expanded = bindExpanded(content)
+        val theme = currentNotificationThemeId(context)
+        val collapsed = bindCollapsed(content, theme)
+        val expanded = bindExpanded(content, theme)
         val builder = NotificationCompat.Builder(context, content.channel)
-            .setSmallIcon(
-                if (currentNotificationIsOcean(context)) {
-                    R.drawable.ocean_ic_focus_notification
-                } else {
-                    R.drawable.ic_focus_notification
-                },
-            )
+            .setSmallIcon(notificationSmallIcon(theme))
             .setContentTitle(content.title)
             .setContentText(content.message)
             .setContentIntent(content.contentIntent)
@@ -282,12 +278,8 @@ class FocusNotificationFactory(private val context: Context) {
         return builder.build()
     }
 
-    private fun bindCollapsed(content: Content): android.widget.RemoteViews {
-        val layout = if (currentNotificationIsOcean(context)) {
-            R.layout.notification_focus_collapsed_ocean
-        } else {
-            R.layout.notification_focus_collapsed
-        }
+    private fun bindCollapsed(content: Content, theme: ThemeId): android.widget.RemoteViews {
+        val layout = notificationCollapsedLayout(theme)
         return android.widget.RemoteViews(context.packageName, layout).apply {
             setTextViewText(R.id.notification_collapsed_header, content.header)
             setTextViewText(R.id.notification_collapsed_title, content.title)
@@ -303,7 +295,7 @@ class FocusNotificationFactory(private val context: Context) {
                 setTextColor(R.id.notification_collapsed_remaining, currentNotificationAccent(context))
                 setImageViewResource(
                     R.id.notification_collapsed_timer_icon,
-                    themedTimerIcon(content.timerIcon),
+                    notificationTimerIcon(theme, content.timerIcon),
                 )
                 setProgressBar(R.id.notification_collapsed_progress, 100, content.progress, false)
             } else {
@@ -314,17 +306,13 @@ class FocusNotificationFactory(private val context: Context) {
         }
     }
 
-    private fun bindExpanded(content: Content): android.widget.RemoteViews {
-        val layout = if (currentNotificationIsOcean(context)) {
-            R.layout.notification_focus_expanded_ocean
-        } else {
-            R.layout.notification_focus_expanded
-        }
+    private fun bindExpanded(content: Content, theme: ThemeId): android.widget.RemoteViews {
+        val layout = notificationExpandedLayout(theme)
         return android.widget.RemoteViews(context.packageName, layout).apply {
             setTextViewText(R.id.notification_expanded_header, content.header)
             setTextViewText(R.id.notification_expanded_title, content.title)
             setTextViewText(R.id.notification_expanded_message, content.message)
-            setImageViewResource(R.id.notification_expanded_art, themedArt(content.art))
+            setImageViewResource(R.id.notification_expanded_art, notificationArt(theme, content.art))
 
             if (content.remaining != null && content.progress != null) {
                 setViewVisibility(R.id.notification_expanded_timer, View.VISIBLE)
@@ -340,7 +328,7 @@ class FocusNotificationFactory(private val context: Context) {
                 )
                 setImageViewResource(
                     R.id.notification_expanded_timer_icon,
-                    themedTimerIcon(content.timerIcon),
+                    notificationTimerIcon(theme, content.timerIcon),
                 )
                 setProgressBar(R.id.notification_expanded_progress, 100, content.progress, false)
             } else {
@@ -355,12 +343,14 @@ class FocusNotificationFactory(private val context: Context) {
                     R.id.notification_action_primary,
                     R.id.notification_action_primary_icon,
                     R.id.notification_action_primary_label,
+                    theme,
                 )
                 bindAction(
                     content.secondary,
                     R.id.notification_action_secondary,
                     R.id.notification_action_secondary_icon,
                     R.id.notification_action_secondary_label,
+                    theme,
                 )
             } else {
                 setViewVisibility(R.id.notification_expanded_actions, View.GONE)
@@ -391,8 +381,9 @@ class FocusNotificationFactory(private val context: Context) {
         rootId: Int,
         iconId: Int,
         labelId: Int,
+        theme: ThemeId,
     ) {
-        setImageViewResource(iconId, themedActionIcon(action.icon))
+        setImageViewResource(iconId, notificationActionIcon(theme, action.icon))
         setTextViewText(labelId, action.label)
         setOnClickPendingIntent(rootId, action.pendingIntent)
         setContentDescription(rootId, action.label)
@@ -412,38 +403,6 @@ class FocusNotificationFactory(private val context: Context) {
             context.getString(R.string.focus_notification_mode_focus),
             context.getString(tide),
         )
-    }
-
-    private fun themedActionIcon(resId: Int): Int {
-        if (!currentNotificationIsOcean(context)) return resId
-        return when (resId) {
-            R.drawable.ic_notification_pause -> R.drawable.ocean_ic_notification_pause
-            R.drawable.ic_notification_play -> R.drawable.ocean_ic_notification_play
-            R.drawable.ic_notification_end -> R.drawable.ocean_ic_notification_end
-            R.drawable.ic_notification_progress -> R.drawable.ocean_ic_notification_progress
-            R.drawable.ic_notification_restart -> R.drawable.ocean_ic_notification_restart
-            R.drawable.ic_notification_dismiss -> R.drawable.ocean_ic_notification_dismiss
-            else -> resId
-        }
-    }
-
-    private fun themedArt(resId: Int): Int {
-        if (!currentNotificationIsOcean(context)) return resId
-        return when (resId) {
-            R.drawable.notif_art_active -> R.drawable.ocean_notif_art_active
-            R.drawable.notif_art_paused -> R.drawable.ocean_notif_art_paused
-            R.drawable.notif_art_break -> R.drawable.ocean_notif_art_break
-            R.drawable.notif_art_completed -> R.drawable.ocean_notif_art_completed
-            else -> resId
-        }
-    }
-
-    private fun themedTimerIcon(resId: Int): Int {
-        if (!currentNotificationIsOcean(context)) return resId
-        return when (resId) {
-            R.drawable.ic_notification_leaf -> R.drawable.ocean_ic_notification_wave
-            else -> resId
-        }
     }
 
     private fun header(modeRes: Int): String = context.getString(
@@ -593,4 +552,65 @@ internal fun focusNotificationProgressPercent(durationMillis: Long, remainingMil
     return (
         100f - remainingMillis.coerceAtLeast(0L).toFloat() / durationMillis.toFloat() * 100f
         ).roundToInt().coerceIn(0, 100)
+}
+
+/** Status-bar small icon. Fire and Ocean carry their own marks; others keep the leaf. */
+internal fun notificationSmallIcon(theme: ThemeId): Int = when {
+    theme.isFire -> R.drawable.fire_ic_focus_notification
+    theme.isOcean -> R.drawable.ocean_ic_focus_notification
+    else -> R.drawable.ic_focus_notification
+}
+
+internal fun notificationCollapsedLayout(theme: ThemeId): Int = when {
+    theme.isFire -> R.layout.notification_focus_collapsed_fire
+    theme.isOcean -> R.layout.notification_focus_collapsed_ocean
+    else -> R.layout.notification_focus_collapsed
+}
+
+internal fun notificationExpandedLayout(theme: ThemeId): Int = when {
+    theme.isFire -> R.layout.notification_focus_expanded_fire
+    theme.isOcean -> R.layout.notification_focus_expanded_ocean
+    else -> R.layout.notification_focus_expanded
+}
+
+/** Maps the shared focus state artwork to the identity's state art. */
+internal fun notificationArt(theme: ThemeId, resId: Int): Int = when {
+    theme.isFire -> when (resId) {
+        R.drawable.notif_art_active -> R.drawable.fire_notif_art_active
+        R.drawable.notif_art_paused -> R.drawable.fire_notif_art_paused
+        R.drawable.notif_art_break -> R.drawable.fire_notif_art_break
+        R.drawable.notif_art_completed -> R.drawable.fire_notif_art_completed
+        else -> resId
+    }
+    theme.isOcean -> when (resId) {
+        R.drawable.notif_art_active -> R.drawable.ocean_notif_art_active
+        R.drawable.notif_art_paused -> R.drawable.ocean_notif_art_paused
+        R.drawable.notif_art_break -> R.drawable.ocean_notif_art_break
+        R.drawable.notif_art_completed -> R.drawable.ocean_notif_art_completed
+        else -> resId
+    }
+    else -> resId
+}
+
+internal fun notificationTimerIcon(theme: ThemeId, resId: Int): Int = when {
+    theme.isFire && resId == R.drawable.ic_notification_leaf -> R.drawable.fire_ic_notification_ember
+    theme.isOcean && resId == R.drawable.ic_notification_leaf -> R.drawable.ocean_ic_notification_wave
+    else -> resId
+}
+
+/**
+ * Focus action icons stay the neutral brand set for Fire in this pass; only
+ * Ocean swaps them for identity glyphs.
+ */
+internal fun notificationActionIcon(theme: ThemeId, resId: Int): Int {
+    if (!theme.isOcean) return resId
+    return when (resId) {
+        R.drawable.ic_notification_pause -> R.drawable.ocean_ic_notification_pause
+        R.drawable.ic_notification_play -> R.drawable.ocean_ic_notification_play
+        R.drawable.ic_notification_end -> R.drawable.ocean_ic_notification_end
+        R.drawable.ic_notification_progress -> R.drawable.ocean_ic_notification_progress
+        R.drawable.ic_notification_restart -> R.drawable.ocean_ic_notification_restart
+        R.drawable.ic_notification_dismiss -> R.drawable.ocean_ic_notification_dismiss
+        else -> resId
+    }
 }
