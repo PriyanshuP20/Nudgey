@@ -130,6 +130,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
+import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
 import com.littlebridge.nudgey.feature.home.resources.home_activity_music
 import com.littlebridge.nudgey.feature.home.resources.home_activity_read
@@ -154,6 +155,7 @@ fun HomeScreen(
     streakDays: Int = 0,
     totalFocusSessions: Int = 0,
     focusDurationMinutes: Int = 25,
+    onboardingGoal: OnboardingGoal? = null,
     checkInMood: DailyMood? = null,
     onCheckIn: (DailyMood) -> Unit = {},
     bestStreakDays: Int = 0,
@@ -163,7 +165,7 @@ fun HomeScreen(
     unreadCount: Int = 0,
     onNotificationsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
-    onStartFocus: () -> Unit = {},
+    onStartFocus: (Int) -> Unit = {},
     onSeeAllActivities: () -> Unit = {},
     onActivityClick: (String) -> Unit = {},
     appLimitsCount: Int = 0,
@@ -176,9 +178,24 @@ fun HomeScreen(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val activities = rememberFeaturedActivities()
-    val orderedActivities = remember(activities, checkInMood) {
-        personalizeFeaturedActivities(activities, checkInMood)
+    val plan = remember(
+        activities,
+        onboardingGoal,
+        checkInMood,
+        sessionsToday,
+        dailyGoalSessions,
+        focusDurationMinutes,
+    ) {
+        homePlan(
+            goal = onboardingGoal,
+            fallbackMinutes = focusDurationMinutes,
+            mood = checkInMood,
+            sessionsToday = sessionsToday,
+            dailyGoalSessions = dailyGoalSessions,
+            activities = activities,
+        )
     }
+    val orderedActivities = plan.orderedActivities
     var tideResetDismissed by rememberSaveable { mutableStateOf(false) }
     val showTideReset = !tideResetDismissed &&
         FocusStatsCalculator.shouldOfferTideReset(streakDays, bestStreakDays)
@@ -257,7 +274,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             FocusCard(
                                 onStartFocus = onStartFocus,
-                                focusDurationMinutes = focusDurationMinutes,
+                                focusDurationMinutes = plan.focusMinutes,
                                 sharedTransition = sharedTransition,
                             )
                             if (appLimitsEnabled) {
@@ -286,7 +303,7 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                                 TideResetCard(
                                     bestStreakDays = bestStreakDays,
-                                    onStart = onStartFocus,
+                                    onStart = { onStartFocus(plan.focusMinutes) },
                                     onDismiss = { tideResetDismissed = true },
                                     backdrop = homeBackdrop,
                                 )
@@ -310,7 +327,7 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(
                         onStartFocus = onStartFocus,
-                        focusDurationMinutes = focusDurationMinutes,
+                        focusDurationMinutes = plan.focusMinutes,
                         sharedTransition = sharedTransition,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
@@ -338,7 +355,7 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         TideResetCard(
                             bestStreakDays = bestStreakDays,
-                            onStart = onStartFocus,
+                            onStart = { onStartFocus(plan.focusMinutes) },
                             onDismiss = { tideResetDismissed = true },
                             backdrop = homeBackdrop,
                         )
@@ -1017,7 +1034,7 @@ private fun HomeHeaderActions(
 
 @Composable
 private fun FocusCard(
-    onStartFocus: () -> Unit,
+    onStartFocus: (Int) -> Unit,
     focusDurationMinutes: Int,
     sharedTransition: NudgeySharedTransition?,
 ) {
@@ -1125,7 +1142,7 @@ private fun FocusCard(
                     color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                StartFocusButton(onClick = onStartFocus)
+                StartFocusButton(onClick = { onStartFocus(focusDurationMinutes) })
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier

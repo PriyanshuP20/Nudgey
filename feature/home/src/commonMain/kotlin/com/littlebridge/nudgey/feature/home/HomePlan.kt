@@ -1,0 +1,40 @@
+package com.littlebridge.nudgey.feature.home
+
+import com.littlebridge.nudgey.core.domain.profile.DailyMood
+import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
+
+internal data class HomePlan(
+    val focusMinutes: Int,
+    val orderedActivities: List<FeaturedActivity>,
+)
+
+internal fun homePlan(
+    goal: OnboardingGoal?,
+    fallbackMinutes: Int,
+    mood: DailyMood?,
+    sessionsToday: Int,
+    dailyGoalSessions: Int,
+    activities: List<FeaturedActivity>,
+): HomePlan {
+    if (goal == null) {
+        val ordered = if (mood == null) activities else personalizeFeaturedActivities(activities, mood)
+        return HomePlan(focusMinutes = fallbackMinutes, orderedActivities = ordered)
+    }
+    val recommended = recommendToday(
+        goal = goal,
+        mood = mood,
+        sessionsToday = sessionsToday,
+        dailyGoalSessions = dailyGoalSessions,
+        activities = activities,
+    )
+    val preferred = recommended.activity
+    val ordered = if (preferred == null) {
+        if (mood == null) activities else personalizeFeaturedActivities(activities, mood)
+    } else {
+        listOf(preferred) + activities.filterNot { it.id == preferred.id }
+    }
+    return HomePlan(
+        focusMinutes = firstSessionMinutes(goal),
+        orderedActivities = ordered,
+    )
+}

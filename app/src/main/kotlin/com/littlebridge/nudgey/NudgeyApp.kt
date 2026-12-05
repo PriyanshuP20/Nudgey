@@ -861,6 +861,7 @@ private fun MainScaffold(
                         streakDays = focusStats.streakDays,
                         totalFocusSessions = completedFocusSessions.size,
                         focusDurationMinutes = focusDefaultDuration,
+                        onboardingGoal = onboardingGoal,
                         checkInMood = checkInState.mood,
                         onCheckIn = checkInViewModel::checkIn,
                         bestStreakDays = bestStreakDays,
@@ -882,8 +883,9 @@ private fun MainScaffold(
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
-                        onStartFocus = {
+                        onStartFocus = { minutes ->
                             if (focusEnabled) {
+                                focusStartRequests.requestStart(minutes)
                                 navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
                             } else {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
