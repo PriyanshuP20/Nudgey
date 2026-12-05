@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.feature.missions
 
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusPlanProvider
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.mission.MissionStore
@@ -23,6 +24,9 @@ import kotlinx.coroutines.sync.withLock
  * catalog as fallback (task_13). Progress rules remain client-side for known
  * ids; server-only missions are manual-confirm missions.
  */
+internal fun qualifiesForDailyPlan(sessionMinutes: Int, planMinutes: Int): Boolean =
+    sessionMinutes >= planMinutes.coerceAtLeast(1)
+
 class MissionCenter(
     private val focusRepository: FocusRepository,
     private val store: MissionStore,
@@ -30,6 +34,7 @@ class MissionCenter(
     private val contentRepository: StaticContentRepository,
     private val scope: CoroutineScope,
     private val featureFlags: FeatureFlags? = null,
+    private val planProvider: FocusPlanProvider = FocusPlanProvider { 25 },
 ) {
     private val _state = MutableStateFlow(MissionsUiState())
     val state: StateFlow<MissionsUiState> = _state.asStateFlow()
@@ -192,7 +197,7 @@ class MissionCenter(
         currentStreak: Int,
         bestStreak: Int,
     ): Int = when (definition.rule) {
-        MissionId.FOCUS_25 -> if (daily.has25MinuteSession) 1 else 0
+        MissionId.FOCUS_25 -> if (daily.hasPlanSession) 1 else 0
         MissionId.SHORT_BREAK, MissionId.SOCIAL_FREE -> 0
         MissionId.WEEKLY_SESSIONS -> weekly.sessionCount.coerceAtMost(definition.target)
         MissionId.WEEKLY_STREAK -> currentStreak.coerceAtMost(definition.target)
@@ -240,9 +245,15 @@ class MissionCenter(
 
     private fun dailyMetrics(day: Long): DailyMetrics {
         val todaySessions = sessions.filter { it.completedEpochDay == day }
+        val planMinutes = planProvider.plannedMinutes().coerceAtLeast(1)
         return DailyMetrics(
             sessionCount = todaySessions.size,
-            has25MinuteSession = todaySessions.any { it.durationMillis >= 25 * 60_000L },
+            hasPlanSession = todaySessions.any {
+                qualifiesForDailyPlan(
+                    sessionMinutes = (it.durationMillis / 60_000L).toInt(),
+                    planMinutes = planMinutes,
+                )
+            },
         )
     }
 
@@ -306,7 +317,7 @@ class MissionCenter(
 
     private data class DailyMetrics(
         val sessionCount: Int,
-        val has25MinuteSession: Boolean,
+        val hasPlanSession: Boolean,
     )
 
     private data class WeeklyMetrics(

@@ -11,7 +11,11 @@ import com.littlebridge.nudgey.appgate.AndroidAppGatePermissions
 import com.littlebridge.nudgey.appgate.AndroidAppGateMonitorControl
 import com.littlebridge.nudgey.AppConfig
 import com.littlebridge.nudgey.BuildConfig
+import com.littlebridge.nudgey.OnboardingPreferences
 import com.littlebridge.nudgey.R
+import com.littlebridge.nudgey.core.domain.focus.FocusPlanProvider
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.feature.home.firstSessionMinutes
 import com.littlebridge.nudgey.auth.AndroidProfileAvatarStore
 import com.littlebridge.nudgey.auth.FirebaseAuthProvider
 import com.littlebridge.nudgey.auth.SharedPreferencesSessionDataCleaner
@@ -145,6 +149,14 @@ private val platformModule: Module = module {
     single<HttpClientProvider> { AndroidHttpClientProvider(tooling = get()) }
     single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
     single { SoundscapePlayer(androidContext()) }
+    single<FocusPlanProvider> {
+        val context = androidContext()
+        FocusPlanProvider {
+            OnboardingPreferences.goal(context)
+                ?.let(::firstSessionMinutes)
+                ?: FocusPreferences.DEFAULT_DURATION_MINUTES
+        }
+    }
     single<NotificationService> {
         val context = androidContext()
         ThemedNotificationService(
