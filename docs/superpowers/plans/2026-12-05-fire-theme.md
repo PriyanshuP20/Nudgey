@@ -22,7 +22,9 @@
 - New user-facing strings land in `values`, `values-es` and `values-hi` together.
 - Theme-engine raw colours keep the `theme-allow:` marker so `python3 scripts/check_ui_colors.py` stays clean.
 - Preserve existing test tags, semantics, 48 dp targets, garden thresholds (0/5/10/20), XP/reward mechanics and navigation.
-- Physical device only: discover it at runtime (`adb devices -l`), prefer the LM-F100 phone, pass the explicit serial. Never create/use an emulator. Never `wm size`.
+- Physical device only: **LM-F100 only**. Discover its serial at runtime
+  (`adb devices -l`, currently `192.168.1.30:5555`) and pass the explicit id.
+  Do not use the SM-X115 tablet, emulators or AVDs. Never `wm size`.
 - Screenshot artifacts: `build/ui-verification/ember/<run-id>/`. Maximum five visual correction cycles per screen group.
 - No push, merge, release or destructive migration in this plan.
 
@@ -321,7 +323,7 @@ git commit -m "feat(theme): add Ember identity to Home and Focus"
 
 **Files:**
 - Modify: `feature/progress/.../ProgressCanopy.kt`, `TideGardenScreen.kt`,
-  `GardenVariant.kt`
+  `GardenVariant.kt`, `ProgressFormat.kt` (Fire stage labels)
 - Modify: `feature/missions/.../MissionsHeroScene.kt`, `MissionCopy.kt`
 - Test: `feature/progress/src/commonTest/.../GardenVariantTest.kt`
 
@@ -338,8 +340,9 @@ git commit -m "feat(theme): add Ember identity to Home and Focus"
   - `gardenOpensFromJourney(FIRE)`.
 - [ ] **Step 2: Run, expect failure**
 
-Run: `./gradlew :feature:progress:testAndroid --tests "*GardenVariantTest*"`
-Expected: FAIL.
+Run: `./gradlew :feature:progress:testAndroidHostTest --tests "*GardenVariantTest*"`
+Expected: FAIL. (`testAndroid` is an aggregate lifecycle task and rejects
+`--tests`; the host-test task is the executable one.)
 
 - [ ] **Step 3: Implement** `EMBER` variant/copy/stages, Fire branches in
   `ProgressCanopy`/`MissionsHeroScene`, Ember garden motion, Fire mission
@@ -466,7 +469,7 @@ Record exact exit codes; fix introduced failures.
 - [ ] **Step 2: Targeted connected tests on the phone**
 
 ```bash
-ANDROID_SERIAL=<discovered-phone> ./gradlew :app:connectedDebugAndroidTest \
+ANDROID_SERIAL=<LM-F100-serial> ./gradlew :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.littlebridge.nudgey.FireAmbientEmbersTest,com.littlebridge.nudgey.FireIdentityTest,com.littlebridge.nudgey.ThemeAndIconPreferenceTest,com.littlebridge.nudgey.OceanOnboardingTest,com.littlebridge.nudgey.focus.notification.FireNotificationThemeTest
 ```
 
