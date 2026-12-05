@@ -967,17 +967,17 @@ fun GuestUpgradeScreen(
         if (uiState.linkCollision) showCollision = true
     }
 
-    fun requestGoogle(signIn: Boolean) {
+    fun requestGoogle() {
         if (!viewModel.beginGooglePrompt()) return
         scope.launch {
             when (val result = requestGoogleToken()) {
                 is GoogleTokenResult.Token -> {
+                    // Google signs in (or creates) its own identity; linking it
+                    // to the anonymous guest fails with credential-already-in-use
+                    // when that Google account exists. The choice dialog decides
+                    // what happens to the guest progress instead.
                     pendingGoogleToken = result.value
-                    if (signIn) {
-                        showGoogleChoice = true
-                    } else {
-                        viewModel.linkWithGoogle(result.value)
-                    }
+                    showGoogleChoice = true
                 }
                 GoogleTokenResult.Cancelled -> viewModel.onGoogleCancelled()
                 GoogleTokenResult.Error -> Unit // Error already surfaced by the requester.
@@ -1147,6 +1147,7 @@ fun GuestUpgradeScreen(
             ),
             onToggle = {
                 signInMode = !signInMode
+                viewModel.clearError()
                 pendingGoogleToken = null
                 viewModel.clearError()
                 viewModel.clearLinkCollision()
@@ -1158,7 +1159,7 @@ fun GuestUpgradeScreen(
             ),
             googleLoading = uiState.action == LoginAction.GOOGLE,
             googleEnabled = !uiState.isLoading,
-            onGoogleClick = { requestGoogle(signInMode) },
+            onGoogleClick = { requestGoogle() },
             betweenGoogleAndFeatures = { Spacer(Modifier.height(24.dp)) },
         )
     }
@@ -1218,7 +1219,7 @@ fun GuestUpgradeScreen(
                 {
                     showCollision = false
                     viewModel.clearLinkCollision()
-                    requestGoogle(signIn = true)
+                    requestGoogle()
                 }
             } else {
                 null
