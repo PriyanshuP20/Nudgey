@@ -1263,10 +1263,10 @@ private fun FocusTimerRing(
             }
         }
 
-        if (isFire) {
+        if (isFire && !LocalNudgeyLowRam.current) {
             // Ember trail behind the active arc. It reuses the ring's existing
             // ambient phase (tail) instead of starting a second infinite loop,
-            // and freezes to a stable frame under reduced motion.
+            // and freezes to a stable frame under reduced motion/low-RAM.
             Canvas(
                 modifier = Modifier
                     .matchParentSize()
