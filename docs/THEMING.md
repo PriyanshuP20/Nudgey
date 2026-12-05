@@ -15,7 +15,7 @@ ThemeId / ThemeChoice
         ▼
 NudgeyThemeBundle
   ├─ material ColorScheme
-  ├─ NudgeyPalette         37 semantic tokens
+  ├─ NudgeyPalette         extended semantic tokens
   ├─ NudgeyThemeCopy       identity-specific wording
   └─ theme assets           ThemeAssetSlot → drawable
 ```
@@ -56,7 +56,9 @@ Image(
 )
 ```
 
-Adding a full theme means adding one asset map (`OceanThemeAssets`) and one bundle — not editing every screen.
+Adding a full theme means adding one asset map (`OceanThemeAssets`) and one
+bundle, plus any identity-owned ambient/copy/onboarding branches. Feature
+screens keep consuming semantic tokens; they do not own theme hexes.
 
 ### Generated Ocean assets
 

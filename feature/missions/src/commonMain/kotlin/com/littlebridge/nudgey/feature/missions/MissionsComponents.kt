@@ -100,6 +100,7 @@ import com.littlebridge.nudgey.core.designsystem.nudgeySpring
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
@@ -679,7 +680,7 @@ private fun MissionFireGlow(
     pop: State<Float>,
     modifier: Modifier = Modifier,
 ) {
-    if (!active) return
+    if (!active || LocalNudgeyLowRam.current) return
     val palette = nudgeyTheme().palette
     Canvas(modifier = modifier.testTag("mission_fire_glow")) {
         // The pop settles at 1f, so its distance from rest is the bloom energy:

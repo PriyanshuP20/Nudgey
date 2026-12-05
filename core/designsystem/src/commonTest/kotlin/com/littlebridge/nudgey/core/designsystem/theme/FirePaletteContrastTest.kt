@@ -49,6 +49,19 @@ class FirePaletteContrastTest {
             DARK_PLAIN_PALETTE,
         ).forEach { palette ->
             assertEquals(listOf(palette.accent, palette.accent), palette.actionGradient)
+        }
+    }
+
+    @Test
+    fun `success token matches each identity's semantic green`() {
+        assertEquals(GrowthGreen, FOREST_PALETTE.success)
+        assertEquals(GrowthGreen, DARK_PALETTE.success)
+        listOf(
+            OCEAN_PALETTE,
+            OCEAN_LIGHT_PALETTE,
+            LIGHT_PALETTE,
+            DARK_PLAIN_PALETTE,
+        ).forEach { palette ->
             assertEquals(palette.accent, palette.success)
         }
     }

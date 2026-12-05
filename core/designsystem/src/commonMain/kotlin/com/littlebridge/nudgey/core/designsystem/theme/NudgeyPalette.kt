@@ -100,6 +100,7 @@ val FOREST_PALETTE = NudgeyPalette(
     onDanger = ForestNight,
     accentSecondary = GrowthGreen,
     accentTertiary = NudgeyEmerald,
+    success = GrowthGreen,
 
     textHigh = Color.White.copy(alpha = 0.82f),
     textMid = Color.White.copy(alpha = 0.70f),
@@ -311,6 +312,7 @@ val DARK_PALETTE = NudgeyPalette(
     onDanger = Color(0xFF0E0F0E),
     accentSecondary = GrowthGreen,
     accentTertiary = NudgeyEmerald,
+    success = GrowthGreen,
 
     textHigh = Color(0xFFF2F3F2).copy(alpha = 0.90f),
     textMid = Color(0xFFF2F3F2).copy(alpha = 0.70f),

@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 
 private val ForestGold = Color(0xFFFFD34D) // theme-allow: Forest semantic hue
 private val ForestPurple = Color(0xFFC7A2FF) // theme-allow: Forest semantic hue
-private val ForestGreen = Color(0xFF22C55E) // theme-allow: Forest semantic hue
 private val ForestTeal = Color(0xFF34D399) // theme-allow: Forest semantic hue
 private val ForestBlue = Color(0xFF8FC7FF) // theme-allow: Forest semantic hue
 
@@ -46,7 +45,7 @@ fun nudgeySemanticColors(): NudgeySemanticColors {
         green = when {
             theme.id.isFire -> palette.success
             theme.id.isOcean || theme.id.isNeutral -> palette.accent
-            else -> ForestGreen
+            else -> palette.success
         },
         text = palette.textHigh,
         textMuted = palette.textMid,
