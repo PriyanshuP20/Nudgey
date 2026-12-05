@@ -54,8 +54,9 @@ On branch `feature/home-weekly-success` (not merged or pushed):
   (`SHORT_BREAK`, `SOCIAL_FREE`) award **0 XP** and no XP pill; the daily focus mission requires
   the user’s planned minutes rather than a hardcoded 25.
 - Verified: full native unit/host/lint/assemble gate, **18/18 connected tests on the LM-F100**
-  (`HomeWeeklyHeaderTest` plus theme/onboarding/focus/activity/settings/a11y regressions), and
-  real screenshots plus a 15:00 Focus start in
+  (`HomeWeeklyHeaderTest` plus theme/onboarding/focus/activity/settings/a11y regressions), then
+  **13/13 connected after the independent-review fixes**, plus backend tests with the V8 default
+  migration. Real captures and a 15:00 Focus start from both Home and mission detail are in
   `build/ui-verification/home-weekly/20261205-224445/`.
 - Device verification also caught and fixed a literal `today\'s` resource escape in the mission
   title; the final capture shows `Complete today’s focus`.
