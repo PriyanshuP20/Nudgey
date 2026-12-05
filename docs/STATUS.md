@@ -1,6 +1,6 @@
 # Nudgey — Current Status
 
-Last updated: **2026-11-29**
+Last updated: **2026-12-05**
 Scope: Android app, shared KMP modules, backend, marketing website, and Play release.
 
 This is the single current status page. Completed task records, old audits, and superseded planning
@@ -14,7 +14,7 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 |---|---|
 | Android app | ✅ Play release `1.0.0` (`versionCode 3`); current development `1.1.0` (`versionCode 5`) on `feature/ui-ux-improvements`, installed and smoke-tested on the Samsung SM-X115 (Android 16 / API 36) |
 | Core daily loop | ✅ Home, Focus, Activities, Missions, Progress, Profile, Notifications, Settings |
-| Themes | ✅ System, Forest, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark; default **Forest** |
+| Themes | ✅ System, Forest, **Ember**, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark; default **Forest** |
 | Auth | ✅ `nudgey.authMode=provider` with Firebase; guest mode available |
 | Backend | ✅ Live at `https://nudgey.onrender.com`; deployed from `788a4bb`; schema **v6** |
 | Server-driven content | ✅ Activities, missions, quotes, reminder templates, config, feature flags, update policy, maintenance |
@@ -25,6 +25,15 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 | Release | ✅ `1.0.0` (`versionCode 3`) **live on Play**; Play App Signing confirmed; tag `v1.0.0` |
 | Website | ✅ Live at `https://nudgey-littlebridge.web.app`; Ocean default, all themes, admin dashboard, CSP allows Firebase Auth/API |
 | Product/UX audit | ⚠️ 2026-11-29 audit: Today is built but flag-off in the live config; the goal promise is not delivered; App Limits is live but beta; 4/day goal conflicts with the 3/week north star. See [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md) |
+
+---
+
+## Ember theme — 2026-12-05
+
+- Dark-only Fire identity on `feature/fire_theme`: palette, ~1.7 MB generated art pack, ember
+  ambient/motif, Ember Path/Ember Garden copy, onboarding, notifications and picker.
+- Verified on the LM-F100: 22/22 connected tests, full native unit/host/lint/assemble gate,
+  screenshot tour (`build/ui-verification/ember/`). Not merged or released.
 
 ---
 
