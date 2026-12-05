@@ -20,7 +20,9 @@ NudgeyThemeBundle
   └─ theme assets           ThemeAssetSlot → drawable
 ```
 
-`NudgeyPalette` also exposes `accentSecondary` and `accentTertiary` for gradients, progress rings, and glows. Ocean maps these to aqua and coral; Ocean Light swaps in deep teal, ocean blue, sand, and coral on pale surfaces; Simple Light and Plain Dark use charcoal and zinc only; Forest/Charcoal keep the existing green stops. Theme-aware components change with the identity instead of importing Forest constants.
+`NudgeyPalette` also exposes `accentSecondary`, `accentTertiary`, `success`,
+`actionGradient` and `controlBorder` for gradients, progress rings, glows,
+success states, primary fills and non-text control boundaries. Ocean maps these to aqua and coral; Ocean Light swaps in deep teal, ocean blue, sand, and coral on pale surfaces; Simple Light and Plain Dark use charcoal and zinc only; Forest/Charcoal keep the existing green stops. Theme-aware components change with the identity instead of importing Forest constants.
 
 ## Shipped identities
 
@@ -160,7 +162,7 @@ deep-water painter.
 - `completionGrowthLine` — “added a leaf to your tree” vs “fed your ember”
 - `settingsTuneTitle` — “Tune your grove” vs “Tune your fire”
 - `streakCalendarDescription`
-- `reportTitle` / `reportSubtitle`
+- `reportTitle` / `reportSubtitle` / `reportStageLabel` / `reportShareBody`
 - `moodLowTitle` / `moodHighTitle`
 - `resetTitle` / `resetBody` / `resetAction` (the streak-reset card)
 
