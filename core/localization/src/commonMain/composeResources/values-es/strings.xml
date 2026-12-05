@@ -109,6 +109,11 @@
     <string name="theme_system">Sistema</string>
     <string name="theme_forest">Bosque</string>
     <string name="theme_ocean">Océano</string>
+    <string name="emberlands_phoenix_egg">Huevo durmiente</string>
+    <string name="emberlands_phoenix_hatchling">Polluelo</string>
+    <string name="emberlands_phoenix_young">Fénix joven</string>
+    <string name="emberlands_phoenix_growing">Fénix creciente</string>
+    <string name="emberlands_phoenix_evolved">Fénix de brasas</string>
     <string name="theme_fire">Ascua</string>
     <string name="theme_ocean_focus_journey_title">Tu jardín de marea</string>
     <string name="theme_ocean_focus_journey_body">Sigue enfocándote para hacer crecer tu arrecife y desbloquear nuevas etapas.</string>

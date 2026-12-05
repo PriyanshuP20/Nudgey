@@ -152,6 +152,11 @@
     <string name="theme_system">System</string>
     <string name="theme_forest">Forest</string>
     <string name="theme_ocean">Ocean</string>
+    <string name="emberlands_phoenix_egg">Dormant Egg</string>
+    <string name="emberlands_phoenix_hatchling">Hatchling</string>
+    <string name="emberlands_phoenix_young">Young Phoenix</string>
+    <string name="emberlands_phoenix_growing">Growing Phoenix</string>
+    <string name="emberlands_phoenix_evolved">Ember Phoenix</string>
     <string name="theme_fire">Ember</string>
     <string name="theme_ocean_focus_journey_title">Your Tide Garden</string>
     <string name="theme_ocean_focus_journey_body">Keep focusing to grow your reef and unlock new stages.</string>

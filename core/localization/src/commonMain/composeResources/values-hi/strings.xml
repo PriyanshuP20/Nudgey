@@ -109,6 +109,11 @@
     <string name="theme_system">सिस्टम</string>
     <string name="theme_forest">फ़ॉरेस्ट</string>
     <string name="theme_ocean">महासागर</string>
+    <string name="emberlands_phoenix_egg">सुप्त अंडा</string>
+    <string name="emberlands_phoenix_hatchling">चूज़ा</string>
+    <string name="emberlands_phoenix_young">युवा फ़ीनिक्स</string>
+    <string name="emberlands_phoenix_growing">बढ़ता फ़ीनिक्स</string>
+    <string name="emberlands_phoenix_evolved">अंगार फ़ीनिक्स</string>
     <string name="theme_fire">अंगार</string>
     <string name="theme_ocean_focus_journey_title">आपका ज्वार बगीचा</string>
     <string name="theme_ocean_focus_journey_body">अपने रीफ़ को बढ़ाने और नए चरण खोलने के लिए फ़ोकस करते रहें।</string>
