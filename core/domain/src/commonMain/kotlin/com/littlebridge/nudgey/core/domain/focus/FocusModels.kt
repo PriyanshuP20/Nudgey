@@ -104,7 +104,7 @@ data class FocusPreferences(
         const val MIN_FOCUS_SOUND_VOLUME = 0
         const val MAX_FOCUS_SOUND_VOLUME = 100
 
-        const val DEFAULT_DAILY_GOAL_SESSIONS = 2
+        const val DEFAULT_DAILY_GOAL_SESSIONS = 1
         const val MIN_DAILY_GOAL_SESSIONS = 1
         const val MAX_DAILY_GOAL_SESSIONS = 12
     }
