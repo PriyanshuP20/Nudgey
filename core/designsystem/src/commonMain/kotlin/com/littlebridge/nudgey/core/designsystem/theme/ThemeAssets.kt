@@ -99,6 +99,40 @@ import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_recommendation_walk
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_settings_hero_bell
 import com.littlebridge.nudgey.core.designsystem.resources.ocean_settings_hero_gear
+import com.littlebridge.nudgey.core.designsystem.resources.first_session_fire
+import com.littlebridge.nudgey.core.designsystem.resources.fire_activity_forest
+import com.littlebridge.nudgey.core.designsystem.resources.fire_activity_leaves
+import com.littlebridge.nudgey.core.designsystem.resources.fire_activity_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.fire_activity_sapling_bright
+import com.littlebridge.nudgey.core.designsystem.resources.fire_activity_sapling_dim
+import com.littlebridge.nudgey.core.designsystem.resources.fire_activity_sapling_glow
+import com.littlebridge.nudgey.core.designsystem.resources.fire_activity_stones
+import com.littlebridge.nudgey.core.designsystem.resources.fire_activity_walk
+import com.littlebridge.nudgey.core.designsystem.resources.fire_all_caught_up
+import com.littlebridge.nudgey.core.designsystem.resources.fire_app_limits_hero
+import com.littlebridge.nudgey.core.designsystem.resources.fire_focus_hero_leaves
+import com.littlebridge.nudgey.core.designsystem.resources.fire_focus_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.fire_garden_backdrop
+import com.littlebridge.nudgey.core.designsystem.resources.fire_garden_coral
+import com.littlebridge.nudgey.core.designsystem.resources.fire_garden_jellyfish
+import com.littlebridge.nudgey.core.designsystem.resources.fire_garden_manta
+import com.littlebridge.nudgey.core.designsystem.resources.fire_garden_turtle
+import com.littlebridge.nudgey.core.designsystem.resources.fire_home_activity_music
+import com.littlebridge.nudgey.core.designsystem.resources.fire_home_activity_read
+import com.littlebridge.nudgey.core.designsystem.resources.fire_home_activity_stretch
+import com.littlebridge.nudgey.core.designsystem.resources.fire_home_activity_walk
+import com.littlebridge.nudgey.core.designsystem.resources.fire_home_card_bg
+import com.littlebridge.nudgey.core.designsystem.resources.fire_logo
+import com.littlebridge.nudgey.core.designsystem.resources.fire_missions_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.fire_notification_bell
+import com.littlebridge.nudgey.core.designsystem.resources.fire_profile_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.fire_progress_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.fire_recommendation_journal
+import com.littlebridge.nudgey.core.designsystem.resources.fire_recommendation_music
+import com.littlebridge.nudgey.core.designsystem.resources.fire_recommendation_walk
+import com.littlebridge.nudgey.core.designsystem.resources.fire_settings_hero_bell
+import com.littlebridge.nudgey.core.designsystem.resources.fire_settings_hero_gear
+import com.littlebridge.nudgey.core.designsystem.resources.fire_update_hero
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -276,6 +310,48 @@ internal object ForestThemeAssets {
     fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]
 }
 
+/** Ember/Fire pack. Every slot resolves to a Fire drawable so no Fire surface
+ * falls back to Forest artwork. */
+internal object FireThemeAssets {
+    private val drawables: Map<ThemeAssetSlot, DrawableResource> = mapOf(
+        ThemeAssetSlot.HOME_CARD to Res.drawable.fire_home_card_bg,
+        ThemeAssetSlot.HOME_ACTIVITY_WALK to Res.drawable.fire_home_activity_walk,
+        ThemeAssetSlot.HOME_ACTIVITY_READ to Res.drawable.fire_home_activity_read,
+        ThemeAssetSlot.HOME_ACTIVITY_MUSIC to Res.drawable.fire_home_activity_music,
+        ThemeAssetSlot.HOME_ACTIVITY_STRETCH to Res.drawable.fire_home_activity_stretch,
+        ThemeAssetSlot.ACTIVITY_FOREST to Res.drawable.fire_activity_forest,
+        ThemeAssetSlot.ACTIVITY_LEAVES to Res.drawable.fire_activity_leaves,
+        ThemeAssetSlot.ACTIVITY_STONES to Res.drawable.fire_activity_stones,
+        ThemeAssetSlot.ACTIVITY_WALK to Res.drawable.fire_activity_walk,
+        ThemeAssetSlot.ACTIVITY_SAPLING to Res.drawable.fire_activity_sapling,
+        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT to Res.drawable.fire_activity_sapling_bright,
+        ThemeAssetSlot.ACTIVITY_SAPLING_DIM to Res.drawable.fire_activity_sapling_dim,
+        ThemeAssetSlot.ACTIVITY_SAPLING_GLOW to Res.drawable.fire_activity_sapling_glow,
+        ThemeAssetSlot.FOCUS_SAPLING to Res.drawable.fire_focus_sapling,
+        ThemeAssetSlot.FOCUS_HERO_LEAVES to Res.drawable.fire_focus_hero_leaves,
+        ThemeAssetSlot.MISSIONS_SAPLING to Res.drawable.fire_missions_sapling,
+        ThemeAssetSlot.PROGRESS_SAPLING to Res.drawable.fire_progress_sapling,
+        ThemeAssetSlot.PROFILE_SAPLING to Res.drawable.fire_profile_sapling,
+        ThemeAssetSlot.SETTINGS_HERO_BELL to Res.drawable.fire_settings_hero_bell,
+        ThemeAssetSlot.SETTINGS_HERO_GEAR to Res.drawable.fire_settings_hero_gear,
+        ThemeAssetSlot.NOTIFICATION_BELL to Res.drawable.fire_notification_bell,
+        ThemeAssetSlot.ALL_CAUGHT_UP to Res.drawable.fire_all_caught_up,
+        ThemeAssetSlot.RECOMMENDATION_WALK to Res.drawable.fire_recommendation_walk,
+        ThemeAssetSlot.RECOMMENDATION_MUSIC to Res.drawable.fire_recommendation_music,
+        ThemeAssetSlot.RECOMMENDATION_JOURNAL to Res.drawable.fire_recommendation_journal,
+        ThemeAssetSlot.LOGO to Res.drawable.fire_logo,
+        ThemeAssetSlot.GARDEN_CORAL to Res.drawable.fire_garden_coral,
+        ThemeAssetSlot.GARDEN_JELLYFISH to Res.drawable.fire_garden_jellyfish,
+        ThemeAssetSlot.GARDEN_MANTA to Res.drawable.fire_garden_manta,
+        ThemeAssetSlot.GARDEN_TURTLE to Res.drawable.fire_garden_turtle,
+        ThemeAssetSlot.GARDEN_BACKDROP to Res.drawable.fire_garden_backdrop,
+        ThemeAssetSlot.APP_LIMITS_HERO to Res.drawable.fire_app_limits_hero,
+        ThemeAssetSlot.UPDATE_HERO to Res.drawable.fire_update_hero,
+    )
+
+    fun drawable(slot: ThemeAssetSlot): DrawableResource? = drawables[slot]
+}
+
 /** Resolve themed artwork at the last possible moment. */
 @Composable
 fun themeDrawable(slot: ThemeAssetSlot, fallback: DrawableResource): DrawableResource {
@@ -284,6 +360,7 @@ fun themeDrawable(slot: ThemeAssetSlot, fallback: DrawableResource): DrawableRes
         ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> OceanThemeAssets.drawable(slot) ?: fallback
         ThemeId.LIGHT -> LightThemeAssets.drawable(slot) ?: fallback
         ThemeId.DARK_PLAIN -> PlainThemeAssets.drawable(slot) ?: fallback
+        ThemeId.FIRE -> FireThemeAssets.drawable(slot) ?: fallback
         ThemeId.FOREST -> ForestThemeAssets.drawable(slot) ?: fallback
         else -> fallback
     }
@@ -300,6 +377,7 @@ fun themePainterOrNull(slot: ThemeAssetSlot): Painter? {
         ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> OceanThemeAssets.drawable(slot)
         ThemeId.LIGHT -> LightThemeAssets.drawable(slot)
         ThemeId.DARK_PLAIN -> PlainThemeAssets.drawable(slot)
+        ThemeId.FIRE -> FireThemeAssets.drawable(slot)
         ThemeId.FOREST -> ForestThemeAssets.drawable(slot)
         else -> null
     } ?: return null
@@ -307,14 +385,18 @@ fun themePainterOrNull(slot: ThemeAssetSlot): Painter? {
 }
 
 /** Bright, text-free first-session backdrop. Ocean identities get the sunlit
- * water scene; every other theme (including Charcoal, which shares the Forest
- * artwork family) gets the light botanical scene. All six ThemeIds are covered
- * so the full-bleed surface is never transparent. */
+ * water scene; Ember gets its volcanic scene; every other theme (including
+ * Charcoal, which shares the Forest artwork family) gets the light botanical
+ * scene. All ThemeIds are covered so the full-bleed surface is never
+ * transparent. */
 @Composable
-fun firstSessionArtPainter(): Painter {
-    val drawable = when (nudgeyTheme().id) {
-        ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> Res.drawable.first_session_ocean
-        else -> Res.drawable.first_session_forest
-    }
-    return painterResource(drawable)
+fun firstSessionArtPainter(): Painter =
+    painterResource(firstSessionArtDrawable(nudgeyTheme().id))
+
+/** Resource backing [firstSessionArtPainter]. Kept free of composition so the
+ * identity mapping can be unit-tested. */
+internal fun firstSessionArtDrawable(themeId: ThemeId): DrawableResource = when (themeId) {
+    ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> Res.drawable.first_session_ocean
+    ThemeId.FIRE -> Res.drawable.first_session_fire
+    else -> Res.drawable.first_session_forest
 }
