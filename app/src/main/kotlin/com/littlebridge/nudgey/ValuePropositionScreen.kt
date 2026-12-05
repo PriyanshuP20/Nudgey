@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Forest
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.WbSunny
@@ -174,19 +176,26 @@ fun ValuePropositionScreen(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val isOcean = theme.id.isOcean
+    val isFire = theme.id.isFire
     val valuePropositions = remember(theme.id) { valuePropositionsFor(theme.id) }
     // Ocean art is a bright sunrise illustration; the default forest near-black
     // still reads on it, but the bottom scrim should take the Ocean deep-water
     // tone instead of tinting the sea green. Ocean Light uses the same art, so
-    // it needs the same deep scrim rather than its pale backdrop token.
-    val bottomScrim = if (isOcean) OceanColorScheme.background else ForestNight
+    // it needs the same deep scrim rather than its pale backdrop token. Ember's
+    // pages are dark volcanic art and scrim into their own background.
+    val bottomScrim = when {
+        isFire -> theme.material.background
+        isOcean -> OceanColorScheme.background
+        else -> ForestNight
+    }
     // Baked Ocean dots sit at ~61% of the art height. Crop/TopCenter hides them
     // once the window is wider than ~0.75:1 (landscape, split-screen), so fall
     // back to the live pill there instead of losing the progress indicator.
     val configuration = LocalConfiguration.current
     val screenAspect = configuration.screenWidthDp.toFloat() /
         configuration.screenHeightDp.coerceAtLeast(1)
-    val showLiveDots = !isOcean || screenAspect > 0.75f
+    // Ember pages carry no baked chrome, so the live dots are always required.
+    val showLiveDots = isFire || !isOcean || screenAspect > 0.75f
     val lastPage = valuePropositions.lastIndex
     val savedPage = remember { OnboardingPreferences.page(context).coerceIn(0, lastPage) }
     val pagerState = rememberPagerState(
@@ -230,7 +239,11 @@ fun ValuePropositionScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(WarmCanvas)) { // theme-allow: onboarding art is brand-light on every theme
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(if (isFire) theme.material.background else WarmCanvas),
+    ) { // theme-allow: onboarding art is brand-light on every theme except Ember's dark pack
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
@@ -282,17 +295,44 @@ fun ValuePropositionScreen(
                 },
         ) { page ->
             val proposition = valuePropositions[page]
-            Image(
-                painter = painterResource(proposition.imageRes),
-                contentDescription = stringResource(proposition.description),
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
-                modifier = Modifier
-                    .fillMaxSize()
-                    // Include the actual drawable id so tests catch a pack that
-                    // was accidentally wired to the wrong resources.
-                    .testTag("onboarding_art_${page + 1}_${proposition.imageRes}"),
-            )
+            Box(modifier = Modifier.fillMaxSize()) {
+                Image(
+                    painter = painterResource(proposition.imageRes),
+                    contentDescription = stringResource(proposition.description),
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // Include the actual drawable id so tests catch a pack
+                        // that was accidentally wired to the wrong resources.
+                        .testTag("onboarding_art_${page + 1}_${proposition.imageRes}"),
+                )
+                if (isFire) {
+                    // Ember pages are art-only (no baked headline), so the live,
+                    // localized promise renders over the near-black top area.
+                    // No scrim is needed: the art's upper third is near-black.
+                    Text(
+                        text = stringResource(proposition.description),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = palette.textHigh,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(
+                                start = 32.dp,
+                                end = 32.dp,
+                                top = 104.dp,
+                            )
+                            // ~34 characters per line at headlineSmall; the
+                            // left cap keeps the copy column readable on tablets.
+                            .widthIn(max = 340.dp)
+                            .testTag("onboarding_fire_copy_${page + 1}"),
+                    )
+                }
+            }
         }
 
         Box(
@@ -331,9 +371,10 @@ fun ValuePropositionScreen(
         }
 
         // The Ocean pages carry their own dots and a strong CTA; the translucent
-        // Forest-style side arrows lose contrast over the bright artwork.
+        // Forest-style side arrows lose contrast over the bright artwork. Ember
+        // keeps its arrows visible because the dark art has no baked chrome.
         AnimatedVisibility(
-            visible = hintsVisible && !isOcean && pagerState.currentPage > 0,
+            visible = (isFire || hintsVisible) && !isOcean && pagerState.currentPage > 0,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = NudgeySpacing.Medium),
             enter = fadeIn(nudgeyTween()),
             exit = fadeOut(nudgeyTween()),
@@ -342,7 +383,8 @@ fun ValuePropositionScreen(
         }
 
         AnimatedVisibility(
-            visible = hintsVisible && !isOcean && pagerState.currentPage < valuePropositions.lastIndex,
+            visible = (isFire || hintsVisible) && !isOcean &&
+                pagerState.currentPage < valuePropositions.lastIndex,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = NudgeySpacing.Medium),
             enter = fadeIn(nudgeyTween()),
             exit = fadeOut(nudgeyTween()),
@@ -366,7 +408,7 @@ fun ValuePropositionScreen(
                     valuePropositions.size,
                 ),
                 style = MaterialTheme.typography.labelMedium,
-                color = ForestNight.copy(alpha = 0.72f),
+                color = if (isFire) palette.textMid else ForestNight.copy(alpha = 0.72f),
             )
             TextButton(
                 onClick = { onContinue(null) },
@@ -375,7 +417,7 @@ fun ValuePropositionScreen(
                 Text(
                     text = stringResource(Res.string.value_prop_skip),
                     style = MaterialTheme.typography.labelLarge,
-                    color = ForestNight,
+                    color = if (isFire) palette.textHigh else ForestNight,
                 )
             }
         }
@@ -408,12 +450,28 @@ fun ValuePropositionScreen(
                         .background( // theme-allow: indicator pill floats on brand-light onboarding imagery
                             Brush.verticalGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.58f),
-                                    WarmCanvas.copy(alpha = 0.78f),
+                                    if (isFire) {
+                                        palette.glassTintTop.copy(alpha = 0.82f)
+                                    } else {
+                                        Color.White.copy(alpha = 0.58f)
+                                    },
+                                    if (isFire) {
+                                        palette.glassTintBottom.copy(alpha = 0.88f)
+                                    } else {
+                                        WarmCanvas.copy(alpha = 0.78f)
+                                    },
                                 ),
                             ),
                         )
-                        .border(1.dp, Color.White.copy(alpha = 0.62f), NudgeyRadius.PillShape) // theme-allow: light pill rim
+                        .border(
+                            1.dp,
+                            if (isFire) {
+                                palette.glassBorderTop.copy(alpha = 0.30f)
+                            } else {
+                                Color.White.copy(alpha = 0.62f) // theme-allow: light pill rim
+                            },
+                            NudgeyRadius.PillShape,
+                        )
                         .padding(horizontal = NudgeySpacing.Medium, vertical = 9.dp)
                         .testTag("onboarding_page_dots")
                         .semantics { contentDescription = indicatorDescription },
@@ -426,7 +484,14 @@ fun ValuePropositionScreen(
                             modifier = Modifier
                                 .size(if (active) 10.dp else 8.dp)
                                 .clip(CircleShape)
-                                .background(if (active) NudgeyEmerald else ForestNight.copy(alpha = 0.22f)), // theme-allow: dots sit on the light onboarding pill
+                                .background(
+                                    when {
+                                        active && isFire -> palette.accent
+                                        active -> NudgeyEmerald
+                                        isFire -> palette.textFaint
+                                        else -> ForestNight.copy(alpha = 0.22f) // theme-allow: dots sit on the light onboarding pill
+                                    },
+                                ),
                         )
                     }
                 }
@@ -447,14 +512,17 @@ fun ValuePropositionScreen(
                     ) {
                         // Ocean's bright page 3 window leaves white text just
                         // under AA; a small dark pill keeps it legible on both
-                        // the dark character and the bright window.
+                        // the dark character and the bright window. Ember's dark
+                        // art gets the same treatment from its palette.
+                        val backPill = when {
+                            isOcean -> ForestNight.copy(alpha = 0.55f)
+                            isFire -> palette.glassOverlaySolid.copy(alpha = 0.62f)
+                            else -> null
+                        }
                         Box(
-                            modifier = if (isOcean) {
+                            modifier = if (backPill != null) {
                                 Modifier
-                                    .background(
-                                        ForestNight.copy(alpha = 0.55f),
-                                        NudgeyRadius.PillShape,
-                                    )
+                                    .background(backPill, NudgeyRadius.PillShape)
                                     .padding(
                                         horizontal = NudgeySpacing.Medium,
                                         vertical = 2.dp,
@@ -476,7 +544,11 @@ fun ValuePropositionScreen(
                                         null
                                     },
                                 ),
-                                color = if (isOcean) Color.White else ForestNight,
+                                color = when {
+                                    isOcean -> Color.White
+                                    isFire -> palette.textHigh
+                                    else -> ForestNight
+                                },
                             )
                         }
                     }
@@ -484,6 +556,13 @@ fun ValuePropositionScreen(
                 Spacer(modifier = Modifier.weight(1f))
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            val ctaText = stringResource(
+                if (pagerState.currentPage < valuePropositions.lastIndex) {
+                    Res.string.value_prop_next
+                } else {
+                    Res.string.value_prop_cta
+                },
+            )
             Button(
                 onClick = {
                     if (pagerState.currentPage < valuePropositions.lastIndex) {
@@ -498,20 +577,23 @@ fun ValuePropositionScreen(
                 shape = RoundedCornerShape(NudgeyRadius.Medium),
                 border = BorderStroke(1.dp, palette.glassBorderTop.copy(alpha = 0.34f)),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = palette.accent,
+                    containerColor = if (isFire) Color.Transparent else palette.accent,
                     contentColor = palette.onAccent,
                 ),
             ) {
-                Text(
-                    text = stringResource(
-                        if (pagerState.currentPage < valuePropositions.lastIndex) {
-                            Res.string.value_prop_next
-                        } else {
-                            Res.string.value_prop_cta
-                        },
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                if (isFire) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(NudgeyRadius.Medium))
+                            .background(Brush.horizontalGradient(palette.actionGradient)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(text = ctaText, style = MaterialTheme.typography.labelLarge)
+                    }
+                } else {
+                    Text(text = ctaText, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
         if (goalStep) {
@@ -535,23 +617,37 @@ private fun GoalStep(
     onSkip: () -> Unit,
     sharedTransition: NudgeySharedTransition? = null,
 ) {
-    val isOcean = nudgeyTheme().id.isOcean
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isOcean = theme.id.isOcean
+    val isFire = theme.id.isFire
     val backdrop = themePainterOrNull(ThemeAssetSlot.UPDATE_HERO)
-    val ink = if (isOcean) ForestNight else Color.White
+    val ink = when {
+        isOcean -> ForestNight
+        isFire -> palette.textHigh
+        else -> Color.White
+    }
     val inkMuted = ink.copy(alpha = 0.74f)
     val inkFaint = ink.copy(alpha = 0.62f)
     // theme-allow: onboarding art is a full-bleed illustration that needs a
-    // theme-specific contrast scrim independent of the app palette.
-    val scrim = if (isOcean) {
-        Brush.verticalGradient(
+    // theme-specific contrast scrim independent of the app palette. Ember uses
+    // its own background with a warm ember tint so the light ink stays readable.
+    val scrim = when {
+        isOcean -> Brush.verticalGradient(
             listOf(
                 Color(0xD2EAFBFF),
                 Color(0xD2D8F5F2),
                 Color(0x669FDDE8),
             ),
         )
-    } else {
-        Brush.verticalGradient(
+        isFire -> Brush.verticalGradient(
+            listOf(
+                theme.material.background.copy(alpha = 0.42f),
+                palette.accentSecondary.copy(alpha = 0.10f),
+                theme.material.background.copy(alpha = 0.92f),
+            ),
+        )
+        else -> Brush.verticalGradient(
             listOf(
                 Color(0x5C102419),
                 Color(0x992A5C36),
@@ -559,14 +655,46 @@ private fun GoalStep(
             ),
         )
     }
-    val cardColor = if (isOcean) Color.White.copy(alpha = 0.78f) else Color(0x554B7C4F)
-    val selectedColor = if (isOcean) Color.White.copy(alpha = 0.92f) else Color(0x7BA3D68C)
-    val cardBorder = if (isOcean) Color.White.copy(alpha = 0.85f) else Color(0x8E8EC389)
-    val accent = if (isOcean) OceanLightColorScheme.primary else Color(0xFFBFE39E)
-    val iconBadge = if (isOcean) Color.White.copy(alpha = 0.72f) else Color(0x468EC389)
-    val iconTint = if (isOcean) OceanLightColorScheme.primary else Color(0xFFE4F6D8)
-    val ctaDisabledContainer = if (isOcean) Color.White.copy(alpha = 0.66f) else Color(0x99A9C08A)
-    val ctaDisabledContent = if (isOcean) ForestNight.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.56f)
+    val cardColor = when {
+        isOcean -> Color.White.copy(alpha = 0.78f)
+        isFire -> palette.glassTintTop.copy(alpha = 0.62f)
+        else -> Color(0x554B7C4F)
+    }
+    val selectedColor = when {
+        isOcean -> Color.White.copy(alpha = 0.92f)
+        isFire -> palette.accent.copy(alpha = 0.22f)
+        else -> Color(0x7BA3D68C)
+    }
+    val cardBorder = when {
+        isOcean -> Color.White.copy(alpha = 0.85f)
+        isFire -> palette.glassBorderTop.copy(alpha = 0.32f)
+        else -> Color(0x8E8EC389)
+    }
+    val accent = when {
+        isOcean -> OceanLightColorScheme.primary
+        isFire -> palette.accent
+        else -> Color(0xFFBFE39E)
+    }
+    val iconBadge = when {
+        isOcean -> Color.White.copy(alpha = 0.72f)
+        isFire -> palette.accent.copy(alpha = 0.20f)
+        else -> Color(0x468EC389)
+    }
+    val iconTint = when {
+        isOcean -> OceanLightColorScheme.primary
+        isFire -> palette.accentInk
+        else -> Color(0xFFE4F6D8)
+    }
+    val ctaDisabledContainer = when {
+        isOcean -> Color.White.copy(alpha = 0.66f)
+        isFire -> palette.glassOverlaySolid.copy(alpha = 0.55f)
+        else -> Color(0x99A9C08A)
+    }
+    val ctaDisabledContent = when {
+        isOcean -> ForestNight.copy(alpha = 0.38f)
+        isFire -> palette.textFaint
+        else -> Color.White.copy(alpha = 0.56f)
+    }
 
     // Goal-step art is edge-to-edge: Ocean is a light surface, every other
     // theme is dark. MainActivity cannot know the overlay is open, so own the
@@ -603,14 +731,28 @@ private fun GoalStep(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (isOcean) Color(0xFF12889B) else Color(0xFFCDEB9D))
+                    .background(
+                        when {
+                            isOcean -> Color(0xFF12889B)
+                            isFire -> palette.accent.copy(alpha = 0.22f)
+                            else -> Color(0xFFCDEB9D)
+                        },
+                    )
                     .testTag("onboarding_goal_app_icon"),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Eco,
+                    imageVector = when {
+                        isOcean -> Icons.Outlined.Waves
+                        isFire -> Icons.Outlined.LocalFireDepartment
+                        else -> Icons.Outlined.Eco
+                    },
                     contentDescription = null,
-                    tint = if (isOcean) Color.White else Color(0xFF1B5E20),
+                    tint = when {
+                        isOcean -> Color.White
+                        isFire -> palette.accentInk
+                        else -> Color(0xFF1B5E20)
+                    },
                     modifier = Modifier.size(26.dp),
                 )
             }
@@ -668,7 +810,7 @@ private fun GoalStep(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = goalMotif(goal, isOcean),
+                            imageVector = goalMotif(goal, isOcean, isFire),
                             contentDescription = null,
                             tint = iconTint,
                             modifier = Modifier.size(32.dp),
@@ -713,17 +855,34 @@ private fun GoalStep(
                     .testTag("onboarding_goal_continue"),
                 shape = RoundedCornerShape(percent = 50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (selected != null) accent else ctaDisabledContainer,
-                    contentColor = if (selected != null) {
-                        if (isOcean) OceanLightColorScheme.onPrimary else ForestNight
-                    } else {
-                        ctaDisabledContent
+                    containerColor = when {
+                        selected == null -> ctaDisabledContainer
+                        isFire -> Color.Transparent
+                        else -> accent
+                    },
+                    contentColor = when {
+                        selected == null -> ctaDisabledContent
+                        isFire -> palette.onAccent
+                        isOcean -> OceanLightColorScheme.onPrimary
+                        else -> ForestNight
                     },
                     disabledContainerColor = ctaDisabledContainer,
                     disabledContentColor = ctaDisabledContent,
                 ),
             ) {
-                Text(stringResource(Res.string.onboarding_goal_continue))
+                if (isFire && selected != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(Brush.horizontalGradient(palette.actionGradient)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(Res.string.onboarding_goal_continue))
+                    }
+                } else {
+                    Text(stringResource(Res.string.onboarding_goal_continue))
+                }
             }
             TextButton(
                 onClick = onSkip,
@@ -741,11 +900,26 @@ private fun GoalStep(
     }
 }
 
-private fun goalMotif(goal: OnboardingGoal, isOcean: Boolean) = when (goal) {
-    OnboardingGoal.LESS_FOCUS -> if (isOcean) Icons.Outlined.Waves else Icons.Outlined.Spa
-    OnboardingGoal.BUILD_HABIT -> Icons.Outlined.Eco
+private fun goalMotif(
+    goal: OnboardingGoal,
+    isOcean: Boolean,
+    isFire: Boolean,
+) = when (goal) {
+    OnboardingGoal.LESS_FOCUS -> when {
+        isOcean -> Icons.Outlined.Waves
+        isFire -> Icons.Outlined.LocalFireDepartment
+        else -> Icons.Outlined.Spa
+    }
+    OnboardingGoal.BUILD_HABIT -> when {
+        isFire -> Icons.Outlined.LocalFireDepartment
+        else -> Icons.Outlined.Eco
+    }
     OnboardingGoal.SLEEP_BETTER -> Icons.Outlined.DarkMode
-    OnboardingGoal.REDUCE_SCROLLING -> if (isOcean) Icons.Outlined.WaterDrop else Icons.Outlined.Forest
+    OnboardingGoal.REDUCE_SCROLLING -> when {
+        isOcean -> Icons.Outlined.WaterDrop
+        isFire -> Icons.Outlined.LocalFireDepartment
+        else -> Icons.Outlined.Forest
+    }
 }
 
 private const val FirstSessionCardKey = "premium-first-session-card"
@@ -767,6 +941,7 @@ fun FirstSessionScreen(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val isOcean = theme.id.isOcean
+    val isFire = theme.id.isFire
     val haptics = rememberNudgeyHaptics()
     var entered by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -777,21 +952,41 @@ fun FirstSessionScreen(
     val cardShape = RoundedCornerShape(NudgeyRadius.XXLarge)
     val art = firstSessionArtPainter()
 
-    // Brand-light onboarding art on every theme; the reference uses a bright
-    // sunlit-water scene for Ocean and a light botanical wash for Forest.
+    // Brand-light onboarding art on Forest/Ocean; Ember's backdrop is dark
+    // volcanic art, so its card flips to volcanic glass with light ink.
     // theme-allow: onboarding art is intentionally theme-owned, not palette-owned.
-    val ink = ForestNight
-    val inkMuted = ForestNight.copy(alpha = 0.72f)
-    val badgeContainer = if (isOcean) Color(0xFFCFF3F1) else Color(0xFFE4F3D4)
-    val badgeTint = if (isOcean) Color(0xFF0B7F77) else Color(0xFF3F8F2E)
-    val minutesContainer = if (isOcean) Color(0xFFD3F2F0) else Color(0xFFE6F4D8)
-    val minutesInk = if (isOcean) Color(0xFF0B7F77) else Color(0xFF3F8F2E)
-    val ctaContainer = if (isOcean) {
-        Brush.horizontalGradient(listOf(Color(0xFF159E96), Color(0xFF0B837C)))
-    } else {
-        Brush.horizontalGradient(listOf(Color(0xFF8BE04E), Color(0xFF6FCF33)))
+    val ink = if (isFire) palette.textHigh else ForestNight
+    val inkMuted = if (isFire) palette.textMid else ForestNight.copy(alpha = 0.72f)
+    val badgeContainer = when {
+        isFire -> palette.accent.copy(alpha = 0.20f)
+        isOcean -> Color(0xFFCFF3F1)
+        else -> Color(0xFFE4F3D4)
     }
-    val ctaContent = if (isOcean) Color.White else Color(0xFF12200D)
+    val badgeTint = when {
+        isFire -> palette.accentInk
+        isOcean -> Color(0xFF0B7F77)
+        else -> Color(0xFF3F8F2E)
+    }
+    val minutesContainer = when {
+        isFire -> palette.accent.copy(alpha = 0.16f)
+        isOcean -> Color(0xFFD3F2F0)
+        else -> Color(0xFFE6F4D8)
+    }
+    val minutesInk = when {
+        isFire -> palette.accentInk
+        isOcean -> Color(0xFF0B7F77)
+        else -> Color(0xFF3F8F2E)
+    }
+    val ctaContainer = when {
+        isFire -> Brush.horizontalGradient(palette.actionGradient)
+        isOcean -> Brush.horizontalGradient(listOf(Color(0xFF159E96), Color(0xFF0B837C)))
+        else -> Brush.horizontalGradient(listOf(Color(0xFF8BE04E), Color(0xFF6FCF33)))
+    }
+    val ctaContent = when {
+        isFire -> palette.onAccent
+        isOcean -> Color.White
+        else -> Color(0xFF12200D)
+    }
 
     Box(
         modifier = modifier
@@ -819,17 +1014,39 @@ fun FirstSessionScreen(
                     .nudgeySharedElement(sharedTransition, FirstSessionCardKey)
                     .nudgeyStaticGlass(
                         shape = cardShape,
-                        tintTop = Color.White.copy(alpha = 0.78f),
-                        tintBottom = Color.White.copy(alpha = 0.62f),
-                        borderBrush = Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.85f),
-                                if (isOcean) Color(0xFF9FD9D4).copy(alpha = 0.55f)
-                                else Color(0xFFBEE0A6).copy(alpha = 0.55f),
-                            ),
-                        ),
-                        shadowRadius = 24.dp,
-                        sheenAlpha = 0.10f,
+                        tintTop = if (isFire) {
+                            palette.glassTintTop
+                        } else {
+                            Color.White.copy(alpha = 0.78f)
+                        },
+                        tintBottom = if (isFire) {
+                            palette.glassTintBottom
+                        } else {
+                            Color.White.copy(alpha = 0.62f)
+                        },
+                        borderBrush = if (isFire) {
+                            Brush.verticalGradient(
+                                listOf(
+                                    palette.glassBorderTop,
+                                    palette.glassBorderBottom,
+                                ),
+                            )
+                        } else {
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.85f),
+                                    if (isOcean) Color(0xFF9FD9D4).copy(alpha = 0.55f)
+                                    else Color(0xFFBEE0A6).copy(alpha = 0.55f),
+                                ),
+                            )
+                        },
+                        shadowRadius = if (isFire) 28.dp else 24.dp,
+                        shadowColor = if (isFire) {
+                            palette.accent.copy(alpha = 0.18f)
+                        } else {
+                            Color.Black.copy(alpha = 0.24f)
+                        },
+                        sheenAlpha = if (isFire) 0.06f else 0.10f,
                     )
                     .clip(cardShape)
                     .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XXLarge)
@@ -840,11 +1057,22 @@ fun FirstSessionScreen(
                     modifier = Modifier
                         .size(62.dp)
                         .clip(CircleShape)
-                        .background(badgeContainer),
+                        .background(badgeContainer)
+                        .then(
+                            if (isFire) {
+                                Modifier.testTag("first_session_fire_badge")
+                            } else {
+                                Modifier
+                            },
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.WbSunny,
+                        imageVector = if (isFire) {
+                            Icons.Outlined.LocalFireDepartment
+                        } else {
+                            Icons.Outlined.WbSunny
+                        },
                         contentDescription = null,
                         tint = badgeTint,
                         modifier = Modifier.size(30.dp),
