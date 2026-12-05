@@ -99,17 +99,19 @@ git switch -c release/1.1.0      # new version
 Edit `gradle.properties`:
 
 ```properties
-nudgey.versionCode=4
-nudgey.versionName=1.1.0
+nudgey.versionCode=1002001
+nudgey.versionName=1.2.1
 ```
 
 ```bash
-git commit -am "chore(release): set version 1.1.0 (code 4)"
-git push -u origin release/1.1.0
+git commit -am "chore(release): set version 1.2.1 (code 1002001)"
+git push -u origin release/1.2.1
 ```
 
-Never move these values backwards. For a hotfix on the same release line, increment `versionCode`
-again (e.g. 3) while keeping the same `versionName` unless the store listing requires a new one.
+`versionCode` is a manual **+1 counter**, not derived from the version name. The latest accepted
+Play code is the floor: bump it by exactly one for every upload. Never reuse, lower or skip a code.
+For a hotfix on the same release line, bump it again (e.g. `1002002`) while keeping the same
+`versionName` unless the store listing requires a new one.
 
 ### Step 4 — Raise the release PR
 

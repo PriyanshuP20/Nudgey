@@ -49,23 +49,38 @@ Supported matrix:
 ## Version management
 
 - `versionName` comes from the tag: `prod-release-signed-v1.4.2` → `1.4.2`.
-- `versionCode` is deterministic: `major*1_000_000 + minor*1_000 + patch`.
-  - `1.0.0` → `1000000`
-  - `1.4.2` → `1004002`
-  - `2.0.0` → `2000000`
-- `minor` and `patch` must be between `0` and `999`. This keeps the encoding injective: without the bound, `1.0.1000` and `1.1.0` both map to `1001000`.
-- The maximum accepted code is `2_100_000_000`.
-- Malformed, leading-zero, zero, out-of-range and overflowing versions fail closed.
-- Rerunning the same tag produces the same code. Google Play rejects duplicate/lower codes; the Play preflight also checks the current maximum across all tracks before uploading.
+- `versionCode` comes from `nudgey.versionCode` in the **tagged commit's** `gradle.properties`.
+  It is a manually incremented counter, not derived from the version name:
+  - `1.2.0` → `1002000`
+  - `1.2.1` → `1002001`
+  - `1.3.0` → `1002002`
+- Bump the counter by exactly 1 on the release branch before tagging. Never reuse, lower or skip a
+  code: Google Play permanently rejects any upload at or below the highest code already accepted.
+- The tag version name must equal `nudgey.versionName` in the same file. The workflow fails before
+  building when they disagree.
+- Rerunning the same tag produces the same code because the committed file is deterministic.
+- `minor` and `patch` must stay between `0` and `999`; the counter must be
+  `1..2_100_000_000`. Malformed, zero, out-of-range and overflowing values fail closed.
 - Do not use the GitHub run number as the version code.
 
-### Transition from the existing Play version codes
+### How we got to 1002000
 
-The first tag-built upload uses a code above `1_000_000`. Google Play already has small codes (`1.0.0` / code `3`, with `gradle.properties` currently carrying `4`/`5`). After the first tag-built upload:
+The listing switched from manual small codes to the counter at 1.1.0:
 
-- Manual uploads using the small `gradle.properties` codes can no longer be accepted by Play; every later upload must use a higher tag-derived code.
-- Server-driven update gates and feature-flag version bounds are numeric. If they still use small codes, tag-built releases will be treated as newer than those thresholds. Rescale the server configuration in the same release window.
-- This is intentional and irreversible for a given Play app. Confirm the policy values before pushing the first `prod-release-signed` tag.
+| Release | Code | Source |
+|---|---|---|
+| 1.0.0 | 1, 2, 3 | manual uploads (historical) |
+| 1.0.1 | 4 | manual upload |
+| 1.1.0 | 1,001,000 | first tag build |
+| 1.2.0 | 1,002,000 | tag build |
+| next | 1,002,001 | release-branch counter bump |
+
+Play cannot accept a code below `1,002,000` for this listing, and codes cannot be reused. The next
+upload is therefore `1,002,001`, then `1,002,002`, and so on. A literal `1,2,3...` sequence is only
+possible with a new Play listing (new `applicationId`), which loses the existing install base.
+
+Server-driven update gates and feature-flag version bounds are numeric. When the counter changes,
+publish the matching `minSupportedVersionCode` / `latestVersionCode` in the update policy.
 
 ## Required GitHub secrets
 
@@ -178,7 +193,7 @@ export NUDGEY_RELEASE_KEY_ALIAS=nudgey-test
 export NUDGEY_RELEASE_KEY_PASSWORD=testpass
 ./gradlew :app:bundleRelease \
   -Pnudgey.ci.signing=signed -Pnudgey.ci.buildType=release \
-  -Pnudgey.versionName=1.1.0 -Pnudgey.versionCode=1001000
+  -Pnudgey.versionName=1.2.1 -Pnudgey.versionCode=1002001
 ```
 
 Unsigned release APK:
@@ -186,7 +201,7 @@ Unsigned release APK:
 ```bash
 ./gradlew :app:assembleRelease \
   -Pnudgey.ci.signing=unsigned -Pnudgey.ci.buildType=release \
-  -Pnudgey.versionName=1.1.0 -Pnudgey.versionCode=1001000
+  -Pnudgey.versionName=1.2.1 -Pnudgey.versionCode=1002001
 ```
 
 Signed debug APK (uses the repository debug keystore):
@@ -194,7 +209,7 @@ Signed debug APK (uses the repository debug keystore):
 ```bash
 ./gradlew :app:assembleDebug \
   -Pnudgey.ci.signing=signed -Pnudgey.ci.buildType=debug \
-  -Pnudgey.versionName=1.1.0 -Pnudgey.versionCode=1001000
+  -Pnudgey.versionName=1.2.1 -Pnudgey.versionCode=1002001
 ```
 
 Unsigned debug APK:
@@ -202,7 +217,7 @@ Unsigned debug APK:
 ```bash
 ./gradlew :app:assembleDebug \
   -Pnudgey.ci.signing=unsigned -Pnudgey.ci.buildType=debug \
-  -Pnudgey.versionName=1.1.0 -Pnudgey.versionCode=1001000
+  -Pnudgey.versionName=1.2.1 -Pnudgey.versionCode=1002001
 ```
 
 Without the CI properties and without `NUDGEY_RELEASE_*` in the environment, local Android Studio and Gradle behaviour is unchanged. If those four environment variables are exported, a plain `assembleRelease` still signs with that keystore, as it did before this workflow existed; unset them for an unsigned local release.
@@ -341,7 +356,7 @@ Add a `staging` entry to `scripts/ci/android_distribution.py` only when a stagin
 | Tag does not match | Use `<flavour>-<release|debug>-<signed|unsigned>-vMAJOR.MINOR.PATCH` |
 | Unsupported flavour | Only `prod` is configured |
 | Version code not greater | The semver code or tag version conflicts with Play; use a newer version |
-| `minor`/`patch` above 999 | Use a semver within the supported encoding; see Version management |
+| `minor`/`patch` above 999 | Use a version within the supported range (`0..999`); see Version management |
 | Tag not on an approved branch | Move the tag to `main`, `development` or the matching `release/X.Y.Z` branch |
 | Track not present | Fix `GOOGLE_PLAY_CLOSED_TRACK`; no fallback |
 | `GOOGLE_SERVICES_JSON` missing | Add it to `android-signing` and `artifact-builds`, or as a repository secret |
@@ -387,7 +402,7 @@ The distribution build runs `:app:testDebugUnitTest`, `testAndroidHostTest` and 
 
 Verified locally:
 
-- 84 Python tests covering tag routing, version-code bounds, artifact collection, APK/AAB verification (including negative identity/certificate paths), Play preflight retries/cleanup, Gradle property contracts, and workflow contracts.
+- 105 Python tests covering tag routing, version-code bounds, artifact collection, APK/AAB verification (including negative identity/certificate paths), Play preflight retries/cleanup, Gradle property contracts, and workflow contracts.
 - Gradle unsigned debug/release builds; no signing certificate.
 - Gradle signed debug with the committed debug key.
 - Gradle signed release AAB with a throwaway key; `jarsigner`, `keytool` and `bundletool` verification.
