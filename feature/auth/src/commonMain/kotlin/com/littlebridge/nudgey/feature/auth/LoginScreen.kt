@@ -587,44 +587,57 @@ private fun ContinueButton(
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        shape = PillShape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = palette.accent,
-            contentColor = palette.onAccent,
-            disabledContainerColor = palette.accent.copy(alpha = 0.55f),
-            disabledContentColor = palette.onAccent.copy(alpha = 0.65f),
-        ),
-        contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge),
+    val actionBrush = Brush.horizontalGradient(
+        if (enabled) {
+            palette.actionGradient
+        } else {
+            palette.actionGradient.map { it.copy(alpha = 0.55f) }
+        },
+    )
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .height(56.dp)
+            .clip(PillShape)
+            .background(actionBrush),
     ) {
-        Box(Modifier.fillMaxWidth()) {
-            if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(22.dp),
-                    color = palette.onAccent,
-                    strokeWidth = 2.dp,
-                )
-            } else {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .size(22.dp),
-                )
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            shape = PillShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                contentColor = palette.onAccent,
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = palette.onAccent.copy(alpha = 0.65f),
+            ),
+            contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(Modifier.fillMaxWidth()) {
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(22.dp),
+                        color = palette.onAccent,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(22.dp),
+                    )
+                }
             }
         }
     }
@@ -1596,30 +1609,46 @@ private fun GoogleLinkDialog(
                 )
             }
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = onConfirm,
-                enabled = !loading,
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = palette.accent,
-                    contentColor = palette.onAccent,
-                ),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .testTag("google_link_confirm"),
+                    .clip(PillShape)
+                    .background(
+                        Brush.horizontalGradient(
+                            if (loading) {
+                                palette.actionGradient.map { it.copy(alpha = 0.55f) }
+                            } else {
+                                palette.actionGradient
+                            },
+                        ),
+                    ),
             ) {
-                if (loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = palette.onAccent,
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(Res.string.auth_google_link_action),
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                Button(
+                    onClick = onConfirm,
+                    enabled = !loading,
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent,
+                        contentColor = palette.onAccent,
+                        disabledContainerColor = Color.Transparent,
+                    ),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("google_link_confirm"),
+                ) {
+                    if (loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = palette.onAccent,
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(Res.string.auth_google_link_action),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
             TextButton(

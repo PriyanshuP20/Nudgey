@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,6 +92,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -1089,7 +1091,7 @@ private fun SettingsHero(
 ) {
     val theme = nudgeyTheme()
     val isOcean = theme.id.isOcean
-    val usesGear = isOcean || theme.id == ThemeId.FOREST
+    val usesGear = isOcean || theme.id == ThemeId.FOREST || theme.id.isFire
     val palette = theme.palette
     val fontScale = LocalDensity.current.fontScale
     // Past 1.5x the art is dropped and only the title, subtitle and harmony
@@ -1858,6 +1860,7 @@ private fun SettingsThemeDialog(
 private fun themeChoiceLabel(choice: ThemeChoice): String = when (choice) {
     ThemeChoice.SYSTEM -> stringResource(Res.string.theme_system)
     ThemeChoice.FOREST -> stringResource(Res.string.theme_forest)
+    ThemeChoice.FIRE -> stringResource(Res.string.theme_fire)
     ThemeChoice.OCEAN -> stringResource(Res.string.theme_ocean)
     ThemeChoice.OCEAN_LIGHT -> stringResource(Res.string.theme_ocean_light)
     ThemeChoice.LIGHT -> stringResource(Res.string.theme_light)
@@ -1905,10 +1908,14 @@ private fun ThemePreviewTile(
                 color = borderColor,
                 shape = shape,
             )
-            .clickable(role = Role.RadioButton) {
-                haptics.perform(NudgeyHaptic.SELECTION)
-                onClick()
-            }
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = {
+                    haptics.perform(NudgeyHaptic.SELECTION)
+                    onClick()
+                },
+            )
             .padding(6.dp),
     ) {
         Box(
@@ -1925,6 +1932,7 @@ private fun ThemePreviewTile(
             ) { crossfadePalette ->
                 ThemeMiniPreview(
                     palette = crossfadePalette,
+                    themeId = preview.id,
                     modifier = Modifier.fillMaxSize().padding(6.dp),
                 )
             }
@@ -1960,11 +1968,27 @@ private fun ThemePreviewTile(
 @Composable
 private fun ThemeMiniPreview(
     palette: com.littlebridge.nudgey.core.designsystem.theme.NudgeyPalette,
+    themeId: ThemeId,
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
+        if (themeId.isFire) {
+            // Fire-only molten wash behind the mini UI; other tiles untouched.
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        palette.accent.copy(alpha = 0.28f),
+                        palette.accentSecondary.copy(alpha = 0.10f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(w * 0.78f, h * 0.34f),
+                    radius = w * 0.78f,
+                ),
+                size = size,
+            )
+        }
         val cardWidth = w * 0.56f
         val cardHeight = h * 0.60f
         drawRoundRect(
@@ -1997,23 +2021,71 @@ private fun ThemeMiniPreview(
             size = Size(w * 0.24f, 5.dp.toPx()),
             cornerRadius = CornerRadius(2.5.dp.toPx()),
         )
-        val timerCenter = Offset(w * 0.79f, h * 0.40f)
-        val timerRadius = h * 0.22f
-        drawCircle(
-            color = palette.glassBorderTop.copy(alpha = 0.35f),
-            radius = timerRadius,
-            center = timerCenter,
-            style = Stroke(width = 3.dp.toPx()),
-        )
-        drawArc(
-            color = palette.accentSecondary,
-            startAngle = -90f,
-            sweepAngle = 235f,
-            useCenter = false,
-            topLeft = Offset(timerCenter.x - timerRadius, timerCenter.y - timerRadius),
-            size = Size(timerRadius * 2f, timerRadius * 2f),
-            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
-        )
+        if (themeId.isFire) {
+            // Ember tile swaps the generic ring for a flame glyph.
+            val flameCenter = Offset(w * 0.79f, h * 0.41f)
+            val flameHeight = h * 0.46f
+            val flameWidth = flameHeight * 0.64f
+            val flame = Path().apply {
+                moveTo(flameCenter.x, flameCenter.y - flameHeight / 2f)
+                cubicTo(
+                    flameCenter.x + flameWidth * 0.62f, flameCenter.y - flameHeight * 0.06f,
+                    flameCenter.x + flameWidth * 0.52f, flameCenter.y + flameHeight * 0.34f,
+                    flameCenter.x, flameCenter.y + flameHeight / 2f,
+                )
+                cubicTo(
+                    flameCenter.x - flameWidth * 0.52f, flameCenter.y + flameHeight * 0.34f,
+                    flameCenter.x - flameWidth * 0.62f, flameCenter.y - flameHeight * 0.06f,
+                    flameCenter.x, flameCenter.y - flameHeight / 2f,
+                )
+                close()
+            }
+            drawPath(
+                path = flame,
+                brush = Brush.verticalGradient(
+                    colors = listOf(palette.accentTertiary, palette.accent),
+                    startY = flameCenter.y - flameHeight / 2f,
+                    endY = flameCenter.y + flameHeight / 2f,
+                ),
+            )
+            // Soft inner core so the glyph does not read as a flat blob.
+            val coreHeight = flameHeight * 0.52f
+            val coreWidth = flameWidth * 0.46f
+            val coreCenter = Offset(flameCenter.x, flameCenter.y + flameHeight * 0.10f)
+            val core = Path().apply {
+                moveTo(coreCenter.x, coreCenter.y - coreHeight / 2f)
+                cubicTo(
+                    coreCenter.x + coreWidth * 0.55f, coreCenter.y,
+                    coreCenter.x + coreWidth * 0.42f, coreCenter.y + coreHeight * 0.38f,
+                    coreCenter.x, coreCenter.y + coreHeight / 2f,
+                )
+                cubicTo(
+                    coreCenter.x - coreWidth * 0.42f, coreCenter.y + coreHeight * 0.38f,
+                    coreCenter.x - coreWidth * 0.55f, coreCenter.y,
+                    coreCenter.x, coreCenter.y - coreHeight / 2f,
+                )
+                close()
+            }
+            drawPath(path = core, color = palette.textHigh.copy(alpha = 0.50f))
+        } else {
+            val timerCenter = Offset(w * 0.79f, h * 0.40f)
+            val timerRadius = h * 0.22f
+            drawCircle(
+                color = palette.glassBorderTop.copy(alpha = 0.35f),
+                radius = timerRadius,
+                center = timerCenter,
+                style = Stroke(width = 3.dp.toPx()),
+            )
+            drawArc(
+                color = palette.accentSecondary,
+                startAngle = -90f,
+                sweepAngle = 235f,
+                useCenter = false,
+                topLeft = Offset(timerCenter.x - timerRadius, timerCenter.y - timerRadius),
+                size = Size(timerRadius * 2f, timerRadius * 2f),
+                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
         val barBase = h * 0.86f
         listOf(0.55f, 0.82f, 0.68f).forEachIndexed { index, height ->
             drawRoundRect(

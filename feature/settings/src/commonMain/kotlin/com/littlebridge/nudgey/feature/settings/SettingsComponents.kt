@@ -1156,7 +1156,7 @@ internal fun SettingsDialogAction(
                 if (primary && destructive) {
                     Brush.horizontalGradient(listOf(palette.danger, palette.danger))
                 } else if (primary) {
-                    Brush.horizontalGradient(listOf(palette.accent, palette.accent))
+                    Brush.horizontalGradient(palette.actionGradient)
                 } else {
                     Brush.horizontalGradient(
                         listOf(

@@ -81,9 +81,10 @@ import org.jetbrains.compose.resources.stringResource
 /** Minimum width at which the tune chips sit in one row instead of a 2x2 grid. */
 private val TuneTrackWideBreakpoint = 600.dp
 
-/** The four themes shown as representative swatches on the Style room. */
+/** The five themes shown as representative swatches on the Style room. */
 private val RepresentativeThemes = listOf(
     ThemeChoice.FOREST,
+    ThemeChoice.FIRE,
     ThemeChoice.OCEAN,
     ThemeChoice.LIGHT,
     ThemeChoice.DARK_PLAIN,
@@ -576,10 +577,10 @@ internal fun SettingsStatusLamp(
 }
 
 /**
- * An inline preview of the current theme: four real palettes with the active
+ * An inline preview of the current theme: five real palettes with the active
  * choice ringed. Dots are decorative; the row is one tap target that opens the
  * Appearance dialog (no new apply behaviour). [selectedLabel] is spoken as the
- * current selection so TalkBack does not announce four unlabelled dots.
+ * current selection so TalkBack does not announce five unlabelled dots.
  */
 @Composable
 internal fun SettingsThemeSwatches(
