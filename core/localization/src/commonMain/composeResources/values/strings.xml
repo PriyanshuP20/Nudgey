@@ -152,6 +152,7 @@
     <string name="theme_system">System</string>
     <string name="theme_forest">Forest</string>
     <string name="theme_ocean">Ocean</string>
+    <string name="theme_fire">Ember</string>
     <string name="theme_ocean_focus_journey_title">Your Tide Garden</string>
     <string name="theme_ocean_focus_journey_body">Keep focusing to grow your reef and unlock new stages.</string>
     <string name="theme_ocean_ambient_desc">Show floating bubbles and light rays.</string>
@@ -159,6 +160,13 @@
     <string name="theme_ocean_break_title_short">Let the tide reset</string>
     <string name="theme_ocean_break_title_long">Drift a little longer</string>
     <string name="theme_ocean_break_body">Step away and let the noise drift out with the tide.</string>
+    <string name="theme_fire_focus_journey_title">Your Ember Path</string>
+    <string name="theme_fire_focus_journey_body">Keep focusing to stoke your ember and unlock new stages.</string>
+    <string name="theme_fire_ambient_desc">Show drifting embers and a slow molten glow.</string>
+    <string name="theme_fire_break_eyebrow">EMBER PAUSE</string>
+    <string name="theme_fire_break_title_short">Let the ember settle</string>
+    <string name="theme_fire_break_title_long">Rest by the fire</string>
+    <string name="theme_fire_break_body">Step away and let the heat fade.</string>
     <string name="theme_light_focus_journey_title">Your Focus Journey</string>
     <string name="theme_light_focus_journey_body">Keep focusing to build your rhythm and unlock new milestones.</string>
     <string name="theme_light_ambient_desc">Show subtle ambient motion.</string>
@@ -445,6 +453,23 @@
     <string name="progress_garden_unlock_body">%1$s now lives in your Tide Garden.</string>
     <string name="progress_garden_continue">Continue</string>
     <string name="progress_garden_view_stage">View stage details</string>
+    <!-- Ember Garden (Fire garden variant) -->
+    <string name="progress_ember_title">Ember Garden</string>
+    <string name="progress_ember_subtitle">Every focused session feeds your fire.</string>
+    <string name="progress_ember_footer">Small steps. A steady flame.</string>
+    <string name="progress_ember_empty_title">Your ember is waiting</string>
+    <string name="progress_ember_empty_body">Complete your first focus session to spark it.</string>
+    <string name="progress_ember_new_stage_title">New ember stage</string>
+    <string name="progress_ember_unlock_body">%1$s now burns in your Ember Garden.</string>
+    <string name="progress_ember_complete">Your fire is fully kindled.</string>
+    <string name="progress_ember_stage_spark">First Spark</string>
+    <string name="progress_ember_stage_spark_desc">Your ember begins with a single spark.</string>
+    <string name="progress_ember_stage_flame">Steady Flame</string>
+    <string name="progress_ember_stage_flame_desc">Five focused sessions steady it into a flame.</string>
+    <string name="progress_ember_stage_blaze">Bright Blaze</string>
+    <string name="progress_ember_stage_blaze_desc">Ten sessions build a bright, dancing blaze.</string>
+    <string name="progress_ember_stage_everlasting">Everlasting Ember</string>
+    <string name="progress_ember_stage_everlasting_desc">Twenty sessions keep your ember burning on.</string>
     <!-- Focus Grove (Forest garden variant) -->
     <string name="progress_grove_title">Focus Grove</string>
     <string name="progress_grove_subtitle">Every focused session grows your grove.</string>

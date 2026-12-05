@@ -43,23 +43,37 @@ fun nudgeySemanticColors(): NudgeySemanticColors {
         border = palette.glassBorderTop,
         borderSoft = palette.glassBorderBottom,
         lime = palette.accent,
-        green = if (theme.id.isOcean || theme.id.isNeutral) palette.accent else ForestGreen,
+        green = when {
+            theme.id.isFire -> palette.success
+            theme.id.isOcean || theme.id.isNeutral -> palette.accent
+            else -> ForestGreen
+        },
         text = palette.textHigh,
         textMuted = palette.textMid,
         textFaint = palette.textLow,
-        teal = if (theme.id.isOcean || theme.id.isNeutral) palette.accent else ForestTeal,
+        teal = when {
+            theme.id.isFire -> palette.accentSecondary
+            theme.id.isOcean || theme.id.isNeutral -> palette.accent
+            else -> ForestTeal
+        },
         gold = when {
+            theme.id.isFire -> palette.accentTertiary
             theme.id.isNeutral -> palette.accentTertiary
             !theme.id.isOcean -> ForestGold
             theme.isDark -> palette.accentSecondary
             else -> palette.accentTertiary
         },
         purple = when {
+            theme.id.isFire -> palette.accent
             theme.id.isNeutral -> palette.accentSecondary
             theme.id.isOcean -> palette.accent
             else -> ForestPurple
         },
-        blue = if (theme.id.isOcean || theme.id.isNeutral) palette.accentSecondary else ForestBlue,
+        blue = when {
+            theme.id.isFire -> palette.accentSecondary
+            theme.id.isOcean || theme.id.isNeutral -> palette.accentSecondary
+            else -> ForestBlue
+        },
         coral = palette.danger,
     )
 }

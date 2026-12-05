@@ -20,6 +20,21 @@ val SoftMint = Color(0xFFD9FBE5)
 val WarmAmber = Color(0xFFFFB84D)
 val SoftCoral = Color(0xFFFF6B6B)
 
+// Ember / Fire identity chrome. Raw values live here because the theme engine
+// owns the palette by design.
+val EmberBackground = Color(0xFF140D0B)
+val EmberSurface = Color(0xFF21120F)
+val EmberSurfaceElevated = Color(0xFF2B1914)
+val EmberAccent = Color(0xFFFF7138)
+val EmberAccentSecondary = Color(0xFFFFAA52)
+val EmberGold = Color(0xFFFFD18A)
+val EmberDeep = Color(0xFFB93824)
+val EmberTextHigh = Color(0xFFFFF4EA)
+val EmberTextMid = Color(0xFFBDA99D)
+val EmberOutline = Color(0xFF493027)
+val EmberSuccess = Color(0xFFA6D98C)
+val EmberDanger = Color(0xFFFF8A72)
+
 // Supporting neutrals
 val MistSurface = Color(0xFFEDF3EE)
 val MossText = Color(0xFF4B5B53)
@@ -272,5 +287,51 @@ val OceanColorScheme = darkColorScheme(
     onErrorContainer = Color(0xFFFFDAD6),
     outline = Color(0xFF2B5A66),
     outlineVariant = Color(0xFF12323E),
+    scrim = Color.Black,
+)
+
+/**
+ * Ember / Fire: deep volcanic darkness with molten-orange and amber light.
+ * Material `error` uses the readable danger token (`EmberDanger`) rather than
+ * the raw deep ember: LoginScreen renders error copy and borders from
+ * `colorScheme.error`. Deep ember stays a container, inverse-primary and
+ * gradient value.
+ */
+val FireColorScheme = darkColorScheme(
+    primary = EmberAccent,
+    onPrimary = Color(0xFF1C0B04),
+    primaryContainer = Color(0xFF4A1F10),
+    onPrimaryContainer = Color(0xFFFFD9C2),
+    secondary = EmberAccentSecondary,
+    onSecondary = Color(0xFF1C0B04),
+    secondaryContainer = Color(0xFF4A2A12),
+    onSecondaryContainer = Color(0xFFFFE2C4),
+    tertiary = EmberGold,
+    onTertiary = Color(0xFF1C0B04),
+    tertiaryContainer = Color(0xFF4A3616),
+    onTertiaryContainer = Color(0xFFFFEACB),
+    background = EmberBackground,
+    onBackground = EmberTextHigh,
+    surface = EmberSurface,
+    onSurface = EmberTextHigh,
+    surfaceVariant = EmberSurfaceElevated,
+    onSurfaceVariant = EmberTextMid,
+    surfaceTint = EmberAccent,
+    surfaceDim = EmberBackground,
+    surfaceBright = Color(0xFF3A241C),
+    surfaceContainerLowest = Color(0xFF0E0806),
+    surfaceContainerLow = Color(0xFF1A0F0C),
+    surfaceContainer = EmberSurface,
+    surfaceContainerHigh = EmberSurfaceElevated,
+    surfaceContainerHighest = Color(0xFF352019),
+    inverseSurface = EmberTextHigh,
+    inverseOnSurface = EmberSurface,
+    inversePrimary = EmberDeep,
+    error = EmberDanger,
+    onError = Color(0xFF1C0B04),
+    errorContainer = Color(0xFF5A1F15),
+    onErrorContainer = Color(0xFFFFDAD2),
+    outline = EmberOutline,
+    outlineVariant = Color(0xFF35221B),
     scrim = Color.Black,
 )

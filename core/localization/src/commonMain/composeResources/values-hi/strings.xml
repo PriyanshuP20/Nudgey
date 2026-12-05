@@ -109,6 +109,7 @@
     <string name="theme_system">सिस्टम</string>
     <string name="theme_forest">फ़ॉरेस्ट</string>
     <string name="theme_ocean">महासागर</string>
+    <string name="theme_fire">अंगार</string>
     <string name="theme_ocean_focus_journey_title">आपका ज्वार बगीचा</string>
     <string name="theme_ocean_focus_journey_body">अपने रीफ़ को बढ़ाने और नए चरण खोलने के लिए फ़ोकस करते रहें।</string>
     <string name="theme_ocean_ambient_desc">तैरते बुलबुले और रोशनी की किरणें दिखाएँ।</string>
@@ -116,6 +117,13 @@
     <string name="theme_ocean_break_title_short">ज्वार को मन शांत करने दें</string>
     <string name="theme_ocean_break_title_long">थोड़ी और देर बहने दें</string>
     <string name="theme_ocean_break_body">स्क्रीन से दूर जाएँ और शोर को ज्वार के साथ बहने दें।</string>
+    <string name="theme_fire_focus_journey_title">आपका अंगार पथ</string>
+    <string name="theme_fire_focus_journey_body">अपने अंगार को प्रज्वलित रखने और नए चरण खोलने के लिए फ़ोकस करते रहें।</string>
+    <string name="theme_fire_ambient_desc">बहते अंगार और धीमी पिघली चमक दिखाएँ।</string>
+    <string name="theme_fire_break_eyebrow">अंगार विराम</string>
+    <string name="theme_fire_break_title_short">अंगार को शांत होने दें</string>
+    <string name="theme_fire_break_title_long">आग के पास आराम करें</string>
+    <string name="theme_fire_break_body">स्क्रीन से दूर जाएँ और गर्मी को कम होने दें।</string>
     <string name="theme_light_focus_journey_title">आपकी फ़ोकस यात्रा</string>
     <string name="theme_light_focus_journey_body">अपनी लय बनाने और नए पड़ाव खोलने के लिए फ़ोकस करते रहें।</string>
     <string name="theme_light_ambient_desc">हल्की परिवेशी गति दिखाएँ।</string>
@@ -396,6 +404,23 @@
     <string name="progress_garden_unlock_body">%1$s अब आपके Tide Garden में रहता है।</string>
     <string name="progress_garden_continue">जारी रखें</string>
     <string name="progress_garden_view_stage">चरण का विवरण देखें</string>
+    <!-- Ember Garden (Fire garden variant) -->
+    <string name="progress_ember_title">अंगार बगीचा</string>
+    <string name="progress_ember_subtitle">हर फ़ोकस सत्र आपकी आग को बढ़ाता है।</string>
+    <string name="progress_ember_footer">छोटे कदम। एक स्थिर लौ।</string>
+    <string name="progress_ember_empty_title">आपका अंगार इंतज़ार कर रहा है</string>
+    <string name="progress_ember_empty_body">इसे जलाने के लिए अपना पहला फ़ोकस सेशन पूरा करें।</string>
+    <string name="progress_ember_new_stage_title">अंगार का नया चरण</string>
+    <string name="progress_ember_unlock_body">%1$s अब आपके अंगार बगीचे में जलता है।</string>
+    <string name="progress_ember_complete">आपकी आग पूरी तरह जल उठी है।</string>
+    <string name="progress_ember_stage_spark">पहली चिंगारी</string>
+    <string name="progress_ember_stage_spark_desc">आपका अंगार एक छोटी चिंगारी से शुरू होता है।</string>
+    <string name="progress_ember_stage_flame">स्थिर लौ</string>
+    <string name="progress_ember_stage_flame_desc">पाँच फ़ोकस सत्र इसे स्थिर लौ में बदल देते हैं।</string>
+    <string name="progress_ember_stage_blaze">तेज़ ज्वाला</string>
+    <string name="progress_ember_stage_blaze_desc">दस सत्र एक तेज़, नाचती ज्वाला बनाते हैं।</string>
+    <string name="progress_ember_stage_everlasting">चिरस्थायी अंगार</string>
+    <string name="progress_ember_stage_everlasting_desc">बीस सत्र आपके अंगार को जलते रखते हैं।</string>
     <string name="settings_theme_dialog_title">रूप-रंग</string>
     <string name="settings_language_search">भाषाएँ खोजें</string>
     <string name="settings_language_dialog_title">भाषा</string>
