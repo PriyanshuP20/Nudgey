@@ -9,7 +9,6 @@ object OnboardingPreferences {
     private const val KEY_SEEN = "value_props_seen"
     private const val KEY_PAGE = "value_props_page"
     private const val KEY_GOAL = "onboarding_goal"
-    private const val KEY_TODAY_DISMISSED = "today_dismissed_epoch_day"
 
     fun hasSeen(context: Context): Boolean =
         prefs(context).getBoolean(KEY_SEEN, false)
@@ -31,13 +30,6 @@ object OnboardingPreferences {
 
     fun setGoal(context: Context, goal: OnboardingGoal) {
         prefs(context).edit().putString(KEY_GOAL, goal.name).apply()
-    }
-
-    fun todayDismissedEpochDay(context: Context): Long =
-        prefs(context).getLong(KEY_TODAY_DISMISSED, Long.MIN_VALUE)
-
-    fun dismissToday(context: Context, epochDay: Long) {
-        prefs(context).edit().putLong(KEY_TODAY_DISMISSED, epochDay).apply()
     }
 
     private fun prefs(context: Context) =
