@@ -150,6 +150,36 @@ private val tideGardenBubbles = listOf(
     Triple(0.76f, 0.82f, 2.5f),
 )
 
+/**
+ * Deterministic rising embers for the Ember garden hero. Allocating this inside
+ * the draw lambda would churn every frame, so it stays top-level and static.
+ */
+private data class GardenEmber(
+    val seed: Float,
+    val speed: Float,
+    val x: Float,
+    val sway: Float,
+    val sizeDp: Float,
+    val phase: Float,
+)
+
+private val gardenEmbers = listOf(
+    GardenEmber(0.04f, 0.42f, 0.12f, 7f, 1.6f, 0.11f),
+    GardenEmber(0.17f, 0.55f, 0.24f, 9f, 2.1f, 0.63f),
+    GardenEmber(0.29f, 0.38f, 0.36f, 6f, 1.4f, 0.27f),
+    GardenEmber(0.41f, 0.61f, 0.48f, 11f, 2.4f, 0.82f),
+    GardenEmber(0.53f, 0.47f, 0.57f, 8f, 1.8f, 0.34f),
+    GardenEmber(0.64f, 0.70f, 0.68f, 12f, 2.0f, 0.05f),
+    GardenEmber(0.76f, 0.44f, 0.79f, 7f, 1.5f, 0.58f),
+    GardenEmber(0.88f, 0.57f, 0.90f, 10f, 2.2f, 0.19f),
+    GardenEmber(0.96f, 0.36f, 0.16f, 6f, 1.3f, 0.71f),
+    GardenEmber(0.11f, 0.66f, 0.31f, 13f, 2.5f, 0.46f),
+    GardenEmber(0.35f, 0.49f, 0.52f, 8f, 1.7f, 0.93f),
+    GardenEmber(0.60f, 0.73f, 0.73f, 14f, 2.3f, 0.24f),
+    GardenEmber(0.82f, 0.41f, 0.85f, 9f, 1.6f, 0.87f),
+    GardenEmber(0.47f, 0.62f, 0.06f, 11f, 2.0f, 0.39f),
+)
+
 /** Palette-derived, alpha-baked tints. Stable for the life of the theme. */
 private data class TideGardenFishColors(
     val body: Color,
@@ -677,6 +707,7 @@ private fun GardenHero(
             stageIndex = stageIndex,
             bobPhase = bobPhase,
         )
+        GardenVariant.EMBER -> EmberHero(sessions = sessions, bobPhase = bobPhase)
         GardenVariant.REEF -> ReefHero(sessions = sessions, bobPhase = bobPhase)
     }
 }
@@ -900,10 +931,10 @@ private fun GardenTrailLine(
 ) {
     val palette = nudgeyTheme().palette
     val layoutDirection = LocalLayoutDirection.current
-    val color = if (variant == GardenVariant.GROVE) {
-        palette.accentSecondary.copy(alpha = 0.34f)
-    } else {
-        palette.accent.copy(alpha = 0.30f)
+    val color = when (variant) {
+        GardenVariant.GROVE -> palette.accentSecondary.copy(alpha = 0.34f)
+        GardenVariant.EMBER -> palette.accentTertiary.copy(alpha = 0.32f)
+        GardenVariant.REEF -> palette.accent.copy(alpha = 0.30f)
     }
     Canvas(modifier = modifier) {
         val anchor = 42.dp.toPx()
@@ -1046,6 +1077,113 @@ private fun TrailStageArt(
                     .alpha(if (unlocked) 1f else 0.38f),
             )
         }
+    }
+}
+
+@Composable
+private fun EmberHero(
+    sessions: Int,
+    bobPhase: State<Float>,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(NudgeyRadius.XXLarge)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(386.dp)
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        palette.glassTintTop.copy(alpha = 0.50f),
+                        palette.glassTintBottom.copy(alpha = 0.86f),
+                    ),
+                ),
+            )
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.26f), shape),
+    ) {
+        // Warm light pooling up from the basalt floor, not a cool reef halo.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Transparent,
+                            palette.accent.copy(alpha = 0.10f),
+                            palette.accentTertiary.copy(alpha = 0.18f),
+                        ),
+                    ),
+                ),
+        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            // Read the shared ambient snapshot inside the draw lambda so frames
+            // redraw without recomposing the hero (single loop per screen).
+            val phase = bobPhase.value
+            gardenEmbers.forEach { ember ->
+                val travel = (phase * ember.speed + ember.seed) % 1f
+                val x = size.width * ember.x +
+                    sin((phase * 2f + ember.phase) * 6.2832f) * ember.sway.dp.toPx()
+                // Rise from below the card to just past the top edge.
+                val y = size.height * (1.04f - travel * 1.12f)
+                val radius = ember.sizeDp.dp.toPx()
+                val twinkle = 0.5f + 0.5f * sin((phase * 3f + ember.phase) * 6.2832f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            palette.accentGlow.copy(alpha = 0.26f * twinkle),
+                            Color.Transparent,
+                        ),
+                        center = Offset(x, y),
+                        radius = radius * 3.4f,
+                    ),
+                    radius = radius * 3.4f,
+                    center = Offset(x, y),
+                )
+                drawCircle(
+                    color = palette.accentTertiary.copy(alpha = 0.58f * twinkle),
+                    radius = radius,
+                    center = Offset(x, y),
+                )
+            }
+        }
+
+        GardenMedallion(
+            slot = ThemeAssetSlot.GARDEN_MANTA,
+            size = 196.dp,
+            unlocked = sessions >= 10,
+            phase = 0.62f,
+            bobPhase = bobPhase,
+            motion = GardenMedallionMotion.EMBER_RISE,
+            modifier = Modifier.align(Alignment.Center).offset(y = (-10).dp),
+        )
+        GardenMedallion(
+            slot = ThemeAssetSlot.GARDEN_JELLYFISH,
+            size = NudgeyArtSize.Compact,
+            unlocked = sessions >= 5,
+            phase = 0.18f,
+            bobPhase = bobPhase,
+            motion = GardenMedallionMotion.EMBER_RISE,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = NudgeySpacing.XXLarge, end = NudgeySpacing.XLarge),
+        )
+        GardenMedallion(
+            slot = ThemeAssetSlot.GARDEN_TURTLE,
+            size = 148.dp,
+            unlocked = sessions >= 20,
+            phase = 0.84f,
+            bobPhase = bobPhase,
+            motion = GardenMedallionMotion.EMBER_RISE,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = NudgeySpacing.Large, end = 6.dp),
+        )
+        GardenMedallion(
+            slot = ThemeAssetSlot.GARDEN_CORAL,
+            size = 204.dp,
+            unlocked = true,
+            phase = 0.40f,
+            bobPhase = bobPhase,
+            motion = GardenMedallionMotion.EMBER_RISE,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 2.dp, bottom = 2.dp),
+        )
     }
 }
 
@@ -1222,6 +1360,9 @@ private fun ReefHero(
     }
 }
 
+/** How a garden medallion drifts: reef bob vs ember rise-and-sway. */
+private enum class GardenMedallionMotion { BOB, EMBER_RISE }
+
 @Composable
 private fun GardenMedallion(
     slot: ThemeAssetSlot,
@@ -1230,6 +1371,7 @@ private fun GardenMedallion(
     phase: Float,
     bobPhase: State<Float>,
     modifier: Modifier = Modifier,
+    motion: GardenMedallionMotion = GardenMedallionMotion.BOB,
 ) {
     val palette = nudgeyTheme().palette
     val ringColor = palette.accent.copy(alpha = if (unlocked) 0.58f else 0.24f)
@@ -1263,10 +1405,20 @@ private fun GardenMedallion(
                 .clip(CircleShape)
                 .alpha(if (unlocked) 1f else 0.16f)
                 .graphicsLayer {
-                    translationY = if (unlocked) {
-                        sin((bobPhase.value + phase) * 6.2832f) * 5.dp.toPx()
+                    if (!unlocked) {
+                        translationX = 0f
+                        translationY = 0f
                     } else {
-                        0f
+                        when (motion) {
+                            GardenMedallionMotion.BOB -> {
+                                translationX = 0f
+                                translationY = sin((bobPhase.value + phase) * 6.2832f) * 5.dp.toPx()
+                            }
+                            GardenMedallionMotion.EMBER_RISE -> {
+                                translationX = sin((bobPhase.value * 2f + phase) * 6.2832f) * 4.dp.toPx()
+                                translationY = sin((bobPhase.value + phase) * 6.2832f) * 3.dp.toPx()
+                            }
+                        }
                     }
                 },
         )

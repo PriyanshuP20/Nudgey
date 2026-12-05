@@ -110,6 +110,9 @@ private val windLeaves = listOf(
  * Ocean: the same art as a porthole with the turtle, ringed by the same arc,
  * inside rising bubbles, light rays and drifting motes.
  *
+ * Fire: the same growth ring over a basalt shelf with rising embers and a warm
+ * halo instead of a grove field, soil or wind-blown leaves.
+ *
  * The ring is the XP affordance: the level/stage crest and the truthful
  * within-level XP sit at the bottom of the medallion and open the level dialog.
  */
@@ -124,6 +127,7 @@ internal fun MissionsHeroScene(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val isOcean = theme.id.isOcean
+    val isFire = theme.id.isFire
     val reduceMotion = rememberReduceMotion()
     val lowRam = LocalNudgeyLowRam.current
     val animate = !reduceMotion && !lowRam
@@ -172,7 +176,17 @@ internal fun MissionsHeroScene(
         val ringRadius = artSize * 0.55f
         val ringCenterY = groundY - artSize * 0.52f
         val medallionSize = maxOf(artSize, ringRadius * 2f) + 8.dp
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (isFire) {
+                        Modifier.testTag("missions_identity_ornament")
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
             val p = phase.value
             val wave = p * TAU
             val accent = palette.accent
@@ -181,16 +195,32 @@ internal fun MissionsHeroScene(
             val cy = ringCenterY.toPx()
             val radius = ringRadius.toPx()
 
-            if (isOcean) {
-                drawWaterRays(wave, glow)
-                drawOceanField(wave, glow, accent)
-                if (showMedallion) drawGrowthRing(cx, cy, radius, progress, accent)
-            } else {
-                drawAirStreaks(wave, glow)
-                drawGroveField(wave, sessionsToday, glow, accent)
-                if (showMedallion) {
-                    drawGrowthRing(cx, cy, radius, progress, accent)
-                    drawSoil(groundY.toPx(), glow, accent)
+            when {
+                isOcean -> {
+                    drawWaterRays(wave, glow)
+                    drawOceanField(wave, glow, accent)
+                    if (showMedallion) drawGrowthRing(cx, cy, radius, progress, accent)
+                }
+                isFire -> {
+                    drawEmberField(
+                        wave = wave,
+                        sessionsToday = sessionsToday,
+                        glow = glow,
+                        accent = accent,
+                        gold = palette.accentTertiary,
+                    )
+                    if (showMedallion) {
+                        drawGrowthRing(cx, cy, radius, progress, accent)
+                        drawBasaltGround(groundY.toPx(), glow, accent)
+                    }
+                }
+                else -> {
+                    drawAirStreaks(wave, glow)
+                    drawGroveField(wave, sessionsToday, glow, accent)
+                    if (showMedallion) {
+                        drawGrowthRing(cx, cy, radius, progress, accent)
+                        drawSoil(groundY.toPx(), glow, accent)
+                    }
                 }
             }
         }
@@ -414,6 +444,120 @@ private fun DrawScope.drawSoil(
             start = Offset(bx, groundY),
             end = Offset(bx + (i % 2 * 2 - 1) * 2.dp.toPx(), groundY - tip),
             strokeWidth = 1.4.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** Rising embers over a faint basalt haze, plus session-driven brighter sparks. */
+private fun DrawScope.drawEmberField(
+    wave: Float,
+    sessionsToday: Int,
+    glow: Color,
+    accent: Color,
+    gold: Color,
+) {
+    // Warm volcanic haze pooling toward the floor of the header.
+    drawRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(Color.Transparent, accent.copy(alpha = 0.07f)),
+            startY = size.height * 0.55f,
+            endY = size.height,
+        ),
+    )
+    repeat(16) { i ->
+        val t = (wave / TAU * (0.4f + (i % 5) * 0.09f) + i * 0.137f) % 1f
+        val x = size.width * (0.06f + 0.88f * ((i * 0.37f) % 1f)) +
+            sin(wave * 1.3f + i * 1.7f) * 8.dp.toPx()
+        // Embers rise from the base to just above the top edge.
+        val y = size.height * (1.02f - t * 0.96f)
+        val radius = (1.4f + (i % 4) * 0.6f).dp.toPx()
+        val twinkle = 0.5f + 0.5f * sin(wave * (2.1f + i * 0.3f) + i)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(glow.copy(alpha = 0.24f * twinkle), Color.Transparent),
+                center = Offset(x, y),
+                radius = radius * 3.2f,
+            ),
+            radius = radius * 3.2f,
+            center = Offset(x, y),
+        )
+        drawCircle(
+            color = gold.copy(alpha = 0.50f * twinkle),
+            radius = radius,
+            center = Offset(x, y),
+        )
+    }
+    // Brighter embers echo today's sessions, like the grove's fireflies.
+    val sparks = (1 + sessionsToday).coerceIn(1, 8)
+    repeat(sparks) { i ->
+        val x = size.width * (0.12f + 0.76f * ((i * 0.41f) % 1f)) +
+            sin(wave * 1.5f + i * 2.1f) * 11.dp.toPx()
+        val y = size.height * (0.92f - ((wave / TAU * 0.55f + i * 0.19f) % 1f) * 0.72f)
+        val twinkle = 0.5f + 0.5f * sin(wave * (1.8f + i * 0.4f) + i)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(glow.copy(alpha = 0.34f * twinkle), Color.Transparent),
+                center = Offset(x, y),
+                radius = 12.dp.toPx(),
+            ),
+            radius = 12.dp.toPx(),
+            center = Offset(x, y),
+        )
+        drawCircle(
+            color = accent.copy(alpha = 0.60f * twinkle),
+            radius = 1.8.dp.toPx(),
+            center = Offset(x, y),
+        )
+    }
+}
+
+/** A basalt shelf under the sapling with a warm rim and molten cracks. */
+private fun DrawScope.drawBasaltGround(
+    groundY: Float,
+    glow: Color,
+    accent: Color,
+) {
+    val slabWidth = size.width * 0.50f
+    val left = size.width * 0.73f - slabWidth / 2f
+    val shelfTop = groundY - 4.dp.toPx()
+    // Warm light spilling onto the stone.
+    drawOval(
+        brush = Brush.radialGradient(
+            colors = listOf(glow.copy(alpha = 0.24f), Color.Transparent),
+            center = Offset(size.width * 0.73f, groundY),
+            radius = slabWidth * 0.62f,
+        ),
+        topLeft = Offset(left, shelfTop - 26.dp.toPx()),
+        size = Size(slabWidth, 60.dp.toPx()),
+    )
+    // Dark basalt shelf.
+    drawOval(
+        color = Color.Black.copy(alpha = 0.36f),
+        topLeft = Offset(left + slabWidth * 0.06f, shelfTop),
+        size = Size(slabWidth * 0.88f, 16.dp.toPx()),
+    )
+    // Warm rim light along the shelf's top edge.
+    drawLine(
+        brush = Brush.horizontalGradient(
+            colors = listOf(Color.Transparent, accent.copy(alpha = 0.42f), Color.Transparent),
+            startX = left + slabWidth * 0.10f,
+            endX = left + slabWidth * 0.90f,
+        ),
+        start = Offset(left + slabWidth * 0.14f, shelfTop + 2.dp.toPx()),
+        end = Offset(left + slabWidth * 0.86f, shelfTop + 2.dp.toPx()),
+        strokeWidth = 2.dp.toPx(),
+        cap = StrokeCap.Round,
+    )
+    // Molten cracks glowing through the stone.
+    repeat(3) { i ->
+        val cx = left + slabWidth * (0.26f + 0.24f * i)
+        val cy = shelfTop + 6.dp.toPx() + (i % 2) * 2.dp.toPx()
+        drawLine(
+            color = accent.copy(alpha = 0.30f + 0.08f * i),
+            start = Offset(cx - 5.dp.toPx(), cy),
+            end = Offset(cx + 6.dp.toPx(), cy + 3.dp.toPx()),
+            strokeWidth = 1.2.dp.toPx(),
             cap = StrokeCap.Round,
         )
     }

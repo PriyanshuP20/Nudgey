@@ -100,13 +100,34 @@ private val canopyLeaves = listOf(
     CanopyLeaf(0.93f, 0.70f, 0.36f, 16f, 13f, 0.26f),
 )
 
+/** One rising ember: deterministic seed, speed, base X, lateral sway and size. */
+private data class CanopyEmber(val seed: Float, val speed: Float, val baseX: Float, val sway: Float, val size: Float, val alpha: Float)
+
+private val canopyEmbers = listOf(
+    CanopyEmber(0.03f, 0.42f, 0.10f, 7f, 1.6f, 0.46f),
+    CanopyEmber(0.16f, 0.58f, 0.22f, 10f, 2.2f, 0.38f),
+    CanopyEmber(0.28f, 0.36f, 0.34f, 6f, 1.4f, 0.50f),
+    CanopyEmber(0.39f, 0.64f, 0.45f, 12f, 2.6f, 0.32f),
+    CanopyEmber(0.52f, 0.47f, 0.55f, 8f, 1.9f, 0.42f),
+    CanopyEmber(0.63f, 0.71f, 0.66f, 13f, 2.0f, 0.36f),
+    CanopyEmber(0.74f, 0.44f, 0.77f, 7f, 1.5f, 0.48f),
+    CanopyEmber(0.85f, 0.60f, 0.88f, 11f, 2.4f, 0.34f),
+    CanopyEmber(0.94f, 0.38f, 0.16f, 6f, 1.3f, 0.44f),
+    CanopyEmber(0.09f, 0.68f, 0.30f, 14f, 2.7f, 0.30f),
+    CanopyEmber(0.34f, 0.50f, 0.50f, 9f, 1.8f, 0.40f),
+    CanopyEmber(0.58f, 0.75f, 0.71f, 15f, 2.5f, 0.28f),
+    CanopyEmber(0.80f, 0.41f, 0.84f, 8f, 1.6f, 0.46f),
+    CanopyEmber(0.46f, 0.63f, 0.05f, 12f, 2.1f, 0.34f),
+)
+
 /**
  * The Progress hero: a living canopy over the user's growing tree.
  *
  * The tree is real progression (`treeLevel`, `treeStage`, `treeSessions` /
  * `treeTargetSessions`), shown as a ringed medallion with an LV badge. Forest
  * gets layered leaf canopy, drifting leaves and fireflies; Ocean gets light
- * rays and rising bubbles. Reduced motion/low-RAM park the field statically.
+ * rays and rising bubbles; Fire gets a warm glow and rising embers. Reduced
+ * motion/low-RAM park the field statically.
  */
 @Composable
 internal fun ProgressCanopyHeader(
@@ -121,6 +142,7 @@ internal fun ProgressCanopyHeader(
     val palette = theme.palette
     val semantic = nudgeySemanticColors()
     val isOcean = theme.id.isOcean
+    val isFire = theme.id.isFire
     val wide = LocalWideContent.current
     val fontScale = LocalDensity.current.fontScale
     val largeText = fontScale > 1.15f
@@ -170,14 +192,32 @@ internal fun ProgressCanopyHeader(
     )
 
     Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (isFire) {
+                        Modifier.testTag("progress_identity_ornament")
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
             val wave = phase.value * TAU
-            if (isOcean) {
-                drawOceanHero(wave, palette.accentGlow, palette.accent)
-            } else {
-                drawCanopy(wave, palette.accentGlow, palette.accent, semantic.background)
-                drawLeafFall(wave, palette.accent)
-                drawHeroFireflies(wave, palette.accentGlow, palette.accent)
+            when {
+                isOcean -> drawOceanHero(wave, palette.accentGlow, palette.accent)
+                isFire -> drawEmberHero(
+                    wave = wave,
+                    glow = palette.accentGlow,
+                    accent = palette.accent,
+                    gold = palette.accentTertiary,
+                    background = semantic.background,
+                )
+                else -> {
+                    drawCanopy(wave, palette.accentGlow, palette.accent, semantic.background)
+                    drawLeafFall(wave, palette.accent)
+                    drawHeroFireflies(wave, palette.accentGlow, palette.accent)
+                }
             }
         }
 
@@ -615,6 +655,70 @@ private fun DrawScope.drawOceanHero(wave: Float, glow: Color, accent: Color) {
             center = Offset(x - radius * 0.3f, y - radius * 0.3f),
         )
     }
+}
+
+/** Fire counterpart: a warm radial glow and rising embers instead of leaves. */
+private fun DrawScope.drawEmberHero(
+    wave: Float,
+    glow: Color,
+    accent: Color,
+    gold: Color,
+    background: Color,
+) {
+    // Slow molten glow near the top. It lives in this canvas, so Fire still has
+    // exactly one ambient transition on the screen.
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(glow.copy(alpha = 0.18f), Color.Transparent),
+            center = Offset(size.width * 0.30f, size.height * 0.04f),
+            radius = size.width * 0.62f,
+        ),
+        radius = size.width * 0.62f,
+        center = Offset(size.width * 0.30f, size.height * 0.04f),
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(accent.copy(alpha = 0.10f), Color.Transparent),
+            center = Offset(size.width * 0.78f, size.height * 0.20f),
+            radius = size.width * 0.42f,
+        ),
+        radius = size.width * 0.42f,
+        center = Offset(size.width * 0.78f, size.height * 0.20f),
+    )
+    canopyEmbers.forEach { ember ->
+        val travel = (wave / TAU * ember.speed + ember.seed) % 1f
+        val x = size.width * ember.baseX +
+            sin(wave * 1.4f + ember.seed * TAU) * ember.sway.dp.toPx()
+        // Rise from the base of the hero to just past the top edge.
+        val y = size.height * (0.98f - travel * 0.95f)
+        val radius = ember.size.dp.toPx()
+        val twinkle = 0.5f + 0.5f * sin(wave * (1.8f + ember.seed * 2f) + ember.seed * TAU)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    glow.copy(alpha = ember.alpha * 0.55f * twinkle),
+                    Color.Transparent,
+                ),
+                center = Offset(x, y),
+                radius = radius * 3.2f,
+            ),
+            radius = radius * 3.2f,
+            center = Offset(x, y),
+        )
+        drawCircle(
+            color = gold.copy(alpha = ember.alpha * 1.05f * twinkle),
+            radius = radius,
+            center = Offset(x, y),
+        )
+    }
+    // Darken the very top so status bar icons stay legible over the glow.
+    drawRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(background.copy(alpha = 0.72f), Color.Transparent),
+            startY = 0f,
+            endY = 150.dp.toPx(),
+        ),
+    )
 }
 
 /**
