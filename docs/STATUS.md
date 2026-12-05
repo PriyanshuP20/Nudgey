@@ -36,9 +36,9 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
   lava/crystal/mushroom environments, rare fauna and an original obsidian/phoenix-feather sigil.
 - Integrated across Home, Focus, Activities, Missions, Progress, App Limits, Settings,
   Splash, Login and the theme picker; existing themes, data, XP and reward rules are unchanged.
-- Verified on the LM-F100: full native unit/host/lint/assemble gate, connected Emberlands +
-  existing theme/onboarding/activity/settings regressions, and an Emberlands screenshot tour.
-  Not merged or released.
+- Verified on the LM-F100: full native unit/host/lint/assemble gate, **46/46 connected tests**
+  (Emberlands + existing theme/onboarding/activity/settings regressions), and an Emberlands
+  screenshot tour (`build/ui-verification/emberlands/`). Not merged or released.
 
 ---
 
