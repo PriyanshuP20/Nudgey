@@ -29,13 +29,23 @@ enum class MissionId(
     val manual: Boolean = false,
 ) {
     FOCUS_25(MissionPeriod.DAILY, target = 1, rewardXp = 50),
-    SHORT_BREAK(MissionPeriod.DAILY, target = 1, rewardXp = 20, manual = true),
-    SOCIAL_FREE(MissionPeriod.DAILY, target = 1, rewardXp = 30, manual = true),
-    WEEKLY_SESSIONS(MissionPeriod.WEEKLY, target = 5, rewardXp = 150),
+    SHORT_BREAK(MissionPeriod.DAILY, target = 1, rewardXp = 0, manual = true),
+    SOCIAL_FREE(MissionPeriod.DAILY, target = 1, rewardXp = 0, manual = true),
+    WEEKLY_SESSIONS(MissionPeriod.WEEKLY, target = 3, rewardXp = 150),
     WEEKLY_STREAK(MissionPeriod.WEEKLY, target = 3, rewardXp = 100),
     WEEKLY_FOCUS_TIME(MissionPeriod.WEEKLY, target = 120, rewardXp = 120),
     SEVEN_DAY_CHALLENGE(MissionPeriod.SPECIAL, target = 7, rewardXp = 500),
 }
+
+internal fun effectiveMissionTarget(rule: MissionId?, remoteTarget: Int): Int =
+    if (rule == MissionId.WEEKLY_SESSIONS) {
+        MissionCatalog.WEEKLY_SESSION_TARGET
+    } else {
+        remoteTarget.coerceAtLeast(1)
+    }
+
+internal fun effectiveMissionRewardXp(manual: Boolean, remoteRewardXp: Int): Int =
+    if (manual) 0 else remoteRewardXp.coerceAtLeast(0)
 
 /** One mission as rendered and evaluated. */
 data class MissionDefinition(
@@ -53,6 +63,8 @@ data class MissionDefinition(
 )
 
 object MissionCatalog {
+    const val WEEKLY_SESSION_TARGET = 3
+
     /** Bundled fallback: the seven shipped missions in their original order. */
     val bundled: List<MissionDefinition> = MissionId.entries.mapIndexed { index, id ->
         MissionDefinition(

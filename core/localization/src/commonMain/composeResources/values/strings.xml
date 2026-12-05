@@ -851,6 +851,7 @@
     <string name="missions_what_to_do">What to do</string>
     <string name="missions_why_title">Why it matters?</string>
     <string name="missions_detail_completed">Mission completed · +%1$d XP</string>
+    <string name="missions_detail_completed_no_xp">Completed</string>
     <string name="missions_detail_expired">This mission has expired.</string>
     <string name="missions_status_completed">Completed</string>
     <string name="missions_status_expired">Expired</string>
@@ -869,7 +870,7 @@
     <string name="mission_social_title">Stay off social apps</string>
     <string name="mission_social_desc">Keep social apps closed during a focus session.</string>
     <string name="mission_social_why">Putting social apps away gives your attention room to settle.</string>
-    <string name="mission_weekly_sessions_title">Complete 5 focus sessions</string>
+    <string name="mission_weekly_sessions_title">Complete 3 focus sessions</string>
     <string name="mission_weekly_sessions_desc">Build consistency this week.</string>
     <string name="mission_weekly_sessions_why">Consistency turns focus into a habit.</string>
     <string name="mission_weekly_streak_title">Maintain a 3-day streak</string>

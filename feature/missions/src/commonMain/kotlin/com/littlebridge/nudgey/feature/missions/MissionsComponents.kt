@@ -714,6 +714,7 @@ internal fun MissionXpPill(
     modifier: Modifier = Modifier,
     completed: Boolean = false,
 ) {
+    if (xp <= 0) return
     val palette = nudgeyTheme().palette
     Box(
         modifier = modifier

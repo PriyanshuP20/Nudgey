@@ -83,6 +83,7 @@ class MissionCenter(
         if (snapshot.missionsRevision <= 0) return MissionCatalog.bundled
         return snapshot.missions.map { remote ->
             val rule = MissionId.entries.firstOrNull { it.name.equals(remote.id, ignoreCase = true) }
+            val manual = remote.manual || rule == null
             MissionDefinition(
                 id = rule?.name ?: remote.id,
                 rule = rule,
@@ -92,10 +93,10 @@ class MissionCenter(
                     "SPECIAL" -> MissionPeriod.SPECIAL
                     else -> rule?.period ?: MissionPeriod.SPECIAL
                 },
-                target = remote.target.coerceAtLeast(1),
-                rewardXp = remote.rewardXp.coerceAtLeast(0),
+                target = effectiveMissionTarget(rule, remote.target),
+                rewardXp = effectiveMissionRewardXp(manual, remote.rewardXp),
                 // Server-only ids have no client rule → confirmation based.
-                manual = remote.manual || rule == null,
+                manual = manual,
                 sortKey = if (remote.sortKey > 0) remote.sortKey else Int.MAX_VALUE,
                 copy = remote.copy["en"] ?: remote.copy.values.firstOrNull(),
             )

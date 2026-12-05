@@ -766,6 +766,7 @@
     <string name="missions_what_to_do">क्या करें</string>
     <string name="missions_why_title">यह क्यों महत्वपूर्ण है?</string>
     <string name="missions_detail_completed">मिशन पूरा · +%1$d XP</string>
+    <string name="missions_detail_completed_no_xp">पूरा हुआ</string>
     <string name="missions_detail_expired">यह मिशन समाप्त हो गया है।</string>
     <string name="missions_status_completed">पूर्ण</string>
     <string name="missions_status_expired">समाप्त</string>
@@ -784,7 +785,7 @@
     <string name="mission_social_title">सोशल ऐप्स से दूर रहें</string>
     <string name="mission_social_desc">फ़ोकस सेशन के दौरान सोशल ऐप्स बंद रखें।</string>
     <string name="mission_social_why">सोशल ऐप्स दूर रखने से आपका ध्यान शांत होने की जगह पाता है।</string>
-    <string name="mission_weekly_sessions_title">5 फ़ोकस सेशन पूरे करें</string>
+    <string name="mission_weekly_sessions_title">3 फ़ोकस सेशन पूरे करें</string>
     <string name="mission_weekly_sessions_desc">इस हफ़्ते निरंतरता बनाएँ।</string>
     <string name="mission_weekly_sessions_why">निरंतरता फ़ोकस को आदत में बदलती है।</string>
     <string name="mission_weekly_streak_title">3 दिन की लय बनाएँ</string>
