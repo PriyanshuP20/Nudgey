@@ -147,4 +147,5 @@ fun NudgeyAmbientField(
 ) {
     OceanAmbientBubbles(modifier = modifier, alphaScale = alphaScale)
     ForestAmbientFireflies(modifier = modifier, alphaScale = alphaScale)
+    FireAmbientEmbers(modifier = modifier, alphaScale = alphaScale)
 }

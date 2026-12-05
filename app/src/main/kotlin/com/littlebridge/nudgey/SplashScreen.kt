@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.component.FireAmbientEmbers
 import com.littlebridge.nudgey.core.designsystem.component.ForestAmbientFireflies
 import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
@@ -126,6 +127,12 @@ fun NudgeySplashScreen(
         }
         if (theme.id.isForest) {
             ForestAmbientFireflies(
+                modifier = Modifier.matchParentSize(),
+                alphaScale = 1f,
+            )
+        }
+        if (theme.id.isFire) {
+            FireAmbientEmbers(
                 modifier = Modifier.matchParentSize(),
                 alphaScale = 1f,
             )
