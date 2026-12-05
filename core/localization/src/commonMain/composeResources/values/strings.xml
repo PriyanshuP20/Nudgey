@@ -855,7 +855,7 @@
     <string name="missions_detail_expired">This mission has expired.</string>
     <string name="missions_status_completed">Completed</string>
     <string name="missions_status_expired">Expired</string>
-    <string name="mission_focus_title">Complete today\'s focus</string>
+    <string name="mission_focus_title">Complete today’s focus</string>
     <string name="mission_focus_desc">Finish one focus session at your planned length.</string>
     <string name="mission_focus_step1_title">Start today\'s focus session</string>
     <string name="mission_focus_step1_desc">Choose a time and tap Start Focus.</string>
