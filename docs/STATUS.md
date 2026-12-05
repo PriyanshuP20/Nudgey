@@ -40,6 +40,26 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
   (Emberlands + existing theme/onboarding/activity/settings regressions), and an Emberlands
   screenshot tour (`build/ui-verification/emberlands/`). Not merged or released.
 
+## Home weekly success — 2026-12-05
+
+On branch `feature/home-weekly-success` (not merged or pushed):
+
+- The onboarding goal now drives Home: hero minutes follow the 10/15/15/25 mapping, and
+  **Start Focus starts those minutes**, not the saved default.
+- Home and Progress lead with a weekly **3-session** frame; the daily target is optional and
+  defaults to 1. The Home weekly strip has calm 0/3–3/3 states with no “behind” copy.
+- The flag-off **Today** route, tab, dismiss state and the dead `HomeCheckInCard` are removed;
+  the goal plan lives on Home.
+- Missions: the weekly session mission targets **3**; manual self-check missions
+  (`SHORT_BREAK`, `SOCIAL_FREE`) award **0 XP** and no XP pill; the daily focus mission requires
+  the user’s planned minutes rather than a hardcoded 25.
+- Verified: full native unit/host/lint/assemble gate, **18/18 connected tests on the LM-F100**
+  (`HomeWeeklyHeaderTest` plus theme/onboarding/focus/activity/settings/a11y regressions), and
+  real screenshots plus a 15:00 Focus start in
+  `build/ui-verification/home-weekly/20261205-224445/`.
+- Device verification also caught and fixed a literal `today\'s` resource escape in the mission
+  title; the final capture shows `Complete today’s focus`.
+
 ---
 
 ## Current development — 2026-11-29
