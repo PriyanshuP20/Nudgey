@@ -192,7 +192,10 @@ internal fun MissionsPage(
     ) {
         val wide = maxWidth >= WideContentMinWidth
         MissionsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (!nudgeyTheme().id.isFire) {
+            // EmberlandsScene already owns the volcanic ember field.
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
         CompositionLocalProvider(
             LocalMissionGlassBackdrop provides glassBackdrop,
             LocalWideContent provides wide,

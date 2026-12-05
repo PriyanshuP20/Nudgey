@@ -3,21 +3,20 @@ package com.littlebridge.nudgey.core.designsystem.theme
 // theme-allow: the neutral motif is a fixed light/dark charcoal glyph built
 // outside composition; it deliberately does not read a theme token.
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSigilVector
 
 /**
  * Chooses an identity-appropriate motif at the call site. Forest keeps its
- * growth glyphs, Ocean uses water glyphs, Fire uses a flame, and the neutral
- * themes use a plain target ring so no identity leaks into Simple Light or
- * Plain Dark. The signature stays forest/ocean-only so Fire needs no call-site
- * changes.
+ * growth glyphs, Ocean uses water glyphs, Fire uses the Emberlands crest, and
+ * the neutral themes use a plain target ring so no identity leaks into Simple
+ * Light or Plain Dark. The signature stays forest/ocean-only so Fire needs no
+ * call-site changes.
  */
 @Composable
 fun themeMotif(
@@ -31,7 +30,7 @@ fun themeMotif(
     else -> forest
 }
 
-private val FireMotif: ImageVector by lazy { Icons.Outlined.LocalFireDepartment }
+private val FireMotif: ImageVector get() = EmberlandsSigilVector
 
 private val SimpleLightMotif: ImageVector by lazy { neutralMotif(Color(0xFF3F3F46)) }
 

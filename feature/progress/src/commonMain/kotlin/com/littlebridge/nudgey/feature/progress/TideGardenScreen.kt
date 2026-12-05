@@ -329,7 +329,10 @@ private fun TideGardenContent(
             .semantics { paneTitle = gardenPaneTitle },
     ) {
         GardenBackdrop(palette)
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (!nudgeyTheme().id.isFire) {
+            // EmberlandsScene already owns the volcanic ember field.
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
         SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
             val sharedScope = this
             // One ambient clock feeds every grove medallion in the trail and

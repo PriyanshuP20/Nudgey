@@ -193,7 +193,10 @@ internal fun ProgressPage(
                 )
             }
         }
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (!nudgeyTheme().id.isFire) {
+            // EmberlandsScene already owns the volcanic ember field.
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
         CompositionLocalProvider(
             LocalProgressGlassBackdrop provides glassBackdrop,
             LocalWideContent provides wide,

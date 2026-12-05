@@ -114,6 +114,7 @@ fun EmberlandsScene(
     modifier: Modifier = Modifier,
     alpha: Float = 1f,
     animate: Boolean = true,
+    tag: String = "emberlands_scene_${variant.name.lowercase()}",
 ) {
     val theme = nudgeyTheme()
     if (!theme.id.isFire) return
@@ -140,7 +141,7 @@ fun EmberlandsScene(
     val cache = remember { SceneCache() }
 
     Canvas(
-        modifier = modifier.testTag("emberlands_scene_${variant.name.lowercase()}"),
+        modifier = modifier.testTag(tag),
     ) {
         val scene = cache.get(this.size, variant, palette)
         val phase = phaseState?.value ?: 0.32f
@@ -431,6 +432,33 @@ private fun DrawScope.drawScene(
         drawGate(scene, alpha, wave)
     }
 
+    // Rare environmental life: one small creature on the exploration/quest
+    // surfaces, never in Settings or the calm Focus sanctuary.
+    if (!calm && scene.variant != EmberlandsSceneVariant.SPLASH) {
+        val creature = when (scene.variant) {
+            EmberlandsSceneVariant.HOME -> EmberlandsCreature.VOLCANIC_BIRD
+            EmberlandsSceneVariant.ACTIVITIES -> EmberlandsCreature.CRYSTAL_MOTH
+            EmberlandsSceneVariant.MISSIONS -> EmberlandsCreature.MAGMA_BEETLE
+            EmberlandsSceneVariant.PROGRESS -> EmberlandsCreature.VOLCANIC_BIRD
+            else -> null
+        }
+        if (creature != null) {
+            val faunaCenter = when (scene.variant) {
+                EmberlandsSceneVariant.ACTIVITIES -> Offset(w * 0.82f, h * 0.66f)
+                EmberlandsSceneVariant.MISSIONS -> Offset(w * 0.16f, h * 0.72f)
+                EmberlandsSceneVariant.PROGRESS -> Offset(w * 0.84f, h * 0.34f)
+                else -> Offset(w * 0.14f, h * 0.58f)
+            }
+            drawFauna(
+                creature = creature,
+                center = faunaCenter,
+                extent = w * 0.055f,
+                phase = phase,
+                palette = scene.palette,
+            )
+        }
+    }
+
     drawRect(brush = scene.fog, alpha = alpha * 0.8f)
 
     scene.crystals.forEach { crystal ->
@@ -478,7 +506,7 @@ private fun DrawScope.drawScene(
     }
 }
 
-private fun DrawScope.drawCrystal(
+internal fun DrawScope.drawCrystal(
     center: Offset,
     height: Float,
     color: Color,
@@ -553,40 +581,39 @@ private fun DrawScope.drawMushroom(
 private fun DrawScope.drawSanctuary(scene: SceneArtwork, alpha: Float) {
     val w = scene.size.width
     val h = scene.size.height
-    // Sloped temple roof and two pillars framing the focus ring.
-    val roof = Path().apply {
-        moveTo(w * 0.12f, h * 0.44f)
-        lineTo(w * 0.50f, h * 0.30f)
-        lineTo(w * 0.88f, h * 0.44f)
-        lineTo(w * 0.80f, h * 0.49f)
-        lineTo(w * 0.50f, h * 0.37f)
-        lineTo(w * 0.20f, h * 0.49f)
-        close()
+    // A slim stone arch and two pillars frame the focus ring. Deliberately no
+    // giant roof: the timer stays the visual anchor and the scene stays calm.
+    val arch = Path().apply {
+        moveTo(w * 0.16f, h * 0.46f)
+        cubicTo(w * 0.32f, h * 0.29f, w * 0.68f, h * 0.29f, w * 0.84f, h * 0.46f)
     }
-    drawPath(roof, color = Color(0xFF1B0F0C).copy(alpha = 0.92f * alpha))
-    drawLine(
-        color = scene.palette.accent.copy(alpha = 0.35f),
-        start = Offset(w * 0.20f, h * 0.49f),
-        end = Offset(w * 0.80f, h * 0.49f),
-        strokeWidth = w * 0.006f,
+    drawPath(
+        arch,
+        color = Color(0xFF1C100D).copy(alpha = 0.90f * alpha),
+        style = Stroke(w * 0.016f),
     )
-    listOf(0.20f, 0.80f).forEach { x ->
+    drawPath(
+        arch,
+        color = scene.palette.accent.copy(alpha = 0.30f * alpha),
+        style = Stroke(w * 0.004f),
+    )
+    listOf(0.17f, 0.83f).forEach { x ->
         drawRect(
-            color = Color(0xFF21120E).copy(alpha = 0.92f * alpha),
-            topLeft = Offset(w * x - w * 0.025f, h * 0.47f),
-            size = Size(w * 0.05f, h * 0.44f),
+            color = Color(0xFF21120E).copy(alpha = 0.88f * alpha),
+            topLeft = Offset(w * x - w * 0.012f, h * 0.43f),
+            size = Size(w * 0.024f, h * 0.49f),
         )
         drawLine(
-            color = scene.palette.accentTertiary.copy(alpha = 0.28f),
-            start = Offset(w * x - w * 0.02f, h * 0.52f),
-            end = Offset(w * x - w * 0.02f, h * 0.88f),
-            strokeWidth = w * 0.003f,
+            color = scene.palette.accentTertiary.copy(alpha = 0.26f * alpha),
+            start = Offset(w * x - w * 0.008f, h * 0.50f),
+            end = Offset(w * x - w * 0.008f, h * 0.88f),
+            strokeWidth = w * 0.002f,
         )
     }
     // Floating brazier glow at the sanctuary centre.
     drawCircle(
-        color = scene.palette.accent.copy(alpha = 0.12f),
-        radius = w * 0.20f,
+        color = scene.palette.accent.copy(alpha = 0.08f * alpha),
+        radius = w * 0.16f,
         center = Offset(w * 0.50f, h * 0.58f),
     )
 }

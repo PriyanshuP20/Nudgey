@@ -93,7 +93,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -124,6 +123,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.drawEmberlandsSigil
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStateEntrance
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -2060,51 +2060,12 @@ private fun ThemeMiniPreview(
             cornerRadius = CornerRadius(2.5.dp.toPx()),
         )
         if (themeId.isFire) {
-            // Ember tile swaps the generic ring for a flame glyph.
-            val flameCenter = Offset(w * 0.79f, h * 0.41f)
-            val flameHeight = h * 0.46f
-            val flameWidth = flameHeight * 0.64f
-            val flame = Path().apply {
-                moveTo(flameCenter.x, flameCenter.y - flameHeight / 2f)
-                cubicTo(
-                    flameCenter.x + flameWidth * 0.62f, flameCenter.y - flameHeight * 0.06f,
-                    flameCenter.x + flameWidth * 0.52f, flameCenter.y + flameHeight * 0.34f,
-                    flameCenter.x, flameCenter.y + flameHeight / 2f,
-                )
-                cubicTo(
-                    flameCenter.x - flameWidth * 0.52f, flameCenter.y + flameHeight * 0.34f,
-                    flameCenter.x - flameWidth * 0.62f, flameCenter.y - flameHeight * 0.06f,
-                    flameCenter.x, flameCenter.y - flameHeight / 2f,
-                )
-                close()
-            }
-            drawPath(
-                path = flame,
-                brush = Brush.verticalGradient(
-                    colors = listOf(palette.accentTertiary, palette.accent),
-                    startY = flameCenter.y - flameHeight / 2f,
-                    endY = flameCenter.y + flameHeight / 2f,
-                ),
+            // Ember tile uses the Emberlands crest, not a generic flame glyph.
+            drawEmberlandsSigil(
+                center = Offset(w * 0.79f, h * 0.41f),
+                radius = h * 0.26f,
+                palette = palette,
             )
-            // Soft inner core so the glyph does not read as a flat blob.
-            val coreHeight = flameHeight * 0.52f
-            val coreWidth = flameWidth * 0.46f
-            val coreCenter = Offset(flameCenter.x, flameCenter.y + flameHeight * 0.10f)
-            val core = Path().apply {
-                moveTo(coreCenter.x, coreCenter.y - coreHeight / 2f)
-                cubicTo(
-                    coreCenter.x + coreWidth * 0.55f, coreCenter.y,
-                    coreCenter.x + coreWidth * 0.42f, coreCenter.y + coreHeight * 0.38f,
-                    coreCenter.x, coreCenter.y + coreHeight / 2f,
-                )
-                cubicTo(
-                    coreCenter.x - coreWidth * 0.42f, coreCenter.y + coreHeight * 0.38f,
-                    coreCenter.x - coreWidth * 0.55f, coreCenter.y,
-                    coreCenter.x, coreCenter.y - coreHeight / 2f,
-                )
-                close()
-            }
-            drawPath(path = core, color = palette.textHigh.copy(alpha = 0.50f))
         } else {
             val timerCenter = Offset(w * 0.79f, h * 0.40f)
             val timerRadius = h * 0.22f

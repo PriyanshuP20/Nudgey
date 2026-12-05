@@ -1,7 +1,13 @@
 package com.littlebridge.nudgey.feature.progress
 
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixStage
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.emberlands_phoenix_egg
+import com.littlebridge.nudgey.localization.emberlands_phoenix_evolved
+import com.littlebridge.nudgey.localization.emberlands_phoenix_growing
+import com.littlebridge.nudgey.localization.emberlands_phoenix_hatchling
+import com.littlebridge.nudgey.localization.emberlands_phoenix_young
 import com.littlebridge.nudgey.localization.progress_ember_stage_blaze
 import com.littlebridge.nudgey.localization.progress_ember_stage_everlasting
 import com.littlebridge.nudgey.localization.progress_ember_stage_flame
@@ -38,6 +44,24 @@ class ProgressFormatTest {
                 ProgressTreeStage.ROOTED to Res.string.progress_ember_stage_everlasting,
             ),
         )
+    }
+
+    @Test
+    fun `phoenix labels mirror the existing five tree stages`() {
+        val expected = mapOf(
+            PhoenixStage.EGG to Res.string.emberlands_phoenix_egg,
+            PhoenixStage.HATCHLING to Res.string.emberlands_phoenix_hatchling,
+            PhoenixStage.YOUNG to Res.string.emberlands_phoenix_young,
+            PhoenixStage.GROWING to Res.string.emberlands_phoenix_growing,
+            PhoenixStage.EVOLVED to Res.string.emberlands_phoenix_evolved,
+        )
+        PhoenixStage.entries.forEach { stage ->
+            assertEquals(expected.getValue(stage), progressPhoenixStageLabelRes(stage), "$stage")
+        }
+        // The same stage index the hero passes to ProgressTreeStage.ordinal.
+        ProgressTreeStage.entries.forEach { stage ->
+            assertEquals(stage.ordinal, PhoenixStage.fromStageIndex(stage.ordinal).ordinal)
+        }
     }
 
     @Test

@@ -65,6 +65,10 @@ import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixCompanion
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixStage
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
@@ -100,34 +104,15 @@ private val canopyLeaves = listOf(
     CanopyLeaf(0.93f, 0.70f, 0.36f, 16f, 13f, 0.26f),
 )
 
-/** One rising ember: deterministic seed, speed, base X, lateral sway and size. */
-private data class CanopyEmber(val seed: Float, val speed: Float, val baseX: Float, val sway: Float, val size: Float, val alpha: Float)
-
-private val canopyEmbers = listOf(
-    CanopyEmber(0.03f, 0.42f, 0.10f, 7f, 1.6f, 0.46f),
-    CanopyEmber(0.16f, 0.58f, 0.22f, 10f, 2.2f, 0.38f),
-    CanopyEmber(0.28f, 0.36f, 0.34f, 6f, 1.4f, 0.50f),
-    CanopyEmber(0.39f, 0.64f, 0.45f, 12f, 2.6f, 0.32f),
-    CanopyEmber(0.52f, 0.47f, 0.55f, 8f, 1.9f, 0.42f),
-    CanopyEmber(0.63f, 0.71f, 0.66f, 13f, 2.0f, 0.36f),
-    CanopyEmber(0.74f, 0.44f, 0.77f, 7f, 1.5f, 0.48f),
-    CanopyEmber(0.85f, 0.60f, 0.88f, 11f, 2.4f, 0.34f),
-    CanopyEmber(0.94f, 0.38f, 0.16f, 6f, 1.3f, 0.44f),
-    CanopyEmber(0.09f, 0.68f, 0.30f, 14f, 2.7f, 0.30f),
-    CanopyEmber(0.34f, 0.50f, 0.50f, 9f, 1.8f, 0.40f),
-    CanopyEmber(0.58f, 0.75f, 0.71f, 15f, 2.5f, 0.28f),
-    CanopyEmber(0.80f, 0.41f, 0.84f, 8f, 1.6f, 0.46f),
-    CanopyEmber(0.46f, 0.63f, 0.05f, 12f, 2.1f, 0.34f),
-)
-
 /**
  * The Progress hero: a living canopy over the user's growing tree.
  *
  * The tree is real progression (`treeLevel`, `treeStage`, `treeSessions` /
  * `treeTargetSessions`), shown as a ringed medallion with an LV badge. Forest
  * gets layered leaf canopy, drifting leaves and fireflies; Ocean gets light
- * rays and rising bubbles; Fire gets a warm glow and rising embers. Reduced
- * motion/low-RAM park the field statically.
+ * rays and rising bubbles; Fire gets the living Emberlands scene with a phoenix
+ * companion that evolves with the same stage. Reduced motion/low-RAM park the
+ * field statically.
  */
 @Composable
 internal fun ProgressCanopyHeader(
@@ -157,11 +142,15 @@ internal fun ProgressCanopyHeader(
     }
     val medallionTopPadding = if (largeText && !wide) 72.dp else NudgeySpacing.Small
     val saplingSize = if (wide) 110.dp else 140.dp
+    val phoenixSize = if (wide) 140.dp else 180.dp
+    val phoenixStage = PhoenixStage.fromStageIndex(treeStage.ordinal)
     val reduceMotion = rememberReduceMotion()
     val lowRam = LocalNudgeyLowRam.current
     val animate = !reduceMotion && !lowRam
 
-    val phase: State<Float> = if (animate) {
+    // Fire owns the Emberlands scene and phoenix, which animate themselves; only
+    // the Forest/Ocean canopy needs the header's own ambient phase.
+    val phase: State<Float> = if (animate && !isFire) {
         rememberInfiniteTransition(label = "progressCanopy").animateFloat(
             initialValue = 0f,
             targetValue = 1f,
@@ -192,28 +181,25 @@ internal fun ProgressCanopyHeader(
     )
 
     Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (isFire) {
-                        Modifier.testTag("progress_identity_ornament")
-                    } else {
-                        Modifier
-                    },
-                ),
-        ) {
-            val wave = phase.value * TAU
-            when {
-                isOcean -> drawOceanHero(wave, palette.accentGlow, palette.accent)
-                isFire -> drawEmberHero(
-                    wave = wave,
-                    glow = palette.accentGlow,
-                    accent = palette.accent,
-                    gold = palette.accentTertiary,
-                    background = semantic.background,
+        if (isFire) {
+            // Fire hero backdrop: the living Emberlands kingdom.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("progress_identity_ornament"),
+            ) {
+                EmberlandsScene(
+                    variant = EmberlandsSceneVariant.PROGRESS,
+                    modifier = Modifier.fillMaxSize(),
+                    animate = animate,
                 )
-                else -> {
+            }
+        } else {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val wave = phase.value * TAU
+                if (isOcean) {
+                    drawOceanHero(wave, palette.accentGlow, palette.accent)
+                } else {
                     drawCanopy(wave, palette.accentGlow, palette.accent, semantic.background)
                     drawLeafFall(wave, palette.accent)
                     drawHeroFireflies(wave, palette.accentGlow, palette.accent)
@@ -286,42 +272,67 @@ internal fun ProgressCanopyHeader(
                     )
                 }
             }
-            Box(
-                modifier = Modifier
-                    .size(saplingSize)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(
-                                palette.accentGlow.copy(alpha = 0.20f),
-                                Color.Transparent,
+            if (isFire) {
+                // The phoenix is driven by the existing tree stage: no new XP or
+                // level thresholds, just the five-stage companion art.
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(phoenixSize)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(
+                                        palette.accentGlow.copy(alpha = 0.22f),
+                                        Color.Transparent,
+                                    ),
+                                ),
                             ),
-                        ),
                     )
-                    .border(
-                        width = 1.5.dp,
-                        color = palette.accent.copy(alpha = 0.50f),
-                        shape = CircleShape,
-                    ),
-            ) {
-                Image(
-                    painter = themePainter(
-                        ThemeAssetSlot.PROGRESS_SAPLING,
-                        ProgressRes.drawable.progress_sapling,
-                    ),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                    PhoenixCompanion(
+                        stage = phoenixStage,
+                        size = phoenixSize,
+                        animate = animate,
+                    )
+                }
+            } else {
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            val w = phase.value * TAU
-                            val zoom = 1.04f + 0.012f * sin(w * 0.5f)
-                            scaleX = zoom
-                            scaleY = zoom
-                            translationY = sin(w) * 2.5.dp.toPx()
-                            rotationZ = sin(w * 0.7f) * 0.8f
-                        },
-                )
+                        .size(saplingSize)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(
+                                    palette.accentGlow.copy(alpha = 0.20f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        )
+                        .border(
+                            width = 1.5.dp,
+                            color = palette.accent.copy(alpha = 0.50f),
+                            shape = CircleShape,
+                        ),
+                ) {
+                    Image(
+                        painter = themePainter(
+                            ThemeAssetSlot.PROGRESS_SAPLING,
+                            ProgressRes.drawable.progress_sapling,
+                        ),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val w = phase.value * TAU
+                                val zoom = 1.04f + 0.012f * sin(w * 0.5f)
+                                scaleX = zoom
+                                scaleY = zoom
+                                translationY = sin(w) * 2.5.dp.toPx()
+                                rotationZ = sin(w * 0.7f) * 0.8f
+                            },
+                    )
+                }
             }
             // Level badge
             Box(
@@ -377,7 +388,11 @@ internal fun ProgressCanopyHeader(
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = progressTreeStageLabel(treeStage),
+                        text = if (isFire) {
+                            progressPhoenixStageLabel(phoenixStage)
+                        } else {
+                            progressTreeStageLabel(treeStage)
+                        },
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -655,70 +670,6 @@ private fun DrawScope.drawOceanHero(wave: Float, glow: Color, accent: Color) {
             center = Offset(x - radius * 0.3f, y - radius * 0.3f),
         )
     }
-}
-
-/** Fire counterpart: a warm radial glow and rising embers instead of leaves. */
-private fun DrawScope.drawEmberHero(
-    wave: Float,
-    glow: Color,
-    accent: Color,
-    gold: Color,
-    background: Color,
-) {
-    // Slow molten glow near the top. It lives in this canvas, so Fire still has
-    // exactly one ambient transition on the screen.
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(glow.copy(alpha = 0.18f), Color.Transparent),
-            center = Offset(size.width * 0.30f, size.height * 0.04f),
-            radius = size.width * 0.62f,
-        ),
-        radius = size.width * 0.62f,
-        center = Offset(size.width * 0.30f, size.height * 0.04f),
-    )
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(accent.copy(alpha = 0.10f), Color.Transparent),
-            center = Offset(size.width * 0.78f, size.height * 0.20f),
-            radius = size.width * 0.42f,
-        ),
-        radius = size.width * 0.42f,
-        center = Offset(size.width * 0.78f, size.height * 0.20f),
-    )
-    canopyEmbers.forEach { ember ->
-        val travel = (wave / TAU * ember.speed + ember.seed) % 1f
-        val x = size.width * ember.baseX +
-            sin(wave * 1.4f + ember.seed * TAU) * ember.sway.dp.toPx()
-        // Rise from the base of the hero to just past the top edge.
-        val y = size.height * (0.98f - travel * 0.95f)
-        val radius = ember.size.dp.toPx()
-        val twinkle = 0.5f + 0.5f * sin(wave * (1.8f + ember.seed * 2f) + ember.seed * TAU)
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    glow.copy(alpha = ember.alpha * 0.55f * twinkle),
-                    Color.Transparent,
-                ),
-                center = Offset(x, y),
-                radius = radius * 3.2f,
-            ),
-            radius = radius * 3.2f,
-            center = Offset(x, y),
-        )
-        drawCircle(
-            color = gold.copy(alpha = ember.alpha * 1.05f * twinkle),
-            radius = radius,
-            center = Offset(x, y),
-        )
-    }
-    // Darken the very top so status bar icons stay legible over the glow.
-    drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(background.copy(alpha = 0.72f), Color.Transparent),
-            startY = 0f,
-            endY = 150.dp.toPx(),
-        ),
-    )
 }
 
 /**

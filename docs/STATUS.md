@@ -14,7 +14,7 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 |---|---|
 | Android app | ✅ Play release `1.0.0` (`versionCode 3`); current development `1.1.0` (`versionCode 5`) on `feature/ui-ux-improvements`, installed and smoke-tested on the Samsung SM-X115 (Android 16 / API 36) |
 | Core daily loop | ✅ Home, Focus, Activities, Missions, Progress, Profile, Notifications, Settings |
-| Themes | ✅ System, Forest, **Ember**, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark; default **Forest** |
+| Themes | ✅ System, Forest, **Emberlands (Fire)**, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark; default **Forest** |
 | Auth | ✅ `nudgey.authMode=provider` with Firebase; guest mode available |
 | Backend | ✅ Live at `https://nudgey.onrender.com`; deployed from `788a4bb`; schema **v6** |
 | Server-driven content | ✅ Activities, missions, quotes, reminder templates, config, feature flags, update policy, maintenance |
@@ -28,12 +28,17 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 
 ---
 
-## Ember theme — 2026-12-05
+## Emberlands (Fire) — 2026-12-05
 
-- Dark-only Fire identity on `feature/fire_theme`: palette, ~1.7 MB generated art pack, ember
-  ambient/motif, Ember Path/Ember Garden copy, onboarding, notifications and picker.
-- Verified on the LM-F100: 22/22 connected tests, full native unit/host/lint/assemble gate,
-  screenshot tour (`build/ui-verification/ember/`). Not merged or released.
+- Fire is no longer a palette pass: **Emberlands** is a living volcanic world with five
+  procedurally animated fire spirits (Emberling, Sol, Cinder, Flare, Pyra), a five-stage
+  phoenix growth companion mapped to the existing `ProgressTreeStage` data, layered volcano/
+  lava/crystal/mushroom environments, rare fauna and an original obsidian/phoenix-feather sigil.
+- Integrated across Home, Focus, Activities, Missions, Progress, App Limits, Settings,
+  Splash, Login and the theme picker; existing themes, data, XP and reward rules are unchanged.
+- Verified on the LM-F100: full native unit/host/lint/assemble gate, connected Emberlands +
+  existing theme/onboarding/activity/settings regressions, and an Emberlands screenshot tour.
+  Not merged or released.
 
 ---
 

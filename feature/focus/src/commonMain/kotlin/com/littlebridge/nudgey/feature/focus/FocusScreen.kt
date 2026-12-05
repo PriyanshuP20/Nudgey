@@ -123,7 +123,10 @@ import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
-import com.littlebridge.nudgey.core.designsystem.component.FireCelebration
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixCompanion
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixStage
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.withScope
@@ -251,43 +254,72 @@ fun FocusScreen(
     val reduceMotion = rememberReduceMotion()
     Box(modifier = modifier.fillMaxSize().testTag("focus_screen").background(theme.material.background)) {
         Box(modifier = Modifier.fillMaxSize().layerBackdrop(glassBackdrop)) {
-            when (
-                val backdrop = themedBackdrop(
-                    BackdropSlot.FOCUS,
-                    painterResource(FocusRes.drawable.focus_forest_bg),
+            if (theme.id.isFire) {
+                // Emberlands sanctuary replaces the Fire gradient plate. It is
+                // inside the layer backdrop, so the ring and cards keep sampling
+                // the volcanic scene through their glass.
+                EmberlandsScene(
+                    variant = EmberlandsSceneVariant.FOCUS,
+                    modifier = Modifier.fillMaxSize(),
                 )
-            ) {
-                is ThemedBackdrop.Artwork -> {
-                    Image(
-                        painter = backdrop.painter,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to palette.screenOverlayTop,
-                                    0.5f to palette.screenOverlayMid,
-                                    1f to palette.screenOverlayBottom,
-                                ),
-                            ),
-                    )
-                }
-                is ThemedBackdrop.Gradient -> Box(
+                // Keep the sanctuary calm and the timer legible: the scene is
+                // atmosphere, not the foreground. Ocean/Forest keep their own
+                // baked scrims below.
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Brush.verticalGradient(backdrop.colors)),
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    palette.screenOverlayTop,
+                                    palette.screenOverlayMid,
+                                    palette.screenOverlayBottom,
+                                ),
+                            ),
+                        ),
                 )
+            } else {
+                when (
+                    val backdrop = themedBackdrop(
+                        BackdropSlot.FOCUS,
+                        painterResource(FocusRes.drawable.focus_forest_bg),
+                    )
+                ) {
+                    is ThemedBackdrop.Artwork -> {
+                        Image(
+                            painter = backdrop.painter,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to palette.screenOverlayTop,
+                                        0.5f to palette.screenOverlayMid,
+                                        1f to palette.screenOverlayBottom,
+                                    ),
+                                ),
+                        )
+                    }
+                    is ThemedBackdrop.Gradient -> Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Brush.verticalGradient(backdrop.colors)),
+                    )
+                }
             }
         }
         NudgeyDeferredArt(modifier = Modifier.fillMaxSize()) {
             FocusAmbientLayer(active = state.ambientAnimation)
         }
 
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (!theme.id.isFire) {
+            // EmberlandsScene already owns the volcanic ember field.
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
 
         // Hold the animation as State: a glow tick invalidates the layer rather
         // than recomposing the whole screen. The gate reads only the threshold
@@ -2003,9 +2035,29 @@ private fun FocusCompletedContent(
                         ),
                 )
                 if (nudgeyTheme().id.isFire) {
-                    FireCelebration(modifier = Modifier.size(artHeight * 0.9f))
-                }
-                if (nudgeyTheme().id.isOcean) {
+                    // Fire's reward art is the hatched phoenix. The wrapper
+                    // keeps the established fire_completion_glow tag used by
+                    // FocusCompletionTest and adds the Emberlands reward tag.
+                    Box(
+                        modifier = Modifier
+                            .size(artHeight * 0.9f)
+                            .testTag("emberlands_focus_reward"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("fire_completion_glow"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            PhoenixCompanion(
+                                stage = PhoenixStage.YOUNG,
+                                size = artHeight * 0.72f,
+                                celebrate = true,
+                            )
+                        }
+                    }
+                } else if (nudgeyTheme().id.isOcean) {
                     Box(
                         modifier = Modifier.height(artHeight),
                         contentAlignment = Alignment.Center,

@@ -1,7 +1,9 @@
 # Theming — packs, art slots, and identities
 
-> **Current build:** System, Forest, **Ember**, Ocean, Ocean Light, Simple Light, Charcoal, and Plain Dark; default **Forest**.
-> **Updated 2026-12-05:** Ember/Fire (dark-only) is implemented on `feature/fire_theme` and device-verified on the LM-F100.
+> **Current build:** System, Forest, **Emberlands (Fire)**, Ocean, Ocean Light, Simple Light, Charcoal, and Plain Dark; default **Forest**.
+> **Updated 2026-12-05:** Emberlands — a living volcanic fantasy world of fire spirits,
+> a phoenix growth companion and procedural crystal/lava environments — is implemented
+> on `feature/fire_theme` and device-verified on the LM-F100.
 > **Updated 2026-11-29:** the Ocean/Ocean Light value-proposition art and the themed goal step are
 > shipped on `feature/ui-ux-improvements`; the dated product/UX audit is
 > [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md).
@@ -29,7 +31,7 @@ success states, primary fills and non-text control boundaries. Ocean maps these 
 | Theme | Backdrop | Content art | Copy |
 |---|---|---|---|
 | Forest | Bundled PNGs | Bundled PNGs | Focus Tree |
-| **Ember (`FIRE`)** | **Palette gradient + procedural ember field** | **Generated Fire PNG pack** | **Ember Path / Ember Garden** |
+| **Emberlands (`FIRE`)** | **Procedural volcanic kingdom + ember field** | **Procedural spirits/phoenix/scene; generated PNGs for secondary slots** | **Ember Path / Ember Garden / Phoenix stages** |
 | Ocean | Procedural deep-water painter | Generated Ocean PNGs | Tide Garden / reef copy |
 | Ocean Light (`OCEAN_LIGHT`) | Bright aqua palette gradient | Shipped Ocean PNG pack | Tide Garden / reef copy |
 | Simple Light (`LIGHT`) | Neutral paper gradient | Generated neutral line-art pack | Focus journey copy |
@@ -101,9 +103,33 @@ treat it as WIP until it is committed and verified.
 The three Ocean onboarding PNGs add ~5.5 MB to the app resources. Keep the
 asset-size budget in mind when adding further onboarding variants.
 
+### Emberlands world
+
+Ember is a world, not a palette pass. `core/designsystem/.../component/emberlands/`
+owns the original procedural art:
+
+- **Five fire spirits** (`EmberSpirit`): Emberling, Sol, Cinder, Flare and Pyra,
+  each with a distinct silhouette, personality, crest, eyes and idle/blink/
+  look/touch/celebrate animation.
+- **Phoenix** (`PhoenixCompanion`): Egg, Hatchling, Young, Growing and Evolved
+  stages mapped 1:1 to the existing `ProgressTreeStage` indexes. No XP or
+  threshold is invented.
+- **EmberlandsScene**: cached layered volcano, lava river, floating islands,
+  crystals, mushrooms, fog, embers and rare fauna; variants for Home, Focus,
+  Activities, Missions, Progress, App Limits, Settings, Splash and Login.
+- **Rare fauna**: lava slug, magma beetle, crystal moth and volcanic bird.
+- **EmberlandsSigil**: the original obsidian crystal/phoenix-feather crest used
+  as the Fire motif, logo and theme preview.
+
+All animation phases are read in Canvas draw/layer passes only; reduced motion
+and low-RAM devices freeze the world. Settings uses a restrained, creature-free
+variant; Focus uses a dark sanctuary scrim.
+
 ### Generated Ember assets
 
-Ember is dark-only and uses the same deterministic-art pattern as Ocean. Regenerate with:
+Ember's **hero surfaces** use the procedural Emberlands world above. The
+deterministic PNG pack still supplies secondary slots and notification art;
+regenerate it with:
 
 ```bash
 python3 scripts/generate_fire_art.py

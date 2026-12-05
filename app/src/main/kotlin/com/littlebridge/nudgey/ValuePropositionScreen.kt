@@ -48,7 +48,6 @@ import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Forest
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.WbSunny
@@ -113,6 +112,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSigilVector
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
@@ -782,7 +782,7 @@ private fun GoalStep(
                 Icon(
                     imageVector = when {
                         isOcean -> Icons.Outlined.Waves
-                        isFire -> Icons.Outlined.LocalFireDepartment
+                        isFire -> EmberlandsSigilVector
                         else -> Icons.Outlined.Eco
                     },
                     contentDescription = null,
@@ -965,17 +965,17 @@ private fun goalMotif(
 ) = when (goal) {
     OnboardingGoal.LESS_FOCUS -> when {
         isOcean -> Icons.Outlined.Waves
-        isFire -> Icons.Outlined.LocalFireDepartment
+        isFire -> EmberlandsSigilVector
         else -> Icons.Outlined.Spa
     }
     OnboardingGoal.BUILD_HABIT -> when {
-        isFire -> Icons.Outlined.LocalFireDepartment
+        isFire -> EmberlandsSigilVector
         else -> Icons.Outlined.Eco
     }
     OnboardingGoal.SLEEP_BETTER -> Icons.Outlined.DarkMode
     OnboardingGoal.REDUCE_SCROLLING -> when {
         isOcean -> Icons.Outlined.WaterDrop
-        isFire -> Icons.Outlined.LocalFireDepartment
+        isFire -> EmberlandsSigilVector
         else -> Icons.Outlined.Forest
     }
 }
@@ -1127,7 +1127,7 @@ fun FirstSessionScreen(
                 ) {
                     Icon(
                         imageVector = if (isFire) {
-                            Icons.Outlined.LocalFireDepartment
+                            EmberlandsSigilVector
                         } else {
                             Icons.Outlined.WbSunny
                         },

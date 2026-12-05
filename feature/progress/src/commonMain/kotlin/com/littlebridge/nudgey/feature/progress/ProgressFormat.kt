@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.feature.progress
 
 import androidx.compose.runtime.Composable
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixStage
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
@@ -222,6 +223,23 @@ internal fun progressMilestoneName(milestone: StreakMilestone): String = when (m
 @Composable
 internal fun progressTreeStageLabel(stage: ProgressTreeStage): String =
     stringResource(progressTreeStageLabelRes(nudgeyTheme().id, stage))
+
+/** Fire's real phoenix stage name, derived from the same tree stage. */
+@Composable
+internal fun progressPhoenixStageLabel(stage: PhoenixStage): String =
+    stringResource(progressPhoenixStageLabelRes(stage))
+
+/**
+ * Pure stage-to-resource mapping for the Emberlands phoenix. The phoenix does
+ * not invent progression: it is the existing tree stage rendered as a creature.
+ */
+internal fun progressPhoenixStageLabelRes(stage: PhoenixStage): StringResource = when (stage) {
+    PhoenixStage.EGG -> Res.string.emberlands_phoenix_egg
+    PhoenixStage.HATCHLING -> Res.string.emberlands_phoenix_hatchling
+    PhoenixStage.YOUNG -> Res.string.emberlands_phoenix_young
+    PhoenixStage.GROWING -> Res.string.emberlands_phoenix_growing
+    PhoenixStage.EVOLVED -> Res.string.emberlands_phoenix_evolved
+}
 
 /**
  * Pure theme-to-resource mapping for the tree-stage chip. Kept out of

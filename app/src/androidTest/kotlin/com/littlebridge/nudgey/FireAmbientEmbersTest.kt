@@ -17,10 +17,9 @@ import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 
 /**
- * Ember's ambient field is theme-level: it appears on app screens under the
- * Fire identity and nowhere else. Mirrors [ThemeAmbientBubblesTest] so a
- * missing theme branch fails loudly instead of silently drawing Forest/Ocean
- * art under the Ember palette.
+ * Emberlands' atmosphere is theme-level: the volcanic world scene appears on
+ * Home under the Fire identity and nowhere else. The old standalone ember
+ * canvas is now part of EmberlandsScene, so this mirrors the new world layer.
  */
 @RunWith(AndroidJUnit4::class)
 class FireAmbientEmbersTest {
@@ -42,24 +41,24 @@ class FireAmbientEmbersTest {
     }
 
     @Test
-    fun embersFollowTheFireTheme() {
+    fun worldAtmosphereFollowsTheFireTheme() {
         launchApp()
         val themeController = GlobalContext.get().get<ThemeController>()
         originalTheme = themeController.choice.value
 
         themeController.setChoice(ThemeChoice.FIRE)
-        waitForTag("theme_ambient_embers")
-        composeRule.onNodeWithTag("theme_ambient_embers", useUnmergedTree = true)
+        waitForTag("emberlands_scene_home")
+        composeRule.onNodeWithTag("emberlands_scene_home", useUnmergedTree = true)
             .assertIsDisplayed()
 
         themeController.setChoice(ThemeChoice.FOREST)
-        waitForTagAbsent("theme_ambient_embers")
+        waitForTagAbsent("emberlands_scene_home")
 
         themeController.setChoice(ThemeChoice.OCEAN)
-        waitForTagAbsent("theme_ambient_embers")
+        waitForTagAbsent("emberlands_scene_home")
 
         themeController.setChoice(ThemeChoice.FIRE)
-        waitForTag("theme_ambient_embers")
+        waitForTag("emberlands_scene_home")
     }
 
     private fun launchApp() {

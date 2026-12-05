@@ -91,6 +91,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.ErrorState
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
@@ -148,7 +150,22 @@ fun AppLimitsScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (backdropPainter != null) {
+        if (theme.id.isFire) {
+            // Fire: the Emberlands gate and barrier sit behind every rule and
+            // permission card. The scene is a non-interactive Canvas; the
+            // existing contrast overlays stay on top so text and controls keep
+            // their legibility.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("app_limits_emberlands_scene"),
+            ) {
+                EmberlandsScene(
+                    variant = EmberlandsSceneVariant.APP_LIMITS,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        } else if (backdropPainter != null) {
             Image(
                 painter = backdropPainter,
                 contentDescription = null,
@@ -184,7 +201,10 @@ fun AppLimitsScreen(
                 .fillMaxSize()
                 .background(backdropOverlay),
         )
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (!nudgeyTheme().id.isFire) {
+            // EmberlandsScene already owns the volcanic ember field.
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()

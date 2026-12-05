@@ -92,6 +92,8 @@ import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
@@ -165,7 +167,8 @@ fun LoginScreen(
     onRequestGoogleIdToken: suspend () -> String? = { null },
     viewModel: LoginViewModel = koinViewModel(),
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var passwordVisible by remember { mutableStateOf(false) }
@@ -173,40 +176,62 @@ fun LoginScreen(
     val requestGoogleToken = rememberGoogleTokenRequester(viewModel, onRequestGoogleIdToken)
 
     Box(modifier = modifier.fillMaxSize().testTag("login_screen")) {
-        when (
-            val backdrop = themedBackdrop(
-                BackdropSlot.LOGIN,
-                painterResource(AuthRes.drawable.auth_background),
+        if (theme.id.isFire) {
+            // Emberlands sits behind the glass form; the light scrim keeps the
+            // header copy and error rows readable without flattening the scene.
+            EmberlandsScene(
+                variant = EmberlandsSceneVariant.LOGIN,
+                modifier = Modifier.fillMaxSize(),
             )
-        ) {
-            is ThemedBackdrop.Artwork -> {
-                Image(
-                    painter = backdrop.painter,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    palette.screenOverlayTop,
-                                    palette.screenOverlayMid,
-                                    palette.screenOverlayBottom,
-                                ),
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                palette.screenOverlayTop.copy(alpha = 0.32f),
+                                palette.screenOverlayMid.copy(alpha = 0.52f),
+                                palette.screenOverlayBottom.copy(alpha = 0.72f),
                             ),
                         ),
+                    ),
+            )
+        } else {
+            when (
+                val backdrop = themedBackdrop(
+                    BackdropSlot.LOGIN,
+                    painterResource(AuthRes.drawable.auth_background),
                 )
-            }
+            ) {
+                is ThemedBackdrop.Artwork -> {
+                    Image(
+                        painter = backdrop.painter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        palette.screenOverlayTop,
+                                        palette.screenOverlayMid,
+                                        palette.screenOverlayBottom,
+                                    ),
+                                ),
+                            ),
+                    )
+                }
 
-            is ThemedBackdrop.Gradient -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Brush.verticalGradient(backdrop.colors)),
-                )
+                is ThemedBackdrop.Gradient -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Brush.verticalGradient(backdrop.colors)),
+                    )
+                }
             }
         }
 
