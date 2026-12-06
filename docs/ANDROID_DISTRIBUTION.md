@@ -54,32 +54,39 @@ Supported matrix:
   - `1.2.0` → `1002000`
   - the next upload, whatever its version name (`1.3.0`) → `1002001`
   - the upload after that → `1002002`
-- Bump the counter by **exactly 1** on the release branch before tagging. Never reuse, lower or skip
-  a code: Google Play permanently rejects any upload at or below the highest code already accepted.
-  The distribution workflow reads `origin/main:gradle.properties` and fails a publish-eligible tag
+- Bump the counter by **exactly 1** on the release branch before tagging a new release. The
+  distribution workflow reads `origin/main:gradle.properties` and fails a new publish-eligible tag
   unless `nudgey.versionCode` is exactly that previous code + 1.
+- Never reuse, lower or skip a code for a new upload: Google Play rejects any upload at or below
+  the highest code it has already accepted. Play preflight enforces that independently of the tag
+  gate, so a mistaken duplicate cannot be uploaded.
+- Once the release is merged into `main`, rerunning or rebuilding the same tag reuses its committed
+  code. The workflow detects that the tag commit is already an ancestor of `main` and skips the
+  `+1` gate; the deterministic committed file is the source of truth.
 - The tag version name must equal `nudgey.versionName` in the same file. The workflow fails before
   building when they disagree.
 - Rerunning the same tag produces the same code because the committed file is deterministic. This
-  guarantee applies only to tags cut after the counter scheme; do not rebuild pre-1.2.1 tags.
+  guarantee applies only to tags cut after the counter scheme; do not rebuild pre-1.2.0 tags.
 - `minor` and `patch` must stay between `0` and `999`; the counter must be
   `1..2_100_000_000`. Malformed, zero, out-of-range and overflowing values fail closed.
 - Do not use the GitHub run number as the version code.
 
 ### How we got to 1002000
 
-The listing switched from manual small codes to the counter at 1.1.0:
+The listing switched from manual small codes to the counter at 1.2.0:
 
 | Release | Code | Source |
 |---|---|---|
 | 1.0.0 | 1, 2, 3 | manual uploads (historical) |
 | 1.0.1 | 4 | manual upload |
-| 1.1.0 | 1,001,000 | first tag build |
-| 1.2.0 | 1,002,000 | tag build |
+| 1.1.0 | 5 | manual upload |
+| 1.2.0 | 1,002,000 | first counter tag build |
 | 1.3.0 (next) | 1,002,001 | release-branch **+1** bump |
 
-Play cannot accept a code below `1,002,000` for this listing, and codes cannot be reused. The next
-upload is therefore `1,002,001`, then `1,002,002`, and so on. The version name and the counter are
+The highest code committed for release is `1,002,000` (1.2.0). Play rejects any upload at or below
+the highest code it has already accepted, so confirm the actual Play maximum in the Console before
+the next upload; do not assume the repository value is the accepted floor. The next upload is
+therefore `1,002,001`, then `1,002,002`, and so on. The version name and the counter are
 independent: a `1.3.0` release still takes the next counter value, not a name-derived encoding. A
 literal `1,2,3...` sequence is only possible with a new Play listing (new `applicationId`), which
 loses the existing install base.
@@ -360,7 +367,8 @@ Add a `staging` entry to `scripts/ci/android_distribution.py` only when a stagin
 |---|---|
 | Tag does not match | Use `<flavour>-<release|debug>-<signed|unsigned>-vMAJOR.MINOR.PATCH` |
 | Unsupported flavour | Only `prod` is configured |
-| Version code not greater | The semver code or tag version conflicts with Play; use a newer version |
+| Version code is not previous + 1 | A new publish tag must set `nudgey.versionCode` to `origin/main`'s code + 1. An already-merged tag rerun reuses its committed code instead. |
+| Version code not greater than Play maximum | The upload is duplicate or lower than Play's highest accepted code; preflight refuses it. Inspect the Play track before retrying. |
 | `minor`/`patch` above 999 | Use a version within the supported range (`0..999`); see Version management |
 | Tag not on an approved branch | Move the tag to `main`, `development` or the matching `release/X.Y.Z` branch |
 | Track not present | Fix `GOOGLE_PLAY_CLOSED_TRACK`; no fallback |
@@ -407,7 +415,7 @@ The distribution build runs `:app:testDebugUnitTest`, `testAndroidHostTest` and 
 
 Verified locally:
 
-- 105 Python tests covering tag routing, version-code bounds, artifact collection, APK/AAB verification (including negative identity/certificate paths), Play preflight retries/cleanup, Gradle property contracts, and workflow contracts.
+- 112 Python tests covering tag routing, version-code bounds, merged-tag reruns, artifact collection, APK/AAB verification (including negative identity/certificate paths), Play preflight retries/cleanup, Gradle property contracts, and workflow contracts.
 - Gradle unsigned debug/release builds; no signing certificate.
 - Gradle signed debug with the committed debug key.
 - Gradle signed release AAB with a throwaway key; `jarsigner`, `keytool` and `bundletool` verification.

@@ -109,10 +109,11 @@ git push -u origin release/1.3.0
 ```
 
 `versionCode` is a manual **+1 counter**, not derived from the version name. The latest accepted
-Play code is the floor: bump it by exactly one for every upload. Never reuse, lower or skip a code.
-The distribution workflow enforces this for publish-eligible tags by comparing against
-`origin/main:gradle.properties`. For a hotfix on the same release line, bump it again (e.g.
-`1002002`) while keeping the same `versionName` unless the store listing requires a new one.
+Play code is the floor: bump it by exactly one for every new upload. Never reuse, lower or skip a
+code. The distribution workflow enforces this for new publish-eligible tags by comparing against
+`origin/main:gradle.properties`; a rerun or rebuild of a tag already merged into `main` reuses its
+committed code. For a hotfix on the same release line, cut a new patch `versionName` (e.g. `1.3.1`)
+and bump the code again (e.g. `1002002`).
 
 ### Step 4 — Raise the release PR
 

@@ -43,6 +43,13 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn("git show origin/main:gradle.properties", validate)
         self.assertIn("--previous-version-code-file", validate)
         self.assertIn('"$RUNNER_TEMP/main-gradle.properties"', validate)
+        self.assertIn(
+            'git merge-base --is-ancestor "$TAG_COMMIT" origin/main', validate
+        )
+        self.assertIn('git rev-parse --verify "$GITHUB_SHA^{commit}"', validate)
+        self.assertIn("tag_merged=true", validate)
+        self.assertIn("TAG_MERGED", validate)
+        self.assertIn("--tag-merged", validate)
 
     def test_expected_jobs_and_timeouts(self):
         for job in ("validate:", "build:", "verify:", "publish:", "summary:"):

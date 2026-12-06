@@ -57,19 +57,35 @@ jobs:
           fi
 
       - name: Resolve previous release version code
+        id: previous_release
         run: |
           set -euo pipefail
           git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
           git show origin/main:gradle.properties > "$RUNNER_TEMP/main-gradle.properties"
+          # Once the release is merged, main carries the same code as the tag.
+          # A rerun/rebuild then reuses the frozen code instead of +1. Peel an
+          # annotated tag to its commit before the ancestry check.
+          TAG_COMMIT="$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
+          if git merge-base --is-ancestor "$TAG_COMMIT" origin/main; then
+            echo "tag_merged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag_merged=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Parse and validate tag
         id: route
         env:
           TAG_NAME: ${{ github.ref_name }}
+          TAG_MERGED: ${{ steps.previous_release.outputs.tag_merged }}
         run: |
           set -euo pipefail
+          EXTRA_ARGS=()
+          if [ "$TAG_MERGED" = "true" ]; then
+            EXTRA_ARGS+=(--tag-merged)
+          fi
           python3 scripts/ci/android_distribution.py parse --tag "$TAG_NAME" \
             --previous-version-code-file "$RUNNER_TEMP/main-gradle.properties" \
+            "${EXTRA_ARGS[@]}" \
             > "$RUNNER_TEMP/distribution.json"
           python3 - <<'PY'
           import json
