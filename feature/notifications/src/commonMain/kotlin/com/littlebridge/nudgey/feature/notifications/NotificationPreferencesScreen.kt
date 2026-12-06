@@ -192,7 +192,7 @@ private fun NotificationPreferencesHeader(onBack: () -> Unit) {
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .background(palette.glassTintTop.copy(alpha = 0.32f))
                 .border(1.dp, palette.accent.copy(alpha = 0.24f), CircleShape)
@@ -562,7 +562,7 @@ private fun FrequencyPill(
     val shape = NudgeyRadius.PillShape
     Row(
         modifier = Modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .clip(shape)
             .background(if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.42f), shape)
             .border(
@@ -593,7 +593,7 @@ private fun PreferencesPillButton(
     val palette = nudgeyTheme().palette
     Row(
         modifier = modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .clip(NudgeyRadius.PillShape)
             .background(palette.accent)
             .clickable(onClick = onClick)

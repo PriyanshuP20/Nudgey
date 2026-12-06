@@ -559,7 +559,7 @@ private fun NotificationBackButton(onBack: () -> Unit, backdrop: Backdrop?) {
     }
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
             .then(surface)
             .clip(CircleShape)
             .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.75f), CircleShape)
@@ -585,7 +585,7 @@ private fun NotificationTitle(
     Column(modifier = modifier) {
         Text(
             text = stringResource(Res.string.notifications_title),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             color = palette.textHigh,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
@@ -700,7 +700,7 @@ private fun NotificationHeaderAction(
         IconButton(
             onClick = onClick,
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .testTag(testTag)
                 .then(surface)
                 .clip(CircleShape),
@@ -1406,7 +1406,7 @@ private fun NotificationCard(
                                 IconButton(
                                     onClick = { menuExpanded = true },
                                     modifier = Modifier
-                                        .size(44.dp)
+                                        .size(48.dp)
                                         .nudgeyFocusRing(CircleShape)
                                         .testTag("notification_options_${notification.id}"),
                                 ) {
