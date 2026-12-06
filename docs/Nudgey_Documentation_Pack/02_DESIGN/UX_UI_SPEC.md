@@ -5,6 +5,12 @@ Version 3.1 | Updated 29 November 2026 | Nudgey
 > **29 Nov 2026 audit:** see [`../../reviews/2026-11-29-product-ux-audit.md`](../../reviews/2026-11-29-product-ux-audit.md)
 > for the current product/UX/QA/accessibility findings. This spec describes the intended experience;
 > the live feature-flag state and known gaps are tracked in that report and in `docs/STATUS.md`.
+>
+> **2026-12-05 Home weekly success (branch `feature/home-weekly-success`):** Home hero minutes now
+> follow the onboarding goal (10/15/15/25) and Start Focus starts those minutes. Home and Progress
+> lead with a weekly 3-session frame; the daily target is optional and defaults to 1. The Today
+> destination is retired. Missions keep a weekly target of 3 and manual self-check missions award
+> 0 XP. See `docs/STATUS.md` for verification.
 
 ## 1. Experience principles
 
@@ -33,9 +39,9 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 | Splash | Implemented | Full-screen leaf background, centered Mindful Pause icon, “A little more you” |
 | Value proposition carousel | Implemented | Three full-screen pages, swipe or side-tap navigation, hints, dots, CTA |
 | Login | Implemented | Visible in `on_device` or `provider` auth modes |
-| Home | Implemented | Nudgey home UI with live focus-time/streak stats; activity shortcuts open discovery; hero duration comes from Focus settings |
-| Today | Implemented behind `Feature.TODAY` | Goal-based daily plan (focus minutes, activity, mission, mood check-in); **off in the live config** (rev 9), so not visible in production |
-| Onboarding | Partial | Three-page value-proposition carousel + goal step + first-session card implemented; the goal is not editable later and Home does not use the goal plan |
+| Home | Implemented | Nudgey home UI with live focus-time/streak stats; activity shortcuts open discovery; hero minutes follow the onboarding goal and the weekly 3-session strip is the primary success frame |
+| Today | Retired on `feature/home-weekly-success` | The goal plan is merged into Home; the old `Feature.TODAY` destination, tab and dismiss state are removed |
+| Onboarding | Implemented | Three-page value-proposition carousel + goal step + first-session card; the goal is editable in Settings and Home uses the goal plan |
 | App Limits | Implemented, beta | Feature-flagged and live; permission cards, rules, NUDGE/PREVENT/open-pause overlays, focus shield; lifecycle/accessibility hardening pending |
 | Journal | Implemented | Searchable focus-reflection journal, reachable from Profile |
 | Focus session | Implemented | Persistent timer with configurable default duration, pause/resume, end confirmation, optional DND/reminder controls |
@@ -45,9 +51,9 @@ All visual tokens are defined in [BRAND_SYSTEM.md](BRAND_SYSTEM.md). The Compose
 | Settings | Implemented | Themed hero (Forest by default), rich profile preview, journey shortcuts, grouped rows, branded sheets |
 | Profile | Implemented | Live stats, Focus Tree, quote, achievements, statistics, history, goals |
 | Focus Mode settings | Implemented | Duration pills, break controls, quotes, ambient animation, screen-awake, and About card; unsupported sound/schedule rows hidden |
-| Missions | Implemented | Live Level/XP, Daily/Weekly/Special/Completed tabs, session-backed progress, rewards |
+| Missions | Implemented | Live Level/XP, Daily/Weekly/Special/Completed tabs, session-backed progress; weekly target 3, manual self-check missions award 0 XP, daily focus mission uses the planned minutes |
 | Mission detail | Implemented | Hero, reward, progress, steps, why-it-matters, manual habit confirmation, Start Focus |
-| Progress | Implemented | Shared date-range header; Overview, Focus Time, Streak, Goals; charts, calendar, milestones, goals |
+| Progress | Implemented | Shared date-range header; Overview, Focus Time, Streak, Goals; charts, calendar, milestones; weekly 3-session strip first, daily goal in Goals |
 | Activity landing | Implemented | Search, categories, featured activity, quick picks, favorites, See all |
 | All activities | Implemented | Search, duration/category filters, sorting, result count, favorites, responsive grid |
 | Activity details | Implemented | Hero, metrics, instructions, tips, favorite/share, pinned Start activity |

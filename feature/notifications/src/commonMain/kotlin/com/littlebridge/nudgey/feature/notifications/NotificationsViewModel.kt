@@ -68,6 +68,10 @@ class NotificationsViewModel(
     private val _undoEvents = MutableSharedFlow<List<AppNotification>>(extraBufferCapacity = 1)
     val undoEvents: SharedFlow<List<AppNotification>> = _undoEvents.asSharedFlow()
 
+    /** Emits the IDs that were unread before a mark-all-read, for one-tap undo. */
+    private val _markAllReadEvents = MutableSharedFlow<List<String>>(extraBufferCapacity = 1)
+    val markAllReadEvents: SharedFlow<List<String>> = _markAllReadEvents.asSharedFlow()
+
     private var observationJob: Job? = null
 
     init {
@@ -140,8 +144,20 @@ class NotificationsViewModel(
     }
 
     fun markAllRead() {
+        val unreadIds = _state.value.notifications.filter { !it.read }.map { it.id }
+        if (unreadIds.isEmpty()) return
         viewModelScope.launch {
             runCatching { history.markAllRead() }
+                .onSuccess { _markAllReadEvents.emit(unreadIds) }
+                .onFailure { _state.update { it.copy(failed = true) } }
+        }
+    }
+
+    /** Undo for [markAllRead]: restore only the rows that were unread before it. */
+    fun restoreUnread(ids: List<String>) {
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            runCatching { ids.forEach { history.setRead(it, false) } }
                 .onFailure { _state.update { it.copy(failed = true) } }
         }
     }

@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.feature.missions
 
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusPlanProvider
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.mission.MissionStore
@@ -23,6 +24,12 @@ import kotlinx.coroutines.sync.withLock
  * catalog as fallback (task_13). Progress rules remain client-side for known
  * ids; server-only missions are manual-confirm missions.
  */
+internal fun qualifiesForDailyPlan(sessionMinutes: Int, planMinutes: Int): Boolean =
+    sessionMinutes >= planMinutes.coerceAtLeast(1)
+
+internal fun isDailyPlanMissionComplete(claimed: Boolean, hasPlanSession: Boolean): Boolean =
+    claimed && hasPlanSession
+
 class MissionCenter(
     private val focusRepository: FocusRepository,
     private val store: MissionStore,
@@ -30,6 +37,7 @@ class MissionCenter(
     private val contentRepository: StaticContentRepository,
     private val scope: CoroutineScope,
     private val featureFlags: FeatureFlags? = null,
+    private val planProvider: FocusPlanProvider = FocusPlanProvider { 25 },
 ) {
     private val _state = MutableStateFlow(MissionsUiState())
     val state: StateFlow<MissionsUiState> = _state.asStateFlow()
@@ -83,6 +91,7 @@ class MissionCenter(
         if (snapshot.missionsRevision <= 0) return MissionCatalog.bundled
         return snapshot.missions.map { remote ->
             val rule = MissionId.entries.firstOrNull { it.name.equals(remote.id, ignoreCase = true) }
+            val manual = remote.manual || rule == null
             MissionDefinition(
                 id = rule?.name ?: remote.id,
                 rule = rule,
@@ -92,10 +101,10 @@ class MissionCenter(
                     "SPECIAL" -> MissionPeriod.SPECIAL
                     else -> rule?.period ?: MissionPeriod.SPECIAL
                 },
-                target = remote.target.coerceAtLeast(1),
-                rewardXp = remote.rewardXp.coerceAtLeast(0),
+                target = effectiveMissionTarget(rule, remote.target),
+                rewardXp = effectiveMissionRewardXp(manual, remote.rewardXp),
                 // Server-only ids have no client rule → confirmation based.
-                manual = remote.manual || rule == null,
+                manual = manual,
                 sortKey = if (remote.sortKey > 0) remote.sortKey else Int.MAX_VALUE,
                 copy = remote.copy["en"] ?: remote.copy.values.firstOrNull(),
             )
@@ -151,7 +160,7 @@ class MissionCenter(
         }
     }
 
-    private fun progressFor(
+    private suspend fun progressFor(
         definitions: List<MissionDefinition>,
         period: MissionPeriod,
         daily: DailyMetrics,
@@ -169,7 +178,12 @@ class MissionCenter(
         .sortedBy { it.sortKey }
         .take(dailyLimit)
         .map { definition ->
-            val completed = claimKey(definition, cycleKey(definition, dayProvider.currentEpochDay())) in claims
+            val claimed = claimKey(definition, cycleKey(definition, dayProvider.currentEpochDay())) in claims
+            val completed = if (definition.rule == MissionId.FOCUS_25) {
+                isDailyPlanMissionComplete(claimed, daily.hasPlanSession)
+            } else {
+                claimed
+            }
             MissionProgress(
                 definition = definition,
                 current = if (completed) {
@@ -191,7 +205,7 @@ class MissionCenter(
         currentStreak: Int,
         bestStreak: Int,
     ): Int = when (definition.rule) {
-        MissionId.FOCUS_25 -> if (daily.has25MinuteSession) 1 else 0
+        MissionId.FOCUS_25 -> if (daily.hasPlanSession) 1 else 0
         MissionId.SHORT_BREAK, MissionId.SOCIAL_FREE -> 0
         MissionId.WEEKLY_SESSIONS -> weekly.sessionCount.coerceAtMost(definition.target)
         MissionId.WEEKLY_STREAK -> currentStreak.coerceAtMost(definition.target)
@@ -211,7 +225,7 @@ class MissionCenter(
             )
         }.sortedBy { it.daysAgo ?: Long.MAX_VALUE }.take(HISTORY_LIMIT)
 
-    private fun expiredHistory(today: Long, definitions: List<MissionDefinition>): List<MissionHistoryEntry> {
+    private suspend fun expiredHistory(today: Long, definitions: List<MissionDefinition>): List<MissionHistoryEntry> {
         val yesterday = today - 1
         val lastWeekStart = weekStart(today) - 7
         val dailyExpired = if (dailyMetrics(yesterday).sessionCount > 0) {
@@ -237,11 +251,17 @@ class MissionCenter(
         return dailyExpired + weeklyExpired
     }
 
-    private fun dailyMetrics(day: Long): DailyMetrics {
+    private suspend fun dailyMetrics(day: Long): DailyMetrics {
         val todaySessions = sessions.filter { it.completedEpochDay == day }
+        val planMinutes = planProvider.plannedMinutes().coerceAtLeast(1)
         return DailyMetrics(
             sessionCount = todaySessions.size,
-            has25MinuteSession = todaySessions.any { it.durationMillis >= 25 * 60_000L },
+            hasPlanSession = todaySessions.any {
+                qualifiesForDailyPlan(
+                    sessionMinutes = (it.durationMillis / 60_000L).toInt(),
+                    planMinutes = planMinutes,
+                )
+            },
         )
     }
 
@@ -305,7 +325,7 @@ class MissionCenter(
 
     private data class DailyMetrics(
         val sessionCount: Int,
-        val has25MinuteSession: Boolean,
+        val hasPlanSession: Boolean,
     )
 
     private data class WeeklyMetrics(

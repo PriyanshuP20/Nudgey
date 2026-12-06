@@ -618,7 +618,11 @@ class FocusViewModel(
             system.stopFocusReminder()
             system.restoreNotificationSilencing()
             if (!autoStartBreak) {
-                system.scheduleBreakReminder(_uiState.value.shortBreakMinutes)
+                system.scheduleBreakReminder(
+                    minutes = _uiState.value.shortBreakMinutes,
+                    completedAtEpochMillis = completion.session.completedAtEpochMillis,
+                    completionId = completion.session.id,
+                )
             }
             system.showCompletionNotification(completion.session, completion.stats)
         }
@@ -660,7 +664,11 @@ class FocusViewModel(
             system.stopFocusReminder()
             system.restoreNotificationSilencing()
             if (!autoStartBreak) {
-                system.scheduleBreakReminder(_uiState.value.shortBreakMinutes)
+                system.scheduleBreakReminder(
+                    minutes = _uiState.value.shortBreakMinutes,
+                    completedAtEpochMillis = session.completedAtEpochMillis,
+                    completionId = session.id,
+                )
             }
         }
         recordCompletionNotification(session)

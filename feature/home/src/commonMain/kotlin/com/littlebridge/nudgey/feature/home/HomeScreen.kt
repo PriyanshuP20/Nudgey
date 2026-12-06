@@ -92,6 +92,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -130,6 +131,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
+import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
 import com.littlebridge.nudgey.feature.home.resources.home_activity_music
 import com.littlebridge.nudgey.feature.home.resources.home_activity_read
@@ -154,6 +156,9 @@ fun HomeScreen(
     streakDays: Int = 0,
     totalFocusSessions: Int = 0,
     focusDurationMinutes: Int = 25,
+    onboardingGoal: OnboardingGoal? = null,
+    sessionsThisWeek: Int = 0,
+    weeklyTarget: Int = 3,
     checkInMood: DailyMood? = null,
     onCheckIn: (DailyMood) -> Unit = {},
     bestStreakDays: Int = 0,
@@ -163,7 +168,7 @@ fun HomeScreen(
     unreadCount: Int = 0,
     onNotificationsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
-    onStartFocus: () -> Unit = {},
+    onStartFocus: (Int) -> Unit = {},
     onSeeAllActivities: () -> Unit = {},
     onActivityClick: (String) -> Unit = {},
     appLimitsCount: Int = 0,
@@ -176,9 +181,24 @@ fun HomeScreen(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val activities = rememberFeaturedActivities()
-    val orderedActivities = remember(activities, checkInMood) {
-        personalizeFeaturedActivities(activities, checkInMood)
+    val plan = remember(
+        activities,
+        onboardingGoal,
+        checkInMood,
+        sessionsToday,
+        dailyGoalSessions,
+        focusDurationMinutes,
+    ) {
+        homePlan(
+            goal = onboardingGoal,
+            fallbackMinutes = focusDurationMinutes,
+            mood = checkInMood,
+            sessionsToday = sessionsToday,
+            dailyGoalSessions = dailyGoalSessions,
+            activities = activities,
+        )
     }
+    val orderedActivities = plan.orderedActivities
     var tideResetDismissed by rememberSaveable { mutableStateOf(false) }
     val showTideReset = !tideResetDismissed &&
         FocusStatsCalculator.shouldOfferTideReset(streakDays, bestStreakDays)
@@ -232,10 +252,9 @@ fun HomeScreen(
             ) {
                 HomeHeader(
                     greeting = greeting,
-                    sessionsToday = sessionsToday,
-                    dailyGoalSessions = dailyGoalSessions,
+                    sessionsThisWeek = sessionsThisWeek,
+                    weeklyTarget = weeklyTarget,
                     backdrop = homeBackdrop,
-                    sharedTransition = sharedTransition,
                     unreadCount = unreadCount,
                     onNotificationsClick = onNotificationsClick,
                     onProfileClick = onProfileClick,
@@ -257,7 +276,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             FocusCard(
                                 onStartFocus = onStartFocus,
-                                focusDurationMinutes = focusDurationMinutes,
+                                focusDurationMinutes = plan.focusMinutes,
                                 sharedTransition = sharedTransition,
                             )
                             if (appLimitsEnabled) {
@@ -286,7 +305,7 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                                 TideResetCard(
                                     bestStreakDays = bestStreakDays,
-                                    onStart = onStartFocus,
+                                    onStart = { onStartFocus(plan.focusMinutes) },
                                     onDismiss = { tideResetDismissed = true },
                                     backdrop = homeBackdrop,
                                 )
@@ -310,7 +329,7 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(
                         onStartFocus = onStartFocus,
-                        focusDurationMinutes = focusDurationMinutes,
+                        focusDurationMinutes = plan.focusMinutes,
                         sharedTransition = sharedTransition,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
@@ -338,7 +357,7 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         TideResetCard(
                             bestStreakDays = bestStreakDays,
-                            onStart = onStartFocus,
+                            onStart = { onStartFocus(plan.focusMinutes) },
                             onDismiss = { tideResetDismissed = true },
                             backdrop = homeBackdrop,
                         )
@@ -355,130 +374,6 @@ fun HomeScreen(
             }
         }
     }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun HomeCheckInCard(
-    mood: DailyMood?,
-    onCheckIn: (DailyMood) -> Unit,
-    backdrop: Backdrop,
-    modifier: Modifier = Modifier,
-) {
-    val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
-    val hint = when (mood) {
-        DailyMood.LOW -> stringResource(Res.string.home_check_in_hint_low)
-        DailyMood.STEADY -> stringResource(Res.string.home_check_in_hint_steady)
-        DailyMood.HIGH -> stringResource(Res.string.home_check_in_hint_high)
-        null -> stringResource(Res.string.home_check_in_hint)
-    }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .nudgeyGlassSurface(
-                backdrop = backdrop,
-                shape = shape,
-                tintTop = palette.glassTintTop.copy(alpha = 0.32f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.34f),
-                blurRadius = 10.dp,
-                lensHeight = 14.dp,
-                lensAmount = 18.dp,
-                shadowRadius = 12.dp,
-                shadowColor = Color.Black.copy(alpha = 0.24f),
-                sheenAlpha = palette.glassSheen.alpha,
-            )
-            .padding(NudgeySpacing.Large)
-            .testTag("home_check_in"),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Outlined.WbSunny,
-                contentDescription = null,
-                tint = palette.accentInk,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(Res.string.home_check_in_title),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = palette.textHigh,
-                )
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textMid,
-                    modifier = Modifier.testTag("home_check_in_hint"),
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-        ) {
-            HomeMoodChip(
-                label = stringResource(Res.string.home_mood_low),
-                selected = mood == DailyMood.LOW,
-                tag = "home_mood_low",
-            ) { onCheckIn(DailyMood.LOW) }
-            HomeMoodChip(
-                label = stringResource(Res.string.home_mood_steady),
-                selected = mood == DailyMood.STEADY,
-                tag = "home_mood_steady",
-            ) { onCheckIn(DailyMood.STEADY) }
-            HomeMoodChip(
-                label = stringResource(Res.string.home_mood_high),
-                selected = mood == DailyMood.HIGH,
-                tag = "home_mood_high",
-            ) { onCheckIn(DailyMood.HIGH) }
-        }
-    }
-}
-
-@Composable
-private fun HomeMoodChip(
-    label: String,
-    selected: Boolean,
-    tag: String,
-    onClick: () -> Unit,
-) {
-    val palette = nudgeyTheme().palette
-    val shape = NudgeyRadius.PillShape
-    Box(
-        modifier = Modifier
-            .testTag(tag)
-            .clip(shape)
-            .background(
-                if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.45f),
-            )
-            .border(
-                width = 1.dp,
-                color = if (selected) {
-                    palette.accent
-                } else {
-                    palette.glassBorderTop.copy(alpha = 0.24f)
-                },
-                shape = shape,
-            )
-            .selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = onClick,
-            )
-            .padding(horizontal = 13.dp, vertical = NudgeySpacing.Small),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = if (selected) palette.onAccent else palette.textHigh,
-            maxLines = 1,
-        )
     }
 }
 
@@ -802,78 +697,53 @@ private fun HomeBackdrop(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DailyGoalHeader(
+private fun WeeklySuccessHeader(
     greeting: String,
-    sessionsToday: Int,
-    dailyGoalSessions: Int,
-    sharedTransition: NudgeySharedTransition?,
+    sessionsThisWeek: Int,
+    weeklyTarget: Int,
     modifier: Modifier = Modifier,
     showGreeting: Boolean = true,
 ) {
     val palette = nudgeyTheme().palette
-    val fontScale = LocalDensity.current.fontScale
-    val ringSize = (52 * fontScale.coerceIn(1f, 1.75f)).dp
-    val goal = dailyGoalSessions.coerceAtLeast(1)
-    val progress by animateFloatAsState(
-        targetValue = (sessionsToday.toFloat() / goal).coerceIn(0f, 1f),
-        animationSpec = nudgeySpring(),
-        label = "dailyGoalProgress",
-    )
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(ringSize)
-                .nudgeySharedElement(sharedTransition, NudgeySharedKeys.FocusOrb),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = 4.dp.toPx()
-                val inset = strokeWidth / 2f
-                val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-                drawArc(
-                    color = palette.glassBorderTop.copy(alpha = 0.45f),
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth),
-                )
-                drawArc(
-                    color = palette.accentInk,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progress,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                )
-            }
+    val target = weeklyTarget.coerceIn(1, 8)
+    val capped = sessionsThisWeek.coerceIn(0, target)
+    val complete = capped >= target
+    Column(modifier = modifier) {
+        if (showGreeting) {
             Text(
-                text = stringResource(Res.string.progress_goal_fraction, sessionsToday, goal),
-                modifier = Modifier.padding(horizontal = NudgeySpacing.XSmall),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                text = greeting,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = palette.textHigh,
-                maxLines = 1,
-                softWrap = false,
             )
         }
-        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
-        Column {
-            if (showGreeting) {
-                Text(
-                    text = greeting,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = palette.textHigh,
+        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            repeat(target) { index ->
+                Box(
+                    modifier = Modifier
+                        .padding(end = NudgeySpacing.XSmall)
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (index < capped) {
+                                palette.accentInk
+                            } else {
+                                palette.glassBorderTop.copy(alpha = 0.45f)
+                            },
+                        )
+                        .clearAndSetSemantics {},
                 )
             }
+            Spacer(modifier = Modifier.width(NudgeySpacing.Small))
             Text(
-                text = stringResource(Res.string.profile_goal_title),
+                text = if (complete) {
+                    stringResource(Res.string.home_week_complete)
+                } else {
+                    stringResource(Res.string.home_week_progress, capped, target)
+                },
+                modifier = Modifier.testTag("home_week_progress"),
                 style = MaterialTheme.typography.bodySmall,
-                color = palette.textMid,
+                color = if (complete) palette.accentInk else palette.textMid,
             )
         }
     }
@@ -882,10 +752,9 @@ private fun DailyGoalHeader(
 @Composable
 private fun HomeHeader(
     greeting: String,
-    sessionsToday: Int,
-    dailyGoalSessions: Int,
+    sessionsThisWeek: Int,
+    weeklyTarget: Int,
     backdrop: Backdrop,
-    sharedTransition: NudgeySharedTransition?,
     unreadCount: Int = 0,
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -914,11 +783,10 @@ private fun HomeHeader(
                 )
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-            DailyGoalHeader(
+            WeeklySuccessHeader(
                 greeting = greeting,
-                sessionsToday = sessionsToday,
-                dailyGoalSessions = dailyGoalSessions,
-                sharedTransition = sharedTransition,
+                sessionsThisWeek = sessionsThisWeek,
+                weeklyTarget = weeklyTarget,
                 showGreeting = false,
             )
         }
@@ -927,11 +795,10 @@ private fun HomeHeader(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DailyGoalHeader(
+            WeeklySuccessHeader(
                 greeting = greeting,
-                sessionsToday = sessionsToday,
-                dailyGoalSessions = dailyGoalSessions,
-                sharedTransition = sharedTransition,
+                sessionsThisWeek = sessionsThisWeek,
+                weeklyTarget = weeklyTarget,
                 modifier = Modifier.weight(1f),
             )
             HomeHeaderActions(
@@ -1017,7 +884,7 @@ private fun HomeHeaderActions(
 
 @Composable
 private fun FocusCard(
-    onStartFocus: () -> Unit,
+    onStartFocus: (Int) -> Unit,
     focusDurationMinutes: Int,
     sharedTransition: NudgeySharedTransition?,
 ) {
@@ -1125,7 +992,7 @@ private fun FocusCard(
                     color = palette.textHigh,
                 )
                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                StartFocusButton(onClick = onStartFocus)
+                StartFocusButton(onClick = { onStartFocus(focusDurationMinutes) })
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier

@@ -23,7 +23,7 @@ class WorkManagerNotificationDigestScheduler(
         }
         val periodDays = if (preferences.frequency == NotificationDigestFrequency.WEEKLY) 7L else 1L
         val request = PeriodicWorkRequestBuilder<NotificationDigestWorker>(periodDays, TimeUnit.DAYS)
-            .setInitialDelay(initialDelayMinutes(), TimeUnit.MINUTES)
+            .setInitialDelay(initialDelayMinutes(preferences), TimeUnit.MINUTES)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             WORK_NAME,
@@ -36,14 +36,36 @@ class WorkManagerNotificationDigestScheduler(
         WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
     }
 
-    private fun initialDelayMinutes(): Long {
+    private fun initialDelayMinutes(preferences: NotificationDigestPreferences): Long {
         val now = LocalDateTime.now()
-        var next = now.toLocalDate().atTime(LocalTime.of(9, 0))
-        if (!next.isAfter(now)) next = next.plusDays(1)
-        return Duration.between(now, next).toMinutes().coerceAtLeast(1)
+        return Duration.between(now, nextDigestRun(now, preferences))
+            .toMinutes()
+            .coerceAtLeast(1)
     }
 
     private companion object {
         const val WORK_NAME = "nudgey-notification-digest"
     }
 }
+
+/**
+ * The digest normally lands at 09:00. When quiet hours are enabled, the fixed
+ * 22:00–07:00 window would otherwise never affect delivery, so the digest is
+ * released at the window's end instead. The worker still re-checks the window
+ * at execution time for delayed runs.
+ */
+internal fun nextDigestRun(
+    now: LocalDateTime,
+    preferences: NotificationDigestPreferences,
+): LocalDateTime {
+    val deliveryHour = if (preferences.quietStartHour != preferences.quietEndHour) {
+        preferences.quietEndHour.coerceIn(0, 23)
+    } else {
+        DEFAULT_DIGEST_HOUR
+    }
+    var next = now.toLocalDate().atTime(LocalTime.of(deliveryHour, 0))
+    if (!next.isAfter(now)) next = next.plusDays(1)
+    return next
+}
+
+private const val DEFAULT_DIGEST_HOUR = 9

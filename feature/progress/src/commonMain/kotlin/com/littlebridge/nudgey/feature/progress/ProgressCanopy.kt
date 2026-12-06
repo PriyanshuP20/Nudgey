@@ -81,7 +81,7 @@ import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.progress_garden_level
 import com.littlebridge.nudgey.localization.progress_metric_current_streak
-import com.littlebridge.nudgey.localization.progress_metric_daily_goals
+import com.littlebridge.nudgey.localization.progress_metric_weekly_goals
 import com.littlebridge.nudgey.localization.progress_subtitle
 import com.littlebridge.nudgey.localization.progress_title
 import com.littlebridge.nudgey.localization.progress_tree_level
@@ -415,21 +415,23 @@ internal fun ProgressCanopyHeader(
     }
 }
 
+internal fun weeklyStripSegments(weeklyTarget: Int): Int = weeklyTarget.coerceIn(1, 3)
+
 /**
- * Today's quest under the hero: the real streak and the real daily goal, so the
- * gamification is earned progress rather than decoration.
+ * This week's quest under the hero: the real streak and the weekly three-session
+ * frame, so the gamification is earned progress rather than a daily quota.
  */
 @Composable
-internal fun TodayQuestStrip(
+internal fun WeeklyQuestStrip(
     streakDays: Int,
-    dailyCurrent: Int,
-    dailyTarget: Int,
+    weeklyCurrent: Int,
+    weeklyTarget: Int,
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
     val semantic = nudgeySemanticColors()
     val shape = RoundedCornerShape(NudgeyRadius.XLarge)
-    val fraction = if (dailyTarget <= 0) 0f else (dailyCurrent.toFloat() / dailyTarget).coerceIn(0f, 1f)
+    val fraction = if (weeklyTarget <= 0) 0f else (weeklyCurrent.toFloat() / weeklyTarget).coerceIn(0f, 1f)
 
     Column(
         modifier = modifier
@@ -473,7 +475,7 @@ internal fun TodayQuestStrip(
                 )
                 Text(
                     text = stringResource(Res.string.progress_metric_current_streak),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                     color = semantic.textMuted,
                 )
             }
@@ -481,15 +483,15 @@ internal fun TodayQuestStrip(
                 Text(
                     text = stringResource(
                         Res.string.progress_tree_sessions,
-                        dailyCurrent.coerceAtMost(dailyTarget),
-                        dailyTarget,
+                        weeklyCurrent.coerceAtMost(weeklyTarget),
+                        weeklyTarget,
                     ),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = if (fraction >= 1f) palette.accent else semantic.text,
                 )
                 Text(
-                    text = stringResource(Res.string.progress_metric_daily_goals),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    text = stringResource(Res.string.progress_metric_weekly_goals),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                     color = semantic.textMuted,
                 )
             }
@@ -497,7 +499,7 @@ internal fun TodayQuestStrip(
         Spacer(modifier = Modifier.height(10.dp))
         QuestBar(
             fraction = fraction,
-            segments = dailyTarget.coerceIn(1, 8),
+            segments = weeklyStripSegments(weeklyTarget),
             palette = palette,
             modifier = Modifier.fillMaxWidth(),
         )

@@ -193,6 +193,7 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshNotificationPermission()
+        viewModel.refreshNotificationDigest()
         onRefreshDndAccess()
     }
     SettingsContent(

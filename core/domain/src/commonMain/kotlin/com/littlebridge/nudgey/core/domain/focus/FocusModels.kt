@@ -35,6 +35,7 @@ data class FocusStats(
     val sessionsToday: Int = 0,
     val minutesToday: Int = 0,
     val streakDays: Int = 0,
+    val sessionsThisWeek: Int = 0,
 )
 
 enum class FocusSound {
@@ -103,13 +104,19 @@ data class FocusPreferences(
         const val MIN_FOCUS_SOUND_VOLUME = 0
         const val MAX_FOCUS_SOUND_VOLUME = 100
 
-        const val DEFAULT_DAILY_GOAL_SESSIONS = 2
+        const val DEFAULT_DAILY_GOAL_SESSIONS = 1
         const val MIN_DAILY_GOAL_SESSIONS = 1
         const val MAX_DAILY_GOAL_SESSIONS = 12
     }
 }
 
 object FocusStatsCalculator {
+    /** Monday-based epoch-day start of the week containing [epochDay]. */
+    fun weekStart(epochDay: Long): Long {
+        val offset = ((epochDay + 3) % 7 + 7) % 7
+        return epochDay - offset
+    }
+
     /** The best consecutive-day run anywhere in the history. */
     fun longestStreak(sessions: List<CompletedFocusSession>): Int {
         val days = sessions.map { it.completedEpochDay }.distinct().sorted()
@@ -144,10 +151,15 @@ object FocusStatsCalculator {
             streak += 1
             cursor -= 1
         }
+        val startOfWeek = weekStart(todayEpochDay)
+        val sessionsThisWeek = sessions.count {
+            it.completedEpochDay in startOfWeek..todayEpochDay
+        }
         return FocusStats(
             sessionsToday = todaySessions.size,
             minutesToday = (todaySessions.sumOf { it.durationMillis } / 60_000L).toInt(),
             streakDays = streak,
+            sessionsThisWeek = sessionsThisWeek,
         )
     }
 }

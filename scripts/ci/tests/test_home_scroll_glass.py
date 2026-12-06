@@ -1,4 +1,4 @@
-"""Guard: scrolling must not flatten Home/Today glass or fade the ambient art.
+"""Guard: scrolling must not flatten Home glass or fade the ambient art.
 
 A previous performance optimization coupled both effects to
 `isScrollInProgress`, which made the cards read as transparent and the top
@@ -15,8 +15,6 @@ ROOT = Path(__file__).resolve().parents[3]
 SCREENS = {
     "HomeScreen.kt": ROOT
     / "feature/home/src/commonMain/kotlin/com/littlebridge/nudgey/feature/home/HomeScreen.kt",
-    "TodayScreen.kt": ROOT
-    / "feature/home/src/commonMain/kotlin/com/littlebridge/nudgey/feature/home/TodayScreen.kt",
 }
 
 # Patterns that re-introduce the scroll-driven flattening/fade.

@@ -11,7 +11,12 @@ import com.littlebridge.nudgey.appgate.AndroidAppGatePermissions
 import com.littlebridge.nudgey.appgate.AndroidAppGateMonitorControl
 import com.littlebridge.nudgey.AppConfig
 import com.littlebridge.nudgey.BuildConfig
+import com.littlebridge.nudgey.OnboardingPreferences
 import com.littlebridge.nudgey.R
+import com.littlebridge.nudgey.core.domain.focus.FocusPlanProvider
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
+import com.littlebridge.nudgey.feature.home.firstSessionMinutes
 import com.littlebridge.nudgey.auth.AndroidProfileAvatarStore
 import com.littlebridge.nudgey.auth.FirebaseAuthProvider
 import com.littlebridge.nudgey.auth.SharedPreferencesSessionDataCleaner
@@ -89,7 +94,9 @@ import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.tools.ChuckerNetworkTooling
 import com.littlebridge.nudgey.core.network.HttpClientProvider
 import com.littlebridge.nudgey.core.network.di.networkModule
+import com.littlebridge.nudgey.core.notification.AndroidNotificationChannelStatusProvider
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
+import com.littlebridge.nudgey.core.notification.NotificationChannelStatusProvider
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestScheduler
@@ -145,6 +152,15 @@ private val platformModule: Module = module {
     single<HttpClientProvider> { AndroidHttpClientProvider(tooling = get()) }
     single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
     single { SoundscapePlayer(androidContext()) }
+    single<FocusPlanProvider> {
+        val context = androidContext()
+        val preferences = get<FocusPreferencesRepository>()
+        FocusPlanProvider {
+            OnboardingPreferences.goal(context)
+                ?.let(::firstSessionMinutes)
+                ?: preferences.load().defaultDurationMinutes
+        }
+    }
     single<NotificationService> {
         val context = androidContext()
         ThemedNotificationService(
@@ -155,6 +171,9 @@ private val platformModule: Module = module {
     }
     single<NotificationPermissionController> {
         AndroidNotificationPermissionController(androidContext())
+    }
+    single<NotificationChannelStatusProvider> {
+        AndroidNotificationChannelStatusProvider(androidContext())
     }
     single<NotificationDigestSettings> {
         SharedPreferencesNotificationDigestSettings(androidContext())

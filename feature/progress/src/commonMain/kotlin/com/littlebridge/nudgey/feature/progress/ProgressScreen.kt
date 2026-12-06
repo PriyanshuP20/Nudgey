@@ -137,10 +137,10 @@ fun ProgressScreen(
                 treeSessions = state.overview.treeSessions,
                 treeTargetSessions = state.overview.treeTargetSessions,
             )
-            TodayQuestStrip(
+            WeeklyQuestStrip(
                 streakDays = state.streak.currentStreak,
-                dailyCurrent = state.goals.dailyCurrent,
-                dailyTarget = state.goals.dailyTarget,
+                weeklyCurrent = state.goals.weeklyCurrent,
+                weeklyTarget = state.goals.weeklyTarget,
                 modifier = Modifier.padding(
                     start = NudgeySpacing.Large,
                     end = NudgeySpacing.Large,

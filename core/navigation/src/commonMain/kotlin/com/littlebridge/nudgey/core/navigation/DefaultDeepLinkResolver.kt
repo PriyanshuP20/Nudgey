@@ -34,7 +34,17 @@ class DefaultDeepLinkResolver(
             }
             "focus" -> DeepLinkTarget(AppRoute.Focus.route)
             "progress" -> DeepLinkTarget(AppRoute.Progress.route)
-            "notifications" -> DeepLinkTarget(AppRoute.Notifications.route)
+            "notifications" -> {
+                val section = remainder.substringAfter('/', "")
+                    .substringBefore('/')
+                    .substringBefore('?')
+                    .trim()
+                if (section == "settings") {
+                    DeepLinkTarget(AppRoute.NotificationSettings.route)
+                } else {
+                    DeepLinkTarget(AppRoute.Notifications.route)
+                }
+            }
             "app-limits" -> DeepLinkTarget(AppRoute.AppLimits.route)
             "garden" -> DeepLinkTarget(
                 AppRoute.Progress.route,

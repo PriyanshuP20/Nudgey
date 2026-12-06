@@ -36,6 +36,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -296,7 +299,10 @@ private fun MissionCompletedCard(rewardXp: Int) {
             .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(palette.accent.copy(alpha = 0.08f))
             .border(1.dp, palette.accent.copy(alpha = 0.32f), RoundedCornerShape(NudgeyRadius.Large))
-            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium)
+            .semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -314,7 +320,11 @@ private fun MissionCompletedCard(rewardXp: Int) {
             )
         }
         Text(
-            text = stringResource(Res.string.missions_detail_completed, rewardXp),
+            text = if (rewardXp > 0) {
+                stringResource(Res.string.missions_detail_completed, rewardXp)
+            } else {
+                stringResource(Res.string.missions_detail_completed_no_xp)
+            },
             modifier = Modifier.padding(start = 10.dp),
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
             color = palette.accentInk,
