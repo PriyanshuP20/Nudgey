@@ -24,7 +24,7 @@ interface FocusSystemController {
      */
     fun scheduleBreakReminder(
         minutes: Int,
-        completedAtEpochMillis: Long = System.currentTimeMillis(),
+        completedAtEpochMillis: Long,
         completionId: String? = null,
     )
 

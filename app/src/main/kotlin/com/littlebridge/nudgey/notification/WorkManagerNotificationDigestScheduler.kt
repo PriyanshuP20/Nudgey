@@ -22,25 +22,21 @@ class WorkManagerNotificationDigestScheduler(
             return
         }
         val periodDays = if (preferences.frequency == NotificationDigestFrequency.WEEKLY) 7L else 1L
+        val now = LocalDateTime.now()
         val request = PeriodicWorkRequestBuilder<NotificationDigestWorker>(periodDays, TimeUnit.DAYS)
-            .setInitialDelay(initialDelayMinutes(preferences), TimeUnit.MINUTES)
+            .setInitialDelay(initialDelayMillis(now, preferences), TimeUnit.MILLISECONDS)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
+            // Re-enqueue so a quiet-hours/frequency change applies the new
+            // initial delay instead of preserving the previous enqueue time.
+            ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
             request,
         )
     }
 
     override fun cancel() {
         WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
-    }
-
-    private fun initialDelayMinutes(preferences: NotificationDigestPreferences): Long {
-        val now = LocalDateTime.now()
-        return Duration.between(now, nextDigestRun(now, preferences))
-            .toMinutes()
-            .coerceAtLeast(1)
     }
 
     private companion object {
@@ -67,5 +63,17 @@ internal fun nextDigestRun(
     if (!next.isAfter(now)) next = next.plusDays(1)
     return next
 }
+
+/**
+ * Delay to the next delivery with millisecond precision. Whole-minute
+ * truncation would land the first run just *before* the quiet window end, and
+ * the worker's quiet-hour check would then suppress every digest.
+ */
+internal fun initialDelayMillis(
+    now: LocalDateTime,
+    preferences: NotificationDigestPreferences,
+): Long = Duration.between(now, nextDigestRun(now, preferences))
+    .toMillis()
+    .coerceAtLeast(1)
 
 private const val DEFAULT_DIGEST_HOUR = 9

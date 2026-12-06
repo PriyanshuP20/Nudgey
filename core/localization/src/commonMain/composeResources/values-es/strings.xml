@@ -343,7 +343,7 @@
     <string name="settings_digest_updates_desc">Progreso, misiones y anuncios.</string>
     <string name="settings_digest_tips">Incluir consejos</string>
     <string name="settings_digest_tips_desc">Sugerencias breves de bienestar.</string>
-    <string name="settings_digest_quiet_hours">Horas silenciosas: 22:00–07:00. Los resúmenes se pausan en esa franja.</string>
+    <string name="settings_digest_quiet_hours">Las horas de silencio y el horario de entrega se gestionan en Ajustes de notificaciones.</string>
     <string name="settings_notifications_dialog_title">Notificaciones</string>
     <string name="settings_notifications_dialog_body">Gestiona el permiso y previsualiza los recordatorios de Nudgey.</string>
     <string name="settings_notifications_permission_label">Permiso</string>

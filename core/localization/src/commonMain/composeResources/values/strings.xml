@@ -391,7 +391,7 @@
     <string name="settings_digest_updates_desc">Progress, missions and announcements.</string>
     <string name="settings_digest_tips">Include tips</string>
     <string name="settings_digest_tips_desc">Short wellbeing suggestions.</string>
-    <string name="settings_digest_quiet_hours">Quiet hours: 22:00–07:00. Digests pause inside this window.</string>
+    <string name="settings_digest_quiet_hours">Quiet hours and delivery timing are managed in Notification settings.</string>
     <string name="settings_notifications_dialog_title">Notifications</string>
     <string name="settings_notifications_dialog_body">Manage permission and preview how Nudgey reminds you to return.</string>
     <string name="settings_notifications_permission_label">Permission</string>
