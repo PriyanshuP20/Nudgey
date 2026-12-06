@@ -114,6 +114,7 @@ internal data class OverviewData(
     val rangeDays: Int = 0,
     val dailyMood: DailyMood? = null,
     val weeklyReport: WeeklyTideReport? = null,
+    val weeklyReflection: WeeklyReflection? = null,
 )
 
 internal enum class FocusBand {

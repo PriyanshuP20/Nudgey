@@ -291,7 +291,9 @@ internal fun ProgressTabs(
 ) {
     val labels = ProgressTab.entries.map { it to progressTabLabel(it) }
     val fontScale = LocalDensity.current.fontScale
-    val tabHeight = if (fontScale > 1.15f) 56.dp else 44.dp
+    // 48 dp is the minimum accessible target; the extra 4 dp also gives the
+    // tab label a little more breathing room at normal text.
+    val tabHeight = if (fontScale > 1.15f) 56.dp else 48.dp
     val useGrid = fontScale > 1.4f
     val columns = if (useGrid) 2 else labels.size
     val rows = if (labels.isEmpty()) 1 else (labels.size + columns - 1) / columns

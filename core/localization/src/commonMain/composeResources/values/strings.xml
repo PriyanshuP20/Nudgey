@@ -892,6 +892,51 @@
     <!-- Progress -->
     <string name="progress_title">Progress</string>
     <string name="progress_subtitle">Small steps. A calmer, brighter you.</string>
+    <string name="progress_ecosystem_title">Your Progress</string>
+    <string name="progress_ecosystem_eyebrow_grove">YOUR LIVING GROVE</string>
+    <string name="progress_ecosystem_eyebrow_reef">YOUR LIVING REEF</string>
+    <string name="progress_ecosystem_sessions">%1$d / %2$d sessions</string>
+    <plurals name="progress_ecosystem_next_remaining">
+        <item quantity="one">%1$d session until %2$s</item>
+        <item quantity="other">%1$d sessions until %2$s</item>
+    </plurals>
+    <string name="progress_ecosystem_stage_seedling_desc">A quiet beginning. Your world is taking root.</string>
+    <string name="progress_ecosystem_stage_growing_desc">A young tree with fresh leaves and a little more life around it.</string>
+    <string name="progress_ecosystem_stage_flourishing_desc">A fuller canopy, flowers and butterflies.</string>
+    <string name="progress_ecosystem_stage_blooming_desc">A mature world with water, birds and fireflies.</string>
+    <string name="progress_ecosystem_stage_rooted_desc">A fully grown sanctuary.</string>
+    <string name="progress_ecosystem_reef_stage_coral_desc">A single coral seed settles into place.</string>
+    <string name="progress_ecosystem_reef_stage_jellyfish_desc">Drifting jellyfish bring the first movement to your reef.</string>
+    <string name="progress_ecosystem_reef_stage_manta_desc">A gliding manta crosses the open water.</string>
+    <string name="progress_ecosystem_reef_stage_turtle_desc">A sea turtle makes its home in your sanctuary.</string>
+    <string name="progress_ecosystem_next_title">Something is growing next</string>
+    <string name="progress_ecosystem_next_body">Keep showing up; your world is changing.</string>
+    <string name="progress_ecosystem_week_title_grove">This week in your grove</string>
+    <string name="progress_ecosystem_week_title_reef">This week in your reef</string>
+    <string name="progress_ecosystem_week_sessions">Sessions</string>
+    <string name="progress_ecosystem_week_active_days">Active days</string>
+    <string name="progress_ecosystem_week_focus">Focus time</string>
+    <plurals name="progress_ecosystem_week_more">
+        <item quantity="one">You completed %1$d more session than last week.</item>
+        <item quantity="other">You completed %1$d more sessions than last week.</item>
+    </plurals>
+    <string name="progress_ecosystem_week_fewer">A quieter week than last week — that is part of the rhythm.</string>
+    <plurals name="progress_ecosystem_week_first">
+        <item quantity="one">A new week with %1$d session already growing.</item>
+        <item quantity="other">A new week with %1$d sessions already growing.</item>
+    </plurals>
+    <plurals name="progress_ecosystem_week_days_sentence">
+        <item quantity="one">You showed up on %1$d different day this week.</item>
+        <item quantity="other">You showed up on %1$d different days this week.</item>
+    </plurals>
+    <string name="progress_ecosystem_week_empty_title">Your world is waiting</string>
+    <string name="progress_ecosystem_week_empty_body">One focus session is enough to begin.</string>
+    <string name="progress_ecosystem_field_notes">Field Notes</string>
+    <string name="progress_ecosystem_field_notes_body">Charts, history and the details behind your week.</string>
+    <string name="progress_ecosystem_field_notes_hint">Tap a view to see the details.</string>
+    <string name="progress_ecosystem_new_stage_title">Your world transformed</string>
+    <string name="progress_ecosystem_new_stage_body">%1$s is now part of your world.</string>
+    <string name="progress_ecosystem_continue">Continue</string>
     <string name="progress_range_this_week">This Week</string>
     <string name="progress_range_last_week">Last Week</string>
     <string name="progress_range_this_month">This Month</string>

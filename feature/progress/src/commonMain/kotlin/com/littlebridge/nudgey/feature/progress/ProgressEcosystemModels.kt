@@ -1,0 +1,88 @@
+package com.littlebridge.nudgey.feature.progress
+
+import androidx.compose.runtime.Immutable
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.progress_ecosystem_reef_stage_coral_desc
+import com.littlebridge.nudgey.localization.progress_ecosystem_reef_stage_jellyfish_desc
+import com.littlebridge.nudgey.localization.progress_ecosystem_reef_stage_manta_desc
+import com.littlebridge.nudgey.localization.progress_ecosystem_reef_stage_turtle_desc
+import com.littlebridge.nudgey.localization.progress_ecosystem_stage_blooming_desc
+import com.littlebridge.nudgey.localization.progress_ecosystem_stage_flourishing_desc
+import com.littlebridge.nudgey.localization.progress_ecosystem_stage_growing_desc
+import com.littlebridge.nudgey.localization.progress_ecosystem_stage_rooted_desc
+import com.littlebridge.nudgey.localization.progress_ecosystem_stage_seedling_desc
+import org.jetbrains.compose.resources.StringResource
+
+/** The living world shown on the new Progress screen. */
+internal enum class EcosystemVariant { GROVE, REEF }
+
+internal fun ecosystemVariantFor(themeId: ThemeId): EcosystemVariant? = when (themeId) {
+    ThemeId.FOREST -> EcosystemVariant.GROVE
+    ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> EcosystemVariant.REEF
+    ThemeId.FIRE,
+    ThemeId.LIGHT,
+    ThemeId.DARK,
+    ThemeId.DARK_PLAIN,
+    -> null
+}
+
+/** The next existing [ProgressTreeStage], or null at the final stage. */
+internal fun nextEcosystemStage(stage: ProgressTreeStage): ProgressTreeStage? =
+    ProgressTreeStage.entries.getOrNull(stage.ordinal + 1)
+
+/** Sessions left in the current 20-session stage; never negative. */
+internal fun sessionsUntilNextStage(sessions: Int, target: Int): Int =
+    (target - sessions).coerceAtLeast(0)
+
+/**
+ * The stage to celebrate now, or null. A null [lastCelebrated] is adoption of
+ * the screen by an existing user, not a fresh unlock, so it never celebrates
+ * retroactively.
+ */
+internal fun newlyEarnedEcosystemStage(lastCelebrated: Int?, current: Int): Int? =
+    if (lastCelebrated != null && current > lastCelebrated) current else null
+
+internal fun ecosystemStageDescriptionRes(
+    variant: EcosystemVariant,
+    stage: ProgressTreeStage,
+): StringResource = when (variant) {
+    EcosystemVariant.GROVE -> when (stage) {
+        ProgressTreeStage.SEEDLING -> Res.string.progress_ecosystem_stage_seedling_desc
+        ProgressTreeStage.GROWING -> Res.string.progress_ecosystem_stage_growing_desc
+        ProgressTreeStage.FLOURISHING -> Res.string.progress_ecosystem_stage_flourishing_desc
+        ProgressTreeStage.BLOOMING -> Res.string.progress_ecosystem_stage_blooming_desc
+        ProgressTreeStage.ROOTED -> Res.string.progress_ecosystem_stage_rooted_desc
+    }
+    EcosystemVariant.REEF -> when (stage) {
+        ProgressTreeStage.SEEDLING -> Res.string.progress_ecosystem_reef_stage_coral_desc
+        ProgressTreeStage.GROWING -> Res.string.progress_ecosystem_reef_stage_jellyfish_desc
+        ProgressTreeStage.FLOURISHING -> Res.string.progress_ecosystem_reef_stage_manta_desc
+        ProgressTreeStage.BLOOMING,
+        ProgressTreeStage.ROOTED,
+        -> Res.string.progress_ecosystem_reef_stage_turtle_desc
+    }
+}
+
+@Immutable
+internal data class WeeklyReflection(
+    val sessions: Int,
+    val activeDays: Int,
+    val focusMinutes: Int,
+    val previousSessions: Int,
+)
+
+/** Real weekly data for the reflection card; null when the week is empty. */
+internal fun weeklyReflectionFor(
+    current: List<CompletedFocusSession>,
+    previous: List<CompletedFocusSession>,
+): WeeklyReflection? {
+    if (current.isEmpty()) return null
+    return WeeklyReflection(
+        sessions = current.size,
+        activeDays = current.mapTo(hashSetOf()) { it.completedEpochDay }.size,
+        focusMinutes = (current.sumOf { it.durationMillis } / 60_000L).toInt(),
+        previousSessions = previous.size,
+    )
+}

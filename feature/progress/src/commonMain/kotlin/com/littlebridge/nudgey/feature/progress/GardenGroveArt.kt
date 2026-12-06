@@ -55,7 +55,7 @@ internal val LocalGroveBobPhase = compositionLocalOf<State<Float>> {
 }
 
 private const val TAU = 6.2831855f
-private const val GROVE_STAGE_COUNT = 4
+private const val GROVE_STAGE_COUNT = 5
 
 /** Growth units per reveal window; keeps stage boundaries continuous. */
 private const val REVEAL_WINDOW = 0.85f
@@ -80,21 +80,28 @@ private fun growthReveal(growth: Float, revealAt: Float): Float {
 // transforms. A frame therefore only computes positions, never Path objects.
 // ---------------------------------------------------------------------------
 
-/** Tapered trunk from (0, 0) at the base to (0, -0.82) inside the crown. */
+/**
+ * Tapered trunk from (0, 0) at the base to (0, -0.82) inside the crown. The
+ * first segment flares into roots so the tree reads as planted, not floating.
+ */
 private val groveUnitTrunk: Path = Path().apply {
-    moveTo(-0.032f, 0f)
-    quadraticTo(-0.020f, -0.46f, -0.008f, -0.82f)
+    moveTo(-0.058f, 0f)
+    quadraticTo(-0.046f, -0.08f, -0.026f, -0.24f)
+    quadraticTo(-0.021f, -0.52f, -0.008f, -0.82f)
     lineTo(0.008f, -0.82f)
-    quadraticTo(0.020f, -0.46f, 0.032f, 0f)
+    quadraticTo(0.021f, -0.52f, 0.026f, -0.24f)
+    quadraticTo(0.046f, -0.08f, 0.058f, 0f)
     close()
 }
 
 /** A light-catching sliver painted on top of the trunk. */
 private val groveUnitTrunkHighlight: Path = Path().apply {
-    moveTo(-0.022f, -0.02f)
-    quadraticTo(-0.012f, -0.46f, -0.005f, -0.78f)
-    lineTo(0.002f, -0.78f)
-    quadraticTo(-0.006f, -0.46f, -0.013f, -0.02f)
+    moveTo(-0.038f, -0.01f)
+    quadraticTo(-0.027f, -0.16f, -0.018f, -0.34f)
+    quadraticTo(-0.013f, -0.56f, -0.005f, -0.78f)
+    lineTo(0.003f, -0.78f)
+    quadraticTo(-0.004f, -0.56f, -0.010f, -0.34f)
+    quadraticTo(-0.019f, -0.16f, -0.027f, -0.01f)
     close()
 }
 
@@ -242,15 +249,37 @@ private class GroveColors(palette: NudgeyPalette) {
     val trunk: Color = lerp(deep, palette.accentSecondary, 0.42f).copy(alpha = 0.92f)
     val trunkHighlight: Color = lerp(palette.accentSecondary, palette.textMid, 0.40f).copy(alpha = 0.30f)
 
+    /**
+     * Opaque, cooler greens for the back of the crown and warmer lime for the
+     * sunlit front. The old translucent fills washed out over the backdrop;
+     * these read as real depth and let the highlights sculpt the canopy.
+     */
     val canopyLayers: List<Color> = listOf(
-        lerp(palette.accentTertiary, deep, 0.42f).copy(alpha = 0.66f),
-        palette.accentSecondary.copy(alpha = 0.58f),
-        lerp(palette.accentSecondary, palette.accentGlow, 0.58f).copy(alpha = 0.42f),
+        lerp(deep, palette.accentTertiary, 0.32f).copy(alpha = 0.98f),
+        lerp(deep, palette.accentSecondary, 0.60f).copy(alpha = 0.98f),
+        lerp(palette.accentSecondary, palette.accentGlow, 0.32f).copy(alpha = 0.97f),
     )
-    val canopyHighlight: Color = lerp(palette.accentGlow, palette.textHigh, 0.30f).copy(alpha = 0.20f)
-    val canopyHaloFar: Color = palette.accentGlow.copy(alpha = 0.025f)
-    val canopyHaloOuter: Color = palette.accentGlow.copy(alpha = 0.035f)
-    val canopyHaloInner: Color = palette.accentGlow.copy(alpha = 0.05f)
+
+    /** Mid-tone lobes on each puff; offset up-left toward the key light. */
+    val canopyLightLayers: List<Color> = listOf(
+        lerp(deep, palette.accentSecondary, 0.54f).copy(alpha = 0.86f),
+        lerp(palette.accentSecondary, palette.accentGlow, 0.20f).copy(alpha = 0.84f),
+        lerp(palette.accentGlow, palette.textHigh, 0.30f).copy(alpha = 0.68f),
+    )
+
+    /** Small, bright leaf catches along the top of the front layer. */
+    val canopyRimLayers: List<Color> = listOf(
+        lerp(palette.accentSecondary, palette.accentGlow, 0.40f).copy(alpha = 0.42f),
+        lerp(palette.accentGlow, palette.textHigh, 0.22f).copy(alpha = 0.46f),
+        lerp(palette.accentGlow, palette.textHigh, 0.52f).copy(alpha = 0.58f),
+    )
+
+    /** Deep silhouette that keeps the crown separate from the backdrop. */
+    val canopyShadow: Color = lerp(deep, Color.Black, 0.30f).copy(alpha = 0.62f)
+
+    val canopyHaloFar: Color = palette.accentGlow.copy(alpha = 0.030f)
+    val canopyHaloOuter: Color = palette.accentGlow.copy(alpha = 0.055f)
+    val canopyHaloInner: Color = palette.accentGlow.copy(alpha = 0.095f)
 
     val blossomPetal: Color = lerp(palette.textHigh, palette.accentGlow, 0.32f).copy(alpha = 0.84f)
     val blossomCore: Color = palette.accentTertiary.copy(alpha = 0.90f)
@@ -462,12 +491,40 @@ private fun groveHillPath(baseY: Float, amplitude: Float, phase: Float): Path = 
  * @param fraction progress from 0 to 1 **within** [stageIndex] — 0 at that
  * stage's threshold and 1 at the next unlock. It is not the level fraction:
  * this composable adds [stageIndex] itself to build the growth axis.
- * @param stageIndex current grove stage, 0..3.
+ * @param stageIndex current grove stage, 0..4.
  *
  * Decorative only. The caller owns the single ambient loop and passes it in;
  * under reduced motion or low-RAM the art stops reading the phase and stays
  * static without registering another transition.
  */
+/** Full-bleed version of the grove for the living Progress hero. */
+@Composable
+internal fun LivingGroveCanvas(
+    fraction: Float,
+    stageIndex: Int,
+    phase: State<Float>,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val scene = remember(stageIndex) { buildGroveScene(stageIndex, hero = true) }
+    val colors = remember(palette) { GroveColors(palette) }
+    Canvas(modifier = modifier) {
+        scale(
+            scaleX = 1.85f,
+            scaleY = 1.85f,
+            pivot = Offset(size.width / 2f, size.height * 0.82f),
+        ) {
+            drawGroveHero(
+                scene = scene,
+                colors = colors,
+                fraction = fraction,
+                stageIndex = stageIndex,
+                phase = phase.value,
+            )
+        }
+    }
+}
+
 @Composable
 internal fun GroveHero(
     fraction: Float,
@@ -702,43 +759,115 @@ private fun DrawScope.drawGroveTree(
     }
 
     if (!silhouette) {
+        val glowCenter = Offset(baseX, topY + treeHeight * 0.26f)
+        val glowRadius = treeWidth * 0.74f
         drawCircle(
-            color = colors.canopyHaloFar,
-            radius = treeWidth * 0.62f,
-            center = Offset(baseX, topY + treeHeight * 0.30f),
-        )
-        drawCircle(
-            color = colors.canopyHaloOuter,
-            radius = treeWidth * 0.56f,
-            center = Offset(baseX, topY + treeHeight * 0.30f),
-        )
-        drawCircle(
-            color = colors.canopyHaloInner,
-            radius = treeWidth * 0.46f,
-            center = Offset(baseX, topY + treeHeight * 0.30f),
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    colors.canopyHaloInner,
+                    colors.canopyHaloOuter,
+                    colors.canopyHaloFar,
+                    Color.Transparent,
+                ),
+                center = glowCenter,
+                radius = glowRadius,
+            ),
+            radius = glowRadius,
+            center = glowCenter,
         )
     }
 
-    scene.canopyLayers.forEachIndexed { layer, clusters ->
-        val color = if (silhouette) colors.silhouette else colors.canopyLayers[layer]
+    if (silhouette) {
+        scene.canopyLayers.forEach { clusters ->
+            clusters.forEach { cluster ->
+                val reveal = growthReveal(g, cluster.revealAt)
+                if (reveal > 0.01f) {
+                    val x = left + cluster.x * treeWidth
+                    val y = topY + cluster.y * treeHeight
+                    val radius = treeMin * cluster.radius * reveal
+                    drawCircle(colors.silhouette, radius, Offset(x, y))
+                }
+            }
+        }
+        return
+    }
+
+    // One silhouette pass behind every layer. Drawing the shadow per layer
+    // left dark rings around each puff and made the crown read as bubbles.
+    scene.canopyLayers.forEach { clusters ->
         clusters.forEach { cluster ->
             val reveal = growthReveal(g, cluster.revealAt)
             if (reveal > 0.01f) {
-                val sway = if (silhouette) {
-                    0f
-                } else {
-                    sin(wave + cluster.swayPhase) * cluster.sway * treeWidth
-                }
+                val sway = sin(wave + cluster.swayPhase) * cluster.sway * treeWidth
+                val x = left + cluster.x * treeWidth + sway
+                val y = topY + cluster.y * treeHeight
+                val radius = treeMin * cluster.radius * reveal
+                drawCircle(
+                    color = colors.canopyShadow,
+                    radius = radius * 1.08f,
+                    center = Offset(x, y + radius * 0.10f),
+                )
+            }
+        }
+    }
+
+    scene.canopyLayers.forEachIndexed { layer, clusters ->
+        val color = colors.canopyLayers[layer]
+        val light = colors.canopyLightLayers[layer]
+        val rim = colors.canopyRimLayers[layer]
+        clusters.forEach { cluster ->
+            val reveal = growthReveal(g, cluster.revealAt)
+            if (reveal > 0.01f) {
+                val sway = sin(wave + cluster.swayPhase) * cluster.sway * treeWidth
                 val x = left + cluster.x * treeWidth + sway
                 val y = topY + cluster.y * treeHeight
                 val radius = treeMin * cluster.radius * reveal
                 drawCircle(color = color, radius = radius, center = Offset(x, y))
-                if (!silhouette) {
-                    drawCircle(
-                        color = colors.canopyHighlight,
-                        radius = radius * 0.44f,
-                        center = Offset(x - radius * 0.22f, y - radius * 0.26f),
-                    )
+                // Two offset lobes and a small rim catch read as one leafy
+                // puff lit from the upper left, matching the light shafts.
+                drawCircle(
+                    color = light,
+                    radius = radius * 0.68f,
+                    center = Offset(x - radius * 0.28f, y - radius * 0.22f),
+                )
+                drawCircle(
+                    color = rim,
+                    radius = radius * 0.30f,
+                    center = Offset(x - radius * 0.38f, y - radius * 0.38f),
+                )
+                // Leaf tips only on the outer clusters break the circular
+                // silhouette; interior puffs stay smooth so the crown reads
+                // as one mass rather than a cluster of sunflowers.
+                val edgeX = cluster.x - 0.5f
+                val edgeY = (cluster.y - 0.30f) * 1.4f
+                if (sqrt(edgeX * edgeX + edgeY * edgeY) > 0.17f) {
+                    repeat(3) { leafIndex ->
+                        val angle = cluster.swayPhase + leafIndex * 2.094f
+                        val leafX = x + cos(angle) * radius * 0.80f
+                        val leafY = y + sin(angle) * radius * 0.58f
+                        translate(leafX, leafY) {
+                            rotate(angle * 57.2958f, pivot = Offset.Zero) {
+                                scale(radius * 0.46f, radius * 0.46f, pivot = Offset.Zero) {
+                                    drawPath(
+                                        groveUnitLeaf,
+                                        if (leafIndex % 2 == 0) color else light,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (layer == 2) {
+                    repeat(3) { speck ->
+                        val angle = cluster.swayPhase + speck * 2.094f
+                        val sx = x + cos(angle) * radius * 0.68f
+                        val sy = y + sin(angle) * radius * 0.50f
+                        drawOval(
+                            color = if (speck == 1) light else rim,
+                            topLeft = Offset(sx - radius * 0.10f, sy - radius * 0.06f),
+                            size = Size(radius * 0.20f, radius * 0.12f),
+                        )
+                    }
                 }
             }
         }

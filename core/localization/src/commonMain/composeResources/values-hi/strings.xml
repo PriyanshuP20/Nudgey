@@ -806,6 +806,51 @@
 
     <!-- Progress -->
     <string name="progress_title">प्रगति</string>
+    <string name="progress_ecosystem_title">आपकी प्रगति</string>
+    <string name="progress_ecosystem_eyebrow_grove">आपका जीवित ग्रोव</string>
+    <string name="progress_ecosystem_eyebrow_reef">आपकी जीवित रीफ</string>
+    <string name="progress_ecosystem_sessions">%1$d / %2$d सेशन</string>
+    <plurals name="progress_ecosystem_next_remaining">
+        <item quantity="one">%2$s तक %1$d सत्र</item>
+        <item quantity="other">%2$s तक %1$d सत्र</item>
+    </plurals>
+    <string name="progress_ecosystem_stage_seedling_desc">एक शांत शुरुआत। आपकी दुनिया जड़ें पकड़ रही है।</string>
+    <string name="progress_ecosystem_stage_growing_desc">नई पत्तियों वाला एक युवा पेड़ और उसके आसपास थोड़ी और जान।</string>
+    <string name="progress_ecosystem_stage_flourishing_desc">घना पत्तों का छज्जा, फूल और तितलियाँ।</string>
+    <string name="progress_ecosystem_stage_blooming_desc">पानी, पक्षियों और जुगनुओं वाली एक परिपक्व दुनिया।</string>
+    <string name="progress_ecosystem_stage_rooted_desc">पूरी तरह बढ़ा हुआ एक शांत आश्रय।</string>
+    <string name="progress_ecosystem_reef_stage_coral_desc">एक छोटा मूंगा अपनी जगह बनाने लगता है।</string>
+    <string name="progress_ecosystem_reef_stage_jellyfish_desc">तैरते जेलीफ़िश आपकी रीफ़ में पहली हलचल लाते हैं।</string>
+    <string name="progress_ecosystem_reef_stage_manta_desc">एक मांता खुले पानी में ग्लाइड करता है।</string>
+    <string name="progress_ecosystem_reef_stage_turtle_desc">एक समुद्री कछुआ आपके अभयारण्य को अपना घर बनाता है।</string>
+    <string name="progress_ecosystem_next_title">आगे कुछ बढ़ रहा है</string>
+    <string name="progress_ecosystem_next_body">आते रहें; आपकी दुनिया बदल रही है।</string>
+    <string name="progress_ecosystem_week_title_grove">इस सप्ताह आपके ग्रोव में</string>
+    <string name="progress_ecosystem_week_title_reef">इस सप्ताह आपकी रीफ में</string>
+    <string name="progress_ecosystem_week_sessions">सेशन</string>
+    <string name="progress_ecosystem_week_active_days">सक्रिय दिन</string>
+    <string name="progress_ecosystem_week_focus">फ़ोकस समय</string>
+    <plurals name="progress_ecosystem_week_more">
+        <item quantity="one">पिछले सप्ताह से %1$d अधिक सत्र पूरा किया।</item>
+        <item quantity="other">पिछले सप्ताह से %1$d अधिक सत्र पूरे किए।</item>
+    </plurals>
+    <string name="progress_ecosystem_week_fewer">पिछले सप्ताह से शांत सप्ताह — यह भी लय का हिस्सा है।</string>
+    <plurals name="progress_ecosystem_week_first">
+        <item quantity="one">एक नया सप्ताह, जिसमें %1$d सत्र पहले से बढ़ रहा है।</item>
+        <item quantity="other">एक नया सप्ताह, जिसमें %1$d सत्र पहले से बढ़ रहे हैं।</item>
+    </plurals>
+    <plurals name="progress_ecosystem_week_days_sentence">
+        <item quantity="one">इस सप्ताह आप %1$d अलग दिन आए।</item>
+        <item quantity="other">इस सप्ताह आप %1$d अलग दिनों में आए।</item>
+    </plurals>
+    <string name="progress_ecosystem_week_empty_title">आपकी दुनिया प्रतीक्षा में है</string>
+    <string name="progress_ecosystem_week_empty_body">शुरुआत के लिए एक फ़ोकस सेशन काफी है।</string>
+    <string name="progress_ecosystem_field_notes">फ़ील्ड नोट्स</string>
+    <string name="progress_ecosystem_field_notes_body">चार्ट, इतिहास और आपके सप्ताह का विवरण।</string>
+    <string name="progress_ecosystem_field_notes_hint">विवरण देखने के लिए किसी व्यू पर टैप करें।</string>
+    <string name="progress_ecosystem_new_stage_title">आपकी दुनिया बदल गई</string>
+    <string name="progress_ecosystem_new_stage_body">%1$s अब आपकी दुनिया का हिस्सा है।</string>
+    <string name="progress_ecosystem_continue">जारी रखें</string>
     <string name="progress_subtitle">छोटे कदम। एक शांत, उज्ज्वल आप।</string>
     <string name="progress_range_this_week">इस हफ़्ते</string>
     <string name="progress_range_last_week">पिछला हफ़्ता</string>
