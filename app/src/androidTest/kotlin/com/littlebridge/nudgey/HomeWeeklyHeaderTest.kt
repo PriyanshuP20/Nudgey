@@ -1,9 +1,12 @@
 package com.littlebridge.nudgey
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -39,7 +42,47 @@ class HomeWeeklyHeaderTest {
             }
         }
         composeRule.onNodeWithTag("home_week_progress").assertIsDisplayed()
-        composeRule.onNodeWithText("2 of 3 sessions").assertIsDisplayed()
+        composeRule.onNodeWithText("This week: 2 of 3 sessions").assertIsDisplayed()
+    }
+
+    @Test
+    fun weeklyStripShowsZeroAndCompleteStates() {
+        var sessionsThisWeek by mutableStateOf(0)
+        composeRule.setContent {
+            AppTheme(ThemeChoice.FOREST) {
+                HomeScreen(
+                    dateLabel = "SATURDAY, DEC 5",
+                    greeting = "Good morning",
+                    sessionsThisWeek = sessionsThisWeek,
+                    weeklyTarget = 3,
+                )
+            }
+        }
+        composeRule.onNodeWithText("This week: 0 of 3 sessions").assertIsDisplayed()
+
+        composeRule.runOnIdle { sessionsThisWeek = 3 }
+        composeRule.onNodeWithText("This week’s goal complete").assertIsDisplayed()
+    }
+
+    @Test
+    fun weeklyStripRemainsVisibleAtTwoHundredPercentFont() {
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, fontScale = 2f),
+            ) {
+                AppTheme(ThemeChoice.FOREST) {
+                    HomeScreen(
+                        dateLabel = "SATURDAY, DEC 5",
+                        greeting = "Good morning",
+                        sessionsThisWeek = 2,
+                        weeklyTarget = 3,
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("home_week_progress").assertIsDisplayed()
+        composeRule.onNodeWithText("This week: 2 of 3 sessions").assertIsDisplayed()
     }
 
     @Test

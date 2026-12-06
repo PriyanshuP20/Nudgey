@@ -1152,7 +1152,7 @@ private fun TrophyRow(entry: MissionHistoryEntry) {
                 text = missionTitle(entry.definition),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = palette.textHigh,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(

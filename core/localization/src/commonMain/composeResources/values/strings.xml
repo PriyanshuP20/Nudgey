@@ -175,7 +175,7 @@
     <string name="theme_fire_settings_tune">Tune your fire</string>
     <string name="theme_fire_streak_desc">Each focused day keeps your ember alive.</string>
     <string name="theme_fire_report_title">Weekly ember report</string>
-    <string name="theme_fire_report_subtitle">This week\'s fire at a glance.</string>
+    <string name="theme_fire_report_subtitle">This week’s fire at a glance.</string>
     <string name="theme_fire_report_stage">Ember</string>
     <string name="theme_fire_report_share_body">I focused for %1$s across %2$d sessions this week. Best window: %3$s. Top activity: %4$s. %5$d-day streak. Ember: Level %6$d · %7$s. #Nudgey</string>
     <string name="theme_fire_mood_low">Low ember today</string>
@@ -259,8 +259,8 @@
     <string name="home_chip_calmer">A calmer you</string>
     <string name="home_focus_time_today">Focus time today</string>
     <string name="home_current_streak">Current streak</string>
-    <string name="home_week_progress">%1$d of %2$d sessions</string>
-    <string name="home_week_complete">Week complete</string>
+    <string name="home_week_progress">This week: %1$d of %2$d sessions</string>
+    <string name="home_week_complete">This week’s goal complete</string>
     <string name="home_minutes_value">%1$d min</string>
     <plurals name="home_days_value">
         <item quantity="one">%1$d day</item>
@@ -814,7 +814,7 @@
     <string name="missions_subtitle">Small steps. Big progress.</string>
     <string name="missions_help">How missions work</string>
     <string name="missions_help_title">How missions work</string>
-    <string name="missions_help_body">Complete missions by focusing, building streaks, and tending to healthy habits. XP is awarded once per mission cycle and stays with you as your level grows.</string>
+    <string name="missions_help_body">Complete missions by focusing, building streaks, and tending to healthy habits. Focus and activity missions award XP once per cycle; self-check missions do not award XP.</string>
     <string name="missions_level_format">Level %1$d · %2$s</string>
     <string name="missions_xp_format">%1$d / %2$d XP</string>
     <string name="missions_reward_xp">+%1$d XP</string>
@@ -845,7 +845,7 @@
     <string name="missions_start_focus">Start Focus</string>
     <string name="missions_mark_done">Mark as done</string>
     <string name="missions_need_focus">Complete a focus session first, then confirm this habit.</string>
-    <string name="missions_manual_note">This is a self-check. XP is awarded once per day after a completed focus session.</string>
+    <string name="missions_manual_note">This is a self-check. It helps you notice the habit and does not award XP.</string>
     <string name="missions_progress_title">Progress</string>
     <string name="missions_what_to_do">What to do</string>
     <string name="missions_why_title">Why it matters?</string>

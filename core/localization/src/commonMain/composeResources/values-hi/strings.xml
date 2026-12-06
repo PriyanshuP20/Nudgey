@@ -216,8 +216,8 @@
     <string name="home_chip_calmer">थोड़ा शांत आप</string>
     <string name="home_focus_time_today">आज का फ़ोकस समय</string>
     <string name="home_current_streak">मौजूदा स्ट्रीक</string>
-    <string name="home_week_progress">%2$d में से %1$d सेशन</string>
-    <string name="home_week_complete">सप्ताह पूरा</string>
+    <string name="home_week_progress">इस सप्ताह: %2$d में से %1$d सेशन</string>
+    <string name="home_week_complete">इस सप्ताह का लक्ष्य पूरा</string>
     <string name="home_minutes_value">%1$d मिनट</string>
     <plurals name="home_days_value">
         <item quantity="one">%1$d दिन</item>
@@ -731,7 +731,7 @@
     <string name="missions_subtitle">छोटे कदम। बड़ी प्रगति।</string>
     <string name="missions_help">मिशन कैसे काम करते हैं</string>
     <string name="missions_help_title">मिशन कैसे काम करते हैं</string>
-    <string name="missions_help_body">फ़ोकस करके, लय बनाकर और अच्छी आदतें अपनाकर मिशन पूरे करें। हर चक्र में XP एक बार मिलता है और आपके स्तर के साथ जुड़ा रहता है।</string>
+    <string name="missions_help_body">फ़ोकस करके, लय बनाकर और अच्छी आदतें अपनाकर मिशन पूरे करें। फ़ोकस और गतिविधि मिशन हर चक्र में एक बार XP देते हैं; स्व-जाँच मिशन XP नहीं देते।</string>
     <string name="missions_level_format">स्तर %1$d · %2$s</string>
     <string name="missions_xp_format">%1$d / %2$d XP</string>
     <string name="missions_reward_xp">+%1$d XP</string>
@@ -760,7 +760,7 @@
     <string name="missions_start_focus">फ़ोकस शुरू करें</string>
     <string name="missions_mark_done">पूर्ण करें</string>
     <string name="missions_need_focus">पहले एक फ़ोकस सेशन पूरा करें, फिर इस आदत की पुष्टि करें।</string>
-    <string name="missions_manual_note">यह स्व-जाँच है। फ़ोकस सेशन पूरा होने के बाद दिन में एक बार XP मिलता है।</string>
+    <string name="missions_manual_note">यह स्व-जाँच है। यह आदत पर ध्यान देने में मदद करती है और इससे XP नहीं मिलता।</string>
     <string name="missions_progress_title">प्रगति</string>
     <string name="missions_what_to_do">क्या करें</string>
     <string name="missions_why_title">यह क्यों महत्वपूर्ण है?</string>

@@ -216,8 +216,8 @@
     <string name="home_chip_calmer">Un tú más tranquilo</string>
     <string name="home_focus_time_today">Tiempo de enfoque hoy</string>
     <string name="home_current_streak">Racha actual</string>
-    <string name="home_week_progress">%1$d de %2$d sesiones</string>
-    <string name="home_week_complete">Semana completa</string>
+    <string name="home_week_progress">Esta semana: %1$d de %2$d sesiones</string>
+    <string name="home_week_complete">Objetivo semanal completado</string>
     <string name="home_minutes_value">%1$d min</string>
     <plurals name="home_days_value">
         <item quantity="one">%1$d día</item>
@@ -731,7 +731,7 @@
     <string name="missions_subtitle">Pequeños pasos. Gran progreso.</string>
     <string name="missions_help">Cómo funcionan las misiones</string>
     <string name="missions_help_title">Cómo funcionan las misiones</string>
-    <string name="missions_help_body">Completa misiones enfocándote, creando rachas y cuidando hábitos saludables. El XP se otorga una vez por ciclo y se conserva mientras subes de nivel.</string>
+    <string name="missions_help_body">Completa misiones enfocándote, creando rachas y cuidando hábitos saludables. Las misiones de enfoque y actividad otorgan XP una vez por ciclo; las autoverificaciones no otorgan XP.</string>
     <string name="missions_level_format">Nivel %1$d · %2$s</string>
     <string name="missions_xp_format">%1$d / %2$d XP</string>
     <string name="missions_reward_xp">+%1$d XP</string>
@@ -760,7 +760,7 @@
     <string name="missions_start_focus">Empezar enfoque</string>
     <string name="missions_mark_done">Marcar como hecho</string>
     <string name="missions_need_focus">Completa primero una sesión de enfoque y luego confirma este hábito.</string>
-    <string name="missions_manual_note">Esta es una autoverificación. El XP se otorga una vez al día tras completar una sesión.</string>
+    <string name="missions_manual_note">Esta es una autoverificación. Te ayuda a notar el hábito y no otorga XP.</string>
     <string name="missions_progress_title">Progreso</string>
     <string name="missions_what_to_do">Qué hacer</string>
     <string name="missions_why_title">¿Por qué importa?</string>

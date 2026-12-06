@@ -475,7 +475,7 @@ internal fun WeeklyQuestStrip(
                 )
                 Text(
                     text = stringResource(Res.string.progress_metric_current_streak),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                     color = semantic.textMuted,
                 )
             }
@@ -491,7 +491,7 @@ internal fun WeeklyQuestStrip(
                 )
                 Text(
                     text = stringResource(Res.string.progress_metric_weekly_goals),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                     color = semantic.textMuted,
                 )
             }

@@ -31,10 +31,11 @@ internal fun homePlan(
         activities = activities,
     )
     val preferred = recommended.activity
+    val base = if (mood == null) activities else personalizeFeaturedActivities(activities, mood)
     val ordered = if (preferred == null) {
-        if (mood == null) activities else personalizeFeaturedActivities(activities, mood)
+        base
     } else {
-        listOf(preferred) + activities.filterNot { it.id == preferred.id }
+        listOf(preferred) + base.filterNot { it.id == preferred.id }
     }
     return HomePlan(
         focusMinutes = plannedFocusMinutes(goal, fallbackMinutes),
