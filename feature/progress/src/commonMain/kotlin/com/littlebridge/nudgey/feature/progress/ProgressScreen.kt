@@ -2,6 +2,12 @@ package com.littlebridge.nudgey.feature.progress
 
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,10 +34,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,18 +53,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.progress.EcosystemCelebrationStore
 import com.littlebridge.nudgey.localization.*
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
@@ -84,8 +99,59 @@ fun ProgressScreen(
     val tabScrollStates = ProgressTab.entries.associateWith { tab ->
         rememberSaveable(tab.name, saver = ScrollState.Saver) { ScrollState(0) }
     }
+    val variant = ecosystemVariantFor(nudgeyTheme().id)
+    // The living ecosystem keeps one scroll position across Field Notes tabs:
+    // the world, hero and week stay in place while the analytics below change.
+    val ecosystemScrollState = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
+    val celebrationStore = koinInject<EcosystemCelebrationStore>()
+    var showFieldNotes by rememberSaveable { mutableStateOf(false) }
+    var celebrationStage by rememberSaveable { mutableStateOf<Int?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    val reduceMotion = rememberReduceMotion()
+    val lowRam = LocalNudgeyLowRam.current
+    val ecosystemAnimate = variant != null &&
+        lifecycleState.isAtLeast(Lifecycle.State.RESUMED) &&
+        !reduceMotion &&
+        !lowRam
+    val ecosystemPhase: State<Float> = if (ecosystemAnimate) {
+        rememberInfiniteTransition(label = "progressEcosystem").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = NudgeyMotion.Ambient.SlowDrift,
+                    easing = NudgeyMotion.Linear,
+                ),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "progressEcosystemPhase",
+        )
+    } else {
+        rememberUpdatedState(0.32f)
+    }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
+    LaunchedEffect(state.loaded, state.overview.treeStage, variant) {
+        if (variant == null || !state.loaded) return@LaunchedEffect
+        val currentStage = state.overview.treeStage.ordinal
+        val lastCelebrated = celebrationStore.lastCelebratedStage()
+        if (lastCelebrated == null) {
+            // Existing users adopting this screen must not be celebrated
+            // retroactively; new users start at stage zero.
+            celebrationStore.setLastCelebratedStage(currentStage)
+        } else {
+            val earned = newlyEarnedEcosystemStage(lastCelebrated, currentStage)
+            if (earned != null) {
+                celebrationStore.setLastCelebratedStage(earned)
+                celebrationStage = earned
+            } else if (currentStage < lastCelebrated) {
+                // The history was wiped or reset; re-earning this stage later
+                // must be allowed to celebrate again.
+                celebrationStore.setLastCelebratedStage(currentStage)
+            }
+        }
+    }
     LaunchedEffect(state.loaded, state.streak.longestStreak) {
         if (!state.loaded) return@LaunchedEffect
         val longest = state.streak.longestStreak
@@ -109,7 +175,10 @@ fun ProgressScreen(
         val destination = deepLinkDestination ?: return@LaunchedEffect
         if (!state.loaded) return@LaunchedEffect
         when (destination) {
-            ProgressDeepLink.STREAK -> viewModel.selectTab(ProgressTab.STREAK)
+            ProgressDeepLink.STREAK -> {
+                viewModel.selectTab(ProgressTab.STREAK)
+                showFieldNotes = true
+            }
             ProgressDeepLink.GARDEN -> overlay = ProgressOverlay.Garden
         }
         onDeepLinkHandled()
@@ -123,95 +192,130 @@ fun ProgressScreen(
         !state.loaded -> ProgressLoading(bottomPadding = contentBottomPadding)
         else -> ProgressPage(
             bottomPadding = contentBottomPadding,
-            scrollState = tabScrollStates.getValue(state.selectedTab),
+            scrollState = if (variant != null) {
+                ecosystemScrollState
+            } else {
+                tabScrollStates.getValue(state.selectedTab)
+            },
             isRefreshing = state.refreshing,
             onRefresh = viewModel::refreshFromPull,
             modifier = modifier,
         ) {
-            val wide = LocalWideContent.current
-            ProgressCanopyHeader(
-                rangeLabel = progressRangeLabel(state.dateRange),
-                onRangeClick = { overlay = ProgressOverlay.DateRange },
-                treeLevel = state.overview.treeLevel,
-                treeStage = state.overview.treeStage,
-                treeSessions = state.overview.treeSessions,
-                treeTargetSessions = state.overview.treeTargetSessions,
-            )
-            TodayQuestStrip(
-                streakDays = state.streak.currentStreak,
-                dailyCurrent = state.goals.dailyCurrent,
-                dailyTarget = state.goals.dailyTarget,
-                modifier = Modifier.padding(
-                    start = NudgeySpacing.Large,
-                    end = NudgeySpacing.Large,
-                    bottom = NudgeySpacing.Medium,
-                ),
-            )
-            if (milestoneBannerDays > 0) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                        .background(nudgeySemanticColors().lime.copy(alpha = 0.12f))
-                        .border(
-                            1.dp,
-                            nudgeySemanticColors().lime.copy(alpha = 0.38f),
-                            RoundedCornerShape(NudgeyRadius.Medium),
-                        )
-                        .padding(NudgeySpacing.Large),
-                ) {
-                    Text(
-                        text = stringResource(Res.string.streak_milestone_banner, milestoneBannerDays),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = nudgeySemanticColors().text,
-                    )
-                }
-                Spacer(modifier = Modifier.padding(top = NudgeySpacing.Medium))
-            }
-            Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large)) {
-                ProgressTabs(
-                    selected = state.selectedTab,
-                    onSelect = viewModel::selectTab,
-                )
-                Spacer(modifier = Modifier.padding(top = NudgeySpacing.Large))
-                when (state.selectedTab) {
-                    ProgressTab.OVERVIEW -> ProgressOverviewTab(
-                        state = state,
-                        onChartMode = viewModel::setOverviewChartMode,
-                        onSelectTab = viewModel::selectTab,
-                        onOpenProfile = onOpenProfile,
-                        onShareReport = onShareReport,
-                        onOpenGarden = { overlay = ProgressOverlay.Garden },
-                        onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
-                        onStartFocus = onStartFocus,
-                        wide = wide,
-                    )
-                    ProgressTab.FOCUS_TIME -> ProgressFocusTab(
-                        state = state,
-                        onChartMode = viewModel::setFocusChartMode,
-                        onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
-                        wide = wide,
-                    )
-                    ProgressTab.STREAK -> ProgressStreakTab(
-                        state = state,
+            if (variant != null) {
+                ProgressEcosystemContent(
+                    state = state,
+                    variant = variant,
+                    phase = ecosystemPhase,
+                    showFieldNotes = showFieldNotes,
+                    onShowFieldNotes = { showFieldNotes = it },
+                    rangeLabel = progressRangeLabel(state.dateRange),
+                    onRangeClick = { overlay = ProgressOverlay.DateRange },
+                    onSelectTab = viewModel::selectTab,
+                    analytics = ProgressAnalyticsActions(
+                        onOverviewChartMode = viewModel::setOverviewChartMode,
+                        onFocusChartMode = viewModel::setFocusChartMode,
                         onPreviousMonth = viewModel::previousCalendarMonth,
                         onNextMonth = viewModel::nextCalendarMonth,
-                        onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
                         onMilestones = { overlay = ProgressOverlay.Milestones },
-                        onStartFocus = onStartFocus,
                         onCurrentMonth = viewModel::showCurrentMonth,
                         onMonthClick = { overlay = ProgressOverlay.MonthPicker },
-                        wide = wide,
-                    )
-                    ProgressTab.GOALS -> ProgressGoalsTab(
-                        state = state,
-                        onGoalListRange = viewModel::setGoalListRange,
                         onManageGoals = { overlay = ProgressOverlay.ManageGoals },
                         onGoalClick = { item -> overlay = ProgressOverlay.GoalDetails(item) },
-                        wide = wide,
-                    )
+                        onGoalListRange = viewModel::setGoalListRange,
+                    ),
+                    onOpenGarden = { overlay = ProgressOverlay.Garden },
+                    onShareReport = onShareReport,
+                    onOpenProfile = onOpenProfile,
+                    onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                    onStartFocus = onStartFocus,
+                    milestoneBannerDays = milestoneBannerDays,
+                )
+            } else {
+                val wide = LocalWideContent.current
+                ProgressCanopyHeader(
+                    rangeLabel = progressRangeLabel(state.dateRange),
+                    onRangeClick = { overlay = ProgressOverlay.DateRange },
+                    treeLevel = state.overview.treeLevel,
+                    treeStage = state.overview.treeStage,
+                    treeSessions = state.overview.treeSessions,
+                    treeTargetSessions = state.overview.treeTargetSessions,
+                )
+                WeeklyQuestStrip(
+                    streakDays = state.streak.currentStreak,
+                    weeklyCurrent = state.goals.weeklyCurrent,
+                    weeklyTarget = state.goals.weeklyTarget,
+                    modifier = Modifier.padding(
+                        start = NudgeySpacing.Large,
+                        end = NudgeySpacing.Large,
+                        bottom = NudgeySpacing.Medium,
+                    ),
+                )
+                if (milestoneBannerDays > 0) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(NudgeyRadius.Medium))
+                            .background(nudgeySemanticColors().lime.copy(alpha = 0.12f))
+                            .border(
+                                1.dp,
+                                nudgeySemanticColors().lime.copy(alpha = 0.38f),
+                                RoundedCornerShape(NudgeyRadius.Medium),
+                            )
+                            .padding(NudgeySpacing.Large),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.streak_milestone_banner, milestoneBannerDays),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = nudgeySemanticColors().text,
+                        )
+                    }
+                    Spacer(modifier = Modifier.padding(top = NudgeySpacing.Medium))
                 }
-                Spacer(modifier = Modifier.padding(top = NudgeySpacing.XXLarge))
+                Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large)) {
+                    ProgressTabs(
+                        selected = state.selectedTab,
+                        onSelect = viewModel::selectTab,
+                    )
+                    Spacer(modifier = Modifier.padding(top = NudgeySpacing.Large))
+                    when (state.selectedTab) {
+                        ProgressTab.OVERVIEW -> ProgressOverviewTab(
+                            state = state,
+                            onChartMode = viewModel::setOverviewChartMode,
+                            onSelectTab = viewModel::selectTab,
+                            onOpenProfile = onOpenProfile,
+                            onShareReport = onShareReport,
+                            onOpenGarden = { overlay = ProgressOverlay.Garden },
+                            onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                            onStartFocus = onStartFocus,
+                            wide = wide,
+                        )
+                        ProgressTab.FOCUS_TIME -> ProgressFocusTab(
+                            state = state,
+                            onChartMode = viewModel::setFocusChartMode,
+                            onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                            wide = wide,
+                        )
+                        ProgressTab.STREAK -> ProgressStreakTab(
+                            state = state,
+                            onPreviousMonth = viewModel::previousCalendarMonth,
+                            onNextMonth = viewModel::nextCalendarMonth,
+                            onInfo = { title, body -> overlay = ProgressOverlay.Info(title, body) },
+                            onMilestones = { overlay = ProgressOverlay.Milestones },
+                            onStartFocus = onStartFocus,
+                            onCurrentMonth = viewModel::showCurrentMonth,
+                            onMonthClick = { overlay = ProgressOverlay.MonthPicker },
+                            wide = wide,
+                        )
+                        ProgressTab.GOALS -> ProgressGoalsTab(
+                            state = state,
+                            onGoalListRange = viewModel::setGoalListRange,
+                            onManageGoals = { overlay = ProgressOverlay.ManageGoals },
+                            onGoalClick = { item -> overlay = ProgressOverlay.GoalDetails(item) },
+                            wide = wide,
+                        )
+                    }
+                    Spacer(modifier = Modifier.padding(top = NudgeySpacing.XXLarge))
+                }
             }
         }
     }
@@ -264,6 +368,16 @@ fun ProgressScreen(
             },
         )
         null -> Unit
+    }
+
+    val celebrateStage = celebrationStage
+    val ecosystem = variant
+    if (celebrateStage != null && ecosystem != null) {
+        EcosystemStageCelebration(
+            variant = ecosystem,
+            stageOrdinal = celebrateStage,
+            onDismiss = { celebrationStage = null },
+        )
     }
 }
 

@@ -76,8 +76,9 @@ class MissionService(
                 )
             }
 
+            val rewardXp = definition.rewardXp
             val inserted = repository.insertClaim(
-                connection, userId, missionId, periodKey, timezone, definition.rewardXp,
+                connection, userId, missionId, periodKey, timezone, rewardXp,
             )
             if (!inserted) {
                 val prior = repository.existingClaim(connection, userId, missionId, periodKey)
@@ -95,9 +96,15 @@ class MissionService(
                 error("mission claim disappeared after conflict")
             }
             val locked = repository.balance(connection, userId, forUpdate = true)
-            val nextBalance = locked.balance + definition.rewardXp
-            repository.setBalance(connection, userId, nextBalance)
-            repository.insertLedger(connection, userId, missionId, periodKey, definition.rewardXp, nextBalance)
+            val nextBalance = if (rewardXp > 0) {
+                val updated = locked.balance + rewardXp
+                repository.setBalance(connection, userId, updated)
+                repository.insertLedger(connection, userId, missionId, periodKey, rewardXp, updated)
+                updated
+            } else {
+                // Self-check missions are recorded but do not move the XP ledger.
+                locked.balance
+            }
 
             val claimedAt = System.currentTimeMillis()
             feedRepository.append(
@@ -108,7 +115,7 @@ class MissionService(
                     put("missionId", missionId)
                     put("periodKey", periodKey)
                     put("status", "claimed")
-                    put("xpDelta", definition.rewardXp)
+                    put("xpDelta", rewardXp)
                     put("balance", nextBalance)
                     put("claimedAtEpochMillis", claimedAt)
                 },
@@ -117,7 +124,7 @@ class MissionService(
             return ClaimOutcome(
                 status = "claimed",
                 reason = null,
-                xpDelta = definition.rewardXp,
+                xpDelta = rewardXp,
                 balance = nextBalance,
                 missionId = missionId,
                 periodKey = periodKey,
@@ -144,7 +151,11 @@ class MissionService(
         val today = ApiTime.epochDay(occurredAtEpochMillis, zone)
         val todaySessions = repository.focusSessionsOnDay(connection, userId, today)
         return when (definition.id) {
-            "focus_25" -> todaySessions.any { it >= 25 * 60 }
+            // The client enforces the exact 10/15/25-minute onboarding plan.
+            // The server accepts the minimum plan so shorter plans are not
+            // dead-lettered; a modified client cannot gain access to anything
+            // beyond this non-transactional XP surface.
+            "focus_25" -> todaySessions.any { it >= 10 * 60 }
             "short_break", "social_free" -> todaySessions.isNotEmpty()
             "weekly_sessions" -> {
                 val week = ApiTime.isoWeekRange(today)

@@ -299,7 +299,10 @@ fun ActivityCompletionScreen(
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = stringResource(Res.string.activity_growth_line, durationMinutes),
+                    text = stringResource(
+                        nudgeyTheme().copy.completionGrowthLine,
+                        durationMinutes,
+                    ),
                     modifier = Modifier
                         .padding(top = NudgeySpacing.Small)
                         .graphicsLayer {

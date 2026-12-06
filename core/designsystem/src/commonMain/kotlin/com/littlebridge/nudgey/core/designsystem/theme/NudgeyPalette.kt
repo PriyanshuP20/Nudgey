@@ -54,6 +54,17 @@ data class NudgeyPalette(
 
     /** Painted backdrop when a screen has no per-theme image (Tier A). */
     val backdropGradient: List<Color>,
+
+    // --- Identity extensions (defaulted so existing themes are unchanged) ---
+    /** Success state color. Defaults to the accent for the shipped themes. */
+    val success: Color = accent,
+    /**
+     * Stops for primary-action fills. Existing themes stay a one-stop gradient
+     * equal to their solid accent; Ember runs accent → accentSecondary.
+     */
+    val actionGradient: List<Color> = listOf(accent, accent),
+    /** Non-text control boundary; Fire raises this to meet 3:1. */
+    val controlBorder: Color = glassBorderTop,
 )
 
 /** Token set for the floating liquid-glass bottom navigation bar. */
@@ -91,6 +102,7 @@ val FOREST_PALETTE = NudgeyPalette(
     onDanger = ForestNight,
     accentSecondary = GrowthGreen,
     accentTertiary = NudgeyEmerald,
+    success = GrowthGreen,
 
     textHigh = Color.White.copy(alpha = 0.82f),
     textMid = Color.White.copy(alpha = 0.70f),
@@ -302,6 +314,7 @@ val DARK_PALETTE = NudgeyPalette(
     onDanger = Color(0xFF0E0F0E),
     accentSecondary = GrowthGreen,
     accentTertiary = NudgeyEmerald,
+    success = GrowthGreen,
 
     textHigh = Color(0xFFF2F3F2).copy(alpha = 0.90f),
     textMid = Color(0xFFF2F3F2).copy(alpha = 0.70f),
@@ -391,4 +404,61 @@ val OCEAN_PALETTE = NudgeyPalette(
     ),
 
     backdropGradient = listOf(Color(0xFF02121F), Color(0xFF063A4F), Color(0xFF0A5A6E)),
+)
+
+// ---------------------------------------------------------------------------
+// FIRE (Ember) — deep volcanic darkness with molten-orange to amber light.
+// Dark-only identity. Deep ember is reserved for containers and gradient
+// stops; the readable danger token carries error text.
+// ---------------------------------------------------------------------------
+
+val FIRE_PALETTE = NudgeyPalette(
+    accent = EmberAccent,
+    accentInk = EmberGold,
+    onAccent = Color(0xFF1C0B04),
+    accentGlow = Color(0xFFFF8A4C),
+    danger = EmberDanger,
+    onDanger = Color(0xFF1C0B04),
+    accentSecondary = EmberAccentSecondary,
+    accentTertiary = EmberGold,
+    success = EmberSuccess,
+
+    textHigh = EmberTextHigh,
+    textMid = EmberTextMid,
+    textLow = Color(0xFFA99182),
+    textFaint = Color(0xFF957D6F),
+
+    glassTintTop = Color(0xF22B1914),
+    glassTintBottom = Color(0xEE1A0F0C),
+    glassBorderTop = Color(0x33FFD9B8),
+    glassBorderBottom = Color(0x12FF7138),
+    glassSheen = Color(0x12FFE3C4),
+    glassOverlaySolid = Color(0xF21A0F0C),
+
+    screenOverlayTop = Color(0x8A140D0B),
+    screenOverlayMid = Color(0xB31C100C),
+    screenOverlayBottom = Color(0xE6120A08),
+
+    nav = NavPillTokens(
+        barTop = Color(0xD92A1712),
+        barBottom = Color(0xEE160C09),
+        barMid = Color(0xE320120E),
+        borderTop = Color(0xCCFFD9B8),
+        borderBottom = Color(0xCCFF7138),
+        glassHighlight = Color(0x55FFE0B8),
+        glassTint = Color(0x33FF7138),
+        activeIcon = Color(0xFFFFD18A),
+        activeLabel = Color(0xFFFFE9C9),
+        activeBorder = Color(0xFFFF7138),
+        activeFillTop = Color(0xF0421C10),
+        activeFillBottom = Color(0xF52A1008),
+        inactiveIcon = Color(0xFFA98F80),
+        inactiveLabel = Color(0xFFC9B3A3),
+        badge = Color(0xFFFFAA52),
+        glow = Color(0xFFFF7138),
+    ),
+
+    backdropGradient = listOf(Color(0xFF140D0B), Color(0xFF1B0F0B), Color(0xFF2A150E)),
+    actionGradient = listOf(EmberAccent, EmberAccentSecondary),
+    controlBorder = EmberControlBorder,
 )

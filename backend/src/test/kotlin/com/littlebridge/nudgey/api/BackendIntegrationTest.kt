@@ -210,6 +210,42 @@ class BackendIntegrationTest {
     }
 
     @Test
+    fun `plan-aware focus and manual missions use the aligned policy`() {
+        val principal = AuthPrincipal("mission-policy-user", "mission-policy@example.com", true, null, false)
+        val user = services.account.resolveActiveUser(principal)
+        val now = System.currentTimeMillis()
+        val sessionId = UUID.randomUUID().toString()
+
+        val push = services.sync.push(
+            user.id,
+            listOf(
+                SyncOperation(
+                    operationId = UUID.randomUUID().toString(),
+                    type = "FOCUS_SESSION_COMPLETED",
+                    occurredAtEpochMillis = now,
+                    payload = buildJsonObject {
+                        put("sessionId", sessionId)
+                        put("startedAtEpochMillis", now - 600_000)
+                        put("completedAtEpochMillis", now)
+                        put("timezone", "UTC")
+                        put("durationSeconds", 600)
+                    },
+                ),
+            ),
+        ).single()
+        assertEquals("applied", push.status)
+
+        val focusClaim = services.mission.claim(user.id, "focus_25", now, "UTC")
+        assertEquals("claimed", focusClaim.status)
+        assertEquals(50, focusClaim.xpDelta)
+
+        val manualClaim = services.mission.claim(user.id, "short_break", now, "UTC")
+        assertEquals("claimed", manualClaim.status)
+        assertEquals(0, manualClaim.xpDelta)
+        assertEquals(50, services.mission.balance(user.id).xpBalance)
+    }
+
+    @Test
     fun `legacy non-uuid session ids sync and can be tombstoned`() {
         val principal = AuthPrincipal("legacy-ids-user", "legacy@example.com", true, null, false)
         val user = services.account.resolveActiveUser(principal)
@@ -314,9 +350,17 @@ class BackendIntegrationTest {
     @Test
     fun `content endpoints serve seeded revisions`() {
         val bootstrap = services.content.bootstrap()
-        assertEquals(1, bootstrap.revisions.missions)
+        assertEquals(2, bootstrap.revisions.missions)
         val (missions, _) = services.content.missions()
         assertTrue(missions.items.any { it.toString().contains("focus_25") })
+        val weekly = missions.items.first {
+            it["id"]?.jsonPrimitive?.content == "weekly_sessions"
+        }
+        assertEquals("3", weekly["target"]?.jsonPrimitive?.content)
+        val manual = missions.items.first {
+            it["id"]?.jsonPrimitive?.content == "short_break"
+        }
+        assertEquals("0", manual["rewardXp"]?.jsonPrimitive?.content)
         val (activities, _) = services.content.activities(category = "MOVE", energy = null, durationBand = null)
         assertTrue(activities.items.isNotEmpty())
     }

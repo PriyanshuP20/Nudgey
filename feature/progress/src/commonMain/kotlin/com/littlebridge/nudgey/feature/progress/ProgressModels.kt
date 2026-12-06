@@ -114,6 +114,7 @@ internal data class OverviewData(
     val rangeDays: Int = 0,
     val dailyMood: DailyMood? = null,
     val weeklyReport: WeeklyTideReport? = null,
+    val weeklyReflection: WeeklyReflection? = null,
 )
 
 internal enum class FocusBand {
@@ -228,7 +229,7 @@ internal data class GoalCategoryData(
 @Immutable
 internal data class GoalsData(
     val dailyCurrent: Int = 0,
-    val dailyTarget: Int = 2,
+    val dailyTarget: Int = 1,
     val weeklyCurrent: Int = 0,
     val weeklyTarget: Int = 3,
     val monthlyCurrent: Int = 0,

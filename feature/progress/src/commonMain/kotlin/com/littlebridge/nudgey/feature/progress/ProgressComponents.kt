@@ -99,6 +99,7 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
+import com.littlebridge.nudgey.core.designsystem.theme.NudgeyThemeBundle
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemedBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -113,15 +114,14 @@ import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 
 
-@Composable
-internal fun progressGreen(): Color {
-    val theme = nudgeyTheme()
-    return if (theme.id.isOcean || theme.id.isNeutral) {
-        theme.palette.accentSecondary
-    } else {
-        Color(0xFF22C55E) // theme-allow: Forest semantic hue
-    }
+internal fun progressGreenFor(theme: NudgeyThemeBundle): Color = when {
+    theme.id.isFire -> theme.palette.success
+    theme.id.isOcean || theme.id.isNeutral -> theme.palette.accentSecondary
+    else -> Color(0xFF22C55E) // theme-allow: Forest semantic hue
 }
+
+@Composable
+internal fun progressGreen(): Color = progressGreenFor(nudgeyTheme())
 
 internal val ProgressCardShape = RoundedCornerShape(NudgeyRadius.XLarge)
 internal val ProgressTileShape = RoundedCornerShape(NudgeyRadius.Small)
@@ -193,7 +193,10 @@ internal fun ProgressPage(
                 )
             }
         }
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (!nudgeyTheme().id.isFire) {
+            // EmberlandsScene already owns the volcanic ember field.
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
         CompositionLocalProvider(
             LocalProgressGlassBackdrop provides glassBackdrop,
             LocalWideContent provides wide,
@@ -288,7 +291,9 @@ internal fun ProgressTabs(
 ) {
     val labels = ProgressTab.entries.map { it to progressTabLabel(it) }
     val fontScale = LocalDensity.current.fontScale
-    val tabHeight = if (fontScale > 1.15f) 56.dp else 44.dp
+    // 48 dp is the minimum accessible target; the extra 4 dp also gives the
+    // tab label a little more breathing room at normal text.
+    val tabHeight = if (fontScale > 1.15f) 56.dp else 48.dp
     val useGrid = fontScale > 1.4f
     val columns = if (useGrid) 2 else labels.size
     val rows = if (labels.isEmpty()) 1 else (labels.size + columns - 1) / columns

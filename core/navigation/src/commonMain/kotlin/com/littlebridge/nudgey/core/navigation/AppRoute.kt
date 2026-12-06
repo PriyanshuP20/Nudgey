@@ -7,7 +7,6 @@ package com.littlebridge.nudgey.core.navigation
  */
 sealed class AppRoute(val route: String) {
     data object Home : AppRoute("home")
-    data object Today : AppRoute("today")
     data object Settings : AppRoute("settings")
     data object GuestUpgrade : AppRoute("guest-upgrade")
     data object Focus : AppRoute("focus")
@@ -19,6 +18,7 @@ sealed class AppRoute(val route: String) {
     data object Missions : AppRoute("missions")
     data object Progress : AppRoute("progress")
     data object Notifications : AppRoute("notifications")
+    data object NotificationSettings : AppRoute("notification-settings")
     data object MissionDetail : AppRoute("mission/{missionId}") {
         fun path(missionId: String): String = "mission/$missionId"
     }

@@ -4,6 +4,8 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -285,6 +287,7 @@ internal fun SettingsPage(
 ) {
     val glassBackdrop = rememberLayerBackdrop()
     val reduceMotion = rememberReduceMotion()
+    val isFire = nudgeyTheme().id.isFire
     val scrollState = rememberScrollState()
     // Live backdrop sampling is costly while the list moves. Flatten glass for
     // the drag only; all content stays mounted and live glass returns at rest.
@@ -311,7 +314,17 @@ internal fun SettingsPage(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val wide = maxWidth >= WideContentMinWidth
         SettingsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (isFire) {
+            // A restrained Emberlands layer, well below the glass cards so the
+            // settings list stays quiet and legible. The scene owns its embers.
+            EmberlandsScene(
+                variant = EmberlandsSceneVariant.SETTINGS,
+                modifier = Modifier.matchParentSize(),
+                alpha = 0.52f,
+            )
+        } else {
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
         CompositionLocalProvider(
             LocalSettingsGlassBackdrop provides glassBackdrop,
             LocalSettingsWhirlpoolPhase provides whirlpoolPhase,
@@ -1087,6 +1100,7 @@ internal fun NudgeySettingsDialog(
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("dialog_close")
+                            .nudgeyFocusRing(CircleShape)
                             .clickable(role = Role.Button, onClick = onDismiss)
                             .semantics { contentDescription = closeLabel },
                         contentAlignment = Alignment.Center,
@@ -1156,7 +1170,7 @@ internal fun SettingsDialogAction(
                 if (primary && destructive) {
                     Brush.horizontalGradient(listOf(palette.danger, palette.danger))
                 } else if (primary) {
-                    Brush.horizontalGradient(listOf(palette.accent, palette.accent))
+                    Brush.horizontalGradient(palette.actionGradient)
                 } else {
                     Brush.horizontalGradient(
                         listOf(

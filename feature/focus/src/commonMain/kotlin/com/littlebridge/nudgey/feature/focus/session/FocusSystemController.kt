@@ -17,7 +17,16 @@ interface FocusSystemController {
     fun openNotificationSettings()
     fun startFocusReminder(): Boolean
     fun stopFocusReminder()
-    fun scheduleBreakReminder(minutes: Int)
+
+    /**
+     * Arms the single coalesced break reminder for a completion. [completedAtEpochMillis]
+     * lets the platform reject a reminder whose completion is already stale.
+     */
+    fun scheduleBreakReminder(
+        minutes: Int,
+        completedAtEpochMillis: Long,
+        completionId: String? = null,
+    )
 
     /** Applies the user's screen-stay-awake preference while the focus surface is visible. */
     fun setScreenStayAwake(enabled: Boolean)

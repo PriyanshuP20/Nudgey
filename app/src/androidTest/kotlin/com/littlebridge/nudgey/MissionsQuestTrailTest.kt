@@ -1,14 +1,19 @@
 package com.littlebridge.nudgey
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -19,7 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Contract tests for the Missions quest-trail composition. */
+/** Contract tests for the Missions daily trail and chapter navigation. */
 @RunWith(AndroidJUnit4::class)
 class MissionsQuestTrailTest {
 
@@ -36,40 +41,101 @@ class MissionsQuestTrailTest {
     }
 
     @Test
-    fun missionsShowsCrestMeterAndChapters() {
+    fun missionsShowsLevelDailyProgressAndFeaturedMission() {
         launchMissions()
+        waitForTag("missions_level_badge")
         waitForTag("missions_daily_meter")
-        waitForTag("missions_chapters")
-        waitForTag("missions_quest_trail")
+        waitForTag("pull_to_refresh")
+        composeRule.waitUntil(15_000) {
+            nodes("missions_featured").isNotEmpty() || nodes("missions_daily_complete").isNotEmpty()
+        }
+        if (nodes("missions_featured").isNotEmpty()) {
+            composeRule.onNodeWithTag("missions_featured").performScrollTo()
+            composeRule.onNodeWithTag(
+                "missions_featured_action",
+                useUnmergedTree = true,
+            ).assertIsDisplayed()
+        } else {
+            composeRule.onNodeWithTag("missions_daily_complete").assertIsDisplayed()
+        }
     }
 
     @Test
-    fun chapterTabsSwitchContent() {
+    fun featuredMissionCardOpensDetail() {
         launchMissions()
-        waitForTag("missions_chapters")
-        waitForTag("missions_quest_trail")
+        composeRule.waitUntil(15_000) { nodes("missions_featured").isNotEmpty() }
+        composeRule.onNodeWithTag("missions_featured")
+            .performScrollTo()
+            .performClick()
+        waitForTag("mission_detail")
+    }
 
-        composeRule.onNodeWithText("Weekly").performClick()
+    @Test
+    fun weeklyPreviewOpensAndReturnsFromWeeklyBoard() {
+        launchMissions()
+        waitForTag("missions_week_strip")
+        waitForTag("missions_weekly_view_all")
+        composeRule.onNodeWithTag("missions_weekly_view_all")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
         waitForTag("missions_weekly_board")
-        // The Daily overview must be gone, not merely overlapped by the board.
-        composeRule.onAllNodesWithTag("missions_quest_trail").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("missions_daily_meter").assertCountEquals(0)
 
-        composeRule.onNodeWithText("Special").performClick()
-        waitForTag("missions_special_section")
+        composeRule.onNodeWithTag("missions_back", useUnmergedTree = true).performClick()
+        waitForTag("missions_daily_meter")
+    }
+
+    @Test
+    fun specialPreviewOpensAndReturnsFromSpecialList() {
+        launchMissions()
+        waitForTag("missions_special_view_all")
+        composeRule.onNodeWithTag("missions_special_view_all")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        waitForTag("missions_special_list")
         composeRule.onAllNodesWithTag("missions_weekly_board").assertCountEquals(0)
 
-        composeRule.onNodeWithText("Completed").performClick()
-        waitForTag("missions_completed_shelf")
-        composeRule.onAllNodesWithTag("missions_quest_trail").assertCountEquals(0)
+        composeRule.onNodeWithTag("missions_back", useUnmergedTree = true).performClick()
+        waitForTag("missions_daily_meter")
     }
 
     @Test
-    fun viewAllOpensSpecial() {
+    fun systemBackClosesTheChapterBeforeLeavingMissions() {
         launchMissions()
-        waitForTag("missions_quest_trail")
-        composeRule.onNodeWithText("View all").performScrollTo().performClick()
-        waitForTag("missions_special_section")
-        composeRule.onAllNodesWithTag("missions_quest_trail").assertCountEquals(0)
+        waitForTag("missions_weekly_view_all")
+        composeRule.onNodeWithTag("missions_weekly_view_all")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        waitForTag("missions_weekly_board")
+
+        scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitForTag("missions_daily_meter")
+        composeRule.onAllNodesWithTag("missions_weekly_board").assertCountEquals(0)
+    }
+
+    @Test
+    fun historyLinkOpensCompletedShelf() {
+        launchMissions()
+        org.junit.Assume.assumeTrue(
+            "History link is state-dependent; skip on a clean install",
+            runCatching { waitForTag("missions_history_link", timeoutMillis = 5_000) }.isSuccess,
+        )
+        composeRule.onNodeWithTag("missions_history_link")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        waitForTag("missions_completed_shelf")
+        val historyRows = composeRule.onAllNodesWithTag(
+            "missions_history_row",
+            useUnmergedTree = true,
+        )
+        org.junit.Assume.assumeTrue(
+            "Completed history is state-dependent; skip on a clean install",
+            historyRows.fetchSemanticsNodes().isNotEmpty(),
+        )
+        historyRows[0].performSemanticsAction(SemanticsActions.OnClick)
+        waitForTag("mission_history_status")
+        composeRule.onNodeWithTag("mission_history_status", useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 
     @Test
@@ -87,13 +153,42 @@ class MissionsQuestTrailTest {
     }
 
     @Test
-    fun firstQuestOpensDetail() {
+    fun remainingMissionRowOpensDetail() {
         launchMissions()
         waitForTag("missions_quest_trail")
         composeRule.onAllNodesWithTag("missions_quest_stop")[0]
             .performScrollTo()
-            .performClick()
+            .performSemanticsAction(SemanticsActions.OnClick)
         waitForTag("mission_detail")
+    }
+
+    @Test
+    fun missionDetailReturnKeepsTheLandingScrollPosition() {
+        launchMissions()
+        waitForTag("missions_quest_trail")
+        composeRule.onNodeWithTag("missions_scroll").performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+        assertTrue("Missions landing should scroll", scrollValue() > 0f)
+
+        composeRule.onAllNodesWithTag("missions_quest_stop")[0]
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        waitForTag("mission_detail")
+        composeRule.onNodeWithTag("missions_back", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.OnClick)
+        waitForTag("missions_scroll")
+        assertTrue("Returning from detail must keep the landing position", scrollValue() > 0f)
+    }
+
+    @Test
+    fun socialMissionDetailUsesItsRealAction() {
+        launchMissions()
+        waitForTag("missions_quest_trail")
+        composeRule.onNodeWithText("Stay off social apps")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        waitForTag("mission_detail")
+        composeRule.onNodeWithText("Open App Limits").assertIsDisplayed()
     }
 
     private fun launchMissions() {
@@ -105,6 +200,15 @@ class MissionsQuestTrailTest {
         waitForTag("home_start_focus")
         composeRule.onNodeWithTag("nav_missions").performClick()
     }
+
+    private fun nodes(tag: String) =
+        composeRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
+
+    private fun scrollValue(): Float =
+        composeRule.onNodeWithTag("missions_scroll", useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
+            .value()
 
     private fun waitForTag(tag: String, timeoutMillis: Long = 15_000) {
         composeRule.waitUntil(timeoutMillis) {

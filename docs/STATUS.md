@@ -1,6 +1,6 @@
 # Nudgey — Current Status
 
-Last updated: **2026-11-29**
+Last updated: **2026-12-07**
 Scope: Android app, shared KMP modules, backend, marketing website, and Play release.
 
 This is the single current status page. Completed task records, old audits, and superseded planning
@@ -12,9 +12,9 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 
 | Area | State |
 |---|---|
-| Android app | ✅ Play release `1.0.0` (`versionCode 3`); current development `1.1.0` (`versionCode 5`) on `feature/ui-ux-improvements`, installed and smoke-tested on the Samsung SM-X115 (Android 16 / API 36) |
+| Android app | ✅ Play release `1.0.0` (`versionCode 3`); `development` now carries `1.2.0` (`versionCode 1002000`) with the weekly-goal, living-Progress and notification-center work merged; verified on the Samsung SM-X115 (Android 16 / API 36) |
 | Core daily loop | ✅ Home, Focus, Activities, Missions, Progress, Profile, Notifications, Settings |
-| Themes | ✅ System, Forest, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark; default **Forest** |
+| Themes | ✅ System, Forest, **Emberlands (Fire)**, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark; default **Forest** |
 | Auth | ✅ `nudgey.authMode=provider` with Firebase; guest mode available |
 | Backend | ✅ Live at `https://nudgey.onrender.com`; deployed from `788a4bb`; schema **v6** |
 | Server-driven content | ✅ Activities, missions, quotes, reminder templates, config, feature flags, update policy, maintenance |
@@ -24,25 +24,80 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 | iOS | ⚠️ Shared targets exist; no runnable iOS app shell or notification bridge |
 | Release | ✅ `1.0.0` (`versionCode 3`) **live on Play**; Play App Signing confirmed; tag `v1.0.0` |
 | Website | ✅ Live at `https://nudgey-littlebridge.web.app`; Ocean default, all themes, admin dashboard, CSP allows Firebase Auth/API |
-| Product/UX audit | ⚠️ 2026-11-29 audit: Today is built but flag-off in the live config; the goal promise is not delivered; App Limits is live but beta; 4/day goal conflicts with the 3/week north star. See [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md) |
+| Product/UX audit | ⚠️ 2026-11-29 audit: the goal promise and 3/week frame are now delivered and the flag-off Today route is removed; App Limits remains beta. See [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md) |
 
 ---
 
-## Current development — 2026-11-29
+## Emberlands (Fire) — 2026-12-05
 
-- **Version:** `1.1.0` (`versionCode 5`) on `feature/ui-ux-improvements`; the Play release remains
-  `1.0.0` (`versionCode 3`).
-- **Shipped on this branch:** Ocean/Ocean Light value-proposition art, themed goal step, premium
-  onboarding/Today code, Journal, focus sounds, streak milestones, and App Limits v1.
-- **Live feature state:** `feature.app_gate=true`; `feature.today` is **absent** from the live
-  `/v1/content/config` flags (revision 9), so the Today plan is not visible in production.
-- **Goal promise gap:** the goal step collects an intention, but the only `setGoal` call is in
-  onboarding; Home still uses the configured focus duration, not the goal-based `recommendToday`
-  plan, and Settings has no goal editor.
-- **App Limits:** implemented and feature-flag enabled, but beta — see the app-limits README for
-  the 2026-11-29 lifecycle/accessibility audit before promoting hard gates.
-- **Verification:** targeted unit/device tests and color/tier checks are green; the full connected
-  suite and `:app:lintDebug` are not green (pre-existing failures). See
+- Fire is no longer a palette pass: **Emberlands** is a living volcanic world with five
+  procedurally animated fire spirits (Emberling, Sol, Cinder, Flare, Pyra), a five-stage
+  phoenix growth companion mapped to the existing `ProgressTreeStage` data, layered volcano/
+  lava/crystal/mushroom environments, rare fauna and an original obsidian/phoenix-feather sigil.
+- Integrated across Home, Focus, Activities, Missions, Progress, App Limits, Settings,
+  Splash, Login and the theme picker; existing themes, data, XP and reward rules are unchanged.
+- Verified on the LM-F100: full native unit/host/lint/assemble gate, **46/46 connected tests**
+  (Emberlands + existing theme/onboarding/activity/settings regressions), and an Emberlands
+  screenshot tour (`build/ui-verification/emberlands/`). Merged to `development` on 2026-12-06; not yet released.
+
+## Home weekly success — 2026-12-05
+
+Merged to `development` on 2026-12-06 as the shared base of #13/#14/#15:
+
+- The onboarding goal now drives Home: hero minutes follow the 10/15/15/25 mapping, and
+  **Start Focus starts those minutes**, not the saved default.
+- Home and Progress lead with a weekly **3-session** frame; the daily target is optional and
+  defaults to 1. The Home weekly strip has calm 0/3–3/3 states with no “behind” copy.
+- The flag-off **Today** route, tab, dismiss state and the dead `HomeCheckInCard` are removed;
+  the goal plan lives on Home.
+- Missions: the weekly session mission targets **3**; manual self-check missions
+  (`SHORT_BREAK`, `SOCIAL_FREE`) award **0 XP** and no XP pill; the daily focus mission requires
+  the user’s planned minutes rather than a hardcoded 25.
+- Verified: full native unit/host/lint/assemble gate, **18/18 connected tests on the LM-F100**
+  (`HomeWeeklyHeaderTest` plus theme/onboarding/focus/activity/settings/a11y regressions), then
+  **13/13 connected after the independent-review fixes**, plus backend tests with the V8 default
+  migration. Real captures and a 15:00 Focus start from both Home and mission detail are in
+  `build/ui-verification/home-weekly/20261205-224445/`.
+- Device verification also caught and fixed a literal `today\'s` resource escape in the mission
+  title; the final capture shows `Complete today’s focus`.
+
+---
+
+## Living Progress, daily missions and notification center — 2026-12-06
+
+Merged to `development` in #13/#14/#15, on top of #11's incremental versionCode scheme and #16's
+CI fixes:
+
+- **Progress** — Forest/Ocean living ecosystem world, next-transformation card, real weekly
+  reflection, one-time stage celebrations, persisted `EcosystemCelebrationStore`, 200% text and
+  TalkBack coverage. Fire/neutral keep the previous Progress UI.
+- **Missions** — daily mission trail, featured next mission, weekly context/completion/refresh,
+  truthful action resolver, 0-XP manual missions and a plan-aware daily focus mission.
+- **Notifications** — compact center with Needs Attention / Worth Knowing / Earlier, repeated-item
+  clusters, mark-all-read with undo, truthful action resolution, dedicated preferences
+  (permission, channels, digest, quiet hours) and deduplicated break reminders.
+- Post-merge follow-ups fixed the mission startup claim race, featured-mission detail navigation,
+  quiet-hours digest scheduling, Ocean final-stage copy and the Progress Start-focus plan.
+- Verification: merged `development` `:app:assembleDebug`, `:app:testDebugUnitTest`,
+  `testAndroidHostTest` and `:app:lintDebug` pass; `scripts/ci/tests` 112 pass; the mission UI
+  suite passes 6/6 on the SM-X115; localization, UI-color and hardcoded-text checks pass. The full
+  connected suite, Progress/notification connected reruns and performance profiling remain
+  outstanding.
+
+## Current development — 2026-12-07
+
+- **Version:** `1.2.0` (`versionCode 1002000`) in `gradle.properties`. Confirm the actual Play
+  maximum in the Console before the next upload; see
+  [`ANDROID_DISTRIBUTION.md`](ANDROID_DISTRIBUTION.md).
+- **Shipped on this branch:** the Home weekly-goal frame, living ecosystem Progress, daily mission
+  trail, mindful notification center, Ocean/Ocean Light value-proposition art, Journal, focus
+  sounds, streak milestones and App Limits v1.
+- **Live feature state:** `feature.app_gate=true`; the flag-off `feature.today` route and enum were
+  removed, and the goal plan now lives on Home. App Limits remains beta; see the app-limits README
+  before promoting hard gates.
+- **Verification:** the merged host/unit/lint gate, CI scripts, localization and color checks are
+  green. The full connected suite is not green on every device yet; targeted Home, mission and
+  notification tests are documented in the sections above. See
   [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md).
 
 ---

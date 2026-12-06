@@ -81,9 +81,10 @@ import org.jetbrains.compose.resources.stringResource
 /** Minimum width at which the tune chips sit in one row instead of a 2x2 grid. */
 private val TuneTrackWideBreakpoint = 600.dp
 
-/** The four themes shown as representative swatches on the Style room. */
+/** The five themes shown as representative swatches on the Style room. */
 private val RepresentativeThemes = listOf(
     ThemeChoice.FOREST,
+    ThemeChoice.FIRE,
     ThemeChoice.OCEAN,
     ThemeChoice.LIGHT,
     ThemeChoice.DARK_PLAIN,
@@ -256,7 +257,7 @@ internal fun SettingsTuneTrack(
             .testTag("settings_tune_track"),
     ) {
         SettingsSectionLabel(
-            text = stringResource(Res.string.settings_tune_title),
+            text = stringResource(nudgeyTheme().copy.settingsTuneTitle),
             modifier = Modifier.semantics { heading() },
         )
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
@@ -379,7 +380,7 @@ internal fun SettingsHarmonyChip(
     val safeTotal = total.coerceAtLeast(0)
     val safeTuned = tuned.coerceIn(0, safeTotal)
     val countLabel = stringResource(Res.string.settings_tuned_count, safeTuned, safeTotal)
-    val tuneLabel = stringResource(Res.string.settings_tune_title)
+    val tuneLabel = stringResource(nudgeyTheme().copy.settingsTuneTitle)
     Row(
         modifier = modifier
             .testTag("settings_harmony")
@@ -576,10 +577,10 @@ internal fun SettingsStatusLamp(
 }
 
 /**
- * An inline preview of the current theme: four real palettes with the active
+ * An inline preview of the current theme: five real palettes with the active
  * choice ringed. Dots are decorative; the row is one tap target that opens the
  * Appearance dialog (no new apply behaviour). [selectedLabel] is spoken as the
- * current selection so TalkBack does not announce four unlabelled dots.
+ * current selection so TalkBack does not announce five unlabelled dots.
  */
 @Composable
 internal fun SettingsThemeSwatches(
@@ -650,7 +651,9 @@ internal fun SettingsBreathingLeaf(
     animate: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val isFire = theme.id.isFire
     val reduceMotion = rememberReduceMotion()
     val lowRam = LocalNudgeyLowRam.current
     val active = animate && !reduceMotion && !lowRam
@@ -693,6 +696,48 @@ internal fun SettingsBreathingLeaf(
         )
         val leafScale = 0.90f + 0.10f * breathe
         withTransform({ scale(leafScale, leafScale, pivot = center) }) {
+            if (isFire) {
+                // Ember's quiet room breathes a flame, not a leaf.
+                val flame = Path().apply {
+                    moveTo(center.x, size.height * 0.08f)
+                    cubicTo(
+                        size.width * 0.72f,
+                        size.height * 0.28f,
+                        size.width * 0.78f,
+                        size.height * 0.58f,
+                        center.x,
+                        size.height * 0.90f,
+                    )
+                    cubicTo(
+                        size.width * 0.22f,
+                        size.height * 0.58f,
+                        size.width * 0.28f,
+                        size.height * 0.28f,
+                        center.x,
+                        size.height * 0.08f,
+                    )
+                    close()
+                }
+                drawPath(
+                    path = flame,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            palette.accentTertiary.copy(alpha = 0.96f),
+                            palette.accent.copy(alpha = 0.55f),
+                        ),
+                        start = Offset(center.x, size.height * 0.08f),
+                        end = Offset(center.x, size.height * 0.90f),
+                    ),
+                )
+                drawLine(
+                    color = palette.onAccent.copy(alpha = 0.34f),
+                    start = Offset(center.x, size.height * 0.24f),
+                    end = Offset(center.x, size.height * 0.78f),
+                    strokeWidth = 1.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+                return@withTransform
+            }
             val leaf = Path().apply {
                 moveTo(center.x, size.height * 0.10f)
                 cubicTo(

@@ -34,7 +34,7 @@ class TideResetTest {
                     greeting = "Good morning",
                     streakDays = 0,
                     bestStreakDays = 5,
-                    onStartFocus = { started = true },
+                    onStartFocus = { _ -> started = true },
                 )
             }
         }

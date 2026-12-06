@@ -123,6 +123,10 @@ import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixCompanion
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixStage
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.withScope
@@ -250,43 +254,72 @@ fun FocusScreen(
     val reduceMotion = rememberReduceMotion()
     Box(modifier = modifier.fillMaxSize().testTag("focus_screen").background(theme.material.background)) {
         Box(modifier = Modifier.fillMaxSize().layerBackdrop(glassBackdrop)) {
-            when (
-                val backdrop = themedBackdrop(
-                    BackdropSlot.FOCUS,
-                    painterResource(FocusRes.drawable.focus_forest_bg),
+            if (theme.id.isFire) {
+                // Emberlands sanctuary replaces the Fire gradient plate. It is
+                // inside the layer backdrop, so the ring and cards keep sampling
+                // the volcanic scene through their glass.
+                EmberlandsScene(
+                    variant = EmberlandsSceneVariant.FOCUS,
+                    modifier = Modifier.fillMaxSize(),
                 )
-            ) {
-                is ThemedBackdrop.Artwork -> {
-                    Image(
-                        painter = backdrop.painter,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to palette.screenOverlayTop,
-                                    0.5f to palette.screenOverlayMid,
-                                    1f to palette.screenOverlayBottom,
-                                ),
-                            ),
-                    )
-                }
-                is ThemedBackdrop.Gradient -> Box(
+                // Keep the sanctuary calm and the timer legible: the scene is
+                // atmosphere, not the foreground. Ocean/Forest keep their own
+                // baked scrims below.
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Brush.verticalGradient(backdrop.colors)),
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    palette.screenOverlayTop,
+                                    palette.screenOverlayMid,
+                                    palette.screenOverlayBottom,
+                                ),
+                            ),
+                        ),
                 )
+            } else {
+                when (
+                    val backdrop = themedBackdrop(
+                        BackdropSlot.FOCUS,
+                        painterResource(FocusRes.drawable.focus_forest_bg),
+                    )
+                ) {
+                    is ThemedBackdrop.Artwork -> {
+                        Image(
+                            painter = backdrop.painter,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to palette.screenOverlayTop,
+                                        0.5f to palette.screenOverlayMid,
+                                        1f to palette.screenOverlayBottom,
+                                    ),
+                                ),
+                        )
+                    }
+                    is ThemedBackdrop.Gradient -> Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Brush.verticalGradient(backdrop.colors)),
+                    )
+                }
             }
         }
         NudgeyDeferredArt(modifier = Modifier.fillMaxSize()) {
             FocusAmbientLayer(active = state.ambientAnimation)
         }
 
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (!theme.id.isFire) {
+            // EmberlandsScene already owns the volcanic ember field.
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
 
         // Hold the animation as State: a glow tick invalidates the layer rather
         // than recomposing the whole screen. The gate reads only the threshold
@@ -1069,6 +1102,9 @@ private fun FocusHeader(
  */
 private const val FOCUS_PROGRESS_TWEEN_MILLIS = NudgeyMotion.Fast
 
+/** Embers trailing the active Fire arc; one phase, reused inside the draw pass. */
+private const val FOCUS_EMBER_TRAIL_COUNT = 7
+
 @Composable
 private fun FocusTimerRing(
     remainingMillis: Long,
@@ -1083,6 +1119,7 @@ private fun FocusTimerRing(
     val palette = nudgeyTheme().palette
     val isOcean = nudgeyTheme().id.isOcean
     val isForest = nudgeyTheme().id.isForest
+    val isFire = nudgeyTheme().id.isFire
     val reduceMotion = rememberReduceMotion()
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
@@ -1253,6 +1290,46 @@ private fun FocusTimerRing(
                         } else {
                             tail + leaf.swayPhaseOffset
                         },
+                    )
+                }
+            }
+        }
+
+        if (isFire && !LocalNudgeyLowRam.current) {
+            // Ember trail behind the active arc. It reuses the ring's existing
+            // ambient phase (tail) instead of starting a second infinite loop,
+            // and freezes to a stable frame under reduced motion/low-RAM.
+            Canvas(
+                modifier = Modifier
+                    .matchParentSize()
+                    .testTag("focus_identity_ornament"),
+            ) {
+                val sweep = 360f * animatedProgress
+                val stroke = size.minDimension * 0.047f
+                val orbit = (size.minDimension - stroke) / 2f
+                val phase = if (reduceMotion) 0.9f else tail
+                repeat(FOCUS_EMBER_TRAIL_COUNT) { index ->
+                    val emberAngle = -90f + sweep - index * 9f
+                    if (emberAngle < -90f) return@repeat
+                    val radians = Math.toRadians(emberAngle.toDouble())
+                    val twinkle = 0.55f + 0.45f * sin(phase + index * 1.7f)
+                    val drift = orbit + stroke * 0.55f +
+                        stroke * 0.35f * sin(phase * 0.7f + index)
+                    val emberColor = when (index % 3) {
+                        0 -> palette.accentTertiary
+                        1 -> palette.accent
+                        else -> palette.accentSecondary
+                    }
+                    val head = (1f - index / FOCUS_EMBER_TRAIL_COUNT.toFloat())
+                    drawCircle(
+                        color = emberColor.copy(
+                            alpha = (emberColor.alpha * twinkle * head).coerceIn(0f, 1f),
+                        ),
+                        radius = stroke * (0.34f - index * 0.02f).coerceAtLeast(0.12f),
+                        center = Offset(
+                            x = size.width / 2f + cos(radians).toFloat() * drift,
+                            y = size.height / 2f + sin(radians).toFloat() * drift,
+                        ),
                     )
                 }
             }
@@ -1957,7 +2034,30 @@ private fun FocusCompletedContent(
                             ),
                         ),
                 )
-                if (nudgeyTheme().id.isOcean) {
+                if (nudgeyTheme().id.isFire) {
+                    // Fire's reward art is the hatched phoenix. The wrapper
+                    // keeps the established fire_completion_glow tag used by
+                    // FocusCompletionTest and adds the Emberlands reward tag.
+                    Box(
+                        modifier = Modifier
+                            .size(artHeight * 0.9f)
+                            .testTag("emberlands_focus_reward"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("fire_completion_glow"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            PhoenixCompanion(
+                                stage = PhoenixStage.YOUNG,
+                                size = artHeight * 0.72f,
+                                celebrate = true,
+                            )
+                        }
+                    }
+                } else if (nudgeyTheme().id.isOcean) {
                     Box(
                         modifier = Modifier.height(artHeight),
                         contentAlignment = Alignment.Center,
@@ -2056,7 +2156,10 @@ private fun FocusCompletedContent(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = stringResource(Res.string.activity_growth_line, durationMinutes),
+                text = stringResource(
+                    nudgeyTheme().copy.completionGrowthLine,
+                    durationMinutes,
+                ),
                 modifier = Modifier
                     .padding(top = NudgeySpacing.Small)
                     .graphicsLayer {

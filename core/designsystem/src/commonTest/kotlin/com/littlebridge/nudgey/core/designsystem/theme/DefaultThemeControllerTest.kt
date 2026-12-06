@@ -72,11 +72,41 @@ class DefaultThemeControllerTest {
             assertEquals(id, bundle.id)
         }
         assertEquals(true, NudgeyThemeBundles.of(ThemeId.FOREST).isDark)
+        assertEquals(true, NudgeyThemeBundles.of(ThemeId.FIRE).isDark)
         assertEquals(true, NudgeyThemeBundles.of(ThemeId.OCEAN).isDark)
         assertEquals(false, NudgeyThemeBundles.of(ThemeId.OCEAN_LIGHT).isDark)
         assertEquals(false, NudgeyThemeBundles.of(ThemeId.LIGHT).isDark)
         assertEquals(true, NudgeyThemeBundles.of(ThemeId.DARK).isDark)
         assertEquals(true, NudgeyThemeBundles.of(ThemeId.DARK_PLAIN).isDark)
+    }
+
+    @Test
+    fun fireRestoresFromStorage() {
+        assertEquals(ThemeChoice.FIRE, DefaultThemeController(FakeStore("FIRE")).choice.value)
+        assertEquals(ThemeChoice.FIRE, DefaultThemeController(FakeStore("EMBER")).choice.value)
+    }
+
+    @Test
+    fun fireResolvesToFireBundle() {
+        assertEquals(ThemeId.FIRE, ThemeChoice.FIRE.resolve(systemDark = false))
+        assertEquals(ThemeId.FIRE, ThemeChoice.FIRE.resolve(systemDark = true))
+
+        val fire = NudgeyThemeBundles.of(ThemeId.FIRE)
+        assertEquals(ThemeId.FIRE, fire.id)
+        assertEquals(true, fire.isDark)
+        assertEquals(FIRE_PALETTE, fire.palette)
+        assertEquals(FIRE_COPY, fire.copy)
+    }
+
+    @Test
+    fun fireIsIdentityNotOceanOrNeutral() {
+        assertTrue(ThemeId.FIRE.isFire)
+        assertFalse(ThemeId.FIRE.isOcean)
+        assertFalse(ThemeId.FIRE.isNeutral)
+        assertFalse(ThemeId.FIRE.isForest)
+        assertFalse(ThemeId.FOREST.isFire)
+        assertFalse(ThemeId.OCEAN.isFire)
+        assertFalse(ThemeId.LIGHT.isFire)
     }
 
     @Test

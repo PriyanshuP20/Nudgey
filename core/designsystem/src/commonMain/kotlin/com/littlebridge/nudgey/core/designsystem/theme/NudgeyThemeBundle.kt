@@ -29,6 +29,15 @@ object NudgeyThemeBundles {
         palette = FOREST_PALETTE,
     )
 
+    /** Ember: the dark volcanic identity with molten-orange and amber light. */
+    val FIRE = NudgeyThemeBundle(
+        id = ThemeId.FIRE,
+        isDark = true,
+        material = FireColorScheme,
+        palette = FIRE_PALETTE,
+        copy = FIRE_COPY,
+    )
+
     /** Deep-water identity with aqua light, coral warmth, and sand accents. */
     val OCEAN = NudgeyThemeBundle(
         id = ThemeId.OCEAN,
@@ -76,6 +85,7 @@ object NudgeyThemeBundles {
 
     fun of(id: ThemeId): NudgeyThemeBundle = when (id) {
         ThemeId.FOREST -> FOREST
+        ThemeId.FIRE -> FIRE
         ThemeId.OCEAN -> OCEAN
         ThemeId.OCEAN_LIGHT -> OCEAN_LIGHT
         ThemeId.LIGHT -> LIGHT

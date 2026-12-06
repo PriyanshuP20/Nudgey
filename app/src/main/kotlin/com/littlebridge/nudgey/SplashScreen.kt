@@ -39,6 +39,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
 import com.littlebridge.nudgey.core.designsystem.component.OceanAmbientBubbles
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
@@ -81,6 +83,7 @@ fun NudgeySplashScreen(
 
     val theme = nudgeyTheme()
     val palette = theme.palette
+    val isFire = theme.id.isFire
     val backdrop = themedBackdrop(
         BackdropSlot.SPLASH,
         painterResource(R.drawable.nudgey_splash_background),
@@ -92,31 +95,40 @@ fun NudgeySplashScreen(
     val taglineColor = if (forestArtwork) WarmCanvas else palette.textHigh // theme-allow: forest artwork chrome, byte-identical
 
     Box(modifier = modifier.fillMaxSize()) {
-        when (backdrop) {
-            is ThemedBackdrop.Artwork -> {
-                Image(
-                    painter = backdrop.painter,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(
+        if (isFire) {
+            // Emberlands replaces the flat Fire gradient and carries its own
+            // sparse embers, so the splash never stacks a second ember field.
+            EmberlandsScene(
+                variant = EmberlandsSceneVariant.SPLASH,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            when (backdrop) {
+                is ThemedBackdrop.Artwork -> {
+                    Image(
+                        painter = backdrop.painter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    0.5f to Color.Transparent,
+                                    1f to palette.screenOverlayBottom,
+                                ),
+                            ),
+                    )
+                }
+                is ThemedBackdrop.Gradient -> Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                0.5f to Color.Transparent,
-                                1f to palette.screenOverlayBottom,
-                            ),
-                        ),
+                        .background(Brush.verticalGradient(backdrop.colors)),
                 )
             }
-            is ThemedBackdrop.Gradient -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(backdrop.colors)),
-            )
         }
         if (theme.id.isOcean) {
             OceanAmbientBubbles(

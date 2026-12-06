@@ -137,6 +137,28 @@ internal fun missionWhy(definition: MissionDefinition): String {
 
 
 @Composable
+private fun weeklyFocusSteps(
+    targetTitle: org.jetbrains.compose.resources.StringResource,
+    targetDescription: org.jetbrains.compose.resources.StringResource,
+): List<MissionStep> = listOf(
+    MissionStep(
+        icon = MissionStepIcon.START,
+        title = stringResource(Res.string.mission_weekly_start_title),
+        description = stringResource(Res.string.mission_weekly_start_desc),
+    ),
+    MissionStep(
+        icon = MissionStepIcon.TIMER,
+        title = stringResource(targetTitle),
+        description = stringResource(targetDescription),
+    ),
+    MissionStep(
+        icon = MissionStepIcon.CHECK,
+        title = stringResource(Res.string.mission_auto_step_title),
+        description = stringResource(Res.string.mission_auto_step_desc),
+    ),
+)
+
+@Composable
 internal fun missionSteps(definition: MissionDefinition): List<MissionStep> {
     if (definition.rule == null) return emptyList()
     if (definition.rule == MissionId.FOCUS_25) {
@@ -155,6 +177,94 @@ internal fun missionSteps(definition: MissionDefinition): List<MissionStep> {
                 icon = MissionStepIcon.CHECK,
                 title = stringResource(Res.string.mission_focus_step3_title),
                 description = stringResource(Res.string.mission_focus_step3_desc),
+            ),
+        )
+    }
+    if (definition.rule == MissionId.SHORT_BREAK) {
+        return listOf(
+            MissionStep(
+                icon = MissionStepIcon.START,
+                title = stringResource(Res.string.mission_break_step1_title),
+                description = stringResource(Res.string.mission_break_step1_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.TIMER,
+                title = stringResource(Res.string.mission_break_step2_title),
+                description = stringResource(Res.string.mission_break_step2_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.CHECK,
+                title = stringResource(Res.string.mission_break_step3_title),
+                description = stringResource(Res.string.mission_break_step3_desc),
+            ),
+        )
+    }
+    if (definition.rule == MissionId.SOCIAL_FREE) {
+        return listOf(
+            MissionStep(
+                icon = MissionStepIcon.START,
+                title = stringResource(Res.string.mission_social_step1_title),
+                description = stringResource(Res.string.mission_social_step1_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.TIMER,
+                title = stringResource(Res.string.mission_social_step2_title),
+                description = stringResource(Res.string.mission_social_step2_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.CHECK,
+                title = stringResource(Res.string.mission_social_step3_title),
+                description = stringResource(Res.string.mission_social_step3_desc),
+            ),
+        )
+    }
+    if (definition.rule == MissionId.WEEKLY_SESSIONS) {
+        return weeklyFocusSteps(
+            targetTitle = Res.string.mission_weekly_sessions_step_title,
+            targetDescription = Res.string.mission_weekly_sessions_step_desc,
+        )
+    }
+    if (definition.rule == MissionId.WEEKLY_FOCUS_TIME) {
+        return weeklyFocusSteps(
+            targetTitle = Res.string.mission_weekly_time_step_title,
+            targetDescription = Res.string.mission_weekly_time_step_desc,
+        )
+    }
+    if (definition.rule == MissionId.WEEKLY_STREAK) {
+        return listOf(
+            MissionStep(
+                icon = MissionStepIcon.START,
+                title = stringResource(Res.string.mission_weekly_streak_step_title),
+                description = stringResource(Res.string.mission_weekly_streak_step_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.TIMER,
+                title = stringResource(Res.string.mission_weekly_streak_return_title),
+                description = stringResource(Res.string.mission_weekly_streak_return_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.CHECK,
+                title = stringResource(Res.string.mission_auto_step_title),
+                description = stringResource(Res.string.mission_auto_step_desc),
+            ),
+        )
+    }
+    if (definition.rule == MissionId.SEVEN_DAY_CHALLENGE) {
+        return listOf(
+            MissionStep(
+                icon = MissionStepIcon.START,
+                title = stringResource(Res.string.mission_weekly_start_title),
+                description = stringResource(Res.string.mission_weekly_start_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.TIMER,
+                title = stringResource(Res.string.mission_special_step_title),
+                description = stringResource(Res.string.mission_special_step_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.CHECK,
+                title = stringResource(Res.string.mission_special_final_title),
+                description = stringResource(Res.string.mission_special_final_desc),
             ),
         )
     }
@@ -178,6 +288,13 @@ internal fun missionSteps(definition: MissionDefinition): List<MissionStep> {
 }
 
 @Composable
+internal fun missionConfirmLabel(definition: MissionDefinition): String = when (definition.rule) {
+    MissionId.SHORT_BREAK -> stringResource(Res.string.missions_confirm_break)
+    MissionId.SOCIAL_FREE -> stringResource(Res.string.missions_confirm_social)
+    else -> stringResource(Res.string.missions_mark_done)
+}
+
+@Composable
 internal fun missionPeriodLabel(period: MissionPeriod): String = when (period) {
     MissionPeriod.DAILY -> stringResource(Res.string.missions_period_daily)
     MissionPeriod.WEEKLY -> stringResource(Res.string.missions_period_weekly)
@@ -194,6 +311,15 @@ internal fun missionLevelStageLabel(stage: MissionLevelStage): String {
             MissionLevelStage.FLOURISHING -> stringResource(Res.string.progress_garden_stage_manta)
             MissionLevelStage.BLOOMING, MissionLevelStage.ROOTED ->
                 stringResource(Res.string.progress_garden_stage_turtle)
+        }
+    }
+    if (id.isFire) {
+        return when (stage) {
+            MissionLevelStage.SEEDLING -> stringResource(Res.string.progress_ember_stage_spark)
+            MissionLevelStage.GROWING -> stringResource(Res.string.progress_ember_stage_flame)
+            MissionLevelStage.FLOURISHING -> stringResource(Res.string.progress_ember_stage_blaze)
+            MissionLevelStage.BLOOMING, MissionLevelStage.ROOTED ->
+                stringResource(Res.string.progress_ember_stage_everlasting)
         }
     }
     if (id.isNeutral) {
@@ -225,12 +351,3 @@ internal fun missionHistoryCycleLabel(entry: MissionHistoryEntry): String = when
         entry.daysAgo.toInt(),
     )
 }
-
-/** Public bridge for cross-feature surfaces (Today). */
-@Composable
-fun missionProgressTitle(progress: MissionProgress): String = missionTitle(progress.definition)
-
-/** Public bridge for cross-feature surfaces (Today). */
-@Composable
-fun missionProgressDescription(progress: MissionProgress): String =
-    missionDescription(progress.definition)

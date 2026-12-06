@@ -92,6 +92,8 @@ import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlobalStatusBanner
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyLogo
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.theme.BackdropSlot
@@ -165,7 +167,8 @@ fun LoginScreen(
     onRequestGoogleIdToken: suspend () -> String? = { null },
     viewModel: LoginViewModel = koinViewModel(),
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var passwordVisible by remember { mutableStateOf(false) }
@@ -173,40 +176,62 @@ fun LoginScreen(
     val requestGoogleToken = rememberGoogleTokenRequester(viewModel, onRequestGoogleIdToken)
 
     Box(modifier = modifier.fillMaxSize().testTag("login_screen")) {
-        when (
-            val backdrop = themedBackdrop(
-                BackdropSlot.LOGIN,
-                painterResource(AuthRes.drawable.auth_background),
+        if (theme.id.isFire) {
+            // Emberlands sits behind the glass form; the light scrim keeps the
+            // header copy and error rows readable without flattening the scene.
+            EmberlandsScene(
+                variant = EmberlandsSceneVariant.LOGIN,
+                modifier = Modifier.fillMaxSize(),
             )
-        ) {
-            is ThemedBackdrop.Artwork -> {
-                Image(
-                    painter = backdrop.painter,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    palette.screenOverlayTop,
-                                    palette.screenOverlayMid,
-                                    palette.screenOverlayBottom,
-                                ),
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                palette.screenOverlayTop.copy(alpha = 0.32f),
+                                palette.screenOverlayMid.copy(alpha = 0.52f),
+                                palette.screenOverlayBottom.copy(alpha = 0.72f),
                             ),
                         ),
+                    ),
+            )
+        } else {
+            when (
+                val backdrop = themedBackdrop(
+                    BackdropSlot.LOGIN,
+                    painterResource(AuthRes.drawable.auth_background),
                 )
-            }
+            ) {
+                is ThemedBackdrop.Artwork -> {
+                    Image(
+                        painter = backdrop.painter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        palette.screenOverlayTop,
+                                        palette.screenOverlayMid,
+                                        palette.screenOverlayBottom,
+                                    ),
+                                ),
+                            ),
+                    )
+                }
 
-            is ThemedBackdrop.Gradient -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Brush.verticalGradient(backdrop.colors)),
-                )
+                is ThemedBackdrop.Gradient -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Brush.verticalGradient(backdrop.colors)),
+                    )
+                }
             }
         }
 
@@ -563,7 +588,7 @@ private fun AuthField(
             disabledContainerColor = palette.glassTintTop.copy(alpha = 0.10f),
             cursorColor = palette.accent,
             focusedBorderColor = palette.accent.copy(alpha = 0.55f),
-            unfocusedBorderColor = palette.glassBorderTop,
+            unfocusedBorderColor = palette.controlBorder,
             disabledBorderColor = palette.glassBorderBottom,
             errorBorderColor = MaterialTheme.colorScheme.error,
             errorContainerColor = palette.glassTintTop.copy(alpha = 0.20f),
@@ -587,44 +612,57 @@ private fun ContinueButton(
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        shape = PillShape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = palette.accent,
-            contentColor = palette.onAccent,
-            disabledContainerColor = palette.accent.copy(alpha = 0.55f),
-            disabledContentColor = palette.onAccent.copy(alpha = 0.65f),
-        ),
-        contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge),
+    val actionBrush = Brush.horizontalGradient(
+        if (enabled) {
+            palette.actionGradient
+        } else {
+            palette.actionGradient.map { it.copy(alpha = 0.55f) }
+        },
+    )
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .height(56.dp)
+            .clip(PillShape)
+            .background(actionBrush),
     ) {
-        Box(Modifier.fillMaxWidth()) {
-            if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(22.dp),
-                    color = palette.onAccent,
-                    strokeWidth = 2.dp,
-                )
-            } else {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .size(22.dp),
-                )
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            shape = PillShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                contentColor = palette.onAccent,
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = palette.onAccent.copy(alpha = 0.65f),
+            ),
+            contentPadding = PaddingValues(horizontal = NudgeySpacing.XLarge),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(Modifier.fillMaxWidth()) {
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(22.dp),
+                        color = palette.onAccent,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(22.dp),
+                    )
+                }
             }
         }
     }
@@ -967,17 +1005,17 @@ fun GuestUpgradeScreen(
         if (uiState.linkCollision) showCollision = true
     }
 
-    fun requestGoogle(signIn: Boolean) {
+    fun requestGoogle() {
         if (!viewModel.beginGooglePrompt()) return
         scope.launch {
             when (val result = requestGoogleToken()) {
                 is GoogleTokenResult.Token -> {
+                    // Google signs in (or creates) its own identity; linking it
+                    // to the anonymous guest fails with credential-already-in-use
+                    // when that Google account exists. The choice dialog decides
+                    // what happens to the guest progress instead.
                     pendingGoogleToken = result.value
-                    if (signIn) {
-                        showGoogleChoice = true
-                    } else {
-                        viewModel.linkWithGoogle(result.value)
-                    }
+                    showGoogleChoice = true
                 }
                 GoogleTokenResult.Cancelled -> viewModel.onGoogleCancelled()
                 GoogleTokenResult.Error -> Unit // Error already surfaced by the requester.
@@ -1147,6 +1185,7 @@ fun GuestUpgradeScreen(
             ),
             onToggle = {
                 signInMode = !signInMode
+                viewModel.clearError()
                 pendingGoogleToken = null
                 viewModel.clearError()
                 viewModel.clearLinkCollision()
@@ -1158,7 +1197,7 @@ fun GuestUpgradeScreen(
             ),
             googleLoading = uiState.action == LoginAction.GOOGLE,
             googleEnabled = !uiState.isLoading,
-            onGoogleClick = { requestGoogle(signInMode) },
+            onGoogleClick = { requestGoogle() },
             betweenGoogleAndFeatures = { Spacer(Modifier.height(24.dp)) },
         )
     }
@@ -1218,7 +1257,7 @@ fun GuestUpgradeScreen(
                 {
                     showCollision = false
                     viewModel.clearLinkCollision()
-                    requestGoogle(signIn = true)
+                    requestGoogle()
                 }
             } else {
                 null
@@ -1595,30 +1634,46 @@ private fun GoogleLinkDialog(
                 )
             }
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = onConfirm,
-                enabled = !loading,
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = palette.accent,
-                    contentColor = palette.onAccent,
-                ),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .testTag("google_link_confirm"),
+                    .clip(PillShape)
+                    .background(
+                        Brush.horizontalGradient(
+                            if (loading) {
+                                palette.actionGradient.map { it.copy(alpha = 0.55f) }
+                            } else {
+                                palette.actionGradient
+                            },
+                        ),
+                    ),
             ) {
-                if (loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = palette.onAccent,
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(Res.string.auth_google_link_action),
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                Button(
+                    onClick = onConfirm,
+                    enabled = !loading,
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent,
+                        contentColor = palette.onAccent,
+                        disabledContainerColor = Color.Transparent,
+                    ),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("google_link_confirm"),
+                ) {
+                    if (loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = palette.onAccent,
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(Res.string.auth_google_link_action),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
             TextButton(

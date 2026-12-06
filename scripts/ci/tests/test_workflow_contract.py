@@ -37,6 +37,20 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn("Publish-eligible tags must be on origin/main", TEXT)
         self.assertIn("Distribution tags must be on origin/main", TEXT)
 
+    def test_publish_tags_require_strict_increment(self):
+        validate = block("  validate:", "  build:")
+        self.assertIn("Resolve previous release version code", validate)
+        self.assertIn("git show origin/main:gradle.properties", validate)
+        self.assertIn("--previous-version-code-file", validate)
+        self.assertIn('"$RUNNER_TEMP/main-gradle.properties"', validate)
+        self.assertIn(
+            'git merge-base --is-ancestor "$TAG_COMMIT" origin/main', validate
+        )
+        self.assertIn('git rev-parse --verify "$GITHUB_SHA^{commit}"', validate)
+        self.assertIn("tag_merged=true", validate)
+        self.assertIn("TAG_MERGED", validate)
+        self.assertIn("--tag-merged", validate)
+
     def test_expected_jobs_and_timeouts(self):
         for job in ("validate:", "build:", "verify:", "publish:", "summary:"):
             self.assertRegex(TEXT, rf"(?m)^  {re.escape(job)}")
