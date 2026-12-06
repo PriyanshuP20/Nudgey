@@ -394,6 +394,7 @@ internal fun FeaturedMissionCard(
     confirmFailed: Boolean,
     onAction: (MissionAction) -> Unit,
     onConfirm: (String) -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
@@ -403,7 +404,12 @@ internal fun FeaturedMissionCard(
     val primaryConfirm = primary.kind == MissionActionKind.CONFIRM
     val confirmingLabel = stringResource(Res.string.missions_confirming)
     val confirmLabel = missionConfirmLabel(mission.definition)
-    Box(modifier = modifier.fillMaxWidth().testTag("missions_featured")) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("missions_featured")
+            .clickable(role = Role.Button, onClick = onClick),
+    ) {
         MissionGlassSection {
             Column(
                 modifier = Modifier
@@ -537,6 +543,7 @@ internal fun FeaturedMissionCard(
 internal fun DailyMissionList(
     missions: List<MissionProgress>,
     confirmingId: String?,
+    failedId: String? = null,
     onMissionClick: (String) -> Unit,
     onAction: (MissionAction) -> Unit,
     onConfirm: (String) -> Unit,
@@ -576,6 +583,7 @@ internal fun DailyMissionList(
                     DailyMissionRow(
                         mission = mission,
                         confirming = confirmingId == mission.id,
+                        failed = failedId == mission.id,
                         onMissionClick = { onMissionClick(mission.id) },
                         onAction = onAction,
                         onConfirm = onConfirm,
@@ -590,6 +598,7 @@ internal fun DailyMissionList(
 private fun DailyMissionRow(
     mission: MissionProgress,
     confirming: Boolean,
+    failed: Boolean,
     onMissionClick: () -> Unit,
     onAction: (MissionAction) -> Unit,
     onConfirm: (String) -> Unit,
@@ -677,6 +686,16 @@ private fun DailyMissionRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.textMid,
             )
+            if (failed && !mission.completed) {
+                Text(
+                    text = stringResource(Res.string.missions_confirm_failed),
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.danger,
+                )
+            }
         }
         if (mission.completed) {
             MissionXpPill(

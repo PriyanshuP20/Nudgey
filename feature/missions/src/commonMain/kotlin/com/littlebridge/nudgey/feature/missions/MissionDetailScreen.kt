@@ -85,8 +85,8 @@ fun MissionDetailScreen(
     val confirmFailed = confirmState.failed && confirmState.missionId == mission?.id
     val confirmingLabel = stringResource(Res.string.missions_confirming)
 
-    LaunchedEffect(state.loaded, mission) {
-        if (state.loaded && mission == null) onBack()
+    LaunchedEffect(state.loaded, state.error, mission) {
+        if (state.loaded && !state.error && mission == null) onBack()
     }
 
     MissionsPage(
@@ -204,6 +204,15 @@ fun MissionDetailScreen(
             visual = mission?.let { missionVisual(it.definition) },
             useSapling = mission?.definition?.rule == MissionId.FOCUS_25 || mission == null,
         )
+        if (state.error && mission == null) {
+            MissionsEmpty(
+                title = stringResource(Res.string.missions_error_title),
+                body = stringResource(Res.string.missions_error_body),
+                actionLabel = stringResource(Res.string.missions_retry),
+                onAction = viewModel::refresh,
+            )
+            return@MissionsPage
+        }
         if (id == null || mission == null) {
             return@MissionsPage
         }

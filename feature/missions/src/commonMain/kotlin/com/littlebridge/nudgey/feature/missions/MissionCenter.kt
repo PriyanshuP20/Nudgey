@@ -10,6 +10,7 @@ import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.featureflags.FeatureParams
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,9 +30,6 @@ import kotlinx.coroutines.sync.withLock
 internal fun qualifiesForDailyPlan(sessionMinutes: Int, planMinutes: Int): Boolean =
     sessionMinutes >= planMinutes.coerceAtLeast(1)
 
-internal fun isDailyPlanMissionComplete(claimed: Boolean, hasPlanSession: Boolean): Boolean =
-    claimed && hasPlanSession
-
 class MissionCenter(
     private val focusRepository: FocusRepository,
     private val store: MissionStore,
@@ -48,26 +46,35 @@ class MissionCenter(
     private val claims = mutableMapOf<String, Long>()
     private var sessions: List<CompletedFocusSession> = emptyList()
     private var observationJob: Job? = null
+    private val claimsReady = CompletableDeferred<Unit>()
 
     init {
         scope.launch {
-            runCatching {
-                store.entries(CLAIM_PREFIX).forEach { (key, value) ->
-                    val day = value.toLongOrNull() ?: return@forEach
-                    claims[key] = day
+            try {
+                runCatching {
+                    store.entries(CLAIM_PREFIX).forEach { (key, value) ->
+                        val day = value.toLongOrNull() ?: return@forEach
+                        claims[key] = day
+                    }
                 }
+            } finally {
+                claimsReady.complete(Unit)
             }
+            startObservation()
         }
-        startObservation()
     }
 
     private fun startObservation() {
         if (observationJob?.isActive == true) return
         observationJob = scope.launch {
             try {
+                // Never compute or auto-claim against an empty claims map.
+                claimsReady.await()
                 focusRepository.observeCompletedSessions().collect { completed ->
-                    sessions = completed
-                    refreshInternal()
+                    mutex.withLock {
+                        sessions = completed
+                        refreshInternal()
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -79,6 +86,7 @@ class MissionCenter(
     }
 
     suspend fun refresh() {
+        claimsReady.await()
         startObservation()
         _state.update { state -> state.copy(refreshing = true) }
         try {
@@ -95,6 +103,7 @@ class MissionCenter(
     /** Manual confirmation for a mission definition (bundled or server-only). */
     suspend fun confirmHabit(id: String): Boolean {
         return try {
+            claimsReady.await()
             val definition = definitions().firstOrNull { it.id == id } ?: return false
             if (!definition.manual) return false
             mutex.withLock {
@@ -218,11 +227,11 @@ class MissionCenter(
         .take(dailyLimit)
         .map { definition ->
             val claimed = claimKey(definition, cycleKey(definition, dayProvider.currentEpochDay())) in claims
-            val completed = if (definition.rule == MissionId.FOCUS_25) {
-                isDailyPlanMissionComplete(claimed, daily.hasPlanSession)
-            } else {
-                claimed
-            }
+            // A claim is proof that the mission was completed under the plan
+            // in force at claim time. Changing the goal later must not revoke
+            // the displayed completion while its XP and history remain granted;
+            // the plan requirement still gates every *new* claim above.
+            val completed = claimed
             MissionProgress(
                 definition = definition,
                 current = if (completed) {
