@@ -89,9 +89,9 @@ If something should not ship, revert it before cutting the release branch.
 ### Step 2 — Cut the new release branch from the previous release
 
 ```bash
-git switch release/1.0.0-v2     # previous release, NOT main
+git switch release/1.2.0     # previous release, NOT main
 git pull --ff-only
-git switch -c release/1.1.0      # new version
+git switch -c release/1.3.0      # new version
 ```
 
 ### Step 3 — Bump the version on the release branch only
@@ -99,22 +99,25 @@ git switch -c release/1.1.0      # new version
 Edit `gradle.properties`:
 
 ```properties
-nudgey.versionCode=4
-nudgey.versionName=1.1.0
+nudgey.versionCode=1002001
+nudgey.versionName=1.3.0
 ```
 
 ```bash
-git commit -am "chore(release): set version 1.1.0 (code 4)"
-git push -u origin release/1.1.0
+git commit -am "chore(release): set version 1.3.0 (code 1002001)"
+git push -u origin release/1.3.0
 ```
 
-Never move these values backwards. For a hotfix on the same release line, increment `versionCode`
-again (e.g. 3) while keeping the same `versionName` unless the store listing requires a new one.
+`versionCode` is a manual **+1 counter**, not derived from the version name. The latest accepted
+Play code is the floor: bump it by exactly one for every upload. Never reuse, lower or skip a code.
+The distribution workflow enforces this for publish-eligible tags by comparing against
+`origin/main:gradle.properties`. For a hotfix on the same release line, bump it again (e.g.
+`1002002`) while keeping the same `versionName` unless the store listing requires a new one.
 
 ### Step 4 — Raise the release PR
 
-**Base:** `release/1.1.0` ← **Compare:** `development`
-**Title:** `release: 1.1.0`
+**Base:** `release/1.3.0` ← **Compare:** `development`
+**Title:** `release: 1.3.0`
 
 Copy this checklist into the PR body:
 
@@ -160,19 +163,19 @@ The release diff must contain **only** the changes that were deliberately merged
 
 ```bash
 # 1. Tag the shipped commit once the rollout is live
-git switch release/1.1.0
-git tag -a v1.1.0 -m "Nudgey 1.1.0"
-git push origin v1.1.0
+git switch release/1.3.0
+git tag -a v1.3.0 -m "Nudgey 1.3.0"
+git push origin v1.3.0
 
 # 2. Make main the production mirror
 git switch main
 git pull --ff-only
-git merge --no-ff release/1.1.0 -m "release: 1.1.0"
+git merge --no-ff release/1.3.0 -m "release: 1.3.0"
 git push origin main
 
 # 3. Back-merge so development carries the version metadata and any release fixes
 git switch development
-git merge release/1.1.0
+git merge release/1.3.0
 git push origin development
 ```
 

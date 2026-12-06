@@ -66,11 +66,6 @@ if [[ "$VERSION_CODE" -gt 2100000000 ]]; then
   echo "Version code exceeds the Android maximum: $VERSION_CODE" >&2
   exit 2
 fi
-EXPECTED_CODE=$((10#$MAJOR * 1000000 + 10#$MINOR * 1000 + 10#$PATCH))
-if [[ "$VERSION_CODE" -ne "$EXPECTED_CODE" ]]; then
-  echo "Version code $VERSION_CODE does not match $VERSION_NAME (expected $EXPECTED_CODE)" >&2
-  exit 2
-fi
 if [[ "$TASK" == "bundleRelease" && "$SIGNING" != "signed" ]]; then
   echo "bundleRelease is only allowed for signed builds" >&2
   exit 2
