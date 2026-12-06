@@ -4,6 +4,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class ProgressEcosystemTest {
@@ -31,6 +32,14 @@ class ProgressEcosystemTest {
         assertNull(newlyEarnedEcosystemStage(lastCelebrated = 3, current = 2))
         assertEquals(3, newlyEarnedEcosystemStage(lastCelebrated = 2, current = 3))
         assertEquals(4, newlyEarnedEcosystemStage(lastCelebrated = 1, current = 4))
+    }
+
+    @Test
+    fun `the ocean final stage is distinct from the turtle stage`() {
+        assertNotEquals(
+            ecosystemStageDescriptionRes(EcosystemVariant.REEF, ProgressTreeStage.BLOOMING),
+            ecosystemStageDescriptionRes(EcosystemVariant.REEF, ProgressTreeStage.ROOTED),
+        )
     }
 
     @Test

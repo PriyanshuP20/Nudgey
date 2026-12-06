@@ -402,6 +402,7 @@
     <string name="progress_garden_stage_jellyfish">Deriva de medusas</string>
     <string name="progress_garden_stage_manta">Paso de mantarraya</string>
     <string name="progress_garden_stage_turtle">Santuario de tortugas</string>
+    <string name="progress_garden_stage_reef_rooted">Arrecife vivo</string>
     <string name="progress_light_stage_starter">Inicial</string>
     <string name="progress_light_stage_building">En marcha</string>
     <string name="progress_light_stage_steady">Constante</string>
@@ -891,12 +892,13 @@
     <string name="progress_ecosystem_stage_seedling_desc">Un comienzo tranquilo. Tu mundo está echando raíces.</string>
     <string name="progress_ecosystem_stage_growing_desc">Un árbol joven con hojas nuevas y un poco más de vida alrededor.</string>
     <string name="progress_ecosystem_stage_flourishing_desc">Una copa más frondosa, flores y mariposas.</string>
-    <string name="progress_ecosystem_stage_blooming_desc">Un mundo maduro con agua, pájaros y luciérnagas.</string>
+    <string name="progress_ecosystem_stage_blooming_desc">Un mundo maduro con agua y luciérnagas.</string>
     <string name="progress_ecosystem_stage_rooted_desc">Un santuario plenamente crecido.</string>
     <string name="progress_ecosystem_reef_stage_coral_desc">Una pequeña semilla de coral encuentra su lugar.</string>
     <string name="progress_ecosystem_reef_stage_jellyfish_desc">Las medusas a la deriva traen el primer movimiento a tu arrecife.</string>
     <string name="progress_ecosystem_reef_stage_manta_desc">Una manta se desliza por el agua abierta.</string>
     <string name="progress_ecosystem_reef_stage_turtle_desc">Una tortuga marina hace su hogar en tu santuario.</string>
+    <string name="progress_ecosystem_reef_stage_rooted_desc">Tu arrecife está completamente vivo con tortugas, rayas y coral.</string>
     <string name="progress_ecosystem_next_title">Algo está creciendo</string>
     <string name="progress_ecosystem_next_body">Sigue viniendo; tu mundo está cambiando.</string>
     <string name="progress_ecosystem_week_title_grove">Esta semana en tu arboleda</string>
