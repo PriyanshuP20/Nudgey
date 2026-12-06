@@ -47,6 +47,7 @@ PRIMARY_TIERS: dict[str, tuple[str, ...]] = {
         "FocusCompletionTest",
         "AppGateOverlayTest",
         "NotificationFeedbackTest",
+        "MindfulNotificationCenterTest",
         "GoogleLinkDialogTest",
         "ProgressDeepLinkTest",
         "StartFocusShortcutTest",

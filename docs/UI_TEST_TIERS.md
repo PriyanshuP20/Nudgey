@@ -33,7 +33,8 @@ tiers (P1, P2, P3-core, P3-device, P3-adaptive).
   `StartFocusShortcutTest` (specific methods only).
 - **P1** — `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`,
   `FocusCompletionTest`, `AppGateOverlayTest`, `NotificationFeedbackTest`,
-  `GoogleLinkDialogTest`, `ProgressDeepLinkTest`, `StartFocusShortcutTest`,
+  `MindfulNotificationCenterTest`, `GoogleLinkDialogTest`,
+  `ProgressDeepLinkTest`, `StartFocusShortcutTest`,
   `NavigationMotionTest`, `CsvBackupTest`.
 - **P2** — `ThemeAndIconPreferenceTest`, `FocusSoundSettingsTest`,
   `AccessibilityPreferencesTest`, `LocalizationTest`, `StatusBannerTest`,
