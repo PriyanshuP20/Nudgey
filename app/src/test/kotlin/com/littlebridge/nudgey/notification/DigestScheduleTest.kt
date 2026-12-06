@@ -3,6 +3,7 @@ package com.littlebridge.nudgey.notification
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestPreferences
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class DigestScheduleTest {
@@ -43,6 +44,32 @@ class DigestScheduleTest {
             LocalDateTime.of(2026, 12, 7, 9, 0),
             nextDigestRun(afterDefault, preferences),
         )
+    }
+
+    @Test
+    fun `quiet hours delay lands after the window with second precision`() {
+        val now = LocalDateTime.of(2026, 12, 6, 6, 59, 15)
+        val preferences = NotificationDigestPreferences(
+            quietStartHour = 22,
+            quietEndHour = 7,
+        )
+
+        val runAt = now.plusNanos(initialDelayMillis(now, preferences) * 1_000_000)
+        assertEquals(LocalDateTime.of(2026, 12, 6, 7, 0), runAt)
+        assertFalse(preferences.isQuietHour(runAt.hour))
+    }
+
+    @Test
+    fun `quiet hours delay stays outside the window for a pre window run`() {
+        val now = LocalDateTime.of(2026, 12, 6, 21, 59, 59, 900_000_000)
+        val preferences = NotificationDigestPreferences(
+            quietStartHour = 22,
+            quietEndHour = 7,
+        )
+
+        val runAt = now.plusNanos(initialDelayMillis(now, preferences) * 1_000_000)
+        assertEquals(LocalDateTime.of(2026, 12, 7, 7, 0), runAt)
+        assertFalse(preferences.isQuietHour(runAt.hour))
     }
 
     @Test

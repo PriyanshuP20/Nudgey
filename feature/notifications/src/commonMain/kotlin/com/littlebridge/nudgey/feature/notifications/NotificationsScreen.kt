@@ -1437,7 +1437,11 @@ private fun NotificationCard(
                 .padding(12.dp),
         ) {
             Row(verticalAlignment = Alignment.Top) {
-                NotificationCategoryTile(category = notification.category, size = 36.dp)
+                NotificationCategoryTile(
+                    category = notification.category,
+                    size = 36.dp,
+                    contentDescription = stringResource(notification.category.label()),
+                )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1578,7 +1582,11 @@ private fun NotificationClusterCard(
             .testTag("notification_cluster_${notification.id}"),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            NotificationCategoryTile(category = notification.category, size = 36.dp)
+            NotificationCategoryTile(
+                category = notification.category,
+                size = 36.dp,
+                contentDescription = stringResource(notification.category.label()),
+            )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1829,7 +1837,11 @@ private fun NotificationOptionsMenu(
 }
 
 @Composable
-private fun NotificationCategoryTile(category: NotificationCategory, size: Dp) {
+private fun NotificationCategoryTile(
+    category: NotificationCategory,
+    size: Dp,
+    contentDescription: String? = null,
+) {
     val palette = nudgeyTheme().palette
     Box(
         modifier = Modifier
@@ -1840,7 +1852,7 @@ private fun NotificationCategoryTile(category: NotificationCategory, size: Dp) {
     ) {
         Icon(
             imageVector = category.icon(),
-            contentDescription = null,
+            contentDescription = contentDescription,
             tint = categoryAccent(category),
             modifier = Modifier.size(size * 0.50f),
         )

@@ -343,7 +343,7 @@
     <string name="settings_digest_updates_desc">प्रगति, मिशन और घोषणाएँ।</string>
     <string name="settings_digest_tips">सुझाव शामिल करें</string>
     <string name="settings_digest_tips_desc">छोटे वेलबीइंग सुझाव।</string>
-    <string name="settings_digest_quiet_hours">शांत घंटे: 22:00–07:00। इस समय सारांश रुक जाते हैं।</string>
+    <string name="settings_digest_quiet_hours">शांत घंटे और डिलीवरी समय नोटिफिकेशन सेटिंग्स में प्रबंधित होते हैं।</string>
     <string name="settings_notifications_dialog_title">सूचनाएँ</string>
     <string name="settings_notifications_dialog_body">अनुमति प्रबंधित करें और Nudgey के रिमाइंडर देखें।</string>
     <string name="settings_notifications_permission_label">अनुमति</string>
