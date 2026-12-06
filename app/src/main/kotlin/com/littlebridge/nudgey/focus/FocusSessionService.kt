@@ -149,23 +149,27 @@ class FocusSessionService : Service(), KoinComponent {
     private suspend fun completeDueSession() {
         val completion = runCatching { sessionManager.sync() }.getOrNull()
         val prefs = runCatching { preferences.load() }.getOrNull()
+        // The app may have completed the same session first. Surface that
+        // pending completion instead of dropping the notification state.
+        val pending = completion?.session
+            ?: runCatching { repository.latestUnacknowledgedCompletion() }.getOrNull()
         // Match the in-app completion path: a background completion must also
         // tear down the reminder and clear the persisted "keep in focus" opt-in,
         // otherwise the toggle stays stale after the session ends.
         systemController.stopFocusReminder()
         systemController.restoreNotificationSilencing()
-        if (prefs != null && !prefs.autoStartBreak) {
-            systemController.scheduleBreakReminder(prefs.shortBreakMinutes)
+        if (prefs != null && !prefs.autoStartBreak && pending != null) {
+            systemController.scheduleBreakReminder(
+                minutes = prefs.shortBreakMinutes,
+                completedAtEpochMillis = pending.completedAtEpochMillis,
+            )
         }
         resetKeepMeInFocus(prefs)
         if (completion != null) {
             notificationFactory.postCompletion(completion.session, completion.stats)
             return
         }
-
-        // The app may have completed the same session first. Surface the pending
-        // completion instead of dropping the notification state.
-        val pending = runCatching { repository.latestUnacknowledgedCompletion() }.getOrNull() ?: return
+        if (pending == null) return
         val stats = runCatching { repository.statsFor(pending.completedEpochDay) }
             .getOrDefault(FocusStats())
         notificationFactory.postCompletion(pending, stats)

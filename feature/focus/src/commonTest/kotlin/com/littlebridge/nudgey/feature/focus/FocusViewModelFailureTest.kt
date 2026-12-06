@@ -198,7 +198,7 @@ class FocusViewModelFailureTest {
         override fun openNotificationSettings() = Unit
         override fun startFocusReminder(): Boolean = true
         override fun stopFocusReminder() = Unit
-        override fun scheduleBreakReminder(minutes: Int) = Unit
+        override fun scheduleBreakReminder(minutes: Int, completedAtEpochMillis: Long) = Unit
         override fun setScreenStayAwake(enabled: Boolean) = Unit
         override fun cancelBreakReminder() = Unit
         override fun showCompletionNotification(session: CompletedFocusSession, stats: FocusStats) = Unit
