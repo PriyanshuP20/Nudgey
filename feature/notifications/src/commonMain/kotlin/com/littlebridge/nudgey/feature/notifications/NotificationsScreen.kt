@@ -1327,6 +1327,15 @@ private fun NotificationCard(
         if (notification.read) Res.string.notifications_mark_unread else Res.string.notifications_mark_read,
     )
     val deleteLabel = stringResource(Res.string.notifications_delete)
+    val cardActionLabel = if (resolved.isStale) {
+        stringResource(
+            Res.string.notifications_action_for,
+            stringResource(Res.string.notifications_view_details),
+            notification.title,
+        )
+    } else {
+        stringResource(Res.string.notifications_card_action, notification.title)
+    }
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { target ->
             when (target) {
@@ -1408,10 +1417,7 @@ private fun NotificationCard(
                     border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
                 )
                 .clickable(
-                    onClickLabel = stringResource(
-                        Res.string.notifications_card_action,
-                        notification.title,
-                    ),
+                    onClickLabel = cardActionLabel,
                     onClick = if (resolved.isStale) onViewDetail else onOpen,
                 )
                 .semantics {
@@ -1540,6 +1546,15 @@ private fun NotificationClusterCard(
         cluster.unreadCount,
         cluster.unreadCount,
     )
+    val cardActionLabel = if (resolved.isStale) {
+        stringResource(
+            Res.string.notifications_action_for,
+            stringResource(Res.string.notifications_view_details),
+            notification.title,
+        )
+    } else {
+        stringResource(Res.string.notifications_card_action, notification.title)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1554,10 +1569,7 @@ private fun NotificationClusterCard(
                 border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.36f)),
             )
             .clickable(
-                onClickLabel = stringResource(
-                    Res.string.notifications_card_action,
-                    notification.title,
-                ),
+                onClickLabel = cardActionLabel,
                 onClick = if (resolved.isStale) onViewDetail else onOpen,
             )
             .padding(12.dp)
