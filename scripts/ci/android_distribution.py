@@ -27,7 +27,7 @@ _TAG_RE = re.compile(
 )
 _VERSION_RE = re.compile(rf"^{_SEMVER}\Z")
 DEFAULT_GRADLE_PROPERTIES = Path(__file__).resolve().parents[2] / "gradle.properties"
-_GRADLE_CODE_RE = re.compile(r"^nudgey\.versionCode\s*=\s*(\d+)\s*$", re.MULTILINE)
+_GRADLE_CODE_RE = re.compile(r"^nudgey\.versionCode\s*=\s*([0-9]+)\s*$", re.MULTILINE)
 _GRADLE_NAME_RE = re.compile(r"^nudgey\.versionName\s*=\s*(\S+)\s*$", re.MULTILINE)
 
 # Central routing table. Adding a flavour here does NOT grant Play publishing;
@@ -123,6 +123,7 @@ def parse_tag(
     tag: str,
     version_code: int | None = None,
     previous_version_code: int | None = None,
+    tag_merged: bool = False,
 ) -> Distribution:
     if not isinstance(tag, str) or not tag:
         raise TagError("tag is required")
@@ -175,16 +176,23 @@ def parse_tag(
     )
     if previous_version_code is not None:
         previous = validate_version_code(previous_version_code)
-        expected = previous + 1
-        if expected > MAX_VERSION_CODE:
-            raise VersionError(
-                f"previous version code {previous} cannot be incremented within the Android maximum"
-            )
-        if publish_eligible and resolved_code != expected:
-            raise VersionError(
-                f"version code {resolved_code} must be exactly {expected} "
-                f"(previous {previous} + 1)"
-            )
+        # A tag already contained in main has been released (or is being
+        # rebuilt/rerun). Its committed code is frozen, so the +1 gate only
+        # applies to new release tags; Play preflight still rejects any upload
+        # at or below the highest accepted code.
+        if publish_eligible and not tag_merged:
+            expected = previous + 1
+            if expected > MAX_VERSION_CODE:
+                raise VersionError(
+                    f"previous version code {previous} cannot be incremented "
+                    "within the Android maximum"
+                )
+            if resolved_code != expected:
+                raise VersionError(
+                    f"version code {resolved_code} must be exactly {expected} "
+                    f"(previous {previous} + 1); pass --tag-merged for an "
+                    "already-released tag rerun"
+                )
 
     result = Distribution(
         tag=tag,
@@ -232,6 +240,11 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="previous release gradle.properties; publish tags must be exactly its code + 1",
     )
+    parse_parser.add_argument(
+        "--tag-merged",
+        action="store_true",
+        help="tag commit is already contained in main; allow a rerun to reuse its code",
+    )
 
     args = parser.parse_args(argv)
     try:
@@ -246,6 +259,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.tag,
                 version_code=gradle_version.version_code,
                 previous_version_code=previous_version_code,
+                tag_merged=args.tag_merged,
             )
             if gradle_version.version_name != result.version_name:
                 raise VersionError(

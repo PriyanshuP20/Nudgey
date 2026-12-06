@@ -123,6 +123,24 @@ class GradleVersionTest(unittest.TestCase):
                         previous_version_code=1002000,
                     )
 
+    def test_merged_publish_tag_allows_rerun_code(self):
+        for code in (1002001, 1002000):
+            with self.subTest(code=code):
+                parsed = distribution.parse_tag(
+                    "prod-release-signed-v1.3.0",
+                    version_code=code,
+                    previous_version_code=1002001,
+                    tag_merged=True,
+                )
+                self.assertEqual(parsed.version_code, code)
+
+        with self.assertRaisesRegex(distribution.VersionError, "--tag-merged"):
+            distribution.parse_tag(
+                "prod-release-signed-v1.3.0",
+                version_code=1002001,
+                previous_version_code=1002001,
+            )
+
     def test_artifact_only_tag_does_not_require_increment(self):
         parsed = distribution.parse_tag(
             "prod-debug-unsigned-v1.3.0",
@@ -175,6 +193,28 @@ class GradleVersionTest(unittest.TestCase):
                     2,
                 )
 
+    def test_cli_allows_merged_tag_rerun(self):
+        with tempfile.TemporaryDirectory() as directory:
+            current = self._write(directory, code="1002001", name="1.3.0")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(
+                    distribution.main(
+                        [
+                            "parse",
+                            "--tag",
+                            "prod-release-signed-v1.3.0",
+                            "--version-code-file",
+                            str(current),
+                            "--previous-version-code-file",
+                            str(current),
+                            "--tag-merged",
+                        ]
+                    ),
+                    0,
+                )
+            self.assertEqual(json.loads(output.getvalue())["version_code"], 1002001)
+
     def test_missing_code_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "gradle.properties"
@@ -183,7 +223,7 @@ class GradleVersionTest(unittest.TestCase):
                 distribution.read_gradle_version(path)
 
     def test_invalid_codes_are_rejected(self):
-        for code in ("0", "-1", "2100000001", "abc", "1.5", ""):
+        for code in ("0", "-1", "2100000001", "abc", "1.5", "", "١٠٠٢٠٠١"):
             with self.subTest(code=code):
                 with tempfile.TemporaryDirectory() as directory:
                     path = self._write(directory, code=code)
