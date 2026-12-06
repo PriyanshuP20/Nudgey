@@ -123,6 +123,8 @@ data class MissionsUiState(
     val expiredHistory: List<MissionHistoryEntry> = emptyList(),
     val sessionsToday: Int = 0,
     val loaded: Boolean = false,
+    /** True when the last mission refresh failed; mission rules stay unchanged. */
+    val error: Boolean = false,
 ) {
     fun mission(id: String?): MissionProgress? =
         (dailyMissions + weeklyMissions + specialMissions).firstOrNull { it.id == id }

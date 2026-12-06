@@ -158,6 +158,44 @@ internal fun missionSteps(definition: MissionDefinition): List<MissionStep> {
             ),
         )
     }
+    if (definition.rule == MissionId.SHORT_BREAK) {
+        return listOf(
+            MissionStep(
+                icon = MissionStepIcon.START,
+                title = stringResource(Res.string.mission_break_step1_title),
+                description = stringResource(Res.string.mission_break_step1_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.TIMER,
+                title = stringResource(Res.string.mission_break_step2_title),
+                description = stringResource(Res.string.mission_break_step2_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.CHECK,
+                title = stringResource(Res.string.mission_break_step3_title),
+                description = stringResource(Res.string.mission_break_step3_desc),
+            ),
+        )
+    }
+    if (definition.rule == MissionId.SOCIAL_FREE) {
+        return listOf(
+            MissionStep(
+                icon = MissionStepIcon.START,
+                title = stringResource(Res.string.mission_social_step1_title),
+                description = stringResource(Res.string.mission_social_step1_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.TIMER,
+                title = stringResource(Res.string.mission_social_step2_title),
+                description = stringResource(Res.string.mission_social_step2_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.CHECK,
+                title = stringResource(Res.string.mission_social_step3_title),
+                description = stringResource(Res.string.mission_social_step3_desc),
+            ),
+        )
+    }
     return listOf(
         MissionStep(
             icon = MissionStepIcon.START,
