@@ -1524,6 +1524,7 @@
         <item quantity="other">%1$d आइटम</item>
     </plurals>
     <string name="notifications_show_all">सभी देखें</string>
+    <string name="notifications_show_all_for">सभी %1$d देखें: %2$s</string>
     <string name="notifications_show_less">कम देखें</string>
     <string name="notifications_view">देखें</string>
     <string name="notifications_view_details">विवरण देखें</string>

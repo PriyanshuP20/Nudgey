@@ -1524,6 +1524,7 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
         <item quantity="other">%1$d elementos</item>
     </plurals>
     <string name="notifications_show_all">Ver todo</string>
+    <string name="notifications_show_all_for">Ver todo %1$d: %2$s</string>
     <string name="notifications_show_less">Ver menos</string>
     <string name="notifications_view">Ver</string>
     <string name="notifications_view_details">Ver detalles</string>

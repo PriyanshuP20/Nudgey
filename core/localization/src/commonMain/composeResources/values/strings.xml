@@ -1391,6 +1391,7 @@
         <item quantity="other">%1$d items</item>
     </plurals>
     <string name="notifications_show_all">Show all</string>
+    <string name="notifications_show_all_for">Show all %1$d: %2$s</string>
     <string name="notifications_show_less">Show less</string>
     <string name="notifications_view">View</string>
     <string name="notifications_view_details">View details</string>

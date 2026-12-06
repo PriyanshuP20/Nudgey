@@ -1538,8 +1538,8 @@ private fun NotificationClusterCard(
     val shape = RoundedCornerShape(NudgeyRadius.Large)
     val showAllLabel = stringResource(Res.string.notifications_show_all)
     val expandDescription = stringResource(
-        Res.string.notifications_action_for,
-        showAllLabel,
+        Res.string.notifications_show_all_for,
+        cluster.count,
         notification.title,
     )
     val unreadDescription = pluralStringResource(
