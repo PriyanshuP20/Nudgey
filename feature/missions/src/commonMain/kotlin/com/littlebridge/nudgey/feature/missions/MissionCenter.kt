@@ -9,7 +9,9 @@ import com.littlebridge.nudgey.core.domain.mission.MissionStore
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.featureflags.FeatureParams
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +47,7 @@ class MissionCenter(
     private val mutex = Mutex()
     private val claims = mutableMapOf<String, Long>()
     private var sessions: List<CompletedFocusSession> = emptyList()
+    private var observationJob: Job? = null
 
     init {
         scope.launch {
@@ -54,35 +57,65 @@ class MissionCenter(
                     claims[key] = day
                 }
             }
-            runCatching {
+        }
+        startObservation()
+    }
+
+    private fun startObservation() {
+        if (observationJob?.isActive == true) return
+        observationJob = scope.launch {
+            try {
                 focusRepository.observeCompletedSessions().collect { completed ->
                     sessions = completed
                     refreshInternal()
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // retry() restarts this subscription after a transient failure.
+                _state.update { state -> state.copy(loaded = true, error = true) }
             }
         }
     }
 
     suspend fun refresh() {
-        mutex.withLock { refreshInternal() }
+        startObservation()
+        _state.update { state -> state.copy(refreshing = true) }
+        try {
+            mutex.withLock { refreshInternal() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            _state.update { state -> state.copy(loaded = true, error = true) }
+        } finally {
+            _state.update { state -> state.copy(refreshing = false) }
+        }
     }
 
     /** Manual confirmation for a mission definition (bundled or server-only). */
     suspend fun confirmHabit(id: String): Boolean {
-        val definition = definitions().firstOrNull { it.id == id } ?: return false
-        if (!definition.manual) return false
-        return mutex.withLock {
-            val today = dayProvider.currentEpochDay()
-            val key = claimKey(definition, cycleKey(definition, today))
-            // Known rules (break/social-free) are confirmed after a focus
-            // session; server-only manual missions can be confirmed anytime.
-            val eligible = definition.rule == null ||
-                sessions.any { it.completedEpochDay == today }
-            if (!eligible || key in claims) return@withLock false
-            runCatching { store.write(key, today.toString()) }.getOrElse { return@withLock false }
-            claims[key] = today
-            refreshInternal()
-            true
+        return try {
+            val definition = definitions().firstOrNull { it.id == id } ?: return false
+            if (!definition.manual) return false
+            mutex.withLock {
+                val today = dayProvider.currentEpochDay()
+                val key = claimKey(definition, cycleKey(definition, today))
+                // Known rules (break/social-free) are confirmed after a focus
+                // session; server-only manual missions can be confirmed anytime.
+                val eligible = definition.rule == null ||
+                    sessions.any { it.completedEpochDay == today }
+                if (!eligible || key in claims) return@withLock false
+                runCatching { store.write(key, today.toString()) }
+                    .getOrElse { return@withLock false }
+                claims[key] = today
+                refreshInternal()
+                true
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            _state.update { state -> state.copy(loaded = true, error = true) }
+            false
         }
     }
 
@@ -116,6 +149,9 @@ class MissionCenter(
         val definitions = definitions()
         val daily = dailyMetrics(today)
         val weekly = weeklyMetrics(today)
+        val weekStart = weekStart(today)
+        val weeklyFocusDays = weeklyFocusDayPresence(sessions, weekStart)
+        val todayWeekIndex = (today - weekStart).toInt().coerceIn(0, 6)
         val currentStreak = FocusStatsCalculator.calculate(sessions, today).streakDays
         val bestStreak = bestStreakDays(sessions)
 
@@ -155,7 +191,10 @@ class MissionCenter(
                 completedHistory = completedHistory,
                 expiredHistory = expiredHistory,
                 sessionsToday = daily.sessionCount,
+                weeklyFocusDays = weeklyFocusDays,
+                todayWeekIndex = todayWeekIndex,
                 loaded = true,
+                error = false,
             )
         }
     }

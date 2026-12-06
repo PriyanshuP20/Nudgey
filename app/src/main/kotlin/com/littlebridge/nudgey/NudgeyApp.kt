@@ -16,6 +16,7 @@ import com.littlebridge.nudgey.core.domain.backup.CsvImportResult
 import com.littlebridge.nudgey.core.domain.backup.CsvImportPreview
 import com.littlebridge.nudgey.feature.focus.FocusStartRequests
 import com.littlebridge.nudgey.feature.missions.MissionCenter
+import com.littlebridge.nudgey.feature.missions.MissionTab
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import android.content.Intent
 import android.os.SystemClock
@@ -140,6 +141,7 @@ import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.domain.content.MaintenanceRepository
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
+import com.littlebridge.nudgey.core.domain.focus.BreakType
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
@@ -165,7 +167,9 @@ import com.littlebridge.nudgey.feature.focus.FocusRoute
 import com.littlebridge.nudgey.feature.focus.FocusPhase
 import com.littlebridge.nudgey.navigation.shouldInterceptFocusBack
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
+import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 import com.littlebridge.nudgey.feature.home.HomeCheckInViewModel
 import com.littlebridge.nudgey.feature.home.plannedFocusMinutes
@@ -359,6 +363,7 @@ private fun MainScaffold(
     var progressDeepLink by remember { mutableStateOf<ProgressDeepLink?>(null) }
     var settingsDeepLinkRow by remember { mutableStateOf<String?>(null) }
     var showFeatureDiagnostics by remember { mutableStateOf(false) }
+    var missionsChapterName by rememberSaveable { mutableStateOf("") }
     var initialFocusHandled by rememberSaveable { mutableStateOf(false) }
 
     val deepLinkController = koinInject<DeepLinkController>()
@@ -406,6 +411,8 @@ private fun MainScaffold(
     val accountLifecycle = koinInject<AccountLifecycleManager>()
     val focusClock = koinInject<FocusSessionClock>()
     val focusSystemController = koinInject<FocusSystemController>()
+    val focusSessionManager = koinInject<FocusSessionManager>()
+    val breakSessionManager = koinInject<BreakSessionManager>()
     val contentRepository = koinInject<ActivityContentRepository>()
     val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
     val staticContentRepository = koinInject<StaticContentRepository>()
@@ -645,6 +652,53 @@ private fun MainScaffold(
                 launchSingleTop = true
                 restoreState = true
             }
+        }
+    }
+
+    fun openFocusFromMission() {
+        if (focusEnabled) {
+            focusStartRequests.requestStart(plannedFocusMinutes(onboardingGoal, focusDefaultDuration))
+            navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+        } else {
+            scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+        }
+    }
+
+    fun openBreakFromMission() {
+        if (!focusEnabled) {
+            scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+            return
+        }
+        scope.launch {
+            // A live focus session already owns the Focus screen; do not replace
+            // it with a break. Otherwise start the existing short-break flow and
+            // let FocusViewModel restore it on arrival.
+            if (focusSessionManager.active.value != null) {
+                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+                return@launch
+            }
+            val started = runCatching {
+                // Restore a persisted break before deciding to create one; the
+                // Focus view model may not have initialized yet.
+                breakSessionManager.restore()
+                if (breakSessionManager.active.value == null) {
+                    val minutes = focusPreferences.load().shortBreakMinutes
+                    breakSessionManager.start(BreakType.SHORT, minutes)
+                }
+            }
+            if (started.isSuccess) {
+                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+            } else {
+                snackbarHostState.showSnackbar(comingSoonMessage)
+            }
+        }
+    }
+
+    fun openAppLimitsFromMission() {
+        if (appGateEnabled && settingsEnabled) {
+            navController.navigate(AppRoute.AppLimits.route) { launchSingleTop = true }
+        } else {
+            scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
         }
     }
 
@@ -1156,14 +1210,25 @@ private fun MainScaffold(
                             navController.navigate(startRoute) { launchSingleTop = true }
                         }
                     }
+                    val missionsChapter = MissionTab.entries.firstOrNull {
+                        it.name == missionsChapterName
+                    }
+                    BackHandler(enabled = missionsChapter != null) {
+                        missionsChapterName = ""
+                    }
                     MissionsScreen(
                         // MissionsPage adds the navigation-bar inset itself.
                         bottomContentPadding = FloatingNavContentPadding,
+                        selectedChapter = missionsChapter,
+                        onChapterChange = { missionsChapterName = it?.name ?: "" },
                         onMissionClick = { missionId ->
                             navController.navigate(AppRoute.MissionDetail.path(missionId)) {
                                 launchSingleTop = true
                             }
                         },
+                        onStartFocus = ::openFocusFromMission,
+                        onStartBreak = ::openBreakFromMission,
+                        onOpenAppLimits = ::openAppLimitsFromMission,
                     )
                 }
                 composable(AppRoute.Progress.route) {
@@ -1206,16 +1271,9 @@ private fun MainScaffold(
                                 navController.navigate(AppRoute.Missions.route) { launchSingleTop = true }
                             }
                         },
-                        onStartFocus = {
-                            if (focusEnabled) {
-                                focusStartRequests.requestStart(
-                                    plannedFocusMinutes(onboardingGoal, focusDefaultDuration),
-                                )
-                                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
-                            } else {
-                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
-                            }
-                        },
+                        onStartFocus = ::openFocusFromMission,
+                        onStartBreak = ::openBreakFromMission,
+                        onOpenAppLimits = ::openAppLimitsFromMission,
                     )
                 }
                 composable(AppRoute.FocusSettings.route) {

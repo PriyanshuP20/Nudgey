@@ -49,16 +49,15 @@ class LayoutRegressionTest {
     }
 
     @Test
-    fun missionsHelpDoesNotOverlapTurtleMedallion() {
+    fun missionsHelpStaysClearOfTheBottomNavigation() {
         launchApp()
         composeRule.onNodeWithTag("nav_missions").performClick()
         waitForTag("missions_help")
-        waitForTag("missions_medallion")
 
         assertNoOverlap(
             bounds("missions_help"),
-            bounds("missions_medallion"),
-            "Missions help button overlaps the turtle medallion",
+            bounds("nav_home"),
+            "Missions help button overlaps the floating navigation",
         )
     }
 
