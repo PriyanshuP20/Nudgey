@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.missions
 
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -116,6 +117,53 @@ class MissionActionsTest {
         val action = missionActionSet(mission(MissionId.FOCUS_25, completed = true))
         assertIs<MissionAction.Completed>(action.primary)
         assertNull(action.confirm)
+    }
+
+    @Test
+    fun weeklyFocusPresenceUsesRealCompletedDays() {
+        val sessions = listOf(
+            CompletedFocusSession(
+                id = "mon",
+                durationMillis = 25 * 60_000L,
+                startedAtEpochMillis = 0,
+                completedAtEpochMillis = 0,
+                completedEpochDay = 100,
+            ),
+            CompletedFocusSession(
+                id = "sun",
+                durationMillis = 25 * 60_000L,
+                startedAtEpochMillis = 0,
+                completedAtEpochMillis = 0,
+                completedEpochDay = 106,
+            ),
+            CompletedFocusSession(
+                id = "next-week",
+                durationMillis = 25 * 60_000L,
+                startedAtEpochMillis = 0,
+                completedAtEpochMillis = 0,
+                completedEpochDay = 107,
+            ),
+        )
+        val days = weeklyFocusDayPresence(sessions, weekStartEpochDay = 100)
+        assertEquals(listOf(true, false, false, false, false, false, true), days)
+    }
+
+    @Test
+    fun nextWeeklyMissionIsTheClosestIncompleteOne() {
+        val sessions = MissionProgress(
+            definition = MissionCatalog.bundled.first { it.rule == MissionId.WEEKLY_SESSIONS },
+            current = 1,
+            completed = false,
+            canConfirm = false,
+        )
+        val streak = MissionProgress(
+            definition = MissionCatalog.bundled.first { it.rule == MissionId.WEEKLY_STREAK },
+            current = 2,
+            completed = false,
+            canConfirm = false,
+        )
+        assertEquals(streak.id, nextWeeklyMission(listOf(sessions, streak))?.id)
+        assertNull(nextWeeklyMission(listOf(streak.copy(completed = true))))
     }
 
     @Test

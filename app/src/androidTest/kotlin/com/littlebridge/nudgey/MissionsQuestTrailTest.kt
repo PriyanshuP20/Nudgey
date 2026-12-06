@@ -45,6 +45,7 @@ class MissionsQuestTrailTest {
         launchMissions()
         waitForTag("missions_level_badge")
         waitForTag("missions_daily_meter")
+        waitForTag("pull_to_refresh")
         composeRule.waitUntil(15_000) {
             nodes("missions_featured").isNotEmpty() || nodes("missions_daily_complete").isNotEmpty()
         }
@@ -57,6 +58,7 @@ class MissionsQuestTrailTest {
     @Test
     fun weeklyPreviewOpensAndReturnsFromWeeklyBoard() {
         launchMissions()
+        waitForTag("missions_week_strip")
         waitForTag("missions_weekly_view_all")
         composeRule.onNodeWithTag("missions_weekly_view_all")
             .performScrollTo()
@@ -104,8 +106,11 @@ class MissionsQuestTrailTest {
             .performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick)
         waitForTag("missions_completed_shelf")
-        composeRule.onNodeWithTag("missions_back", useUnmergedTree = true).performClick()
-        waitForTag("missions_daily_meter")
+        composeRule.onAllNodesWithTag("missions_history_row", useUnmergedTree = true)[0]
+            .performSemanticsAction(SemanticsActions.OnClick)
+        waitForTag("mission_history_status")
+        composeRule.onNodeWithTag("mission_history_status", useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 
     @Test

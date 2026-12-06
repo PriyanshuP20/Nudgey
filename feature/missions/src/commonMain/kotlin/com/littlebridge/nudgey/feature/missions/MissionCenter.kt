@@ -80,12 +80,15 @@ class MissionCenter(
 
     suspend fun refresh() {
         startObservation()
+        _state.update { state -> state.copy(refreshing = true) }
         try {
             mutex.withLock { refreshInternal() }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Throwable) {
             _state.update { state -> state.copy(loaded = true, error = true) }
+        } finally {
+            _state.update { state -> state.copy(refreshing = false) }
         }
     }
 
@@ -146,6 +149,9 @@ class MissionCenter(
         val definitions = definitions()
         val daily = dailyMetrics(today)
         val weekly = weeklyMetrics(today)
+        val weekStart = weekStart(today)
+        val weeklyFocusDays = weeklyFocusDayPresence(sessions, weekStart)
+        val todayWeekIndex = (today - weekStart).toInt().coerceIn(0, 6)
         val currentStreak = FocusStatsCalculator.calculate(sessions, today).streakDays
         val bestStreak = bestStreakDays(sessions)
 
@@ -185,6 +191,8 @@ class MissionCenter(
                 completedHistory = completedHistory,
                 expiredHistory = expiredHistory,
                 sessionsToday = daily.sessionCount,
+                weeklyFocusDays = weeklyFocusDays,
+                todayWeekIndex = todayWeekIndex,
                 loaded = true,
                 error = false,
             )

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.EmojiEvents
@@ -40,6 +41,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -457,6 +459,7 @@ internal fun MissionCompletedShelf(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
+    var selectedHistory by remember { mutableStateOf<MissionHistoryEntry?>(null) }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -518,7 +521,10 @@ internal fun MissionCompletedShelf(
                                 .background(palette.glassBorderTop.copy(alpha = 0.12f)),
                         )
                     }
-                    TrophyRow(entry = entry)
+                    TrophyRow(
+                        entry = entry,
+                        onClick = { selectedHistory = entry },
+                    )
                 }
             }
         }
@@ -547,19 +553,75 @@ internal fun MissionCompletedShelf(
                     icon = visual.icon,
                     tint = visual.tint,
                     container = visual.container,
+                    onClick = { selectedHistory = entry },
                 )
                 Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             }
         }
     }
+    selectedHistory?.let { entry ->
+        MissionHistoryDialog(
+            entry = entry,
+            onDismiss = { selectedHistory = null },
+        )
+    }
 }
 
 @Composable
-private fun TrophyRow(entry: MissionHistoryEntry) {
+private fun MissionHistoryDialog(
+    entry: MissionHistoryEntry,
+    onDismiss: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    MissionDialog(
+        title = missionTitle(entry.definition),
+        onDismiss = onDismiss,
+    ) {
+        MissionPeriodPill(label = missionPeriodLabel(entry.definition.period))
+        Text(
+            text = if (entry.completed) {
+                stringResource(Res.string.missions_status_completed)
+            } else {
+                stringResource(Res.string.missions_status_expired)
+            },
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .testTag("mission_history_status"),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = if (entry.completed) palette.accentInk else palette.textMid,
+        )
+        Text(
+            text = missionHistoryCycleLabel(entry),
+            modifier = Modifier.padding(top = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textMid,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        MissionDialogBody(missionDescription(entry.definition))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        MissionXpPill(xp = entry.xp, completed = entry.completed)
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        MissionDialogBody(missionWhy(entry.definition))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+        MissionDialogButton(
+            label = stringResource(Res.string.settings_close),
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun TrophyRow(
+    entry: MissionHistoryEntry,
+    onClick: () -> Unit,
+) {
     val palette = nudgeyTheme().palette
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .testTag("missions_history_row")
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(NudgeySpacing.Medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -579,8 +641,6 @@ private fun TrophyRow(entry: MissionHistoryEntry) {
                 text = missionTitle(entry.definition),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = palette.textHigh,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = missionHistoryCycleLabel(entry),
@@ -600,6 +660,12 @@ private fun TrophyRow(entry: MissionHistoryEntry) {
                 maxLines = 1,
             )
         }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = palette.textMid,
+            modifier = Modifier.padding(start = 4.dp).size(18.dp),
+        )
     }
 }
 

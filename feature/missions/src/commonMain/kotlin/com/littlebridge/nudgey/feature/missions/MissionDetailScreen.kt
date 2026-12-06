@@ -92,6 +92,8 @@ fun MissionDetailScreen(
     MissionsPage(
         modifier = modifier,
         bottomContentPadding = 140.dp,
+        isRefreshing = state.refreshing,
+        onRefresh = viewModel::refresh,
         bottomBar = if (mission != null && !mission.completed && actionSet != null) {
             {
                 val dockBackdrop = LocalMissionGlassBackdrop.current
@@ -197,7 +199,11 @@ fun MissionDetailScreen(
         androidx.compose.foundation.layout.Box(
             androidx.compose.ui.Modifier.testTag("mission_detail"),
         )
-        MissionDetailHero(onBack = onBack)
+        MissionDetailHero(
+            onBack = onBack,
+            visual = mission?.let { missionVisual(it.definition) },
+            useSapling = mission?.definition?.rule == MissionId.FOCUS_25 || mission == null,
+        )
         if (id == null || mission == null) {
             return@MissionsPage
         }
@@ -245,6 +251,7 @@ fun MissionDetailScreen(
                 ManualMissionCard(
                     canConfirm = mission.canConfirm,
                     confirming = confirming,
+                    confirmLabel = missionConfirmLabel(mission.definition),
                     onConfirm = {
                         haptics.perform(NudgeyHaptic.MISSION_CLAIM)
                         viewModel.confirmHabit(mission.id)
@@ -279,7 +286,11 @@ fun MissionDetailScreen(
 }
 
 @Composable
-private fun MissionDetailHero(onBack: () -> Unit) {
+private fun MissionDetailHero(
+    onBack: () -> Unit,
+    visual: MissionVisual?,
+    useSapling: Boolean,
+) {
     val palette = nudgeyTheme().palette
     Box(modifier = Modifier.fillMaxWidth().height(326.dp)) {
         Box(
@@ -289,24 +300,52 @@ private fun MissionDetailHero(onBack: () -> Unit) {
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            palette.accent.copy(alpha = 0.22f),
+                            (visual?.tint ?: palette.accent).copy(alpha = 0.22f),
                             palette.accentSecondary.copy(alpha = 0.08f),
                             Color.Transparent,
                         ),
                     ),
                 ),
         )
-        Image(
-            painter = themePainter(ThemeAssetSlot.MISSIONS_SAPLING, MissionsRes.drawable.missions_sapling),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.Center,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(start = 42.dp, end = NudgeySpacing.XLarge, bottom = NudgeySpacing.XSmall)
-                .fillMaxWidth()
-                .height(282.dp),
-        )
+        if (useSapling) {
+            Image(
+                painter = themePainter(ThemeAssetSlot.MISSIONS_SAPLING, MissionsRes.drawable.missions_sapling),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 42.dp, end = NudgeySpacing.XLarge, bottom = NudgeySpacing.XSmall)
+                    .fillMaxWidth()
+                    .height(282.dp),
+            )
+        } else if (visual != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(184.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            listOf(
+                                visual.container,
+                                palette.glassTintTop.copy(alpha = 0.62f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    )
+                    .border(1.dp, visual.tint.copy(alpha = 0.42f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                MissionIconTile(
+                    icon = visual.icon,
+                    tint = visual.tint,
+                    container = visual.container,
+                    size = 112.dp,
+                    iconSize = 54.dp,
+                )
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -418,6 +457,7 @@ private fun MissionCompletedCard(rewardXp: Int) {
 private fun ManualMissionCard(
     canConfirm: Boolean,
     confirming: Boolean,
+    confirmLabel: String,
     onConfirm: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
@@ -435,7 +475,7 @@ private fun ManualMissionCard(
                         label = if (confirming) {
                             stringResource(Res.string.missions_confirming)
                         } else {
-                            stringResource(Res.string.missions_mark_done)
+                            confirmLabel
                         },
                         onClick = onConfirm,
                         enabled = !confirming,

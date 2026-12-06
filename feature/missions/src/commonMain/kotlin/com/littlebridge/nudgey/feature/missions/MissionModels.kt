@@ -122,7 +122,13 @@ data class MissionsUiState(
     val completedHistory: List<MissionHistoryEntry> = emptyList(),
     val expiredHistory: List<MissionHistoryEntry> = emptyList(),
     val sessionsToday: Int = 0,
+    /** Monday..Sunday presence for the current week, from real focus sessions. */
+    val weeklyFocusDays: List<Boolean> = emptyList(),
+    /** 0 = Monday ... 6 = Sunday for the current day. */
+    val todayWeekIndex: Int = 0,
     val loaded: Boolean = false,
+    /** True while a user-triggered refresh is in flight. */
+    val refreshing: Boolean = false,
     /** True when the last mission refresh failed; mission rules stay unchanged. */
     val error: Boolean = false,
 ) {

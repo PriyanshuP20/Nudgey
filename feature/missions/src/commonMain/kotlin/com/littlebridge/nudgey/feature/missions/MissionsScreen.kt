@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,7 +82,11 @@ fun MissionsScreen(
     }
     val chapter = selectedChapter
 
-    val dailyCompleted = state.dailyMissions.count { it.completed }
+    val hasCachedContent = state.dailyMissions.isNotEmpty() ||
+        state.weeklyMissions.isNotEmpty() ||
+        state.specialMissions.isNotEmpty() ||
+        state.completedHistory.isNotEmpty() ||
+        state.expiredHistory.isNotEmpty()
     val featured = featuredDailyMission(state.dailyMissions)
     // When every daily mission is complete the summary card is the whole
     // daily story; do not repeat the same completed rows underneath it.
@@ -97,6 +104,7 @@ fun MissionsScreen(
     var reward by remember { mutableStateOf<MissionReward?>(null) }
     var lastReward by remember { mutableStateOf<MissionReward?>(null) }
     var completionNotice by remember { mutableStateOf(false) }
+    var levelUpMoment by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(
         state.loaded,
@@ -121,6 +129,7 @@ fun MissionsScreen(
         if (nextReward != null) {
             reward = nextReward
             lastReward = nextReward
+            if (nextReward.levelUp != null) levelUpMoment = nextReward.levelUp
         } else if (newlyCompleted.isNotEmpty()) {
             // Zero-XP self-check missions still deserve a completion beat and
             // a TalkBack announcement.
@@ -162,6 +171,8 @@ fun MissionsScreen(
         modifier = modifier,
         bottomContentPadding = bottomContentPadding,
         scrollState = scrollState,
+        isRefreshing = state.refreshing,
+        onRefresh = viewModel::refresh,
     ) {
         when {
             !state.loaded -> {
@@ -170,7 +181,7 @@ fun MissionsScreen(
                 }
             }
 
-            state.error -> {
+            state.error && !hasCachedContent -> {
                 MissionsEmpty(
                     title = stringResource(Res.string.missions_error_title),
                     body = stringResource(Res.string.missions_error_body),
@@ -198,6 +209,17 @@ fun MissionsScreen(
                     onHelp = { showHelp = true },
                     onLevel = { showLevel = true },
                 )
+                if (state.error) {
+                    Box(
+                        modifier = Modifier.padding(
+                            start = NudgeySpacing.XLarge,
+                            end = NudgeySpacing.XLarge,
+                            bottom = NudgeySpacing.Small,
+                        ),
+                    ) {
+                        MissionsErrorBanner(onRetry = viewModel::refresh)
+                    }
+                }
                 AnimatedVisibility(
                     visible = reward != null,
                     enter = rewardEnter(reduceMotion = rememberReduceMotion()),
@@ -227,10 +249,7 @@ fun MissionsScreen(
                         MissionCompletionNotice()
                     }
                 }
-                DailyMissionProgress(
-                    completed = dailyCompleted,
-                    total = state.dailyMissions.size,
-                )
+                DailyMissionProgress(missions = state.dailyMissions)
                 if (wide) {
                     Row(
                         modifier = Modifier
@@ -301,6 +320,8 @@ fun MissionsScreen(
                             }
                             WeeklyMissionPreview(
                                 missions = state.weeklyMissions,
+                                focusDays = state.weeklyFocusDays,
+                                todayWeekIndex = state.todayWeekIndex,
                                 onMissionClick = onMissionClick,
                                 onViewAll = { onChapterChange(MissionTab.WEEKLY) },
                             )
@@ -344,6 +365,64 @@ fun MissionsScreen(
             onDismiss = { showLevel = false },
         )
     }
+
+    val newLevel = levelUpMoment
+    if (newLevel != null) {
+        LevelUpDialog(
+            level = newLevel,
+            state = state,
+            onDismiss = { levelUpMoment = null },
+        )
+    }
+}
+
+@Composable
+private fun LevelUpDialog(
+    level: Int,
+    state: MissionsUiState,
+    onDismiss: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val stage = missionLevelStageLabel(state.levelStage)
+    MissionDialog(
+        title = stringResource(Res.string.missions_level_up_title),
+        onDismiss = onDismiss,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(170.dp)
+                .clip(RoundedCornerShape(com.littlebridge.nudgey.core.designsystem.NudgeyRadius.Large)),
+        ) {
+            MissionsHeroScene(
+                levelStage = state.levelStage,
+                xpFraction = state.experienceProgress,
+                sessionsToday = state.sessionsToday,
+                showMedallion = true,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Text(
+            text = stringResource(Res.string.missions_level_format, level, stage),
+            modifier = Modifier
+                .padding(top = NudgeySpacing.Medium)
+                .semantics { heading() },
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            ),
+            color = palette.textHigh,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        MissionDialogBody(
+            stringResource(Res.string.missions_level_up_body, level, stage),
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+        MissionDialogButton(
+            label = stringResource(Res.string.missions_continue),
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
@@ -385,8 +464,13 @@ private fun DailyLandingPrimary(
             if (reduceMotion) {
                 EnterTransition.None togetherWith ExitTransition.None
             } else {
-                fadeIn(tween(NudgeyMotion.Standard)) togetherWith
-                    fadeOut(tween(NudgeyMotion.Standard))
+                (
+                    fadeIn(tween(NudgeyMotion.Standard)) +
+                        slideInVertically(tween(NudgeyMotion.Standard)) { it / 5 }
+                    ) togetherWith (
+                    fadeOut(tween(NudgeyMotion.Standard)) +
+                        slideOutVertically(tween(NudgeyMotion.Standard)) { -it / 5 }
+                    )
             }
         },
         label = "featuredMission",
@@ -426,6 +510,8 @@ private fun DailyLandingSecondary(
     }
     WeeklyMissionPreview(
         missions = state.weeklyMissions,
+        focusDays = state.weeklyFocusDays,
+        todayWeekIndex = state.todayWeekIndex,
         onMissionClick = onMissionClick,
         onViewAll = onViewWeekly,
     )

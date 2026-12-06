@@ -97,6 +97,7 @@ import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyPullToRefresh
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -167,6 +168,8 @@ internal fun MissionsPage(
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
     scrollState: ScrollState = rememberScrollState(),
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     bottomBar: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -201,16 +204,22 @@ internal fun MissionsPage(
                     .fillMaxWidth()
                     .align(Alignment.TopCenter),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("missions_scroll")
-                        .verticalScroll(scrollState)
-                        .padding(
-                            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp + bottomContentPadding,
-                        ),
-                    content = content,
-                )
+                NudgeyPullToRefresh(
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("missions_scroll")
+                            .verticalScroll(scrollState)
+                            .padding(
+                                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp + bottomContentPadding,
+                            ),
+                        content = content,
+                    )
+                }
                 if (bottomBar != null) {
                     Box(
                         modifier = Modifier
@@ -731,12 +740,14 @@ internal fun MissionHistoryCard(
     tint: Color,
     container: Color,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     val palette = nudgeyTheme().palette
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(MissionCardShape)
+            .clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
             .background(palette.glassTintTop.copy(alpha = if (completed) 1f else 0.72f))
             .border(
                 1.dp,
@@ -789,6 +800,14 @@ internal fun MissionHistoryCard(
                 modifier = Modifier.padding(start = 6.dp),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                 color = WarmAmber,
+            )
+        }
+        if (onClick != null) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = palette.textMid,
+                modifier = Modifier.padding(start = 4.dp).size(18.dp),
             )
         }
     }

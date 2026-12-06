@@ -137,6 +137,28 @@ internal fun missionWhy(definition: MissionDefinition): String {
 
 
 @Composable
+private fun weeklyFocusSteps(
+    targetTitle: org.jetbrains.compose.resources.StringResource,
+    targetDescription: org.jetbrains.compose.resources.StringResource,
+): List<MissionStep> = listOf(
+    MissionStep(
+        icon = MissionStepIcon.START,
+        title = stringResource(Res.string.mission_weekly_start_title),
+        description = stringResource(Res.string.mission_weekly_start_desc),
+    ),
+    MissionStep(
+        icon = MissionStepIcon.TIMER,
+        title = stringResource(targetTitle),
+        description = stringResource(targetDescription),
+    ),
+    MissionStep(
+        icon = MissionStepIcon.CHECK,
+        title = stringResource(Res.string.mission_auto_step_title),
+        description = stringResource(Res.string.mission_auto_step_desc),
+    ),
+)
+
+@Composable
 internal fun missionSteps(definition: MissionDefinition): List<MissionStep> {
     if (definition.rule == null) return emptyList()
     if (definition.rule == MissionId.FOCUS_25) {
@@ -196,6 +218,56 @@ internal fun missionSteps(definition: MissionDefinition): List<MissionStep> {
             ),
         )
     }
+    if (definition.rule == MissionId.WEEKLY_SESSIONS) {
+        return weeklyFocusSteps(
+            targetTitle = Res.string.mission_weekly_sessions_step_title,
+            targetDescription = Res.string.mission_weekly_sessions_step_desc,
+        )
+    }
+    if (definition.rule == MissionId.WEEKLY_FOCUS_TIME) {
+        return weeklyFocusSteps(
+            targetTitle = Res.string.mission_weekly_time_step_title,
+            targetDescription = Res.string.mission_weekly_time_step_desc,
+        )
+    }
+    if (definition.rule == MissionId.WEEKLY_STREAK) {
+        return listOf(
+            MissionStep(
+                icon = MissionStepIcon.START,
+                title = stringResource(Res.string.mission_weekly_streak_step_title),
+                description = stringResource(Res.string.mission_weekly_streak_step_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.TIMER,
+                title = stringResource(Res.string.mission_weekly_streak_return_title),
+                description = stringResource(Res.string.mission_weekly_streak_return_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.CHECK,
+                title = stringResource(Res.string.mission_auto_step_title),
+                description = stringResource(Res.string.mission_auto_step_desc),
+            ),
+        )
+    }
+    if (definition.rule == MissionId.SEVEN_DAY_CHALLENGE) {
+        return listOf(
+            MissionStep(
+                icon = MissionStepIcon.START,
+                title = stringResource(Res.string.mission_weekly_start_title),
+                description = stringResource(Res.string.mission_weekly_start_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.TIMER,
+                title = stringResource(Res.string.mission_special_step_title),
+                description = stringResource(Res.string.mission_special_step_desc),
+            ),
+            MissionStep(
+                icon = MissionStepIcon.CHECK,
+                title = stringResource(Res.string.mission_special_final_title),
+                description = stringResource(Res.string.mission_special_final_desc),
+            ),
+        )
+    }
     return listOf(
         MissionStep(
             icon = MissionStepIcon.START,
@@ -213,6 +285,13 @@ internal fun missionSteps(definition: MissionDefinition): List<MissionStep> {
             description = stringResource(Res.string.mission_generic_step3_desc),
         ),
     )
+}
+
+@Composable
+internal fun missionConfirmLabel(definition: MissionDefinition): String = when (definition.rule) {
+    MissionId.SHORT_BREAK -> stringResource(Res.string.missions_confirm_break)
+    MissionId.SOCIAL_FREE -> stringResource(Res.string.missions_confirm_social)
+    else -> stringResource(Res.string.missions_mark_done)
 }
 
 @Composable

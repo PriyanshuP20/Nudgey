@@ -1,6 +1,9 @@
 package com.littlebridge.nudgey.feature.missions
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -32,6 +35,7 @@ import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -58,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -67,6 +72,7 @@ import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
 import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -89,6 +95,11 @@ internal fun MissionLevelHeader(
         targetValue = state.experienceProgress,
         animationSpec = if (reduceMotion) snap() else tween(NudgeyMotion.Standard),
         label = "missionLevelProgress",
+    )
+    val animatedXp by animateIntAsState(
+        targetValue = state.levelXp,
+        animationSpec = if (reduceMotion) snap() else tween(NudgeyMotion.Standard),
+        label = "missionLevelXp",
     )
     val levelDescription = if (state.levelXpSpan > 0) {
         stringResource(
@@ -203,7 +214,7 @@ internal fun MissionLevelHeader(
                     Text(
                         text = stringResource(
                             Res.string.missions_xp_format,
-                            state.levelXp,
+                            animatedXp,
                             state.levelXpSpan,
                         ),
                         modifier = Modifier.padding(top = 1.dp),
@@ -231,13 +242,29 @@ internal fun MissionLevelHeader(
 /** Compact daily journey: text plus connected markers, not another dashboard card. */
 @Composable
 internal fun DailyMissionProgress(
-    completed: Int,
-    total: Int,
+    missions: List<MissionProgress>,
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
-    val safeTotal = total.coerceAtLeast(0)
-    val safeCompleted = completed.coerceIn(0, safeTotal)
+    val safeTotal = missions.size
+    val safeCompleted = missions.count { it.completed }
+    val firstIncomplete = missions.indexOfFirst { !it.completed }
+    val reduceMotion = rememberReduceMotion()
+    val lowRam = LocalNudgeyLowRam.current
+    val animateCurrent = !reduceMotion && !lowRam && safeCompleted < safeTotal
+    val pulse = if (animateCurrent) {
+        rememberInfiniteTransition(label = "dailyTrailPulse").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = tween(NudgeyMotion.Ambient.Pulse),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "dailyTrailPulseValue",
+        )
+    } else {
+        androidx.compose.runtime.rememberUpdatedState(0f)
+    }
     val summary = stringResource(
         Res.string.missions_daily_journey_a11y,
         safeCompleted,
@@ -275,11 +302,31 @@ internal fun DailyMissionProgress(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 repeat(safeTotal) { index ->
-                    val isComplete = index < safeCompleted
-                    val isNext = index == safeCompleted && safeCompleted < safeTotal
+                    val mission = missions.getOrNull(index)
+                    val visual = mission?.let { missionVisual(it.definition) }
+                    val isComplete = mission?.completed == true
+                    val isNext = index == firstIncomplete
+                    val completionScale by animateFloatAsState(
+                        targetValue = if (isComplete) 1f else 0.92f,
+                        animationSpec = if (reduceMotion) {
+                            snap()
+                        } else {
+                            tween(NudgeyMotion.Standard)
+                        },
+                        label = "dailyTrailMarkerScale",
+                    )
                     Box(
                         modifier = Modifier
                             .size(22.dp)
+                            .graphicsLayer {
+                                val pulseScale = if (isNext && animateCurrent) {
+                                    1f + 0.07f * pulse.value
+                                } else {
+                                    1f
+                                }
+                                scaleX = completionScale * pulseScale
+                                scaleY = completionScale * pulseScale
+                            }
                             .clip(CircleShape)
                             .background(
                                 when {
@@ -305,11 +352,17 @@ internal fun DailyMissionProgress(
                                 tint = palette.onAccent,
                                 modifier = Modifier.size(12.dp),
                             )
-                            isNext -> Box(
+                            visual != null -> Icon(
+                                imageVector = visual.icon,
+                                contentDescription = null,
+                                tint = if (isNext) palette.accentInk else palette.textLow,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            else -> Box(
                                 modifier = Modifier
                                     .size(6.dp)
                                     .clip(CircleShape)
-                                    .background(palette.accent),
+                                    .background(palette.textLow.copy(alpha = 0.55f)),
                             )
                         }
                     }
@@ -349,6 +402,7 @@ internal fun FeaturedMissionCard(
     val primaryVisual = missionActionVisual(primary)
     val primaryConfirm = primary.kind == MissionActionKind.CONFIRM
     val confirmingLabel = stringResource(Res.string.missions_confirming)
+    val confirmLabel = missionConfirmLabel(mission.definition)
     Box(modifier = modifier.fillMaxWidth().testTag("missions_featured")) {
         MissionGlassSection {
             Column(
@@ -445,7 +499,7 @@ internal fun FeaturedMissionCard(
                     Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                     Box(modifier = Modifier.testTag("missions_featured_confirm")) {
                         MissionSecondaryButton(
-                            label = stringResource(Res.string.missions_mark_done),
+                            label = confirmLabel,
                             onClick = { onConfirm(mission.id) },
                             enabled = !confirming,
                         )
@@ -545,7 +599,7 @@ private fun DailyMissionRow(
     val action = missionActionSet(mission)
     val actionVisual = missionActionVisual(action.primary)
     val title = missionTitle(mission.definition)
-    val confirmLabel = stringResource(Res.string.missions_mark_done)
+    val confirmLabel = missionConfirmLabel(mission.definition)
     val status = if (mission.completed) {
         stringResource(Res.string.missions_status_completed)
     } else {
@@ -682,12 +736,30 @@ private fun DailyMissionRow(
 @Composable
 internal fun WeeklyMissionPreview(
     missions: List<MissionProgress>,
+    focusDays: List<Boolean>,
+    todayWeekIndex: Int,
     onMissionClick: (String) -> Unit,
     onViewAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
     val completed = missions.count { it.completed }
+    val focusDayCount = focusDays.count { it }
+    val focusDaysLabel = pluralStringResource(
+        Res.plurals.missions_week_focus_days,
+        focusDayCount,
+        focusDayCount,
+    )
+    val dayLabels = listOf(
+        stringResource(Res.string.missions_weekday_mon),
+        stringResource(Res.string.missions_weekday_tue),
+        stringResource(Res.string.missions_weekday_wed),
+        stringResource(Res.string.missions_weekday_thu),
+        stringResource(Res.string.missions_weekday_fri),
+        stringResource(Res.string.missions_weekday_sat),
+        stringResource(Res.string.missions_weekday_sun),
+    )
+    val next = nextWeeklyMission(missions)
     Column(modifier = modifier.fillMaxWidth().testTag("missions_weekly_preview")) {
         MissionSectionHeader(
             title = stringResource(Res.string.missions_weekly_section),
@@ -711,7 +783,67 @@ internal fun WeeklyMissionPreview(
                     .fillMaxWidth()
                     .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("missions_week_strip")
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = focusDaysLabel
+                        },
+                    horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XSmall),
+                ) {
+                    dayLabels.forEachIndexed { index, label ->
+                        val focused = focusDays.getOrElse(index) { false }
+                        val isToday = index == todayWeekIndex
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                color = if (isToday) palette.accentInk else palette.textLow,
+                                maxLines = 1,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 5.dp)
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (focused) {
+                                            palette.accent
+                                        } else {
+                                            palette.glassTintTop.copy(alpha = 0.45f)
+                                        },
+                                    )
+                                    .border(
+                                        width = if (isToday) 1.5.dp else 1.dp,
+                                        color = if (isToday || focused) {
+                                            palette.accent
+                                        } else {
+                                            palette.textLow.copy(alpha = 0.38f)
+                                        },
+                                        shape = CircleShape,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (focused) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = null,
+                                        tint = palette.onAccent,
+                                        modifier = Modifier.size(10.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.padding(top = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         text = stringResource(
                             Res.string.missions_weekly_preview_progress,
@@ -722,6 +854,11 @@ internal fun WeeklyMissionPreview(
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.textMid,
                     )
+                    Text(
+                        text = focusDaysLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textLow,
+                    )
                 }
                 MissionProgressBar(
                     fraction = if (missions.isEmpty()) 0f else completed.toFloat() / missions.size,
@@ -731,6 +868,21 @@ internal fun WeeklyMissionPreview(
                         completed,
                         missions.size,
                     ),
+                )
+                Text(
+                    text = if (next == null) {
+                        stringResource(Res.string.missions_week_complete)
+                    } else {
+                        stringResource(
+                            Res.string.missions_week_next_up,
+                            missionTitle(next.definition),
+                            next.current,
+                            next.target,
+                        )
+                    },
+                    modifier = Modifier.padding(top = 7.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.accentInk,
                 )
                 missions.take(2).forEach { mission ->
                     WeeklyMissionRow(
@@ -898,6 +1050,36 @@ internal fun MissionChapterHeader(
             }
         }
         MissionsHelpButton(onClick = onHelp)
+    }
+}
+
+@Composable
+internal fun MissionsErrorBanner(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val refreshLabel = stringResource(Res.string.missions_refresh)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("missions_error_banner")
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
+            .background(palette.danger.copy(alpha = 0.10f))
+            .border(1.dp, palette.danger.copy(alpha = 0.34f), RoundedCornerShape(NudgeyRadius.Medium))
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(start = NudgeySpacing.Medium, end = NudgeySpacing.XSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(Res.string.missions_error_inline),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textMid,
+        )
+        TextButton(onClick = onRetry) {
+            Text(refreshLabel)
+        }
     }
 }
 

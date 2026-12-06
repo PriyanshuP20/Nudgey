@@ -60,6 +60,10 @@ class MissionDetailViewModel(
         viewModelScope.launch { center.refresh() }
     }
 
+    fun refresh() {
+        viewModelScope.launch { center.refresh() }
+    }
+
     fun confirmHabit(id: String) {
         if (_confirmState.value.pending) return
         _confirmState.value = MissionConfirmState(missionId = id, pending = true)

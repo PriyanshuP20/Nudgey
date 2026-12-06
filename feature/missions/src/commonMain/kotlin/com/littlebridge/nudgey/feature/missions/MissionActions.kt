@@ -1,5 +1,7 @@
 package com.littlebridge.nudgey.feature.missions
 
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+
 /** The concrete thing the primary mission button should do. */
 internal enum class MissionActionKind {
     START_FOCUS,
@@ -126,3 +128,25 @@ internal fun remainingDailyMissions(
 /** XP actually attached to completed daily missions, never invented. */
 internal fun dailyMissionXp(missions: List<MissionProgress>): Int =
     missions.filter { it.completed }.sumOf { it.rewardXp }
+
+/** Monday..Sunday presence from real completed sessions. */
+internal fun weeklyFocusDayPresence(
+    sessions: List<CompletedFocusSession>,
+    weekStartEpochDay: Long,
+): List<Boolean> = (0..6).map { offset ->
+    sessions.any { it.completedEpochDay == weekStartEpochDay + offset }
+}
+
+/**
+ * The closest unfinished weekly mission, for the compact weekly preview. Uses
+ * real progress only; completed missions and the lowest remaining fraction win.
+ */
+internal fun nextWeeklyMission(missions: List<MissionProgress>): MissionProgress? =
+    missions
+        .asSequence()
+        .filter { !it.completed }
+        .maxWithOrNull(
+            compareBy<MissionProgress> {
+                if (it.target <= 0) 0f else it.current.toFloat() / it.target
+            }.thenByDescending { -it.definition.sortKey },
+        )
