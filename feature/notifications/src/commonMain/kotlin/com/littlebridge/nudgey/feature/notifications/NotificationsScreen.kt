@@ -1420,6 +1420,7 @@ private fun NotificationCard(
                     onClickLabel = cardActionLabel,
                     onClick = if (resolved.isStale) onViewDetail else onOpen,
                 )
+                .nudgeyFocusRing(cardShape)
                 .semantics {
                     if (selected) this.selected = true
                     customActions = listOf(
@@ -1572,6 +1573,7 @@ private fun NotificationClusterCard(
                 onClickLabel = cardActionLabel,
                 onClick = if (resolved.isStale) onViewDetail else onOpen,
             )
+            .nudgeyFocusRing(shape)
             .padding(12.dp)
             .testTag("notification_cluster_${notification.id}"),
     ) {
