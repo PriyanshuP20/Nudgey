@@ -25,6 +25,7 @@ interface FocusSystemController {
     fun scheduleBreakReminder(
         minutes: Int,
         completedAtEpochMillis: Long = System.currentTimeMillis(),
+        completionId: String? = null,
     )
 
     /** Applies the user's screen-stay-awake preference while the focus surface is visible. */

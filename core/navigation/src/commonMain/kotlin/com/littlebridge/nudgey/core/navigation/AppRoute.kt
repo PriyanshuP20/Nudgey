@@ -18,6 +18,7 @@ sealed class AppRoute(val route: String) {
     data object Missions : AppRoute("missions")
     data object Progress : AppRoute("progress")
     data object Notifications : AppRoute("notifications")
+    data object NotificationSettings : AppRoute("notification-settings")
     data object MissionDetail : AppRoute("mission/{missionId}") {
         fun path(missionId: String): String = "mission/$missionId"
     }

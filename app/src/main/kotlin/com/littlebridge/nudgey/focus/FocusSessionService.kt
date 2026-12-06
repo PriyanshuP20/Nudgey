@@ -162,6 +162,7 @@ class FocusSessionService : Service(), KoinComponent {
             systemController.scheduleBreakReminder(
                 minutes = prefs.shortBreakMinutes,
                 completedAtEpochMillis = pending.completedAtEpochMillis,
+                completionId = pending.id,
             )
         }
         resetKeepMeInFocus(prefs)

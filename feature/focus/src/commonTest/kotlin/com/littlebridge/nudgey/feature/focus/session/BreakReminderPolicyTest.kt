@@ -89,6 +89,28 @@ class BreakReminderPolicyTest {
     }
 
     @Test
+    fun `a completion is scheduled only once`() {
+        assertTrue(
+            BreakReminderPolicy.isNewCompletion(
+                completionId = "session-1",
+                lastScheduledCompletionId = null,
+            ),
+        )
+        assertTrue(
+            BreakReminderPolicy.isNewCompletion(
+                completionId = "session-2",
+                lastScheduledCompletionId = "session-1",
+            ),
+        )
+        assertFalse(
+            BreakReminderPolicy.isNewCompletion(
+                completionId = "session-1",
+                lastScheduledCompletionId = "session-1",
+            ),
+        )
+    }
+
+    @Test
     fun `a matching armed reminder is delivered when no session is active`() {
         assertTrue(
             BreakReminderPolicy.isDeliveryCurrent(

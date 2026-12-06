@@ -145,11 +145,17 @@ class AndroidFocusSystemController(
     override fun scheduleBreakReminder(
         minutes: Int,
         completedAtEpochMillis: Long,
+        completionId: String?,
     ) {
         val now = System.currentTimeMillis()
         if (!BreakReminderPolicy.isCompletionEligible(now, completedAtEpochMillis)) {
             // Recovering a completion from days ago must not schedule a late
             // "take a break" nudge for a session the user has already left.
+            return
+        }
+        if (!BreakReminderPolicy.isNewCompletion(completionId, breakSchedule.lastCompletionId())) {
+            // The same completion reached this path again after its reminder
+            // fired. Do not resurrect a promise the user already received.
             return
         }
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
@@ -161,7 +167,7 @@ class AndroidFocusSystemController(
             requestedDueAt = requestedDueAt,
             existingDueAt = breakSchedule.dueAt(),
         )
-        breakSchedule.save(dueAt)
+        breakSchedule.save(dueAt, completionId)
         scheduleBreakAlarm(alarmManager, dueAt)
     }
 

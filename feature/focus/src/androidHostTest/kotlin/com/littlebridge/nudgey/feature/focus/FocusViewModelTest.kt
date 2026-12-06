@@ -251,7 +251,11 @@ class FocusViewModelTest {
         override fun openNotificationSettings() = Unit
         override fun startFocusReminder(): Boolean = true
         override fun stopFocusReminder() = Unit
-        override fun scheduleBreakReminder(minutes: Int, completedAtEpochMillis: Long) {
+        override fun scheduleBreakReminder(
+            minutes: Int,
+            completedAtEpochMillis: Long,
+            completionId: String?,
+        ) {
             breakRemindersScheduled += 1
         }
 

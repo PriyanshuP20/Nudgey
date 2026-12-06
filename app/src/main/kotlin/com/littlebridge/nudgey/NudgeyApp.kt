@@ -172,6 +172,7 @@ import com.littlebridge.nudgey.feature.home.plannedFocusMinutes
 import com.littlebridge.nudgey.feature.home.HomeScreen
 import com.littlebridge.nudgey.feature.missions.MissionDetailScreen
 import com.littlebridge.nudgey.feature.missions.MissionsScreen
+import com.littlebridge.nudgey.feature.notifications.NotificationPreferencesScreen
 import com.littlebridge.nudgey.feature.notifications.NotificationsScreen
 import com.littlebridge.nudgey.feature.progress.ProgressDeepLink
 import com.littlebridge.nudgey.feature.progress.ProgressScreen
@@ -594,6 +595,7 @@ private fun MainScaffold(
             AppRoute.Missions.route -> missionsEnabled
             AppRoute.Progress.route -> progressEnabled
             AppRoute.Notifications.route -> notificationsEnabled
+            AppRoute.NotificationSettings.route -> notificationsEnabled
             else -> false
         }
     }
@@ -734,6 +736,7 @@ private fun MainScaffold(
         currentRoute?.startsWith("mission/") != true &&
         currentRoute?.startsWith("activities") != true &&
         currentRoute != AppRoute.Notifications.route &&
+        currentRoute != AppRoute.NotificationSettings.route &&
         currentRoute != AppRoute.GuestUpgrade.route
 
     Scaffold(
@@ -923,6 +926,21 @@ private fun MainScaffold(
                                 navController.navigate(startRoute) { launchSingleTop = true }
                             }
                         },
+                        onOpenSettings = {
+                            navController.navigate(AppRoute.NotificationSettings.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        isActionAvailable = { action ->
+                            when (action) {
+                                is NotificationAction.OpenActivity,
+                                NotificationAction.OpenActivityLanding,
+                                -> activitiesEnabled
+                                NotificationAction.OpenFocus -> focusEnabled
+                                NotificationAction.OpenProgress -> progressEnabled
+                                NotificationAction.None -> true
+                            }
+                        },
                         onAction = { action ->
                             when (action) {
                                 is NotificationAction.OpenActivity -> {
@@ -973,6 +991,24 @@ private fun MainScaffold(
                                 }
                             } else {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            }
+                        },
+                    )
+                }
+                composable(AppRoute.NotificationSettings.route) {
+                    BackHandler(enabled = !canNavigateBack) {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.Notifications.route) {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                    NotificationPreferencesScreen(
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Notifications.route) {
+                                    launchSingleTop = true
+                                }
                             }
                         },
                     )

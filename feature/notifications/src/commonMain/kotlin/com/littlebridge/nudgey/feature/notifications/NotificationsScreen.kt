@@ -47,6 +47,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -55,7 +56,7 @@ import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -84,6 +85,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -143,6 +145,7 @@ import com.littlebridge.nudgey.feature.notifications.resources.notifications_bel
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
@@ -151,6 +154,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 @Composable
 fun NotificationsScreen(
     onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
     onAction: (NotificationAction) -> Unit,
     onOpenRecommendation: (String) -> Unit,
     selectedNotificationId: String?,
@@ -158,6 +162,7 @@ fun NotificationsScreen(
     onTwoPaneChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
+    isActionAvailable: (NotificationAction) -> Boolean = { true },
     viewModel: NotificationsViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
@@ -168,31 +173,22 @@ fun NotificationsScreen(
     // treatment; only genuinely low-RAM devices use the static fallback.
     val simplifyGlass = LocalNudgeyLowRam.current
     val snackbar = remember { SnackbarHostState() }
-    // Grouping scans + sorts the visible feed. Keep it keyed to the inputs so
-    // LazyColumn recomposition never repeats that work.
-    val groupedNotifications = remember(
+    // Building the feed scans + sorts the visible history. Keep it keyed to the
+    // inputs so LazyColumn recomposition never repeats that work.
+    val feed = remember(
         state.notifications,
         state.selectedCategory,
         state.todayEpochDay,
     ) {
-        state.visibleNotifications.groupBy { notification ->
-            when (notification.createdEpochDay) {
-                state.todayEpochDay -> 0
-                state.todayEpochDay - 1 -> 1
-                else -> 2
-            }
-        }.entries.sortedBy { it.key }.map { (kind, notifications) ->
-            NotificationGroup(
-                kind = kind,
-                label = when (kind) {
-                    0 -> Res.string.notifications_group_today
-                    1 -> Res.string.notifications_group_yesterday
-                    else -> Res.string.notifications_group_earlier
-                },
-                notifications = notifications,
-            )
-        }
+        buildNotificationFeed(
+            notifications = state.notifications,
+            selectedCategory = state.selectedCategory,
+            todayEpochDay = state.todayEpochDay,
+        )
     }
+    // Expansion is transient: the underlying rows and their actions remain the
+    // source of truth, and a recomposition never rewrites their state.
+    var expandedClusterKeys by remember { mutableStateOf(emptySet<String>()) }
     val undoController = rememberNudgeyUndoController(snackbar)
     val clearedMessage = stringResource(Res.string.notifications_cleared)
     val deletedMessage = stringResource(Res.string.notifications_deleted)
@@ -251,8 +247,10 @@ fun NotificationsScreen(
         ) {
             NotificationTopBar(
                 onBack = onBack,
+                unreadCount = feed.unreadCount,
                 showOverflow = state.hasNotifications,
                 onMarkAllRead = viewModel::markAllRead,
+                onOpenSettings = onOpenSettings,
                 onClearAll = viewModel::requestClearAll,
                 backdrop = glassBackdrop,
             )
@@ -271,6 +269,7 @@ fun NotificationsScreen(
                         ) {
                             NotificationFilters(
                                 selected = state.selectedCategory,
+                                counts = feed.filterCounts,
                                 onSelect = viewModel::selectCategory,
                                 backdrop = glassBackdrop,
                             )
@@ -291,59 +290,55 @@ fun NotificationsScreen(
                                         )
                                     }
                                     Box(modifier = Modifier.weight(1f)) {
-                                        if (!state.permissionGranted) {
-                                            PermissionFeed(
-                                                state = state,
-                                                groups = groupedNotifications,
-                                                listState = listState,
-                                                bottomContentPadding = bottomContentPadding,
-                                                backdrop = glassBackdrop,
-                                                onDismissBanner = viewModel::dismissPermissionBanner,
-                                                onEnable = viewModel::enableNotifications,
-                                                onOpenSettings = viewModel::openNotificationSettings,
-                                                onOpen = { notification ->
-                                                    onSelectedNotificationChange(notification.id)
-                                                    viewModel.setRead(notification.id, true)
-                                                },
-                                                onAction = viewModel::performAction,
-                                                onDismissAction = viewModel::dismissAction,
-                                                onSetRead = viewModel::setRead,
-                                                onDelete = { id ->
-                                                    viewModel.delete(id)
-                                                    if (id == selectedNotificationId) {
-                                                        onSelectedNotificationChange(null)
-                                                    }
-                                                },
-                                                onViewAll = { viewModel.selectCategory(null) },
-                                            )
-                                        } else if (state.visibleNotifications.isEmpty()) {
-                                            CategoryEmptyState(
-                                                category = state.selectedCategory,
-                                                onViewAll = { viewModel.selectCategory(null) },
-                                            )
-                                        } else {
-                                            NotificationFeed(
-                                                state = state,
-                                                groups = groupedNotifications,
-                                                listState = listState,
-                                                bottomContentPadding = bottomContentPadding,
-                                                selectedId = selectedNotificationId,
-                                                backdrop = glassBackdrop,
-                                                onOpen = { notification ->
-                                                    onSelectedNotificationChange(notification.id)
-                                                    viewModel.setRead(notification.id, true)
-                                                },
-                                                onAction = viewModel::performAction,
-                                                onDismissAction = viewModel::dismissAction,
-                                                onSetRead = viewModel::setRead,
-                                                onDelete = { id ->
-                                                    viewModel.delete(id)
-                                                    if (id == selectedNotificationId) {
-                                                        onSelectedNotificationChange(null)
-                                                    }
-                                                },
-                                            )
-                                        }
+                                        NotificationFeed(
+                                            state = state,
+                                            feed = feed,
+                                            selectedCategory = state.selectedCategory,
+                                            listState = listState,
+                                            bottomContentPadding = bottomContentPadding,
+                                            selectedId = selectedNotificationId,
+                                            backdrop = glassBackdrop,
+                                            permissionBanner = if (!state.permissionGranted) {
+                                                {
+                                                    PermissionBanner(
+                                                        canRequest = state.canRequestPermission,
+                                                        onEnable = viewModel::enableNotifications,
+                                                        onOpenSettings = viewModel::openNotificationSettings,
+                                                        onDismiss = viewModel::dismissPermissionBanner,
+                                                        backdrop = glassBackdrop,
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            },
+                                            expandedClusterKeys = expandedClusterKeys,
+                                            onToggleCluster = { key ->
+                                                expandedClusterKeys = if (key in expandedClusterKeys) {
+                                                    expandedClusterKeys - key
+                                                } else {
+                                                    expandedClusterKeys + key
+                                                }
+                                            },
+                                            isActionAvailable = isActionAvailable,
+                                            onOpen = { notification ->
+                                                onSelectedNotificationChange(notification.id)
+                                                viewModel.setRead(notification.id, true)
+                                            },
+                                            onViewDetail = { notification ->
+                                                onSelectedNotificationChange(notification.id)
+                                                viewModel.setRead(notification.id, true)
+                                            },
+                                            onAction = viewModel::performAction,
+                                            onDismissAction = viewModel::dismissAction,
+                                            onSetRead = viewModel::setRead,
+                                            onDelete = { id ->
+                                                viewModel.delete(id)
+                                                if (id == selectedNotificationId) {
+                                                    onSelectedNotificationChange(null)
+                                                }
+                                            },
+                                            onViewAll = { viewModel.selectCategory(null) },
+                                        )
                                     }
                                 }
                             }
@@ -353,6 +348,8 @@ fun NotificationsScreen(
                                 it.id == selectedNotificationId
                             },
                             nowEpochMillis = state.nowEpochMillis,
+                            permissionGranted = state.permissionGranted,
+                            isActionAvailable = isActionAvailable,
                             onClose = { onSelectedNotificationChange(null) },
                             onAction = viewModel::performAction,
                             onDismissAction = viewModel::dismissAction,
@@ -373,6 +370,7 @@ fun NotificationsScreen(
                 if (showFilters) {
                     NotificationFilters(
                         selected = state.selectedCategory,
+                        counts = feed.filterCounts,
                         onSelect = viewModel::selectCategory,
                         backdrop = glassBackdrop,
                     )
@@ -415,49 +413,51 @@ fun NotificationsScreen(
                                         )
                                     }
                                 }
-                                !state.permissionGranted -> {
-                                    PermissionFeed(
+                                state.notifications.isEmpty() -> {
+                                    AllCaughtUpState(
+                                        onOpenRecommendation = onOpenRecommendation,
+                                    )
+                                }
+                                else -> {
+                                    NotificationFeed(
                                         state = state,
-                                        groups = groupedNotifications,
+                                        feed = feed,
+                                        selectedCategory = state.selectedCategory,
                                         listState = listState,
-                                                bottomContentPadding = bottomContentPadding,
+                                        bottomContentPadding = bottomContentPadding,
+                                        selectedId = null,
                                         backdrop = glassBackdrop,
-                                        onDismissBanner = viewModel::dismissPermissionBanner,
-                                        onEnable = viewModel::enableNotifications,
-                                        onOpenSettings = viewModel::openNotificationSettings,
+                                        permissionBanner = if (!state.permissionGranted) {
+                                            {
+                                                PermissionBanner(
+                                                    canRequest = state.canRequestPermission,
+                                                    onEnable = viewModel::enableNotifications,
+                                                    onOpenSettings = viewModel::openNotificationSettings,
+                                                    onDismiss = viewModel::dismissPermissionBanner,
+                                                    backdrop = glassBackdrop,
+                                                )
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                        expandedClusterKeys = expandedClusterKeys,
+                                        onToggleCluster = { key ->
+                                            expandedClusterKeys = if (key in expandedClusterKeys) {
+                                                expandedClusterKeys - key
+                                            } else {
+                                                expandedClusterKeys + key
+                                            }
+                                        },
+                                        isActionAvailable = isActionAvailable,
                                         onOpen = viewModel::openNotification,
+                                        // A stale reminder must not execute its
+                                        // old destination when the user taps View.
+                                        onViewDetail = viewModel::dismissAction,
                                         onAction = viewModel::performAction,
                                         onDismissAction = viewModel::dismissAction,
                                         onSetRead = viewModel::setRead,
                                         onDelete = viewModel::delete,
                                         onViewAll = { viewModel.selectCategory(null) },
-                                    )
-                                }
-                                state.visibleNotifications.isEmpty() -> {
-                                    if (state.notifications.isEmpty()) {
-                                        AllCaughtUpState(
-                                            onOpenRecommendation = onOpenRecommendation,
-                                        )
-                                    } else {
-                                        CategoryEmptyState(
-                                            category = state.selectedCategory,
-                                            onViewAll = { viewModel.selectCategory(null) },
-                                        )
-                                    }
-                                }
-                                else -> {
-                                    NotificationFeed(
-                                        state = state,
-                                        groups = groupedNotifications,
-                                        listState = listState,
-                                                bottomContentPadding = bottomContentPadding,
-                                        selectedId = null,
-                                        backdrop = glassBackdrop,
-                                        onOpen = viewModel::openNotification,
-                                        onAction = viewModel::performAction,
-                                        onDismissAction = viewModel::dismissAction,
-                                        onSetRead = viewModel::setRead,
-                                        onDelete = viewModel::delete,
                                     )
                                 }
                             }
@@ -480,14 +480,73 @@ fun NotificationsScreen(
 @Composable
 private fun NotificationTopBar(
     onBack: () -> Unit,
+    unreadCount: Int,
     showOverflow: Boolean,
     onMarkAllRead: () -> Unit,
+    onOpenSettings: () -> Unit,
     onClearAll: () -> Unit,
     backdrop: Backdrop?,
 ) {
+    val largeText = LocalDensity.current.fontScale > 1.3f
+    if (largeText) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Small),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NotificationBackButton(onBack = onBack, backdrop = backdrop)
+                Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
+                NotificationTitle(
+                    unreadCount = unreadCount,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                NotificationTopBarActions(
+                    unreadCount = unreadCount,
+                    showOverflow = showOverflow,
+                    onMarkAllRead = onMarkAllRead,
+                    onOpenSettings = onOpenSettings,
+                    onClearAll = onClearAll,
+                    backdrop = backdrop,
+                )
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NotificationBackButton(onBack = onBack, backdrop = backdrop)
+            Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
+            NotificationTitle(
+                unreadCount = unreadCount,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            NotificationTopBarActions(
+                unreadCount = unreadCount,
+                showOverflow = showOverflow,
+                onMarkAllRead = onMarkAllRead,
+                onOpenSettings = onOpenSettings,
+                onClearAll = onClearAll,
+                backdrop = backdrop,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotificationBackButton(onBack: () -> Unit, backdrop: Backdrop?) {
     val palette = nudgeyTheme().palette
-    var menuExpanded by remember { mutableStateOf(false) }
-    val backSurface = if (backdrop != null) {
+    val surface = if (backdrop != null) {
         Modifier.nudgeyGlassCircle(
             backdrop = backdrop,
             tintTop = palette.glassTintTop.copy(alpha = 0.30f),
@@ -498,92 +557,160 @@ private fun NotificationTopBar(
             .clip(CircleShape)
             .background(palette.glassTintTop.copy(alpha = 0.9f))
     }
-    Row(
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium),
-        verticalAlignment = Alignment.CenterVertically,
+            .size(44.dp)
+            .then(surface)
+            .clip(CircleShape)
+            .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.75f), CircleShape)
+            .clickable(onClick = onBack),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .then(backSurface)
-                .clip(CircleShape)
-                .border(1.dp, palette.accent.copy(alpha = 0.28f * 0.75f), CircleShape)
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = stringResource(Res.string.notifications_back),
-                tint = palette.textHigh,
-                modifier = Modifier.size(23.dp),
-            )
-        }
-        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+            contentDescription = stringResource(Res.string.notifications_back),
+            tint = palette.textHigh,
+            modifier = Modifier.size(23.dp),
+        )
+    }
+}
+
+@Composable
+private fun NotificationTitle(
+    unreadCount: Int,
+    maxLines: Int,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Column(modifier = modifier) {
         Text(
             text = stringResource(Res.string.notifications_title),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
             color = palette.textHigh,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
         )
-        if (showOverflow) {
-            Box {
-                NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
-                IconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("notifications_overflow")
-                        .nudgeyStaticGlass(
-                            shape = CircleShape,
-                            tintTop = palette.glassTintTop.copy(alpha = 0.22f),
-                            tintBottom = palette.glassTintBottom.copy(alpha = 0.30f),
-                            shadowRadius = 4.dp,
-                            sheenAlpha = palette.glassSheen.alpha,
+        if (unreadCount > 0) {
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.notifications_unread_count,
+                    unreadCount,
+                    unreadCount,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.accentInk,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotificationTopBarActions(
+    unreadCount: Int,
+    showOverflow: Boolean,
+    onMarkAllRead: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onClearAll: () -> Unit,
+    backdrop: Backdrop?,
+) {
+    val palette = nudgeyTheme().palette
+    var menuExpanded by remember { mutableStateOf(false) }
+    if (unreadCount > 0) {
+        NotificationHeaderAction(
+            icon = Icons.Outlined.DoneAll,
+            contentDescription = stringResource(Res.string.notifications_mark_all_read),
+            testTag = "notifications_mark_all_read",
+            onClick = onMarkAllRead,
+            backdrop = backdrop,
+        )
+    }
+    NotificationHeaderAction(
+        icon = Icons.Outlined.Settings,
+        contentDescription = stringResource(Res.string.notifications_settings),
+        testTag = "notifications_settings_button",
+        onClick = onOpenSettings,
+        backdrop = backdrop,
+    )
+    if (showOverflow) {
+        Box {
+            NotificationHeaderAction(
+                icon = Icons.Outlined.MoreVert,
+                contentDescription = stringResource(Res.string.notifications_options),
+                testTag = "notifications_overflow",
+                onClick = { menuExpanded = true },
+                backdrop = backdrop,
+            )
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                modifier = Modifier.nudgeyStaticGlass(
+                    shape = RoundedCornerShape(NudgeyRadius.Large),
+                    tintTop = palette.glassTintTop.copy(alpha = 0.96f),
+                    tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
+                    borderBrush = Brush.verticalGradient(
+                        listOf(
+                            palette.glassBorderTop.copy(alpha = 0.16f),
+                            palette.accent.copy(alpha = 0.28f * 0.50f),
                         ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.MoreVert,
-                        contentDescription = stringResource(Res.string.notifications_options),
-                        tint = palette.textHigh,
-                    )
-                }
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    modifier = Modifier.nudgeyStaticGlass(
-                        shape = RoundedCornerShape(NudgeyRadius.Large),
-                        tintTop = palette.glassTintTop.copy(alpha = 0.96f),
-                        tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
-                        borderBrush = Brush.verticalGradient(
-                            listOf(
-                                palette.glassBorderTop.copy(alpha = 0.16f),
-                                palette.accent.copy(alpha = 0.28f * 0.50f),
-                            ),
-                        ),
-                        shadowRadius = 18.dp,
-                        sheenAlpha = palette.glassSheen.alpha,
                     ),
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.notifications_mark_all_read), color = palette.textHigh) },
-                        onClick = {
-                            onMarkAllRead()
-                            menuExpanded = false
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.notifications_clear_all), color = palette.danger) },
-                        modifier = Modifier.testTag("notifications_clear_all"),
-                        onClick = {
-                            onClearAll()
-                            menuExpanded = false
-                        },
-                    )
-                }
+                    shadowRadius = 18.dp,
+                    sheenAlpha = palette.glassSheen.alpha,
+                ),
+            ) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(Res.string.notifications_clear_all),
+                            color = palette.danger,
+                        )
+                    },
+                    modifier = Modifier.testTag("notifications_clear_all"),
+                    onClick = {
+                        onClearAll()
+                        menuExpanded = false
+                    },
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun NotificationHeaderAction(
+    icon: ImageVector,
+    contentDescription: String,
+    testTag: String,
+    onClick: () -> Unit,
+    backdrop: Backdrop?,
+) {
+    val palette = nudgeyTheme().palette
+    val surface = if (backdrop != null) {
+        Modifier.nudgeyGlassCircle(
+            backdrop = backdrop,
+            tintTop = palette.glassTintTop.copy(alpha = 0.22f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.30f),
+        )
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(palette.glassTintTop.copy(alpha = 0.22f))
+    }
+    NudgeyTooltip(text = contentDescription) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier
+                .size(44.dp)
+                .testTag(testTag)
+                .then(surface)
+                .clip(CircleShape),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = palette.textHigh,
+                modifier = Modifier.size(21.dp),
+            )
         }
     }
 }
@@ -591,6 +718,7 @@ private fun NotificationTopBar(
 @Composable
 private fun NotificationFilters(
     selected: NotificationCategory?,
+    counts: NotificationFilterCounts,
     onSelect: (NotificationCategory?) -> Unit,
     backdrop: Backdrop?,
 ) {
@@ -671,6 +799,18 @@ private fun NotificationFilters(
                     ),
                     color = content,
                 )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = counts.countFor(category).toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = if (isSelected) {
+                        palette.onAccent.copy(alpha = 0.72f)
+                    } else {
+                        palette.textLow
+                    },
+                )
             }
         }
         }
@@ -694,16 +834,20 @@ private fun NotificationFilters(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PermissionFeed(
+private fun NotificationFeed(
     state: NotificationsUiState,
-    groups: List<NotificationGroup>,
+    feed: NotificationFeed,
+    selectedCategory: NotificationCategory?,
     listState: androidx.compose.foundation.lazy.LazyListState,
+    selectedId: String?,
     bottomContentPadding: Dp,
     backdrop: Backdrop,
-    onDismissBanner: () -> Unit,
-    onEnable: () -> Unit,
-    onOpenSettings: () -> Unit,
+    permissionBanner: (@Composable () -> Unit)?,
+    expandedClusterKeys: Set<String>,
+    onToggleCluster: (String) -> Unit,
+    isActionAvailable: (NotificationAction) -> Boolean,
     onOpen: (AppNotification) -> Unit,
+    onViewDetail: (AppNotification) -> Unit,
     onAction: (AppNotification) -> Unit,
     onDismissAction: (AppNotification) -> Unit,
     onSetRead: (String, Boolean) -> Unit,
@@ -712,52 +856,305 @@ private fun PermissionFeed(
 ) {
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("notifications_feed"),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             bottom = bottomContentPadding + NudgeySpacing.XXLarge,
         ),
     ) {
-        item {
-            AnimatedVisibility(
-                visible = !state.permissionPromptDismissed,
-                enter = fadeIn(nudgeyTween()) + slideInVertically(nudgeyTween()) { -it / 4 },
-                exit = fadeOut(nudgeyTween()) + slideOutVertically(nudgeyTween()) { -it / 4 },
-            ) {
-                PermissionBanner(
-                    canRequest = state.canRequestPermission,
-                    onEnable = onEnable,
-                    onOpenSettings = onOpenSettings,
-                    onDismiss = onDismissBanner,
-                    backdrop = backdrop,
-                )
+        if (permissionBanner != null) {
+            item(key = "permission-banner") {
+                AnimatedVisibility(
+                    visible = !state.permissionPromptDismissed,
+                    enter = fadeIn(nudgeyTween()) + slideInVertically(nudgeyTween()) { -it / 4 },
+                    exit = fadeOut(nudgeyTween()) + slideOutVertically(nudgeyTween()) { -it / 4 },
+                ) {
+                    permissionBanner()
+                }
             }
         }
-        if (state.visibleNotifications.isEmpty()) {
-            item {
+        if (state.notifications.isNotEmpty() && !feed.isEmpty) {
+            item(key = "attention-summary") {
+                AttentionSummary(feed)
+            }
+        }
+        if (feed.isEmpty) {
+            item(key = "empty-category") {
                 CategoryEmptyState(
-                    category = state.selectedCategory,
+                    category = selectedCategory,
                     onViewAll = onViewAll,
                 )
             }
-        } else {
-            notificationGroups(groups) { group, notifications ->
-                stickyHeader(key = "header-${group.kind}") {
-                    GroupHeader(group)
+            return@LazyColumn
+        }
+        feed.sections.forEach { section ->
+            stickyHeader(key = "section-${section.section.name}") {
+                NotificationSectionHeader(section)
+            }
+            if (section.section == NotificationSection.EARLIER) {
+                section.dayGroups.forEach { dayGroup ->
+                    item(key = "day-${dayGroup.bucket.name}") {
+                        NotificationDayHeader(dayGroup.bucket)
+                    }
+                    dayGroup.clusters.forEach { cluster ->
+                        notificationCluster(
+                            cluster = cluster,
+                            state = state,
+                            backdrop = backdrop,
+                            selectedId = selectedId,
+                            expanded = cluster.key in expandedClusterKeys,
+                            isActionAvailable = isActionAvailable,
+                            onToggleCluster = onToggleCluster,
+                            onOpen = onOpen,
+                            onViewDetail = onViewDetail,
+                            onAction = onAction,
+                            onDismissAction = onDismissAction,
+                            onSetRead = onSetRead,
+                            onDelete = onDelete,
+                        )
+                    }
                 }
-                items(notifications, key = { it.id }) { notification ->
-                    NotificationCard(
-                        notification = notification,
-                        nowEpochMillis = state.nowEpochMillis,
+            } else {
+                section.clusters.forEach { cluster ->
+                    notificationCluster(
+                        cluster = cluster,
+                        state = state,
                         backdrop = backdrop,
-                        modifier = Modifier.animateItem(),
-                        onOpen = { onOpen(notification) },
-                        onAction = { onAction(notification) },
-                        onDismissAction = { onDismissAction(notification) },
-                        onSetRead = { read -> onSetRead(notification.id, read) },
-                        onDelete = { onDelete(notification.id) },
+                        selectedId = selectedId,
+                        expanded = cluster.key in expandedClusterKeys,
+                        isActionAvailable = isActionAvailable,
+                        onToggleCluster = onToggleCluster,
+                        onOpen = onOpen,
+                        onViewDetail = onViewDetail,
+                        onAction = onAction,
+                        onDismissAction = onDismissAction,
+                        onSetRead = onSetRead,
+                        onDelete = onDelete,
                     )
                 }
             }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
+    cluster: NotificationCluster,
+    state: NotificationsUiState,
+    backdrop: Backdrop,
+    selectedId: String?,
+    expanded: Boolean,
+    isActionAvailable: (NotificationAction) -> Boolean,
+    onToggleCluster: (String) -> Unit,
+    onOpen: (AppNotification) -> Unit,
+    onViewDetail: (AppNotification) -> Unit,
+    onAction: (AppNotification) -> Unit,
+    onDismissAction: (AppNotification) -> Unit,
+    onSetRead: (String, Boolean) -> Unit,
+    onDelete: (String) -> Unit,
+) {
+    val representative = cluster.representative
+    if (cluster.isRepeated && !expanded) {
+        item(key = "cluster-${cluster.key}") {
+            NotificationClusterCard(
+                cluster = cluster,
+                nowEpochMillis = state.nowEpochMillis,
+                backdrop = backdrop,
+                permissionGranted = state.permissionGranted,
+                isActionAvailable = isActionAvailable(representative.action),
+                onOpen = { onOpen(representative) },
+                onViewDetail = { onViewDetail(representative) },
+                onAction = { onAction(representative) },
+                onDismissAction = { onDismissAction(representative) },
+                onExpand = { onToggleCluster(cluster.key) },
+            )
+        }
+        return
+    }
+    if (cluster.isRepeated) {
+        item(key = "cluster-header-${cluster.key}") {
+            NotificationClusterExpandedHeader(
+                cluster = cluster,
+                onCollapse = { onToggleCluster(cluster.key) },
+            )
+        }
+    }
+    items(cluster.notifications, key = { it.id }) { notification ->
+        NotificationCard(
+            notification = notification,
+            nowEpochMillis = state.nowEpochMillis,
+            backdrop = backdrop,
+            selected = notification.id == selectedId,
+            permissionGranted = state.permissionGranted,
+            actionAvailable = isActionAvailable(notification.action),
+            modifier = Modifier.animateItem(),
+            onOpen = { onOpen(notification) },
+            onViewDetail = { onViewDetail(notification) },
+            onAction = { onAction(notification) },
+            onDismissAction = { onDismissAction(notification) },
+            onSetRead = { read -> onSetRead(notification.id, read) },
+            onDelete = { onDelete(notification.id) },
+        )
+    }
+}
+
+@Composable
+private fun NotificationSectionHeader(section: NotificationFeedSection) {
+    val palette = nudgeyTheme().palette
+    val itemCount = if (section.section == NotificationSection.EARLIER) {
+        section.dayGroups.sumOf { group -> group.clusters.sumOf { it.count } }
+    } else {
+        section.clusters.sumOf { it.count }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    0f to nudgeySemanticColors().background,
+                    0.82f to nudgeySemanticColors().background,
+                    1f to Color.Transparent,
+                ),
+            )
+            .padding(
+                start = NudgeySpacing.XLarge,
+                end = NudgeySpacing.XLarge,
+                top = NudgeySpacing.Large,
+                bottom = NudgeySpacing.XSmall,
+            )
+            .testTag("notifications_sticky_header"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(palette.accent),
+        )
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+        Text(
+            text = stringResource(
+                when (section.section) {
+                    NotificationSection.NEEDS_ATTENTION -> Res.string.notifications_section_needs_attention
+                    NotificationSection.WORTH_KNOWING -> Res.string.notifications_section_worth_knowing
+                    NotificationSection.EARLIER -> Res.string.notifications_section_earlier
+                },
+            ),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = palette.textHigh,
+        )
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+        Text(
+            text = itemCount.toString(),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = palette.textLow,
+        )
+    }
+}
+
+@Composable
+private fun NotificationDayHeader(bucket: NotificationDayBucket) {
+    val palette = nudgeyTheme().palette
+    Text(
+        text = stringResource(
+            when (bucket) {
+                NotificationDayBucket.TODAY -> Res.string.notifications_group_today
+                NotificationDayBucket.YESTERDAY -> Res.string.notifications_group_yesterday
+                NotificationDayBucket.OLDER -> Res.string.notifications_group_older
+            },
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = NudgeySpacing.XLarge,
+                end = NudgeySpacing.XLarge,
+                top = NudgeySpacing.Medium,
+                bottom = NudgeySpacing.XSmall,
+            ),
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = palette.textMid,
+    )
+}
+
+@Composable
+private fun AttentionSummary(feed: NotificationFeed) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
+    val visibleUnread = feed.needsAttentionCount + feed.worthKnowingCount
+    val hasUnread = visibleUnread > 0
+    val title = when {
+        !hasUnread -> stringResource(Res.string.notifications_attention_none_title)
+        feed.needsAttentionCount > 0 -> pluralStringResource(
+            Res.plurals.notifications_attention_title,
+            feed.needsAttentionCount,
+            feed.needsAttentionCount,
+        )
+        else -> pluralStringResource(
+            Res.plurals.notifications_new_updates,
+            feed.worthKnowingCount,
+            feed.worthKnowingCount,
+        )
+    }
+    val body = when {
+        !hasUnread -> stringResource(Res.string.notifications_attention_none_body)
+        feed.needsAttentionCount > 0 -> stringResource(
+            Res.string.notifications_attention_body,
+            feed.worthKnowingCount,
+            visibleUnread,
+        )
+        else -> pluralStringResource(
+            Res.plurals.notifications_unread_count,
+            visibleUnread,
+            visibleUnread,
+        )
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XSmall)
+            .nudgeyStaticGlass(
+                shape = shape,
+                tintTop = palette.glassTintTop.copy(alpha = 0.70f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.62f),
+                borderBrush = Brush.verticalGradient(
+                    listOf(
+                        palette.glassBorderTop.copy(alpha = 0.14f),
+                        palette.accent.copy(alpha = 0.24f),
+                    ),
+                ),
+                shadowRadius = 8.dp,
+                sheenAlpha = palette.glassSheen.alpha,
+            )
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium)
+            .testTag("notifications_attention_summary"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(palette.accent.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (hasUnread) Icons.Outlined.NotificationsActive else Icons.Outlined.DoneAll,
+                contentDescription = null,
+                tint = palette.accentInk,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = palette.textHigh,
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textMid,
+            )
         }
     }
 }
@@ -852,92 +1249,17 @@ private fun PermissionBanner(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun NotificationFeed(
-    state: NotificationsUiState,
-    groups: List<NotificationGroup>,
-    listState: androidx.compose.foundation.lazy.LazyListState,
-    selectedId: String?,
-    bottomContentPadding: Dp,
-    backdrop: Backdrop,
-    onOpen: (AppNotification) -> Unit,
-    onAction: (AppNotification) -> Unit,
-    onDismissAction: (AppNotification) -> Unit,
-    onSetRead: (String, Boolean) -> Unit,
-    onDelete: (String) -> Unit,
-) {
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            bottom = bottomContentPadding + NudgeySpacing.XXLarge,
-        ),
-    ) {
-        notificationGroups(groups) { group, notifications ->
-            stickyHeader(key = "header-${group.kind}") {
-                GroupHeader(group)
-            }
-            items(notifications, key = { it.id }) { notification ->
-                NotificationCard(
-                    notification = notification,
-                    nowEpochMillis = state.nowEpochMillis,
-                    backdrop = backdrop,
-                    modifier = Modifier.animateItem(),
-                    onOpen = { onOpen(notification) },
-                    onAction = { onAction(notification) },
-                    onDismissAction = { onDismissAction(notification) },
-                    onSetRead = { read -> onSetRead(notification.id, read) },
-                    onDelete = { onDelete(notification.id) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun GroupHeader(group: NotificationGroup) {
-    val palette = nudgeyTheme().palette
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // A flat light band read as a hard rectangle in the two-pane
-            // landscape layout. Use the screen background fading to transparent
-            // instead: no visible band at rest, still legible while sticky.
-            .background(
-                Brush.verticalGradient(
-                    0f to nudgeySemanticColors().background,
-                    0.82f to nudgeySemanticColors().background,
-                    1f to Color.Transparent,
-                ),
-            )
-            .padding(start = NudgeySpacing.XLarge, end = NudgeySpacing.XLarge, top = NudgeySpacing.XLarge, bottom = NudgeySpacing.Small)
-            .testTag("notifications_sticky_header"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(palette.accent),
-        )
-        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-        Text(
-            text = stringResource(group.label),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = palette.textHigh,
-        )
-    }
-}
-
 @Composable
 private fun NotificationCard(
     notification: AppNotification,
     nowEpochMillis: Long,
     backdrop: Backdrop,
     selected: Boolean = false,
+    permissionGranted: Boolean,
+    actionAvailable: Boolean,
     modifier: Modifier = Modifier,
     onOpen: () -> Unit,
+    onViewDetail: () -> Unit,
     onAction: () -> Unit,
     onDismissAction: () -> Unit,
     onSetRead: (Boolean) -> Unit,
@@ -949,10 +1271,12 @@ private fun NotificationCard(
     val cardShape = RoundedCornerShape(NudgeyRadius.Large)
     val cardRim = when {
         selected -> palette.accent.copy(alpha = 0.72f)
-        notification.read -> palette.accent.copy(alpha = 0.28f * 0.4f)
+        notification.read -> palette.accent.copy(alpha = 0.18f)
         else -> palette.accent.copy(alpha = 0.40f)
     }
-    val actionLabel = notification.action.actionLabel()
+    val resolved = remember(notification, permissionGranted, actionAvailable) {
+        resolveNotificationActions(notification, permissionGranted, actionAvailable)
+    }
     val unreadDescription = stringResource(Res.string.notifications_unread)
     val markLabel = stringResource(
         if (notification.read) Res.string.notifications_mark_unread else Res.string.notifications_mark_read,
@@ -980,7 +1304,7 @@ private fun NotificationCard(
         state = dismissState,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = 5.dp)
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = 4.dp)
             .testTag("notification_card_${notification.id}")
             .semantics {
                 if (selected) this.selected = true
@@ -1014,7 +1338,7 @@ private fun NotificationCard(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(NudgeyRadius.Large))
+                        .clip(cardShape)
                         .background(background)
                         .padding(horizontal = NudgeySpacing.XLarge),
                     horizontalArrangement = if (delete) Arrangement.End else Arrangement.Start,
@@ -1038,174 +1362,374 @@ private fun NotificationCard(
                     backdrop = backdrop,
                     shape = cardShape,
                     tintTop = when {
-                        selected -> palette.accent.copy(alpha = 0.22f)
-                        notification.read -> palette.glassTintTop.copy(alpha = 0.84f)
-                        else -> palette.glassTintTop.copy(alpha = 0.94f)
+                        selected -> palette.accent.copy(alpha = 0.20f)
+                        notification.read -> palette.glassTintTop.copy(alpha = 0.76f)
+                        else -> palette.glassTintTop.copy(alpha = 0.92f)
                     },
                     tintBottom = when {
-                        selected -> palette.glassTintBottom.copy(alpha = 0.92f)
-                        notification.read -> palette.glassTintBottom.copy(alpha = 0.84f)
-                        else -> palette.glassTintBottom.copy(alpha = 0.96f)
+                        selected -> palette.accent.copy(alpha = 0.14f)
+                        notification.read -> palette.glassTintBottom.copy(alpha = 0.72f)
+                        else -> palette.glassTintBottom.copy(alpha = 0.90f)
                     },
-                    shadowRadius = 12.dp,
-                    shadowColor = Color.Black.copy(alpha = 0.20f),
+                    shadowRadius = if (selected) 12.dp else 8.dp,
+                    shadowColor = Color.Black.copy(alpha = 0.16f),
                     border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
                 )
-                .clickable(onClick = onOpen)
-                .padding(13.dp),
-    ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Box(
-                modifier = Modifier
-                    .size(43.dp)
-                    .clip(CircleShape)
-                    .background(palette.accent.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = notification.category.icon(),
-                    contentDescription = null,
-                    tint = categoryAccent(notification.category),
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(11.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.Top) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        val categoryTint = categoryAccent(notification.category)
-                        Box(
-                            modifier = Modifier
-                                .clip(NudgeyRadius.PillShape)
-                                .background(categoryTint.copy(alpha = 0.14f))
-                                .border(
-                                    1.dp,
-                                    categoryTint.copy(alpha = 0.26f),
-                                    NudgeyRadius.PillShape,
-                                )
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                        ) {
-                            Text(
-                                text = stringResource(notification.category.label()),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = categoryTint,
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(2.dp))
+                .clickable(onClick = if (resolved.isStale) onViewDetail else onOpen)
+                .padding(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                NotificationCategoryTile(category = notification.category, size = 36.dp)
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = notification.title,
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = palette.textHigh,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (!notification.read) {
+                            // Reduced motion freezes this as a still dot while
+                            // the unread semantics remain identical.
+                            NudgeyGlassPulse(
+                                modifier = Modifier
+                                    .padding(start = 6.dp)
+                                    .semantics { contentDescription = unreadDescription },
+                                size = 7.dp,
+                            )
+                        }
+                        Box {
+                            NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
+                                IconButton(
+                                    onClick = { menuExpanded = true },
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .nudgeyFocusRing(CircleShape)
+                                        .testTag("notification_options_${notification.id}"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.MoreVert,
+                                        contentDescription = stringResource(Res.string.notifications_options),
+                                        tint = palette.textLow,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                            NotificationOptionsMenu(
+                                expanded = menuExpanded,
+                                notification = notification,
+                                showDismiss = notification.action != NotificationAction.None,
+                                onDismissRequest = { menuExpanded = false },
+                                onSetRead = onSetRead,
+                                onDismissAction = onDismissAction,
+                                onDelete = onDelete,
+                            )
+                        }
                     }
-                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.textLow,
                     )
-                    if (!notification.read) {
-                        // Shared breathing accent: reduced motion freezes it as a
-                        // still dot while unread semantics stay identical.
-                        NudgeyGlassPulse(
-                            modifier = Modifier
-                                .padding(start = 6.dp, top = 3.dp)
-                                .semantics { contentDescription = unreadDescription },
-                            size = 8.dp,
-                        )
-                    }
-                    Box {
-                        NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
-                        IconButton(
-                            onClick = { menuExpanded = true },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .nudgeyFocusRing(CircleShape)
-                                .testTag("notification_options_${notification.id}"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.MoreVert,
-                                contentDescription = stringResource(Res.string.notifications_options),
-                                tint = palette.textLow,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        }
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                            modifier = Modifier.nudgeyStaticGlass(
-                        shape = RoundedCornerShape(NudgeyRadius.Large),
-                        tintTop = palette.glassTintTop.copy(alpha = 0.96f),
-                        tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
-                        borderBrush = Brush.verticalGradient(
-                            listOf(
-                                palette.glassBorderTop.copy(alpha = 0.16f),
-                                palette.accent.copy(alpha = 0.28f * 0.50f),
-                            ),
-                        ),
-                        shadowRadius = 18.dp,
-                        sheenAlpha = palette.glassSheen.alpha,
-                    ),
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(
-                                            if (notification.read) Res.string.notifications_mark_unread
-                                            else Res.string.notifications_mark_read,
-                                        ),
-                                        color = palette.textHigh,
-                                    )
-                                },
-                                onClick = {
-                                    onSetRead(!notification.read)
-                                    menuExpanded = false
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.notifications_delete), color = palette.danger) },
-                                onClick = {
-                                    onDelete()
-                                    menuExpanded = false
-                                },
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = notification.description,
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                        color = palette.textMid,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+            }
+            NotificationResolvedActions(
+                resolved = resolved,
+                onViewDetail = onViewDetail,
+                onAction = onAction,
+                onDismissAction = onDismissAction,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotificationClusterCard(
+    cluster: NotificationCluster,
+    nowEpochMillis: Long,
+    backdrop: Backdrop,
+    permissionGranted: Boolean,
+    isActionAvailable: Boolean,
+    onOpen: () -> Unit,
+    onViewDetail: () -> Unit,
+    onAction: () -> Unit,
+    onDismissAction: () -> Unit,
+    onExpand: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val notification = cluster.representative
+    val resolved = remember(notification, permissionGranted, isActionAvailable) {
+        resolveNotificationActions(notification, permissionGranted, isActionAvailable)
+    }
+    val shape = RoundedCornerShape(NudgeyRadius.Large)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = 4.dp)
+            .nudgeyGlassSurface(
+                backdrop = backdrop,
+                shape = shape,
+                tintTop = palette.glassTintTop.copy(alpha = 0.90f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.88f),
+                shadowRadius = 8.dp,
+                shadowColor = Color.Black.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.36f)),
+            )
+            .clickable(onClick = if (resolved.isStale) onViewDetail else onOpen)
+            .padding(12.dp)
+            .testTag("notification_cluster_${notification.id}"),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            NotificationCategoryTile(category = notification.category, size = 36.dp)
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = notification.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = palette.textHigh,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textLow,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    NotificationCountPill(cluster.count)
+                }
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = notification.description,
                     style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
                     color = palette.textMid,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (actionLabel != null) {
-                    Spacer(modifier = Modifier.height(9.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        NotificationActionButton(
-                            label = stringResource(actionLabel),
-                            onClick = onAction,
-                        )
-                        TextButton(
-                            onClick = onDismissAction,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.notifications_not_now),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.textMid,
-                            )
-                        }
-                    }
-                }
+            }
+        }
+        NotificationResolvedActions(
+            resolved = resolved,
+            onViewDetail = onViewDetail,
+            onAction = onAction,
+            onDismissAction = onDismissAction,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onExpand,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("notification_cluster_expand_${notification.id}"),
+            ) {
+                Text(
+                    text = stringResource(Res.string.notifications_show_all),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = palette.accentInk,
+                )
             }
         }
     }
+}
+
+@Composable
+private fun NotificationClusterExpandedHeader(
+    cluster: NotificationCluster,
+    onCollapse: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XSmall)
+            .testTag("notification_cluster_header_${cluster.representative.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NotificationCountPill(cluster.count)
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+        Text(
+            text = cluster.representative.title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelMedium,
+            color = palette.textMid,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        TextButton(
+            onClick = onCollapse,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.notifications_show_less),
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textMid,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotificationResolvedActions(
+    resolved: ResolvedNotificationActions,
+    onViewDetail: () -> Unit,
+    onAction: () -> Unit,
+    onDismissAction: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val primary = resolved.primary ?: return
+    Row(
+        modifier = Modifier.padding(top = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NotificationActionButton(
+            label = stringResource(primary.label()),
+            onClick = if (primary == NotificationPrimaryAction.VIEW_DETAIL) onViewDetail else onAction,
+        )
+        val secondary = resolved.secondary
+        if (secondary == NotificationPrimaryAction.DISMISS) {
+            TextButton(
+                onClick = onDismissAction,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.notifications_dismiss),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textMid,
+                )
+            }
+        }
+    }
+    resolved.staleReason?.let { reason ->
+        Text(
+            text = stringResource(
+                when (reason) {
+                    NotificationStaleReason.PERMISSION_REVOKED ->
+                        Res.string.notifications_stale_permission
+                    NotificationStaleReason.DESTINATION_UNAVAILABLE ->
+                        Res.string.notifications_stale_destination
+                },
+            ),
+            modifier = Modifier.padding(top = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textLow,
+        )
+    }
+}
+
+@Composable
+private fun NotificationOptionsMenu(
+    expanded: Boolean,
+    notification: AppNotification,
+    showDismiss: Boolean,
+    onDismissRequest: () -> Unit,
+    onSetRead: (Boolean) -> Unit,
+    onDismissAction: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.nudgeyStaticGlass(
+            shape = RoundedCornerShape(NudgeyRadius.Large),
+            tintTop = palette.glassTintTop.copy(alpha = 0.96f),
+            tintBottom = palette.glassTintBottom.copy(alpha = 0.98f),
+            borderBrush = Brush.verticalGradient(
+                listOf(
+                    palette.glassBorderTop.copy(alpha = 0.16f),
+                    palette.accent.copy(alpha = 0.28f * 0.50f),
+                ),
+            ),
+            shadowRadius = 18.dp,
+            sheenAlpha = palette.glassSheen.alpha,
+        ),
+    ) {
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = stringResource(
+                        if (notification.read) Res.string.notifications_mark_unread
+                        else Res.string.notifications_mark_read,
+                    ),
+                    color = palette.textHigh,
+                )
+            },
+            onClick = {
+                onSetRead(!notification.read)
+                onDismissRequest()
+            },
+        )
+        if (showDismiss) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.notifications_dismiss), color = palette.textHigh) },
+                onClick = {
+                    onDismissAction()
+                    onDismissRequest()
+                },
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(Res.string.notifications_delete), color = palette.danger) },
+            onClick = {
+                onDelete()
+                onDismissRequest()
+            },
+        )
+    }
+}
+
+@Composable
+private fun NotificationCategoryTile(category: NotificationCategory, size: Dp) {
+    val palette = nudgeyTheme().palette
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(palette.accent.copy(alpha = 0.11f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = category.icon(),
+            contentDescription = null,
+            tint = categoryAccent(category),
+            modifier = Modifier.size(size * 0.50f),
+        )
+    }
+}
+
+@Composable
+private fun NotificationCountPill(count: Int) {
+    val palette = nudgeyTheme().palette
+    Box(
+        modifier = Modifier
+            .clip(NudgeyRadius.PillShape)
+            .background(palette.accent.copy(alpha = 0.13f))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = pluralStringResource(
+                Res.plurals.notifications_cluster_count,
+                count,
+                count,
+            ),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = palette.accentInk,
+        )
     }
 }
 
@@ -1213,6 +1737,8 @@ private fun NotificationCard(
 private fun NotificationDetailPane(
     notification: AppNotification?,
     nowEpochMillis: Long,
+    permissionGranted: Boolean,
+    isActionAvailable: (NotificationAction) -> Boolean,
     onClose: () -> Unit,
     onAction: (AppNotification) -> Unit,
     onDismissAction: (AppNotification) -> Unit,
@@ -1259,7 +1785,13 @@ private fun NotificationDetailPane(
         return
     }
 
-    val actionLabel = notification.action.actionLabel()
+    val resolved = remember(notification, permissionGranted, isActionAvailable) {
+        resolveNotificationActions(
+            notification = notification,
+            permissionGranted = permissionGranted,
+            actionAvailable = isActionAvailable(notification.action),
+        )
+    }
     Column(
         modifier = modifier
             .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Medium)
@@ -1343,27 +1875,51 @@ private fun NotificationDetailPane(
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
                 color = palette.textMid,
             )
-            if (actionLabel != null) {
+            val primary = resolved.primary
+            if (primary != null && primary != NotificationPrimaryAction.VIEW_DETAIL) {
                 Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NotificationActionButton(
-                        label = stringResource(actionLabel),
+                        label = stringResource(primary.label()),
                         onClick = { onAction(notification) },
                     )
-                    TextButton(
-                        onClick = { onDismissAction(notification) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.notifications_not_now),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = palette.textMid,
-                        )
+                    if (resolved.secondary == NotificationPrimaryAction.DISMISS) {
+                        TextButton(
+                            onClick = { onDismissAction(notification) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.notifications_dismiss),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.textMid,
+                            )
+                        }
                     }
                 }
+            } else if (resolved.secondary == NotificationPrimaryAction.DISMISS) {
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                NotificationActionButton(
+                    label = stringResource(Res.string.notifications_dismiss),
+                    onClick = { onDismissAction(notification) },
+                )
+            }
+            resolved.staleReason?.let { reason ->
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                Text(
+                    text = stringResource(
+                        when (reason) {
+                            NotificationStaleReason.PERMISSION_REVOKED ->
+                                Res.string.notifications_stale_permission
+                            NotificationStaleReason.DESTINATION_UNAVAILABLE ->
+                                Res.string.notifications_stale_destination
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textLow,
+                )
             }
             Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1860,21 +2416,6 @@ private fun NotificationPrimaryButton(label: String, onClick: () -> Unit) {
     }
 }
 
-private data class NotificationGroup(
-    val kind: Int,
-    val label: StringResource,
-    val notifications: List<AppNotification>,
-)
-
-private fun androidx.compose.foundation.lazy.LazyListScope.notificationGroups(
-    groups: List<NotificationGroup>,
-    block: androidx.compose.foundation.lazy.LazyListScope.(NotificationGroup, List<AppNotification>) -> Unit,
-) {
-    groups.forEach { group ->
-        block(group, group.notifications)
-    }
-}
-
 private fun NotificationCategory.label(): StringResource = when (this) {
     NotificationCategory.REMINDER -> Res.string.notifications_filter_reminders
     NotificationCategory.UPDATE -> Res.string.notifications_filter_updates
@@ -1901,12 +2442,13 @@ private fun categoryAccent(category: NotificationCategory): Color {
     }
 }
 
-private fun NotificationAction.actionLabel(): StringResource? = when (this) {
-    NotificationAction.None -> null
-    is NotificationAction.OpenActivity -> Res.string.notifications_action_open
-    NotificationAction.OpenActivityLanding -> Res.string.notifications_action_start
-    NotificationAction.OpenFocus -> Res.string.notifications_action_start_focus
-    NotificationAction.OpenProgress -> Res.string.notifications_action_view_progress
+private fun NotificationPrimaryAction.label(): StringResource = when (this) {
+    NotificationPrimaryAction.OPEN_ACTIVITY -> Res.string.notifications_action_open
+    NotificationPrimaryAction.START_ACTIVITY -> Res.string.notifications_action_start
+    NotificationPrimaryAction.START_FOCUS -> Res.string.notifications_action_start_focus
+    NotificationPrimaryAction.VIEW_PROGRESS -> Res.string.notifications_action_view_progress
+    NotificationPrimaryAction.VIEW_DETAIL -> Res.string.notifications_view
+    NotificationPrimaryAction.DISMISS -> Res.string.notifications_dismiss
 }
 
 @Composable

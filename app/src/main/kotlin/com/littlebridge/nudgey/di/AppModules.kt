@@ -94,7 +94,9 @@ import com.littlebridge.nudgey.core.common.UrlOpener
 import com.littlebridge.nudgey.tools.ChuckerNetworkTooling
 import com.littlebridge.nudgey.core.network.HttpClientProvider
 import com.littlebridge.nudgey.core.network.di.networkModule
+import com.littlebridge.nudgey.core.notification.AndroidNotificationChannelStatusProvider
 import com.littlebridge.nudgey.core.notification.AndroidNotificationPermissionController
+import com.littlebridge.nudgey.core.notification.NotificationChannelStatusProvider
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestScheduler
@@ -169,6 +171,9 @@ private val platformModule: Module = module {
     }
     single<NotificationPermissionController> {
         AndroidNotificationPermissionController(androidContext())
+    }
+    single<NotificationChannelStatusProvider> {
+        AndroidNotificationChannelStatusProvider(androidContext())
     }
     single<NotificationDigestSettings> {
         SharedPreferencesNotificationDigestSettings(androidContext())

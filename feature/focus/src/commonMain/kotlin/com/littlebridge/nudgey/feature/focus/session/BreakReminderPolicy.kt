@@ -31,6 +31,12 @@ object BreakReminderPolicy {
         requestedDueAt
     }
 
+    /** Whether this completion has not already armed its break reminder. */
+    fun isNewCompletion(
+        completionId: String?,
+        lastScheduledCompletionId: String?,
+    ): Boolean = completionId.isNullOrBlank() || completionId != lastScheduledCompletionId
+
     /** Whether a completion happened recently enough to justify a reminder. */
     fun isCompletionEligible(
         nowEpochMillis: Long,

@@ -17,6 +17,8 @@ class SharedPreferencesNotificationDigestSettings(context: Context) : Notificati
         includeReminders = prefs.getBoolean(KEY_REMINDERS, true),
         includeUpdates = prefs.getBoolean(KEY_UPDATES, true),
         includeTips = prefs.getBoolean(KEY_TIPS, true),
+        quietStartHour = prefs.getInt(KEY_QUIET_START, 22),
+        quietEndHour = prefs.getInt(KEY_QUIET_END, 7),
     )
 
     override fun save(preferences: NotificationDigestPreferences) {
@@ -26,6 +28,8 @@ class SharedPreferencesNotificationDigestSettings(context: Context) : Notificati
             .putBoolean(KEY_REMINDERS, preferences.includeReminders)
             .putBoolean(KEY_UPDATES, preferences.includeUpdates)
             .putBoolean(KEY_TIPS, preferences.includeTips)
+            .putInt(KEY_QUIET_START, preferences.quietStartHour)
+            .putInt(KEY_QUIET_END, preferences.quietEndHour)
             .apply()
     }
 
@@ -36,5 +40,7 @@ class SharedPreferencesNotificationDigestSettings(context: Context) : Notificati
         const val KEY_REMINDERS = "reminders"
         const val KEY_UPDATES = "updates"
         const val KEY_TIPS = "tips"
+        const val KEY_QUIET_START = "quiet_start_hour"
+        const val KEY_QUIET_END = "quiet_end_hour"
     }
 }
