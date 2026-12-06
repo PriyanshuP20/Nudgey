@@ -494,6 +494,9 @@ internal class ProgressViewModel(
         val weekStart = ProgressDates.startOfWeek(today)
         val weekSpan = DateSpan(weekStart, weekStart + 6)
         val weekSessions = sessionsIn(weekSpan)
+        val previousWeekStart = weekStart - 7
+        val previousWeekSessions = sessionsIn(DateSpan(previousWeekStart, previousWeekStart + 6))
+        val weeklyReflection = weeklyReflectionFor(weekSessions, previousWeekSessions)
         val weekBestWindow = bestFocusWindow(weekSessions)
         val weeklyReport = if (weekSessions.isEmpty()) {
             null
@@ -535,6 +538,7 @@ internal class ProgressViewModel(
                 rangeDays = resolved.data.days,
                 dailyMood = dailyMood,
                 weeklyReport = weeklyReport,
+                weeklyReflection = weeklyReflection,
             ),
             focus = FocusData(
                 totalMinutes = currentMinutes,

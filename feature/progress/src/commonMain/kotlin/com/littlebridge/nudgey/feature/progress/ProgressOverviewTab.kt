@@ -69,6 +69,7 @@ internal fun ProgressOverviewTab(
     onStartFocus: () -> Unit,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
+    fieldNotes: Boolean = false,
 ) {
     val overview = state.overview
     val palette = nudgeyTheme().palette
@@ -120,7 +121,7 @@ internal fun ProgressOverviewTab(
                     .weight(1f)
                     .testTag("progress_left_column"),
             ) {
-                if (showFirstWeek) {
+                if (showFirstWeek && !fieldNotes) {
                     FirstWeekCard(onStartFocus = onStartFocus)
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 }
@@ -136,18 +137,20 @@ internal fun ProgressOverviewTab(
                     .weight(1f)
                     .testTag("progress_right_column"),
             ) {
-                FocusJourneyCard(
-                    treeLevel = overview.treeLevel,
-                    treeStage = overview.treeStage,
-                    treeSessions = overview.treeSessions,
-                    treeTargetSessions = overview.treeTargetSessions,
-                    onClick = if (gardenOpensFromJourney(nudgeyTheme().id)) onOpenGarden else onOpenProfile,
-                )
-                overview.weeklyReport?.let { report ->
+                if (!fieldNotes) {
+                    FocusJourneyCard(
+                        treeLevel = overview.treeLevel,
+                        treeStage = overview.treeStage,
+                        treeSessions = overview.treeSessions,
+                        treeTargetSessions = overview.treeTargetSessions,
+                        onClick = if (gardenOpensFromJourney(nudgeyTheme().id)) onOpenGarden else onOpenProfile,
+                    )
+                    overview.weeklyReport?.let { report ->
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                        WeeklyTideReportCard(report = report, onShareReport = onShareReport)
+                    }
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                    WeeklyTideReportCard(report = report, onShareReport = onShareReport)
                 }
-                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 KeyInsightsCard(
                     state = state,
                     onSeeAll = { onSelectTab(ProgressTab.FOCUS_TIME) },
@@ -162,22 +165,24 @@ internal fun ProgressOverviewTab(
             }
         }
     } else {
-        if (showFirstWeek) {
+        if (showFirstWeek && !fieldNotes) {
             FirstWeekCard(onStartFocus = onStartFocus)
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         }
         ProgressMetricGrid(metrics = metrics, modifier = modifier, showChangeNote = !showFirstWeek)
-        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-        FocusJourneyCard(
-                    treeLevel = overview.treeLevel,
-                    treeStage = overview.treeStage,
-                    treeSessions = overview.treeSessions,
-                    treeTargetSessions = overview.treeTargetSessions,
-                    onClick = if (gardenOpensFromJourney(nudgeyTheme().id)) onOpenGarden else onOpenProfile,
-                )
-        overview.weeklyReport?.let { report ->
+        if (!fieldNotes) {
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-            WeeklyTideReportCard(report = report, onShareReport = onShareReport)
+            FocusJourneyCard(
+                treeLevel = overview.treeLevel,
+                treeStage = overview.treeStage,
+                treeSessions = overview.treeSessions,
+                treeTargetSessions = overview.treeTargetSessions,
+                onClick = if (gardenOpensFromJourney(nudgeyTheme().id)) onOpenGarden else onOpenProfile,
+            )
+            overview.weeklyReport?.let { report ->
+                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                WeeklyTideReportCard(report = report, onShareReport = onShareReport)
+            }
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         OverviewChartCard(

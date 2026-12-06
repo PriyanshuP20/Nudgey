@@ -61,6 +61,7 @@ import com.littlebridge.nudgey.core.domain.content.UpdatePolicyCache
 import com.littlebridge.nudgey.core.domain.content.MaintenanceCache
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
+import com.littlebridge.nudgey.core.domain.progress.EcosystemCelebrationStore
 import com.littlebridge.nudgey.core.domain.progress.GardenCelebrationStore
 import com.littlebridge.nudgey.core.database.AndroidDatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.DatabaseDriverFactory
@@ -87,6 +88,7 @@ import com.littlebridge.nudgey.web.AndroidUrlOpener
 import com.littlebridge.nudgey.launcher.AndroidLauncherIconController
 import com.littlebridge.nudgey.motion.SharedPreferencesMotionPreferences
 import com.littlebridge.nudgey.network.AndroidConnectivityMonitor
+import com.littlebridge.nudgey.progress.SharedPreferencesEcosystemCelebrationStore
 import com.littlebridge.nudgey.progress.SharedPreferencesGardenCelebrationStore
 import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.MotionPreferences
@@ -262,6 +264,9 @@ private val platformModule: Module = module {
     // --------------------------------------------------------------------------
 
     single<GardenCelebrationStore> { SharedPreferencesGardenCelebrationStore(androidContext()) }
+    single<EcosystemCelebrationStore> {
+        SharedPreferencesEcosystemCelebrationStore(androidContext())
+    }
     single<MotionPreferences> { SharedPreferencesMotionPreferences(androidContext()) }
     single<ConnectivityMonitor> { AndroidConnectivityMonitor(androidContext()) }
 
