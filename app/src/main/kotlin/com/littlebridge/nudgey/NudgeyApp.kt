@@ -1247,6 +1247,9 @@ private fun MainScaffold(
                         onShareReport = shareActivity,
                         onStartFocus = {
                             if (focusEnabled) {
+                                focusStartRequests.requestStart(
+                                    plannedFocusMinutes(onboardingGoal, focusDefaultDuration),
+                                )
                                 navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
                             } else {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }

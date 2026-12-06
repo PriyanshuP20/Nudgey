@@ -78,6 +78,47 @@ class MissionCenterStartupTest {
         }
     }
 
+    @Test
+    fun `a claimed focus mission stays complete when the plan grows`() = runTest {
+        val today = 100L
+        val focusDay = "mission_claim:d$today:FOCUS_25"
+        val store = BlockingMissionStore(mapOf(focusDay to today.toString())).apply {
+            releaseEntries.complete(Unit)
+        }
+        val repository = FakeFocusRepository().apply {
+            completed.value = listOf(
+                CompletedFocusSession(
+                    id = "short-session",
+                    durationMillis = 10 * 60_000L,
+                    startedAtEpochMillis = 0L,
+                    completedAtEpochMillis = 1L,
+                    completedEpochDay = today,
+                ),
+            )
+        }
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        val center = MissionCenter(
+            focusRepository = repository,
+            store = store,
+            dayProvider = FakeDay(today),
+            contentRepository = FakeContent(),
+            scope = scope,
+            planProvider = com.littlebridge.nudgey.core.domain.focus.FocusPlanProvider { 25 },
+        )
+        try {
+            runCurrent()
+
+            val focusMission = center.state.value.dailyMissions.first { it.definition.id == "FOCUS_25" }
+            assertTrue(
+                focusMission.completed,
+                "a claim earned under the previous plan must stay complete",
+            )
+            assertEquals(50, center.state.value.totalXp)
+        } finally {
+            scope.cancel()
+        }
+    }
+
     private class BlockingMissionStore(
         private val persisted: Map<String, String>,
     ) : MissionStore {

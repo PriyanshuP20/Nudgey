@@ -30,9 +30,6 @@ import kotlinx.coroutines.sync.withLock
 internal fun qualifiesForDailyPlan(sessionMinutes: Int, planMinutes: Int): Boolean =
     sessionMinutes >= planMinutes.coerceAtLeast(1)
 
-internal fun isDailyPlanMissionComplete(claimed: Boolean, hasPlanSession: Boolean): Boolean =
-    claimed && hasPlanSession
-
 class MissionCenter(
     private val focusRepository: FocusRepository,
     private val store: MissionStore,
@@ -230,11 +227,11 @@ class MissionCenter(
         .take(dailyLimit)
         .map { definition ->
             val claimed = claimKey(definition, cycleKey(definition, dayProvider.currentEpochDay())) in claims
-            val completed = if (definition.rule == MissionId.FOCUS_25) {
-                isDailyPlanMissionComplete(claimed, daily.hasPlanSession)
-            } else {
-                claimed
-            }
+            // A claim is proof that the mission was completed under the plan
+            // in force at claim time. Changing the goal later must not revoke
+            // the displayed completion while its XP and history remain granted;
+            // the plan requirement still gates every *new* claim above.
+            val completed = claimed
             MissionProgress(
                 definition = definition,
                 current = if (completed) {

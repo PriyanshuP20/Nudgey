@@ -50,7 +50,11 @@ class MissionsQuestTrailTest {
             nodes("missions_featured").isNotEmpty() || nodes("missions_daily_complete").isNotEmpty()
         }
         if (nodes("missions_featured").isNotEmpty()) {
-            composeRule.onNodeWithTag("missions_featured_action").assertIsDisplayed()
+            composeRule.onNodeWithTag("missions_featured").performScrollTo()
+            composeRule.onNodeWithTag(
+                "missions_featured_action",
+                useUnmergedTree = true,
+            ).assertIsDisplayed()
         } else {
             composeRule.onNodeWithTag("missions_daily_complete").assertIsDisplayed()
         }
