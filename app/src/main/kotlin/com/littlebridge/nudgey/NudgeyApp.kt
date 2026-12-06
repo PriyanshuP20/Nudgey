@@ -379,6 +379,7 @@ private fun MainScaffold(
     val activitiesEnabled = flagSnapshot.isEnabled(Feature.ACTIVITIES)
     val notificationsEnabled = flagSnapshot.isEnabled(Feature.NOTIFICATIONS)
     val appGateEnabled = flagSnapshot.isEnabled(Feature.APP_GATE)
+    val analytics = koinInject<AnalyticsService>()
     val notificationHistory = koinInject<NotificationHistoryRepository>()
     val notificationHistoryItems by remember(notificationHistory) {
         notificationHistory.observeAll()
@@ -681,10 +682,18 @@ private fun MainScaffold(
                 // Restore a persisted break before deciding to create one; the
                 // Focus view model may not have initialized yet.
                 breakSessionManager.restore()
-                if (breakSessionManager.active.value == null) {
+                val startedNew = breakSessionManager.active.value == null
+                if (startedNew) {
                     val minutes = focusPreferences.load().shortBreakMinutes
                     breakSessionManager.start(BreakType.SHORT, minutes)
+                    analytics.logEvent(
+                        "focus_break_started",
+                        mapOf("minutes" to minutes, "long_break" to false),
+                    )
                 }
+                // The break owns the reminder window now; never let a stale
+                // post-focus reminder fire during it.
+                focusSystemController.cancelBreakReminder()
             }
             if (started.isSuccess) {
                 navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }

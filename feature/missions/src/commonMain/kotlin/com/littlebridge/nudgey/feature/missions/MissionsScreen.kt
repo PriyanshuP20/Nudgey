@@ -77,8 +77,14 @@ fun MissionsScreen(
     var showLevel by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
+    // Reset only when the user actually switches chapter. A restored chapter
+    // after returning from detail (or a configuration change) keeps its scroll.
+    var lastChapter by remember { mutableStateOf(selectedChapter) }
     LaunchedEffect(selectedChapter) {
-        if (selectedChapter != null) chapterScroll.scrollTo(0)
+        if (selectedChapter != null && selectedChapter != lastChapter) {
+            chapterScroll.scrollTo(0)
+        }
+        lastChapter = selectedChapter
     }
     val chapter = selectedChapter
 
@@ -194,7 +200,7 @@ fun MissionsScreen(
             chapter != null -> {
                 MissionChapter(
                     state = state,
-                    chapter = chapter ?: MissionTab.WEEKLY,
+                    chapter = chapter,
                     onBack = { onChapterChange(null) },
                     onHelp = { showHelp = true },
                     onMissionClick = onMissionClick,
@@ -312,6 +318,7 @@ fun MissionsScreen(
                                 DailyMissionList(
                                     missions = remaining,
                                     confirmingId = confirmState.missionId.takeIf { confirmState.pending },
+                                    failedId = confirmState.missionId.takeIf { confirmState.failed },
                                     onMissionClick = onMissionClick,
                                     onAction = performAction,
                                     onConfirm = confirmMission,
@@ -482,6 +489,7 @@ private fun DailyLandingPrimary(
             confirmFailed = actionsEnabled.failed && actionsEnabled.missionId == mission.id,
             onAction = onAction,
             onConfirm = onConfirm,
+            onClick = { onMissionClick(mission.id) },
         )
     }
 }
@@ -502,6 +510,7 @@ private fun DailyLandingSecondary(
         DailyMissionList(
             missions = remaining,
             confirmingId = confirmState.missionId.takeIf { confirmState.pending },
+            failedId = confirmState.missionId.takeIf { confirmState.failed },
             onMissionClick = onMissionClick,
             onAction = onAction,
             onConfirm = onConfirm,
