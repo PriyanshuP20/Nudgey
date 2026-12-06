@@ -7,6 +7,7 @@ import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.progress_ecosystem_reef_stage_coral_desc
 import com.littlebridge.nudgey.localization.progress_ecosystem_reef_stage_jellyfish_desc
 import com.littlebridge.nudgey.localization.progress_ecosystem_reef_stage_manta_desc
+import com.littlebridge.nudgey.localization.progress_ecosystem_reef_stage_rooted_desc
 import com.littlebridge.nudgey.localization.progress_ecosystem_reef_stage_turtle_desc
 import com.littlebridge.nudgey.localization.progress_ecosystem_stage_blooming_desc
 import com.littlebridge.nudgey.localization.progress_ecosystem_stage_flourishing_desc
@@ -59,9 +60,8 @@ internal fun ecosystemStageDescriptionRes(
         ProgressTreeStage.SEEDLING -> Res.string.progress_ecosystem_reef_stage_coral_desc
         ProgressTreeStage.GROWING -> Res.string.progress_ecosystem_reef_stage_jellyfish_desc
         ProgressTreeStage.FLOURISHING -> Res.string.progress_ecosystem_reef_stage_manta_desc
-        ProgressTreeStage.BLOOMING,
-        ProgressTreeStage.ROOTED,
-        -> Res.string.progress_ecosystem_reef_stage_turtle_desc
+        ProgressTreeStage.BLOOMING -> Res.string.progress_ecosystem_reef_stage_turtle_desc
+        ProgressTreeStage.ROOTED -> Res.string.progress_ecosystem_reef_stage_rooted_desc
     }
 }
 

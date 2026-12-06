@@ -451,6 +451,7 @@
     <string name="progress_garden_stage_jellyfish">Jellyfish Drift</string>
     <string name="progress_garden_stage_manta">Manta Passage</string>
     <string name="progress_garden_stage_turtle">Turtle Sanctuary</string>
+    <string name="progress_garden_stage_reef_rooted">Living Reef</string>
     <string name="progress_light_stage_starter">Starter</string>
     <string name="progress_light_stage_building">Building</string>
     <string name="progress_light_stage_steady">Steady</string>
@@ -977,12 +978,13 @@
     <string name="progress_ecosystem_stage_seedling_desc">A quiet beginning. Your world is taking root.</string>
     <string name="progress_ecosystem_stage_growing_desc">A young tree with fresh leaves and a little more life around it.</string>
     <string name="progress_ecosystem_stage_flourishing_desc">A fuller canopy, flowers and butterflies.</string>
-    <string name="progress_ecosystem_stage_blooming_desc">A mature world with water, birds and fireflies.</string>
+    <string name="progress_ecosystem_stage_blooming_desc">A mature world with water and fireflies.</string>
     <string name="progress_ecosystem_stage_rooted_desc">A fully grown sanctuary.</string>
     <string name="progress_ecosystem_reef_stage_coral_desc">A single coral seed settles into place.</string>
     <string name="progress_ecosystem_reef_stage_jellyfish_desc">Drifting jellyfish bring the first movement to your reef.</string>
     <string name="progress_ecosystem_reef_stage_manta_desc">A gliding manta crosses the open water.</string>
     <string name="progress_ecosystem_reef_stage_turtle_desc">A sea turtle makes its home in your sanctuary.</string>
+    <string name="progress_ecosystem_reef_stage_rooted_desc">Your reef is fully alive with turtles, rays and coral.</string>
     <string name="progress_ecosystem_next_title">Something is growing next</string>
     <string name="progress_ecosystem_next_body">Keep showing up; your world is changing.</string>
     <string name="progress_ecosystem_week_title_grove">This week in your grove</string>

@@ -15,6 +15,7 @@ import com.littlebridge.nudgey.localization.progress_ember_stage_spark
 import com.littlebridge.nudgey.localization.progress_garden_stage_coral
 import com.littlebridge.nudgey.localization.progress_garden_stage_jellyfish
 import com.littlebridge.nudgey.localization.progress_garden_stage_manta
+import com.littlebridge.nudgey.localization.progress_garden_stage_reef_rooted
 import com.littlebridge.nudgey.localization.progress_garden_stage_turtle
 import com.littlebridge.nudgey.localization.progress_light_stage_building
 import com.littlebridge.nudgey.localization.progress_light_stage_consistent
@@ -85,7 +86,7 @@ class ProgressFormatTest {
             ProgressTreeStage.GROWING to Res.string.progress_garden_stage_jellyfish,
             ProgressTreeStage.FLOURISHING to Res.string.progress_garden_stage_manta,
             ProgressTreeStage.BLOOMING to Res.string.progress_garden_stage_turtle,
-            ProgressTreeStage.ROOTED to Res.string.progress_garden_stage_turtle,
+            ProgressTreeStage.ROOTED to Res.string.progress_garden_stage_reef_rooted,
         )
         assertStages(ThemeId.OCEAN, garden)
         assertStages(ThemeId.OCEAN_LIGHT, garden)

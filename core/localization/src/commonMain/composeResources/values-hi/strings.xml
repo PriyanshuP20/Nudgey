@@ -402,6 +402,7 @@
     <string name="progress_garden_stage_jellyfish">जेलीफ़िश बहाव</string>
     <string name="progress_garden_stage_manta">मांता मार्ग</string>
     <string name="progress_garden_stage_turtle">कछुआ अभयारण्य</string>
+    <string name="progress_garden_stage_reef_rooted">जीवंत रीफ़</string>
     <string name="progress_light_stage_starter">शुरुआती</string>
     <string name="progress_light_stage_building">निर्माण</string>
     <string name="progress_light_stage_steady">स्थिर</string>
@@ -891,12 +892,13 @@
     <string name="progress_ecosystem_stage_seedling_desc">एक शांत शुरुआत। आपकी दुनिया जड़ें पकड़ रही है।</string>
     <string name="progress_ecosystem_stage_growing_desc">नई पत्तियों वाला एक युवा पेड़ और उसके आसपास थोड़ी और जान।</string>
     <string name="progress_ecosystem_stage_flourishing_desc">घना पत्तों का छज्जा, फूल और तितलियाँ।</string>
-    <string name="progress_ecosystem_stage_blooming_desc">पानी, पक्षियों और जुगनुओं वाली एक परिपक्व दुनिया।</string>
+    <string name="progress_ecosystem_stage_blooming_desc">पानी और जुगनुओं वाली एक परिपक्व दुनिया।</string>
     <string name="progress_ecosystem_stage_rooted_desc">पूरी तरह बढ़ा हुआ एक शांत आश्रय।</string>
     <string name="progress_ecosystem_reef_stage_coral_desc">एक छोटा मूंगा अपनी जगह बनाने लगता है।</string>
     <string name="progress_ecosystem_reef_stage_jellyfish_desc">तैरते जेलीफ़िश आपकी रीफ़ में पहली हलचल लाते हैं।</string>
     <string name="progress_ecosystem_reef_stage_manta_desc">एक मांता खुले पानी में ग्लाइड करता है।</string>
     <string name="progress_ecosystem_reef_stage_turtle_desc">एक समुद्री कछुआ आपके अभयारण्य को अपना घर बनाता है।</string>
+    <string name="progress_ecosystem_reef_stage_rooted_desc">आपकी रीफ़ कछुओं, रे और मूंगों से पूरी तरह जीवंत है।</string>
     <string name="progress_ecosystem_next_title">आगे कुछ बढ़ रहा है</string>
     <string name="progress_ecosystem_next_body">आते रहें; आपकी दुनिया बदल रही है।</string>
     <string name="progress_ecosystem_week_title_grove">इस सप्ताह आपके ग्रोव में</string>

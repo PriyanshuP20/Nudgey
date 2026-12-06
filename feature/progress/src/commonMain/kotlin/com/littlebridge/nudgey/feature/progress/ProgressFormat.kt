@@ -254,8 +254,8 @@ internal fun progressTreeStageLabelRes(
         ProgressTreeStage.SEEDLING -> Res.string.progress_garden_stage_coral
         ProgressTreeStage.GROWING -> Res.string.progress_garden_stage_jellyfish
         ProgressTreeStage.FLOURISHING -> Res.string.progress_garden_stage_manta
-        ProgressTreeStage.BLOOMING, ProgressTreeStage.ROOTED ->
-            Res.string.progress_garden_stage_turtle
+        ProgressTreeStage.BLOOMING -> Res.string.progress_garden_stage_turtle
+        ProgressTreeStage.ROOTED -> Res.string.progress_garden_stage_reef_rooted
     }
     themeId.isFire -> when (stage) {
         ProgressTreeStage.SEEDLING -> Res.string.progress_ember_stage_spark
