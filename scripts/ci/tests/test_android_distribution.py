@@ -106,6 +106,75 @@ class GradleVersionTest(unittest.TestCase):
         self.assertEqual(parsed.version_code, 1002001)
         self.assertEqual(parsed.version_name, "1.2.0")
 
+    def test_publish_tag_requires_previous_plus_one(self):
+        parsed = distribution.parse_tag(
+            "prod-release-signed-v1.3.0",
+            version_code=1002001,
+            previous_version_code=1002000,
+        )
+        self.assertEqual(parsed.version_code, 1002001)
+
+        for code in (1002000, 1002002):
+            with self.subTest(code=code):
+                with self.assertRaisesRegex(distribution.VersionError, "previous"):
+                    distribution.parse_tag(
+                        "prod-release-signed-v1.3.0",
+                        version_code=code,
+                        previous_version_code=1002000,
+                    )
+
+    def test_artifact_only_tag_does_not_require_increment(self):
+        parsed = distribution.parse_tag(
+            "prod-debug-unsigned-v1.3.0",
+            version_code=1002000,
+            previous_version_code=1002000,
+        )
+        self.assertEqual(parsed.version_code, 1002000)
+        self.assertFalse(parsed.publish_eligible)
+
+    def test_cli_requires_increment_for_publish_tags(self):
+        with tempfile.TemporaryDirectory() as directory:
+            current_dir = Path(directory) / "current"
+            previous_dir = Path(directory) / "previous"
+            current_dir.mkdir()
+            previous_dir.mkdir()
+            current = self._write(current_dir, code="1002001", name="1.3.0")
+            previous = self._write(previous_dir, code="1002000", name="1.2.0")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(
+                    distribution.main(
+                        [
+                            "parse",
+                            "--tag",
+                            "prod-release-signed-v1.3.0",
+                            "--version-code-file",
+                            str(current),
+                            "--previous-version-code-file",
+                            str(previous),
+                        ]
+                    ),
+                    0,
+                )
+            self.assertEqual(json.loads(output.getvalue())["version_code"], 1002001)
+
+            current = self._write(directory, code="1002002", name="1.3.0")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(
+                    distribution.main(
+                        [
+                            "parse",
+                            "--tag",
+                            "prod-release-signed-v1.3.0",
+                            "--version-code-file",
+                            str(current),
+                            "--previous-version-code-file",
+                            str(previous),
+                        ]
+                    ),
+                    2,
+                )
+
     def test_missing_code_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "gradle.properties"

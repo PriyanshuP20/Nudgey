@@ -56,6 +56,12 @@ jobs:
             exit 1
           fi
 
+      - name: Resolve previous release version code
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+          git show origin/main:gradle.properties > "$RUNNER_TEMP/main-gradle.properties"
+
       - name: Parse and validate tag
         id: route
         env:
@@ -63,6 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/android_distribution.py parse --tag "$TAG_NAME" \
+            --previous-version-code-file "$RUNNER_TEMP/main-gradle.properties" \
             > "$RUNNER_TEMP/distribution.json"
           python3 - <<'PY'
           import json

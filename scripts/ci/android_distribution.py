@@ -119,7 +119,11 @@ def read_gradle_version(path: str | Path = DEFAULT_GRADLE_PROPERTIES) -> GradleV
     )
 
 
-def parse_tag(tag: str, version_code: int | None = None) -> Distribution:
+def parse_tag(
+    tag: str,
+    version_code: int | None = None,
+    previous_version_code: int | None = None,
+) -> Distribution:
     if not isinstance(tag, str) or not tag:
         raise TagError("tag is required")
     if len(tag) > MAX_TAG_LENGTH:
@@ -169,6 +173,18 @@ def parse_tag(tag: str, version_code: int | None = None) -> Distribution:
         and artifact_type == "aab"
         and config["publishing"]["track_variable"] == "GOOGLE_PLAY_CLOSED_TRACK"
     )
+    if previous_version_code is not None:
+        previous = validate_version_code(previous_version_code)
+        expected = previous + 1
+        if expected > MAX_VERSION_CODE:
+            raise VersionError(
+                f"previous version code {previous} cannot be incremented within the Android maximum"
+            )
+        if publish_eligible and resolved_code != expected:
+            raise VersionError(
+                f"version code {resolved_code} must be exactly {expected} "
+                f"(previous {previous} + 1)"
+            )
 
     result = Distribution(
         tag=tag,
@@ -210,12 +226,27 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_GRADLE_PROPERTIES,
         help="gradle.properties read for nudgey.versionCode/versionName",
     )
+    parse_parser.add_argument(
+        "--previous-version-code-file",
+        type=Path,
+        default=None,
+        help="previous release gradle.properties; publish tags must be exactly its code + 1",
+    )
 
     args = parser.parse_args(argv)
     try:
         if args.command == "parse":
             gradle_version = read_gradle_version(args.version_code_file)
-            result = parse_tag(args.tag, version_code=gradle_version.version_code)
+            previous_version_code = (
+                read_gradle_version(args.previous_version_code_file).version_code
+                if args.previous_version_code_file is not None
+                else None
+            )
+            result = parse_tag(
+                args.tag,
+                version_code=gradle_version.version_code,
+                previous_version_code=previous_version_code,
+            )
             if gradle_version.version_name != result.version_name:
                 raise VersionError(
                     f"tag version {result.version_name} does not match "

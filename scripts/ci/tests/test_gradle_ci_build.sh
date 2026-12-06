@@ -23,11 +23,12 @@ output="$("$BUILD" --task assembleDebug --build-type debug --signing unsigned \
 [[ "$output" == *":app:assembleDebug"* ]]
 [[ "$output" == *"-Pnudgey.ci.buildType=debug"* ]]
 
-if "$BUILD" --task assembleRelease --build-type release --signing unsigned \
-  --version-name 1.1.0 --version-code 1001001 --print >/dev/null 2>&1; then
-  echo "mismatched version code was accepted" >&2
+output="$("$BUILD" --task assembleRelease --build-type release --signing unsigned \
+  --version-name 1.1.0 --version-code 1001001 --print)"
+[[ "$output" == *"-Pnudgey.versionCode=1001001"* ]] || {
+  echo "in-range non-encoded version code was rejected" >&2
   exit 1
-fi
+}
 
 if "$BUILD" --task assembleRelease --build-type release --signing unsigned \
   --version-name 1.0.1000 --version-code 1001000 --print >/dev/null 2>&1; then

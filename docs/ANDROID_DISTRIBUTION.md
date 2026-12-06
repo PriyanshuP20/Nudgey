@@ -50,15 +50,18 @@ Supported matrix:
 
 - `versionName` comes from the tag: `prod-release-signed-v1.4.2` → `1.4.2`.
 - `versionCode` comes from `nudgey.versionCode` in the **tagged commit's** `gradle.properties`.
-  It is a manually incremented counter, not derived from the version name:
+  It is a **strictly incremental counter**, not derived from the version name:
   - `1.2.0` → `1002000`
-  - `1.2.1` → `1002001`
-  - `1.3.0` → `1002002`
-- Bump the counter by exactly 1 on the release branch before tagging. Never reuse, lower or skip a
-  code: Google Play permanently rejects any upload at or below the highest code already accepted.
+  - the next upload, whatever its version name (`1.3.0`) → `1002001`
+  - the upload after that → `1002002`
+- Bump the counter by **exactly 1** on the release branch before tagging. Never reuse, lower or skip
+  a code: Google Play permanently rejects any upload at or below the highest code already accepted.
+  The distribution workflow reads `origin/main:gradle.properties` and fails a publish-eligible tag
+  unless `nudgey.versionCode` is exactly that previous code + 1.
 - The tag version name must equal `nudgey.versionName` in the same file. The workflow fails before
   building when they disagree.
-- Rerunning the same tag produces the same code because the committed file is deterministic.
+- Rerunning the same tag produces the same code because the committed file is deterministic. This
+  guarantee applies only to tags cut after the counter scheme; do not rebuild pre-1.2.1 tags.
 - `minor` and `patch` must stay between `0` and `999`; the counter must be
   `1..2_100_000_000`. Malformed, zero, out-of-range and overflowing values fail closed.
 - Do not use the GitHub run number as the version code.
@@ -73,11 +76,13 @@ The listing switched from manual small codes to the counter at 1.1.0:
 | 1.0.1 | 4 | manual upload |
 | 1.1.0 | 1,001,000 | first tag build |
 | 1.2.0 | 1,002,000 | tag build |
-| next | 1,002,001 | release-branch counter bump |
+| 1.3.0 (next) | 1,002,001 | release-branch **+1** bump |
 
 Play cannot accept a code below `1,002,000` for this listing, and codes cannot be reused. The next
-upload is therefore `1,002,001`, then `1,002,002`, and so on. A literal `1,2,3...` sequence is only
-possible with a new Play listing (new `applicationId`), which loses the existing install base.
+upload is therefore `1,002,001`, then `1,002,002`, and so on. The version name and the counter are
+independent: a `1.3.0` release still takes the next counter value, not a name-derived encoding. A
+literal `1,2,3...` sequence is only possible with a new Play listing (new `applicationId`), which
+loses the existing install base.
 
 Server-driven update gates and feature-flag version bounds are numeric. When the counter changes,
 publish the matching `minSupportedVersionCode` / `latestVersionCode` in the update policy.
