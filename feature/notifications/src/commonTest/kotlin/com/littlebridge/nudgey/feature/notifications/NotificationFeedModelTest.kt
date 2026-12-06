@@ -155,6 +155,21 @@ class NotificationFeedModelTest {
     }
 
     @Test
+    fun `feed contains only notifications visible under the active filter`() {
+        val feed = buildNotificationFeed(
+            notifications = listOf(
+                notification("reminder", category = NotificationCategory.REMINDER),
+                notification("update", category = NotificationCategory.UPDATE),
+            ),
+            selectedCategory = NotificationCategory.UPDATE,
+            todayEpochDay = today,
+        )
+
+        assertTrue(feed.contains("update"))
+        assertFalse(feed.contains("reminder"))
+    }
+
+    @Test
     fun `earlier keeps day grouping`() {
         val feed = buildNotificationFeed(
             notifications = listOf(

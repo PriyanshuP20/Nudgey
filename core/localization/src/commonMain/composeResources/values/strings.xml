@@ -1393,7 +1393,13 @@
     <string name="notifications_show_all">Show all</string>
     <string name="notifications_show_less">Show less</string>
     <string name="notifications_view">View</string>
+    <string name="notifications_view_details">View details</string>
     <string name="notifications_settings">Notification settings</string>
+    <string name="notifications_all_marked_read">All notifications marked as read.</string>
+    <string name="notifications_options_for">Options for %1$s</string>
+    <string name="notifications_card_action">Open %1$s</string>
+    <string name="notifications_action_for">%1$s: %2$s</string>
+    <string name="notification_settings_open_channel">Open Android settings for %1$s</string>
     <string name="notifications_stale_permission">Notifications are off. View this reminder or dismiss it.</string>
     <string name="notifications_stale_destination">This action is no longer available. View the details or dismiss it.</string>
     <string name="notification_settings_title">Notification preferences</string>
@@ -1410,6 +1416,8 @@
     <string name="notification_settings_channels_title">Android channels</string>
     <string name="notification_settings_channels_body">These are the real channels Android uses for Nudgey.</string>
     <string name="notification_settings_channels_empty">Channels appear here after Nudgey creates them.</string>
+    <string name="notification_settings_channels_error">Channels couldn’t load.</string>
+    <string name="notification_settings_retry">Retry</string>
     <string name="notification_settings_channel_on">On</string>
     <string name="notification_settings_channel_off">Off</string>
     <string name="notification_settings_summaries_title">Scheduled summaries</string>

@@ -74,6 +74,17 @@ data class NotificationFeed(
     val readCount: Int,
 ) {
     val isEmpty: Boolean get() = sections.isEmpty()
+
+    /** Whether this notification survives the active category filter. */
+    fun contains(notificationId: String): Boolean = sections.any { section ->
+        section.clusters.any { cluster ->
+            cluster.notifications.any { it.id == notificationId }
+        } || section.dayGroups.any { group ->
+            group.clusters.any { cluster ->
+                cluster.notifications.any { it.id == notificationId }
+            }
+        }
+    }
 }
 
 /**

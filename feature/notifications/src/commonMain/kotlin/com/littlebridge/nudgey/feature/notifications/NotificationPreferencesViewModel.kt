@@ -19,6 +19,7 @@ data class NotificationPreferencesUiState(
     val permissionGranted: Boolean = false,
     val canRequestPermission: Boolean = false,
     val channels: List<NotificationChannelStatus> = emptyList(),
+    val channelsFailed: Boolean = false,
     val digest: NotificationDigestPreferences = NotificationDigestPreferences(),
     val loaded: Boolean = false,
 ) {
@@ -54,12 +55,13 @@ class NotificationPreferencesViewModel(
     }
 
     fun refresh() {
+        val channelResult = runCatching { channelStatusProvider.channels() }
         _state.update {
             it.copy(
                 permissionGranted = permissionController.isGranted(),
                 canRequestPermission = permissionController.canRequestPermission(),
-                channels = runCatching { channelStatusProvider.channels() }
-                    .getOrDefault(emptyList()),
+                channels = channelResult.getOrDefault(emptyList()),
+                channelsFailed = channelResult.isFailure,
                 digest = digestSettings.load(),
                 loaded = true,
             )

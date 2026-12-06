@@ -75,6 +75,7 @@ class MindfulNotificationCenterTest {
 
         openNotifications()
         waitForTag("notification_cluster_$CLUSTER_NEWEST_ID")
+        waitForTag("notification_cluster_expand_$CLUSTER_NEWEST_ID")
         composeRule.onNodeWithTag("notification_cluster_expand_$CLUSTER_NEWEST_ID")
             .performClick()
 
@@ -82,6 +83,8 @@ class MindfulNotificationCenterTest {
         composeRule.onNodeWithTag("notifications_feed")
             .performScrollToNode(hasTestTag("notification_card_$CLUSTER_OLDER_ID"))
         waitForTag("notification_card_$CLUSTER_OLDER_ID")
+        waitForTag("notification_options_$CLUSTER_NEWEST_ID")
+        waitForTag("notification_options_$CLUSTER_OLDER_ID")
         composeRule.onNodeWithTag("notification_card_$CLUSTER_NEWEST_ID")
             .assertIsDisplayed()
         composeRule.onNodeWithTag("notification_card_$CLUSTER_OLDER_ID")

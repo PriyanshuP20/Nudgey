@@ -17,8 +17,11 @@ class SharedPreferencesNotificationDigestSettings(context: Context) : Notificati
         includeReminders = prefs.getBoolean(KEY_REMINDERS, true),
         includeUpdates = prefs.getBoolean(KEY_UPDATES, true),
         includeTips = prefs.getBoolean(KEY_TIPS, true),
-        quietStartHour = prefs.getInt(KEY_QUIET_START, 22),
-        quietEndHour = prefs.getInt(KEY_QUIET_END, 7),
+        // Quiet hours are opt-in. The digest's default 09:00 slot is outside
+        // the available 22:00–07:00 window, so defaulting them on would make
+        // the toggle unobservable.
+        quietStartHour = prefs.getInt(KEY_QUIET_START, 0),
+        quietEndHour = prefs.getInt(KEY_QUIET_END, 0),
     )
 
     override fun save(preferences: NotificationDigestPreferences) {

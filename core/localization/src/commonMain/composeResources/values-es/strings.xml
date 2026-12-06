@@ -1511,10 +1511,10 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     </plurals>
     <plurals name="notifications_new_updates">
         <item quantity="one">1 novedad que vale la pena</item>
-        <item quantity="other">%1$d novedades que vale la pena</item>
+        <item quantity="other">%1$d novedades que valen la pena</item>
     </plurals>
     <string name="notifications_attention_none_title">Todo al día</string>
-    <string name="notifications_attention_body">%1$d que vale la pena • %2$d sin leer</string>
+    <string name="notifications_attention_body">Vale la pena: %1$d • Sin leer: %2$d</string>
     <string name="notifications_attention_none_body">Las novedades anteriores siguen aquí cuando quieras volver a verlas.</string>
     <string name="notifications_section_needs_attention">Necesita atención</string>
     <string name="notifications_section_worth_knowing">Vale la pena</string>
@@ -1526,7 +1526,13 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="notifications_show_all">Ver todo</string>
     <string name="notifications_show_less">Ver menos</string>
     <string name="notifications_view">Ver</string>
+    <string name="notifications_view_details">Ver detalles</string>
     <string name="notifications_settings">Ajustes de notificaciones</string>
+    <string name="notifications_all_marked_read">Todas las notificaciones marcadas como leídas.</string>
+    <string name="notifications_options_for">Opciones de %1$s</string>
+    <string name="notifications_card_action">Abrir %1$s</string>
+    <string name="notifications_action_for">%1$s: %2$s</string>
+    <string name="notification_settings_open_channel">Abrir ajustes de Android para %1$s</string>
     <string name="notifications_stale_permission">Las notificaciones están desactivadas. Ve este recordatorio o descártalo.</string>
     <string name="notifications_stale_destination">Esta acción ya no está disponible. Ve los detalles o descártala.</string>
     <string name="notification_settings_title">Preferencias de notificaciones</string>
@@ -1543,6 +1549,8 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="notification_settings_channels_title">Canales de Android</string>
     <string name="notification_settings_channels_body">Estos son los canales reales que Android usa para Nudgey.</string>
     <string name="notification_settings_channels_empty">Los canales aparecerán aquí cuando Nudgey los cree.</string>
+    <string name="notification_settings_channels_error">No se pudieron cargar los canales.</string>
+    <string name="notification_settings_retry">Reintentar</string>
     <string name="notification_settings_channel_on">Activado</string>
     <string name="notification_settings_channel_off">Desactivado</string>
     <string name="notification_settings_summaries_title">Resúmenes programados</string>

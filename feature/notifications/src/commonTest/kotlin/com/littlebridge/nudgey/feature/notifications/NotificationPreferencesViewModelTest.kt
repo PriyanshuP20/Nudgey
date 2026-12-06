@@ -71,6 +71,13 @@ class NotificationPreferencesViewModelTest {
     }
 
     @Test
+    fun `channel load failure is surfaced instead of looking like an empty list`() {
+        val viewModel = viewModel(channels = FakeChannels(emptyList(), fail = true))
+
+        assertTrue(viewModel.state.value.channelsFailed)
+    }
+
+    @Test
     fun `refresh picks up a permission grant`() {
         val permissions = FakePermissions(granted = false)
         val viewModel = viewModel(permissions = permissions)
@@ -125,8 +132,12 @@ class NotificationPreferencesViewModelTest {
 
     private class FakeChannels(
         private val items: List<NotificationChannelStatus>,
+        private val fail: Boolean = false,
     ) : NotificationChannelStatusProvider {
-        override fun channels(): List<NotificationChannelStatus> = items
+        override fun channels(): List<NotificationChannelStatus> {
+            if (fail) error("channel read failed")
+            return items
+        }
         override fun openChannelSettings(channelId: String) = Unit
     }
 }

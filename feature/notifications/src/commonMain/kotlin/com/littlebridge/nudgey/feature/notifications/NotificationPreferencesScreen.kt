@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -147,7 +149,9 @@ fun NotificationPreferencesScreen(
                     item(key = "channels") {
                         ChannelsCard(
                             channels = state.channels,
+                            failed = state.channelsFailed,
                             onOpenChannel = viewModel::openChannelSettings,
+                            onRetry = viewModel::refresh,
                         )
                     }
                     item(key = "preview-header") {
@@ -196,7 +200,8 @@ private fun NotificationPreferencesHeader(onBack: () -> Unit) {
                 .clip(CircleShape)
                 .background(palette.glassTintTop.copy(alpha = 0.32f))
                 .border(1.dp, palette.accent.copy(alpha = 0.24f), CircleShape)
-                .clickable(onClick = onBack),
+                .nudgeyFocusRing(CircleShape)
+                .clickable(role = Role.Button, onClick = onBack),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -312,7 +317,9 @@ private fun SummaryPreferencesCard(
                 color = palette.textMid,
             )
             Row(
-                modifier = Modifier.padding(top = NudgeySpacing.XSmall),
+                modifier = Modifier
+                    .padding(top = NudgeySpacing.XSmall)
+                    .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
             ) {
                 FrequencyPill(
@@ -375,10 +382,25 @@ private fun SummaryPreferencesCard(
 @Composable
 private fun ChannelsCard(
     channels: List<NotificationChannelStatus>,
+    failed: Boolean,
     onOpenChannel: (String) -> Unit,
+    onRetry: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
     GlassCard {
+        if (failed) {
+            Text(
+                text = stringResource(Res.string.notification_settings_channels_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textMid,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            PreferencesPillButton(
+                label = stringResource(Res.string.notification_settings_retry),
+                onClick = onRetry,
+            )
+            return@GlassCard
+        }
         if (channels.isEmpty()) {
             Text(
                 text = stringResource(Res.string.notification_settings_channels_empty),
@@ -389,12 +411,19 @@ private fun ChannelsCard(
         }
         channels.forEachIndexed { index, channel ->
             if (index > 0) PreferencesDivider()
+            val openLabel = stringResource(
+                Res.string.notification_settings_open_channel,
+                channel.name,
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
                     .nudgeyFocusRing(RoundedCornerShape(NudgeyRadius.Medium))
-                    .clickable { onOpenChannel(channel.id) }
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = openLabel,
+                    ) { onOpenChannel(channel.id) }
                     .testTag("notification_preferences_channel_${channel.id}")
                     .padding(vertical = NudgeySpacing.XSmall),
                 verticalAlignment = Alignment.CenterVertically,
@@ -570,7 +599,11 @@ private fun FrequencyPill(
                 if (selected) palette.accent else palette.accent.copy(alpha = 0.24f),
                 shape,
             )
-            .clickable(onClick = onClick)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
             .nudgeyFocusRing(shape)
             .testTag(testTag)
             .padding(horizontal = 16.dp),
@@ -596,7 +629,7 @@ private fun PreferencesPillButton(
             .heightIn(min = 48.dp)
             .clip(NudgeyRadius.PillShape)
             .background(palette.accent)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .nudgeyFocusRing(NudgeyRadius.PillShape)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

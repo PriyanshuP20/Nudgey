@@ -1526,7 +1526,13 @@
     <string name="notifications_show_all">सभी देखें</string>
     <string name="notifications_show_less">कम देखें</string>
     <string name="notifications_view">देखें</string>
+    <string name="notifications_view_details">विवरण देखें</string>
     <string name="notifications_settings">सूचना सेटिंग</string>
+    <string name="notifications_all_marked_read">सभी सूचनाएँ पढ़ी हुई चिह्नित की गईं।</string>
+    <string name="notifications_options_for">%1$s के विकल्प</string>
+    <string name="notifications_card_action">%1$s खोलें</string>
+    <string name="notifications_action_for">%1$s: %2$s</string>
+    <string name="notification_settings_open_channel">%1$s के लिए Android सेटिंग खोलें</string>
     <string name="notifications_stale_permission">सूचनाएँ बंद हैं। यह रिमाइंडर देखें या हटाएँ।</string>
     <string name="notifications_stale_destination">यह क्रिया अब उपलब्ध नहीं है। विवरण देखें या हटाएँ।</string>
     <string name="notification_settings_title">सूचना प्राथमिकताएँ</string>
@@ -1543,6 +1549,8 @@
     <string name="notification_settings_channels_title">Android चैनल</string>
     <string name="notification_settings_channels_body">ये वास्तविक चैनल हैं जो Android Nudgey के लिए उपयोग करता है।</string>
     <string name="notification_settings_channels_empty">Nudgey द्वारा बनाए जाने पर चैनल यहाँ दिखेंगे।</string>
+    <string name="notification_settings_channels_error">चैनल लोड नहीं हो सके।</string>
+    <string name="notification_settings_retry">फिर कोशिश करें</string>
     <string name="notification_settings_channel_on">चालू</string>
     <string name="notification_settings_channel_off">बंद</string>
     <string name="notification_settings_summaries_title">निर्धारित सारांश</string>
@@ -1559,7 +1567,7 @@
     <string name="notification_settings_include_updates">अपडेट</string>
     <string name="notification_settings_include_updates_body">घोषणाएँ और उत्पाद समाचार।</string>
     <string name="notification_settings_include_tips">सुझाव</string>
-    <string name="notification_settings_include_tips_body">गतिविधि सुझाव और हल्के नज।</string>
+    <string name="notification_settings_include_tips_body">गतिविधि सुझाव और हल्के संकेत।</string>
     <string name="notification_settings_quiet_hours">शांत घंटे</string>
     <string name="notification_settings_quiet_hours_body">22:00 से 07:00 के बीच सारांश रोकें।</string>
     <string name="notification_settings_preview_title">पूर्वावलोकन</string>

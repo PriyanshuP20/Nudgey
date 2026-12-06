@@ -82,6 +82,65 @@ class NotificationsViewModelTest {
     }
 
     @Test
+    fun `mark all read emits the previous unread ids and undo restores them`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val history = FakeHistory()
+            history.seed(
+                notification("a"),
+                notification("b").copy(read = true),
+            )
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+
+            val snapshots = mutableListOf<List<String>>()
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.markAllReadEvents.collect { snapshots += it }
+            }
+            advanceUntilIdle()
+
+            viewModel.markAllRead()
+            advanceUntilIdle()
+
+            assertTrue(history.items.value.all { it.read })
+            assertEquals(listOf(listOf("a")), snapshots)
+
+            viewModel.restoreUnread(snapshots.single())
+            advanceUntilIdle()
+
+            assertEquals(listOf("a"), history.items.value.filter { !it.read }.map { it.id })
+
+            collector.cancel()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `mark all read on an already-read history emits nothing`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val history = FakeHistory()
+            history.seed(notification("a").copy(read = true))
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+
+            val snapshots = mutableListOf<List<String>>()
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.markAllReadEvents.collect { snapshots += it }
+            }
+            advanceUntilIdle()
+
+            viewModel.markAllRead()
+            advanceUntilIdle()
+
+            assertTrue(snapshots.isEmpty())
+
+            collector.cancel()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun `permission refresh reconciles with the platform controller`() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
