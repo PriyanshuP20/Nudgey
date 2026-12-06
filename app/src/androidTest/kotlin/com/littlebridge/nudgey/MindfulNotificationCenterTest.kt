@@ -2,6 +2,7 @@ package com.littlebridge.nudgey
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -54,6 +55,7 @@ class MindfulNotificationCenterTest {
         openNotifications()
         waitForTag("notifications_attention_summary")
         waitForTag("notifications_mark_all_read")
+        composeRule.onNodeWithTag("notifications_mark_all_read").assertIsEnabled()
 
         composeRule.onNodeWithTag("notifications_settings_button").performClick()
         waitForTag("notification_preferences_screen")
