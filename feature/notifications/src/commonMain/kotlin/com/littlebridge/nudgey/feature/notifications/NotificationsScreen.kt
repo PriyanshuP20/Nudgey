@@ -1070,12 +1070,7 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
             .testTag("notifications_sticky_header"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(palette.accent),
-        )
+        NotificationLivingMarker()
         Spacer(modifier = Modifier.width(NudgeySpacing.Small))
         Text(
             text = stringResource(
@@ -1093,6 +1088,19 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
             text = itemCount.toString(),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = palette.textLow,
+        )
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+        // The section reads as a garden bed: a living marker, then a vine that
+        // fades into the feed.
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(palette.accent.copy(alpha = 0.28f), Color.Transparent),
+                    ),
+                ),
         )
     }
 }
@@ -1174,20 +1182,11 @@ private fun AttentionSummary(feed: NotificationFeed) {
             .testTag("notifications_attention_summary"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(palette.accent.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (hasUnread) Icons.Outlined.NotificationsActive else Icons.Outlined.DoneAll,
-                contentDescription = null,
-                tint = palette.accentInk,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        NotificationLivingSeed(
+            category = com.littlebridge.nudgey.core.domain.notification.NotificationCategory.REMINDER,
+            read = !hasUnread,
+            seedSize = 38.dp,
+        )
         Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1434,13 +1433,12 @@ private fun NotificationCard(
                         },
                     )
                 }
-                .padding(12.dp),
+                .padding(10.dp),
         ) {
             Row(verticalAlignment = Alignment.Top) {
-                NotificationCategoryTile(
+                NotificationLivingSeed(
                     category = notification.category,
-                    size = 36.dp,
-                    contentDescription = stringResource(notification.category.label()),
+                    read = notification.read,
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -1452,6 +1450,12 @@ private fun NotificationCard(
                             color = palette.textHigh,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.textLow,
                         )
                         if (!notification.read) {
                             // Reduced motion freezes this as a still dot while
@@ -1495,17 +1499,12 @@ private fun NotificationCard(
                             )
                         }
                     }
-                    Text(
-                        text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textLow,
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = notification.description,
                         style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
                         color = palette.textMid,
-                        maxLines = 3,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -1578,14 +1577,13 @@ private fun NotificationClusterCard(
                 onClick = if (resolved.isStale) onViewDetail else onOpen,
             )
             .nudgeyFocusRing(shape)
-            .padding(12.dp)
+            .padding(10.dp)
             .testTag("notification_cluster_${notification.id}"),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            NotificationCategoryTile(
+            NotificationLivingSeed(
                 category = notification.category,
-                size = 36.dp,
-                contentDescription = stringResource(notification.category.label()),
+                read = cluster.unreadCount == 0,
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
