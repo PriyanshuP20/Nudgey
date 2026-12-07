@@ -13,6 +13,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -188,7 +194,6 @@ fun NotificationsScreen(
     }
     // Expansion is transient: the underlying rows and their actions remain the
     // source of truth, and a recomposition never rewrites their state.
-    var expandedClusterKeys by remember { mutableStateOf(emptySet<String>()) }
     // Compact mode has no detail pane, so a truthful "View" opens this dialog.
     var detailNotificationId by remember { mutableStateOf<String?>(null) }
     val undoController = rememberNudgeyUndoController(snackbar)
@@ -322,14 +327,6 @@ fun NotificationsScreen(
                                             } else {
                                                 null
                                             },
-                                            expandedClusterKeys = expandedClusterKeys,
-                                            onToggleCluster = { key ->
-                                                expandedClusterKeys = if (key in expandedClusterKeys) {
-                                                    expandedClusterKeys - key
-                                                } else {
-                                                    expandedClusterKeys + key
-                                                }
-                                            },
                                             isActionAvailable = isActionAvailable,
                                             onOpen = { notification ->
                                                 onSelectedNotificationChange(notification.id)
@@ -450,14 +447,6 @@ fun NotificationsScreen(
                                             }
                                         } else {
                                             null
-                                        },
-                                        expandedClusterKeys = expandedClusterKeys,
-                                        onToggleCluster = { key ->
-                                            expandedClusterKeys = if (key in expandedClusterKeys) {
-                                                expandedClusterKeys - key
-                                            } else {
-                                                expandedClusterKeys + key
-                                            }
                                         },
                                         isActionAvailable = isActionAvailable,
                                         onOpen = viewModel::openNotification,
@@ -888,8 +877,6 @@ private fun NotificationFeed(
     bottomContentPadding: Dp,
     backdrop: Backdrop,
     permissionBanner: (@Composable () -> Unit)?,
-    expandedClusterKeys: Set<String>,
-    onToggleCluster: (String) -> Unit,
     isActionAvailable: (NotificationAction) -> Boolean,
     onOpen: (AppNotification) -> Unit,
     onViewDetail: (AppNotification) -> Unit,
@@ -948,9 +935,7 @@ private fun NotificationFeed(
                             state = state,
                             backdrop = backdrop,
                             selectedId = selectedId,
-                            expanded = cluster.key in expandedClusterKeys,
                             isActionAvailable = isActionAvailable,
-                            onToggleCluster = onToggleCluster,
                             onOpen = onOpen,
                             onViewDetail = onViewDetail,
                             onAction = onAction,
@@ -967,9 +952,7 @@ private fun NotificationFeed(
                         state = state,
                         backdrop = backdrop,
                         selectedId = selectedId,
-                        expanded = cluster.key in expandedClusterKeys,
                         isActionAvailable = isActionAvailable,
-                        onToggleCluster = onToggleCluster,
                         onOpen = onOpen,
                         onViewDetail = onViewDetail,
                         onAction = onAction,
@@ -988,9 +971,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
     state: NotificationsUiState,
     backdrop: Backdrop,
     selectedId: String?,
-    expanded: Boolean,
     isActionAvailable: (NotificationAction) -> Boolean,
-    onToggleCluster: (String) -> Unit,
     onOpen: (AppNotification) -> Unit,
     onViewDetail: (AppNotification) -> Unit,
     onAction: (AppNotification) -> Unit,
@@ -998,32 +979,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
     onSetRead: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    val representative = cluster.representative
-    if (cluster.isRepeated && !expanded) {
-        item(key = "cluster-${cluster.key}") {
-            NotificationClusterCard(
-                cluster = cluster,
-                nowEpochMillis = state.nowEpochMillis,
-                backdrop = backdrop,
-                permissionGranted = state.permissionGranted,
-                isActionAvailable = isActionAvailable(representative.action),
-                onOpen = { onOpen(representative) },
-                onViewDetail = { onViewDetail(representative) },
-                onAction = { onAction(representative) },
-                onDismissAction = { onDismissAction(representative) },
-                onExpand = { onToggleCluster(cluster.key) },
-            )
-        }
-        return
-    }
-    if (cluster.isRepeated) {
-        item(key = "cluster-header-${cluster.key}") {
-            NotificationClusterExpandedHeader(
-                cluster = cluster,
-                onCollapse = { onToggleCluster(cluster.key) },
-            )
-        }
-    }
     items(cluster.notifications, key = { it.id }) { notification ->
         NotificationCard(
             notification = notification,
@@ -1312,11 +1267,18 @@ private fun NotificationCard(
     val palette = nudgeyTheme().palette
     val haptics = rememberNudgeyHaptics()
     var menuExpanded by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
+        label = "notificationPress",
+    )
     val cardShape = RoundedCornerShape(NudgeyRadius.Large)
     val cardRim = when {
         selected -> palette.accent.copy(alpha = 0.72f)
         notification.read -> palette.accent.copy(alpha = 0.18f)
-        else -> palette.accent.copy(alpha = 0.40f)
+        else -> palette.accent.copy(alpha = 0.55f)
     }
     val resolved = remember(notification, permissionGranted, actionAvailable) {
         resolveNotificationActions(notification, permissionGranted, actionAvailable)
@@ -1398,24 +1360,34 @@ private fun NotificationCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
                 .nudgeyGlassSurface(
                     backdrop = backdrop,
                     shape = cardShape,
                     tintTop = when {
                         selected -> palette.accent.copy(alpha = 0.20f)
-                        notification.read -> palette.glassTintTop.copy(alpha = 0.76f)
-                        else -> palette.glassTintTop.copy(alpha = 0.92f)
+                        notification.read -> palette.glassTintTop.copy(alpha = 0.72f)
+                        else -> lerp(palette.glassTintTop, palette.accent, 0.10f)
                     },
                     tintBottom = when {
                         selected -> palette.accent.copy(alpha = 0.14f)
-                        notification.read -> palette.glassTintBottom.copy(alpha = 0.72f)
-                        else -> palette.glassTintBottom.copy(alpha = 0.90f)
+                        notification.read -> palette.glassTintBottom.copy(alpha = 0.68f)
+                        else -> lerp(palette.glassTintBottom, palette.accent, 0.06f)
                     },
-                    shadowRadius = if (selected) 12.dp else 8.dp,
+                    shadowRadius = when {
+                        selected -> 12.dp
+                        notification.read -> 6.dp
+                        else -> 10.dp
+                    },
                     shadowColor = Color.Black.copy(alpha = 0.16f),
                     border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
                 )
                 .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
                     onClickLabel = cardActionLabel,
                     onClick = if (resolved.isStale) onViewDetail else onOpen,
                 )
@@ -1439,6 +1411,7 @@ private fun NotificationCard(
                 NotificationLivingSeed(
                     category = notification.category,
                     read = notification.read,
+                    seedSize = 42.dp,
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -1446,7 +1419,7 @@ private fun NotificationCard(
                         Text(
                             text = notification.title,
                             modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = palette.textHigh,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -1515,180 +1488,6 @@ private fun NotificationCard(
                 onViewDetail = onViewDetail,
                 onAction = onAction,
                 onDismissAction = onDismissAction,
-            )
-        }
-    }
-}
-
-@Composable
-private fun NotificationClusterCard(
-    cluster: NotificationCluster,
-    nowEpochMillis: Long,
-    backdrop: Backdrop,
-    permissionGranted: Boolean,
-    isActionAvailable: Boolean,
-    onOpen: () -> Unit,
-    onViewDetail: () -> Unit,
-    onAction: () -> Unit,
-    onDismissAction: () -> Unit,
-    onExpand: () -> Unit,
-) {
-    val palette = nudgeyTheme().palette
-    val notification = cluster.representative
-    val resolved = remember(notification, permissionGranted, isActionAvailable) {
-        resolveNotificationActions(notification, permissionGranted, isActionAvailable)
-    }
-    val shape = RoundedCornerShape(NudgeyRadius.Large)
-    val showAllLabel = stringResource(Res.string.notifications_show_all)
-    val expandDescription = stringResource(
-        Res.string.notifications_show_all_for,
-        cluster.count,
-        notification.title,
-    )
-    val unreadDescription = pluralStringResource(
-        Res.plurals.notifications_unread_count,
-        cluster.unreadCount,
-        cluster.unreadCount,
-    )
-    val cardActionLabel = if (resolved.isStale) {
-        stringResource(
-            Res.string.notifications_action_for,
-            stringResource(Res.string.notifications_view_details),
-            notification.title,
-        )
-    } else {
-        stringResource(Res.string.notifications_card_action, notification.title)
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = 4.dp)
-            .nudgeyGlassSurface(
-                backdrop = backdrop,
-                shape = shape,
-                tintTop = palette.glassTintTop.copy(alpha = 0.90f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.88f),
-                shadowRadius = 8.dp,
-                shadowColor = Color.Black.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.36f)),
-            )
-            .clickable(
-                onClickLabel = cardActionLabel,
-                onClick = if (resolved.isStale) onViewDetail else onOpen,
-            )
-            .nudgeyFocusRing(shape)
-            .padding(10.dp)
-            .testTag("notification_cluster_${notification.id}"),
-    ) {
-        Row(verticalAlignment = Alignment.Top) {
-            NotificationLivingSeed(
-                category = notification.category,
-                read = cluster.unreadCount == 0,
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = notification.title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = palette.textHigh,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textLow,
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    NotificationCountPill(cluster.count)
-                    if (cluster.unreadCount > 0) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        NudgeyGlassPulse(
-                            modifier = Modifier.semantics {
-                                contentDescription = unreadDescription
-                            },
-                            size = 7.dp,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = notification.description,
-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                    color = palette.textMid,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        NotificationResolvedActions(
-            resolved = resolved,
-            notificationTitle = notification.title,
-            onViewDetail = onViewDetail,
-            onAction = onAction,
-            onDismissAction = onDismissAction,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            TextButton(
-                onClick = onExpand,
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .semantics { contentDescription = expandDescription }
-                    .testTag("notification_cluster_expand_${notification.id}"),
-            ) {
-                Text(
-                    text = showAllLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = palette.accentInk,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun NotificationClusterExpandedHeader(
-    cluster: NotificationCluster,
-    onCollapse: () -> Unit,
-) {
-    val palette = nudgeyTheme().palette
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XSmall)
-            .testTag("notification_cluster_header_${cluster.representative.id}"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NotificationCountPill(cluster.count)
-        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-        Text(
-            text = cluster.representative.title,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.labelMedium,
-            color = palette.textMid,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val showLessLabel = stringResource(Res.string.notifications_show_less)
-        val collapseDescription = stringResource(
-            Res.string.notifications_action_for,
-            showLessLabel,
-            cluster.representative.title,
-        )
-        TextButton(
-            onClick = onCollapse,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .semantics { contentDescription = collapseDescription },
-        ) {
-            Text(
-                text = showLessLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.textMid,
             )
         }
     }

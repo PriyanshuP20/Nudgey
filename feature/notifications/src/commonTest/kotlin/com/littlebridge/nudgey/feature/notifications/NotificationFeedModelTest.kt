@@ -47,7 +47,7 @@ class NotificationFeedModelTest {
     }
 
     @Test
-    fun `keeps repeated notifications as individual actionable items in one cluster`() {
+    fun `keeps repeated notifications as individual entries newest first`() {
         val feed = buildNotificationFeed(
             notifications = listOf(
                 notification("break-2", title = "Time for a mindful break", createdAt = 2_000L),
@@ -57,26 +57,18 @@ class NotificationFeedModelTest {
             todayEpochDay = today,
         )
 
-        val cluster = feed.sections.single().clusters.single()
-        assertEquals(2, cluster.count)
-        assertEquals(2, cluster.unreadCount)
-        assertTrue(cluster.isRepeated)
-        assertEquals(listOf("break-2", "break-1"), cluster.notifications.map { it.id })
-        assertEquals("break-2", cluster.representative.id)
-        assertEquals(2_000L, cluster.notifications.first().createdAtEpochMillis)
-        assertEquals(1_000L, cluster.notifications.last().createdAtEpochMillis)
+        val entries = feed.sections.single().clusters
+        assertEquals(listOf("break-2", "break-1"), entries.map { it.representative.id })
+        assertTrue(entries.all { it.count == 1 && !it.isRepeated })
+        assertEquals(listOf(2_000L, 1_000L), entries.map { it.representative.createdAtEpochMillis })
         assertEquals(
             listOf(NotificationAction.OpenFocus, NotificationAction.OpenFocus),
-            cluster.notifications.map { it.action },
-        )
-        assertEquals(
-            listOf("break-2", "break-1"),
-            feed.sections.single().clusters.flatMap { it.notifications }.map { it.id },
+            entries.map { it.representative.action },
         )
     }
 
     @Test
-    fun `groups repeated descriptions that differ only by numbers`() {
+    fun `does not merge repeated descriptions that differ only by numbers`() {
         val feed = buildNotificationFeed(
             notifications = listOf(
                 notification(
@@ -96,8 +88,8 @@ class NotificationFeedModelTest {
             todayEpochDay = today,
         )
 
-        assertEquals(1, feed.sections.single().clusters.size)
-        assertEquals(2, feed.sections.single().clusters.single().count)
+        assertEquals(2, feed.sections.single().clusters.size)
+        assertTrue(feed.sections.single().clusters.all { it.count == 1 })
     }
 
     @Test
@@ -194,7 +186,7 @@ class NotificationFeedModelTest {
     }
 
     @Test
-    fun `clusters repeated read items separately per day`() {
+    fun `keeps read items separate per day`() {
         val feed = buildNotificationFeed(
             notifications = listOf(
                 notification(

@@ -113,7 +113,7 @@ fun buildNotificationFeed(
         val matching = visible.filter { it.section() == section }
         if (matching.isEmpty()) return@mapNotNull null
         if (section == NotificationSection.EARLIER) {
-            val clusters = cluster(matching, todayEpochDay, includeDay = true)
+            val clusters = entries(matching, todayEpochDay, includeDay = true)
             NotificationFeedSection(
                 section = section,
                 dayGroups = NotificationDayBucket.entries.mapNotNull { bucket ->
@@ -124,7 +124,7 @@ fun buildNotificationFeed(
         } else {
             NotificationFeedSection(
                 section = section,
-                clusters = cluster(matching, todayEpochDay, includeDay = false),
+                clusters = entries(matching, todayEpochDay, includeDay = false),
             )
         }
     }
@@ -147,57 +147,30 @@ private fun AppNotification.section(): NotificationSection = when {
     else -> NotificationSection.EARLIER
 }
 
-private fun cluster(
+/**
+ * Every notification is its own entry: nothing is collapsed into a school.
+ * Repetition still reads through the living seed and the day grouping, and
+ * each item keeps its own read state, timestamp and action.
+ */
+private fun entries(
     notifications: List<AppNotification>,
     todayEpochDay: Long,
     includeDay: Boolean,
 ): List<NotificationCluster> = notifications
-    .groupBy { notification ->
-        val bucket = if (includeDay) notification.dayBucket(todayEpochDay) else null
-        notification.clusterKey(bucket)
-    }
-    .map { (key, items) ->
-        val sorted = items.sortedWith(
-            compareByDescending<AppNotification> { it.createdAtEpochMillis }
-                .thenByDescending { it.id },
-        )
-        NotificationCluster(
-            key = key,
-            notifications = sorted,
-            dayBucket = if (includeDay) sorted.first().dayBucket(todayEpochDay) else null,
-        )
-    }
     .sortedWith(
-        compareByDescending<NotificationCluster> { it.representative.createdAtEpochMillis }
-            .thenByDescending { it.key },
+        compareByDescending<AppNotification> { it.createdAtEpochMillis }
+            .thenByDescending { it.id },
     )
+    .map { notification ->
+        NotificationCluster(
+            key = notification.id,
+            notifications = listOf(notification),
+            dayBucket = if (includeDay) notification.dayBucket(todayEpochDay) else null,
+        )
+    }
 
 private fun AppNotification.dayBucket(todayEpochDay: Long): NotificationDayBucket = when (createdEpochDay) {
     todayEpochDay -> NotificationDayBucket.TODAY
     todayEpochDay - 1 -> NotificationDayBucket.YESTERDAY
     else -> NotificationDayBucket.OLDER
 }
-
-private fun AppNotification.clusterKey(bucket: NotificationDayBucket?): String {
-    val actionKey = when (val target = action) {
-        NotificationAction.None -> "none"
-        NotificationAction.OpenFocus -> "focus"
-        NotificationAction.OpenProgress -> "progress"
-        NotificationAction.OpenActivityLanding -> "activity-landing"
-        is NotificationAction.OpenActivity -> "activity:${target.activityId}"
-    }
-    val normalizedTitle = title.trim().lowercase().replace(WHITESPACE, " ")
-    val normalizedBody = description.trim().lowercase()
-        .replace(NUMBERS, "#")
-        .replace(WHITESPACE, " ")
-    return listOf(
-        category.name,
-        normalizedTitle,
-        normalizedBody,
-        actionKey,
-        bucket?.name ?: "-",
-    ).joinToString("|")
-}
-
-private val NUMBERS = Regex("\\d+")
-private val WHITESPACE = Regex("\\s+")
