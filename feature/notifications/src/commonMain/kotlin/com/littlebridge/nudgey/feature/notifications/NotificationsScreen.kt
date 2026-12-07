@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1137,10 +1138,9 @@ private fun AttentionSummary(feed: NotificationFeed) {
             .testTag("notifications_attention_summary"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NotificationLivingSeed(
+        NotificationAttentionPond(
             category = com.littlebridge.nudgey.core.domain.notification.NotificationCategory.REMINDER,
-            read = !hasUnread,
-            seedSize = 38.dp,
+            active = hasUnread,
         )
         Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column(modifier = Modifier.weight(1f)) {
@@ -1274,7 +1274,12 @@ private fun NotificationCard(
         animationSpec = nudgeyTween(NudgeyMotion.Fast),
         label = "notificationPress",
     )
-    val cardShape = RoundedCornerShape(NudgeyRadius.Large)
+    // Organic silhouettes: Forest leans like a leaf, Ocean swells like a drop.
+    val cardShape = if (nudgeyTheme().id.isForest) {
+        RoundedCornerShape(topStart = 28.dp, topEnd = 12.dp, bottomEnd = 28.dp, bottomStart = 12.dp)
+    } else {
+        RoundedCornerShape(topStart = 12.dp, topEnd = 28.dp, bottomEnd = 12.dp, bottomStart = 28.dp)
+    }
     val cardRim = when {
         selected -> palette.accent.copy(alpha = 0.72f)
         notification.read -> palette.accent.copy(alpha = 0.18f)
@@ -1407,13 +1412,17 @@ private fun NotificationCard(
                 }
                 .padding(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.Top) {
-                NotificationLivingSeed(
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.Top,
+            ) {
+                // One continuous vine/current per card; consecutive rows read
+                // as a single living habitat.
+                NotificationLivingRail(
                     category = notification.category,
                     read = notification.read,
-                    seedSize = 42.dp,
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(

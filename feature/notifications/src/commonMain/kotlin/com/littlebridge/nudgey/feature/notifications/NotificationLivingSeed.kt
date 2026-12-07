@@ -1,7 +1,11 @@
 package com.littlebridge.nudgey.feature.notifications
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +25,23 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private const val TWO_PI = 6.2832f
+
+/** Category identity colour, shared by the seed, the rail and the pond. */
+@Composable
+internal fun notificationAccent(category: NotificationCategory) = with(nudgeyTheme().palette) {
+    when (category) {
+        NotificationCategory.REMINDER -> accent
+        NotificationCategory.UPDATE -> accentSecondary
+        NotificationCategory.TIP -> accentTertiary
+    }
+}
+
+/** Per-category phase offset so items never breathe in unison. */
+internal fun notificationPhaseOffset(category: NotificationCategory): Float = when (category) {
+    NotificationCategory.REMINDER -> 0f
+    NotificationCategory.UPDATE -> 0.33f
+    NotificationCategory.TIP -> 0.66f
+}
 
 /**
  * The living identity of one notification.
@@ -106,7 +127,7 @@ internal fun NotificationLivingSeed(
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawForestSeed(
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawForestSeed(
     center: Offset,
     radius: Float,
     wave: Float,
@@ -146,7 +167,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawForestSeed(
     )
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOceanSeed(
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOceanSeed(
     center: Offset,
     radius: Float,
     wave: Float,
@@ -190,7 +211,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOceanSeed(
     )
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEmberSeed(
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEmberSeed(
     center: Offset,
     radius: Float,
     wave: Float,
@@ -244,5 +265,129 @@ internal fun NotificationLivingMarker(
             color = palette.accent.copy(alpha = 0.55f + 0.35f * breath),
             radius = size.minDimension * 0.24f,
         )
+    }
+}
+
+/**
+ * A node on the feed's living vine.
+ *
+ * The rail runs the full height of the card so consecutive rows read as one
+ * continuous plant/current, with drifting motes and a breathing organism
+ * attached at the top. Forest grows a vine with leaves, Ocean a current with
+ * bubbles, Fire a rising ember thread. Everything is drawn from the shared
+ * ambient clock inside the draw pass.
+ */
+@Composable
+internal fun NotificationLivingRail(
+    category: NotificationCategory,
+    read: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val clock = LocalNudgeyAmbientClock.current
+    val motion = LocalNudgeyAmbientMotion.current
+    val accent = notificationAccent(category)
+    val offset = notificationPhaseOffset(category)
+
+    Box(modifier = modifier.width(40.dp).fillMaxHeight()) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val intensity = (if (read) 0.38f else 1f) * motion.resolvedIntensity()
+            val phase = if (intensity <= 0f) offset else clock.phase(periodSeconds = 8f, offset = offset)
+            val x = size.width / 2f
+            val top = 18.dp.toPx()
+            val lineBrush = Brush.verticalGradient(
+                colors = listOf(
+                    accent.copy(alpha = 0.42f * intensity),
+                    accent.copy(alpha = 0.20f * intensity),
+                    accent.copy(alpha = 0.04f),
+                ),
+                startY = top,
+                endY = size.height,
+            )
+            drawLine(
+                brush = lineBrush,
+                start = Offset(x, top),
+                end = Offset(x, size.height),
+                strokeWidth = 1.3.dp.toPx(),
+            )
+            // Motes travel down the vine on the shared rhythm.
+            repeat(4) { index ->
+                val travel = (phase + index * 0.25f) % 1f
+                val y = top + (size.height - top) * travel
+                val fade = (1f - travel).coerceIn(0f, 1f)
+                when {
+                    theme.id.isForest -> {
+                        rotate(degrees = sin(travel * TWO_PI * 2f) * 18f, pivot = Offset(x, y)) {
+                            drawOval(
+                                color = accent.copy(alpha = 0.28f * fade * intensity),
+                                topLeft = Offset(x - 2.6.dp.toPx(), y - 1.2.dp.toPx()),
+                                size = Size(5.2.dp.toPx(), 2.4.dp.toPx()),
+                            )
+                        }
+                    }
+                    theme.id.isOcean -> drawCircle(
+                        color = accent.copy(alpha = 0.24f * fade * intensity),
+                        radius = (2.4f - index * 0.35f).dp.toPx(),
+                        center = Offset(x, y),
+                        style = Stroke(width = 0.9.dp.toPx()),
+                    )
+                    else -> drawCircle(
+                        color = accent.copy(alpha = 0.26f * fade * intensity),
+                        radius = (2f - index * 0.3f).dp.toPx(),
+                        center = Offset(x, y),
+                    )
+                }
+            }
+        }
+        NotificationLivingSeed(
+            category = category,
+            read = read,
+            seedSize = 34.dp,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+    }
+}
+
+/**
+ * The unread summary as a pool of water: expanding ripples around the theme's
+ * organism. Replaces the static badge disc; the count still lives in the text.
+ */
+@Composable
+internal fun NotificationAttentionPond(
+    category: NotificationCategory,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val theme = nudgeyTheme()
+    val palette = theme.palette
+    val clock = LocalNudgeyAmbientClock.current
+    val motion = LocalNudgeyAmbientMotion.current
+    val accent = notificationAccent(category)
+    val offset = notificationPhaseOffset(category)
+
+    Canvas(modifier = modifier.size(56.dp)) {
+        val intensity = motion.resolvedIntensity()
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val base = size.minDimension / 2f
+        drawCircle(color = accent.copy(alpha = 0.07f), radius = base * 0.94f, center = center)
+        if (active && intensity > 0f) {
+            repeat(3) { index ->
+                val ripple = clock.phase(periodSeconds = 5.2f, offset = offset + index / 3f)
+                drawCircle(
+                    color = accent.copy(alpha = (1f - ripple) * 0.20f * intensity),
+                    radius = base * (0.28f + 0.66f * ripple),
+                    center = center,
+                    style = Stroke(width = 0.9.dp.toPx()),
+                )
+            }
+        }
+        val wave = if (intensity <= 0f) offset * TWO_PI else clock.phase(6f, offset) * TWO_PI
+        val organismRadius = base * 0.52f
+        when {
+            theme.id.isForest -> drawForestSeed(center, organismRadius, wave, accent, palette.accentInk, if (active) intensity else 0.4f)
+            theme.id.isOcean -> drawOceanSeed(center, organismRadius, wave, accent, palette.accentInk, if (active) intensity else 0.4f)
+            else -> drawEmberSeed(center, organismRadius, wave, accent, palette.accentInk, if (active) intensity else 0.4f)
+        }
     }
 }
