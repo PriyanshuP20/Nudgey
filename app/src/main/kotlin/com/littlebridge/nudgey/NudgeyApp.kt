@@ -863,9 +863,9 @@ private fun MainScaffold(
                         .layerBackdrop(navBackdrop),
                     enterTransition = {
                         val duration = motionDuration(NudgeyMotion.Standard, navReduceMotion)
-                        fadeIn(tween(duration, easing = NudgeyMotion.StandardEasing)) +
+                        fadeIn(tween(duration, easing = NudgeyMotion.EnterEasing)) +
                             slideInHorizontally(
-                                animationSpec = tween(duration, easing = NudgeyMotion.StandardEasing),
+                                animationSpec = tween(duration, easing = NudgeyMotion.EnterEasing),
                                 initialOffsetX = {
                                     (it * NudgeyMotion.NavigationSlideFraction).toInt()
                                 },
@@ -873,7 +873,7 @@ private fun MainScaffold(
                     },
                     exitTransition = {
                         val duration = motionDuration(NudgeyMotion.Fast, navReduceMotion)
-                        fadeOut(tween(duration, easing = NudgeyMotion.StandardEasing))
+                        fadeOut(tween(duration, easing = NudgeyMotion.ExitEasing))
                     },
                     popEnterTransition = {
                         val duration = motionDuration(NudgeyMotion.Fast, navReduceMotion)
@@ -881,9 +881,9 @@ private fun MainScaffold(
                     },
                     popExitTransition = {
                         val duration = motionDuration(NudgeyMotion.Standard, navReduceMotion)
-                        fadeOut(tween(duration, easing = NudgeyMotion.StandardEasing)) +
+                        fadeOut(tween(duration, easing = NudgeyMotion.ExitEasing)) +
                             slideOutHorizontally(
-                                animationSpec = tween(duration, easing = NudgeyMotion.StandardEasing),
+                                animationSpec = tween(duration, easing = NudgeyMotion.ExitEasing),
                                 targetOffsetX = {
                                     (it * NudgeyMotion.NavigationSlideFraction).toInt()
                                 },

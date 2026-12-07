@@ -58,6 +58,9 @@ import com.littlebridge.nudgey.core.common.AppLinks
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationBloom
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationEvent
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationKind
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
@@ -178,6 +181,17 @@ fun ActivityCompletionScreen(
                     ),
                 ),
         )
+        if (showCompletion && sessionId != null) {
+            // Shared celebration language: one bloom per completed session,
+            // keyed by the persisted session id.
+            NudgeyCelebrationBloom(
+                event = NudgeyCelebrationEvent(
+                    id = "activity-completed-$sessionId",
+                    kind = NudgeyCelebrationKind.ACTIVITY_COMPLETED,
+                ),
+                modifier = Modifier.matchParentSize(),
+            )
+        }
 
         Column(
             modifier = Modifier

@@ -39,6 +39,9 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.resolveReduceMotion
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientClock
+import com.littlebridge.nudgey.core.designsystem.motion.NudgeyAmbientMotionConfig
+import com.littlebridge.nudgey.core.designsystem.motion.rememberNudgeyAmbientClock
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
@@ -101,9 +104,17 @@ class MainActivity : ComponentActivity(), KoinComponent {
             // of each registering their own platform observers.
             val appReduceMotion by motionPreferences.reduceMotion.collectAsStateWithLifecycle()
             val platformReduceMotion = rememberReduceMotion()
+            val resolvedReduceMotion = resolveReduceMotion(appReduceMotion, platformReduceMotion)
+            // One environmental rhythm for every living surface (splash,
+            // onboarding and the app shell). Consumers derive their own phase
+            // from it and read it only inside draw scopes.
+            val ambientClock = rememberNudgeyAmbientClock(
+                NudgeyAmbientMotionConfig(reducedMotion = resolvedReduceMotion),
+            )
             CompositionLocalProvider(
                 LocalReduceMotionResolved provides true,
-                LocalReduceMotion provides resolveReduceMotion(appReduceMotion, platformReduceMotion),
+                LocalReduceMotion provides resolvedReduceMotion,
+                LocalNudgeyAmbientClock provides ambientClock,
             ) {
                 val language by localeController.current.collectAsStateWithLifecycle()
                 val themeChoice by themeController.choice.collectAsStateWithLifecycle()

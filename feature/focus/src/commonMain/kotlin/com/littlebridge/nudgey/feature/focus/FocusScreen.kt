@@ -1,6 +1,12 @@
 package com.littlebridge.nudgey.feature.focus
 
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationEvent
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationHost
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationKind
+import com.littlebridge.nudgey.core.designsystem.component.rememberNudgeyCelebrationState
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientClock
+import com.littlebridge.nudgey.core.designsystem.motion.ambientPhase
 import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
 
 import androidx.compose.animation.AnimatedContent
@@ -318,7 +324,12 @@ fun FocusScreen(
 
         if (!theme.id.isFire) {
             // EmberlandsScene already owns the volcanic ember field.
-            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+            NudgeyAmbientField(
+                modifier = Modifier.matchParentSize(),
+                // The Focus session's own state sets how alive the room is:
+                // inviting before starting, steady while running, settled on pause.
+                alphaScale = 0.78f * focusRingMotion(state.phase).ambientProfile.intensity,
+            )
         }
 
         // Hold the animation as State: a glow tick invalidates the layer rather
@@ -432,11 +443,22 @@ fun FocusScreen(
         }
     }
 
-    LaunchedEffect(state.phase) {
+    // One celebration per completed session. The event id includes the session
+    // id and consumed ids survive recreation, so rotation, reopening the screen
+    // or returning from the background never replays the bloom or its haptic.
+    val celebration = rememberNudgeyCelebrationState()
+    LaunchedEffect(state.phase, state.completedSession?.id) {
+        val sessionId = state.completedSession?.id ?: return@LaunchedEffect
         if (state.phase == FocusPhase.COMPLETED) {
-            haptics.perform(NudgeyHaptic.COMPLETION)
+            celebration.trigger(
+                NudgeyCelebrationEvent(
+                    id = "focus-completed-$sessionId",
+                    kind = NudgeyCelebrationKind.FOCUS_COMPLETED,
+                ),
+            )
         }
     }
+    NudgeyCelebrationHost(state = celebration, modifier = Modifier.fillMaxSize())
 
     if (state.endSessionDialogVisible) {
         FocusDialog(
@@ -499,29 +521,19 @@ fun FocusScreen(
 private fun FocusAmbientLayer(active: Boolean) {
     if (!active) return
     val palette = nudgeyTheme().palette
-    val reduceMotion = rememberReduceMotion()
-    // Keep the loop as State and read it only in graphicsLayer. Reduced motion
-    // gets the same artwork at a fixed alpha without registering a ticking loop.
-    val animatedAlpha = if (!reduceMotion) {
-        rememberInfiniteTransition(label = "focusAmbient").animateFloat(
-            initialValue = 0.04f,
-            targetValue = 0.12f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = NudgeyMotion.Ambient.Focus,
-                    easing = NudgeyMotion.StandardEasing,
-                ),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "focusAmbientAlpha",
-        )
-    } else {
-        null
-    }
+    // One shared environmental rhythm: the glow breathes on the ambient clock
+    // and is read only in graphicsLayer, so it never recomposes the screen.
+    val clock = LocalNudgeyAmbientClock.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = animatedAlpha?.value ?: 0.04f }
+            .graphicsLayer {
+                val phase = ambientPhase(
+                    clock.seconds.value,
+                    NudgeyMotion.Ambient.Focus / 1000f,
+                )
+                alpha = 0.04f + 0.08f * (0.5f + 0.5f * sin(phase * 6.2832f))
+            }
             .background(
                 Brush.radialGradient(
                     colors = listOf(
@@ -573,6 +585,7 @@ private fun FocusInProgressContent(
                     remainingMillis = state.remainingMillis,
                     progress = state.progress,
                     paused = state.isPaused,
+                    phase = state.phase,
                     timeLabel = stringResource(Res.string.focus_time_label),
                     pausedLabel = stringResource(Res.string.focus_paused_label),
                     ringSize = ring,
@@ -724,6 +737,7 @@ private fun FocusInProgressContent(
                             remainingMillis = state.remainingMillis,
                             progress = state.progress,
                             paused = state.isPaused,
+                            phase = state.phase,
                             timeLabel = stringResource(Res.string.focus_time_label),
                             pausedLabel = stringResource(Res.string.focus_paused_label),
                             ringSize = ringSize,
@@ -1110,6 +1124,7 @@ private fun FocusTimerRing(
     remainingMillis: Long,
     progress: Float,
     paused: Boolean,
+    phase: FocusPhase,
     timeLabel: String,
     pausedLabel: String,
     ringSize: Dp,
@@ -1121,7 +1136,7 @@ private fun FocusTimerRing(
     val isForest = nudgeyTheme().id.isForest
     val isFire = nudgeyTheme().id.isFire
     val reduceMotion = rememberReduceMotion()
-    val animatedProgress by animateFloatAsState(
+    val animatedProgress = animateFloatAsState(
         targetValue = progress,
         animationSpec = tween(
             durationMillis = motionDuration(FOCUS_PROGRESS_TWEEN_MILLIS, reduceMotion),
@@ -1129,19 +1144,8 @@ private fun FocusTimerRing(
         ),
         label = "focusProgress",
     )
-    val tailTransition = rememberInfiniteTransition(label = "focusFishTail")
-    val tail by tailTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 6.2832f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = NudgeyMotion.Ambient.FishTail,
-                easing = NudgeyMotion.Linear,
-            ),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "focusFishWiggle",
-    )
+    val ringMotion = focusRingMotion(if (paused) FocusPhase.PAUSED else phase)
+    val ambientClock = LocalNudgeyAmbientClock.current
     val timerDescription = stringResource(Res.string.focus_timer_description)
 
     Box(
@@ -1172,11 +1176,33 @@ private fun FocusTimerRing(
             )
         }
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val progress = animatedProgress.value
+            val seconds = ambientClock.seconds.value
+            val tail = ambientPhase(seconds, NudgeyMotion.Ambient.FishTail / 1000f) * 6.2832f
+            val breath = if (ringMotion.breathing && !reduceMotion) {
+                sin(seconds / ringMotion.breathPeriodSeconds * 6.2832f)
+            } else {
+                0f
+            }
+            val breathScale = 1f + breath * ringMotion.breathAmplitude
             val stroke = size.minDimension * 0.047f
             val radius = (size.minDimension - stroke) / 2f
+            // State-driven halo: invitational before a session, steady while
+            // running, visibly dimmer and slower when paused.
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        palette.accent.copy(
+                            alpha = ringMotion.glowAlpha * (0.85f + 0.15f * breath),
+                        ),
+                        Color.Transparent,
+                    ),
+                ),
+                radius = radius * 1.18f * (1f + breath * ringMotion.breathAmplitude * 0.5f),
+            )
             drawCircle(
                 color = palette.accent.copy(alpha = 0.18f),
-                radius = radius,
+                radius = radius * breathScale,
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
             drawCircle(
@@ -1184,16 +1210,17 @@ private fun FocusTimerRing(
                 radius = radius - stroke * 1.55f,
                 style = Stroke(width = 1.2.dp.toPx()),
             )
-            if (animatedProgress > 0.01f) {
-                val sweep = 360f * animatedProgress
+            if (progress > 0.01f) {
+                val sweep = 360f * progress
+                val arcAlpha = (ringMotion.arcAlpha * (0.9f + 0.1f * breath)).coerceIn(0f, 1f)
                 val gradient = Brush.sweepGradient(
-                    0.01f to palette.accent,
-                    0.42f to palette.accent,
-                    0.74f to palette.accentSecondary,
-                    0.99f to palette.accentTertiary,
+                    0.01f to palette.accent.copy(alpha = arcAlpha),
+                    0.42f to palette.accent.copy(alpha = arcAlpha),
+                    0.74f to palette.accentSecondary.copy(alpha = arcAlpha),
+                    0.99f to palette.accentTertiary.copy(alpha = arcAlpha),
                 )
                 rotate(degrees = -90f) {
-                    if (animatedProgress > 0.04f) {
+                    if (progress > 0.04f) {
                         drawArc(
                             color = palette.accent.copy(alpha = 0.15f),
                             startAngle = 0f,
@@ -1220,7 +1247,7 @@ private fun FocusTimerRing(
             }
             val trailRadius = (size.minDimension - stroke) / 2f
             if (isOcean) {
-                focusFishSchool(animatedProgress).forEach { fish ->
+                focusFishSchool(progress).forEach { fish ->
                     val fishAngle = -90f + 360f * fish.progress
                     val fishRadians = Math.toRadians(fishAngle.toDouble())
                     val body = when (fish.color) {
@@ -1273,7 +1300,7 @@ private fun FocusTimerRing(
                     palette.accentSecondary,
                     palette.accentTertiary,
                 )
-                focusLeafTrail(animatedProgress).forEachIndexed { index, leaf ->
+                focusLeafTrail(progress).forEachIndexed { index, leaf ->
                     val leafAngle = -90f + 360f * leaf.progress
                     val leafRadians = Math.toRadians(leafAngle.toDouble())
                     val leafColor = leafColors[index % leafColors.size]
@@ -1304,7 +1331,9 @@ private fun FocusTimerRing(
                     .matchParentSize()
                     .testTag("focus_identity_ornament"),
             ) {
-                val sweep = 360f * animatedProgress
+                val sweep = 360f * animatedProgress.value
+                val seconds = ambientClock.seconds.value
+                val tail = ambientPhase(seconds, NudgeyMotion.Ambient.FishTail / 1000f) * 6.2832f
                 val stroke = size.minDimension * 0.047f
                 val orbit = (size.minDimension - stroke) / 2f
                 val phase = if (reduceMotion) 0.9f else tail
@@ -1854,6 +1883,7 @@ private fun FocusBreakContent(
                     remainingMillis = state.breakRemainingMillis,
                     progress = state.breakProgress,
                     paused = state.breakPaused,
+                    phase = FocusPhase.BREAK,
                     timeLabel = stringResource(Res.string.focus_break_time_label),
                     pausedLabel = stringResource(Res.string.focus_break_paused_label),
                     ringSize = ringSize,

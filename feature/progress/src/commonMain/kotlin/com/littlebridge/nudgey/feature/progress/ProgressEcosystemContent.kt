@@ -41,6 +41,9 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationBloom
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationEvent
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationKind
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.home_start_focus
 import com.littlebridge.nudgey.localization.progress_ecosystem_continue
@@ -211,6 +214,13 @@ private fun MilestoneBanner(days: Int, modifier: Modifier = Modifier) {
             .semantics { liveRegion = LiveRegionMode.Polite }
             .padding(NudgeySpacing.Large),
     ) {
+        NudgeyCelebrationBloom(
+            event = NudgeyCelebrationEvent(
+                id = "streak-milestone-$days",
+                kind = NudgeyCelebrationKind.STREAK_MILESTONE,
+            ),
+            modifier = Modifier.matchParentSize(),
+        )
         Text(
             text = stringResource(Res.string.streak_milestone_banner, days),
             style = MaterialTheme.typography.bodyMedium,
