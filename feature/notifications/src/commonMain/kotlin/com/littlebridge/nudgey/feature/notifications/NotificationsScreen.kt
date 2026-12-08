@@ -53,6 +53,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
@@ -1498,13 +1499,30 @@ private fun NotificationCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                NotificationResolvedActions(
-                    resolved = resolved,
-                    notificationTitle = notification.title,
-                    onViewDetail = onViewDetail,
-                    onAction = onAction,
-                    onDismissAction = onDismissAction,
-                )
+                // One compact affordance instead of a full-width action
+                // button: the arrow says the whole card is the action.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(
+                        onClick = if (resolved.isStale) onViewDetail else onOpen,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .nudgeyFocusRing(CircleShape)
+                            .testTag("notification_arrow_${notification.id}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                            contentDescription = cardActionLabel,
+                            tint = if (notification.read) palette.textMid else palette.accentInk,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
         }
     }
