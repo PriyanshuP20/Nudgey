@@ -271,14 +271,15 @@ internal fun NotificationLivingMarker(
 /**
  * A node on the feed's living vine.
  *
- * The rail runs the full height of the card so consecutive rows read as one
- * continuous plant/current, with drifting motes and a breathing organism
- * attached at the top. Forest grows a vine with leaves, Ocean a current with
- * bubbles, Fire a rising ember thread. Everything is drawn from the shared
- * ambient clock inside the draw pass.
+ * The vine runs the full height of the feed item so consecutive leaves read as
+ * one continuous plant/current, with drifting motes and a breathing organism
+ * at each attachment. Forest grows a vine with leaves, Ocean a current with
+ * bubbles, Fire a rising ember thread. A short stem curves from the spine into
+ * the leaf card. Everything is drawn from the shared ambient clock inside the
+ * draw pass.
  */
 @Composable
-internal fun NotificationLivingRail(
+internal fun NotificationVineNode(
     category: NotificationCategory,
     read: Boolean,
     modifier: Modifier = Modifier,
@@ -310,6 +311,21 @@ internal fun NotificationLivingRail(
                 start = Offset(x, top),
                 end = Offset(x, size.height),
                 strokeWidth = 1.3.dp.toPx(),
+            )
+            // The stem that holds this leaf: it leaves the spine and curves
+            // into the card's left edge at the organism's height.
+            val stem = Path().apply {
+                moveTo(x, top)
+                cubicTo(
+                    x + size.width * 0.35f, top - 2.dp.toPx(),
+                    x + size.width * 0.70f, top + 2.dp.toPx(),
+                    size.width, top,
+                )
+            }
+            drawPath(
+                path = stem,
+                color = accent.copy(alpha = 0.30f * intensity),
+                style = Stroke(width = 1.1.dp.toPx()),
             )
             // Motes travel down the vine on the shared rhythm.
             repeat(4) { index ->

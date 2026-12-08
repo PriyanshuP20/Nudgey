@@ -13,6 +13,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -1010,6 +1012,7 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .background(
                 Brush.verticalGradient(
                     0f to nudgeySemanticColors().background,
@@ -1026,8 +1029,24 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
             .testTag("notifications_sticky_header"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NotificationLivingMarker()
-        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+        // The vine continues through the band header, with the living marker
+        // sitting exactly on the same spine as every leaf card.
+        Box(
+            modifier = Modifier.width(32.dp).fillMaxHeight(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val x = size.width / 2f
+                drawLine(
+                    color = palette.accent.copy(alpha = 0.22f),
+                    start = Offset(x, 0f),
+                    end = Offset(x, size.height),
+                    strokeWidth = 1.3.dp.toPx(),
+                )
+            }
+            NotificationLivingMarker()
+        }
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = stringResource(
                 when (section.section) {
@@ -1044,19 +1063,6 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
             text = itemCount.toString(),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = palette.textLow,
-        )
-        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-        // The section reads as a garden bed: a living marker, then a vine that
-        // fades into the feed.
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(palette.accent.copy(alpha = 0.28f), Color.Transparent),
-                    ),
-                ),
         )
     }
 }
@@ -1075,7 +1081,7 @@ private fun NotificationDayHeader(bucket: NotificationDayBucket) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = NudgeySpacing.XLarge,
+                start = NudgeySpacing.XLarge + 38.dp,
                 end = NudgeySpacing.XLarge,
                 top = NudgeySpacing.Medium,
                 bottom = NudgeySpacing.XSmall,
@@ -1276,9 +1282,9 @@ private fun NotificationCard(
     )
     // Organic silhouettes: Forest leans like a leaf, Ocean swells like a drop.
     val cardShape = if (nudgeyTheme().id.isForest) {
-        RoundedCornerShape(topStart = 28.dp, topEnd = 12.dp, bottomEnd = 28.dp, bottomStart = 12.dp)
+        RoundedCornerShape(topStart = 10.dp, topEnd = 28.dp, bottomEnd = 10.dp, bottomStart = 28.dp)
     } else {
-        RoundedCornerShape(topStart = 12.dp, topEnd = 28.dp, bottomEnd = 12.dp, bottomStart = 28.dp)
+        RoundedCornerShape(topStart = 28.dp, topEnd = 10.dp, bottomEnd = 28.dp, bottomStart = 10.dp)
     }
     val cardRim = when {
         selected -> palette.accent.copy(alpha = 0.72f)
@@ -1324,7 +1330,7 @@ private fun NotificationCard(
         state = dismissState,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = 4.dp)
+            .padding(horizontal = NudgeySpacing.XLarge)
             .testTag("notification_card_${notification.id}"),
         backgroundContent = {
             val direction = dismissState.dismissDirection
@@ -1362,142 +1368,144 @@ private fun NotificationCard(
             }
         },
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .graphicsLayer {
-                    scaleX = pressScale
-                    scaleY = pressScale
-                }
-                .nudgeyGlassSurface(
-                    backdrop = backdrop,
-                    shape = cardShape,
-                    tintTop = when {
-                        selected -> palette.accent.copy(alpha = 0.20f)
-                        notification.read -> palette.glassTintTop.copy(alpha = 0.72f)
-                        else -> lerp(palette.glassTintTop, palette.accent, 0.10f)
-                    },
-                    tintBottom = when {
-                        selected -> palette.accent.copy(alpha = 0.14f)
-                        notification.read -> palette.glassTintBottom.copy(alpha = 0.68f)
-                        else -> lerp(palette.glassTintBottom, palette.accent, 0.06f)
-                    },
-                    shadowRadius = when {
-                        selected -> 12.dp
-                        notification.read -> 6.dp
-                        else -> 10.dp
-                    },
-                    shadowColor = Color.Black.copy(alpha = 0.16f),
-                    border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
-                )
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = LocalIndication.current,
-                    onClickLabel = cardActionLabel,
-                    onClick = if (resolved.isStale) onViewDetail else onOpen,
-                )
-                .nudgeyFocusRing(cardShape)
-                .semantics {
-                    if (selected) this.selected = true
-                    customActions = listOf(
-                        CustomAccessibilityAction(markLabel) {
-                            onSetRead(!notification.read)
-                            true
-                        },
-                        CustomAccessibilityAction(deleteLabel) {
-                            onDelete()
-                            true
-                        },
-                    )
-                }
-                .padding(10.dp),
+                .height(IntrinsicSize.Min),
         ) {
-            Row(
-                modifier = Modifier.height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.Top,
-            ) {
-                // One continuous vine/current per card; consecutive rows read
-                // as a single living habitat.
-                NotificationLivingRail(
-                    category = notification.category,
-                    read = notification.read,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = notification.title,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = palette.textHigh,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = palette.textLow,
-                        )
-                        if (!notification.read) {
-                            // Reduced motion freezes this as a still dot while
-                            // the unread semantics remain identical.
-                            NudgeyGlassPulse(
-                                modifier = Modifier
-                                    .padding(start = 6.dp)
-                                    .semantics { contentDescription = unreadDescription },
-                                size = 7.dp,
-                            )
-                        }
-                        Box {
-                            NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
-                                IconButton(
-                                    onClick = { menuExpanded = true },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .nudgeyFocusRing(CircleShape)
-                                        .testTag("notification_options_${notification.id}"),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.MoreVert,
-                                        contentDescription = stringResource(
-                                            Res.string.notifications_options_for,
-                                            notification.title,
-                                        ),
-                                        tint = palette.textLow,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
-                            NotificationOptionsMenu(
-                                expanded = menuExpanded,
-                                notification = notification,
-                                showDismiss = notification.action != NotificationAction.None,
-                                onDismissRequest = { menuExpanded = false },
-                                onViewDetail = onViewDetail,
-                                onSetRead = onSetRead,
-                                onDismissAction = onDismissAction,
-                                onDelete = onDelete,
-                            )
-                        }
+            // The vine is the spine of the whole feed; every card is a leaf
+            // hanging from it. Consecutive rows join because the node spans
+            // the full item height with no outer vertical gap.
+            NotificationVineNode(
+                category = notification.category,
+                read = notification.read,
+                modifier = Modifier.fillMaxHeight(),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 4.dp)
+                    .graphicsLayer {
+                        scaleX = pressScale
+                        scaleY = pressScale
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
+                    .nudgeyGlassSurface(
+                        backdrop = backdrop,
+                        shape = cardShape,
+                        tintTop = when {
+                            selected -> palette.accent.copy(alpha = 0.20f)
+                            notification.read -> palette.glassTintTop.copy(alpha = 0.72f)
+                            else -> lerp(palette.glassTintTop, palette.accent, 0.10f)
+                        },
+                        tintBottom = when {
+                            selected -> palette.accent.copy(alpha = 0.14f)
+                            notification.read -> palette.glassTintBottom.copy(alpha = 0.68f)
+                            else -> lerp(palette.glassTintBottom, palette.accent, 0.06f)
+                        },
+                        shadowRadius = when {
+                            selected -> 12.dp
+                            notification.read -> 6.dp
+                            else -> 10.dp
+                        },
+                        shadowColor = Color.Black.copy(alpha = 0.16f),
+                        border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
+                    )
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        onClickLabel = cardActionLabel,
+                        onClick = if (resolved.isStale) onViewDetail else onOpen,
+                    )
+                    .nudgeyFocusRing(cardShape)
+                    .semantics {
+                        if (selected) this.selected = true
+                        customActions = listOf(
+                            CustomAccessibilityAction(markLabel) {
+                                onSetRead(!notification.read)
+                                true
+                            },
+                            CustomAccessibilityAction(deleteLabel) {
+                                onDelete()
+                                true
+                            },
+                        )
+                    }
+                    .padding(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = notification.description,
-                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                        color = palette.textMid,
+                        text = notification.title,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = palette.textHigh,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textLow,
+                    )
+                    if (!notification.read) {
+                        // Reduced motion freezes this as a still dot while
+                        // the unread semantics remain identical.
+                        NudgeyGlassPulse(
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .semantics { contentDescription = unreadDescription },
+                            size = 7.dp,
+                        )
+                    }
+                    Box {
+                        NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
+                            IconButton(
+                                onClick = { menuExpanded = true },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .nudgeyFocusRing(CircleShape)
+                                    .testTag("notification_options_${notification.id}"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.MoreVert,
+                                    contentDescription = stringResource(
+                                        Res.string.notifications_options_for,
+                                        notification.title,
+                                    ),
+                                    tint = palette.textLow,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        NotificationOptionsMenu(
+                            expanded = menuExpanded,
+                            notification = notification,
+                            showDismiss = notification.action != NotificationAction.None,
+                            onDismissRequest = { menuExpanded = false },
+                            onViewDetail = onViewDetail,
+                            onSetRead = onSetRead,
+                            onDismissAction = onDismissAction,
+                            onDelete = onDelete,
+                        )
+                    }
                 }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = notification.description,
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                    color = palette.textMid,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                NotificationResolvedActions(
+                    resolved = resolved,
+                    notificationTitle = notification.title,
+                    onViewDetail = onViewDetail,
+                    onAction = onAction,
+                    onDismissAction = onDismissAction,
+                )
             }
-            NotificationResolvedActions(
-                resolved = resolved,
-                notificationTitle = notification.title,
-                onViewDetail = onViewDetail,
-                onAction = onAction,
-                onDismissAction = onDismissAction,
-            )
         }
     }
 }
