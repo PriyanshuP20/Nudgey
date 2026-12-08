@@ -1435,79 +1435,75 @@ private fun NotificationCard(
                     .padding(10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = notification.title,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = palette.textHigh,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textLow,
-                    )
-                    if (!notification.read) {
-                        // Reduced motion freezes this as a still dot while
-                        // the unread semantics remain identical.
-                        NudgeyGlassPulse(
-                            modifier = Modifier
-                                .padding(start = 6.dp)
-                                .semantics { contentDescription = unreadDescription },
-                            size = 7.dp,
-                        )
-                    }
-                    Box {
-                        NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
-                            IconButton(
-                                onClick = { menuExpanded = true },
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .nudgeyFocusRing(CircleShape)
-                                    .testTag("notification_options_${notification.id}"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.MoreVert,
-                                    contentDescription = stringResource(
-                                        Res.string.notifications_options_for,
-                                        notification.title,
-                                    ),
-                                    tint = palette.textLow,
-                                    modifier = Modifier.size(18.dp),
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Text(
+                                text = notification.title,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = palette.textHigh,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.textLow,
+                            )
+                            if (!notification.read) {
+                                // Reduced motion freezes this as a still dot while
+                                // the unread semantics remain identical.
+                                NudgeyGlassPulse(
+                                    modifier = Modifier
+                                        .padding(start = 6.dp)
+                                        .semantics { contentDescription = unreadDescription },
+                                    size = 7.dp,
+                                )
+                            }
+                            Box {
+                                NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
+                                    IconButton(
+                                        onClick = { menuExpanded = true },
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .nudgeyFocusRing(CircleShape)
+                                            .testTag("notification_options_${notification.id}"),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.MoreVert,
+                                            contentDescription = stringResource(
+                                                Res.string.notifications_options_for,
+                                                notification.title,
+                                            ),
+                                            tint = palette.textLow,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                                NotificationOptionsMenu(
+                                    expanded = menuExpanded,
+                                    notification = notification,
+                                    showDismiss = notification.action != NotificationAction.None,
+                                    onDismissRequest = { menuExpanded = false },
+                                    onViewDetail = onViewDetail,
+                                    onSetRead = onSetRead,
+                                    onDismissAction = onDismissAction,
+                                    onDelete = onDelete,
                                 )
                             }
                         }
-                        NotificationOptionsMenu(
-                            expanded = menuExpanded,
-                            notification = notification,
-                            showDismiss = notification.action != NotificationAction.None,
-                            onDismissRequest = { menuExpanded = false },
-                            onViewDetail = onViewDetail,
-                            onSetRead = onSetRead,
-                            onDismissAction = onDismissAction,
-                            onDelete = onDelete,
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = notification.description,
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                            color = palette.textMid,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = notification.description,
-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                    color = palette.textMid,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                // One compact affordance instead of a full-width action
-                // button: the arrow says the whole card is the action.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                    // The card itself is the action; the arrow is vertically
+                    // centred against the text block and adds no empty row.
                     IconButton(
                         onClick = if (resolved.isStale) onViewDetail else onOpen,
                         modifier = Modifier
