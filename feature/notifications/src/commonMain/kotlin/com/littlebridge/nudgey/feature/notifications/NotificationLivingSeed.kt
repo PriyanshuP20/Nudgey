@@ -43,6 +43,27 @@ internal fun notificationPhaseOffset(category: NotificationCategory): Float = wh
     NotificationCategory.TIP -> 0.66f
 }
 
+/** Width of the rail that carries the feed's continuous vine. */
+internal val NotificationVineNodeWidth = 40.dp
+
+/** Opacity of the spine where one leaf/header meets the next. */
+internal const val NotificationVineEdgeAlpha = 0.26f
+
+/**
+ * One opacity policy for the spine, shared by leaf cards and headers so the
+ * vine never steps in brightness at a boundary. Read-state dimming belongs to
+ * the seed, not to the connecting spine.
+ */
+internal fun notificationVineLineFactor(ambientIntensity: Float): Float =
+    0.72f + 0.28f * ambientIntensity.coerceIn(0f, 1f)
+
+/** Edge alpha for a header, resolved against the current ambient motion. */
+@Composable
+internal fun notificationVineEdgeAlpha(): Float =
+    NotificationVineEdgeAlpha * notificationVineLineFactor(
+        LocalNudgeyAmbientMotion.current.resolvedIntensity(),
+    )
+
 /**
  * The living identity of one notification.
  *
@@ -291,7 +312,7 @@ internal fun NotificationVineNode(
     val accent = notificationAccent(category)
     val offset = notificationPhaseOffset(category)
 
-    Box(modifier = modifier.width(40.dp).fillMaxHeight()) {
+    Box(modifier = modifier.width(NotificationVineNodeWidth).fillMaxHeight()) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val ambient = motion.resolvedIntensity()
             val intensity = (if (read) 0.38f else 1f) * ambient
@@ -300,13 +321,13 @@ internal fun NotificationVineNode(
             val attachY = 17.dp.toPx()
             // The spine keeps a stable, readable alpha even on read cards and
             // under reduced motion; only the drifting motes need motion.
-            val lineFactor = (if (read) 0.82f else 1f) * (0.72f + 0.28f * ambient)
+            val lineFactor = notificationVineLineFactor(ambient)
             val lineBrush = Brush.verticalGradient(
                 colors = listOf(
-                    accent.copy(alpha = 0.26f * lineFactor),
+                    accent.copy(alpha = NotificationVineEdgeAlpha * lineFactor),
                     accent.copy(alpha = 0.42f * lineFactor),
                     accent.copy(alpha = 0.30f * lineFactor),
-                    accent.copy(alpha = 0.26f * lineFactor),
+                    accent.copy(alpha = NotificationVineEdgeAlpha * lineFactor),
                 ),
                 startY = 0f,
                 endY = size.height,

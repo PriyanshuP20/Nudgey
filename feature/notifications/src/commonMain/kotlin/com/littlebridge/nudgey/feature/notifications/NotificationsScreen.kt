@@ -1005,6 +1005,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
 @Composable
 private fun NotificationSectionHeader(section: NotificationFeedSection) {
     val palette = nudgeyTheme().palette
+    val vineLineAlpha = notificationVineEdgeAlpha()
     val itemCount = if (section.section == NotificationSection.EARLIER) {
         section.dayGroups.sumOf { group -> group.clusters.sumOf { it.count } }
     } else {
@@ -1020,9 +1021,9 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
             .drawBehind {
                 // The spine crosses the full header, including its padding, so
                 // it meets the cards above and below without a seam.
-                val x = NudgeySpacing.XLarge.toPx() + 20.dp.toPx()
+                val x = NudgeySpacing.XLarge.toPx() + NotificationVineNodeWidth.toPx() / 2f
                 drawLine(
-                    color = palette.accent.copy(alpha = 0.26f),
+                    color = palette.accent.copy(alpha = vineLineAlpha),
                     start = Offset(x, 0f),
                     end = Offset(x, size.height),
                     strokeWidth = 1.4.dp.toPx(),
@@ -1040,7 +1041,7 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
         // The vine continues through the band header, with the living marker
         // sitting exactly on the same spine as every leaf card.
         Box(
-            modifier = Modifier.width(40.dp).fillMaxHeight(),
+            modifier = Modifier.width(NotificationVineNodeWidth).fillMaxHeight(),
             contentAlignment = Alignment.Center,
         ) {
             NotificationLivingMarker()
@@ -1069,6 +1070,7 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
 @Composable
 private fun NotificationDayHeader(bucket: NotificationDayBucket) {
     val palette = nudgeyTheme().palette
+    val vineLineAlpha = notificationVineEdgeAlpha()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1076,9 +1078,9 @@ private fun NotificationDayHeader(bucket: NotificationDayBucket) {
             .drawBehind {
                 // Carry the spine through the day label instead of breaking it
                 // between the section band and the first leaf.
-                val x = NudgeySpacing.XLarge.toPx() + 20.dp.toPx()
+                val x = NudgeySpacing.XLarge.toPx() + NotificationVineNodeWidth.toPx() / 2f
                 drawLine(
-                    color = palette.accent.copy(alpha = 0.26f),
+                    color = palette.accent.copy(alpha = vineLineAlpha),
                     start = Offset(x, 0f),
                     end = Offset(x, size.height),
                     strokeWidth = 1.4.dp.toPx(),
@@ -1092,7 +1094,7 @@ private fun NotificationDayHeader(bucket: NotificationDayBucket) {
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(modifier = Modifier.width(40.dp))
+        Spacer(modifier = Modifier.width(NotificationVineNodeWidth))
         Text(
             text = stringResource(
                 when (bucket) {
