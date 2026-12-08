@@ -13,8 +13,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -90,7 +88,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -1014,13 +1014,20 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .background(
-                Brush.verticalGradient(
-                    0f to nudgeySemanticColors().background,
-                    0.82f to nudgeySemanticColors().background,
-                    1f to Color.Transparent,
-                ),
-            )
+            // A solid band keeps scrolling leaves from bleeding through the
+            // pinned header; the spine is redrawn on top of it below.
+            .background(nudgeySemanticColors().background)
+            .drawBehind {
+                // The spine crosses the full header, including its padding, so
+                // it meets the cards above and below without a seam.
+                val x = NudgeySpacing.XLarge.toPx() + 20.dp.toPx()
+                drawLine(
+                    color = palette.accent.copy(alpha = 0.26f),
+                    start = Offset(x, 0f),
+                    end = Offset(x, size.height),
+                    strokeWidth = 1.4.dp.toPx(),
+                )
+            }
             .padding(
                 start = NudgeySpacing.XLarge,
                 end = NudgeySpacing.XLarge,
@@ -1033,21 +1040,12 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
         // The vine continues through the band header, with the living marker
         // sitting exactly on the same spine as every leaf card.
         Box(
-            modifier = Modifier.width(32.dp).fillMaxHeight(),
+            modifier = Modifier.width(40.dp).fillMaxHeight(),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val x = size.width / 2f
-                drawLine(
-                    color = palette.accent.copy(alpha = 0.22f),
-                    start = Offset(x, 0f),
-                    end = Offset(x, size.height),
-                    strokeWidth = 1.3.dp.toPx(),
-                )
-            }
             NotificationLivingMarker()
         }
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = stringResource(
                 when (section.section) {
@@ -1071,25 +1069,43 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
 @Composable
 private fun NotificationDayHeader(bucket: NotificationDayBucket) {
     val palette = nudgeyTheme().palette
-    Text(
-        text = stringResource(
-            when (bucket) {
-                NotificationDayBucket.TODAY -> Res.string.notifications_group_today
-                NotificationDayBucket.YESTERDAY -> Res.string.notifications_group_yesterday
-                NotificationDayBucket.OLDER -> Res.string.notifications_group_older
-            },
-        ),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .drawBehind {
+                // Carry the spine through the day label instead of breaking it
+                // between the section band and the first leaf.
+                val x = NudgeySpacing.XLarge.toPx() + 20.dp.toPx()
+                drawLine(
+                    color = palette.accent.copy(alpha = 0.26f),
+                    start = Offset(x, 0f),
+                    end = Offset(x, size.height),
+                    strokeWidth = 1.4.dp.toPx(),
+                )
+            }
             .padding(
-                start = NudgeySpacing.XLarge + 38.dp,
+                start = NudgeySpacing.XLarge,
                 end = NudgeySpacing.XLarge,
                 top = NudgeySpacing.Medium,
                 bottom = NudgeySpacing.XSmall,
             ),
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-        color = palette.textMid,
-    )
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(modifier = Modifier.width(40.dp))
+        Text(
+            text = stringResource(
+                when (bucket) {
+                    NotificationDayBucket.TODAY -> Res.string.notifications_group_today
+                    NotificationDayBucket.YESTERDAY -> Res.string.notifications_group_yesterday
+                    NotificationDayBucket.OLDER -> Res.string.notifications_group_older
+                },
+            ),
+            modifier = Modifier.padding(start = 10.dp),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = palette.textMid,
+        )
+    }
 }
 
 @Composable
@@ -1382,7 +1398,6 @@ private fun NotificationCard(
                 read = notification.read,
                 modifier = Modifier.fillMaxHeight(),
             )
-            Spacer(modifier = Modifier.width(6.dp))
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -1448,6 +1463,7 @@ private fun NotificationCard(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
+                                modifier = Modifier.padding(top = 4.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = palette.textLow,
                             )
@@ -1456,7 +1472,7 @@ private fun NotificationCard(
                                 // the unread semantics remain identical.
                                 NudgeyGlassPulse(
                                     modifier = Modifier
-                                        .padding(start = 6.dp)
+                                        .padding(start = 6.dp, top = 8.dp)
                                         .semantics { contentDescription = unreadDescription },
                                     size = 7.dp,
                                 )
@@ -1470,15 +1486,25 @@ private fun NotificationCard(
                                             .nudgeyFocusRing(CircleShape)
                                             .testTag("notification_options_${notification.id}"),
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.MoreVert,
-                                            contentDescription = stringResource(
-                                                Res.string.notifications_options_for,
-                                                notification.title,
-                                            ),
-                                            tint = palette.textLow,
-                                            modifier = Modifier.size(18.dp),
-                                        )
+                                        // Keep the 48 dp touch target but place
+                                        // the visual glyph on the same optical
+                                        // line as the timestamp.
+                                        Box(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentAlignment = Alignment.TopCenter,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.MoreVert,
+                                                contentDescription = stringResource(
+                                                    Res.string.notifications_options_for,
+                                                    notification.title,
+                                                ),
+                                                tint = palette.textLow,
+                                                modifier = Modifier
+                                                    .padding(top = 2.dp)
+                                                    .size(18.dp),
+                                            )
+                                        }
                                     }
                                 }
                                 NotificationOptionsMenu(
@@ -1511,12 +1537,28 @@ private fun NotificationCard(
                             .nudgeyFocusRing(CircleShape)
                             .testTag("notification_arrow_${notification.id}"),
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                            contentDescription = cardActionLabel,
-                            tint = if (notification.read) palette.textMid else palette.accentInk,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        // A quiet, theme-tinted disc gives the arrow a visible
+                        // relationship with the leaf without adding a row.
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (notification.read) {
+                                        palette.accent.copy(alpha = 0.06f)
+                                    } else {
+                                        palette.accent.copy(alpha = 0.14f)
+                                    },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                                contentDescription = cardActionLabel,
+                                tint = if (notification.read) palette.textMid else palette.accentInk,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
             }

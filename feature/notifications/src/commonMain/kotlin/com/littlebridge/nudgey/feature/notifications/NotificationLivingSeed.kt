@@ -293,44 +293,49 @@ internal fun NotificationVineNode(
 
     Box(modifier = modifier.width(40.dp).fillMaxHeight()) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            val intensity = (if (read) 0.38f else 1f) * motion.resolvedIntensity()
+            val ambient = motion.resolvedIntensity()
+            val intensity = (if (read) 0.38f else 1f) * ambient
             val phase = if (intensity <= 0f) offset else clock.phase(periodSeconds = 8f, offset = offset)
             val x = size.width / 2f
-            val top = 18.dp.toPx()
+            val attachY = 17.dp.toPx()
+            // The spine keeps a stable, readable alpha even on read cards and
+            // under reduced motion; only the drifting motes need motion.
+            val lineFactor = (if (read) 0.82f else 1f) * (0.72f + 0.28f * ambient)
             val lineBrush = Brush.verticalGradient(
                 colors = listOf(
-                    accent.copy(alpha = 0.42f * intensity),
-                    accent.copy(alpha = 0.20f * intensity),
-                    accent.copy(alpha = 0.04f),
+                    accent.copy(alpha = 0.26f * lineFactor),
+                    accent.copy(alpha = 0.42f * lineFactor),
+                    accent.copy(alpha = 0.30f * lineFactor),
+                    accent.copy(alpha = 0.26f * lineFactor),
                 ),
-                startY = top,
+                startY = 0f,
                 endY = size.height,
             )
             drawLine(
                 brush = lineBrush,
-                start = Offset(x, top),
+                start = Offset(x, 0f),
                 end = Offset(x, size.height),
-                strokeWidth = 1.3.dp.toPx(),
+                strokeWidth = 1.4.dp.toPx(),
             )
             // The stem that holds this leaf: it leaves the spine and curves
             // into the card's left edge at the organism's height.
             val stem = Path().apply {
-                moveTo(x, top)
+                moveTo(x, attachY)
                 cubicTo(
-                    x + size.width * 0.35f, top - 2.dp.toPx(),
-                    x + size.width * 0.70f, top + 2.dp.toPx(),
-                    size.width, top,
+                    x + size.width * 0.35f, attachY - 2.dp.toPx(),
+                    x + size.width * 0.70f, attachY + 2.dp.toPx(),
+                    size.width, attachY,
                 )
             }
             drawPath(
                 path = stem,
-                color = accent.copy(alpha = 0.30f * intensity),
-                style = Stroke(width = 1.1.dp.toPx()),
+                color = accent.copy(alpha = 0.40f * lineFactor),
+                style = Stroke(width = 1.2.dp.toPx()),
             )
             // Motes travel down the vine on the shared rhythm.
             repeat(4) { index ->
                 val travel = (phase + index * 0.25f) % 1f
-                val y = top + (size.height - top) * travel
+                val y = attachY + (size.height - attachY) * travel
                 val fade = (1f - travel).coerceIn(0f, 1f)
                 when {
                     theme.id.isForest -> {
