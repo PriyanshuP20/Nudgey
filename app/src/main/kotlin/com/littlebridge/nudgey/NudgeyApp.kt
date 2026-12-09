@@ -100,6 +100,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -279,6 +280,18 @@ fun NudgeyApp(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Health is only recomputed when something asks for it. While the backend
+    // is marked degraded, keep re-checking so a cold start or one transient
+    // timeout cannot leave the banner up for the rest of the session. The
+    // recheck pauses with the lifecycle instead of polling in the background.
+    LaunchedEffect(backendDegraded, isOnline) {
+        if (backendDegraded && isOnline) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                appHealthController.recheckWhileDegraded(online = { currentOnline.value })
+            }
+        }
     }
 
     LaunchedEffect(authState) {
