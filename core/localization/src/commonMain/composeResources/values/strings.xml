@@ -1019,6 +1019,9 @@
     <string name="progress_ecosystem_continue">Continue</string>
     <string name="progress_range_this_week">This Week</string>
     <string name="progress_calm_weekly_summary">This week, growing gently at your pace.</string>
+    <string name="progress_calm_streak_growing">Growing gently</string>
+    <string name="progress_calm_common_time">Your own rhythm</string>
+    <string name="progress_calm_active_days_desc">Showing up, in your own way.</string>
     <string name="progress_range_last_week">Last Week</string>
     <string name="progress_range_this_month">This Month</string>
     <string name="progress_range_last_month">Last Month</string>

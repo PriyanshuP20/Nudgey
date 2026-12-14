@@ -84,7 +84,9 @@ internal fun ProgressStreakTab(
         stringResource(Res.string.progress_empty_common_time)
     }
     val activeDaysTitle = stringResource(Res.string.progress_active_days)
-    val activeDaysBody = if (streak.activeDays > 0 && streak.rangeDays > 0) {
+    val activeDaysBody = if (!showStreakNumbers) {
+        stringResource(Res.string.progress_calm_active_days_desc)
+    } else if (streak.activeDays > 0 && streak.rangeDays > 0) {
         stringResource(
             Res.string.progress_active_days_desc,
             streak.activeDays,
@@ -94,11 +96,19 @@ internal fun ProgressStreakTab(
         stringResource(Res.string.progress_empty_active_days)
     }
     val streakInsightsTitle = stringResource(Res.string.progress_streak_insights)
-    val streakInsightsBody = listOfNotNull(
-        fullBestDay?.let { "$bestDayTitle: $it" },
-        commonTime?.let { "$commonTimeTitle: $it" },
-        activeDaysBody,
-    ).joinToString("\n")
+    val streakInsightsBody = if (showStreakNumbers) {
+        listOfNotNull(
+            fullBestDay?.let { "$bestDayTitle: $it" },
+            commonTime?.let { "$commonTimeTitle: $it" },
+            activeDaysBody,
+        ).joinToString("\n")
+    } else {
+        // Calm: the spoken summary carries no clock times or day counts either.
+        listOfNotNull(
+            fullBestDay?.let { "$bestDayTitle: $it" },
+            activeDaysBody,
+        ).joinToString("\n")
+    }
     val metrics = listOf(
         ProgressMetricSpec(
             label = stringResource(Res.string.progress_metric_current_streak),
@@ -164,6 +174,7 @@ internal fun ProgressStreakTab(
                 ProgressStreakCalendarCard(
                     data = streak.calendar,
                     currentStreak = streak.currentStreak,
+                    showStreakNumbers = showStreakNumbers,
                     canGoNext = canGoNext,
                     isCurrentMonth = state.calendarMonth == state.currentMonth,
                     onPrevious = onPreviousMonth,
@@ -184,6 +195,7 @@ internal fun ProgressStreakTab(
                     commonTime = commonTime,
                     activeDays = streak.activeDays,
                     rangeDays = streak.rangeDays,
+                    showStreakNumbers = showStreakNumbers,
                     onSeeAll = { onInfo(streakInsightsTitle, streakInsightsBody) },
                     onInfo = onInfo,
                 )
@@ -217,6 +229,7 @@ internal fun ProgressStreakTab(
         ProgressStreakCalendarCard(
             data = streak.calendar,
             currentStreak = streak.currentStreak,
+            showStreakNumbers = showStreakNumbers,
             canGoNext = canGoNext,
             isCurrentMonth = state.calendarMonth == state.currentMonth,
             onPrevious = onPreviousMonth,
@@ -236,6 +249,7 @@ internal fun ProgressStreakTab(
             commonTime = commonTime,
             activeDays = streak.activeDays,
             rangeDays = streak.rangeDays,
+            showStreakNumbers = showStreakNumbers,
             onSeeAll = { onInfo(streakInsightsTitle, streakInsightsBody) },
             onInfo = onInfo,
         )
@@ -246,6 +260,15 @@ internal fun ProgressStreakTab(
         )
     }
 }
+
+/**
+ * Real (uncapped) weekly counts for the calm dots' spoken description. The
+ * sighted dots may stay capped at the segment limit, but TalkBack must hear
+ * the truth (e.g. 4 of 5, not 3 of 3). Null when there is no positive target
+ * to count against; callers fall back to non-numeric calm copy.
+ */
+internal fun calmWeeklySpokenCounts(weeklyCurrent: Int, weeklyTarget: Int): Pair<Int, Int>? =
+    if (weeklyTarget <= 0) null else weeklyCurrent.coerceIn(0, weeklyTarget) to weeklyTarget
 
 /**
  * Calm-mode replacement for the numeric streak metrics: this week's dots
@@ -261,7 +284,16 @@ private fun CalmWeeklySummary(
     val palette = nudgeyTheme().palette
     val segments = weeklyStripSegments(weeklyTarget)
     val filled = weeklyCurrent.coerceIn(0, segments)
-    val dotsDescription = stringResource(Res.string.progress_tree_sessions, filled, segments)
+    val spokenCounts = calmWeeklySpokenCounts(weeklyCurrent, weeklyTarget)
+    val dotsDescription = if (spokenCounts != null) {
+        stringResource(
+            Res.string.progress_tree_sessions,
+            spokenCounts.first,
+            spokenCounts.second,
+        )
+    } else {
+        stringResource(Res.string.progress_calm_weekly_summary)
+    }
     ProgressGlassCard(modifier = modifier.testTag("progress_calm_weekly_summary")) {
         Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
             Text(
@@ -357,6 +389,7 @@ private fun StreakInsightsCard(
     commonTime: String?,
     activeDays: Int,
     rangeDays: Int,
+    showStreakNumbers: Boolean = true,
     onSeeAll: () -> Unit,
     onInfo: (String, String) -> Unit,
 ) {
@@ -375,7 +408,9 @@ private fun StreakInsightsCard(
         stringResource(Res.string.progress_empty_common_time)
     }
     val activeDaysTitle = stringResource(Res.string.progress_active_days)
-    val activeDaysBody = if (activeDays > 0 && rangeDays > 0) {
+    val activeDaysBody = if (!showStreakNumbers) {
+        stringResource(Res.string.progress_calm_active_days_desc)
+    } else if (activeDays > 0 && rangeDays > 0) {
         stringResource(
             Res.string.progress_active_days_desc,
             activeDays,
@@ -406,7 +441,11 @@ private fun StreakInsightsCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 StreakInsightTile(
                     title = commonTimeTitle,
-                    value = commonTime ?: emptyValue,
+                    value = if (showStreakNumbers) {
+                        commonTime ?: emptyValue
+                    } else {
+                        stringResource(Res.string.progress_calm_common_time)
+                    },
                     description = stringResource(Res.string.progress_common_time_desc),
                     icon = Icons.Outlined.Schedule,
                     tint = nudgeySemanticColors().gold,
@@ -417,7 +456,11 @@ private fun StreakInsightsCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 StreakInsightTile(
                     title = activeDaysTitle,
-                    value = progressFraction(activeDays, rangeDays),
+                    value = if (showStreakNumbers) {
+                        progressFraction(activeDays, rangeDays)
+                    } else {
+                        emptyValue
+                    },
                     description = activeDaysBody,
                     icon = Icons.Outlined.CalendarMonth,
                     tint = nudgeySemanticColors().purple,

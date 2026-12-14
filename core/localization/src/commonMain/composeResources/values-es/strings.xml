@@ -932,6 +932,9 @@
     <string name="progress_subtitle">Pequeños pasos. Una versión más tranquila y luminosa de ti.</string>
     <string name="progress_range_this_week">Esta semana</string>
     <string name="progress_calm_weekly_summary">Esta semana, creciendo con calma a tu ritmo.</string>
+    <string name="progress_calm_streak_growing">Creciendo con calma</string>
+    <string name="progress_calm_common_time">A tu propio ritmo</string>
+    <string name="progress_calm_active_days_desc">Estar presente, a tu manera.</string>
     <string name="progress_range_last_week">La semana pasada</string>
     <string name="progress_range_this_month">Este mes</string>
     <string name="progress_range_last_month">El mes pasado</string>

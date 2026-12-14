@@ -932,6 +932,9 @@
     <string name="progress_subtitle">छोटे कदम। एक शांत, उज्ज्वल आप।</string>
     <string name="progress_range_this_week">इस हफ़्ते</string>
     <string name="progress_calm_weekly_summary">इस हफ़्ते, अपनी गति से शांति से बढ़ते हुए।</string>
+    <string name="progress_calm_streak_growing">शांति से बढ़ते हुए</string>
+    <string name="progress_calm_common_time">आपकी अपनी लय</string>
+    <string name="progress_calm_active_days_desc">अपने तरीके से उपस्थित रहना।</string>
     <string name="progress_range_last_week">पिछला हफ़्ता</string>
     <string name="progress_range_this_month">इस महीने</string>
     <string name="progress_range_last_month">पिछला महीना</string>

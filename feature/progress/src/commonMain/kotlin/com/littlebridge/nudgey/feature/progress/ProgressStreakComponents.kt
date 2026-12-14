@@ -86,6 +86,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 internal fun ProgressStreakCalendarCard(
     data: CalendarData,
     currentStreak: Int,
+    showStreakNumbers: Boolean = true,
     canGoNext: Boolean,
     isCurrentMonth: Boolean,
     onPrevious: () -> Unit,
@@ -222,7 +223,11 @@ internal fun ProgressStreakCalendarCard(
                         )
                     }
                     Text(
-                        text = progressStreakGrowing(currentStreak),
+                        text = if (showStreakNumbers) {
+                            progressStreakGrowing(currentStreak)
+                        } else {
+                            stringResource(Res.string.progress_calm_streak_growing)
+                        },
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
