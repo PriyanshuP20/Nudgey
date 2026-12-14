@@ -45,6 +45,29 @@ internal fun sessionsUntilNextStage(sessions: Int, target: Int): Int =
 internal fun newlyEarnedEcosystemStage(lastCelebrated: Int?, current: Int): Int? =
     if (lastCelebrated != null && current > lastCelebrated) current else null
 
+/** Which growth moment Progress shows on entry, if any. */
+internal enum class GrowthMoment {
+    /** A real stage-up: the transformation celebration, arrival or not. */
+    STAGE_UP,
+
+    /** A completed session landed with no stage change: arrival copy only. */
+    SESSION_ARRIVAL,
+
+    /** Nothing to show. */
+    NONE,
+}
+
+/**
+ * Pure entry decision: a stage-up always wins over a pending arrival, so
+ * transformation copy is claimed only for a real stage-up; a pending arrival
+ * without one is a plain session landing.
+ */
+internal fun growthMoment(earnedStageUp: Boolean, pendingArrival: Boolean): GrowthMoment = when {
+    earnedStageUp -> GrowthMoment.STAGE_UP
+    pendingArrival -> GrowthMoment.SESSION_ARRIVAL
+    else -> GrowthMoment.NONE
+}
+
 /**
  * The growth word for a stage transition, one per [ProgressTreeStage] stage
  * in order. Kept 1:1 with the stage ordinals so the text twin in

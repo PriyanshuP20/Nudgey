@@ -112,6 +112,10 @@ fun ProgressScreen(
     val pendingGrowthStore = koinInject<PendingGrowthStore>()
     var showFieldNotes by rememberSaveable { mutableStateOf(false) }
     var celebrationStage by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Stage shown by the session-arrival moment (a landing with no stage-up).
+    // Kept apart from celebrationStage so arrival copy never borrows the
+    // stage-up transformation copy above.
+    var arrivalStage by rememberSaveable { mutableStateOf<Int?>(null) }
     // Session whose pending arrival already played on this screen, so a
     // re-marked or re-entered session cannot replay the arrival here.
     var arrivalCelebratedSessionId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -164,20 +168,23 @@ fun ProgressScreen(
             celebrationStore.setLastCelebratedStage(currentStage)
         } else {
             val earned = newlyEarnedEcosystemStage(lastCelebrated, currentStage)
+            val moment = growthMoment(earnedStageUp = earned != null, pendingArrival = playArrival)
             if (earned != null) {
                 celebrationStore.setLastCelebratedStage(earned)
                 celebrationStage = earned
+                arrivalStage = null
             } else if (currentStage < lastCelebrated) {
                 // The history was wiped or reset; re-earning this stage later
                 // must be allowed to celebrate again.
                 celebrationStore.setLastCelebratedStage(currentStage)
-            } else if (playArrival) {
-                // A Focus session completed since the last visit plants itself
-                // now, through the same celebration block below. Recording the
+            } else if (moment == GrowthMoment.SESSION_ARRIVAL) {
+                // A Focus session completed since the last visit, with no
+                // stage change: it lands through the separate arrival moment
+                // below, which makes no transformation claim. Recording the
                 // current stage (unchanged) keeps a later visit from treating
                 // this stage as newly earned.
                 celebrationStore.setLastCelebratedStage(currentStage)
-                celebrationStage = currentStage
+                arrivalStage = currentStage
             }
         }
     }
@@ -421,6 +428,27 @@ fun ProgressScreen(
             variant = ecosystem,
             stageOrdinal = celebrateStage,
             onDismiss = { celebrationStage = null },
+        )
+    }
+
+    // Session-arrival text twin: a completed session landed with no stage
+    // change, so this announces the landing only — no previous→current
+    // transition. Screen-reader-only (alpha 0) like the stage announcement
+    // above; the arrival dialog below is the visible twin. A real stage-up
+    // never reaches here: it takes the celebration block above instead.
+    val arrivalStageOrdinal = arrivalStage
+    if (arrivalStageOrdinal != null && ecosystem != null) {
+        Text(
+            text = stringResource(Res.string.progress_arrival_announcement),
+            modifier = Modifier
+                .testTag("progress_arrival_announcement")
+                .alpha(0f)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        EcosystemArrivalCelebration(
+            variant = ecosystem,
+            stageOrdinal = arrivalStageOrdinal,
+            onDismiss = { arrivalStage = null },
         )
     }
 }

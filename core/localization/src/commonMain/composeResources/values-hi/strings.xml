@@ -929,6 +929,9 @@
     <string name="progress_ecosystem_new_stage_title">आपकी दुनिया बदल गई</string>
     <string name="progress_ecosystem_new_stage_body">%1$s अब आपकी दुनिया का हिस्सा है।</string>
     <string name="progress_growth_announcement">%1$s · %3$d में से %2$d सत्र</string>
+    <string name="progress_arrival_title">आपका सत्र आ गया</string>
+    <string name="progress_arrival_body">आपका पूरा किया गया सत्र आपकी दुनिया में जड़ जमा चुका है।</string>
+    <string name="progress_arrival_announcement">आपका सत्र आपकी दुनिया में आ गया।</string>
     <string name="progress_ecosystem_continue">जारी रखें</string>
     <string name="progress_subtitle">छोटे कदम। एक शांत, उज्ज्वल आप।</string>
     <string name="progress_range_this_week">इस हफ़्ते</string>
