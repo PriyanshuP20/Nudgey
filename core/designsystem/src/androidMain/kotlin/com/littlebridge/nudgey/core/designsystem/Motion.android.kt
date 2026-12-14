@@ -43,6 +43,9 @@ actual fun rememberReduceMotion(): Boolean {
     return resolveReduceMotion(LocalReduceMotion.current, scale == 0f)
 }
 
+@Composable
+actual fun rememberIntensityMode(): IntensityMode = LocalIntensityMode.current
+
 private fun readAnimationScale(resolver: android.content.ContentResolver): Float {
     val animator = Settings.Global.getFloat(
         resolver,

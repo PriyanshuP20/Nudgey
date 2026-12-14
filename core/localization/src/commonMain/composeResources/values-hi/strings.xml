@@ -386,6 +386,8 @@
     <string name="settings_accessibility">सुगम्यता</string>
     <string name="settings_reduce_motion">गति कम करें</string>
     <string name="settings_reduce_motion_desc">सजावटी एनिमेशन और मोशन प्रभाव सीमित करें।</string>
+    <string name="settings_intensity_mode">शांत मोड</string>
+    <string name="settings_intensity_mode_desc">स्ट्रीक संख्याओं के बजाय हल्का साप्ताहिक सारांश दिखाएँ।</string>
     <string name="settings_haptics">हैप्टिक्स</string>
     <string name="settings_haptics_desc">नेविगेशन और रूप विकल्प चुनते समय हल्का कंपन करें।</string>
     <string name="settings_app_icon_updated">ऐप आइकन अपडेट हो गया। लॉन्चर को रीफ़्रेश होने में थोड़ा समय लग सकता है।</string>
@@ -929,6 +931,7 @@
     <string name="progress_ecosystem_continue">जारी रखें</string>
     <string name="progress_subtitle">छोटे कदम। एक शांत, उज्ज्वल आप।</string>
     <string name="progress_range_this_week">इस हफ़्ते</string>
+    <string name="progress_calm_weekly_summary">इस हफ़्ते, अपनी गति से शांति से बढ़ते हुए।</string>
     <string name="progress_range_last_week">पिछला हफ़्ता</string>
     <string name="progress_range_this_month">इस महीने</string>
     <string name="progress_range_last_month">पिछला महीना</string>

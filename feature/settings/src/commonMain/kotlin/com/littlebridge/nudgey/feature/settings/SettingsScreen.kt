@@ -117,6 +117,7 @@ import com.littlebridge.nudgey.core.common.DeviceInfoProvider
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.core.domain.backup.CsvImportPreview
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
+import com.littlebridge.nudgey.core.designsystem.IntensityMode
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
@@ -239,6 +240,7 @@ fun SettingsScreen(
         bestStreakDays = bestStreakDays,
         onReduceMotionChange = viewModel::setReduceMotion,
         onHapticsChange = viewModel::setHapticsEnabled,
+        onIntensityModeChange = viewModel::setIntensityMode,
         onSimulateDeepLink = onSimulateDeepLink,
         onTelemetryConsentChange = viewModel::setTelemetryConsent,
         bottomContentPadding = bottomContentPadding,
@@ -290,6 +292,7 @@ private fun SettingsContent(
     bestStreakDays: Int,
     onReduceMotionChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
+    onIntensityModeChange: (IntensityMode) -> Unit,
     onSimulateDeepLink: (String) -> Unit,
     onTelemetryConsentChange: (Boolean) -> Unit,
     bottomContentPadding: Dp,
@@ -382,7 +385,7 @@ private fun SettingsContent(
         SettingsSearchEntry(
             id = "accessibility",
             titleRes = Res.string.settings_accessibility,
-            synonyms = "reduce motion animation haptics vibration accessibility",
+            synonyms = "reduce motion animation haptics vibration accessibility calm intensity streak numbers",
             action = { openRowRef.value("accessibility") },
         ),
         SettingsSearchEntry(
@@ -585,8 +588,10 @@ private fun SettingsContent(
                         SettingsAccessibilitySection(
                             reduceMotion = state.reduceMotion,
                             hapticsEnabled = state.hapticsEnabled,
+                            intensityMode = state.intensityMode,
                             onReduceMotionChange = onReduceMotionChange,
                             onHapticsChange = onHapticsChange,
+                            onIntensityModeChange = onIntensityModeChange,
                         )
                     }
                     Column(
@@ -652,8 +657,10 @@ private fun SettingsContent(
                     SettingsAccessibilitySection(
                         reduceMotion = state.reduceMotion,
                         hapticsEnabled = state.hapticsEnabled,
+                        intensityMode = state.intensityMode,
                         onReduceMotionChange = onReduceMotionChange,
                         onHapticsChange = onHapticsChange,
+                        onIntensityModeChange = onIntensityModeChange,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
                     SettingsDataPrivacySection(
@@ -901,8 +908,10 @@ private fun SettingsContent(
         SettingsDialog.Accessibility -> SettingsAccessibilityDialog(
             reduceMotion = state.reduceMotion,
             hapticsEnabled = state.hapticsEnabled,
+            intensityMode = state.intensityMode,
             onReduceMotionChange = onReduceMotionChange,
             onHapticsChange = onHapticsChange,
+            onIntensityModeChange = onIntensityModeChange,
             onDismiss = { dialog = null },
         )
         SettingsDialog.Language -> SettingsLanguageDialog(
@@ -1052,8 +1061,10 @@ private fun SettingsSearchResults(
 private fun SettingsAccessibilityDialog(
     reduceMotion: Boolean,
     hapticsEnabled: Boolean,
+    intensityMode: IntensityMode,
     onReduceMotionChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
+    onIntensityModeChange: (IntensityMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
     NudgeySettingsDialog(
@@ -1070,6 +1081,23 @@ private fun SettingsAccessibilityDialog(
                     imageVector = Icons.Outlined.AccessibilityNew,
                     contentDescription = null,
                     tint = nudgeySemanticColors().teal,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsToggleRow(
+            title = stringResource(Res.string.settings_intensity_mode),
+            subtitle = stringResource(Res.string.settings_intensity_mode_desc),
+            checked = intensityMode == IntensityMode.CALM,
+            onCheckedChange = { calm ->
+                onIntensityModeChange(if (calm) IntensityMode.CALM else IntensityMode.INTENSE)
+            },
+            leading = {
+                Icon(
+                    imageVector = Icons.Outlined.Eco,
+                    contentDescription = null,
+                    tint = nudgeySemanticColors().lime,
                     modifier = Modifier.size(20.dp),
                 )
             },
@@ -2730,8 +2758,10 @@ private fun SettingsPersonalizationSection(
 private fun SettingsAccessibilitySection(
     reduceMotion: Boolean,
     hapticsEnabled: Boolean,
+    intensityMode: IntensityMode,
     onReduceMotionChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
+    onIntensityModeChange: (IntensityMode) -> Unit,
 ) {
     val palette = nudgeyTheme().palette
     SettingsRoom(
@@ -2755,6 +2785,23 @@ private fun SettingsAccessibilitySection(
                 SettingsIconTile(
                     icon = Icons.Outlined.AccessibilityNew,
                     tint = nudgeySemanticColors().teal,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsToggleRow(
+            title = stringResource(Res.string.settings_intensity_mode),
+            subtitle = stringResource(Res.string.settings_intensity_mode_desc),
+            checked = intensityMode == IntensityMode.CALM,
+            onCheckedChange = { calm ->
+                onIntensityModeChange(if (calm) IntensityMode.CALM else IntensityMode.INTENSE)
+            },
+            modifier = Modifier.testTag("settings_intensity_mode"),
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.Eco,
+                    tint = nudgeySemanticColors().lime,
                     container = palette.accent.copy(alpha = 0.14f),
                 )
             },

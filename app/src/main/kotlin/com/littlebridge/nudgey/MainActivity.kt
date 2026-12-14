@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.common.MotionPreferences
+import com.littlebridge.nudgey.core.designsystem.LocalIntensityMode
 import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
 import com.littlebridge.nudgey.core.designsystem.LocalReduceMotionResolved
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
@@ -103,6 +104,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
             // rememberReduceMotion() calls then read the local directly instead
             // of each registering their own platform observers.
             val appReduceMotion by motionPreferences.reduceMotion.collectAsStateWithLifecycle()
+            val intensityMode by motionPreferences.intensityMode.collectAsStateWithLifecycle()
             val platformReduceMotion = rememberReduceMotion()
             val resolvedReduceMotion = resolveReduceMotion(appReduceMotion, platformReduceMotion)
             // One environmental rhythm for every living surface (splash,
@@ -114,6 +116,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
             CompositionLocalProvider(
                 LocalReduceMotionResolved provides true,
                 LocalReduceMotion provides resolvedReduceMotion,
+                LocalIntensityMode provides intensityMode,
                 LocalNudgeyAmbientClock provides ambientClock,
             ) {
                 val language by localeController.current.collectAsStateWithLifecycle()

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -35,12 +36,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.intensityShowsStreakNumbers
+import com.littlebridge.nudgey.core.designsystem.rememberIntensityMode
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.localization.*
@@ -61,6 +66,7 @@ internal fun ProgressStreakTab(
     wide: Boolean = false,
 ) {
     val streak = state.streak
+    val showStreakNumbers = intensityShowsStreakNumbers(rememberIntensityMode())
     val palette = nudgeyTheme().palette
     val fullBestDay = streak.bestDayMondayIndex?.let { progressWeekdayFull(it) }
     val commonTime = progressTimeRange(streak.mostCommonStartHour, streak.mostCommonEndHour)
@@ -137,8 +143,17 @@ internal fun ProgressStreakTab(
             horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                ProgressMetricGrid(metrics = metrics, columns = 2)
-                if (FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)) {
+                if (showStreakNumbers) {
+                    ProgressMetricGrid(metrics = metrics, columns = 2)
+                } else {
+                    CalmWeeklySummary(
+                        weeklyCurrent = state.goals.weeklyCurrent,
+                        weeklyTarget = state.goals.weeklyTarget,
+                    )
+                }
+                if (showStreakNumbers &&
+                    FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)
+                ) {
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     ProgressTideResetCard(
                         bestStreakDays = streak.longestStreak,
@@ -180,8 +195,18 @@ internal fun ProgressStreakTab(
             }
         }
     } else {
-        ProgressMetricGrid(metrics = metrics, modifier = modifier)
-        if (FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)) {
+        if (showStreakNumbers) {
+            ProgressMetricGrid(metrics = metrics, modifier = modifier)
+        } else {
+            CalmWeeklySummary(
+                weeklyCurrent = state.goals.weeklyCurrent,
+                weeklyTarget = state.goals.weeklyTarget,
+                modifier = modifier,
+            )
+        }
+        if (showStreakNumbers &&
+            FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)
+        ) {
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             ProgressTideResetCard(
                 bestStreakDays = streak.longestStreak,
@@ -219,6 +244,55 @@ internal fun ProgressStreakTab(
             title = stringResource(Res.string.progress_quote_streak_title),
             body = stringResource(Res.string.progress_quote_streak_body),
         )
+    }
+}
+
+/**
+ * Calm-mode replacement for the numeric streak metrics: this week's dots
+ * plus the gentle summary copy. The weekly frame stays foreground in both
+ * modes; only its numeric presentation changes.
+ */
+@Composable
+private fun CalmWeeklySummary(
+    weeklyCurrent: Int,
+    weeklyTarget: Int,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val segments = weeklyStripSegments(weeklyTarget)
+    val filled = weeklyCurrent.coerceIn(0, segments)
+    val dotsDescription = stringResource(Res.string.progress_tree_sessions, filled, segments)
+    ProgressGlassCard(modifier = modifier.testTag("progress_calm_weekly_summary")) {
+        Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
+            Text(
+                text = stringResource(Res.string.progress_range_this_week),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = nudgeySemanticColors().text,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            Row(
+                modifier = Modifier.semantics { contentDescription = dotsDescription },
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+            ) {
+                repeat(segments) { index ->
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (index < filled) palette.accent
+                                else palette.accent.copy(alpha = 0.30f),
+                            ),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            Text(
+                text = stringResource(Res.string.progress_calm_weekly_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = nudgeySemanticColors().textMuted,
+            )
+        }
     }
 }
 

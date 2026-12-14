@@ -436,6 +436,8 @@
     <string name="settings_accessibility">Accessibility</string>
     <string name="settings_reduce_motion">Reduce motion</string>
     <string name="settings_reduce_motion_desc">Limit decorative animation and motion effects.</string>
+    <string name="settings_intensity_mode">Calm mode</string>
+    <string name="settings_intensity_mode_desc">Show a gentler weekly summary instead of streak numbers.</string>
     <string name="settings_haptics">Haptics</string>
     <string name="settings_haptics_desc">Vibrate briefly when selecting navigation and appearance options.</string>
     <string name="settings_app_icon_updated">App icon updated. Your launcher may take a moment to refresh.</string>
@@ -1016,6 +1018,7 @@
     <string name="progress_ecosystem_new_stage_body">%1$s is now part of your world.</string>
     <string name="progress_ecosystem_continue">Continue</string>
     <string name="progress_range_this_week">This Week</string>
+    <string name="progress_calm_weekly_summary">This week, growing gently at your pace.</string>
     <string name="progress_range_last_week">Last Week</string>
     <string name="progress_range_this_month">This Month</string>
     <string name="progress_range_last_month">Last Month</string>

@@ -386,6 +386,8 @@
     <string name="settings_accessibility">Accesibilidad</string>
     <string name="settings_reduce_motion">Reducir movimiento</string>
     <string name="settings_reduce_motion_desc">Limita las animaciones decorativas y los efectos de movimiento.</string>
+    <string name="settings_intensity_mode">Modo tranquilo</string>
+    <string name="settings_intensity_mode_desc">Muestra un resumen semanal más suave en lugar de los números de racha.</string>
     <string name="settings_haptics">Vibración táctil</string>
     <string name="settings_haptics_desc">Vibra brevemente al seleccionar opciones de navegación y apariencia.</string>
     <string name="settings_app_icon_updated">Icono de la app actualizado. El lanzador puede tardar un momento en actualizarse.</string>
@@ -929,6 +931,7 @@
     <string name="progress_ecosystem_continue">Continuar</string>
     <string name="progress_subtitle">Pequeños pasos. Una versión más tranquila y luminosa de ti.</string>
     <string name="progress_range_this_week">Esta semana</string>
+    <string name="progress_calm_weekly_summary">Esta semana, creciendo con calma a tu ritmo.</string>
     <string name="progress_range_last_week">La semana pasada</string>
     <string name="progress_range_this_month">Este mes</string>
     <string name="progress_range_last_month">El mes pasado</string>
