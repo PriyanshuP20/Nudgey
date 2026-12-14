@@ -199,6 +199,7 @@ import com.littlebridge.nudgey.widget.TideWidgetProvider
 import com.littlebridge.nudgey.widget.TideWidgetSnapshot
 import com.littlebridge.nudgey.widget.TideWidgetStore
 import com.littlebridge.nudgey.world.ecosystemStageOrdinal
+import com.littlebridge.nudgey.world.gatedWorldState
 import com.littlebridge.nudgey.world.worldStateFor
 import java.time.LocalDate
 import java.time.LocalTime
@@ -367,6 +368,19 @@ fun NudgeyApp(
             themeId = resolvedThemeId,
         )
     }
+    // Collection above stays unconditional, but only the provided value is
+    // gated: explicitly unauthenticated surfaces (login) get the empty
+    // default so they never render the previous user's local sessions.
+    // Unknown (session restore in flight) keeps the real state for splash.
+    val providedWorldState = remember(
+        worldState,
+        authState !is AuthState.Unauthenticated,
+    ) {
+        gatedWorldState(
+            authenticated = authState !is AuthState.Unauthenticated,
+            state = worldState,
+        )
+    }
     val appHealth = remember(
         isOnline,
         backendDegraded,
@@ -389,7 +403,7 @@ fun NudgeyApp(
         LocalNudgeyAppHealth provides appHealth,
         LocalScreenReaderActive provides screenReaderActive,
         LocalNudgeyPosture provides posture,
-        LocalNudgeyWorldState provides worldState,
+        LocalNudgeyWorldState provides providedWorldState,
     ) {
         when (authState) {
             AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)

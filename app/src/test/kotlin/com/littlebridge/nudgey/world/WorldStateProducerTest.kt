@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.world
 
+import com.littlebridge.nudgey.core.designsystem.motion.NudgeyWorldState
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -64,5 +65,36 @@ class WorldStateProducerTest {
         assertEquals(4, ecosystemStageOrdinal(81))
         assertEquals(4, ecosystemStageOrdinal(500))
         assertEquals(0, ecosystemStageOrdinal(-5))
+    }
+
+    @Test
+    fun `gatedWorldState is the empty default when unauthenticated`() {
+        val state = worldStateFor(
+            sessionsToday = 2,
+            sessionsThisWeek = 3,
+            streakDays = 7,
+            stageOrdinal = 3,
+            themeId = ThemeId.FOREST,
+        )
+        val gated = gatedWorldState(authenticated = false, state = state)
+        assertEquals(NudgeyWorldState(), gated)
+        assertEquals(0, gated.sessionsToday)
+        assertEquals(0, gated.sessionsThisWeek)
+        assertEquals(0, gated.streakDays)
+        assertNull(gated.stageOrdinal)
+        assertNull(gated.themeId)
+        assertEquals(0f, gated.presence)
+    }
+
+    @Test
+    fun `gatedWorldState passes the state through when authenticated`() {
+        val state = worldStateFor(
+            sessionsToday = 2,
+            sessionsThisWeek = 3,
+            streakDays = 7,
+            stageOrdinal = 3,
+            themeId = ThemeId.FOREST,
+        )
+        assertEquals(state, gatedWorldState(authenticated = true, state = state))
     }
 }

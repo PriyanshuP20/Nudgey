@@ -23,6 +23,21 @@ fun worldStateFor(
     stageOrdinal = stageOrdinal?.coerceAtLeast(0),
 )
 
+/**
+ * Decides the [NudgeyWorldState] actually provided at the app root.
+ *
+ * Local sessions are not scoped by user and sign-out does not clear them, so
+ * an explicitly unauthenticated surface (e.g. login) must see the empty
+ * default instead of the previous user's sessions/streak/stage/theme.
+ * Callers pass [authenticated] = false only for that explicit
+ * unauthenticated state; a session restore still in flight passes true so
+ * the restore splash keeps the real state.
+ */
+fun gatedWorldState(
+    authenticated: Boolean,
+    state: NudgeyWorldState,
+): NudgeyWorldState = if (authenticated) state else NudgeyWorldState()
+
 /** Sessions per ecosystem level in Progress (`SESSIONS_PER_TREE_LEVEL`). */
 private const val SESSIONS_PER_ECOSYSTEM_LEVEL = 20
 
