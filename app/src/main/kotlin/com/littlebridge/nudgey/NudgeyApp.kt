@@ -36,6 +36,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -126,6 +127,8 @@ import com.littlebridge.nudgey.core.designsystem.rememberNudgeyPosture
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyWorldState
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
@@ -143,9 +146,11 @@ import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.domain.content.MaintenanceRepository
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
 import com.littlebridge.nudgey.core.domain.focus.BreakType
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
@@ -193,6 +198,8 @@ import com.littlebridge.nudgey.ui.FeatureDiagnosticsDialog
 import com.littlebridge.nudgey.widget.TideWidgetProvider
 import com.littlebridge.nudgey.widget.TideWidgetSnapshot
 import com.littlebridge.nudgey.widget.TideWidgetStore
+import com.littlebridge.nudgey.world.ecosystemStageOrdinal
+import com.littlebridge.nudgey.world.worldStateFor
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -320,6 +327,46 @@ fun NudgeyApp(
         }
     }
     val currentRetryHealth = rememberUpdatedState(retryHealth)
+
+    // World-presence signals, collected once at the app root. These were
+    // previously collected inside MainScaffold (for Home/widget use) and are
+    // hoisted here so the root CompositionLocalProvider below can publish
+    // them as LocalNudgeyWorldState to the whole tree; MainScaffold receives
+    // the same values as parameters. Sessions come from the same repository
+    // flow ProgressViewModel reads — no new data-layer queries.
+    val focusRepository = koinInject<FocusRepository>()
+    val focusClock = koinInject<FocusSessionClock>()
+    val dispatchers = koinInject<AppDispatchers>()
+    val completedFocusSessions by remember(focusRepository) {
+        focusRepository.observeCompletedSessions()
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val focusTodayEpochDay = focusClock.localEpochDay()
+    var focusStats by remember {
+        mutableStateOf(FocusStatsCalculator.calculate(emptyList(), focusTodayEpochDay))
+    }
+    var bestStreakDays by remember { mutableIntStateOf(0) }
+    LaunchedEffect(completedFocusSessions, focusTodayEpochDay) {
+        val sessions = completedFocusSessions
+        val day = focusTodayEpochDay
+        val (stats, streak) = withContext(dispatchers.default) {
+            FocusStatsCalculator.calculate(sessions, day) to
+                FocusStatsCalculator.longestStreak(sessions)
+        }
+        focusStats = stats
+        bestStreakDays = streak
+    }
+    val themeController = koinInject<ThemeController>()
+    val themeChoice by themeController.choice.collectAsStateWithLifecycle()
+    val resolvedThemeId = themeChoice.resolve(isSystemInDarkTheme())
+    val worldState = remember(focusStats, completedFocusSessions.size, resolvedThemeId) {
+        worldStateFor(
+            sessionsToday = focusStats.sessionsToday,
+            sessionsThisWeek = focusStats.sessionsThisWeek,
+            streakDays = focusStats.streakDays,
+            stageOrdinal = ecosystemStageOrdinal(completedFocusSessions.size),
+            themeId = resolvedThemeId,
+        )
+    }
     val appHealth = remember(
         isOnline,
         backendDegraded,
@@ -342,6 +389,7 @@ fun NudgeyApp(
         LocalNudgeyAppHealth provides appHealth,
         LocalScreenReaderActive provides screenReaderActive,
         LocalNudgeyPosture provides posture,
+        LocalNudgeyWorldState provides worldState,
     ) {
         when (authState) {
             AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)
@@ -349,6 +397,9 @@ fun NudgeyApp(
                 onRequestGoogleIdToken = { googleSignInClient.idToken() },
             )
             is AuthState.Authenticated -> MainScaffold(
+                completedFocusSessions = completedFocusSessions,
+                focusStats = focusStats,
+                bestStreakDays = bestStreakDays,
                 initialFocusMinutes = initialFocusMinutes,
                 onInitialFocusConsumed = onInitialFocusConsumed,
             )
@@ -364,6 +415,9 @@ fun NudgeyApp(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun MainScaffold(
+    completedFocusSessions: List<CompletedFocusSession>,
+    focusStats: FocusStats,
+    bestStreakDays: Int,
     initialFocusMinutes: Int? = null,
     onInitialFocusConsumed: () -> Unit = {},
 ) {
@@ -400,7 +454,6 @@ private fun MainScaffold(
     val notificationUnreadCount = remember(notificationHistoryItems) {
         notificationHistoryItems.count { !it.read }
     }
-    val focusRepository = koinInject<FocusRepository>()
     val focusStartRequests = koinInject<FocusStartRequests>()
     val appGateRepository = koinInject<AppGateRepository>()
     val appGateMonitor = koinInject<AppGateMonitorControl>()
@@ -423,32 +476,15 @@ private fun MainScaffold(
     val userDataManager = koinInject<UserDataManager>()
     val exportManager = koinInject<ExportManager>()
     val accountLifecycle = koinInject<AccountLifecycleManager>()
-    val focusClock = koinInject<FocusSessionClock>()
     val focusSystemController = koinInject<FocusSystemController>()
     val focusSessionManager = koinInject<FocusSessionManager>()
     val breakSessionManager = koinInject<BreakSessionManager>()
     val contentRepository = koinInject<ActivityContentRepository>()
     val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
     val staticContentRepository = koinInject<StaticContentRepository>()
-    val completedFocusSessions by remember(focusRepository) {
-        focusRepository.observeCompletedSessions()
-    }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val focusTodayEpochDay = focusClock.localEpochDay()
+    // focusStats / bestStreakDays / completedFocusSessions are hoisted to
+    // NudgeyApp (world-presence root) and received as parameters above.
     val dispatchers = koinInject<AppDispatchers>()
-    var focusStats by remember {
-        mutableStateOf(FocusStatsCalculator.calculate(emptyList(), focusTodayEpochDay))
-    }
-    var bestStreakDays by remember { mutableIntStateOf(0) }
-    LaunchedEffect(completedFocusSessions, focusTodayEpochDay) {
-        val sessions = completedFocusSessions
-        val day = focusTodayEpochDay
-        val (stats, streak) = withContext(dispatchers.default) {
-            FocusStatsCalculator.calculate(sessions, day) to
-                FocusStatsCalculator.longestStreak(sessions)
-        }
-        focusStats = stats
-        bestStreakDays = streak
-    }
     var dndAccessGranted by remember {
         mutableStateOf(focusSystemController.canSilenceNotifications())
     }
