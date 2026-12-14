@@ -161,6 +161,7 @@ import com.littlebridge.nudgey.core.domain.content.RemoteQuote
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusPreset
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
+import com.littlebridge.nudgey.core.domain.progress.PendingGrowthStore
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.feature.focus.resources.Res as FocusRes
 import com.littlebridge.nudgey.feature.focus.resources.focus_forest_bg
@@ -447,9 +448,13 @@ fun FocusScreen(
     // id and consumed ids survive recreation, so rotation, reopening the screen
     // or returning from the background never replays the bloom or its haptic.
     val celebration = rememberNudgeyCelebrationState()
+    val pendingGrowthStore = koinInject<PendingGrowthStore>()
     LaunchedEffect(state.phase, state.completedSession?.id) {
         val sessionId = state.completedSession?.id ?: return@LaunchedEffect
         if (state.phase == FocusPhase.COMPLETED) {
+            // Plant this completed session for the next Progress visit. This
+            // only records a local pending flag — it must never navigate.
+            pendingGrowthStore.markPending(sessionId)
             celebration.trigger(
                 NudgeyCelebrationEvent(
                     id = "focus-completed-$sessionId",

@@ -71,6 +71,8 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.progress.EcosystemCelebrationStore
+import com.littlebridge.nudgey.core.domain.progress.PendingGrowthStore
+import com.littlebridge.nudgey.core.domain.progress.shouldPlayArrival
 import com.littlebridge.nudgey.localization.*
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -107,8 +109,12 @@ fun ProgressScreen(
     // the world, hero and week stay in place while the analytics below change.
     val ecosystemScrollState = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
     val celebrationStore = koinInject<EcosystemCelebrationStore>()
+    val pendingGrowthStore = koinInject<PendingGrowthStore>()
     var showFieldNotes by rememberSaveable { mutableStateOf(false) }
     var celebrationStage by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Session whose pending arrival already played on this screen, so a
+    // re-marked or re-entered session cannot replay the arrival here.
+    var arrivalCelebratedSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val reduceMotion = rememberReduceMotion()
@@ -136,12 +142,25 @@ fun ProgressScreen(
 
     LaunchedEffect(Unit) { viewModel.refresh() }
     LaunchedEffect(state.loaded, state.overview.treeStage, variant) {
-        if (variant == null || !state.loaded) return@LaunchedEffect
+        if (!state.loaded) return@LaunchedEffect
+        // Consume a Focus completion planted since the last visit before any
+        // variant gate: plain themes have no celebration dialog, but the
+        // pending flag must still clear on this visit instead of lingering
+        // (and firing stale if the theme later changes). Consumption is
+        // silent here; whether it plays is decided below/next to the stage
+        // celebration so the existing adoption and reset guards still apply.
+        val pendingSessionId = pendingGrowthStore.consumePending()
+        val playArrival = shouldPlayArrival(pendingSessionId, arrivalCelebratedSessionId)
+        if (playArrival) {
+            arrivalCelebratedSessionId = pendingSessionId
+        }
+        if (variant == null) return@LaunchedEffect
         val currentStage = state.overview.treeStage.ordinal
         val lastCelebrated = celebrationStore.lastCelebratedStage()
         if (lastCelebrated == null) {
             // Existing users adopting this screen must not be celebrated
-            // retroactively; new users start at stage zero.
+            // retroactively; new users start at stage zero. A pending arrival
+            // is consumed above but stays silent under this same guard.
             celebrationStore.setLastCelebratedStage(currentStage)
         } else {
             val earned = newlyEarnedEcosystemStage(lastCelebrated, currentStage)
@@ -152,6 +171,13 @@ fun ProgressScreen(
                 // The history was wiped or reset; re-earning this stage later
                 // must be allowed to celebrate again.
                 celebrationStore.setLastCelebratedStage(currentStage)
+            } else if (playArrival) {
+                // A Focus session completed since the last visit plants itself
+                // now, through the same celebration block below. Recording the
+                // current stage (unchanged) keeps a later visit from treating
+                // this stage as newly earned.
+                celebrationStore.setLastCelebratedStage(currentStage)
+                celebrationStage = currentStage
             }
         }
     }
