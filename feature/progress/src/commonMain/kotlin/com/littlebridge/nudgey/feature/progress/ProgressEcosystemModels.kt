@@ -45,6 +45,27 @@ internal fun sessionsUntilNextStage(sessions: Int, target: Int): Int =
 internal fun newlyEarnedEcosystemStage(lastCelebrated: Int?, current: Int): Int? =
     if (lastCelebrated != null && current > lastCelebrated) current else null
 
+/**
+ * The growth word for a stage transition, one per [ProgressTreeStage] stage
+ * in order. Kept 1:1 with the stage ordinals so the text twin in
+ * `growthAnnouncement` can derive the previous → current stage transition
+ * from the earned stage alone.
+ */
+internal enum class AnnouncementVerb(val stageOrdinal: Int) {
+    PLANTED(0),
+    GROWN(1),
+    FLOURISHED(2),
+    BLOOMED(3),
+    ROOTED(4),
+}
+
+/**
+ * Pure stage-ordinal → [AnnouncementVerb] mapping; out-of-range ordinals
+ * clamp to the first/last verb instead of failing.
+ */
+internal fun growthAnnouncementVerb(stageOrdinal: Int): AnnouncementVerb =
+    AnnouncementVerb.entries[stageOrdinal.coerceIn(AnnouncementVerb.entries.indices)]
+
 internal fun ecosystemStageDescriptionRes(
     variant: EcosystemVariant,
     stage: ProgressTreeStage,

@@ -44,10 +44,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -370,9 +373,24 @@ fun ProgressScreen(
         null -> Unit
     }
 
+    // Growth-moment text twin: announced politely while the celebration dialog
+    // below (the visible twin) is on screen. Screen-reader-only (alpha 0) —
+    // the dialog already presents the moment visually, so a visible duplicate
+    // behind its scrim would be noise. Keep this announcement self-contained.
     val celebrateStage = celebrationStage
     val ecosystem = variant
     if (celebrateStage != null && ecosystem != null) {
+        Text(
+            text = growthAnnouncement(
+                stageOrdinal = celebrateStage,
+                sessionsThisWeek = state.goals.weeklyCurrent,
+                weeklyTarget = state.goals.weeklyTarget,
+            ),
+            modifier = Modifier
+                .testTag("progress_growth_announcement")
+                .alpha(0f)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
         EcosystemStageCelebration(
             variant = ecosystem,
             stageOrdinal = celebrateStage,

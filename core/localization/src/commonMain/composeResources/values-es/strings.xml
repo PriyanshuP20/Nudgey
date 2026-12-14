@@ -928,6 +928,7 @@
     <string name="progress_ecosystem_field_notes_hint">Toca una vista para ver los detalles.</string>
     <string name="progress_ecosystem_new_stage_title">Tu mundo se transformó</string>
     <string name="progress_ecosystem_new_stage_body">%1$s ahora forma parte de tu mundo.</string>
+    <string name="progress_growth_announcement">%1$s · %2$d de %3$d sesiones</string>
     <string name="progress_ecosystem_continue">Continuar</string>
     <string name="progress_subtitle">Pequeños pasos. Una versión más tranquila y luminosa de ti.</string>
     <string name="progress_range_this_week">Esta semana</string>

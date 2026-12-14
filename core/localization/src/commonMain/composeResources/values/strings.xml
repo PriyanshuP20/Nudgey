@@ -1016,6 +1016,7 @@
     <string name="progress_ecosystem_field_notes_hint">Tap a view to see the details.</string>
     <string name="progress_ecosystem_new_stage_title">Your world transformed</string>
     <string name="progress_ecosystem_new_stage_body">%1$s is now part of your world.</string>
+    <string name="progress_growth_announcement">%1$s · %2$d of %3$d sessions</string>
     <string name="progress_ecosystem_continue">Continue</string>
     <string name="progress_range_this_week">This Week</string>
     <string name="progress_calm_weekly_summary">This week, growing gently at your pace.</string>

@@ -280,6 +280,31 @@ internal fun progressTreeStageLabelRes(
     }
 }
 
+/**
+ * Text twin for a growth moment, e.g. "Seedling → Growing · 2 of 3 sessions".
+ * The first stage has no previous stage, so it announces its label alone.
+ * Session counts follow the weekly frame: [sessionsThisWeek] is clamped into
+ * 0..[weeklyTarget].
+ */
+@Composable
+internal fun growthAnnouncement(
+    stageOrdinal: Int,
+    sessionsThisWeek: Int,
+    weeklyTarget: Int,
+): String {
+    val verb = growthAnnouncementVerb(stageOrdinal)
+    val current = ProgressTreeStage.entries[verb.stageOrdinal]
+    val previous = ProgressTreeStage.entries.getOrNull(verb.stageOrdinal - 1)
+    val transition = if (previous == null) {
+        progressTreeStageLabel(current)
+    } else {
+        "${progressTreeStageLabel(previous)} → ${progressTreeStageLabel(current)}"
+    }
+    val target = weeklyTarget.coerceAtLeast(0)
+    val sessions = sessionsThisWeek.coerceIn(0, target)
+    return stringResource(Res.string.progress_growth_announcement, transition, sessions, target)
+}
+
 @Composable
 internal fun progressGoalCategoryLabel(kind: GoalCategoryKind): String = when (kind) {
     GoalCategoryKind.FOCUS -> stringResource(Res.string.progress_category_focus)

@@ -928,6 +928,7 @@
     <string name="progress_ecosystem_field_notes_hint">विवरण देखने के लिए किसी व्यू पर टैप करें।</string>
     <string name="progress_ecosystem_new_stage_title">आपकी दुनिया बदल गई</string>
     <string name="progress_ecosystem_new_stage_body">%1$s अब आपकी दुनिया का हिस्सा है।</string>
+    <string name="progress_growth_announcement">%1$s · %3$d में से %2$d सत्र</string>
     <string name="progress_ecosystem_continue">जारी रखें</string>
     <string name="progress_subtitle">छोटे कदम। एक शांत, उज्ज्वल आप।</string>
     <string name="progress_range_this_week">इस हफ़्ते</string>
