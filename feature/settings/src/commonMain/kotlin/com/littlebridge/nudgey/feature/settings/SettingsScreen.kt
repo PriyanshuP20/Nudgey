@@ -336,7 +336,7 @@ private fun SettingsContent(
     // The static entry graph is rebuilt only when a dynamic flag changes;
     // query filtering still runs on each query change.
     val openRowRef = rememberUpdatedState(openRow)
-    val searchEntries = remember { listOf(
+    val searchEntries = remember(state.isGuest) { listOf(
         SettingsSearchEntry(
             id = "appearance",
             titleRes = Res.string.settings_appearance,
@@ -417,8 +417,13 @@ private fun SettingsContent(
         ),
         SettingsSearchEntry(
             id = "logout",
-            titleRes = Res.string.settings_log_out,
-            synonyms = "log out sign out leave account",
+            titleRes = if (state.isGuest) Res.string.settings_guest_delete_local
+            else Res.string.settings_log_out,
+            synonyms = if (state.isGuest) {
+                "delete local data remove guest progress erase device log out sign out"
+            } else {
+                "log out sign out leave account"
+            },
             action = { openRowRef.value("logout") },
         ),
         SettingsSearchEntry(
@@ -2516,12 +2521,23 @@ private fun SettingsAccountSection(
         if (state.authEnabled) {
             SettingsDivider()
             SettingsRow(
-                title = stringResource(Res.string.settings_log_out),
-                subtitle = stringResource(Res.string.settings_log_out_desc),
+                // A guest has no server session to end: this removes the
+                // local guest data (the dialog still offers account creation
+                // first), so label it as such instead of a plain "Log out"
+                // that contradicts the Sign in row right above it.
+                title = stringResource(
+                    if (state.isGuest) Res.string.settings_guest_delete_local
+                    else Res.string.settings_log_out,
+                ),
+                subtitle = stringResource(
+                    if (state.isGuest) Res.string.settings_guest_delete_local_desc
+                    else Res.string.settings_log_out_desc,
+                ),
                 onClick = onLogOutRequest,
                 leading = {
                     SettingsIconTile(
-                        icon = Icons.Outlined.Logout,
+                        icon = if (state.isGuest) Icons.Outlined.DeleteForever
+                        else Icons.Outlined.Logout,
                         tint = nudgeySemanticColors().coral,
                         container = palette.danger.copy(alpha = 0.16f),
                     )

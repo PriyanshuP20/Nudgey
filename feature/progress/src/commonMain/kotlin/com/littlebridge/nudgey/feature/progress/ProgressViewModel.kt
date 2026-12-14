@@ -29,7 +29,6 @@ private const val SESSIONS_PER_TREE_LEVEL = 20
 private const val ASSUMED_SESSION_MINUTES = 25
 private const val STREAK_GOAL_MONTHLY = 7
 private const val STREAK_GOAL_DAILY_WEEKLY = 3
-private const val HISTORY_MONTHS = 6
 private const val REFRESH_FEEDBACK_MILLIS = 450L
 
 internal class ProgressViewModel(
@@ -293,48 +292,21 @@ internal class ProgressViewModel(
             }
         }
 
-        fun focusChart(end: Long, mode: FocusChartMode): List<ChartPoint> = when (mode) {
-            FocusChartMode.DAILY -> (6 downTo 0).map { offset ->
-                val day = end - offset
+        fun focusChart(span: DateSpan, mode: FocusChartMode): List<ChartPoint> =
+            focusChartBuckets(span, mode).map { bucket ->
                 ChartPoint(
-                    label = ChartLabel.Weekday(ProgressDates.dayOfWeekMondayZero(day)),
-                    minutes = minutesIn(DateSpan(day, day)),
-                    sessions = sessionsIn(DateSpan(day, day)).size,
+                    label = when (mode) {
+                        FocusChartMode.DAILY ->
+                            ChartLabel.Weekday(ProgressDates.dayOfWeekMondayZero(bucket.start))
+
+                        FocusChartMode.WEEKLY -> ChartLabel.Date(bucket.start)
+                        FocusChartMode.MONTHLY ->
+                            ChartLabel.Month(ProgressDates.monthStart(bucket.start).month)
+                    },
+                    minutes = minutesIn(bucket),
+                    sessions = sessionsIn(bucket).size,
                 )
             }
-            FocusChartMode.WEEKLY -> {
-                val endWeek = ProgressDates.startOfWeek(end)
-                (5 downTo 0).map { offset ->
-                    val start = endWeek - offset * 7
-                    ChartPoint(
-                        label = ChartLabel.Date(start),
-                        minutes = minutesIn(DateSpan(start, start + 6)),
-                        sessions = sessionsIn(DateSpan(start, start + 6)).size,
-                    )
-                }
-            }
-            FocusChartMode.MONTHLY -> {
-                val endMonth = ProgressDates.monthStart(end)
-                (HISTORY_MONTHS - 1 downTo 0).map { offset ->
-                    val month = ProgressDates.shiftMonth(endMonth, -offset)
-                    ChartPoint(
-                        label = ChartLabel.Month(month.month),
-                        minutes = minutesIn(
-                            DateSpan(
-                                ProgressDates.monthStart(month),
-                                ProgressDates.monthEnd(month),
-                            ),
-                        ),
-                        sessions = sessionsIn(
-                            DateSpan(
-                                ProgressDates.monthStart(month),
-                                ProgressDates.monthEnd(month),
-                            ),
-                        ).size,
-                    )
-                }
-            }
-        }
 
         fun goalPeriod(range: GoalListRange, today: Long): GoalPeriod {
             val weekStart = ProgressDates.startOfWeek(today)
@@ -555,8 +527,8 @@ internal class ProgressViewModel(
                     if (resolved.data.days == 0) 0 else currentMinutes / resolved.data.days,
                     if (resolved.previous.days == 0) 0 else previousMinutes / resolved.previous.days,
                 ),
-                chart = focusChart(resolved.data.end, state.focusChartMode),
-                chartRange = focusChartRange(resolved.data.end, state.focusChartMode),
+                chart = focusChart(resolved.data, state.focusChartMode),
+                chartRange = resolved.data,
                 breakdown = breakdown(currentSessions),
                 bestFocusStartHour = bestFocus?.first,
                 bestFocusEndHour = bestFocus?.second,
@@ -629,21 +601,6 @@ internal class ProgressViewModel(
                     ProgressDates.monthStart(previousMonth),
                     ProgressDates.monthEnd(previousMonth),
                 ),
-            )
-        }
-    }
-
-    private fun focusChartRange(end: Long, mode: FocusChartMode): DateSpan = when (mode) {
-        FocusChartMode.DAILY -> DateSpan(end - 6, end)
-        FocusChartMode.WEEKLY -> {
-            val endWeek = ProgressDates.startOfWeek(end)
-            DateSpan(endWeek - 5 * 7, endWeek + 6)
-        }
-        FocusChartMode.MONTHLY -> {
-            val start = ProgressDates.shiftMonth(ProgressDates.monthStart(end), -(HISTORY_MONTHS - 1))
-            DateSpan(
-                ProgressDates.monthStart(start),
-                ProgressDates.monthEnd(ProgressDates.monthStart(end)),
             )
         }
     }
@@ -829,5 +786,34 @@ internal fun gardenProgressFor(totalSessions: Int): GardenProgress {
         GardenProgress(level = completedLevels, sessions = SESSIONS_PER_TREE_LEVEL)
     } else {
         GardenProgress(level = completedLevels + 1, sessions = remainder)
+    }
+}
+
+/**
+ * Buckets the selected date range for the Field Notes focus chart. Buckets
+ * tile the span exactly — clipped at its edges — so the chart never shows
+ * days outside the range chosen in the page selector (HF-130-4).
+ */
+internal fun focusChartBuckets(span: DateSpan, mode: FocusChartMode): List<DateSpan> = when (mode) {
+    FocusChartMode.DAILY -> (span.start..span.end).map { DateSpan(it, it) }
+    FocusChartMode.WEEKLY -> buildList {
+        var cursor = span.start
+        while (cursor <= span.end) {
+            val weekStart = ProgressDates.startOfWeek(cursor)
+            val end = minOf(weekStart + 6, span.end)
+            add(DateSpan(maxOf(weekStart, span.start), end))
+            cursor = end + 1
+        }
+    }
+
+    FocusChartMode.MONTHLY -> buildList {
+        var cursor = span.start
+        while (cursor <= span.end) {
+            val month = ProgressDates.monthStart(cursor)
+            val monthEnd = ProgressDates.monthEnd(month)
+            val end = minOf(monthEnd, span.end)
+            add(DateSpan(maxOf(ProgressDates.monthStart(month), span.start), end))
+            cursor = end + 1
+        }
     }
 }

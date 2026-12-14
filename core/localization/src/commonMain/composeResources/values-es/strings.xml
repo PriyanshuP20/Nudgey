@@ -207,7 +207,7 @@
     <string name="home_greeting_afternoon">Buenas tardes</string>
     <string name="home_greeting_evening">Buenas noches</string>
     <string name="home_greeting_night">Buenas noches</string>
-    <string name="home_start_break">COMIENZA TU DESCANSO</string>
+    <string name="home_start_break">COMIENZA TU ENFOQUE</string>
     <string name="home_hero_title">Recupera %1$d minutos.</string>
     <string name="home_hero_body">Aléjate del feed. Haz algo que se sienta bien sin pantalla.</string>
     <string name="home_start_focus">Empezar enfoque</string>
@@ -1472,6 +1472,8 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="settings_sign_in_desc">Guarda tu progreso de invitado</string>
     <string name="settings_guest_logout_title">¿Cerrar sesión de invitado?</string>
     <string name="settings_guest_logout_body">Al cerrar sesión se borrará tu progreso de invitado de este dispositivo. Crea una cuenta para conservarlo.</string>
+    <string name="settings_guest_delete_local">Eliminar datos locales</string>
+    <string name="settings_guest_delete_local_desc">Elimina tu progreso de invitado de este dispositivo</string>
     <string name="settings_guest_logout_create">Crear cuenta</string>
     <string name="settings_guest_logout_confirm">Cerrar sesión igualmente</string>
     <string name="auth_guest_upgrade_title">Conserva tu progreso.</string>

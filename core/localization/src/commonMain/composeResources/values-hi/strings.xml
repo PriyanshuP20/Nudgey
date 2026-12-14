@@ -207,7 +207,7 @@
     <string name="home_greeting_afternoon">नमस्कार</string>
     <string name="home_greeting_evening">शुभ संध्या</string>
     <string name="home_greeting_night">शुभ रात्री</string>
-    <string name="home_start_break">अपना ब्रेक शुरू करें</string>
+    <string name="home_start_break">अपना फोकस शुरू करें</string>
     <string name="home_hero_title">%1$d मिनट वापस पाएँ।</string>
     <string name="home_hero_body">फ़ीड से दूर हटें। ऑफ़लाइन कुछ ऐसा करें जो अच्छा लगे।</string>
     <string name="home_start_focus">फ़ोकस शुरू करें</string>
@@ -1472,6 +1472,8 @@
     <string name="settings_sign_in_desc">अपनी अतिथि प्रगति सहेजें</string>
     <string name="settings_guest_logout_title">अतिथि से लॉग आउट करें?</string>
     <string name="settings_guest_logout_body">लॉग आउट करने पर इस डिवाइस से आपकी अतिथि प्रगति हट जाएगी। इसे बनाए रखने के लिए खाता बनाएँ।</string>
+    <string name="settings_guest_delete_local">स्थानीय डेटा हटाएँ</string>
+    <string name="settings_guest_delete_local_desc">इस डिवाइस से अपनी अतिथि प्रगति हटाएँ</string>
     <string name="settings_guest_logout_create">खाता बनाएँ</string>
     <string name="settings_guest_logout_confirm">फिर भी लॉग आउट करें</string>
     <string name="auth_guest_upgrade_title">अपनी प्रगति बनाए रखें।</string>

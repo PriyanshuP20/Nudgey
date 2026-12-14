@@ -332,6 +332,9 @@ fun NotificationsScreen(
                                                 null
                                             },
                                             isActionAvailable = isActionAvailable,
+                                            // In the two-pane layout the arrow only
+                                            // selects the detail pane, like the card.
+                                            arrowOpensDestination = false,
                                             onOpen = { notification ->
                                                 onSelectedNotificationChange(notification.id)
                                                 viewModel.setRead(notification.id, true)
@@ -453,11 +456,15 @@ fun NotificationsScreen(
                                             null
                                         },
                                         isActionAvailable = isActionAvailable,
+                                        arrowOpensDestination = true,
                                         onOpen = viewModel::openNotification,
                                         // A stale reminder must not execute its
                                         // old destination when the user taps View.
+                                        // Opening the detail marks the item read,
+                                        // matching the wide two-pane selection.
                                         onViewDetail = { notification ->
                                             detailNotificationId = notification.id
+                                            viewModel.setRead(notification.id, true)
                                         },
                                         onAction = viewModel::performAction,
                                         onDismissAction = viewModel::dismissAction,
@@ -882,6 +889,7 @@ private fun NotificationFeed(
     backdrop: Backdrop,
     permissionBanner: (@Composable () -> Unit)?,
     isActionAvailable: (NotificationAction) -> Boolean,
+    arrowOpensDestination: Boolean,
     onOpen: (AppNotification) -> Unit,
     onViewDetail: (AppNotification) -> Unit,
     onAction: (AppNotification) -> Unit,
@@ -940,6 +948,7 @@ private fun NotificationFeed(
                             backdrop = backdrop,
                             selectedId = selectedId,
                             isActionAvailable = isActionAvailable,
+                            arrowOpensDestination = arrowOpensDestination,
                             onOpen = onOpen,
                             onViewDetail = onViewDetail,
                             onAction = onAction,
@@ -957,6 +966,7 @@ private fun NotificationFeed(
                         backdrop = backdrop,
                         selectedId = selectedId,
                         isActionAvailable = isActionAvailable,
+                        arrowOpensDestination = arrowOpensDestination,
                         onOpen = onOpen,
                         onViewDetail = onViewDetail,
                         onAction = onAction,
@@ -976,6 +986,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
     backdrop: Backdrop,
     selectedId: String?,
     isActionAvailable: (NotificationAction) -> Boolean,
+    arrowOpensDestination: Boolean,
     onOpen: (AppNotification) -> Unit,
     onViewDetail: (AppNotification) -> Unit,
     onAction: (AppNotification) -> Unit,
@@ -991,6 +1002,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
             selected = notification.id == selectedId,
             permissionGranted = state.permissionGranted,
             actionAvailable = isActionAvailable(notification.action),
+            arrowOpensDestination = arrowOpensDestination,
             modifier = Modifier.animateItem(),
             onOpen = { onOpen(notification) },
             onViewDetail = { onViewDetail(notification) },
@@ -1281,6 +1293,7 @@ private fun NotificationCard(
     selected: Boolean = false,
     permissionGranted: Boolean,
     actionAvailable: Boolean,
+    arrowOpensDestination: Boolean,
     modifier: Modifier = Modifier,
     onOpen: () -> Unit,
     onViewDetail: () -> Unit,
@@ -1318,12 +1331,17 @@ private fun NotificationCard(
         if (notification.read) Res.string.notifications_mark_unread else Res.string.notifications_mark_read,
     )
     val deleteLabel = stringResource(Res.string.notifications_delete)
-    val cardActionLabel = if (resolved.isStale) {
-        stringResource(
-            Res.string.notifications_action_for,
-            stringResource(Res.string.notifications_view_details),
-            notification.title,
-        )
+    val viewDetailsLabel = stringResource(
+        Res.string.notifications_action_for,
+        stringResource(Res.string.notifications_view_details),
+        notification.title,
+    )
+    // The arrow only earns its "Open" label when it really runs the
+    // destination (compact layout); in the wide two-pane layout it merely
+    // selects the detail pane, exactly like the card, so it is labelled
+    // "View details" there. Stale reminders never open either way.
+    val cardActionLabel = if (resolved.isStale || !arrowOpensDestination) {
+        viewDetailsLabel
     } else {
         stringResource(Res.string.notifications_card_action, notification.title)
     }
@@ -1429,11 +1447,16 @@ private fun NotificationCard(
                         shadowColor = Color.Black.copy(alpha = 0.16f),
                         border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
                     )
+                    // Tapping the card opens its detail (the wide detail pane,
+                    // or the compact detail dialog); only the trailing arrow
+                    // is the explicit "open" that runs the destination. This
+                    // matches the two-pane model instead of navigating away
+                    // the moment a row is tapped.
                     .clickable(
                         interactionSource = interactionSource,
                         indication = LocalIndication.current,
-                        onClickLabel = cardActionLabel,
-                        onClick = if (resolved.isStale) onViewDetail else onOpen,
+                        onClickLabel = viewDetailsLabel,
+                        onClick = onViewDetail,
                     )
                     .nudgeyFocusRing(cardShape)
                     .semantics {
@@ -1530,10 +1553,12 @@ private fun NotificationCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    // The card itself is the action; the arrow is vertically
-                    // centred against the text block and adds no empty row.
+                    // The arrow is the explicit open in the compact layout; in
+                    // the wide two-pane layout it selects the detail pane,
+                    // like the card. Vertically centred against the text
+                    // block, it adds no empty row.
                     IconButton(
-                        onClick = if (resolved.isStale) onViewDetail else onOpen,
+                        onClick = if (resolved.isStale || !arrowOpensDestination) onViewDetail else onOpen,
                         modifier = Modifier
                             .size(40.dp)
                             .nudgeyFocusRing(CircleShape)
