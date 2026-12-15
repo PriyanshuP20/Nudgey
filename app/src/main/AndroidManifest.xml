@@ -129,6 +129,12 @@
                 android:value="app_limits_monitor" />
         </service>
 
+        <!-- Fullscreen 3D garden; launched only from Progress/Garden entries. -->
+        <activity
+            android:name="com.littlebridge.nudgey.feature.progress.garden.Grove3DActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+
         <activity
             android:name=".appgate.AppGateOverlayActivity"
             android:excludeFromRecents="true"
