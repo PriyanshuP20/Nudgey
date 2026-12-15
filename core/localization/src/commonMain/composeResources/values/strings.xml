@@ -1026,6 +1026,9 @@
     <string name="progress_calm_streak_growing">Growing gently</string>
     <string name="progress_calm_common_time">Your own rhythm</string>
     <string name="progress_calm_active_days_desc">Showing up, in your own way.</string>
+    <string name="progress_stone_garden_title">Stepping-stone garden</string>
+    <string name="progress_stone_garden_subtitle">Tap a stone to revisit that day.</string>
+    <string name="progress_stone_milestone">Milestone stone</string>
     <string name="progress_range_last_week">Last Week</string>
     <string name="progress_range_this_month">This Month</string>
     <string name="progress_range_last_month">Last Month</string>
@@ -1230,6 +1233,7 @@
     <string name="progress_goal_detail_title">Goal details</string>
     <string name="progress_chart_week">W%1$d</string>
     <plurals name="progress_days"><item quantity="one">1 day</item><item quantity="other">%1$d days</item></plurals>
+    <plurals name="progress_sessions_count"><item quantity="one">%1$d session</item><item quantity="other">%1$d sessions</item></plurals>
     <string name="progress_insight_same_time">The same focus time as before</string>
     <string name="progress_insight_same_time_body">Compared with the previous period. Keep going.</string>
     <string name="progress_goal_decrease">Decrease daily goal</string>

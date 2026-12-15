@@ -171,9 +171,8 @@ internal fun ProgressStreakTab(
                     )
                 }
                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                ProgressStreakCalendarCard(
-                    data = streak.calendar,
-                    currentStreak = streak.currentStreak,
+                StreakCalendarOrGarden(
+                    streak = streak,
                     showStreakNumbers = showStreakNumbers,
                     canGoNext = canGoNext,
                     isCurrentMonth = state.calendarMonth == state.currentMonth,
@@ -226,9 +225,8 @@ internal fun ProgressStreakTab(
             )
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-        ProgressStreakCalendarCard(
-            data = streak.calendar,
-            currentStreak = streak.currentStreak,
+        StreakCalendarOrGarden(
+            streak = streak,
             showStreakNumbers = showStreakNumbers,
             canGoNext = canGoNext,
             isCurrentMonth = state.calendarMonth == state.currentMonth,
@@ -257,6 +255,52 @@ internal fun ProgressStreakTab(
         ProgressQuoteCard(
             title = stringResource(Res.string.progress_quote_streak_title),
             body = stringResource(Res.string.progress_quote_streak_body),
+        )
+    }
+}
+
+/**
+ * Ecosystem themes replace the streak calendar with the Stone Garden;
+ * plain themes keep the existing calendar card untouched. Calm gating is
+ * preserved either way via [showStreakNumbers]: the garden shows no
+ * numeric streak count (and no session counts) in Calm mode.
+ */
+@Composable
+private fun StreakCalendarOrGarden(
+    streak: StreakData,
+    showStreakNumbers: Boolean,
+    canGoNext: Boolean,
+    isCurrentMonth: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onToday: () -> Unit,
+    onMonthClick: () -> Unit,
+) {
+    if (ecosystemVariantFor(nudgeyTheme().id) != null) {
+        StoneGarden(
+            data = streak.calendar,
+            summaries = streak.daySummaries,
+            milestoneDays = streak.milestoneStoneDays,
+            currentStreak = streak.currentStreak,
+            showStreakNumbers = showStreakNumbers,
+            canGoNext = canGoNext,
+            isCurrentMonth = isCurrentMonth,
+            onPrevious = onPrevious,
+            onNext = onNext,
+            onToday = onToday,
+            onMonthClick = onMonthClick,
+        )
+    } else {
+        ProgressStreakCalendarCard(
+            data = streak.calendar,
+            currentStreak = streak.currentStreak,
+            showStreakNumbers = showStreakNumbers,
+            canGoNext = canGoNext,
+            isCurrentMonth = isCurrentMonth,
+            onPrevious = onPrevious,
+            onNext = onNext,
+            onToday = onToday,
+            onMonthClick = onMonthClick,
         )
     }
 }

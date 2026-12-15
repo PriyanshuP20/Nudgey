@@ -239,16 +239,25 @@ private fun FocusChartCard(
                 )
             }
             Spacer(modifier = Modifier.height(13.dp))
-            ProgressBarChart(
-                bars = bars,
-                axisLabels = listOf(
-                    progressDuration(axisMax),
-                    progressDuration(axisMax / 2),
-                    progressDuration(0),
-                ),
-                empty = empty,
-                emptyText = stringResource(Res.string.progress_chart_empty),
-            )
+            // Ecosystem themes replace the bars with Scrub-the-Tide;
+            // plain themes keep the existing bar chart untouched.
+            if (ecosystemVariantFor(nudgeyTheme().id) != null) {
+                TideChart(
+                    points = state.focus.chart,
+                    emptyText = stringResource(Res.string.progress_chart_empty),
+                )
+            } else {
+                ProgressBarChart(
+                    bars = bars,
+                    axisLabels = listOf(
+                        progressDuration(axisMax),
+                        progressDuration(axisMax / 2),
+                        progressDuration(0),
+                    ),
+                    empty = empty,
+                    emptyText = stringResource(Res.string.progress_chart_empty),
+                )
+            }
         }
     }
 }

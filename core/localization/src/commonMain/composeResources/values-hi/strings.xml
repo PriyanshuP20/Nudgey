@@ -939,6 +939,9 @@
     <string name="progress_calm_streak_growing">शांति से बढ़ते हुए</string>
     <string name="progress_calm_common_time">आपकी अपनी लय</string>
     <string name="progress_calm_active_days_desc">अपने तरीके से उपस्थित रहना।</string>
+    <string name="progress_stone_garden_title">पगडंडी पत्थरों का बगीचा</string>
+    <string name="progress_stone_garden_subtitle">उस दिन को फिर से देखने के लिए पत्थर छुएँ।</string>
+    <string name="progress_stone_milestone">माइलस्टोन पत्थर</string>
     <string name="progress_range_last_week">पिछला हफ़्ता</string>
     <string name="progress_range_this_month">इस महीने</string>
     <string name="progress_range_last_month">पिछला महीना</string>
@@ -1143,6 +1146,7 @@
     <string name="progress_goal_detail_title">लक्ष्य विवरण</string>
     <string name="progress_chart_week">स%1$d</string>
     <plurals name="progress_days"><item quantity="one">1 दिन</item><item quantity="other">%1$d दिन</item></plurals>
+    <plurals name="progress_sessions_count"><item quantity="one">%1$d सत्र</item><item quantity="other">%1$d सत्र</item></plurals>
     <string name="progress_insight_same_time">पहले जितना ही फ़ोकस समय</string>
     <string name="progress_insight_same_time_body">पिछली अवधि की तुलना में। ऐसे ही जारी रखें।</string>
     <string name="progress_goal_decrease">दैनिक लक्ष्य घटाएँ</string>

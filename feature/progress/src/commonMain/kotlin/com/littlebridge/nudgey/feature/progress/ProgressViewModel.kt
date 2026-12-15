@@ -8,6 +8,7 @@ import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusReflection
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
@@ -50,6 +51,7 @@ internal class ProgressViewModel(
     // ahead of newer ones. Acquisition is FIFO, matching the order of calls.
     private val recomputeMutex = Mutex()
     private var sessions: List<CompletedFocusSession> = emptyList()
+    private var journalReflections: List<FocusReflection> = emptyList()
     private var activitySessions: List<CompletedActivitySession> = emptyList()
     private var dailyGoal = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS
     private var sessionsLoaded = false
@@ -68,6 +70,22 @@ internal class ProgressViewModel(
         viewModelScope.launch {
             activityStore.observeCompletedSessions().collect { completed ->
                 activitySessions = completed
+                recompute()
+            }
+        }
+        viewModelScope.launch {
+            // Journal reflections feed the Stone Garden day summaries; the
+            // flow is already maintained by FocusRepository for the journal.
+            focusRepository.observeJournal().collect { entries ->
+                journalReflections = entries.map { entry ->
+                    FocusReflection(
+                        sessionId = entry.sessionId,
+                        intention = entry.intention,
+                        energy = entry.energy,
+                        mood = entry.mood,
+                        tag = entry.tag,
+                    )
+                }
                 recompute()
             }
         }
@@ -207,6 +225,7 @@ internal class ProgressViewModel(
             state = _uiState.value,
             today = dayProvider.currentEpochDay(),
             sessions = sessions,
+            journalReflections = journalReflections,
             activitySessions = activitySessions,
             dailyGoal = dailyGoal,
             dailyMood = dailyMood,
@@ -237,6 +256,7 @@ internal class ProgressViewModel(
         val state = input.state
         val today = input.today
         val sessions = input.sessions
+        val journalReflections = input.journalReflections
         val activitySessions = input.activitySessions
         val dailyGoal = input.dailyGoal
         val dailyMood = input.dailyMood
@@ -462,6 +482,24 @@ internal class ProgressViewModel(
         val treeLevel = garden.level
         val bestFocus = bestFocusWindow(currentSessions)
         val calendar = buildCalendar(state.calendarMonth, completedDays, today)
+        // Stone Garden aggregates for the visible month, from the sessions
+        // and journal reflections already loaded above. Only today's mood
+        // is carried in state, so only today's stone can show one.
+        val sessionsByDay = sessions.groupBy { it.completedEpochDay }
+        val reflectionsBySession = journalReflections.associateBy { it.sessionId }
+        val daySummaries = calendar.days.associate { cell ->
+            val daySessions = sessionsByDay[cell.epochDay].orEmpty()
+            cell.epochDay to stoneSummary(
+                day = cell.epochDay,
+                sessions = daySessions,
+                mood = if (cell.epochDay == today) dailyMood else null,
+                reflections = daySessions.mapNotNull { reflectionsBySession[it.id] },
+            )
+        }
+        val milestoneStoneDays = stageUpDays(sessions) + streakMilestoneDays(
+            completedDays,
+            milestoneData().map { it.first }.toSet(),
+        )
         val goalPeriod = goalPeriod(state.goalListRange, today)
         val weekStart = ProgressDates.startOfWeek(today)
         val weekSpan = DateSpan(weekStart, weekStart + 6)
@@ -553,6 +591,8 @@ internal class ProgressViewModel(
                 rangeDays = resolved.data.days,
                 calendar = calendar,
                 milestones = milestones(longestStreak),
+                daySummaries = daySummaries,
+                milestoneStoneDays = milestoneStoneDays,
             ),
             goals = goalsData(resolved, currentSessions, currentGoalDays, currentStreak, goalPeriod),
             loaded = input.sessionsLoaded && input.preferencesLoaded,
@@ -742,6 +782,7 @@ internal class ProgressViewModel(
         val state: ProgressUiState,
         val today: Long,
         val sessions: List<CompletedFocusSession>,
+        val journalReflections: List<FocusReflection>,
         val activitySessions: List<CompletedActivitySession>,
         val dailyGoal: Int,
         val dailyMood: DailyMood?,

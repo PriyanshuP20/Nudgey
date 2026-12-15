@@ -15,7 +15,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,8 +50,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -60,6 +64,8 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,9 +79,11 @@ import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.localization.*
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import kotlin.math.floor
+import kotlin.math.max
 
 internal data class ProgressBarData(
     val label: String,
@@ -456,6 +464,384 @@ private fun ProgressChartTable(
                 )
             }
         }
+    }
+}
+
+/**
+ * Scrub-the-Tide: the ecosystem replacement for the weekly bars. Water
+ * columns stand on a wave baseline, a horizontal drag (or tap) lifts the
+ * selected column while the wave line follows it through the draw scope,
+ * and a tooltip card narrates the selected day. Every column also carries
+ * slider semantics, reusing the bar chart's pattern. Under reduced motion
+ * the drag is replaced by tappable column buttons with visible values.
+ * No ambient clock is read, so scrubbing never recomposes from a frame.
+ */
+@Composable
+internal fun TideChart(
+    points: List<ChartPoint>,
+    emptyText: String,
+    modifier: Modifier = Modifier,
+) {
+    val fontScale = LocalDensity.current.fontScale
+    val chartHeight = progressChartHeight(fontScale)
+    val haptics = rememberNudgeyHaptics()
+    val reduceMotion = rememberReduceMotion()
+    val semantic = nudgeySemanticColors()
+    var selectedIndex by remember(points) { mutableIntStateOf(-1) }
+    var showTable by remember { mutableStateOf(false) }
+
+    fun select(index: Int) {
+        if (points.isEmpty() || index == selectedIndex) return
+        selectedIndex = index
+        haptics.perform(NudgeyHaptic.SELECTION)
+    }
+
+    val maxMinutes = points.maxOfOrNull { it.minutes } ?: 0
+    val axisMax = max(60, ((maxMinutes + 29) / 30) * 30)
+    val empty = points.all { it.minutes <= 0 }
+    val labels = points.map { progressChartLabel(it.label) }
+    val valueLabels = points.map { progressDuration(it.minutes) }
+    val sessionLabels = points.map {
+        pluralStringResource(Res.plurals.progress_sessions_count, it.sessions, it.sessions)
+    }
+    val descriptions = points.indices.map { index ->
+        labels[index] + " · " + valueLabels[index] + " · " + sessionLabels[index]
+    }
+    val fractions = points.map { point ->
+        if (axisMax == 0) 0f else point.minutes.toFloat() / axisMax
+    }
+    val tables = points.indices.map { index ->
+        ProgressBarData(
+            label = labels[index],
+            valueLabel = valueLabels[index],
+            fraction = fractions[index],
+            description = descriptions[index],
+        )
+    }
+    val displayIndex = when {
+        points.isEmpty() -> -1
+        selectedIndex in points.indices -> selectedIndex
+        else -> points.lastIndex
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = { showTable = !showTable },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("progress_chart_table_toggle"),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (showTable) Res.string.progress_chart_hide_table
+                        else Res.string.progress_chart_view_table,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = semantic.textMuted,
+                )
+            }
+        }
+        AnimatedContent(
+            targetState = showTable,
+            transitionSpec = {
+                val duration = motionDuration(NudgeyMotion.Standard, reduceMotion)
+                (fadeIn(tween(duration)) + expandVertically(
+                    tween(duration),
+                    expandFrom = Alignment.Top,
+                )) togetherWith (fadeOut(tween(duration)) + shrinkVertically(
+                    tween(duration),
+                    shrinkTowards = Alignment.Top,
+                ))
+            },
+            label = "tideChartTableToggle",
+        ) { table ->
+            if (table) {
+                ProgressChartTable(
+                    bars = tables,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("progress_chart_table"),
+                )
+            } else {
+                // Time always flows left to right, even in an RTL locale.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (displayIndex in points.indices) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(NudgeyRadius.PillShape)
+                                    .background(semantic.background.copy(alpha = 0.94f))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    .testTag("progress_tide_tooltip"),
+                            ) {
+                                Text(
+                                    text = descriptions[displayIndex],
+                                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                    color = semantic.lime,
+                                    maxLines = 1,
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+                        }
+                        if (reduceMotion) {
+                            TideReducedMotionColumns(
+                                points = points,
+                                labels = labels,
+                                valueLabels = valueLabels,
+                                descriptions = descriptions,
+                                fractions = fractions,
+                                selectedIndex = displayIndex,
+                                onSelect = ::select,
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(chartHeight)
+                                    .testTag("progress_tide_chart")
+                                    .pointerInput(points) {
+                                        detectHorizontalDragGestures(
+                                            onDragStart = { offset ->
+                                                select(
+                                                    scrubIndexFor(offset.x, size.width.toFloat(), points.size),
+                                                )
+                                            },
+                                            onHorizontalDrag = { change, _ ->
+                                                select(
+                                                    scrubIndexFor(
+                                                        change.position.x,
+                                                        size.width.toFloat(),
+                                                        points.size,
+                                                    ),
+                                                )
+                                            },
+                                        )
+                                    }
+                                    .pointerInput(points) {
+                                        detectTapGestures { offset ->
+                                            select(
+                                                scrubIndexFor(offset.x, size.width.toFloat(), points.size),
+                                            )
+                                        }
+                                    },
+                            ) {
+                                val columnColor = semantic.teal.copy(alpha = 0.85f)
+                                val selectedColor = semantic.lime
+                                val waveColor = semantic.lime.copy(alpha = 0.55f)
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    drawTide(
+                                        fractions = fractions,
+                                        selectedIndex = displayIndex,
+                                        columnColor = columnColor,
+                                        selectedColor = selectedColor,
+                                        waveColor = waveColor,
+                                    )
+                                }
+                                // Per-day slider semantics over the plot; the
+                                // boxes carry no pointer input, so drags and
+                                // taps still reach the container above.
+                                Row(modifier = Modifier.fillMaxSize()) {
+                                    points.indices.forEach { index ->
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                                .testTag("progress_tide_column_${labels[index]}")
+                                                .semantics {
+                                                    contentDescription = descriptions[index]
+                                                    progressBarRangeInfo = ProgressBarRangeInfo(
+                                                        fractions[index].coerceIn(0f, 1f),
+                                                        0f..1f,
+                                                    )
+                                                    selected = index == displayIndex
+                                                },
+                                        )
+                                    }
+                                }
+                                if (empty && points.isNotEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(semantic.background.copy(alpha = 0.38f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = emptyText,
+                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                            color = semantic.textMuted,
+                                            modifier = Modifier.padding(horizontal = NudgeySpacing.Small),
+                                        )
+                                    }
+                                }
+                            }
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                labels.forEach { label ->
+                                    Text(
+                                        text = label,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(top = NudgeySpacing.XSmall),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                        color = semantic.textMuted,
+                                        maxLines = 1,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    )
+                                }
+                            }
+                        }
+                        if (points.isEmpty()) {
+                            Text(
+                                text = emptyText,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                color = semantic.textMuted,
+                                modifier = Modifier.padding(vertical = NudgeySpacing.Small),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TideReducedMotionColumns(
+    points: List<ChartPoint>,
+    labels: List<String>,
+    valueLabels: List<String>,
+    descriptions: List<String>,
+    fractions: List<Float>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val semantic = nudgeySemanticColors()
+    Row(modifier = Modifier.fillMaxWidth()) {
+        points.indices.forEach { index ->
+            val isSelected = index == selectedIndex
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("progress_tide_column_${labels[index]}")
+                    .clip(RoundedCornerShape(NudgeyRadius.Medium))
+                    .clickable(role = Role.Button) { onSelect(index) }
+                    .semantics {
+                        contentDescription = descriptions[index]
+                        progressBarRangeInfo = ProgressBarRangeInfo(
+                            fractions[index].coerceIn(0f, 1f),
+                            0f..1f,
+                        )
+                        selected = isSelected
+                    }
+                    .padding(horizontal = 2.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = valueLabels[index],
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = if (isSelected) semantic.lime else semantic.textMuted,
+                    maxLines = 1,
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(vertical = 4.dp)
+                        .width(14.dp)
+                        .height(48.dp),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(fractions[index].coerceIn(0f, 1f))
+                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                            .background(
+                                if (isSelected) semantic.lime
+                                else semantic.teal.copy(alpha = 0.85f),
+                            ),
+                    )
+                }
+                Text(
+                    text = labels[index],
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = semantic.textMuted,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawTide(
+    fractions: List<Float>,
+    selectedIndex: Int,
+    columnColor: androidx.compose.ui.graphics.Color,
+    selectedColor: androidx.compose.ui.graphics.Color,
+    waveColor: androidx.compose.ui.graphics.Color,
+) {
+    if (fractions.isEmpty() || size.width <= 0f) return
+    val baselineY = size.height - 4.dp.toPx()
+    val plotTop = 10.dp.toPx()
+    val plotHeight = (baselineY - plotTop).coerceAtLeast(0f)
+    val slot = size.width / fractions.size
+    val columnWidth = (slot * 0.55f).coerceAtLeast(2.dp.toPx())
+    val centers = FloatArray(fractions.size)
+    val tops = FloatArray(fractions.size)
+
+    fractions.forEachIndexed { index, fraction ->
+        val centerX = slot * (index + 0.5f)
+        val lift = if (index == selectedIndex) 1.12f else 1f
+        val height = (plotHeight * fraction.coerceIn(0f, 1f) * lift)
+            .coerceAtLeast(if (fraction > 0f) 3.dp.toPx() else 2.dp.toPx())
+        val topY = (baselineY - height).coerceAtLeast(plotTop)
+        centers[index] = centerX
+        tops[index] = topY
+        drawRoundRect(
+            color = if (index == selectedIndex) selectedColor else columnColor,
+            topLeft = Offset(centerX - columnWidth / 2f, topY),
+            size = Size(columnWidth, baselineY - topY),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(columnWidth / 2f),
+        )
+    }
+
+    // Wave baseline the columns stand on.
+    val baseline = Path().apply {
+        moveTo(0f, baselineY)
+        val steps = max(4, fractions.size * 4)
+        for (step in 1..steps) {
+            val x = size.width * step / steps
+            val y = baselineY - kotlin.math.sin(step * 1.7f) * 2.dp.toPx()
+            lineTo(x, y)
+        }
+    }
+    drawPath(baseline, color = waveColor, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+
+    // Tide line through the column tops; it lifts with the selected column.
+    if (fractions.size > 1) {
+        val wave = Path().apply {
+            moveTo(centers[0], tops[0])
+            for (index in 1 until fractions.lastIndex) {
+                val midX = (centers[index] + centers[index + 1]) / 2f
+                val midY = (tops[index] + tops[index + 1]) / 2f
+                quadraticTo(centers[index], tops[index], midX, midY)
+            }
+            lineTo(centers[fractions.lastIndex], tops[fractions.lastIndex])
+        }
+        drawPath(wave, color = waveColor, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+    }
+
+    if (selectedIndex in fractions.indices) {
+        val center = Offset(centers[selectedIndex], tops[selectedIndex])
+        drawCircle(color = selectedColor, radius = 5.dp.toPx(), center = center)
+        drawCircle(
+            color = selectedColor.copy(alpha = 0.45f),
+            radius = 9.dp.toPx(),
+            center = center,
+            style = Stroke(width = 1.5.dp.toPx()),
+        )
     }
 }
 
