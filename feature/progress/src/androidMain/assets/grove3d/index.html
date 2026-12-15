@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<!--
+  Nudgey 3D Garden scene (Progress immersive garden).
+  Three.js r128 (MIT, bundled three.min.js) — no network at runtime.
+
+  Tree generation math (dichotomous growBranch, 6-sector tapered bark
+  segments, leaf-card texture approach) is adapted from viridia/sapling
+  (https://github.com/viridia/sapling) by Raph Levien, used under the
+  Apache License 2.0 — see sapling-LICENSE.txt alongside this file.
+  Changes from upstream: TypeScript/Prando/monopodial path and the
+  property-editor removed; plain-JS port with mulberry32 seeded RNG,
+  per-stage/per-world parameter presets interpolated by continuous
+  growth g, merged leaf cards (no InstancedMesh), and vertex-shader
+  wind sway. Scene framing/bridge patterns follow the proven spike.
+
+  Kotlin bridge (window.Grove3D):
+    setGrowth(stage, within, presence)  — g = stage + within, clamped 0..4.999
+    setWorld("grove" | "reef" | "ember")
+    setReducedMotion(bool)
+    setOverlay({ worldName, stageText })  — DOM overlay bars (#garden-*)
+  Back button (#garden-back) calls window.Grove3DClose when present.
+  Readiness: page sets window.__groveReady = true and invokes
+  window.Grove3DReady (if defined) after the first successful render.
+  On WebGL/init failure readiness is never signalled; the host times
+  out (2.5s) and falls back to the Canvas hero.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nudgey Garden</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: transparent;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  canvas { display: block; position: fixed; inset: 0; z-index: 0; }
+
+  /* DOM overlay bars (Task 0 gate: DOM_OVERLAY_FALLBACK — Compose
+     overlays do not composite over this WebView on the target device,
+     so the top/bottom bars live in-page and are driven by the bridge). */
+  .garden-bar {
+    position: fixed; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center;
+    pointer-events: none; color: #ffffff;
+  }
+  #garden-top-bar {
+    top: 0;
+    gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px calc(12px + env(safe-area-inset-left, 0px));
+  }
+  #garden-bottom-bar {
+    bottom: 0;
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+  }
+  #garden-back {
+    pointer-events: auto;
+    flex: 0 0 auto;
+    width: 48px; height: 48px; min-width: 48px; min-height: 48px;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin: 0; padding: 0;
+    border: 0; border-radius: 24px; cursor: pointer;
+    background: rgba(8, 20, 12, 0.42);
+    color: #ffffff;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #garden-back:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+  #garden-back svg { display: block; }
+  #garden-world-name {
+    font-size: 17px; font-weight: 600; letter-spacing: 0.01em;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #garden-stage-text {
+    font-size: 14px; font-weight: 500;
+    background: rgba(8, 20, 12, 0.42);
+    padding: 7px 12px; border-radius: 999px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    max-width: 100%;
+  }
+  #garden-stage-text:empty { display: none; }
+</style>
+</head>
+<body>
+<header class="garden-bar" id="garden-top-bar">
+  <button id="garden-back" type="button" aria-label="Back">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+      <path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <span id="garden-world-name">Grove</span>
+</header>
+<footer class="garden-bar" id="garden-bottom-bar">
+  <span id="garden-stage-text" aria-live="polite"></span>
+</footer>
+
+<script src="three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ------------------------------------------------------------------
+  // DOM overlay (in-page bars; driven by Kotlin via setOverlay)
+  // ------------------------------------------------------------------
+  var worldNameEl = document.getElementById('garden-world-name');
+  var stageTextEl = document.getElementById('garden-stage-text');
+  var backButtonEl = document.getElementById('garden-back');
+  var overlayHasWorldName = false;
+  if (backButtonEl) {
+    backButtonEl.addEventListener('click', function () {
+      if (window.Grove3DClose) window.Grove3DClose();
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Seeded RNG (mulberry32) — Sapling uses Prando seeded from trunk seed.
+  // ------------------------------------------------------------------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randRange(rand, range) {
+    return range[0] + rand() * (range[1] - range[0]);
+  }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // ------------------------------------------------------------------
+  // Stage presets (Sapling parameter sets per stage) + per-world mods.
+  // Fields: trunkLength, trunkRadius, taper, levels, branchLength,
+  // branchAngle, leafFan, leafScale. Numeric fields lerp by continuous g.
+  // ------------------------------------------------------------------
+  var BASE_STAGES = [
+    { trunkLength: 1.8, trunkRadius: 0.15, taper: 0.22, levels: 2, branchLength: 1.17, branchAngle: 0.38, leafFan: 7,  leafScale: 0.62 },
+    { trunkLength: 2.4, trunkRadius: 0.20, taper: 0.16, levels: 3, branchLength: 1.14, branchAngle: 0.44, leafFan: 8,  leafScale: 0.78 },
+    { trunkLength: 3.2, trunkRadius: 0.24, taper: 0.13, levels: 4, branchLength: 1.12, branchAngle: 0.50, leafFan: 9,  leafScale: 0.82 },
+    { trunkLength: 3.3, trunkRadius: 0.29, taper: 0.11, levels: 5, branchLength: 0.98, branchAngle: 0.54, leafFan: 11, leafScale: 0.94 },
+    { trunkLength: 3.45, trunkRadius: 0.33, taper: 0.10, levels: 5, branchLength: 0.90, branchAngle: 0.58, leafFan: 13, leafScale: 0.98 }
+  ];
+  var WORLD_STAGE_MODS = {
+    // Reef: shorter trunk, wider coral spread, thicker tips.
+    reef:  { trunkLength: 0.80, trunkRadius: 1.00, taper: 1.30, branchLength: 0.85, branchAngle: 1.28, leafFan: 1.00, leafScale: 0.90 },
+    // Ember: taller, slightly narrower, sparser/smaller leaves.
+    ember: { trunkLength: 1.12, trunkRadius: 0.95, taper: 0.75, branchLength: 1.06, branchAngle: 0.90, leafFan: 0.80, leafScale: 0.85 },
+    grove: { trunkLength: 1.00, trunkRadius: 1.00, taper: 1.00, branchLength: 1.00, branchAngle: 1.00, leafFan: 1.00, leafScale: 1.00 }
+  };
+  var STAGE_FIELDS = ['trunkLength', 'trunkRadius', 'taper', 'levels', 'branchLength', 'branchAngle', 'leafFan', 'leafScale'];
+
+  function stagePresetsFor(worldKey) {
+    var mod = WORLD_STAGE_MODS[worldKey] || WORLD_STAGE_MODS.grove;
+    return BASE_STAGES.map(function (b) {
+      return {
+        trunkLength: b.trunkLength * mod.trunkLength,
+        trunkRadius: b.trunkRadius * mod.trunkRadius,
+        taper: clamp(b.taper * mod.taper, 0.02, 0.9),
+        levels: b.levels,
+        branchLength: b.branchLength * mod.branchLength,
+        branchAngle: b.branchAngle * mod.branchAngle,
+        leafFan: Math.max(1, Math.round(b.leafFan * mod.leafFan)),
+        leafScale: b.leafScale * mod.leafScale
+      };
+    });
+  }
+
+  function paramsForG(worldKey, g) {
+    var stages = stagePresetsFor(worldKey);
+    var gg = clamp(g, 0, 4.999);
+    var i = Math.floor(gg);
+    var f = gg - i;
+    var a = stages[i];
+    var b = stages[Math.min(i + 1, stages.length - 1)];
+    var out = {};
+    for (var k = 0; k < STAGE_FIELDS.length; k++) {
+      var field = STAGE_FIELDS[k];
+      out[field] = lerp(a[field], b[field], f);
+    }
+    out.levels = clamp(Math.round(out.levels), 2, 5);
+    out.leafFan = Math.max(1, Math.round(out.leafFan));
+    return out;
+  }
+
+  // ------------------------------------------------------------------
+  // World presets: seed offset, bark/ground/leaf colors, particles.
+  // ------------------------------------------------------------------
+  var WORLD_DEFAULT_NAMES = { grove: 'Grove', reef: 'Reef', ember: 'Emberlands' };
+  var WORLD_PRESETS = {
+    grove: {
+      seedOffset: 0,
+      barkColor: 0x6b4a2b, groundColor: 0x0e4423,
+      leafInner: '#6fce5e', leafOuter: '#2e7d32', leafEmissive: 0x14351c,
+      leafTints: [0xd8ffd0, 0xbfe8a8, 0xeaffd8, 0xa8d88a],
+      bloomTint: [1.5, 0.70, 0.95],
+      hemiSky: 0xcfffd0, hemiGround: 0x0b2e16, hemiIntensity: 0.9,
+      sunColor: 0xfff2c8, sunIntensity: 1.15, rimColor: 0x9be7ff, rimIntensity: 0.35,
+      particle: { mode: 'fireflies', color: 0xffdf8a, size: 0.15, opacity: 0.95, additive: true }
+    },
+    reef: {
+      seedOffset: 101,
+      barkColor: 0xb45a41, groundColor: 0x14504a,
+      leafInner: '#5fe3b3', leafOuter: '#1d9473', leafEmissive: 0x0f352a,
+      leafTints: [0xc8fff2, 0xa8ffd8, 0xffd8e8, 0xe8fff8],
+      bloomTint: [1.5, 0.75, 1.05],
+      hemiSky: 0xbdf3ff, hemiGround: 0x0b3038, hemiIntensity: 0.95,
+      sunColor: 0xd8fbff, sunIntensity: 1.05, rimColor: 0xffc9a3, rimIntensity: 0.4,
+      particle: { mode: 'bubbles', color: 0xbfefff, size: 0.10, opacity: 0.55, additive: false }
+    },
+    ember: {
+      seedOffset: 202,
+      barkColor: 0x2b211c, groundColor: 0x0a0705,
+      leafInner: '#ffc46b', leafOuter: '#d6501a', leafEmissive: 0x3a1c07,
+      leafTints: [0xffe0b8, 0xffc890, 0xff9a70, 0xfff0d0],
+      bloomTint: [1.5, 1.15, 0.55],
+      hemiSky: 0xffd9b0, hemiGround: 0x1c100a, hemiIntensity: 0.75,
+      sunColor: 0xffb36b, sunIntensity: 1.2, rimColor: 0xff7847, rimIntensity: 0.5,
+      particle: { mode: 'embers', color: 0xff9a3c, size: 0.12, opacity: 0.95, additive: true }
+    }
+  };
+
+  function worldPreset(worldKey) {
+    return WORLD_PRESETS[worldKey] || WORLD_PRESETS.grove;
+  }
+  function cssColor(hex) {
+    return '#' + ('000000' + (hex >>> 0).toString(16)).slice(-6);
+  }
+
+  // ------------------------------------------------------------------
+  // Leaf texture: simplified port of Sapling genLeafShape/genLeafTexture.
+  // Single leaf outline (bezier half-leaf mirrored), lateral inner->outer
+  // gradient fill, dark edge stroke, midrib/stem stroked in bark color.
+  // ------------------------------------------------------------------
+  // Leaf sprite geometry (shared by all worlds; only colors differ).
+  // Bounds (in UV space) mirror Sapling calcLeafBounds: card UVs are
+  // remapped to the drawn leaf's bounding box so the leaf fills the card.
+  var leafSprite = null;
+  function buildLeafSprite() {
+    if (leafSprite) return leafSprite;
+    // Leaf spline segment in leaf space (x = half-width, y = axial from base).
+    // Sapling defaults scaled to the 128px canvas: length 92, baseWidth .27,
+    // baseTaper 0, tipWidth .20, tipTaper .41.
+    var len = 92;
+    var seg = {
+      x0: 0, y0: 0,
+      x1: len * 0.27, y1: 0,
+      x2: len * 0.20, y2: len * (1 - 0.41),
+      x3: 0, y3: len
+    };
+    var segments = divideLeafSegment(seg, 4);
+    var maxWidth = 0;
+    segments.forEach(function (s) { maxWidth = Math.max(maxWidth, s.x0, s.x1, s.x2, s.x3); });
+    var cx = 64, baseY = 118;
+    // Sample the bezier outline (both halves) for canvas-space bounds.
+    var minCX = Infinity, maxCX = -Infinity, minCY = Infinity, maxCY = -Infinity;
+    function sample(x, y) {
+      var px = cx + x, py = baseY - y;
+      if (px < minCX) minCX = px;
+      if (px > maxCX) maxCX = px;
+      if (py < minCY) minCY = py;
+      if (py > maxCY) maxCY = py;
+    }
+    segments.forEach(function (s) {
+      for (var i = 0; i <= 16; i++) {
+        var t = i / 16, u = 1 - t;
+        var x = s.x0 * u * u * u + s.x1 * 3 * t * u * u + s.x2 * 3 * t * t * u + s.x3 * t * t * t;
+        var y = s.y0 * u * u * u + s.y1 * 3 * t * u * u + s.y2 * 3 * t * t * u + s.y3 * t * t * t;
+        sample(x, y);
+        sample(-x, y);
+      }
+    });
+    leafSprite = {
+      segments: segments, maxWidth: maxWidth, cx: cx, baseY: baseY, len: len,
+      // v0 = base row (larger canvasY), v1 = tip row; flipY=true textures.
+      uv: { u0: minCX / 128, u1: maxCX / 128, v0: (128 - maxCY) / 128, v1: (128 - minCY) / 128 }
+    };
+    return leafSprite;
+  }
+
+  function makeLeafTexture(worldKey) {
+    var preset = worldPreset(worldKey);
+    var canvas = document.createElement('canvas');
+    canvas.width = 128; canvas.height = 128;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, 128, 128);
+
+    var sprite = buildLeafSprite();
+    var segments = sprite.segments;
+    var maxWidth = sprite.maxWidth;
+    var len = sprite.len;
+    var cx = sprite.cx, baseY = sprite.baseY;
+    function px(x, y) { return [cx + x, baseY - y]; }
+
+    // Lateral gradient: outer -> inner (center) -> outer (Sapling lateral mode).
+    var grad = ctx.createLinearGradient(cx - maxWidth * 0.6, 0, cx + maxWidth * 0.6, 0);
+    grad.addColorStop(0, preset.leafOuter);
+    grad.addColorStop(0.5, preset.leafInner);
+    grad.addColorStop(1, preset.leafOuter);
+
+    ctx.beginPath();
+    var p0 = px(segments[0].x0, segments[0].y0);
+    ctx.moveTo(p0[0], p0[1]);
+    segments.forEach(function (s) {
+      var a = px(s.x1, s.y1), b = px(s.x2, s.y2), c = px(s.x3, s.y3);
+      ctx.bezierCurveTo(a[0], a[1], b[0], b[1], c[0], c[1]);
+    });
+    var reversed = segments.slice().reverse();
+    reversed.forEach(function (s) {
+      var a = px(-s.x3, s.y3), b = px(-s.x2, s.y2), c = px(-s.x1, s.y1), d = px(-s.x0, s.y0);
+      ctx.lineTo(a[0], a[1]);
+      ctx.bezierCurveTo(b[0], b[1], c[0], c[1], d[0], d[1]);
+    });
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // Midrib + stem in bark color (Sapling stemColor = trunk color).
+    ctx.beginPath();
+    ctx.moveTo(cx, baseY + 6);
+    ctx.lineTo(cx, baseY - len + 10);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = cssColor(preset.barkColor);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    var tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Port of Sapling divideSegments (de Casteljau subdivision of the
+  // cubic half-leaf segment). Serration is 0 in our preset, so the
+  // upstream addSerration pass is a no-op and is omitted.
+  function divideLeafSegment(s, numDivisions) {
+    if (numDivisions < 2) return [s];
+    var out = [];
+    var t0 = 0, t1 = 0;
+    do {
+      t0 = t1;
+      t1 += 1 / numDivisions;
+      if (t1 >= 0.99) t1 = 1;
+      var u0 = 1 - t0, u1 = 1 - t1;
+      function q(a, b, c, t) { var u = 1 - t; return a * u * u + b * 2 * t * u + c * t * t; }
+      var qxa = q(s.x0, s.x1, s.x2, t0), qxb = q(s.x0, s.x1, s.x2, t1);
+      var qxc = q(s.x1, s.x2, s.x3, t0), qxd = q(s.x1, s.x2, s.x3, t1);
+      var qya = q(s.y0, s.y1, s.y2, t0), qyb = q(s.y0, s.y1, s.y2, t1);
+      var qyc = q(s.y1, s.y2, s.y3, t0), qyd = q(s.y1, s.y2, s.y3, t1);
+      out.push({
+        x0: qxa * u0 + qxc * t0, y0: qya * u0 + qyc * t0,
+        x1: qxa * u1 + qxc * t1, y1: qya * u1 + qyc * t1,
+        x2: qxb * u0 + qxd * t0, y2: qyb * u0 + qyd * t0,
+        x3: qxb * u1 + qxd * t1, y3: qyb * u1 + qyd * t1
+      });
+    } while (t1 < 1);
+    return out;
+  }
+
+  function makeDotTexture() {
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    var ctx = cv.getContext('2d');
+    var grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.4, 'rgba(255,255,255,0.55)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(cv);
+  }
+
+  // ------------------------------------------------------------------
+  // State + bridge (defined before init render so host calls land).
+  // ------------------------------------------------------------------
+  var state = { world: 'grove', stage: 2, within: 0, presence: 0.3, reducedMotion: false };
+  var display = { g: 2.0 };
+  var growthTarget = 2.0;
+  var hasExplicitGrowth = false;
+  var clockT = 0;
+
+  // Forward declarations wired during init.
+  var rebuildFn = null;
+  var rebuildParticlesFn = null;
+  var renderOnceFn = null;
+  var startLoopFn = null;
+  var stopLoopFn = null;
+  var frameCameraFn = null;
+
+  window.Grove3D = {
+    setGrowth: function (stage, within, presence) {
+      var s = (typeof stage === 'number' && isFinite(stage)) ? stage : state.stage;
+      var w = (typeof within === 'number' && isFinite(within)) ? within : state.within;
+      var p = (typeof presence === 'number' && isFinite(presence)) ? clamp(presence, 0, 1) : state.presence;
+      state.stage = s; state.within = w;
+      var presenceChanged = Math.abs(p - state.presence) > 0.01;
+      state.presence = p;
+      var target = clamp(s + w, 0, 4.999);
+      growthTarget = target;
+      var first = !hasExplicitGrowth;
+      hasExplicitGrowth = true;
+      if (rebuildFn) {
+        if (first || state.reducedMotion) {
+          display.g = target;
+          rebuildFn();
+        }
+        // Otherwise the rAF loop eases display.g toward growthTarget and
+        // rebuilds throttled (see animate).
+      }
+      if (presenceChanged && rebuildParticlesFn) rebuildParticlesFn();
+      if (state.reducedMotion && renderOnceFn) renderOnceFn();
+    },
+    setWorld: function (world) {
+      if (!WORLD_PRESETS[world]) return;
+      if (world === state.world) return;
+      state.world = world;
+      if (worldNameEl && !overlayHasWorldName) {
+        worldNameEl.textContent = WORLD_DEFAULT_NAMES[world] || '';
+      }
+      if (rebuildFn) rebuildFn();
+      if (state.reducedMotion && renderOnceFn) renderOnceFn();
+    },
+    setReducedMotion: function (rm) {
+      state.reducedMotion = !!rm;
+      if (state.reducedMotion) {
+        if (stopLoopFn) stopLoopFn();
+        if (frameCameraFn) frameCameraFn();
+        if (renderOnceFn) renderOnceFn();
+      } else if (startLoopFn) {
+        startLoopFn();
+      }
+    },
+    setOverlay: function (overlay) {
+      if (!overlay) return;
+      if (typeof overlay.worldName === 'string') {
+        overlayHasWorldName = true;
+        if (worldNameEl) worldNameEl.textContent = overlay.worldName;
+      }
+      if (typeof overlay.stageText === 'string' && stageTextEl) {
+        stageTextEl.textContent = overlay.stageText;
+      }
+    }
+  };
+
+  // ------------------------------------------------------------------
+  // Renderer / scene init. On failure we never signal readiness.
+  // ------------------------------------------------------------------
+  try {
+    if (typeof THREE === 'undefined') throw new Error('THREE failed to load');
+
+    var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.domElement.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(renderer.domElement);
+
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    var camBase = new THREE.Vector3(4.4, 3.0, 5.4);
+    var LOOK_AT_Y = 2.2;
+
+    function frameCamera() {
+      var w = window.innerWidth, h = window.innerHeight;
+      if (!w || !h) return;
+      var aspect = w / h;
+      camera.aspect = aspect;
+      // Fit tree (half-height ~4.3 around lookAt y=2.2); portrait divides
+      // by aspect (scaled by 1/aspect) so width fits too.
+      var dist = 4.3 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      if (aspect < 1) dist = dist / Math.max(aspect, 0.4) * 0.95;
+      var dir = new THREE.Vector3(0.55, 0.30, 1).normalize();
+      camBase.copy(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, LOOK_AT_Y + 0.2, 0));
+      camera.position.copy(camBase);
+      camera.lookAt(0, LOOK_AT_Y, 0);
+      camera.updateProjectionMatrix();
+    }
+    frameCameraFn = frameCamera;
+    frameCamera();
+
+    var hemi = new THREE.HemisphereLight(0xcfffd0, 0x0b2e16, 0.9);
+    scene.add(hemi);
+    var sun = new THREE.DirectionalLight(0xfff2c8, 1.15);
+    sun.position.set(3.5, 6, 2.5);
+    scene.add(sun);
+    var rim = new THREE.DirectionalLight(0x9be7ff, 0.35);
+    rim.position.set(-4, 2, -3);
+    scene.add(rim);
+
+    var ground = new THREE.Mesh(
+      new THREE.CircleGeometry(3.8, 40),
+      new THREE.MeshLambertMaterial({ color: 0x0e4423, transparent: true, opacity: 0.85 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    // Shared wind uniforms (bark + leaf sway in the vertex shader).
+    var windTime = { value: 0 };
+    function makeWindMaterial(material, sway) {
+      var swayUniform = { value: sway };
+      material.onBeforeCompile = function (shader) {
+        shader.uniforms.uTime = windTime;
+        shader.uniforms.uSway = swayUniform;
+        shader.vertexShader = 'uniform float uTime;\nuniform float uSway;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          [
+            '#include <begin_vertex>',
+            'vec3 cellPos = floor(position * 2.0);',
+            'float worldPosHash = fract(sin(dot(cellPos.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831;',
+            'transformed.x += sin(uTime * 1.6 + worldPosHash) * uSway * pow(max(position.y, 0.0) / 4.0, 2.0);'
+          ].join('\n')
+        );
+      };
+      material.customProgramCacheKey = function () { return 'groveWind' + sway; };
+      return material;
+    }
+
+    var leafTextures = {}; // per-world cache
+    function leafTextureFor(worldKey) {
+      if (!leafTextures[worldKey]) leafTextures[worldKey] = makeLeafTexture(worldKey);
+      return leafTextures[worldKey];
+    }
+    var dotTexture = makeDotTexture();
+
+    // --------------------------------------------------------------
+    // Sapling-port generator (dichotomous path).
+    // Adapted from viridia/sapling MeshGenerator.growBranch:
+    // arc-length taper contraction, gravity flex bend, fork symmetry,
+    // 6-sector rings + endpoint caps merged into one BufferGeometry.
+    // --------------------------------------------------------------
+    var SEGMENT_LENGTH = 0.3;
+    var NUM_SECTORS = 6;
+    var AXIS_RANGE = [-0.25, 0.25];
+    var DEFLECT_RANGE = [0.85, 1.0];
+
+    function generateTree(params, seed) {
+      var rand = mulberry32(seed);
+      var positions = [];
+      var indices = [];
+      var clusters = []; // {pos, dir, level} branch endpoints for leaves
+
+      // Per-level branch stack derived from the stage preset.
+      var levelCount = params.levels;
+      var lengthRanges = [], angleRanges = [], flexByLevel = [], symmetryByLevel = [];
+      var averageBranchLength = params.trunkLength;
+      for (var l = 0; l < levelCount; l++) {
+        var medLen = params.branchLength * Math.pow(0.85, l);
+        lengthRanges.push([medLen * 0.85, medLen * 1.15]);
+        var ang = params.branchAngle * (1 + 0.06 * l);
+        angleRanges.push([ang * 0.85, ang * 1.15]);
+        flexByLevel.push(0.03 + 0.02 * l);
+        symmetryByLevel.push(rand() < (l < 2 ? 0.65 : 0.4) ? 3 : 2);
+        averageBranchLength += medLen;
+      }
+      var contractionRate = 1 / averageBranchLength;
+
+      function addRing(transform, radius) {
+        for (var i = 0; i < NUM_SECTORS; i++) {
+          var a = (i * 2 * Math.PI) / NUM_SECTORS;
+          var v = new THREE.Vector3(radius * Math.sin(a), 0, radius * Math.cos(a)).applyMatrix4(transform);
+          positions.push(v.x, v.y, v.z);
+        }
+      }
+      function addFaces(fromRing, toRing) {
+        for (var i = 0; i < NUM_SECTORS; i++) {
+          var i2 = (i + 1) % NUM_SECTORS;
+          indices.push(fromRing + i, fromRing + i2, toRing + i);
+          indices.push(fromRing + i2, toRing + i2, toRing + i);
+        }
+      }
+
+      function grow(transform, branchLength, branchRadius, branchScale, branchLevel) {
+        var position = new THREE.Vector3();
+        var forward = new THREE.Vector3();
+        var rotation = new THREE.Matrix4();
+        var tmpMatrix = new THREE.Matrix4();
+
+        var maxIterations = 100;
+        var prevRingIndex = positions.length / 3;
+        var branchRotation = Math.PI / 2;
+        var currentLength = 0;
+        branchLength *= branchScale;
+
+        addRing(transform, branchRadius);
+
+        function addSegment(length, radius) {
+          // Gravity flex: bend forward around (up x forward) by flex * len.
+          position.setFromMatrixPosition(transform);
+          rotation.extractRotation(transform);
+          forward.set(0, length, 0).applyMatrix4(rotation);
+          var up = new THREE.Vector3(0, 1, 0);
+          var normal = up.clone().cross(forward);
+          if (normal.length() > 0.01) {
+            var flex = flexByLevel[Math.max(0, branchLevel - 1)] || 0;
+            normal.normalize();
+            tmpMatrix.makeRotationAxis(normal, flex * length);
+            transform.copy(rotation).premultiply(tmpMatrix).setPosition(position);
+          }
+          transform.multiply(new THREE.Matrix4().makeTranslation(0, length, 0));
+          var ringIndex = positions.length / 3;
+          addRing(transform, radius);
+          addFaces(prevRingIndex, ringIndex);
+          prevRingIndex = ringIndex;
+          currentLength += length;
+        }
+
+        function forkChild(yAngle, xAngle, offset, length, radius, scale, level) {
+          var forkTransform = new THREE.Matrix4();
+          rotation.makeRotationY(yAngle);
+          rotation.multiply(tmpMatrix.makeRotationX(xAngle));
+          forkTransform.copy(transform);
+          forkTransform.multiply(tmpMatrix.makeTranslation(0, offset, 0));
+          forkTransform.multiply(rotation);
+          grow(forkTransform, length, radius, scale, level);
+        }
+
+        // Dichotomous growth (Sapling): walk to each fork, spawn
+        // symmetry-1 children, continue the main axis rotated.
+        var nextFork = branchLength;
+        while (branchLevel < levelCount && maxIterations > 0) {
+          maxIterations--;
+          while (currentLength < nextFork) {
+            var len = Math.min(SEGMENT_LENGTH, nextFork - currentLength);
+            branchRadius *= Math.pow(params.taper, len * contractionRate);
+            addSegment(len, branchRadius);
+          }
+          var lvl = branchLevel;
+          var branchAngle = randRange(rand, angleRanges[lvl]);
+          branchRotation += randRange(rand, AXIS_RANGE);
+          var symmetry = symmetryByLevel[lvl];
+          for (var i = 1; i < symmetry; i++) {
+            var childLength = randRange(rand, lengthRanges[lvl]);
+            forkChild(branchRotation + (i * Math.PI * 2) / symmetry, -branchAngle,
+                      0, childLength, branchRadius * 0.9, 1, lvl + 1);
+          }
+          if (symmetry > 1) {
+            rotation.makeRotationY(branchRotation * randRange(rand, DEFLECT_RANGE));
+            rotation.multiply(tmpMatrix.makeRotationX(-branchAngle));
+            transform.multiply(rotation);
+          }
+          nextFork = currentLength + randRange(rand, lengthRanges[lvl]);
+          branchLevel++;
+        }
+        while (currentLength < nextFork) {
+          var tailLen = Math.min(SEGMENT_LENGTH, nextFork - currentLength);
+          branchRadius *= Math.pow(params.taper, tailLen * contractionRate);
+          addSegment(tailLen, branchRadius);
+        }
+
+        // Endpoint cap (Sapling addBranchEnd + fan).
+        transform.multiply(tmpMatrix.makeTranslation(0, 0.1, 0));
+        var endpointIndex = positions.length / 3;
+        var endVertex = new THREE.Vector3(0, 0, 0).applyMatrix4(transform);
+        positions.push(endVertex.x, endVertex.y, endVertex.z);
+        for (var j = 0; j < NUM_SECTORS; j++) {
+          var j2 = (j + 1) % NUM_SECTORS;
+          indices.push(prevRingIndex + j, prevRingIndex + j2, endpointIndex);
+        }
+
+        // Leaf cluster anchor at the endpoint (Sapling leaf instance).
+        var endPos = new THREE.Vector3();
+        endPos.setFromMatrixPosition(transform);
+        var endRot = new THREE.Matrix4().extractRotation(transform);
+        var endDir = new THREE.Vector3(0, 1, 0).applyMatrix4(endRot).normalize();
+        clusters.push({ pos: endPos, dir: endDir, level: branchLevel });
+      }
+
+      grow(new THREE.Matrix4(), params.trunkLength, params.trunkRadius, 1, 0);
+      return { positions: positions, indices: indices, clusters: clusters };
+    }
+
+    // Leaf cards: Sapling 2x2-quad cards with a center crease (duplicate
+    // center vertices), merged into one geometry with per-leaf transforms
+    // baked into positions (leafFan cards fanned per endpoint cluster).
+    function buildLeafGeometry(clusters, params, seed, worldKey, g, uvBounds) {
+      var preset = worldPreset(worldKey);
+      var rand = mulberry32(seed + 777);
+      var posArr = [], uvArr = [], colArr = [], idxArr = [];
+      var up = new THREE.Vector3(0, 1, 0);
+      var tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE.Vector3();
+      var bloomFrac = clamp(1 - Math.abs(g - 3.2) / 1.2, 0, 1) * 0.3;
+
+      function pushLeafCard(basis, length, width, tint) {
+        var index = posArr.length / 3;
+        var rows = [0, 0.5, 1];
+        var cols = [-0.5, 0, 0, 0.5]; // center column duplicated = sharp crease
+        for (var r = 0; r < rows.length; r++) {
+          var t = rows[r];
+          for (var c = 0; c < cols.length; c++) {
+            var dx = cols[c];
+            var local = new THREE.Vector3(
+              dx * width,
+              -Math.abs(dx) * width * 0.38 - t * t * length * 0.22,
+              t * length
+            );
+            var v = local.applyMatrix4(basis);
+            posArr.push(v.x, v.y, v.z);
+            uvArr.push(
+              uvBounds.u0 + (dx + 0.5) * (uvBounds.u1 - uvBounds.u0),
+              uvBounds.v0 + t * (uvBounds.v1 - uvBounds.v0)
+            );
+            colArr.push(tint.r, tint.g, tint.b);
+          }
+        }
+        var stride = cols.length;
+        for (var z = 0; z < rows.length - 1; z++) {
+          var i2 = index + z * stride;
+          idxArr.push(i2, i2 + 1, i2 + stride);
+          idxArr.push(i2 + stride, i2 + 1, i2 + stride + 1);
+          i2 += 2;
+          idxArr.push(i2, i2 + 1, i2 + stride);
+          idxArr.push(i2 + stride, i2 + 1, i2 + stride + 1);
+        }
+      }
+
+      var fanAngle = 1.1;
+      clusters.forEach(function (cluster) {
+        for (var k = 0; k < params.leafFan; k++) {
+          var fanT = params.leafFan === 1 ? 0 : (k / (params.leafFan - 1) - 0.5);
+          var dir = cluster.dir.clone();
+          // Fan yaw around the branch direction, then droop tilt away from it.
+          var yaw = fanT * fanAngle + (rand() - 0.5) * 0.35;
+          dir.applyAxisAngle(cluster.dir, yaw);
+          tmpV.crossVectors(up, dir);
+          if (tmpV.lengthSq() < 1e-6) tmpV.set(1, 0, 0);
+          tmpV.normalize();
+          var tilt = 0.28 + (rand() - 0.5) * 0.35;
+          dir.applyAxisAngle(tmpV, tilt).normalize();
+
+          // Orthonormal basis: x = lateral, y = normal, z = axial (dir).
+          var lateral = tmpV2.crossVectors(dir, up);
+          if (lateral.lengthSq() < 1e-6) lateral.set(1, 0, 0);
+          lateral.normalize();
+          var normal = tmpV3.crossVectors(lateral, dir).normalize();
+          // Roll around the leaf axis (coherent fan progression plus
+          // jitter) so cards are not coplanar within a cluster.
+          var roll = fanT * 2.4 + (rand() - 0.5) * 0.7;
+          lateral.applyAxisAngle(dir, roll);
+          normal.applyAxisAngle(dir, roll);
+          var basis = new THREE.Matrix4().makeBasis(lateral, normal, dir);
+          basis.setPosition(cluster.pos);
+
+          var levelScale = 1 / (1 + cluster.level * 0.12);
+          var length = params.leafScale * levelScale * (0.85 + rand() * 0.4);
+          var width = length * 0.55;
+
+          var tint;
+          if (rand() < bloomFrac) {
+            tint = new THREE.Color(preset.bloomTint[0], preset.bloomTint[1], preset.bloomTint[2]);
+          } else {
+            var hex = preset.leafTints[Math.floor(rand() * preset.leafTints.length) % preset.leafTints.length];
+            tint = new THREE.Color(hex);
+            tint.multiplyScalar(0.9 + rand() * 0.2);
+          }
+          pushLeafCard(basis, length, width, tint);
+        }
+      });
+
+      var geo = new THREE.BufferGeometry();
+      geo.setIndex(idxArr);
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function buildBarkGeometry(generated) {
+      var geo = new THREE.BufferGeometry();
+      geo.setIndex(generated.indices);
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(generated.positions, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // --------------------------------------------------------------
+    // Particles: one THREE.Points; mode/look per world.
+    // --------------------------------------------------------------
+    var particles = null;
+    var particleBase = [];
+    var particleMode = 'fireflies';
+
+    function particleCount() {
+      return clamp(Math.round(10 + state.presence * 70), 1, 80);
+    }
+
+    function rebuildParticles() {
+      var preset = worldPreset(state.world);
+      particleMode = preset.particle.mode;
+      if (particles) {
+        scene.remove(particles);
+        particles.geometry.dispose();
+        particles.material.dispose();
+      }
+      var count = particleCount();
+      var rand = mulberry32(9000 + preset.seedOffset);
+      particleBase = [];
+      var pos = new Float32Array(count * 3);
+      for (var i = 0; i < count; i++) {
+        var a = rand() * Math.PI * 2, r = 1 + rand() * 3.2;
+        var base = {
+          x: Math.cos(a) * r,
+          y: particleMode === 'fireflies' ? 0.4 + rand() * 3.2 : rand() * 4.2,
+          z: Math.sin(a) * r,
+          ph: rand() * 6.2831,
+          sp: 0.4 + rand() * 0.8,
+          speed: 0.25 + rand() * 0.5
+        };
+        particleBase.push(base);
+        pos[i * 3] = base.x; pos[i * 3 + 1] = base.y; pos[i * 3 + 2] = base.z;
+      }
+      var geo = new THREE.BufferGeometry();
+      var attr = new THREE.BufferAttribute(pos, 3);
+      attr.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('position', attr);
+      var mat = new THREE.PointsMaterial({
+        size: preset.particle.size,
+        map: dotTexture,
+        color: preset.particle.color,
+        transparent: true,
+        opacity: preset.particle.opacity,
+        depthWrite: false,
+        sizeAttenuation: true,
+        blending: preset.particle.additive ? THREE.AdditiveBlending : THREE.NormalBlending
+      });
+      particles = new THREE.Points(geo, mat);
+      particles.frustumCulled = false;
+      particles.renderOrder = 2;
+      scene.add(particles);
+      updateParticles(clockT);
+    }
+    rebuildParticlesFn = rebuildParticles;
+
+    function updateParticles(t) {
+      if (!particles) return;
+      var arr = particles.geometry.attributes.position.array;
+      for (var i = 0; i < particleBase.length; i++) {
+        var b = particleBase[i];
+        var x, y, z;
+        if (particleMode === 'bubbles') {
+          // Rise + wobble, wrapping in a 4.4-unit column.
+          y = 0.2 + ((b.y + t * b.speed) % 4.4);
+          x = b.x + Math.sin(t * 1.8 + b.ph) * 0.12;
+          z = b.z + Math.cos(t * 1.5 + b.ph) * 0.12;
+        } else if (particleMode === 'embers') {
+          y = 0.15 + ((b.y + t * b.speed * 1.4) % 4.2);
+          x = b.x + Math.sin(t * 2.2 + b.ph) * 0.15;
+          z = b.z + Math.cos(t * 1.9 + b.ph) * 0.15;
+        } else {
+          // Fireflies: gentle drift around base positions.
+          var tt = t * b.sp + b.ph;
+          x = b.x + Math.sin(tt * 0.9) * 0.35;
+          y = b.y + Math.sin(tt * 1.4) * 0.22;
+          z = b.z + Math.cos(tt * 0.7) * 0.35;
+        }
+        arr[i * 3] = x; arr[i * 3 + 1] = y; arr[i * 3 + 2] = z;
+      }
+      particles.geometry.attributes.position.needsUpdate = true;
+      if (particleMode === 'embers') {
+        // Global flicker of ember size (per-point size would need a
+        // custom shader; global flicker reads the same at this scale).
+        particles.material.size = 0.12 * (0.9 + 0.15 * Math.sin(t * 11.0) + 0.1 * Math.sin(t * 23.7));
+      }
+    }
+
+    // --------------------------------------------------------------
+    // Tree rebuild (dispose previous geometries/materials).
+    // --------------------------------------------------------------
+    var treeGroup = null;
+    var lastBuiltG = -1;
+    var lastBuiltWorld = '';
+
+    function disposeObject(root) {
+      root.traverse(function (o) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          var mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach(function (m) { m.dispose(); });
+        }
+      });
+    }
+
+    function rebuild() {
+      var preset = worldPreset(state.world);
+      var seed = 200 + preset.seedOffset;
+      var params = paramsForG(state.world, display.g);
+      var t0 = performance.now();
+
+      var generated = generateTree(params, seed);
+      var barkGeo = buildBarkGeometry(generated);
+      var leafGeo = buildLeafGeometry(generated.clusters, params, seed, state.world, display.g, buildLeafSprite().uv);
+
+      var barkMat = makeWindMaterial(new THREE.MeshStandardMaterial({
+        color: preset.barkColor, roughness: 0.95, flatShading: true
+      }), 0.03);
+      var leafMat = makeWindMaterial(new THREE.MeshStandardMaterial({
+        map: leafTextureFor(state.world),
+        vertexColors: true,
+        emissive: preset.leafEmissive,
+        roughness: 0.85,
+        side: THREE.DoubleSide,
+        transparent: true,
+        alphaTest: 0.2
+      }), 0.09);
+
+      var group = new THREE.Group();
+      var bark = new THREE.Mesh(barkGeo, barkMat);
+      bark.frustumCulled = false;
+      group.add(bark);
+      var leaves = new THREE.Mesh(leafGeo, leafMat);
+      leaves.frustumCulled = false;
+      group.add(leaves);
+
+      if (treeGroup) {
+        scene.remove(treeGroup);
+        disposeObject(treeGroup);
+      }
+      treeGroup = group;
+      scene.add(treeGroup);
+
+      ground.material.color.setHex(preset.groundColor);
+      hemi.color.setHex(preset.hemiSky);
+      hemi.groundColor.setHex(preset.hemiGround);
+      hemi.intensity = preset.hemiIntensity;
+      sun.color.setHex(preset.sunColor);
+      sun.intensity = preset.sunIntensity;
+      rim.color.setHex(preset.rimColor);
+      rim.intensity = preset.rimIntensity;
+
+      lastBuiltG = display.g;
+      lastBuiltWorld = state.world;
+      var ms = performance.now() - t0;
+      console.log('[Grove3D] generate ' + ms.toFixed(1) + 'ms world=' + state.world + ' g=' + display.g.toFixed(3));
+    }
+    rebuildFn = rebuild;
+
+    // --------------------------------------------------------------
+    // Loop: rAF gated on !reducedMotion; on-demand render otherwise.
+    // --------------------------------------------------------------
+    var rafId = null;
+    var lastTs = performance.now();
+    var lastBuildAt = 0;
+
+    function renderOnce() {
+      windTime.value = clockT;
+      renderer.render(scene, camera);
+    }
+    renderOnceFn = renderOnce;
+
+    function animate() {
+      rafId = null;
+      if (state.reducedMotion) return;
+      rafId = requestAnimationFrame(animate);
+      var now = performance.now();
+      var dt = Math.min((now - lastTs) / 1000, 0.05);
+      lastTs = now;
+      clockT += dt;
+      windTime.value = clockT;
+
+      // Growth easing with throttled rebuilds during transitions.
+      var dg = growthTarget - display.g;
+      if (Math.abs(dg) > 0.004) {
+        display.g += dg * Math.min(1, dt * 3);
+        if (now - lastBuildAt > 90) {
+          lastBuildAt = now;
+          rebuild();
+        }
+      } else if (lastBuiltG !== growthTarget || lastBuiltWorld !== state.world) {
+        display.g = growthTarget;
+        rebuild();
+      }
+
+      updateParticles(clockT);
+
+      // Idle camera drift sway +/-0.2 around base (not under RM).
+      camera.position.set(
+        camBase.x + Math.sin(clockT * 0.12) * 0.2,
+        camBase.y + Math.sin(clockT * 0.09) * 0.05,
+        camBase.z
+      );
+      camera.lookAt(0, LOOK_AT_Y, 0);
+      renderer.render(scene, camera);
+    }
+
+    function startLoop() {
+      if (state.reducedMotion || rafId !== null) return;
+      if (document.hidden) return;
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(animate);
+    }
+    function stopLoop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+    startLoopFn = startLoop;
+    stopLoopFn = stopLoop;
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        lastTs = performance.now();
+        startLoop();
+      }
+    });
+
+    function onResize() {
+      var w = window.innerWidth, h = window.innerHeight;
+      if (w === 0 || h === 0) return;
+      frameCamera();
+      renderer.setSize(w, h);
+      if (state.reducedMotion) renderOnce();
+    }
+    window.addEventListener('resize', onResize);
+
+    // Boot: build, first frame, then signal readiness.
+    rebuild();
+    rebuildParticles();
+    renderOnce();
+    startLoop();
+
+    window.__groveReady = true;
+    if (typeof window.Grove3DReady === 'function') window.Grove3DReady();
+  } catch (err) {
+    console.error('[Grove3D] init failed: ' + (err && err.message ? err.message : err));
+    // Deliberately no readiness signal: host timeout falls back to hero.
+  }
+})();
+</script>
+</body>
+</html>
