@@ -1,8 +1,12 @@
 package com.littlebridge.nudgey.feature.progress.garden
 
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.feature.progress.GardenVariant
+import com.littlebridge.nudgey.feature.progress.ProgressTreeStage
+import com.littlebridge.nudgey.feature.progress.progressTreeStageLabelRes
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -95,6 +99,95 @@ class Grove3DActivityTest {
         assertEquals(GardenVariant.REEF, gardenVariantForWorld("reef"))
         assertEquals(GardenVariant.EMBER, gardenVariantForWorld("ember"))
         assertEquals(GardenVariant.GROVE, gardenVariantForWorld("nope"))
+    }
+
+    // --- Stage twin (P2): tree ordinal 0..4 over the shipped 5-stage mapping ---
+
+    @Test
+    fun twinStage2WithSessionsPointsAtImmediateNextStage3() {
+        assertEquals(
+            Grove3DStageTwin.UntilNext(stageOrdinal = 2, nextOrdinal = 3, sessionsToNext = 5),
+            resolveGrove3DStageTwin(stageOrdinal = 2, sessionsToNext = 5),
+        )
+    }
+
+    @Test
+    fun twinStage3WithSessionsPointsAtStage4NotComplete() {
+        assertEquals(
+            Grove3DStageTwin.UntilNext(stageOrdinal = 3, nextOrdinal = 4, sessionsToNext = 2),
+            resolveGrove3DStageTwin(stageOrdinal = 3, sessionsToNext = 2),
+        )
+    }
+
+    @Test
+    fun twinStage4WithSessionsIsComplete() {
+        assertEquals(
+            Grove3DStageTwin.Complete(stageOrdinal = 4),
+            resolveGrove3DStageTwin(stageOrdinal = 4, sessionsToNext = 1),
+        )
+    }
+
+    @Test
+    fun twinWithoutSessionsIsStageOnlyAtEveryOrdinal() {
+        assertEquals(Grove3DStageTwin.StageOnly(2), resolveGrove3DStageTwin(2, null))
+        assertEquals(Grove3DStageTwin.StageOnly(3), resolveGrove3DStageTwin(3, null))
+        // Terminal wording requires sessions supplied even at ordinal 4.
+        assertEquals(Grove3DStageTwin.StageOnly(4), resolveGrove3DStageTwin(4, null))
+    }
+
+    @Test
+    fun twinCoercesOrdinalsAndTreatsNegativeSessionsAsAbsent() {
+        assertEquals(Grove3DStageTwin.Complete(4), resolveGrove3DStageTwin(9, 3))
+        assertEquals(
+            Grove3DStageTwin.UntilNext(0, 1, 4),
+            resolveGrove3DStageTwin(-1, 4),
+        )
+        assertEquals(Grove3DStageTwin.StageOnly(4), resolveGrove3DStageTwin(4, -1))
+    }
+
+    @Test
+    fun worldMapsToShippedThemeIdentity() {
+        assertEquals(ThemeId.FOREST, themeIdForWorld("grove"))
+        assertEquals(ThemeId.OCEAN, themeIdForWorld("reef"))
+        assertEquals(ThemeId.FIRE, themeIdForWorld("ember"))
+        assertEquals(ThemeId.FOREST, themeIdForWorld("nope"))
+    }
+
+    @Test
+    fun shippedLabelsDistinguishBloomingFromRootedAndNextIsImmediate() {
+        // Grove + Reef: ordinal 3 (Blooming-slot) != ordinal 4 (Rooted-slot),
+        // and stage 2's "next" is ordinal 3 — never skipped to terminal.
+        for (world in listOf("grove", "reef")) {
+            val themeId = themeIdForWorld(world)
+            assertNotEquals(
+                progressTreeStageLabelRes(themeId, ProgressTreeStage.BLOOMING),
+                progressTreeStageLabelRes(themeId, ProgressTreeStage.ROOTED),
+                world,
+            )
+            val twin = resolveGrove3DStageTwin(2, 3) as Grove3DStageTwin.UntilNext
+            assertEquals(
+                progressTreeStageLabelRes(themeId, ProgressTreeStage.BLOOMING),
+                progressTreeStageLabelRes(
+                    themeId,
+                    ProgressTreeStage.entries[twin.nextOrdinal],
+                ),
+                world,
+            )
+        }
+    }
+
+    @Test
+    fun emberShippedMappingMergesBloomingAndRooted() {
+        // Shipped FIRE branch: BLOOMING and ROOTED share Everlasting — keep it.
+        assertEquals(
+            progressTreeStageLabelRes(ThemeId.FIRE, ProgressTreeStage.BLOOMING),
+            progressTreeStageLabelRes(ThemeId.FIRE, ProgressTreeStage.ROOTED),
+        )
+        // ...but the twin decision still treats ordinal 3 as non-terminal.
+        assertEquals(
+            Grove3DStageTwin.UntilNext(3, 4, 1),
+            resolveGrove3DStageTwin(3, 1),
+        )
     }
 
     @Test

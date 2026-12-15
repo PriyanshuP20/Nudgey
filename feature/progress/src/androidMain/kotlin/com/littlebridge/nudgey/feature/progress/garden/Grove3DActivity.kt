@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -18,8 +19,11 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.feature.progress.GardenVariant
+import com.littlebridge.nudgey.feature.progress.ProgressTreeStage
 import com.littlebridge.nudgey.feature.progress.gardenCopyFor
+import com.littlebridge.nudgey.feature.progress.progressTreeStageLabelRes
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.progress_ecosystem_next_remaining
 import kotlinx.coroutines.Job
@@ -160,6 +164,18 @@ class Grove3DActivity : ComponentActivity() {
                     }
                 }
 
+                override fun onRenderProcessGone(
+                    view: WebView,
+                    detail: RenderProcessGoneDetail?,
+                ): Boolean {
+                    // Renderer died (OOM/crash): destroying the WebView and
+                    // finishing guarantees the user is never trapped on a
+                    // dead renderer.
+                    view.destroy()
+                    if (!isFinishing) finish()
+                    return true
+                }
+
                 override fun shouldOverrideUrlLoading(
                     view: WebView,
                     request: WebResourceRequest?,
@@ -295,33 +311,47 @@ class Grove3DActivity : ComponentActivity() {
     }
 
     /**
-     * Resolves the DOM overlay twin text from the variant's existing
-     * garden copy. Runs off the page-load path; if resource resolution
-     * fails the page keeps its own defaults (world label, empty stage
-     * pill) rather than the activity crashing.
+     * Resolves the DOM overlay twin text. World name and terminal wording
+     * come from the variant's garden copy; stage labels come from the
+     * shipped 5-stage tree mapping ([progressTreeStageLabelRes]) indexed
+     * by the tree ordinal (the `stage` extra is a tree ordinal 0..4, not
+     * a garden-copy index). Runs off the page-load path; if resource
+     * resolution fails the page keeps its own defaults (world label,
+     * empty stage pill) rather than the activity crashing.
      */
     private fun resolveOverlayStrings() {
         val p = params
         val copy = gardenCopyFor(gardenVariantForWorld(p.world))
+        val themeId = themeIdForWorld(p.world)
+        val twin = resolveGrove3DStageTwin(p.stage, p.sessionsToNext)
         lifecycleScope.launch {
             runCatching {
                 val worldName = getString(copy.titleRes)
-                val stageIndex = p.stage.coerceIn(0, copy.stages.lastIndex)
-                val stageLabel = getString(copy.stages[stageIndex].titleRes)
-                val nextStage = copy.stages.getOrNull(stageIndex + 1)
-                val stageText = when {
-                    p.sessionsToNext != null && nextStage != null -> {
-                        val nextLabel = getString(nextStage.titleRes)
+                val stageLabel = getString(
+                    progressTreeStageLabelRes(
+                        themeId,
+                        ProgressTreeStage.entries[twin.stageOrdinal],
+                    ),
+                )
+                val stageText = when (twin) {
+                    is Grove3DStageTwin.Complete ->
+                        "$stageLabel · ${getString(copy.completeRes)}"
+                    is Grove3DStageTwin.UntilNext -> {
+                        val nextLabel = getString(
+                            progressTreeStageLabelRes(
+                                themeId,
+                                ProgressTreeStage.entries[twin.nextOrdinal],
+                            ),
+                        )
                         val remaining = getPluralString(
                             Res.plurals.progress_ecosystem_next_remaining,
-                            p.sessionsToNext,
-                            p.sessionsToNext,
+                            twin.sessionsToNext,
+                            twin.sessionsToNext,
                             nextLabel,
                         )
                         "$stageLabel · $remaining"
                     }
-                    p.sessionsToNext != null -> "$stageLabel · ${getString(copy.completeRes)}"
-                    else -> stageLabel
+                    is Grove3DStageTwin.StageOnly -> stageLabel
                 }
                 overlayWorldName = worldName
                 overlayStageText = stageText
@@ -411,6 +441,51 @@ internal fun gardenVariantForWorld(world: String): GardenVariant = when (world) 
     "reef" -> GardenVariant.REEF
     "ember" -> GardenVariant.EMBER
     else -> GardenVariant.GROVE
+}
+
+/**
+ * Theme identity whose shipped 5-stage label mapping
+ * ([progressTreeStageLabelRes]) applies to a 3D world. Grove uses the
+ * forest (else) branch; reef the ocean branch; ember the fire branch
+ * (whose shipped mapping merges Blooming/Rooted into Everlasting).
+ */
+internal fun themeIdForWorld(world: String): ThemeId = when (world) {
+    "reef" -> ThemeId.OCEAN
+    "ember" -> ThemeId.FIRE
+    else -> ThemeId.FOREST
+}
+
+/**
+ * Pure stage-twin decision for the DOM overlay. The `stage` extra is a
+ * tree ordinal 0..4 ([ProgressTreeStage]); [nextOrdinal] is always the
+ * immediate successor, and the terminal "fully grown" wording
+ * ([Complete]) is produced only at ordinal 4 with sessions supplied.
+ */
+internal sealed interface Grove3DStageTwin {
+    val stageOrdinal: Int
+
+    /** No sessions supplied: stage label alone, at any ordinal. */
+    data class StageOnly(override val stageOrdinal: Int) : Grove3DStageTwin
+
+    /** Sessions supplied below the terminal ordinal: "N sessions until &lt;next stage&gt;". */
+    data class UntilNext(
+        override val stageOrdinal: Int,
+        val nextOrdinal: Int,
+        val sessionsToNext: Int,
+    ) : Grove3DStageTwin
+
+    /** Ordinal 4 with sessions supplied: stage label plus terminal wording. */
+    data class Complete(override val stageOrdinal: Int) : Grove3DStageTwin
+}
+
+internal fun resolveGrove3DStageTwin(stageOrdinal: Int, sessionsToNext: Int?): Grove3DStageTwin {
+    val ordinal = stageOrdinal.coerceIn(0, 4)
+    val sessions = sessionsToNext?.takeIf { it >= 0 } ?: return Grove3DStageTwin.StageOnly(ordinal)
+    return if (ordinal >= 4) {
+        Grove3DStageTwin.Complete(ordinal)
+    } else {
+        Grove3DStageTwin.UntilNext(ordinal, ordinal + 1, sessions)
+    }
 }
 
 /** Double-quoted JS string literal with the characters evaluateJavascript needs escaped. */
