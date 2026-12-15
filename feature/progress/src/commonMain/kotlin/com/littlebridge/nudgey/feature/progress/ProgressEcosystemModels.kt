@@ -70,9 +70,10 @@ internal fun growthMoment(earnedStageUp: Boolean, pendingArrival: Boolean): Grow
 
 /**
  * The growth word for a stage transition, one per [ProgressTreeStage] stage
- * in order. Kept 1:1 with the stage ordinals so the text twin in
- * `growthAnnouncement` can derive the previous → current stage transition
- * from the earned stage alone.
+ * in order. Kept 1:1 with the stage ordinals. The previous → current stage
+ * transition in `growthAnnouncement` uses the true predecessor supplied by
+ * the caller (see [growthAnnouncementPreviousStageOrdinal]), not the
+ * earned stage alone.
  */
 internal enum class AnnouncementVerb(val stageOrdinal: Int) {
     PLANTED(0),
@@ -88,6 +89,24 @@ internal enum class AnnouncementVerb(val stageOrdinal: Int) {
  */
 internal fun growthAnnouncementVerb(stageOrdinal: Int): AnnouncementVerb =
     AnnouncementVerb.entries[stageOrdinal.coerceIn(AnnouncementVerb.entries.indices)]
+
+/**
+ * The true predecessor stage to announce for an earned stage: the stage
+ * the user last celebrated ([previousStageOrdinal]), which may sit more
+ * than one step behind after a multi-stage jump. Null when there is no
+ * true predecessor to announce — none supplied, out of range, or not
+ * before the (clamped) current stage — so the announcement never invents
+ * a previous stage. The single-step case is unchanged: the predecessor is
+ * exactly the last celebrated stage.
+ */
+internal fun growthAnnouncementPreviousStageOrdinal(
+    previousStageOrdinal: Int?,
+    stageOrdinal: Int,
+): Int? {
+    val current = growthAnnouncementVerb(stageOrdinal).stageOrdinal
+    val previous = previousStageOrdinal ?: return null
+    return previous.takeIf { it in ProgressTreeStage.entries.indices && it < current }
+}
 
 internal fun ecosystemStageDescriptionRes(
     variant: EcosystemVariant,

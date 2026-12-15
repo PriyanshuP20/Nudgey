@@ -2,6 +2,8 @@ package com.littlebridge.nudgey.feature.home
 
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
+import com.littlebridge.nudgey.core.designsystem.intensityShowsStreakNumbers
+import com.littlebridge.nudgey.core.designsystem.rememberIntensityMode
 
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
@@ -480,6 +482,7 @@ private fun HomeStats(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
+    val showStreakNumbers = intensityShowsStreakNumbers(rememberIntensityMode())
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Medium),
@@ -499,7 +502,11 @@ private fun HomeStats(
             icon = Icons.Outlined.LocalFireDepartment,
             tint = WarmAmber,
             container = WarmAmber.copy(alpha = 0.18f),
-            value = pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays),
+            value = if (showStreakNumbers) {
+                pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays)
+            } else {
+                stringResource(Res.string.progress_calm_streak_value)
+            },
             label = stringResource(Res.string.home_current_streak),
             modifier = Modifier.weight(1f),
         )

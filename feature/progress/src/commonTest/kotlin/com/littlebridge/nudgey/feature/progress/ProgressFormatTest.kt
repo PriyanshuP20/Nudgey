@@ -105,6 +105,40 @@ class ProgressFormatTest {
         assertStages(ThemeId.DARK_PLAIN, light)
     }
 
+    @Test
+    fun `active days tile is affirmative in calm only when there were active days`() {
+        // Calm with activity: non-numeric affirmative, never "Not yet".
+        assertEquals(
+            ActiveDaysTileValue.CALM_PRESENT,
+            activeDaysTileValue(showStreakNumbers = false, activeDays = 1),
+        )
+        assertEquals(
+            ActiveDaysTileValue.CALM_PRESENT,
+            activeDaysTileValue(showStreakNumbers = false, activeDays = 30),
+        )
+        // Calm without activity: empty value only here.
+        assertEquals(
+            ActiveDaysTileValue.EMPTY,
+            activeDaysTileValue(showStreakNumbers = false, activeDays = 0),
+        )
+        assertEquals(
+            ActiveDaysTileValue.EMPTY,
+            activeDaysTileValue(showStreakNumbers = false, activeDays = -1),
+        )
+    }
+
+    @Test
+    fun `active days tile always shows the fraction when streak numbers show`() {
+        assertEquals(
+            ActiveDaysTileValue.FRACTION,
+            activeDaysTileValue(showStreakNumbers = true, activeDays = 0),
+        )
+        assertEquals(
+            ActiveDaysTileValue.FRACTION,
+            activeDaysTileValue(showStreakNumbers = true, activeDays = 7),
+        )
+    }
+
     private fun assertStages(
         themeId: ThemeId,
         expected: Map<ProgressTreeStage, StringResource>,

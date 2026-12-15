@@ -112,6 +112,10 @@ fun ProgressScreen(
     val pendingGrowthStore = koinInject<PendingGrowthStore>()
     var showFieldNotes by rememberSaveable { mutableStateOf(false) }
     var celebrationStage by rememberSaveable { mutableStateOf<Int?>(null) }
+    // True predecessor of celebrationStage (the last celebrated stage when
+    // the stage-up was earned), so a multi-stage jump announces its real
+    // span instead of assuming the previous stage is current - 1.
+    var celebrationPreviousStage by rememberSaveable { mutableStateOf<Int?>(null) }
     // Stage shown by the session-arrival moment (a landing with no stage-up).
     // Kept apart from celebrationStage so arrival copy never borrows the
     // stage-up transformation copy above.
@@ -171,6 +175,7 @@ fun ProgressScreen(
             val moment = growthMoment(earnedStageUp = earned != null, pendingArrival = playArrival)
             if (earned != null) {
                 celebrationStore.setLastCelebratedStage(earned)
+                celebrationPreviousStage = lastCelebrated
                 celebrationStage = earned
                 arrivalStage = null
             } else if (currentStage < lastCelebrated) {
@@ -416,6 +421,7 @@ fun ProgressScreen(
         Text(
             text = growthAnnouncement(
                 stageOrdinal = celebrateStage,
+                previousStageOrdinal = celebrationPreviousStage,
                 sessionsThisWeek = state.goals.weeklyCurrent,
                 weeklyTarget = state.goals.weeklyTarget,
             ),
@@ -427,7 +433,10 @@ fun ProgressScreen(
         EcosystemStageCelebration(
             variant = ecosystem,
             stageOrdinal = celebrateStage,
-            onDismiss = { celebrationStage = null },
+            onDismiss = {
+                celebrationStage = null
+                celebrationPreviousStage = null
+            },
         )
     }
 

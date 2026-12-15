@@ -947,6 +947,8 @@
     <string name="progress_calm_streak_growing">शांति से बढ़ते हुए</string>
     <string name="progress_calm_common_time">आपकी अपनी लय</string>
     <string name="progress_calm_active_days_desc">अपने तरीके से उपस्थित रहना।</string>
+    <string name="progress_calm_active_days_value">उपस्थित रहना</string>
+    <string name="progress_calm_streak_value">बढ़ रहा</string>
     <string name="progress_stone_garden_title">पगडंडी पत्थरों का बगीचा</string>
     <string name="progress_stone_garden_subtitle">उस दिन को फिर से देखने के लिए पत्थर छुएँ।</string>
     <string name="progress_stone_milestone">माइलस्टोन पत्थर</string>

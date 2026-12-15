@@ -500,10 +500,14 @@ private fun StreakInsightsCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 StreakInsightTile(
                     title = activeDaysTitle,
-                    value = if (showStreakNumbers) {
-                        progressFraction(activeDays, rangeDays)
-                    } else {
-                        emptyValue
+                    value = when (activeDaysTileValue(showStreakNumbers, activeDays)) {
+                        ActiveDaysTileValue.FRACTION -> {
+                            progressFraction(activeDays, rangeDays)
+                        }
+                        ActiveDaysTileValue.CALM_PRESENT -> {
+                            stringResource(Res.string.progress_calm_active_days_value)
+                        }
+                        ActiveDaysTileValue.EMPTY -> emptyValue
                     },
                     description = activeDaysBody,
                     icon = Icons.Outlined.CalendarMonth,

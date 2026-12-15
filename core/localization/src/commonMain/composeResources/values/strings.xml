@@ -1034,6 +1034,8 @@
     <string name="progress_calm_streak_growing">Growing gently</string>
     <string name="progress_calm_common_time">Your own rhythm</string>
     <string name="progress_calm_active_days_desc">Showing up, in your own way.</string>
+    <string name="progress_calm_active_days_value">Showing up</string>
+    <string name="progress_calm_streak_value">Growing</string>
     <string name="progress_stone_garden_title">Stepping-stone garden</string>
     <string name="progress_stone_garden_subtitle">Tap a stone to revisit that day.</string>
     <string name="progress_stone_milestone">Milestone stone</string>

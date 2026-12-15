@@ -947,6 +947,8 @@
     <string name="progress_calm_streak_growing">Creciendo con calma</string>
     <string name="progress_calm_common_time">A tu propio ritmo</string>
     <string name="progress_calm_active_days_desc">Estar presente, a tu manera.</string>
+    <string name="progress_calm_active_days_value">Estar presente</string>
+    <string name="progress_calm_streak_value">Creciendo</string>
     <string name="progress_stone_garden_title">Jardín de piedras</string>
     <string name="progress_stone_garden_subtitle">Toca una piedra para revivir ese día.</string>
     <string name="progress_stone_milestone">Piedra de hito</string>
