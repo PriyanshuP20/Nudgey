@@ -2,13 +2,9 @@ package com.littlebridge.nudgey.feature.settings
 
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -29,6 +25,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -43,10 +41,10 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Fence
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.MarkEmailUnread
@@ -69,10 +67,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -81,8 +81,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -124,12 +126,13 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.emberlands.drawEmberlandsSigil
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStateEntrance
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.theme.LocalNudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyThemeBundles
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
@@ -148,6 +151,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -1117,6 +1121,9 @@ private fun SettingsAccessibilityDialog(
                 )
             },
         )
+        SettingsDivider()
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        SettingsAccessibilityPreviewStrip(reduceMotion = reduceMotion)
     }
 }
 
@@ -1477,6 +1484,10 @@ private fun ProfilePreviewRow(
     onClick: () -> Unit,
 ) {
     val largeText = LocalDensity.current.fontScale > 1.15f
+    // Passport ring colors are captured for the draw scope below; the ring
+    // itself is computed from the values passed in, never from a clock.
+    val ringAccent = nudgeySemanticColors().lime
+    val ringTrack = nudgeySemanticColors().teal
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1490,32 +1501,86 @@ private fun ProfilePreviewRow(
                 .clickable(role = Role.Button, onClick = onClick),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Habitat passport: the avatar sits inside a living ring. The arc
+            // fills from current streak over best streak, and each session
+            // today adds one stud around the ring (at most twelve studs fit
+            // the circle). Exact values stay in the labelled stats below.
             Box(
-                modifier = Modifier
-                    .size(70.dp)
-                    .shadow(
-                        elevation = 14.dp,
-                        shape = CircleShape,
-                        ambientColor = nudgeySemanticColors().lime.copy(alpha = 0.28f),
-                        spotColor = nudgeySemanticColors().lime.copy(alpha = 0.22f),
-                    )
-                    .clip(CircleShape)
-                    .background(nudgeySemanticColors().lime.copy(alpha = 0.08f))
-                    .border(
-                        width = 1.5.dp,
-                        brush = Brush.linearGradient(
-                            listOf(nudgeySemanticColors().lime.copy(alpha = 0.85f), nudgeySemanticColors().teal.copy(alpha = 0.45f)),
-                        ),
-                        shape = CircleShape,
-                    )
-                    .padding(3.dp)
-                    .clip(CircleShape),
+                modifier = Modifier.size(84.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                ProfileAvatarImage(
-                    localPath = localAvatarPath,
-                    photoUrl = photoUrl,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("settings_passport_ring"),
+                ) {
+                    val strokeWidth = 3.dp.toPx()
+                    val inset = strokeWidth / 2f + 1.dp.toPx()
+                    val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                    drawArc(
+                        color = ringTrack.copy(alpha = 0.28f),
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                    )
+                    val fraction = passportRingFraction(streakDays, bestStreakDays)
+                    if (fraction > 0f) {
+                        drawArc(
+                            color = ringAccent,
+                            startAngle = -90f,
+                            sweepAngle = 360f * fraction,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                        )
+                    }
+                    val studs = sessionsToday.coerceIn(0, 12)
+                    if (studs > 0) {
+                        val radius = size.minDimension / 2f - inset
+                        repeat(studs) { index ->
+                            val angle = Math.toRadians((-90f + index * 30f).toDouble())
+                            drawCircle(
+                                color = ringTrack.copy(alpha = 0.95f),
+                                radius = 2.dp.toPx(),
+                                center = Offset(
+                                    x = center.x + cos(angle).toFloat() * radius,
+                                    y = center.y + sin(angle).toFloat() * radius,
+                                ),
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(70.dp)
+                        .shadow(
+                            elevation = 14.dp,
+                            shape = CircleShape,
+                            ambientColor = nudgeySemanticColors().lime.copy(alpha = 0.28f),
+                            spotColor = nudgeySemanticColors().lime.copy(alpha = 0.22f),
+                        )
+                        .clip(CircleShape)
+                        .background(nudgeySemanticColors().lime.copy(alpha = 0.08f))
+                        .border(
+                            width = 1.5.dp,
+                            brush = Brush.linearGradient(
+                                listOf(nudgeySemanticColors().lime.copy(alpha = 0.85f), nudgeySemanticColors().teal.copy(alpha = 0.45f)),
+                            ),
+                            shape = CircleShape,
+                        )
+                        .padding(3.dp)
+                        .clip(CircleShape),
+                ) {
+                    ProfileAvatarImage(
+                        localPath = localAvatarPath,
+                        photoUrl = photoUrl,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
             Column(
                 modifier = Modifier
@@ -1770,6 +1835,43 @@ internal fun themeWashDurationMs(reduceMotion: Boolean, lowRam: Boolean): Int =
         NudgeyMotion.Standard.coerceAtMost(NudgeyMotion.Slow)
     }
 
+/**
+ * Homeland pager order: the living worlds lead (Forest, Ocean, Emberlands),
+ * then every remaining theme in its established picker order. No duplicates;
+ * each [ThemeId] appears exactly once.
+ */
+internal fun homelandPages(): List<ThemeId> {
+    val livingWorlds = listOf(ThemeId.FOREST, ThemeId.OCEAN, ThemeId.FIRE)
+    return livingWorlds + ThemeId.entries.filterNot { it in livingWorlds }
+}
+
+/** The explicit choice that applies [page]'s world through the existing picker path. */
+private fun themeChoiceFor(page: ThemeId): ThemeChoice = when (page) {
+    ThemeId.FOREST -> ThemeChoice.FOREST
+    ThemeId.FIRE -> ThemeChoice.FIRE
+    ThemeId.OCEAN -> ThemeChoice.OCEAN
+    ThemeId.OCEAN_LIGHT -> ThemeChoice.OCEAN_LIGHT
+    ThemeId.LIGHT -> ThemeChoice.LIGHT
+    ThemeId.DARK -> ThemeChoice.DARK
+    ThemeId.DARK_PLAIN -> ThemeChoice.DARK_PLAIN
+}
+
+/**
+ * Pager destinations: every homeland page, with System kept as the final
+ * destination so existing System followers never lose their choice.
+ */
+private fun homelandPagerChoices(): List<ThemeChoice> =
+    homelandPages().map(::themeChoiceFor) + ThemeChoice.SYSTEM
+
+/**
+ * Passport ring fill: current streak measured against the best streak, so a
+ * ring reaching full means "back at your best", with no new data needed.
+ */
+internal fun passportRingFraction(streakDays: Int, bestStreakDays: Int): Float {
+    if (bestStreakDays <= 0 || streakDays <= 0) return 0f
+    return (streakDays.toFloat() / bestStreakDays.toFloat()).coerceIn(0f, 1f)
+}
+
 @Composable
 private fun SettingsThemeDialog(
     selected: ThemeChoice,
@@ -1781,12 +1883,13 @@ private fun SettingsThemeDialog(
     var launcherIcon by remember { mutableStateOf(iconController.current()) }
     var iconUpdateSucceeded by remember { mutableStateOf<Boolean?>(null) }
 
-    // The tile is selected visually on tap, but the theme is committed only
-    // after the short accent wash. That avoids the hard cut while keeping the
-    // interaction single-source-of-truth: state.themeChoice stays authoritative.
+    // Swiping the homeland pager only previews a world. Tapping Apply sets
+    // pending, and the theme is committed only after the short accent wash.
+    // That avoids the hard cut while keeping the interaction
+    // single-source-of-truth: state.themeChoice stays authoritative.
     var pending by remember { mutableStateOf<ThemeChoice?>(null) }
-    val effectiveSelected = pending ?: selected
-    val washDuration = themeWashDurationMs(rememberReduceMotion(), LocalNudgeyLowRam.current)
+    val reduceMotion = rememberReduceMotion()
+    val washDuration = themeWashDurationMs(reduceMotion, LocalNudgeyLowRam.current)
     val wash = remember { Animatable(0f) }
     val latestSelected by rememberUpdatedState(selected)
     val latestCommit by rememberUpdatedState(onCommit)
@@ -1848,28 +1951,124 @@ private fun SettingsThemeDialog(
             }
         },
     ) {
-        Column(modifier = Modifier.selectableGroup()) {
-        ThemeChoice.entries.chunked(2).forEach { rowChoices ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                rowChoices.forEach { choice ->
-                    ThemePreviewTile(
-                        choice = choice,
-                        selected = effectiveSelected == choice,
-                        modifier = Modifier.weight(1f),
-                        onClick = { pending = choice },
-                    )
-                }
-                if (rowChoices.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
+        // Visit Your Homeland: swiping (or tapping a dot) changes only the
+        // preview below; nothing is applied until Apply commits through the
+        // pending wash above. Under reduced motion every programmatic page
+        // change snaps instead of animating, and page previews are static.
+        val pagerChoices = remember { homelandPagerChoices() }
+        val pagerState = rememberPagerState(
+            initialPage = pagerChoices.indexOf(selected).coerceAtLeast(0),
+            pageCount = { pagerChoices.size },
+        )
+        val pagerScope = rememberCoroutineScope()
+        val goToPage: (Int) -> Unit = { page ->
+            pagerScope.launch {
+                if (reduceMotion) {
+                    pagerState.scrollToPage(page)
+                } else {
+                    pagerState.animateScrollToPage(page)
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
         }
+        val previousPageLabel = stringResource(Res.string.value_prop_previous_page)
+        val nextPageLabel = stringResource(Res.string.value_prop_next_page)
+        Text(
+            text = stringResource(Res.string.settings_homeland_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = nudgeySemanticColors().textMuted,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(178.dp)
+                .testTag("settings_homeland_pager")
+                .semantics {
+                    customActions = buildList {
+                        if (pagerState.currentPage > 0) {
+                            add(
+                                CustomAccessibilityAction(previousPageLabel) {
+                                    goToPage(pagerState.currentPage - 1)
+                                    true
+                                },
+                            )
+                        }
+                        if (pagerState.currentPage < pagerChoices.lastIndex) {
+                            add(
+                                CustomAccessibilityAction(nextPageLabel) {
+                                    goToPage(pagerState.currentPage + 1)
+                                    true
+                                },
+                            )
+                        }
+                    }
+                },
+        ) { page ->
+            val choice = pagerChoices[page]
+            HomelandPagePreview(
+                choice = choice,
+                applied = choice == selected,
+                previewed = page == pagerState.currentPage,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
+                onTap = { goToPage(page) },
+            )
         }
-        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            pagerChoices.forEachIndexed { index, choice ->
+                val dotLabel = themeChoiceLabel(choice)
+                val dotSelected = index == pagerState.currentPage
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .testTag("settings_homeland_dot_${choice.name.lowercase()}")
+                        .clip(CircleShape)
+                        .selectable(
+                            selected = dotSelected,
+                            role = Role.RadioButton,
+                            onClick = { goToPage(index) },
+                        )
+                        .semantics { contentDescription = dotLabel },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(if (dotSelected) 10.dp else 8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (dotSelected) {
+                                    palette.accent
+                                } else {
+                                    palette.glassBorderTop.copy(alpha = 0.55f)
+                                },
+                            ),
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        SettingsDialogAction(
+            label = stringResource(Res.string.settings_homeland_apply),
+            onClick = {
+                pending = pagerChoices[
+                    pagerState.currentPage.coerceIn(pagerChoices.indices)
+                ]
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("settings_homeland_apply"),
+            primary = true,
+            enabled = pending == null,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         Text(
             text = stringResource(Res.string.settings_app_icon),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -1939,99 +2138,94 @@ private fun themeChoiceLabel(choice: ThemeChoice): String = when (choice) {
     ThemeChoice.DARK_PLAIN -> stringResource(Res.string.theme_dark_plain)
 }
 
+/**
+ * One living homeland page: the themed backdrop gradient, the world's own
+ * ambient field (provided this page's theme so fireflies, bubbles or embers
+ * belong to the preview, not the currently applied theme) and the existing
+ * mini-world drawing. The ambient clock is read only inside its draw scopes,
+ * and it freezes under reduced motion, so previews stay static there.
+ * [applied] marks the homeland actually in force; [previewed] is the page
+ * currently being visited, which is what Apply would commit.
+ */
 @Composable
-private fun ThemePreviewTile(
+private fun HomelandPagePreview(
     choice: ThemeChoice,
-    selected: Boolean,
+    applied: Boolean,
+    previewed: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    onTap: () -> Unit,
 ) {
     val preview = NudgeyThemeBundles.of(choice.resolve(isSystemInDarkTheme()))
     val palette = preview.palette
     val largeText = LocalDensity.current.fontScale > 1.15f
     val haptics = rememberNudgeyHaptics()
     val shape = RoundedCornerShape(NudgeyRadius.Medium)
-    val borderWidth by animateDpAsState(
-        targetValue = if (selected) 2.2.dp else 1.dp,
-        animationSpec = settingsSelectionSpec(),
-        label = "themeTileBorderWidth",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) palette.accent else palette.glassBorderTop,
-        animationSpec = settingsSelectionSpec(),
-        label = "themeTileBorderColor",
-    )
-    val checkProgress by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = settingsSelectionSpec(),
-        label = "themeTileCheck",
-    )
-    val previewSpec = nudgeyTween<Float>(
-        durationMillis = if (LocalNudgeyLowRam.current) NudgeyMotion.Instant else NudgeyMotion.Fast,
-    )
     Column(
         modifier = modifier
             .testTag("theme_${choice.name.lowercase()}")
             .clip(shape)
             .background(palette.glassTintTop)
             .border(
-                width = borderWidth,
-                color = borderColor,
+                width = if (previewed) 2.dp else 1.dp,
+                color = if (previewed) palette.accent else palette.glassBorderTop,
                 shape = shape,
             )
             .nudgeyFocusRing(shape)
             .selectable(
-                selected = selected,
+                selected = applied,
                 role = Role.RadioButton,
                 onClick = {
                     haptics.perform(NudgeyHaptic.SELECTION)
-                    onClick()
+                    onTap()
                 },
             )
-            .padding(6.dp),
+            .padding(8.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp)
+                .weight(1f)
                 .clip(RoundedCornerShape(11.dp))
                 .background(Brush.verticalGradient(palette.backdropGradient)),
         ) {
-            Crossfade(
-                targetState = palette,
-                animationSpec = previewSpec,
-                label = "themeMiniPreview",
-            ) { crossfadePalette ->
-                ThemeMiniPreview(
-                    palette = crossfadePalette,
-                    themeId = preview.id,
-                    modifier = Modifier.fillMaxSize().padding(6.dp),
-                )
+            CompositionLocalProvider(LocalNudgeyTheme provides preview) {
+                NudgeyAmbientField(modifier = Modifier.fillMaxSize())
+            }
+            ThemeMiniPreview(
+                palette = palette,
+                themeId = preview.id,
+                modifier = Modifier.fillMaxSize().padding(10.dp),
+            )
+            if (applied) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(palette.accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = palette.onAccent,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp, end = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 2.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = themeChoiceLabel(choice),
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
                 color = palette.textHigh,
                 maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
-            )
-            Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = null,
-                tint = palette.accent,
-                modifier = Modifier
-                    .size(15.dp)
-                    .graphicsLayer {
-                        alpha = checkProgress
-                        scaleX = checkProgress
-                        scaleY = checkProgress
-                    },
             )
         }
     }
@@ -2655,14 +2849,16 @@ private fun SettingsFocusExperienceSection(
         )
         if (appLimitsEnabled) {
             SettingsDivider()
+            // World gate framing only: the destination and its usage-access
+            // flow are unchanged.
             SettingsRow(
-                title = stringResource(Res.string.app_limits_title),
-                subtitle = stringResource(Res.string.app_limits_subtitle),
+                title = stringResource(Res.string.settings_app_limits_gate_title),
+                subtitle = stringResource(Res.string.settings_app_limits_gate_desc),
                 onClick = onAppLimitsClick,
                 modifier = Modifier.testTag("settings_app_limits"),
                 leading = {
                     SettingsIconTile(
-                        icon = Icons.Outlined.HourglassEmpty,
+                        icon = Icons.Outlined.Fence,
                         tint = nudgeySemanticColors().coral,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
@@ -2754,6 +2950,62 @@ private fun SettingsPersonalizationSection(
     }
 }
 
+/**
+ * Live preview of the accessibility choices on the same card: the breathing
+ * leaf stills when motion is reduced, the sample line is set in the current
+ * font scale, and the motion state is spoken as text (and announced politely
+ * when it flips). No new settings machinery — it only reads [reduceMotion].
+ */
+@Composable
+private fun SettingsAccessibilityPreviewStrip(
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val motionLabel = stringResource(
+        if (reduceMotion) {
+            Res.string.settings_accessibility_preview_motion_reduced
+        } else {
+            Res.string.settings_accessibility_preview_motion_on
+        },
+    )
+    val shape = RoundedCornerShape(NudgeyRadius.Medium)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        palette.glassTintTop.copy(alpha = 0.34f),
+                        palette.glassTintBottom.copy(alpha = 0.24f),
+                    ),
+                ),
+            )
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.30f), shape)
+            .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.Small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Untagged: the room header leaf already owns settings_breathing_leaf.
+        SettingsBreathingLeaf(animate = !reduceMotion, tagged = false)
+        Column(modifier = Modifier.weight(1f).padding(start = NudgeySpacing.Medium)) {
+            Text(
+                text = stringResource(Res.string.profile_tagline),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textHigh,
+            )
+            Text(
+                text = motionLabel,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textMid,
+            )
+        }
+    }
+}
+
 @Composable
 private fun SettingsAccessibilitySection(
     reduceMotion: Boolean,
@@ -2820,6 +3072,13 @@ private fun SettingsAccessibilitySection(
                     container = palette.accent.copy(alpha = 0.14f),
                 )
             },
+        )
+        SettingsDivider()
+        SettingsAccessibilityPreviewStrip(
+            reduceMotion = reduceMotion,
+            modifier = Modifier
+                .testTag("settings_accessibility_preview")
+                .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
         )
     }
 }

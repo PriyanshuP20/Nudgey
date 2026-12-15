@@ -393,6 +393,12 @@
     <string name="settings_haptics_desc">नेविगेशन और रूप विकल्प चुनते समय हल्का कंपन करें।</string>
     <string name="settings_app_icon_updated">ऐप आइकन अपडेट हो गया। लॉन्चर को रीफ़्रेश होने में थोड़ा समय लग सकता है।</string>
     <string name="settings_app_icon_failed">ऐप आइकन नहीं बदला जा सका। फिर से कोशिश करें।</string>
+    <string name="settings_homeland_apply">लागू करें</string>
+    <string name="settings_homeland_hint">हर दुनिया देखने के लिए स्वाइप करें, फिर लागू करें पर टैप करें।</string>
+    <string name="settings_accessibility_preview_motion_on">गति चालू</string>
+    <string name="settings_accessibility_preview_motion_reduced">गति कम</string>
+    <string name="settings_app_limits_gate_title">विश्व द्वार</string>
+    <string name="settings_app_limits_gate_desc">वे ऐप्स चुनें जो आपको खींचते हैं और द्वार पर उनका दैनिक बजट तय करें।</string>
     <string name="progress_garden_title">ज्वार बगीचा</string>
     <string name="progress_garden_subtitle">हर फ़ोकस सत्र आपके रीफ़ को बढ़ाता है।</string>
     <string name="progress_garden_level">स्तर %1$d</string>

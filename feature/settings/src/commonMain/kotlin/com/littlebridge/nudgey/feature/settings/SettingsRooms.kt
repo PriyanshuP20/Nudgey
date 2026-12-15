@@ -650,6 +650,7 @@ internal fun SettingsThemeSwatches(
 internal fun SettingsBreathingLeaf(
     animate: Boolean,
     modifier: Modifier = Modifier,
+    tagged: Boolean = true,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -677,7 +678,7 @@ internal fun SettingsBreathingLeaf(
     Canvas(
         modifier = modifier
             .size(36.dp)
-            .testTag("settings_breathing_leaf"),
+            .then(if (tagged) Modifier.testTag("settings_breathing_leaf") else Modifier),
     ) {
         val breathe = pulse?.value ?: 0.45f
         val accent = palette.accent

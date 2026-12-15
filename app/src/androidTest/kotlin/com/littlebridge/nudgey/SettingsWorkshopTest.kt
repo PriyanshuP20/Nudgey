@@ -114,7 +114,7 @@ class SettingsWorkshopTest {
             .performTextInput("appearance")
         waitForTag("settings_search_result_appearance")
         clickTag("settings_search_result_appearance")
-        waitForTag("theme_forest")
+        waitForTag("settings_homeland_pager")
     }
 
     private fun launchSettings() {

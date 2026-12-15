@@ -393,6 +393,12 @@
     <string name="settings_haptics_desc">Vibra brevemente al seleccionar opciones de navegación y apariencia.</string>
     <string name="settings_app_icon_updated">Icono de la app actualizado. El lanzador puede tardar un momento en actualizarse.</string>
     <string name="settings_app_icon_failed">No se pudo cambiar el icono de la app. Inténtalo de nuevo.</string>
+    <string name="settings_homeland_apply">Aplicar</string>
+    <string name="settings_homeland_hint">Desliza para visitar cada mundo y luego toca Aplicar.</string>
+    <string name="settings_accessibility_preview_motion_on">Movimiento activado</string>
+    <string name="settings_accessibility_preview_motion_reduced">Movimiento reducido</string>
+    <string name="settings_app_limits_gate_title">Puerta del mundo</string>
+    <string name="settings_app_limits_gate_desc">Elige las apps que te atrapan y fija su presupuesto diario en la puerta.</string>
     <string name="progress_garden_title">Jardín de marea</string>
     <string name="progress_garden_subtitle">Cada sesión de concentración hace crecer tu arrecife.</string>
     <string name="progress_garden_level">Nivel %1$d</string>

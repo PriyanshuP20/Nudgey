@@ -443,6 +443,12 @@
     <string name="settings_haptics_desc">Vibrate briefly when selecting navigation and appearance options.</string>
     <string name="settings_app_icon_updated">App icon updated. Your launcher may take a moment to refresh.</string>
     <string name="settings_app_icon_failed">Couldn't change the app icon. Try again.</string>
+    <string name="settings_homeland_apply">Apply</string>
+    <string name="settings_homeland_hint">Swipe to visit each world, then tap Apply.</string>
+    <string name="settings_accessibility_preview_motion_on">Motion on</string>
+    <string name="settings_accessibility_preview_motion_reduced">Motion reduced</string>
+    <string name="settings_app_limits_gate_title">World gate</string>
+    <string name="settings_app_limits_gate_desc">Choose the apps that pull you in and set their daily budget at the gate.</string>
     <string name="progress_garden_title">Tide Garden</string>
     <string name="progress_garden_subtitle">Every focused session grows your reef.</string>
     <string name="progress_garden_level">Level %1$d</string>
