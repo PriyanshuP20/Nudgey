@@ -19,6 +19,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,8 +83,10 @@ import androidx.compose.runtime.LaunchedEffect
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +97,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -116,6 +120,7 @@ import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
@@ -934,16 +939,18 @@ private fun NotificationFeed(
         }
         feed.sections.forEach { section ->
             stickyHeader(key = "section-${section.section.name}") {
-                NotificationSectionHeader(section)
+                NotificationSectionHeader(section, sleeping = state.quietHoursActive)
             }
             if (section.section == NotificationSection.EARLIER) {
                 section.dayGroups.forEach { dayGroup ->
                     item(key = "day-${dayGroup.bucket.name}") {
-                        NotificationDayHeader(dayGroup.bucket)
+                        NotificationDayHeader(dayGroup.bucket, sleeping = state.quietHoursActive)
                     }
                     dayGroup.clusters.forEach { cluster ->
                         notificationCluster(
                             cluster = cluster,
+                            severity = notificationSeverity(section.section),
+                            sleeping = state.quietHoursActive,
                             state = state,
                             backdrop = backdrop,
                             selectedId = selectedId,
@@ -962,6 +969,8 @@ private fun NotificationFeed(
                 section.clusters.forEach { cluster ->
                     notificationCluster(
                         cluster = cluster,
+                        severity = notificationSeverity(section.section),
+                        sleeping = state.quietHoursActive,
                         state = state,
                         backdrop = backdrop,
                         selectedId = selectedId,
@@ -982,6 +991,8 @@ private fun NotificationFeed(
 
 private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
     cluster: NotificationCluster,
+    severity: NotificationSeverity,
+    sleeping: Boolean,
     state: NotificationsUiState,
     backdrop: Backdrop,
     selectedId: String?,
@@ -997,6 +1008,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
     items(cluster.notifications, key = { it.id }) { notification ->
         NotificationCard(
             notification = notification,
+            severity = severity,
+            quietHoursActive = sleeping,
             nowEpochMillis = state.nowEpochMillis,
             backdrop = backdrop,
             selected = notification.id == selectedId,
@@ -1015,9 +1028,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
 }
 
 @Composable
-private fun NotificationSectionHeader(section: NotificationFeedSection) {
+private fun NotificationSectionHeader(
+    section: NotificationFeedSection,
+    sleeping: Boolean = false,
+) {
     val palette = nudgeyTheme().palette
-    val vineLineAlpha = notificationVineEdgeAlpha()
+    val vineLineAlpha = notificationVineEdgeAlpha(sleeping)
     val itemCount = if (section.section == NotificationSection.EARLIER) {
         section.dayGroups.sumOf { group -> group.clusters.sumOf { it.count } }
     } else {
@@ -1080,9 +1096,9 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
 }
 
 @Composable
-private fun NotificationDayHeader(bucket: NotificationDayBucket) {
+private fun NotificationDayHeader(bucket: NotificationDayBucket, sleeping: Boolean = false) {
     val palette = nudgeyTheme().palette
-    val vineLineAlpha = notificationVineEdgeAlpha()
+    val vineLineAlpha = notificationVineEdgeAlpha(sleeping)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1285,9 +1301,17 @@ private fun PermissionBanner(
     }
 }
 
+/** Horizontal tug distance that earns the card's action on release. */
+private val NotificationTugThreshold = 120.dp
+
+/** The tug triggers its action only when released at or past the threshold. */
+fun tugReleaseTriggers(dragDxPx: Float, thresholdPx: Float): Boolean = dragDxPx >= thresholdPx
+
 @Composable
 private fun NotificationCard(
     notification: AppNotification,
+    severity: NotificationSeverity = NotificationSeverity.LEAF,
+    quietHoursActive: Boolean = false,
     nowEpochMillis: Long,
     backdrop: Backdrop,
     selected: Boolean = false,
@@ -1320,6 +1344,7 @@ private fun NotificationCard(
     }
     val cardRim = when {
         selected -> palette.accent.copy(alpha = 0.72f)
+        severity == NotificationSeverity.BUD -> palette.accent.copy(alpha = 0.72f)
         notification.read -> palette.accent.copy(alpha = 0.18f)
         else -> palette.accent.copy(alpha = 0.55f)
     }
@@ -1344,6 +1369,48 @@ private fun NotificationCard(
         viewDetailsLabel
     } else {
         stringResource(Res.string.notifications_card_action, notification.title)
+    }
+    // Tug-the-Vine: a long-press drag pulls the leaf outward from its vine.
+    // The plain swipe still belongs to SwipeToDismissBox below, and the card
+    // tap / arrow keep their HF-130-1 meanings; releasing past the threshold
+    // runs the same action as the arrow. Reduced motion gets no tug at all —
+    // the trailing buttons are the whole gesture there, as shipped.
+    val reduceMotion = rememberReduceMotion()
+    var tugOffsetPx by remember(notification.id) { mutableFloatStateOf(0f) }
+    val tugThresholdPx = with(LocalDensity.current) { NotificationTugThreshold.toPx() }
+    val bowFraction = if (tugThresholdPx > 0f) {
+        (tugOffsetPx / tugThresholdPx).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val currentOpenTugAction by rememberUpdatedState {
+        if (resolved.isStale || !arrowOpensDestination) onViewDetail() else onOpen()
+    }
+    val tugModifier = if (reduceMotion) {
+        Modifier
+    } else {
+        Modifier.pointerInput(notification.id) {
+            detectDragGesturesAfterLongPress(
+                onDragStart = { tugOffsetPx = 0f },
+                onDrag = { change, dragAmount ->
+                    change.consume()
+                    tugOffsetPx = (tugOffsetPx + dragAmount.x)
+                        .coerceIn(0f, NotificationTugThreshold.toPx())
+                },
+                onDragEnd = {
+                    val triggered = tugReleaseTriggers(
+                        dragDxPx = tugOffsetPx,
+                        thresholdPx = NotificationTugThreshold.toPx(),
+                    )
+                    tugOffsetPx = 0f
+                    if (triggered) {
+                        haptics.perform(NudgeyHaptic.SELECTION)
+                        currentOpenTugAction()
+                    }
+                },
+                onDragCancel = { tugOffsetPx = 0f },
+            )
+        }
     }
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { target ->
@@ -1416,12 +1483,21 @@ private fun NotificationCard(
             NotificationVineNode(
                 category = notification.category,
                 read = notification.read,
+                severity = severity,
+                sleeping = quietHoursActive,
+                bowFraction = bowFraction,
                 modifier = Modifier.fillMaxHeight(),
             )
+            // The outer column carries the leaf card plus, while a tug is
+            // held, the revealed action row underneath it.
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = 4.dp)
+                    .padding(vertical = 4.dp),
+            ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
                     .graphicsLayer {
                         scaleX = pressScale
                         scaleY = pressScale
@@ -1429,18 +1505,23 @@ private fun NotificationCard(
                     .nudgeyGlassSurface(
                         backdrop = backdrop,
                         shape = cardShape,
+                        // FADED recedes the surface only; every text colour
+                        // below keeps its full-contrast palette value.
                         tintTop = when {
                             selected -> palette.accent.copy(alpha = 0.20f)
+                            severity == NotificationSeverity.FADED -> palette.glassTintTop.copy(alpha = 0.54f)
                             notification.read -> palette.glassTintTop.copy(alpha = 0.72f)
                             else -> lerp(palette.glassTintTop, palette.accent, 0.10f)
                         },
                         tintBottom = when {
                             selected -> palette.accent.copy(alpha = 0.14f)
+                            severity == NotificationSeverity.FADED -> palette.glassTintBottom.copy(alpha = 0.50f)
                             notification.read -> palette.glassTintBottom.copy(alpha = 0.68f)
                             else -> lerp(palette.glassTintBottom, palette.accent, 0.06f)
                         },
                         shadowRadius = when {
                             selected -> 12.dp
+                            severity == NotificationSeverity.FADED -> 3.dp
                             notification.read -> 6.dp
                             else -> 10.dp
                         },
@@ -1472,6 +1553,10 @@ private fun NotificationCard(
                             },
                         )
                     }
+                    // Long-press tug only; a plain press still taps through
+                    // to the clickable above and a plain swipe still belongs
+                    // to the SwipeToDismissBox.
+                    .then(tugModifier)
                     .padding(10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1588,6 +1673,67 @@ private fun NotificationCard(
                         }
                     }
                 }
+                // A bud always shows its actions; leaves and faded items
+                // keep theirs in the detail view and the options menu.
+                if (severity == NotificationSeverity.BUD) {
+                    NotificationResolvedActions(
+                        resolved = resolved,
+                        notificationTitle = notification.title,
+                        onViewDetail = onViewDetail,
+                        onAction = onAction,
+                        onDismissAction = onDismissAction,
+                    )
+                }
+            }
+            // While the vine is tugged, its actions surface under the leaf.
+            // The secondary button is the existing dismiss (mark read): no
+            // snooze/remind-later backend exists for history items, so the
+            // label stays truthful instead of promising a wake-up.
+            if (!reduceMotion && tugOffsetPx > 0f) {
+                val tugOpenLabel = stringResource(
+                    if (resolved.isStale || !arrowOpensDestination) {
+                        Res.string.notifications_view_details
+                    } else {
+                        Res.string.notifications_action_open
+                    },
+                )
+                Row(
+                    modifier = Modifier.padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.testTag("notification_tug_open_${notification.id}")) {
+                        NotificationActionButton(
+                            label = tugOpenLabel,
+                            contentDescription = stringResource(
+                                Res.string.notifications_action_for,
+                                tugOpenLabel,
+                                notification.title,
+                            ),
+                            onClick = currentOpenTugAction,
+                        )
+                    }
+                    val tugDismissLabel = stringResource(Res.string.notifications_dismiss)
+                    val tugDismissDescription = stringResource(
+                        Res.string.notifications_action_for,
+                        tugDismissLabel,
+                        notification.title,
+                    )
+                    TextButton(
+                        onClick = onDismissAction,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("notification_tug_dismiss_${notification.id}")
+                            .semantics { contentDescription = tugDismissDescription },
+                    ) {
+                        Text(
+                            text = tugDismissLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.textMid,
+                        )
+                    }
+                }
+            }
             }
         }
     }

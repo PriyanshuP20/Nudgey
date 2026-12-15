@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientClock
 import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientMotion
+import com.littlebridge.nudgey.core.designsystem.motion.NudgeyAmbientProfile
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
 import kotlin.math.cos
@@ -57,12 +58,22 @@ internal const val NotificationVineEdgeAlpha = 0.26f
 internal fun notificationVineLineFactor(ambientIntensity: Float): Float =
     0.72f + 0.28f * ambientIntensity.coerceIn(0f, 1f)
 
-/** Edge alpha for a header, resolved against the current ambient motion. */
+/**
+ * Edge alpha for a header, resolved against the current ambient motion.
+ * A sleeping vine (quiet hours) drops to the settled ambient profile.
+ */
 @Composable
-internal fun notificationVineEdgeAlpha(): Float =
+internal fun notificationVineEdgeAlpha(sleeping: Boolean = false): Float =
     NotificationVineEdgeAlpha * notificationVineLineFactor(
-        LocalNudgeyAmbientMotion.current.resolvedIntensity(),
+        sleepingAmbientIntensity(
+            ambient = LocalNudgeyAmbientMotion.current.resolvedIntensity(),
+            sleeping = sleeping,
+        ),
     )
+
+/** Ambient intensity after the sleeping (quiet-hours) settled profile. */
+internal fun sleepingAmbientIntensity(ambient: Float, sleeping: Boolean): Float =
+    if (sleeping) ambient * NudgeyAmbientProfile.Settled.intensity else ambient
 
 /**
  * The living identity of one notification.
@@ -79,6 +90,7 @@ internal fun NotificationLivingSeed(
     read: Boolean,
     modifier: Modifier = Modifier,
     seedSize: Dp = 34.dp,
+    sleeping: Boolean = false,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -96,7 +108,10 @@ internal fun NotificationLivingSeed(
     }
 
     Canvas(modifier = modifier.size(seedSize)) {
-        val intensity = if (read) 0.35f else motion.resolvedIntensity()
+        val intensity = sleepingAmbientIntensity(
+            ambient = if (read) 0.35f else motion.resolvedIntensity(),
+            sleeping = sleeping,
+        )
         val phase = if (intensity <= 0f) {
             offset
         } else {
@@ -304,6 +319,9 @@ internal fun NotificationVineNode(
     category: NotificationCategory,
     read: Boolean,
     modifier: Modifier = Modifier,
+    severity: NotificationSeverity = NotificationSeverity.LEAF,
+    sleeping: Boolean = false,
+    bowFraction: Float = 0f,
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
@@ -314,7 +332,10 @@ internal fun NotificationVineNode(
 
     Box(modifier = modifier.width(NotificationVineNodeWidth).fillMaxHeight()) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            val ambient = motion.resolvedIntensity()
+            val ambient = sleepingAmbientIntensity(
+                ambient = motion.resolvedIntensity(),
+                sleeping = sleeping,
+            )
             val intensity = (if (read) 0.38f else 1f) * ambient
             val phase = if (intensity <= 0f) offset else clock.phase(periodSeconds = 8f, offset = offset)
             val x = size.width / 2f
@@ -332,16 +353,26 @@ internal fun NotificationVineNode(
                 startY = 0f,
                 endY = size.height,
             )
-            drawLine(
+            // Tug-the-Vine bows the spine toward its card: a quadratic curve
+            // whose control point follows the tug fraction. At rest the
+            // control point sits on the spine, so the vine stays straight.
+            val bowPx = bowFraction.coerceIn(0f, 1f) * size.width
+            val spine = Path().apply {
+                moveTo(x, 0f)
+                quadraticBezierTo(x + bowPx, size.height / 2f, x, size.height)
+            }
+            drawPath(
+                path = spine,
                 brush = lineBrush,
-                start = Offset(x, 0f),
-                end = Offset(x, size.height),
-                strokeWidth = 1.4.dp.toPx(),
+                style = Stroke(width = 1.4.dp.toPx()),
             )
-            // The stem that holds this leaf: it leaves the spine and curves
-            // into the card's left edge at the organism's height.
+            // The stem that holds this leaf: it leaves the spine (at its
+            // bowed position) and curves into the card's left edge at the
+            // organism's height.
+            val attachT = if (size.height > 0f) (attachY / size.height).coerceIn(0f, 1f) else 0f
+            val spineAttachX = x + 2f * attachT * (1f - attachT) * bowPx
             val stem = Path().apply {
-                moveTo(x, attachY)
+                moveTo(spineAttachX, attachY)
                 cubicTo(
                     x + size.width * 0.35f, attachY - 2.dp.toPx(),
                     x + size.width * 0.70f, attachY + 2.dp.toPx(),
@@ -353,17 +384,35 @@ internal fun NotificationVineNode(
                 color = accent.copy(alpha = 0.40f * lineFactor),
                 style = Stroke(width = 1.2.dp.toPx()),
             )
-            // Motes travel down the vine on the shared rhythm.
-            repeat(4) { index ->
+            // A bud knot ties a needs-attention leaf to the vine.
+            if (severity == NotificationSeverity.BUD) {
+                drawCircle(
+                    color = accent.copy(alpha = 0.80f * lineFactor),
+                    radius = 3.dp.toPx(),
+                    center = Offset(spineAttachX, attachY),
+                )
+                drawCircle(
+                    color = accent.copy(alpha = 0.45f * lineFactor),
+                    radius = 5.2.dp.toPx(),
+                    center = Offset(spineAttachX, attachY),
+                    style = Stroke(width = 1.dp.toPx()),
+                )
+            }
+            // Motes travel down the vine on the shared rhythm; a sleeping
+            // vine emits fewer, dimmer motes on the settled profile.
+            repeat(if (sleeping) 2 else 4) { index ->
                 val travel = (phase + index * 0.25f) % 1f
                 val y = attachY + (size.height - attachY) * travel
                 val fade = (1f - travel).coerceIn(0f, 1f)
+                // Motes ride the (possibly bowed) spine at their height.
+                val moteT = if (size.height > 0f) (y / size.height).coerceIn(0f, 1f) else 0f
+                val moteX = x + 2f * moteT * (1f - moteT) * bowPx
                 when {
                     theme.id.isForest -> {
-                        rotate(degrees = sin(travel * TWO_PI * 2f) * 18f, pivot = Offset(x, y)) {
+                        rotate(degrees = sin(travel * TWO_PI * 2f) * 18f, pivot = Offset(moteX, y)) {
                             drawOval(
                                 color = accent.copy(alpha = 0.28f * fade * intensity),
-                                topLeft = Offset(x - 2.6.dp.toPx(), y - 1.2.dp.toPx()),
+                                topLeft = Offset(moteX - 2.6.dp.toPx(), y - 1.2.dp.toPx()),
                                 size = Size(5.2.dp.toPx(), 2.4.dp.toPx()),
                             )
                         }
@@ -371,13 +420,13 @@ internal fun NotificationVineNode(
                     theme.id.isOcean -> drawCircle(
                         color = accent.copy(alpha = 0.24f * fade * intensity),
                         radius = (2.4f - index * 0.35f).dp.toPx(),
-                        center = Offset(x, y),
+                        center = Offset(moteX, y),
                         style = Stroke(width = 0.9.dp.toPx()),
                     )
                     else -> drawCircle(
                         color = accent.copy(alpha = 0.26f * fade * intensity),
                         radius = (2f - index * 0.3f).dp.toPx(),
-                        center = Offset(x, y),
+                        center = Offset(moteX, y),
                     )
                 }
             }
@@ -386,6 +435,7 @@ internal fun NotificationVineNode(
             category = category,
             read = read,
             seedSize = 34.dp,
+            sleeping = sleeping,
             modifier = Modifier.align(Alignment.TopCenter),
         )
     }

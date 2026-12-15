@@ -12,6 +12,24 @@ enum class NotificationSection {
     EARLIER,
 }
 
+/**
+ * Whispers severity grammar over the feed bands: attention items are buds
+ * (knot + always-visible actions), worth-knowing items are leaves, and the
+ * read history has faded — its surfaces recede while text stays readable.
+ */
+enum class NotificationSeverity {
+    BUD,
+    LEAF,
+    FADED,
+}
+
+/** Maps one feed band to its whispers severity. */
+fun notificationSeverity(section: NotificationSection): NotificationSeverity = when (section) {
+    NotificationSection.NEEDS_ATTENTION -> NotificationSeverity.BUD
+    NotificationSection.WORTH_KNOWING -> NotificationSeverity.LEAF
+    NotificationSection.EARLIER -> NotificationSeverity.FADED
+}
+
 /** Day labels retained inside the read-history band. */
 enum class NotificationDayBucket {
     TODAY,
