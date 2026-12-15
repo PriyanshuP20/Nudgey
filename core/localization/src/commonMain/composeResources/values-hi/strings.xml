@@ -433,6 +433,8 @@
     <string name="progress_garden_unlock_body">%1$s अब आपके Tide Garden में रहता है।</string>
     <string name="progress_garden_continue">जारी रखें</string>
     <string name="progress_garden_view_stage">चरण का विवरण देखें</string>
+    <string name="progress_garden_enter_3d">3D में देखें</string>
+    <string name="progress_garden_enter_3d_a11y">3D में अपने बगीचे में प्रवेश करें</string>
     <!-- Ember Garden (Fire garden variant) -->
     <string name="progress_ember_title">अंगार बगीचा</string>
     <string name="progress_ember_subtitle">हर फ़ोकस सत्र आपकी आग को बढ़ाता है।</string>

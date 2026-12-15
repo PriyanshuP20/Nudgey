@@ -433,6 +433,8 @@
     <string name="progress_garden_unlock_body">%1$s ya vive en tu Tide Garden.</string>
     <string name="progress_garden_continue">Continuar</string>
     <string name="progress_garden_view_stage">Ver detalles de la etapa</string>
+    <string name="progress_garden_enter_3d">Ver en 3D</string>
+    <string name="progress_garden_enter_3d_a11y">Entrar en tu jardín en 3D</string>
     <!-- Ember Garden (Fire garden variant) -->
     <string name="progress_ember_title">Jardín de ascuas</string>
     <string name="progress_ember_subtitle">Cada sesión de concentración alimenta tu fuego.</string>
