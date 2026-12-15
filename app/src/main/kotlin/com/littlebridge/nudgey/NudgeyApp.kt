@@ -155,6 +155,8 @@ import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
+import com.littlebridge.nudgey.core.domain.progress.LeafBadgeVisitStore
+import com.littlebridge.nudgey.core.domain.progress.LeafVisitMarker
 import com.littlebridge.nudgey.core.domain.progress.PendingGrowthStore
 import com.littlebridge.nudgey.core.featureflags.ConfigRefreshResult
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -173,6 +175,7 @@ import com.littlebridge.nudgey.feature.auth.LoginScreen
 import com.littlebridge.nudgey.feature.focus.FocusRoute
 import com.littlebridge.nudgey.feature.focus.FocusPhase
 import com.littlebridge.nudgey.navigation.leafBadgeVisible
+import com.littlebridge.nudgey.navigation.leafVisitedForCurrentEarn
 import com.littlebridge.nudgey.navigation.shouldInterceptFocusBack
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
@@ -812,11 +815,21 @@ private fun MainScaffold(
     // the pending-growth store — no new data-layer queries. The visited flag
     // is saveable so rotation/process death cannot resurrect a cleared badge,
     // and it re-arms only on a newly earned session or weekly completion.
+    // The persisted LeafBadgeVisitStore marker also survives swipe-kill /
+    // force-stop: it covers only the exact earn (session count + week) it was
+    // marked at, so the same earn stays cleared across restarts while a new
+    // earn (higher count or new week) sprouts again.
     val pendingGrowthStore = koinInject<PendingGrowthStore>()
+    val leafBadgeVisitStore = koinInject<LeafBadgeVisitStore>()
+    val leafClock = koinInject<FocusSessionClock>()
+    val currentWeekStart = remember(leafClock) {
+        FocusStatsCalculator.weekStart(leafClock.localEpochDay())
+    }
     var pendingGrowth by remember { mutableStateOf(false) }
     var leafVisitedSinceEarn by rememberSaveable { mutableStateOf(false) }
     var leafSessionCountSeen by rememberSaveable { mutableIntStateOf(-1) }
     var leafWeeklyCompleteSeen by rememberSaveable { mutableStateOf(false) }
+    var leafVisitMarker by remember { mutableStateOf(leafBadgeVisitStore.visitedMarker()) }
     // The shipped 3-session week, matching weeklyTarget passed to HomeScreen.
     val weeklyComplete = focusStats.sessionsThisWeek >= 3
     LaunchedEffect(completedFocusSessions, currentRoute) {
@@ -835,16 +848,30 @@ private fun MainScaffold(
         leafWeeklyCompleteSeen = weeklyComplete
     }
     // Any entry to Progress — tab select, deep link, or in-app CTA — is the
-    // visit that clears the leaf.
-    LaunchedEffect(currentRoute) {
+    // visit that clears the leaf, in-process and in the persisted marker.
+    // Keyed on the session count too, so a count landing while Progress is
+    // open (cold-start load, sync) is marked at the earn actually visited.
+    LaunchedEffect(currentRoute, completedFocusSessions.size) {
         if (currentRoute == AppRoute.Progress.route) {
             leafVisitedSinceEarn = true
+            val marker = LeafVisitMarker(
+                completedSessions = completedFocusSessions.size,
+                weekStartEpochDay = currentWeekStart,
+            )
+            leafBadgeVisitStore.markVisited(marker.completedSessions, marker.weekStartEpochDay)
+            leafVisitMarker = marker
         }
     }
     val showLeafBadge = leafBadgeVisible(
         pendingGrowth = pendingGrowth,
         weeklyComplete = weeklyComplete,
-        visitedSinceEarn = leafVisitedSinceEarn || currentRoute == AppRoute.Progress.route,
+        visitedSinceEarn = leafVisitedSinceEarn ||
+            currentRoute == AppRoute.Progress.route ||
+            leafVisitedForCurrentEarn(
+                marker = leafVisitMarker,
+                completedSessions = completedFocusSessions.size,
+                weekStartEpochDay = currentWeekStart,
+            ),
     )
 
     val navItems = buildList {
