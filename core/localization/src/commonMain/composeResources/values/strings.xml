@@ -445,6 +445,7 @@
     <string name="settings_app_icon_failed">Couldn't change the app icon. Try again.</string>
     <string name="settings_homeland_apply">Apply</string>
     <string name="settings_homeland_hint">Swipe to visit each world, then tap Apply.</string>
+    <string name="settings_homeland_current">Current homeland</string>
     <string name="settings_accessibility_preview_motion_on">Motion on</string>
     <string name="settings_accessibility_preview_motion_reduced">Motion reduced</string>
     <string name="settings_app_limits_gate_title">World gate</string>

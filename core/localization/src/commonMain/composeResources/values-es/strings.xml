@@ -395,6 +395,7 @@
     <string name="settings_app_icon_failed">No se pudo cambiar el icono de la app. Inténtalo de nuevo.</string>
     <string name="settings_homeland_apply">Aplicar</string>
     <string name="settings_homeland_hint">Desliza para visitar cada mundo y luego toca Aplicar.</string>
+    <string name="settings_homeland_current">Mundo actual</string>
     <string name="settings_accessibility_preview_motion_on">Movimiento activado</string>
     <string name="settings_accessibility_preview_motion_reduced">Movimiento reducido</string>
     <string name="settings_app_limits_gate_title">Puerta del mundo</string>

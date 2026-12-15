@@ -17,6 +17,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,6 +90,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -1872,6 +1875,7 @@ internal fun passportRingFraction(streakDays: Int, bestStreakDays: Int): Float {
     return (streakDays.toFloat() / bestStreakDays.toFloat()).coerceIn(0f, 1f)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsThemeDialog(
     selected: ThemeChoice,
@@ -1956,17 +1960,32 @@ private fun SettingsThemeDialog(
         // pending wash above. Under reduced motion every programmatic page
         // change snaps instead of animating, and page previews are static.
         val pagerChoices = remember { homelandPagerChoices() }
+        val initialPage = pagerChoices.indexOf(selected).coerceAtLeast(0)
         val pagerState = rememberPagerState(
-            initialPage = pagerChoices.indexOf(selected).coerceAtLeast(0),
+            initialPage = initialPage,
             pageCount = { pagerChoices.size },
         )
+        // Synchronous preview page: goToPage sets this before the async pager
+        // animation starts, so Apply, the dots and the page border always
+        // refer to the world the user tapped — even when Apply is tapped
+        // while that animation is still in flight. Manual swipes sync it
+        // back once the pager settles (never mid-scroll, so an in-flight
+        // tap target cannot be overwritten by an intermediate page).
+        var previewPage by remember { mutableStateOf(initialPage) }
+        LaunchedEffect(pagerState.settledPage, pagerState.isScrollInProgress) {
+            if (!pagerState.isScrollInProgress) {
+                previewPage = pagerState.settledPage.coerceIn(pagerChoices.indices)
+            }
+        }
         val pagerScope = rememberCoroutineScope()
         val goToPage: (Int) -> Unit = { page ->
+            val target = page.coerceIn(pagerChoices.indices)
+            previewPage = target
             pagerScope.launch {
                 if (reduceMotion) {
-                    pagerState.scrollToPage(page)
+                    pagerState.scrollToPage(target)
                 } else {
-                    pagerState.animateScrollToPage(page)
+                    pagerState.animateScrollToPage(target)
                 }
             }
         }
@@ -1986,18 +2005,18 @@ private fun SettingsThemeDialog(
                 .testTag("settings_homeland_pager")
                 .semantics {
                     customActions = buildList {
-                        if (pagerState.currentPage > 0) {
+                        if (previewPage > 0) {
                             add(
                                 CustomAccessibilityAction(previousPageLabel) {
-                                    goToPage(pagerState.currentPage - 1)
+                                    goToPage(previewPage - 1)
                                     true
                                 },
                             )
                         }
-                        if (pagerState.currentPage < pagerChoices.lastIndex) {
+                        if (previewPage < pagerChoices.lastIndex) {
                             add(
                                 CustomAccessibilityAction(nextPageLabel) {
-                                    goToPage(pagerState.currentPage + 1)
+                                    goToPage(previewPage + 1)
                                     true
                                 },
                             )
@@ -2009,7 +2028,7 @@ private fun SettingsThemeDialog(
             HomelandPagePreview(
                 choice = choice,
                 applied = choice == selected,
-                previewed = page == pagerState.currentPage,
+                previewed = page == previewPage,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 2.dp, vertical = 2.dp),
@@ -2017,18 +2036,21 @@ private fun SettingsThemeDialog(
             )
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        Row(
+        // 48dp hit areas wrap into centred rows on phone widths; the small
+        // visual dot stays inside its target, which carries the semantics.
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             pagerChoices.forEachIndexed { index, choice ->
                 val dotLabel = themeChoiceLabel(choice)
-                val dotSelected = index == pagerState.currentPage
+                val dotSelected = index == previewPage
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(48.dp)
                         .testTag("settings_homeland_dot_${choice.name.lowercase()}")
                         .clip(CircleShape)
                         .selectable(
@@ -2058,9 +2080,7 @@ private fun SettingsThemeDialog(
         SettingsDialogAction(
             label = stringResource(Res.string.settings_homeland_apply),
             onClick = {
-                pending = pagerChoices[
-                    pagerState.currentPage.coerceIn(pagerChoices.indices)
-                ]
+                pending = pagerChoices[previewPage.coerceIn(pagerChoices.indices)]
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -2159,6 +2179,7 @@ private fun HomelandPagePreview(
     val palette = preview.palette
     val largeText = LocalDensity.current.fontScale > 1.15f
     val haptics = rememberNudgeyHaptics()
+    val currentLabel = stringResource(Res.string.settings_homeland_current)
     val shape = RoundedCornerShape(NudgeyRadius.Medium)
     Column(
         modifier = modifier
@@ -2171,14 +2192,22 @@ private fun HomelandPagePreview(
                 shape = shape,
             )
             .nudgeyFocusRing(shape)
+            // Radio selected tracks the previewed page (the same source as
+            // the dots); the applied homeland is conveyed by the check badge
+            // plus this state description, never by the selected state.
             .selectable(
-                selected = applied,
+                selected = previewed,
                 role = Role.RadioButton,
                 onClick = {
                     haptics.perform(NudgeyHaptic.SELECTION)
                     onTap()
                 },
             )
+            .semantics {
+                if (applied) {
+                    stateDescription = currentLabel
+                }
+            }
             .padding(8.dp),
     ) {
         Box(
