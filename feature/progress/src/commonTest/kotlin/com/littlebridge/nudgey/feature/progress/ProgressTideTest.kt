@@ -27,6 +27,17 @@ class ProgressTideTest {
     }
 
     @Test
+    fun `tide columns scroll horizontally above the threshold`() {
+        assertFalse(tideNeedsHorizontalScroll(0))
+        assertFalse(tideNeedsHorizontalScroll(1))
+        assertFalse(tideNeedsHorizontalScroll(7))
+        assertFalse(tideNeedsHorizontalScroll(8))
+        assertEquals(8, TIDE_SCROLL_COLUMN_THRESHOLD)
+        assertTrue(tideNeedsHorizontalScroll(9))
+        assertTrue(tideNeedsHorizontalScroll(31))
+    }
+
+    @Test
     fun `stone summary aggregates one day`() {
         val s = stoneSummary(
             day = 10L,

@@ -23,6 +23,17 @@ internal fun scrubIndexFor(pointerX: Float, chartWidthPx: Float, count: Int): In
     return floor((pointerX / chartWidthPx) * count).toInt().coerceIn(0, count - 1)
 }
 
+/**
+ * Point count above which the reduced-motion tide columns no longer fit at
+ * a 48dp touch target each (a phone chart is ~330dp wide, so 8 columns is
+ * already below target) and must scroll horizontally instead of squeezing.
+ * At or below the threshold the columns keep their equal-weight layout.
+ */
+internal const val TIDE_SCROLL_COLUMN_THRESHOLD = 8
+
+internal fun tideNeedsHorizontalScroll(count: Int): Boolean =
+    count > TIDE_SCROLL_COLUMN_THRESHOLD
+
 /** One day's stone, as shown by the Stone Garden summary card. */
 @Immutable
 internal data class StoneDaySummary(

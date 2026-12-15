@@ -18,6 +18,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -719,12 +722,22 @@ private fun TideReducedMotionColumns(
     onSelect: (Int) -> Unit,
 ) {
     val semantic = nudgeySemanticColors()
-    Row(modifier = Modifier.fillMaxWidth()) {
+    // Above the threshold each column keeps a 48dp target in a horizontally
+    // scrollable row; at or below it the columns share the width equally.
+    val scrollable = tideNeedsHorizontalScroll(points.size)
+    val scrollState = rememberScrollState()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (scrollable) Modifier.horizontalScroll(scrollState) else Modifier),
+    ) {
         points.indices.forEach { index ->
             val isSelected = index == selectedIndex
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .then(
+                        if (scrollable) Modifier.widthIn(min = 48.dp) else Modifier.weight(1f),
+                    )
                     .heightIn(min = 48.dp)
                     .testTag("progress_tide_column_${labels[index]}")
                     .clip(RoundedCornerShape(NudgeyRadius.Medium))
