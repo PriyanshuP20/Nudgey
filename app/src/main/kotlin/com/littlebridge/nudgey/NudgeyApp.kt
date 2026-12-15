@@ -155,6 +155,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
+import com.littlebridge.nudgey.core.domain.progress.PendingGrowthStore
 import com.littlebridge.nudgey.core.featureflags.ConfigRefreshResult
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
@@ -171,6 +172,7 @@ import com.littlebridge.nudgey.feature.auth.GuestUpgradeScreen
 import com.littlebridge.nudgey.feature.auth.LoginScreen
 import com.littlebridge.nudgey.feature.focus.FocusRoute
 import com.littlebridge.nudgey.feature.focus.FocusPhase
+import com.littlebridge.nudgey.navigation.leafBadgeVisible
 import com.littlebridge.nudgey.navigation.shouldInterceptFocusBack
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
@@ -804,6 +806,47 @@ private fun MainScaffold(
         }
     }
 
+    // Leaf badge on Progress: sprouts when growth is earned (a pending Focus
+    // completion in PendingGrowthStore, or the first 3/3 week) and clears when
+    // Progress is opened. Signals reuse the hoisted app-level focus stats and
+    // the pending-growth store — no new data-layer queries. The visited flag
+    // is saveable so rotation/process death cannot resurrect a cleared badge,
+    // and it re-arms only on a newly earned session or weekly completion.
+    val pendingGrowthStore = koinInject<PendingGrowthStore>()
+    var pendingGrowth by remember { mutableStateOf(false) }
+    var leafVisitedSinceEarn by rememberSaveable { mutableStateOf(false) }
+    var leafSessionCountSeen by rememberSaveable { mutableIntStateOf(-1) }
+    var leafWeeklyCompleteSeen by rememberSaveable { mutableStateOf(false) }
+    // The shipped 3-session week, matching weeklyTarget passed to HomeScreen.
+    val weeklyComplete = focusStats.sessionsThisWeek >= 3
+    LaunchedEffect(completedFocusSessions, currentRoute) {
+        pendingGrowth = pendingGrowthStore.hasPending()
+    }
+    LaunchedEffect(completedFocusSessions.size, weeklyComplete, currentRoute) {
+        val newSessionEarned = leafSessionCountSeen >= 0 &&
+            completedFocusSessions.size > leafSessionCountSeen
+        val newWeeklyEarned = weeklyComplete && !leafWeeklyCompleteSeen
+        // An earn landing while Progress is already open (e.g. the async stats
+        // pass on cold start) must not re-arm the leaf for after the visit.
+        if ((newSessionEarned || newWeeklyEarned) && currentRoute != AppRoute.Progress.route) {
+            leafVisitedSinceEarn = false
+        }
+        leafSessionCountSeen = completedFocusSessions.size
+        leafWeeklyCompleteSeen = weeklyComplete
+    }
+    // Any entry to Progress — tab select, deep link, or in-app CTA — is the
+    // visit that clears the leaf.
+    LaunchedEffect(currentRoute) {
+        if (currentRoute == AppRoute.Progress.route) {
+            leafVisitedSinceEarn = true
+        }
+    }
+    val showLeafBadge = leafBadgeVisible(
+        pendingGrowth = pendingGrowth,
+        weeklyComplete = weeklyComplete,
+        visitedSinceEarn = leafVisitedSinceEarn || currentRoute == AppRoute.Progress.route,
+    )
+
     val navItems = buildList {
         if (homeEnabled) {
             add(
@@ -836,6 +879,9 @@ private fun MainScaffold(
                     label = stringResource(Res.string.nav_progress),
                     icon = Icons.Outlined.BarChart,
                     route = AppRoute.Progress.route,
+                    // Leaf, not a count: sprouts on earned growth, clears on visit.
+                    badgeLeaf = showLeafBadge,
+                    badgeContentDescription = stringResource(Res.string.nav_progress_new_growth),
                 ),
             )
         }

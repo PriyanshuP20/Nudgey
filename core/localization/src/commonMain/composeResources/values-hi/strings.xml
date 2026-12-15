@@ -243,6 +243,7 @@
     <string name="home_app_limits_more">+%1$d</string>
     <string name="nav_missions">मिशन</string>
     <string name="nav_progress">प्रगति</string>
+    <string name="nav_progress_new_growth">प्रगति में नई वृद्धि</string>
 
     <!-- Focus mode -->
     <string name="focus_mode">फ़ोकस मोड</string>

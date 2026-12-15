@@ -243,6 +243,7 @@
     <string name="home_app_limits_more">+%1$d</string>
     <string name="nav_missions">Misiones</string>
     <string name="nav_progress">Progreso</string>
+    <string name="nav_progress_new_growth">Nuevo crecimiento en Progreso</string>
 
     <!-- Focus mode -->
     <string name="focus_mode">MODO ENFOQUE</string>

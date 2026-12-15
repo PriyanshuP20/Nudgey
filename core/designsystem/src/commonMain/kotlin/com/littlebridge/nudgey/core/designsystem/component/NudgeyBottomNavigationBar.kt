@@ -46,6 +46,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -100,6 +102,13 @@ data class NudgeyBottomNavItem(
     val route: String,
     val badgeCount: Int? = null,
     val badgeContentDescription: String? = null,
+    /**
+     * Non-numeric leaf badge (a leaf glyph in the badge dot) for destinations
+     * with earned growth to show, e.g. Progress after a completed session.
+     * Precedence: a positive [badgeCount] wins — when both are set the count
+     * renders and the leaf is suppressed.
+     */
+    val badgeLeaf: Boolean = false,
     val enabled: Boolean = true,
 )
 
@@ -532,7 +541,13 @@ private fun NavSlot(
     val badgeText = item.badgeCount?.takeIf { it > 0 }?.let { count ->
         if (count > 9) "9+" else count.toString()
     }
-    val badgeDescription = if (badgeText != null) item.badgeContentDescription else null
+    // A numeric badge wins over the leaf when both are set (see badgeLeaf).
+    val showLeafBadge = item.badgeLeaf && badgeText == null
+    val badgeDescription = if (badgeText != null || showLeafBadge) {
+        item.badgeContentDescription
+    } else {
+        null
+    }
     val accessibilityLabel = item.label
 
     Column(
@@ -595,6 +610,27 @@ private fun NavSlot(
                             ),
                             color = Color.White, // theme-allow: badge text on the solid coral badge
                             maxLines = 1,
+                        )
+                    }
+                } else if (showLeafBadge) {
+                    // Same dot chrome as the numeric badge, leaf glyph instead
+                    // of a count. Meaning rides on the slot's merged semantics
+                    // (badgeContentDescription), not on this decorative icon.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 7.dp, y = (-5).dp)
+                            .size(15.dp)
+                            .clip(CircleShape)
+                            .background(nav.badge)
+                            .border(1.dp, nav.barTop, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Eco,
+                            contentDescription = null,
+                            tint = Color.White, // theme-allow: leaf glyph on the solid coral badge
+                            modifier = Modifier.size(9.dp),
                         )
                     }
                 }
