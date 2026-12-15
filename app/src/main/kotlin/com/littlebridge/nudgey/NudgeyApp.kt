@@ -514,6 +514,8 @@ private fun MainScaffold(
         focusStats.sessionsToday,
         focusStats.minutesToday,
         focusStats.streakDays,
+        focusStats.sessionsThisWeek,
+        completedFocusSessions.size,
         focusDailyGoal,
     ) {
         val snapshot = TideWidgetSnapshot(
@@ -521,6 +523,8 @@ private fun MainScaffold(
             dailyGoal = focusDailyGoal,
             streakDays = focusStats.streakDays,
             focusMinutesToday = focusStats.minutesToday,
+            sessionsThisWeek = focusStats.sessionsThisWeek,
+            stageOrdinal = ecosystemStageOrdinal(completedFocusSessions.size),
         )
         withContext(dispatchers.io) {
             TideWidgetStore.save(widgetContext, snapshot)

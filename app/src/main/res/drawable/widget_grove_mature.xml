@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pocket-grove mature stage for the tide widget. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#8A5A3B"
+        android:pathData="M10,38 C16,32 32,32 38,38 L38,41 C32,44 16,44 10,41 Z" />
+    <path
+        android:fillColor="#9C6B46"
+        android:pathData="M21.5,38 L26.5,38 L25.6,18 L22.4,18 Z" />
+    <path
+        android:fillColor="#57C98A"
+        android:pathData="M16,21 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path
+        android:fillColor="#4CAF7D"
+        android:pathData="M32,21 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path
+        android:fillColor="#7ED491"
+        android:pathData="M24,13 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <path
+        android:fillColor="#A8E6A1"
+        android:pathData="M20,10 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <path
+        android:fillColor="#4FE3D0"
+        android:pathData="M29,16 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+</vector>

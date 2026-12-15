@@ -13,6 +13,10 @@
         <item quantity="other">%1$d days streak</item>
     </plurals>
     <string name="widget_start">Start focus</string>
+    <string name="widget_grove_seed">Seed</string>
+    <string name="widget_grove_sprout">Sprout</string>
+    <string name="widget_grove_young">Young</string>
+    <string name="widget_grove_mature">Mature</string>
     <string name="notification_digest_title">Your Nudgey digest</string>
     <string name="notification_digest_body">%1$d updates waiting (%2$s)</string>
     <string name="app_gate_monitor_title">App limits are on</string>

@@ -12,6 +12,8 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
 import android.widget.RemoteViews
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.littlebridge.nudgey.MainActivity
 import com.littlebridge.nudgey.R
 import kotlin.math.roundToInt
@@ -22,7 +24,39 @@ data class TideWidgetSnapshot(
     val dailyGoal: Int = 4,
     val streakDays: Int = 0,
     val focusMinutesToday: Int = 0,
+    val sessionsThisWeek: Int = 0,
+    /** Ecosystem stage ordinal (0..4), or null when it has not been derived yet. */
+    val stageOrdinal: Int? = null,
 )
+
+/** Pocket-grove artwork shown on the widget, one per growth stage. */
+enum class WidgetStageArt(
+    @DrawableRes val drawableRes: Int,
+    @StringRes val labelRes: Int,
+) {
+    SEED(R.drawable.widget_grove_seed, R.string.widget_grove_seed),
+    SPROUT(R.drawable.widget_grove_sprout, R.string.widget_grove_sprout),
+    YOUNG(R.drawable.widget_grove_young, R.string.widget_grove_young),
+    MATURE(R.drawable.widget_grove_mature, R.string.widget_grove_mature),
+}
+
+/**
+ * Growth stage for the widget plant.
+ *
+ * An explicit ecosystem [stageOrdinal] (0..4, see
+ * `world.ecosystemStageOrdinal`) wins; otherwise the stage is derived from
+ * [sessionsThisWeek] with thresholds 0 / 1 / 2 / 3+. Negative inputs clamp
+ * to the seed stage.
+ */
+fun widgetStageArt(stageOrdinal: Int?, sessionsThisWeek: Int): WidgetStageArt {
+    val bucket = (stageOrdinal ?: sessionsThisWeek).coerceAtLeast(0)
+    return when (bucket) {
+        0 -> WidgetStageArt.SEED
+        1 -> WidgetStageArt.SPROUT
+        2 -> WidgetStageArt.YOUNG
+        else -> WidgetStageArt.MATURE
+    }
+}
 
 object TideWidgetStore {
     private const val PREFS = "nudgey_tide_widget"
@@ -30,6 +64,11 @@ object TideWidgetStore {
     private const val KEY_GOAL = "daily_goal"
     private const val KEY_STREAK = "streak_days"
     private const val KEY_MINUTES = "focus_minutes_today"
+    private const val KEY_SESSIONS_WEEK = "sessions_this_week"
+    private const val KEY_STAGE_ORDINAL = "stage_ordinal"
+
+    /** Stored sentinel for "no stage ordinal yet" (real ordinals are >= 0). */
+    private const val NO_STAGE_ORDINAL = -1
 
     fun save(context: Context, snapshot: TideWidgetSnapshot) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -38,6 +77,8 @@ object TideWidgetStore {
             .putInt(KEY_GOAL, snapshot.dailyGoal)
             .putInt(KEY_STREAK, snapshot.streakDays)
             .putInt(KEY_MINUTES, snapshot.focusMinutesToday)
+            .putInt(KEY_SESSIONS_WEEK, snapshot.sessionsThisWeek.coerceAtLeast(0))
+            .putInt(KEY_STAGE_ORDINAL, snapshot.stageOrdinal?.coerceAtLeast(0) ?: NO_STAGE_ORDINAL)
             .apply()
     }
 
@@ -48,13 +89,17 @@ object TideWidgetStore {
             dailyGoal = prefs.getInt(KEY_GOAL, 4).coerceAtLeast(1),
             streakDays = prefs.getInt(KEY_STREAK, 0),
             focusMinutesToday = prefs.getInt(KEY_MINUTES, 0),
+            sessionsThisWeek = prefs.getInt(KEY_SESSIONS_WEEK, 0).coerceAtLeast(0),
+            stageOrdinal = prefs.getInt(KEY_STAGE_ORDINAL, NO_STAGE_ORDINAL)
+                .takeIf { it >= 0 },
         )
     }
 }
 
 /**
- * Home-screen tide widget: today's focus ring, session count, streak, and a
- * shortcut into the Focus ready screen. Data is a local snapshot refreshed by
+ * Home-screen tide widget: today's focus ring, session count, streak, a
+ * pocket-grove plant reflecting this week's growth, and a shortcut into the
+ * Focus ready screen. Data is a local snapshot refreshed by
  * the app as sessions complete; the widget itself never opens the database.
  */
 class TideWidgetProvider : AppWidgetProvider() {
@@ -111,6 +156,11 @@ class TideWidgetProvider : AppWidgetProvider() {
                         snapshot.streakDays,
                     ),
                 )
+                val stageArt = widgetStageArt(snapshot.stageOrdinal, snapshot.sessionsThisWeek)
+                val stageLabel = context.getString(stageArt.labelRes)
+                setImageViewResource(R.id.widget_plant, stageArt.drawableRes)
+                setTextViewText(R.id.widget_grove_label, stageLabel)
+                setContentDescription(R.id.widget_plant, stageLabel)
                 setOnClickPendingIntent(
                     R.id.widget_start,
                     openIntent(context, "nudgey://focus", 3201),
