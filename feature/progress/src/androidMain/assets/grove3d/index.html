@@ -525,6 +525,10 @@
   var startLoopFn = null;
   var stopLoopFn = null;
   var frameCameraFn = null;
+  var ambientGroup = null;
+  var ambientRefs = null;
+  var windSwayUniforms = [];
+  var lastClusters = [];
 
   window.Grove3D = {
     setGrowth: function (stage, within, presence) {
@@ -567,6 +571,7 @@
     setReducedMotion: function (rm) {
       state.reducedMotion = !!rm;
       if (document.body) document.body.setAttribute('data-rm', state.reducedMotion ? 'true' : 'false');
+      if (ambientGroup) ambientGroup.visible = !state.reducedMotion;
       if (state.reducedMotion) {
         if (stopLoopFn) stopLoopFn();
         if (frameCameraFn) frameCameraFn();
@@ -757,6 +762,7 @@
     var windTime = { value: 0 };
     function makeWindMaterial(material, sway) {
       var swayUniform = { value: sway };
+      windSwayUniforms.push({ u: swayUniform, base: sway });
       material.onBeforeCompile = function (shader) {
         shader.uniforms.uTime = windTime;
         shader.uniforms.uSway = swayUniform;
@@ -1212,6 +1218,16 @@
         mesh.setMatrixAt(i, m);
       }
 
+      // Keep ground detail out of the grove pond ellipse (center 1.55,0.95).
+      function avoidPond(x, z) {
+        if (state.world !== 'grove') return [x, z];
+        var dx = x - 1.55, dz = z - 0.95;
+        var qq = (dx / 1.5) * (dx / 1.5) + (dz / 1.0) * (dz / 1.0);
+        if (qq >= 1.2 || qq < 1e-6) return [x, z];
+        var f = Math.sqrt(1.2 / qq);
+        return [1.55 + dx * f, 0.95 + dz * f];
+      }
+
       // Soft contact shadow under the canopy.
       var shadow = new THREE.Mesh(
         new THREE.CircleGeometry(Math.max(sceneBounds.radius * 0.62, 0.9), 28),
@@ -1258,7 +1274,8 @@
         var ta = rand() * Math.PI * 2;
         var tr = Math.sqrt(rand()) * Math.max(sceneBounds.radius + 1.0, 2.0);
         var ts = 0.7 + rand() * 1.1;
-        setInst(tufts, t, Math.cos(ta) * tr, 0, Math.sin(ta) * tr, ts, ts * (0.8 + rand() * 0.7), ts, (rand() - 0.5) * 0.3, rand() * 3, (rand() - 0.5) * 0.3);
+        var tp = avoidPond(Math.cos(ta) * tr, Math.sin(ta) * tr);
+        setInst(tufts, t, tp[0], 0, tp[1], ts, ts * (0.8 + rand() * 0.7), ts, (rand() - 0.5) * 0.3, rand() * 3, (rand() - 0.5) * 0.3);
       }
       tufts.instanceMatrix.needsUpdate = true;
       tufts.frustumCulled = false;
@@ -1275,7 +1292,8 @@
         var pa = rand() * Math.PI * 2;
         var pr = 0.7 + Math.sqrt(rand()) * Math.max(sceneBounds.radius + 0.7, 2.0);
         var ps = 0.05 + rand() * 0.13;
-        setInst(pebbles, p, Math.cos(pa) * pr, ps * 0.3, Math.sin(pa) * pr, ps, ps * 0.55, ps, rand() * 3, rand() * 3, 0);
+        var pp = avoidPond(Math.cos(pa) * pr, Math.sin(pa) * pr);
+        setInst(pebbles, p, pp[0], ps * 0.3, pp[1], ps, ps * 0.55, ps, rand() * 3, rand() * 3, 0);
       }
       pebbles.instanceMatrix.needsUpdate = true;
       pebbles.frustumCulled = false;
@@ -1296,7 +1314,8 @@
         for (var f = 0; f < flowerCount; f++) {
           var fa = rand() * Math.PI * 2;
           var fr = 0.6 + Math.sqrt(rand()) * Math.max(sceneBounds.radius + 0.6, 2.0);
-          setInst(flowers, f, Math.cos(fa) * fr, 0.1 + rand() * 0.1, Math.sin(fa) * fr, 1, 1, 1, 0, 0, 0);
+          var fp = avoidPond(Math.cos(fa) * fr, Math.sin(fa) * fr);
+          setInst(flowers, f, fp[0], 0.1 + rand() * 0.1, fp[1], 1, 1, 1, 0, 0, 0);
           flowers.setColorAt(f, fc.setHex(petalHexes[Math.floor(rand() * petalHexes.length) % petalHexes.length]));
         }
         flowers.instanceMatrix.needsUpdate = true;
@@ -1308,13 +1327,346 @@
       return group;
     }
 
+    // --------------------------------------------------------------
+    // Ambient life: circling birds/fish, canopy gnats, gusting wind
+    // streaks + falling leaves, and the grove pond. Rebuilt with the
+    // tree; hidden entirely under reduced motion (frozen frame shows
+    // only tree/scenery). Grove pond is grove-only by design.
+    // --------------------------------------------------------------
+    function buildAmbientLife(preset, g) {
+      var group = new THREE.Group();
+      var rand = mulberry32(2024 + preset.seedOffset);
+      var refs = { birds: [], gnats: null, gnatBase: [], streaks: null, streakBase: [], leaves: null, leafState: [], pondUniforms: null, ripples: [] };
+      var isReef = state.world === 'reef';
+      var isEmber = state.world === 'ember';
+
+      // --- Flyers: birds (grove/ember) or fish (reef), wing/tail animated.
+      var flyerCount = state.world === 'grove' ? 6 : 5;
+      var bodyGeo = new THREE.ConeGeometry(0.09, 0.44, 7);
+      bodyGeo.rotateX(Math.PI / 2); // tip -> +Z (forward)
+      var bodyMat = new THREE.MeshLambertMaterial({
+        color: isReef ? 0xffa25e : (isEmber ? 0x40291a : 0xcfe0ea)
+      });
+      var wingMat = new THREE.MeshLambertMaterial({
+        color: isReef ? 0xff8a5c : (isEmber ? 0xff9a3c : 0x8fb8cc),
+        emissive: isEmber ? 0x7a3c10 : 0x000000,
+        side: THREE.DoubleSide
+      });
+      var wingGeo = new THREE.BufferGeometry();
+      wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+        0, 0, 0.03, 0.42, 0, -0.08, 0.10, 0, -0.28
+      ], 3));
+      wingGeo.computeVertexNormals();
+      var tailGeo = new THREE.BufferGeometry();
+      tailGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+        0, 0, -0.16, 0, 0.14, -0.36, 0, -0.14, -0.36
+      ], 3));
+      tailGeo.computeVertexNormals();
+
+      for (var bi = 0; bi < flyerCount; bi++) {
+        var flyer = new THREE.Group();
+        var body = new THREE.Mesh(bodyGeo, bodyMat);
+        flyer.add(body);
+        var leftPiv = null, rightPiv = null, tailPiv = null;
+        if (isReef) {
+          tailPiv = new THREE.Group();
+          tailPiv.position.set(0, 0, -0.18);
+          var tail = new THREE.Mesh(tailGeo, wingMat);
+          tailPiv.add(tail);
+          flyer.add(tailPiv);
+        } else {
+          leftPiv = new THREE.Group();
+          var leftWing = new THREE.Mesh(wingGeo, wingMat);
+          leftWing.scale.x = -1;
+          leftPiv.add(leftWing);
+          rightPiv = new THREE.Group();
+          rightPiv.add(new THREE.Mesh(wingGeo, wingMat));
+          flyer.add(leftPiv);
+          flyer.add(rightPiv);
+          var birdTail = new THREE.Mesh(tailGeo, wingMat);
+          birdTail.rotation.x = Math.PI / 2;
+          birdTail.position.z = -0.10;
+          flyer.add(birdTail);
+        }
+        var fscale = 0.8 + rand() * 0.5;
+        flyer.scale.set(fscale, fscale, fscale);
+        flyer.frustumCulled = false;
+        group.add(flyer);
+        refs.birds.push({
+          group: flyer, leftPiv: leftPiv, rightPiv: rightPiv, tailPiv: tailPiv,
+          phase: rand() * 6.2831,
+          radius: 2.6 + rand() * 1.6,
+          height: 2.4 + rand() * 1.7 + g * 0.12,
+          speed: (0.16 + rand() * 0.10) * (rand() < 0.85 ? 1 : -1),
+          flap: 9 + rand() * 3
+        });
+      }
+
+      // --- Gnats: tiny daytime flies jittering around the canopy (grove).
+      if (state.world === 'grove' && lastClusters.length > 0) {
+        var gnatCount = 34;
+        var gnatPos = new Float32Array(gnatCount * 3);
+        for (var gi = 0; gi < gnatCount; gi++) {
+          var gc = lastClusters[Math.floor(rand() * lastClusters.length)];
+          var gb = {
+            x: gc.pos.x + (rand() - 0.5) * 1.4,
+            y: gc.pos.y + (rand() - 0.5) * 0.8,
+            z: gc.pos.z + (rand() - 0.5) * 1.4,
+            ph: rand() * 6.2831, sp: 2.2 + rand() * 2.4
+          };
+          refs.gnatBase.push(gb);
+          gnatPos[gi * 3] = gb.x; gnatPos[gi * 3 + 1] = gb.y; gnatPos[gi * 3 + 2] = gb.z;
+        }
+        var gnatGeo = new THREE.BufferGeometry();
+        var gnatAttr = new THREE.BufferAttribute(gnatPos, 3);
+        gnatAttr.setUsage(THREE.DynamicDrawUsage);
+        gnatGeo.setAttribute('position', gnatAttr);
+        refs.gnats = new THREE.Points(gnatGeo, new THREE.PointsMaterial({
+          size: 0.065, map: dotTexture, color: 0x140f08, transparent: true, opacity: 0.9, depthWrite: false
+        }));
+        refs.gnats.frustumCulled = false;
+        group.add(refs.gnats);
+      }
+
+      // --- Wind streaks: short line segments streaming with the gusts.
+      var streakCount = 28;
+      var streakPos = new Float32Array(streakCount * 2 * 3);
+      for (var si = 0; si < streakCount; si++) {
+        refs.streakBase.push({
+          x: (rand() - 0.5) * 10, y: 0.3 + rand() * 4.2, z: (rand() - 0.5) * 10,
+          speed: 0.8 + rand() * 1.4, len: 0.25 + rand() * 0.35, ph: rand() * 6.2831
+        });
+      }
+      var streakGeo = new THREE.BufferGeometry();
+      var streakAttr = new THREE.BufferAttribute(streakPos, 3);
+      streakAttr.setUsage(THREE.DynamicDrawUsage);
+      streakGeo.setAttribute('position', streakAttr);
+      refs.streaks = new THREE.LineSegments(streakGeo, new THREE.LineBasicMaterial({
+        color: isReef ? 0xbfefff : (isEmber ? 0xffc9a3 : 0xd8ffd0),
+        transparent: true, opacity: 0.25, depthWrite: false
+      }));
+      refs.streaks.frustumCulled = false;
+      refs.streaks.renderOrder = 3;
+      group.add(refs.streaks);
+
+      // --- Falling leaves: instanced leaf cards tumbling downwind.
+      var leafCount = clamp(Math.round(6 + g * 3 + state.presence * 8), 6, 26);
+      refs.leaves = new THREE.InstancedMesh(
+        new THREE.PlaneGeometry(0.18, 0.24),
+        new THREE.MeshLambertMaterial({
+          map: leafTextureFor(state.world), alphaTest: 0.2, side: THREE.DoubleSide, transparent: true
+        }),
+        leafCount
+      );
+      refs.leaves.frustumCulled = false;
+      for (var li = 0; li < leafCount; li++) {
+        refs.leafState.push({
+          x: 0, y: -10, z: 0,
+          fall: 0.3 + rand() * 0.35,
+          ph: rand() * 6.2831,
+          rx: 1 + rand() * 2, ry: 1 + rand() * 2,
+          spawned: false
+        });
+      }
+      group.add(refs.leaves);
+
+      // --- Pond (grove only): animated ripple-disc water + lily pads.
+      if (state.world === 'grove') {
+        var pondUniforms = {
+          uTime: { value: 0 },
+          uDeep: { value: new THREE.Color(0x0b3d4a) },
+          uShallow: { value: new THREE.Color(0x59c8b8) }
+        };
+        refs.pondUniforms = pondUniforms;
+        var pondMat = new THREE.ShaderMaterial({
+          uniforms: pondUniforms,
+          transparent: true, depthWrite: false,
+          vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: [
+            'uniform float uTime; uniform vec3 uDeep; uniform vec3 uShallow; varying vec2 vUv;',
+            'void main(){',
+            '  vec2 p = vUv - 0.5;',
+            '  float d = length(p) * 2.0;',
+            '  float rings = sin(d * 26.0 - uTime * 2.4) * 0.5 + 0.5;',
+            '  float sparkle = smoothstep(0.72, 1.0, sin(d * 40.0 - uTime * 3.1 + sin(atan(p.y, p.x) * 3.0) * 1.5));',
+            '  vec3 col = mix(uDeep, uShallow, rings * 0.22 + d * 0.12);',
+            '  col += sparkle * 0.18;',
+            '  float alpha = 0.92 * smoothstep(1.0, 0.88, d);',
+            '  gl_FragColor = vec4(col, alpha);',
+            '}'
+          ].join('\n')
+        });
+        var pond = new THREE.Mesh(new THREE.CircleGeometry(1.15, 36), pondMat);
+        pond.rotation.x = -Math.PI / 2;
+        pond.position.set(1.55, 0.02, 0.95);
+        pond.scale.set(1.25, 0.82, 1);
+        pond.renderOrder = 2;
+        group.add(pond);
+
+        for (var ri = 0; ri < 3; ri++) {
+          var ripple = new THREE.Mesh(
+            new THREE.RingGeometry(0.46, 0.5, 40),
+            new THREE.MeshBasicMaterial({ color: 0xdfffe8, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+          );
+          ripple.rotation.x = -Math.PI / 2;
+          ripple.position.set(1.55, 0.035 + ri * 0.004, 0.95);
+          ripple.renderOrder = 3;
+          group.add(ripple);
+          refs.ripples.push({ mesh: ripple, phase: ri / 3 });
+        }
+
+        var padMat = new THREE.MeshLambertMaterial({ color: 0x2e7d46 });
+        var padSpots = [
+          { x: 1.15, z: 0.75, r: 0.22 }, { x: 2.0, z: 1.2, r: 0.16 }, { x: 1.7, z: 0.6, r: 0.13 }
+        ];
+        padSpots.forEach(function (spot, idx) {
+          var pad = new THREE.Mesh(new THREE.CircleGeometry(spot.r, 20), padMat);
+          pad.rotation.x = -Math.PI / 2;
+          pad.position.set(spot.x, 0.04 + idx * 0.003, spot.z);
+          pad.renderOrder = 4;
+          group.add(pad);
+        });
+        var bloom = new THREE.Mesh(
+          new THREE.SphereGeometry(0.07, 10, 8),
+          new THREE.MeshLambertMaterial({ color: 0xffb7d5 })
+        );
+        bloom.position.set(1.15, 0.09, 0.75);
+        bloom.scale.y = 0.7;
+        group.add(bloom);
+      }
+
+      group.visible = !state.reducedMotion;
+      ambientRefs = refs;
+      return group;
+    }
+
+    function gustAt(t) {
+      return clamp(0.55 + 0.45 * Math.sin(t * 0.33) + 0.25 * Math.sin(t * 1.7 + 1.3), 0, 1);
+    }
+
+    var _ambM = null, _ambQ = null, _ambE = null, _ambV = null, _ambS = null;
+    function updateAmbientLife(t, dt) {
+      var refs = ambientRefs;
+      if (!refs) return;
+      if (!_ambM) {
+        _ambM = new THREE.Matrix4(); _ambQ = new THREE.Quaternion();
+        _ambE = new THREE.Euler(); _ambV = new THREE.Vector3(); _ambS = new THREE.Vector3(1, 1, 1);
+      }
+      var gust = gustAt(t);
+      for (var wi = 0; wi < windSwayUniforms.length; wi++) {
+        windSwayUniforms[wi].u.value = windSwayUniforms[wi].base * (0.65 + 0.7 * gust);
+      }
+
+      // Flyers circle the tree; wings flap with glide phases, fish wiggle tails.
+      refs.birds.forEach(function (b) {
+        var a = t * b.speed + b.phase;
+        var a2 = a + 0.08 * Math.sign(b.speed || 1);
+        var x = Math.cos(a) * b.radius, z = Math.sin(a) * b.radius;
+        var y = b.height + Math.sin(t * 0.7 + b.phase) * 0.28;
+        b.group.position.set(x, y, z);
+        b.group.lookAt(
+          Math.cos(a2) * b.radius,
+          b.height + Math.sin((t + 0.05) * 0.7 + b.phase) * 0.28,
+          Math.sin(a2) * b.radius
+        );
+        if (b.tailPiv) {
+          b.tailPiv.rotation.y = Math.sin(t * 8 + b.phase) * 0.5;
+        } else {
+          var flapAmp = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.6 + b.phase));
+          var flap = Math.sin(t * b.flap + b.phase) * 0.75 * flapAmp;
+          if (b.leftPiv) b.leftPiv.rotation.z = -flap;
+          if (b.rightPiv) b.rightPiv.rotation.z = flap;
+        }
+      });
+
+      // Gnats jitter around their canopy anchors.
+      if (refs.gnats) {
+        var garr = refs.gnats.geometry.attributes.position.array;
+        for (var gi = 0; gi < refs.gnatBase.length; gi++) {
+          var gb = refs.gnatBase[gi];
+          var tt = t * gb.sp + gb.ph;
+          garr[gi * 3] = gb.x + Math.sin(tt * 1.7) * 0.18;
+          garr[gi * 3 + 1] = gb.y + Math.sin(tt * 2.3) * 0.12;
+          garr[gi * 3 + 2] = gb.z + Math.cos(tt * 1.3) * 0.18;
+        }
+        refs.gnats.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // Wind streaks stream downwind, wrapping in a box around the tree.
+      if (refs.streaks) {
+        var sarr = refs.streaks.geometry.attributes.position.array;
+        var wang = 0.4 + Math.sin(t * 0.11) * 0.35;
+        var wdx = Math.cos(wang), wdz = Math.sin(wang) * 0.4;
+        refs.streakBase.forEach(function (sb, i) {
+          var sp = sb.speed * (0.6 + gust) * dt;
+          sb.x += wdx * sp; sb.z += wdz * sp;
+          if (sb.x > 5.5) sb.x -= 11; if (sb.x < -5.5) sb.x += 11;
+          if (sb.z > 5.5) sb.z -= 11; if (sb.z < -5.5) sb.z += 11;
+          var bobY = sb.y + Math.sin(t * 1.3 + sb.ph) * 0.08;
+          var lenNow = sb.len * (0.6 + gust);
+          var o = i * 6;
+          sarr[o] = sb.x; sarr[o + 1] = bobY; sarr[o + 2] = sb.z;
+          sarr[o + 3] = sb.x - wdx * lenNow; sarr[o + 4] = bobY; sarr[o + 5] = sb.z - wdz * lenNow;
+        });
+        refs.streaks.geometry.attributes.position.needsUpdate = true;
+        refs.streaks.material.opacity = 0.06 + 0.18 * gust;
+      }
+
+      // Falling leaves tumble downwind from the canopy, then respawn.
+      if (refs.leaves) {
+        refs.leafState.forEach(function (ls, i) {
+          if (!ls.spawned && lastClusters.length > 0) {
+            var c0 = lastClusters[Math.floor(Math.random() * lastClusters.length)];
+            ls.x = c0.pos.x + (Math.random() - 0.5) * 0.8;
+            ls.y = Math.max(0.4, c0.pos.y - Math.random() * c0.pos.y * 0.6);
+            ls.z = c0.pos.z + (Math.random() - 0.5) * 0.8;
+            ls.spawned = true;
+          } else if (!ls.spawned) {
+            ls.x = (Math.random() - 0.5) * 2; ls.y = 4.5 + Math.random(); ls.z = (Math.random() - 0.5) * 2;
+            ls.spawned = true;
+          }
+          ls.y -= ls.fall * dt * (0.7 + 0.3 * gust);
+          ls.x += (0.25 + gust * 0.55 + Math.sin(t * 2 + ls.ph) * 0.15) * dt;
+          ls.z += Math.cos(t * 1.6 + ls.ph) * 0.12 * dt;
+          if (ls.y < 0.06) {
+            if (lastClusters.length > 0) {
+              var c1 = lastClusters[Math.floor(Math.random() * lastClusters.length)];
+              ls.x = c1.pos.x + (Math.random() - 0.5) * 0.8;
+              ls.y = c1.pos.y;
+              ls.z = c1.pos.z + (Math.random() - 0.5) * 0.8;
+            } else {
+              ls.x = (Math.random() - 0.5) * 2; ls.y = 4.5; ls.z = (Math.random() - 0.5) * 2;
+            }
+          }
+          _ambE.set(t * ls.rx + ls.ph, t * ls.ry + ls.ph * 2, t * ls.rx * 0.7);
+          _ambQ.setFromEuler(_ambE);
+          _ambV.set(ls.x, ls.y, ls.z);
+          _ambS.set(1, 1, 1);
+          _ambM.compose(_ambV, _ambQ, _ambS);
+          refs.leaves.setMatrixAt(i, _ambM);
+        });
+        refs.leaves.instanceMatrix.needsUpdate = true;
+      }
+
+      // Pond ripples expand and fade; shader time freezes with clockT.
+      if (refs.pondUniforms) refs.pondUniforms.uTime.value = t;
+      refs.ripples.forEach(function (r) {
+        var f = (t * 0.22 + r.phase) % 1;
+        var sc = 0.25 + f * 1.5;
+        r.mesh.scale.set(sc, sc * 0.82, 1);
+        r.mesh.material.opacity = (1 - f) * 0.5;
+      });
+    }
+
     function rebuild() {
       var preset = worldPreset(state.world);
       var seed = 200 + preset.seedOffset;
       var params = paramsForG(state.world, display.g);
       var t0 = performance.now();
+      windSwayUniforms.length = 0;
 
       var generated = generateTree(params, seed);
+      lastClusters = generated.clusters;
 
       // Measure the real canopy so framing fits this growth stage.
       var maxY = 0, maxR = 0;
@@ -1357,10 +1709,16 @@
         scene.remove(sceneryGroup);
         disposeObject(sceneryGroup);
       }
+      if (ambientGroup) {
+        scene.remove(ambientGroup);
+        disposeObject(ambientGroup);
+      }
       treeGroup = group;
       scene.add(treeGroup);
       sceneryGroup = buildScenery(preset, display.g);
       scene.add(sceneryGroup);
+      ambientGroup = buildAmbientLife(preset, display.g);
+      scene.add(ambientGroup);
 
       ground.material.color.setHex(preset.groundColor);
       ground.scale.setScalar(clamp((sceneBounds.radius * 1.5) / 3.8, 1, 1.7));
@@ -1421,6 +1779,7 @@
       }
 
       updateParticles(clockT);
+      updateAmbientLife(clockT, dt);
       applyCamera();
       renderer.render(scene, camera);
     }
