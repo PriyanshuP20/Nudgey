@@ -751,11 +751,72 @@
     rim.position.set(-4, 2, -3);
     scene.add(rim);
 
+    // Expansive rolling terrain (not a floating disc): a large plane with
+    // gentle height noise beyond a flat clearing around the tree, so the
+    // grassland fills the whole screen and melts into fog at the horizon.
+    // Vertex colors carry grayscale variation; material color tints by world.
+    var groundTexture = null;
+    function makeGroundTexture() {
+      var cv = document.createElement('canvas');
+      cv.width = cv.height = 256;
+      var ctx = cv.getContext('2d');
+      var tex = null;
+      if (ctx) {
+        var rand = mulberry32(99);
+        ctx.fillStyle = '#d9d9d9';
+        ctx.fillRect(0, 0, 256, 256);
+        for (var i = 0; i < 2600; i++) {
+          var x = rand() * 256, y = rand() * 256;
+          var light = rand() < 0.5;
+          ctx.strokeStyle = light ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.14)';
+          ctx.lineWidth = 1 + rand() * 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + (rand() - 0.5) * 5, y - 3 - rand() * 7);
+          ctx.stroke();
+        }
+        for (var s = 0; s < 240; s++) {
+          ctx.fillStyle = rand() < 0.5 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.07)';
+          ctx.beginPath();
+          ctx.arc(rand() * 256, rand() * 256, 1 + rand() * 4, 0, 6.2831);
+          ctx.fill();
+        }
+        tex = new THREE.CanvasTexture(cv);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(30, 30);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+      }
+      return tex;
+    }
+    groundTexture = makeGroundTexture();
+
+    function terrainHeight(x, z) {
+      var d = Math.hypot(x, z);
+      var t = clamp((d - 4) / 10, 0, 1);
+      var swell = Math.sin(x * 0.16) * Math.cos(z * 0.13) * 0.9 + Math.sin((x + z) * 0.07) * 0.6;
+      return swell * t * (0.4 + Math.min(d / 34, 1) * 0.9);
+    }
+
+    var groundGeo = new THREE.PlaneGeometry(140, 140, 64, 64);
+    groundGeo.rotateX(-Math.PI / 2);
+    (function shapeTerrain() {
+      var pos = groundGeo.attributes.position;
+      var cols = new Float32Array(pos.count * 3);
+      for (var i = 0; i < pos.count; i++) {
+        var x = pos.getX(i), z = pos.getZ(i);
+        pos.setY(i, terrainHeight(x, z));
+        var n = 0.5 + 0.5 * Math.sin(x * 0.35 + Math.sin(z * 0.23) * 2) * Math.cos(z * 0.29 + Math.sin(x * 0.11) * 2);
+        var lum = 0.72 + n * 0.36;
+        cols[i * 3] = lum; cols[i * 3 + 1] = lum; cols[i * 3 + 2] = lum;
+      }
+      groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      groundGeo.computeVertexNormals();
+    })();
     var ground = new THREE.Mesh(
-      new THREE.CircleGeometry(3.8, 40),
-      new THREE.MeshLambertMaterial({ color: 0x0e4423, transparent: true, opacity: 0.85 })
+      groundGeo,
+      new THREE.MeshLambertMaterial({ color: 0x0e4423, map: groundTexture, vertexColors: true })
     );
-    ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
     // Shared wind uniforms (bark + leaf sway in the vertex shader).
@@ -1250,12 +1311,13 @@
       var silTrunks = new THREE.InstancedMesh(trunkGeo, trunkMat, silCount);
       for (var i = 0; i < silCount; i++) {
         var ang = Math.PI * (0.78 + rand() * 1.15);
-        var dist = 8.5 + rand() * 3.2;
-        var hgt = 2.2 + rand() * 2.2 + g * 0.12;
+        var dist = 16 + rand() * 9;
+        var hgt = 3.4 + rand() * 3.4 + g * 0.2;
         var wid = 0.8 + rand() * 0.9;
         var x = Math.cos(ang) * dist, z = Math.sin(ang) * dist;
-        setInst(silhouettes, i, x, hgt * 0.22, z, wid, hgt, wid, 0, rand() * 3, 0);
-        setInst(silTrunks, i, x, 0, z, wid * 0.16, hgt * 0.3, wid * 0.16, 0, 0, 0);
+        var gy = terrainHeight(x, z);
+        setInst(silhouettes, i, x, gy + hgt * 0.22, z, wid, hgt, wid, 0, rand() * 3, 0);
+        setInst(silTrunks, i, x, gy - 0.25, z, wid * 0.16, hgt * 0.3, wid * 0.16, 0, 0, 0);
       }
       silhouettes.instanceMatrix.needsUpdate = true;
       silTrunks.instanceMatrix.needsUpdate = true;
@@ -1265,17 +1327,17 @@
       group.add(silhouettes);
 
       // Ground tufts (grass / kelp shoots / ash spikes by world tint).
-      var tuftCount = clamp(Math.round(24 + g * 14 + state.presence * 36), 18, 120);
+      var tuftCount = clamp(Math.round(40 + g * 18 + state.presence * 50), 30, 170);
       var tuftGeo = new THREE.ConeGeometry(0.05, 0.3, 5);
       tuftGeo.translate(0, 0.15, 0);
       var tuftColor = new THREE.Color(preset.groundColor).offsetHSL(0, 0, state.world === 'ember' ? 0.16 : 0.10);
       var tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshLambertMaterial({ color: tuftColor }), tuftCount);
       for (var t = 0; t < tuftCount; t++) {
         var ta = rand() * Math.PI * 2;
-        var tr = Math.sqrt(rand()) * Math.max(sceneBounds.radius + 1.0, 2.0);
+        var tr = Math.pow(rand(), 0.65) * 15;
         var ts = 0.7 + rand() * 1.1;
         var tp = avoidPond(Math.cos(ta) * tr, Math.sin(ta) * tr);
-        setInst(tufts, t, tp[0], 0, tp[1], ts, ts * (0.8 + rand() * 0.7), ts, (rand() - 0.5) * 0.3, rand() * 3, (rand() - 0.5) * 0.3);
+        setInst(tufts, t, tp[0], terrainHeight(tp[0], tp[1]), tp[1], ts, ts * (0.8 + rand() * 0.7), ts, (rand() - 0.5) * 0.3, rand() * 3, (rand() - 0.5) * 0.3);
       }
       tufts.instanceMatrix.needsUpdate = true;
       tufts.frustumCulled = false;
@@ -1290,10 +1352,10 @@
       );
       for (var p = 0; p < pebCount; p++) {
         var pa = rand() * Math.PI * 2;
-        var pr = 0.7 + Math.sqrt(rand()) * Math.max(sceneBounds.radius + 0.7, 2.0);
+        var pr = 0.7 + Math.pow(rand(), 0.7) * 11;
         var ps = 0.05 + rand() * 0.13;
         var pp = avoidPond(Math.cos(pa) * pr, Math.sin(pa) * pr);
-        setInst(pebbles, p, pp[0], ps * 0.3, pp[1], ps, ps * 0.55, ps, rand() * 3, rand() * 3, 0);
+        setInst(pebbles, p, pp[0], terrainHeight(pp[0], pp[1]) + ps * 0.3, pp[1], ps, ps * 0.55, ps, rand() * 3, rand() * 3, 0);
       }
       pebbles.instanceMatrix.needsUpdate = true;
       pebbles.frustumCulled = false;
@@ -1313,9 +1375,9 @@
         var fc = new THREE.Color();
         for (var f = 0; f < flowerCount; f++) {
           var fa = rand() * Math.PI * 2;
-          var fr = 0.6 + Math.sqrt(rand()) * Math.max(sceneBounds.radius + 0.6, 2.0);
+          var fr = 0.6 + Math.pow(rand(), 0.7) * 9;
           var fp = avoidPond(Math.cos(fa) * fr, Math.sin(fa) * fr);
-          setInst(flowers, f, fp[0], 0.1 + rand() * 0.1, fp[1], 1, 1, 1, 0, 0, 0);
+          setInst(flowers, f, fp[0], terrainHeight(fp[0], fp[1]) + 0.1 + rand() * 0.1, fp[1], 1, 1, 1, 0, 0, 0);
           flowers.setColorAt(f, fc.setHex(petalHexes[Math.floor(rand() * petalHexes.length) % petalHexes.length]));
         }
         flowers.instanceMatrix.needsUpdate = true;
@@ -1721,7 +1783,6 @@
       scene.add(ambientGroup);
 
       ground.material.color.setHex(preset.groundColor);
-      ground.scale.setScalar(clamp((sceneBounds.radius * 1.5) / 3.8, 1, 1.7));
       hemi.color.setHex(preset.hemiSky);
       hemi.groundColor.setHex(preset.hemiGround);
       hemi.intensity = preset.hemiIntensity;
