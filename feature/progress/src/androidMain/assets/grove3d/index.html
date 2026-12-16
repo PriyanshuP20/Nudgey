@@ -525,6 +525,8 @@
   var startLoopFn = null;
   var stopLoopFn = null;
   var frameCameraFn = null;
+  var applyTimeOfDayFn = null;
+  var qaHourOverride = null;
   var ambientGroup = null;
   var ambientRefs = null;
   var windSwayUniforms = [];
@@ -580,6 +582,12 @@
         startLoopFn();
       }
     },
+    setTimeOfDayOverride: function (hour) {
+      if (typeof hour === 'number' && isFinite(hour)) {
+        qaHourOverride = clamp(hour, 0, 24);
+        if (applyTimeOfDayFn) applyTimeOfDayFn();
+      }
+    },
     setOverlay: function (overlay) {
       if (!overlay) return;
       if (typeof overlay.worldName === 'string') {
@@ -633,6 +641,8 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setClearColor(0x000000, 0);
     renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.setAttribute('aria-hidden', 'true');
     document.body.appendChild(renderer.domElement);
 
@@ -746,7 +756,15 @@
     scene.add(hemi);
     var sun = new THREE.DirectionalLight(0xfff2c8, 1.15);
     sun.position.set(3.5, 6, 2.5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -10; sun.shadow.camera.right = 10;
+    sun.shadow.camera.top = 10; sun.shadow.camera.bottom = -10;
+    sun.shadow.camera.near = 1; sun.shadow.camera.far = 80;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.03;
     scene.add(sun);
+    scene.add(sun.target);
     var rim = new THREE.DirectionalLight(0x9be7ff, 0.35);
     rim.position.set(-4, 2, -3);
     scene.add(rim);
@@ -817,6 +835,7 @@
       groundGeo,
       new THREE.MeshLambertMaterial({ color: 0x0e4423, map: groundTexture, vertexColors: true })
     );
+    ground.receiveShadow = true;
     scene.add(ground);
 
     // Shared wind uniforms (bark + leaf sway in the vertex shader).
@@ -887,6 +906,125 @@
       return tex;
     }
     var dotTexture = makeDotTexture();
+
+    // --------------------------------------------------------------
+    // Sun / time-of-day lighting. The key light doubles as the moon at
+    // night; a glow sprite marks its position, stars fade in after dark,
+    // and the CSS sky gradient + pond sun uniforms follow the same phase.
+    // sunState is shared by reference with the pond shader uniforms.
+    // --------------------------------------------------------------
+    var sunState = {
+      dir: new THREE.Vector3(0.45, 0.75, 0.35).normalize(),
+      color: new THREE.Color(0xfff2c8)
+    };
+    var hemiPhaseFactor = 1;
+    var sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: dotTexture, color: 0xfff2c8, transparent: true, opacity: 0.9,
+      depthWrite: false, fog: false
+    }));
+    sunSprite.scale.set(8, 8, 1);
+    scene.add(sunSprite);
+
+    var starPoints = null;
+    (function buildStars() {
+      var count = 320;
+      var pos = new Float32Array(count * 3);
+      var rand = mulberry32(424242);
+      for (var i = 0; i < count; i++) {
+        var az = rand() * Math.PI * 2;
+        var el = 0.18 + rand() * 1.25;
+        var r = 46;
+        pos[i * 3] = Math.cos(az) * Math.cos(el) * r;
+        pos[i * 3 + 1] = Math.sin(el) * r;
+        pos[i * 3 + 2] = Math.sin(az) * Math.cos(el) * r;
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      starPoints = new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 0.6, map: dotTexture, color: 0xcfe6ff, transparent: true, opacity: 0,
+        depthWrite: false, fog: false
+      }));
+      starPoints.frustumCulled = false;
+      scene.add(starPoints);
+    })();
+
+    var WORLD_BASE_CSS = {
+      grove: 'radial-gradient(circle at 50% 24%, rgba(190, 242, 150, 0.20), rgba(190, 242, 150, 0) 42%), linear-gradient(180deg, #0a2e18 0%, #062416 42%, #020a05 100%)',
+      reef: 'radial-gradient(circle at 50% 20%, rgba(125, 211, 252, 0.20), rgba(125, 211, 252, 0) 46%), linear-gradient(180deg, #07333d 0%, #052a31 45%, #01090c 100%)',
+      ember: 'radial-gradient(circle at 50% 26%, rgba(251, 146, 60, 0.20), rgba(251, 146, 60, 0) 44%), linear-gradient(180deg, #2b1408 0%, #180b05 48%, #050202 100%)'
+    };
+    var PHASE_GLOW = {
+      dawn: 'radial-gradient(circle at 12% 68%, rgba(255, 170, 110, 0.38), rgba(255, 170, 110, 0) 55%), ',
+      day: 'radial-gradient(circle at 62% 18%, rgba(255, 244, 190, 0.20), rgba(255, 244, 190, 0) 48%), ',
+      dusk: 'radial-gradient(circle at 84% 62%, rgba(255, 122, 64, 0.34), rgba(255, 122, 64, 0) 52%), ',
+      night: 'linear-gradient(rgba(2, 6, 20, 0.42), rgba(2, 6, 20, 0.42)), radial-gradient(circle at 70% 16%, rgba(170, 200, 255, 0.16), rgba(170, 200, 255, 0) 40%), '
+    };
+    var TOD_KEYS = [
+      { h: 0,    sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95 },
+      { h: 5.5,  sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95 },
+      { h: 7,    sun: 0xffb37a, sunI: 0.95, hemiF: 0.72, sprite: 9,  spriteO: 0.95, stars: 0.12 },
+      { h: 9,    sun: 0xfff2c8, sunI: 1.28, hemiF: 1.0,  sprite: 7,  spriteO: 0.9,  stars: 0 },
+      { h: 16,   sun: 0xfff2c8, sunI: 1.28, hemiF: 1.0,  sprite: 7,  spriteO: 0.9,  stars: 0 },
+      { h: 18,   sun: 0xff8a50, sunI: 0.85, hemiF: 0.6,  sprite: 10, spriteO: 0.95, stars: 0.35 },
+      { h: 19.5, sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95 },
+      { h: 24,   sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95 }
+    ];
+
+    function applyTimeOfDay() {
+      var now = new Date();
+      var h = qaHourOverride !== null ? qaHourOverride : now.getHours() + now.getMinutes() / 60;
+      var phase = (h >= 20 || h < 5) ? 'night' : (h < 8 ? 'dawn' : (h < 17 ? 'day' : 'dusk'));
+
+      var a = TOD_KEYS[TOD_KEYS.length - 1], b = TOD_KEYS[0];
+      for (var i = 0; i < TOD_KEYS.length - 1; i++) {
+        if (h >= TOD_KEYS[i].h && h <= TOD_KEYS[i + 1].h) { a = TOD_KEYS[i]; b = TOD_KEYS[i + 1]; break; }
+      }
+      var span = Math.max(b.h - a.h, 0.001);
+      var f = clamp((h - a.h) / span, 0, 1);
+      var col = new THREE.Color(a.sun).lerp(new THREE.Color(b.sun), f);
+
+      // Azimuth convention: the default camera (az 0.52, pol 1.22, fov 40
+      // portrait) looks toward sun-azimuth ≈ -2.84 given the 0.55 z-squash,
+      // with a frame top near 0° elevation — so the sun path sweeps across
+      // that axis (disc in frame at dawn/dusk) and the moon sits low on it.
+      var isDay = h >= 6 && h <= 19.5;
+      var el, az;
+      if (isDay) {
+        var dayT = clamp((h - 6) / 13.5, 0, 1);
+        el = lerp(0.14, 0.95, Math.sin(dayT * Math.PI));
+        az = -2.84 + lerp(-0.85, 0.85, dayT);
+      } else {
+        el = 0.10; az = -2.84;
+      }
+      var dir = new THREE.Vector3(
+        Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el) * 0.55
+      ).normalize();
+
+      sunState.dir.copy(dir);
+      sunState.color.copy(col);
+      sun.color.copy(col);
+      sun.intensity = lerp(a.sunI, b.sunI, f);
+      hemiPhaseFactor = lerp(a.hemiF, b.hemiF, f);
+      hemi.intensity = worldPreset(state.world).hemiIntensity * hemiPhaseFactor;
+      rim.intensity = worldPreset(state.world).rimIntensity * (0.25 + 0.75 * clamp(sun.intensity / 1.28, 0, 1));
+      sun.position.copy(dir).multiplyScalar(30);
+      sunSprite.position.copy(dir).multiplyScalar(42);
+      var ss = lerp(a.sprite, b.sprite, f);
+      sunSprite.scale.set(ss, ss, 1);
+      sunSprite.material.color.copy(col);
+      sunSprite.material.opacity = lerp(a.spriteO, b.spriteO, f);
+      if (starPoints) {
+        starPoints.material.opacity = lerp(a.stars, b.stars, f);
+        starPoints.visible = starPoints.material.opacity > 0.02;
+      }
+      if (document.body) {
+        document.body.setAttribute('data-phase', phase);
+        document.body.style.background = (PHASE_GLOW[phase] || '') + (WORLD_BASE_CSS[state.world] || WORLD_BASE_CSS.grove);
+      }
+    }
+    applyTimeOfDayFn = applyTimeOfDay;
+    applyTimeOfDay();
+    setInterval(applyTimeOfDay, 60000);
 
     // --------------------------------------------------------------
     // Sapling-port generator (dichotomous path).
@@ -1247,6 +1385,7 @@
     function disposeObject(root) {
       root.traverse(function (o) {
         if (o.geometry) o.geometry.dispose();
+        if (o.customDepthMaterial) o.customDepthMaterial.dispose();
         if (o.isInstancedMesh && o.dispose) o.dispose();
         if (o.material) {
           var mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -1595,8 +1734,8 @@
           uDeep: { value: new THREE.Color(0x0b3d4a) },
           uSky: { value: new THREE.Color(0xbfe8ff) },
           uHorizon: { value: new THREE.Color(0xdfffe9) },
-          uSunColor: { value: new THREE.Color(0xfff2c8) },
-          uSunDir: { value: new THREE.Vector3(0.45, 0.75, 0.35).normalize() }
+          uSunColor: { value: sunState.color },
+          uSunDir: { value: sunState.dir }
         };
         refs.pondUniforms = pondUniforms;
 
@@ -1938,9 +2077,16 @@
       var group = new THREE.Group();
       var bark = new THREE.Mesh(barkGeo, barkMat);
       bark.frustumCulled = false;
+      bark.castShadow = true;
       group.add(bark);
       var leaves = new THREE.Mesh(leafGeo, leafMat);
       leaves.frustumCulled = false;
+      leaves.castShadow = true;
+      leaves.customDepthMaterial = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        map: leafTextureFor(state.world),
+        alphaTest: 0.2
+      });
       group.add(leaves);
 
       if (treeGroup) {
@@ -1965,7 +2111,7 @@
       ground.material.color.setHex(preset.groundColor);
       hemi.color.setHex(preset.hemiSky);
       hemi.groundColor.setHex(preset.hemiGround);
-      hemi.intensity = preset.hemiIntensity;
+      hemi.intensity = preset.hemiIntensity * hemiPhaseFactor;
       sun.color.setHex(preset.sunColor);
       sun.intensity = preset.sunIntensity;
       rim.color.setHex(preset.rimColor);

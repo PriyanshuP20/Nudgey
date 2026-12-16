@@ -121,6 +121,8 @@ class Grove3DActivity : ComponentActivity() {
             qaWithin = intent.takeIf { it.hasExtra(EXTRA_QA_WITHIN) }?.getFloatExtra(EXTRA_QA_WITHIN, 0f),
             qaForceFail = intent.takeIf { it.hasExtra(EXTRA_QA_FORCE_FAIL) }
                 ?.getBooleanExtra(EXTRA_QA_FORCE_FAIL, false),
+            qaHour = intent.takeIf { it.hasExtra(EXTRA_QA_HOUR) }
+                ?.getFloatExtra(EXTRA_QA_HOUR, 0f),
         )
 
         @SuppressLint("SetJavaScriptEnabled")
@@ -305,6 +307,10 @@ class Grove3DActivity : ComponentActivity() {
                 .append(p.stage).append(",")
                 .append(p.within).append(",")
                 .append(p.presence).append(");")
+            p.qaHour?.let {
+                append("window.Grove3D && window.Grove3D.setTimeOfDayOverride(")
+                    .append(it.toString()).append(");")
+            }
             overlayCall()?.let { append(it) }
         }
         view.evaluateJavascript(script, null)
@@ -438,6 +444,7 @@ class Grove3DActivity : ComponentActivity() {
         const val EXTRA_QA_STAGE = "qaStage"
         const val EXTRA_QA_WITHIN = "qaWithin"
         const val EXTRA_QA_FORCE_FAIL = "qaForceFail"
+        const val EXTRA_QA_HOUR = "qaHour"
 
         private const val TAG = "Grove3D"
         private const val ASSET_URL = "file:///android_asset/grove3d/index.html"
@@ -459,6 +466,7 @@ internal data class Grove3DParams(
     val reducedMotion: Boolean,
     val sessionsToNext: Int?,
     val forceFail: Boolean,
+    val qaHour: Float? = null,
 )
 
 internal val GROVE_3D_WORLDS = setOf("grove", "reef", "ember")
@@ -479,6 +487,7 @@ internal fun resolveGrove3DParams(
     qaStage: Int?,
     qaWithin: Float?,
     qaForceFail: Boolean?,
+    qaHour: Float? = null,
 ): Grove3DParams = Grove3DParams(
     world = world?.lowercase()?.takeIf { it in GROVE_3D_WORLDS } ?: "grove",
     stage = (qaStage ?: stage ?: 1).coerceIn(0, 4),
@@ -487,6 +496,7 @@ internal fun resolveGrove3DParams(
     reducedMotion = reducedMotion ?: platformReducedMotion,
     sessionsToNext = sessionsToNext?.takeIf { it >= 0 },
     forceFail = qaForceFail == true,
+    qaHour = qaHour?.takeIf { it.isFinite() }?.coerceIn(0f, 24f),
 )
 
 internal fun gardenVariantForWorld(world: String): GardenVariant = when (world) {
