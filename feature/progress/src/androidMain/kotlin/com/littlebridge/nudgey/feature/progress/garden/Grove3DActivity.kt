@@ -26,6 +26,7 @@ import com.littlebridge.nudgey.feature.progress.gardenCopyFor
 import com.littlebridge.nudgey.feature.progress.progressTreeStageLabelRes
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.progress_ecosystem_next_remaining
+import com.littlebridge.nudgey.localization.settings_back
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -79,6 +80,7 @@ class Grove3DActivity : ComponentActivity() {
     @Volatile private var ready = false
     @Volatile private var overlayWorldName: String? = null
     @Volatile private var overlayStageText: String? = null
+    @Volatile private var overlayBackLabel: String? = null
 
     private val debuggable: Boolean
         get() = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -170,7 +172,11 @@ class Grove3DActivity : ComponentActivity() {
                 ): Boolean {
                     // Renderer died (OOM/crash): destroying the WebView and
                     // finishing guarantees the user is never trapped on a
-                    // dead renderer.
+                    // dead renderer. Null the field (and detach) BEFORE
+                    // destroy, mirroring onDestroy, so onDestroy cannot
+                    // double-destroy or reuse the dead WebView.
+                    if (webView === view) webView = null
+                    (view.parent as? ViewGroup)?.removeView(view)
                     view.destroy()
                     if (!isFinishing) finish()
                     return true
@@ -305,9 +311,15 @@ class Grove3DActivity : ComponentActivity() {
     private fun overlayCall(): String? {
         val worldName = overlayWorldName ?: return null
         val stageText = overlayStageText ?: return null
+        // backLabel is optional in the payload: when absent the page keeps
+        // its harmless hardcoded default aria-label.
+        val backLabelPart = overlayBackLabel?.let {
+            ",backLabel:" + jsStringLiteral(it)
+        } ?: ""
         return "window.Grove3D && window.Grove3D.setOverlay({" +
             "worldName:" + jsStringLiteral(worldName) + "," +
-            "stageText:" + jsStringLiteral(stageText) + "});"
+            "stageText:" + jsStringLiteral(stageText) +
+            backLabelPart + "});"
     }
 
     /**
@@ -355,6 +367,9 @@ class Grove3DActivity : ComponentActivity() {
                 }
                 overlayWorldName = worldName
                 overlayStageText = stageText
+                // The shipped back string (same resource the Compose garden
+                // back button uses), so the DOM back button is localized.
+                overlayBackLabel = getString(Res.string.settings_back)
             }.onSuccess {
                 if (pageFinished && !isFinishing) pushOverlayOnly()
             }
@@ -484,7 +499,10 @@ internal fun resolveGrove3DStageTwin(stageOrdinal: Int, sessionsToNext: Int?): G
     return if (ordinal >= 4) {
         Grove3DStageTwin.Complete(ordinal)
     } else {
-        Grove3DStageTwin.UntilNext(ordinal, ordinal + 1, sessions)
+        // Mirror the Progress hero: at exact 20-session multiples the
+        // shipped math holds the user at 20/20 (sessionsToNext == 0), so
+        // coerce to 1 rather than reading "0 sessions until <next>".
+        Grove3DStageTwin.UntilNext(ordinal, ordinal + 1, sessions.coerceAtLeast(1))
     }
 }
 

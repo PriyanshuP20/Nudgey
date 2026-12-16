@@ -17,7 +17,7 @@
     setGrowth(stage, within, presence)  — g = stage + within, clamped 0..4.999
     setWorld("grove" | "reef" | "ember")
     setReducedMotion(bool)
-    setOverlay({ worldName, stageText })  — DOM overlay bars (#garden-*)
+    setOverlay({ worldName, stageText, backLabel })  — DOM overlay bars (#garden-*)
   Back button (#garden-back) calls window.Grove3DClose when present.
   Readiness: page sets window.__groveReady = true and invokes
   window.Grove3DReady (if defined) after the first successful render.
@@ -57,14 +57,20 @@
   #garden-back {
     pointer-events: auto;
     flex: 0 0 auto;
-    width: 48px; height: 48px; min-width: 48px; min-height: 48px;
+    width: auto; height: 48px; min-width: 48px; min-height: 48px;
     display: inline-flex; align-items: center; justify-content: center;
-    margin: 0; padding: 0;
+    gap: 6px;
+    margin: 0; padding: 0 12px;
     border: 0; border-radius: 24px; cursor: pointer;
     background: rgba(8, 20, 12, 0.42);
     color: #ffffff;
+    font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Visible localized back text, filled from the setOverlay backLabel
+     payload; hidden (icon-only 48px target) until a label arrives. */
+  #garden-back-label { white-space: nowrap; }
+  #garden-back-label:empty { display: none; }
   #garden-back:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
   #garden-back svg { display: block; }
   #garden-world-name {
@@ -88,6 +94,7 @@
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
       <path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
+    <span id="garden-back-label"></span>
   </button>
   <span id="garden-world-name">Grove</span>
 </header>
@@ -106,6 +113,7 @@
   var worldNameEl = document.getElementById('garden-world-name');
   var stageTextEl = document.getElementById('garden-stage-text');
   var backButtonEl = document.getElementById('garden-back');
+  var backLabelEl = document.getElementById('garden-back-label');
   var overlayHasWorldName = false;
   if (backButtonEl) {
     backButtonEl.addEventListener('click', function () {
@@ -444,6 +452,12 @@
       }
       if (typeof overlay.stageText === 'string' && stageTextEl) {
         stageTextEl.textContent = overlay.stageText;
+      }
+      // Localized back label (host string resource). Absent/empty keeps
+      // the harmless hardcoded aria-label="Back" default in the markup.
+      if (typeof overlay.backLabel === 'string' && overlay.backLabel.length > 0 && backButtonEl) {
+        backButtonEl.setAttribute('aria-label', overlay.backLabel);
+        if (backLabelEl) backLabelEl.textContent = overlay.backLabel;
       }
     }
   };

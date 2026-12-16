@@ -736,6 +736,13 @@ private fun GardenHero(
         sessionsToNext = sessionsToNext,
     )
     val enter3DA11yLabel = stringResource(Res.string.progress_garden_enter_3d_a11y)
+    // 3D entry is living-variant only. Plain/light/dark themes
+    // (LIGHT/DARK/DARK_PLAIN) map to REEF in gardenVariantFor and reach this
+    // dialog only via the GARDEN deep link, but must get no 3D entry (spec:
+    // plain/light themes get no 3D entry). gardenOpensFromJourney is the
+    // existing predicate for exactly the living set (FOREST/FIRE/Ocean incl.
+    // OCEAN_LIGHT); ThemeId.isNeutral alone covers only LIGHT/DARK_PLAIN.
+    val show3DEntry = gardenOpensFromJourney(nudgeyTheme().id)
     Box(modifier = Modifier.fillMaxWidth()) {
         when (variant) {
             GardenVariant.GROVE -> GroveHeroCard(
@@ -757,25 +764,27 @@ private fun GardenHero(
         // a vertically scrolling column, where max height is unbounded and
         // fillMaxSize would collapse the layer to the 48dp minimum touch
         // target instead of the hero height.
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clip(RoundedCornerShape(NudgeyRadius.XXLarge))
-                .semantics { contentDescription = enter3DA11yLabel }
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = enter3DA11yLabel,
-                    onClick = onEnter3D,
-                )
-                .testTag("garden_3d_art"),
-        )
+        if (show3DEntry) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(NudgeyRadius.XXLarge))
+                    .semantics { contentDescription = enter3DA11yLabel }
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = enter3DA11yLabel,
+                        onClick = onEnter3D,
+                    )
+                    .testTag("garden_3d_art"),
+            )
 
-        Grove3DChip(
-            onClick = onEnter3D,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(NudgeySpacing.Large),
-        )
+            Grove3DChip(
+                onClick = onEnter3D,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(NudgeySpacing.Large),
+            )
+        }
     }
 }
 

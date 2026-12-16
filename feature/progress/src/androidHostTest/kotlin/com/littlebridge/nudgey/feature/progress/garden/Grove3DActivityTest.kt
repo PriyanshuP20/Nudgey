@@ -112,6 +112,20 @@ class Grove3DActivityTest {
     }
 
     @Test
+    fun twinAtExactStageBoundaryCoercesZeroSessionsToOne() {
+        // At exact multiples of 20 the shipped math holds the user at 20/20,
+        // so sessionsToNext is 0; the twin must read "1 session until <next>"
+        // like the Progress hero (remaining.coerceAtLeast(1)), never 0.
+        for (ordinal in 0..3) {
+            assertEquals(
+                Grove3DStageTwin.UntilNext(ordinal, ordinal + 1, sessionsToNext = 1),
+                resolveGrove3DStageTwin(stageOrdinal = ordinal, sessionsToNext = 0),
+                "ordinal $ordinal",
+            )
+        }
+    }
+
+    @Test
     fun twinStage3WithSessionsPointsAtStage4NotComplete() {
         assertEquals(
             Grove3DStageTwin.UntilNext(stageOrdinal = 3, nextOrdinal = 4, sessionsToNext = 2),
