@@ -1283,7 +1283,7 @@
       function avoidPond(x, z) {
         if (state.world !== 'grove') return [x, z];
         var dx = x - 1.55, dz = z - 0.95;
-        var qq = (dx / 1.5) * (dx / 1.5) + (dz / 1.0) * (dz / 1.0);
+        var qq = (dx / 1.65) * (dx / 1.65) + (dz / 1.1) * (dz / 1.1);
         if (qq >= 1.2 || qq < 1e-6) return [x, z];
         var f = Math.sqrt(1.2 / qq);
         return [1.55 + dx * f, 0.95 + dz * f];
@@ -1398,7 +1398,7 @@
     function buildAmbientLife(preset, g) {
       var group = new THREE.Group();
       var rand = mulberry32(2024 + preset.seedOffset);
-      var refs = { birds: [], gnats: null, gnatBase: [], streaks: null, streakBase: [], leaves: null, leafState: [], pondUniforms: null, ripples: [] };
+      var refs = { birds: [], gnats: null, gnatBase: [], streaks: null, streakBase: [], leaves: null, leafState: [], pondUniforms: null, ripples: [], lily: [] };
       var isReef = state.world === 'reef';
       var isEmber = state.world === 'ember';
 
@@ -1532,33 +1532,108 @@
       }
       group.add(refs.leaves);
 
-      // --- Pond (grove only): animated ripple-disc water + lily pads.
+      // --- Pond (grove only): realistic puddle — irregular shoreline,
+      // wet mud rim, sky-reflecting rippled water shader, lily pads,
+      // reeds and stones around the edge.
       if (state.world === 'grove') {
         var pondUniforms = {
           uTime: { value: 0 },
           uDeep: { value: new THREE.Color(0x0b3d4a) },
-          uShallow: { value: new THREE.Color(0x59c8b8) }
+          uSky: { value: new THREE.Color(0xbfe8ff) },
+          uHorizon: { value: new THREE.Color(0xdfffe9) },
+          uSunColor: { value: new THREE.Color(0xfff2c8) },
+          uSunDir: { value: new THREE.Vector3(0.45, 0.75, 0.35).normalize() }
         };
         refs.pondUniforms = pondUniforms;
-        var pondMat = new THREE.ShaderMaterial({
-          uniforms: pondUniforms,
+
+        var blobPuddleGeometry = function (radius) {
+          var geo = new THREE.CircleGeometry(radius, 72);
+          var pos = geo.attributes.position;
+          for (var bi = 0; bi < pos.count; bi++) {
+            var bx = pos.getX(bi), by = pos.getY(bi);
+            var dn = Math.hypot(bx, by) / radius;
+            var ba = Math.atan2(by, bx);
+            var bump = 0.16 * Math.sin(3 * ba + 1.7) + 0.09 * Math.sin(7 * ba + 0.6) + 0.04 * Math.sin(13 * ba + 2.1);
+            var ss = clamp((dn - 0.45) / 0.55, 0, 1);
+            ss = ss * ss * (3 - 2 * ss);
+            var bf = 1 + bump * ss;
+            pos.setXY(bi, bx * bf, by * bf);
+          }
+          return geo;
+        };
+        var pondGeo = blobPuddleGeometry(1.15);
+
+        // Wet mud rim: slightly larger, dark, soft-edged underlay.
+        var rim = new THREE.Mesh(pondGeo, new THREE.ShaderMaterial({
+          uniforms: { uColor: { value: new THREE.Color(0x191007) } },
           transparent: true, depthWrite: false,
           vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
           fragmentShader: [
-            'uniform float uTime; uniform vec3 uDeep; uniform vec3 uShallow; varying vec2 vUv;',
+            'uniform vec3 uColor; varying vec2 vUv;',
             'void main(){',
-            '  vec2 p = vUv - 0.5;',
-            '  float d = length(p) * 2.0;',
-            '  float rings = sin(d * 26.0 - uTime * 2.4) * 0.5 + 0.5;',
-            '  float sparkle = smoothstep(0.72, 1.0, sin(d * 40.0 - uTime * 3.1 + sin(atan(p.y, p.x) * 3.0) * 1.5));',
-            '  vec3 col = mix(uDeep, uShallow, rings * 0.22 + d * 0.12);',
-            '  col += sparkle * 0.18;',
-            '  float alpha = 0.92 * smoothstep(1.0, 0.88, d);',
+            '  float d = length(vUv - 0.5) * 2.0;',
+            '  float a = smoothstep(1.0, 0.62, d) * 0.55;',
+            '  gl_FragColor = vec4(uColor, a);',
+            '}'
+          ].join('\n')
+        }));
+        rim.rotation.x = -Math.PI / 2;
+        rim.position.set(1.55, 0.012, 0.95);
+        rim.scale.set(1.25 * 1.14, 0.82 * 1.14, 1);
+        rim.renderOrder = 1;
+        group.add(rim);
+
+        var pondMat = new THREE.ShaderMaterial({
+          uniforms: pondUniforms,
+          transparent: true, depthWrite: false,
+          vertexShader: [
+            'varying vec2 vUv; varying vec3 vWorld;',
+            'void main(){',
+            '  vUv = uv;',
+            '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+            '  vWorld = wp.xyz;',
+            '  gl_Position = projectionMatrix * viewMatrix * wp;',
+            '}'
+          ].join('\n'),
+          fragmentShader: [
+            'uniform float uTime; uniform vec3 uDeep; uniform vec3 uSky; uniform vec3 uHorizon;',
+            'uniform vec3 uSunColor; uniform vec3 uSunDir;',
+            'varying vec2 vUv; varying vec3 vWorld;',
+            'vec3 waterNormal(vec2 p, float t){',
+            '  float nx = cos(p.x * 14.0 + t * 2.0) * 0.55 + cos((p.x + p.y) * 8.0 + t) * 0.30;',
+            '  float nz = cos(p.y * 11.0 - t * 1.4) * 0.55 + cos((p.x + p.y) * 8.0 + t) * 0.30;',
+            '  vec2 c1 = vec2(-0.25, 0.10); vec2 d1 = p - c1; float r1 = max(length(d1), 0.001);',
+            '  float ring1 = sin(r1 * 46.0 - t * 3.2) * exp(-r1 * 3.2);',
+            '  nx += (d1.x / r1) * ring1 * 0.7; nz += (d1.y / r1) * ring1 * 0.7;',
+            '  vec2 c2 = vec2(0.30, -0.18); vec2 d2 = p - c2; float r2 = max(length(d2), 0.001);',
+            '  float ring2 = sin(r2 * 52.0 - t * 3.8 + 1.7) * exp(-r2 * 3.8);',
+            '  nx += (d2.x / r2) * ring2 * 0.55; nz += (d2.y / r2) * ring2 * 0.55;',
+            '  return normalize(vec3(nx * 0.14, 1.0, nz * 0.14));',
+            '}',
+            'void main(){',
+            '  vec2 p = vUv * 2.0 - 1.0;',
+            '  float d = length(p);',
+            '  vec3 N = waterNormal(p, uTime);',
+            '  vec3 V = normalize(cameraPosition - vWorld);',
+            '  float fres = pow(1.0 - max(dot(V, N), 0.0), 3.0);',
+            '  vec3 R = reflect(-V, N);',
+            '  vec3 sky = mix(uHorizon, uSky, clamp(R.y * 1.5 + 0.25, 0.0, 1.0));',
+            '  float canopy = smoothstep(0.35, 0.9, sin(atan(R.x, R.z) * 3.0 + uTime * 0.2) * 0.5 + 0.5);',
+            '  vec3 col = mix(uDeep, sky, 0.22 + 0.68 * fres);',
+            '  col = mix(col, vec3(0.05, 0.20, 0.08), canopy * 0.10 * (1.0 - fres));',
+            '  vec3 H = normalize(uSunDir + V);',
+            '  float ndh = max(dot(N, H), 0.0);',
+            '  float spec = pow(ndh, 180.0) * 1.3 + pow(ndh, 24.0) * 0.10;',
+            '  col += uSunColor * spec;',
+            '  float glit = smoothstep(0.93, 1.0, sin(p.x * 90.0 + uTime * 4.0) * sin(p.y * 80.0 - uTime * 3.0));',
+            '  col += glit * 0.05;',
+            '  col *= mix(1.0, 0.72, smoothstep(0.72, 1.0, d));',
+            '  float alpha = 0.94 * smoothstep(1.0, 0.88, d);',
             '  gl_FragColor = vec4(col, alpha);',
             '}'
           ].join('\n')
         });
-        var pond = new THREE.Mesh(new THREE.CircleGeometry(1.15, 36), pondMat);
+        var pond = new THREE.Mesh(pondGeo, pondMat);
         pond.rotation.x = -Math.PI / 2;
         pond.position.set(1.55, 0.02, 0.95);
         pond.scale.set(1.25, 0.82, 1);
@@ -1577,16 +1652,19 @@
           refs.ripples.push({ mesh: ripple, phase: ri / 3 });
         }
 
-        var padMat = new THREE.MeshLambertMaterial({ color: 0x2e7d46 });
+        var padMat = new THREE.MeshLambertMaterial({ color: 0x2e7d46, side: THREE.DoubleSide });
         var padSpots = [
           { x: 1.15, z: 0.75, r: 0.22 }, { x: 2.0, z: 1.2, r: 0.16 }, { x: 1.7, z: 0.6, r: 0.13 }
         ];
         padSpots.forEach(function (spot, idx) {
-          var pad = new THREE.Mesh(new THREE.CircleGeometry(spot.r, 20), padMat);
+          // Notched pad: circle with a wedge cut (thetaStart/length), like a real lily pad.
+          var pad = new THREE.Mesh(new THREE.CircleGeometry(spot.r, 20, 0.5, 5.3), padMat);
           pad.rotation.x = -Math.PI / 2;
+          pad.rotation.z = idx * 2.1;
           pad.position.set(spot.x, 0.04 + idx * 0.003, spot.z);
           pad.renderOrder = 4;
           group.add(pad);
+          refs.lily.push({ mesh: pad, phase: idx * 1.7, baseY: pad.position.y, baseRot: pad.rotation.z });
         });
         var bloom = new THREE.Mesh(
           new THREE.SphereGeometry(0.07, 10, 8),
@@ -1595,6 +1673,49 @@
         bloom.position.set(1.15, 0.09, 0.75);
         bloom.scale.y = 0.7;
         group.add(bloom);
+        refs.lily.push({ mesh: bloom, phase: 0, baseY: 0.09, baseRot: 0 });
+
+        // Reeds and edge stones hugging the shoreline.
+        var reedGeo = new THREE.ConeGeometry(0.035, 0.55, 5);
+        reedGeo.translate(0, 0.27, 0);
+        var reeds = new THREE.InstancedMesh(reedGeo, new THREE.MeshLambertMaterial({ color: 0x3d8a4a }), 14);
+        var reedM = new THREE.Matrix4(), reedQ = new THREE.Quaternion(), reedE = new THREE.Euler();
+        var reedV = new THREE.Vector3(), reedS = new THREE.Vector3();
+        for (var rdi = 0; rdi < 14; rdi++) {
+          var ra = rand() * Math.PI * 2;
+          var rx2 = 1.55 + Math.cos(ra) * 1.62, rz2 = 0.95 + Math.sin(ra) * 1.08;
+          reedE.set((rand() - 0.5) * 0.3, rand() * 3, (rand() - 0.5) * 0.3);
+          reedQ.setFromEuler(reedE);
+          reedV.set(rx2, 0, rz2);
+          var rs = 0.8 + rand() * 0.9;
+          reedS.set(rs, rs * (1 + rand() * 0.8), rs);
+          reedM.compose(reedV, reedQ, reedS);
+          reeds.setMatrixAt(rdi, reedM);
+        }
+        reeds.instanceMatrix.needsUpdate = true;
+        reeds.frustumCulled = false;
+        group.add(reeds);
+
+        var shoreStones = new THREE.InstancedMesh(
+          new THREE.IcosahedronGeometry(1, 0),
+          new THREE.MeshLambertMaterial({ color: new THREE.Color(preset.barkColor).multiplyScalar(0.75) }),
+          12
+        );
+        for (var ssi = 0; ssi < 12; ssi++) {
+          var sa = rand() * Math.PI * 2;
+          var sx2 = 1.55 + Math.cos(sa) * (1.55 + rand() * 0.25);
+          var sz2 = 0.95 + Math.sin(sa) * (1.02 + rand() * 0.18);
+          var ss2 = 0.06 + rand() * 0.1;
+          reedE.set(rand() * 3, rand() * 3, 0);
+          reedQ.setFromEuler(reedE);
+          reedV.set(sx2, ss2 * 0.3, sz2);
+          reedS.set(ss2, ss2 * 0.6, ss2);
+          reedM.compose(reedV, reedQ, reedS);
+          shoreStones.setMatrixAt(ssi, reedM);
+        }
+        shoreStones.instanceMatrix.needsUpdate = true;
+        shoreStones.frustumCulled = false;
+        group.add(shoreStones);
       }
 
       group.visible = !state.reducedMotion;
@@ -1717,6 +1838,10 @@
         var sc = 0.25 + f * 1.5;
         r.mesh.scale.set(sc, sc * 0.82, 1);
         r.mesh.material.opacity = (1 - f) * 0.5;
+      });
+      refs.lily.forEach(function (lp) {
+        lp.mesh.position.y = lp.baseY + Math.sin(t * 1.3 + lp.phase) * 0.008;
+        lp.mesh.rotation.z = lp.baseRot + Math.sin(t * 0.5 + lp.phase) * 0.05;
       });
     }
 
