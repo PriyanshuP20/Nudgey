@@ -1402,64 +1402,118 @@
       var isReef = state.world === 'reef';
       var isEmber = state.world === 'ember';
 
-      // --- Flyers: birds (grove/ember) or fish (reef), wing/tail animated.
+      // --- Flyers: realistic low-poly birds (grove/ember) or fish (reef).
+      // Bird anatomy: teardrop body + breast + head/beak, layered feather
+      // wings (primary fan + coverts) on flap pivots, fanned tail.
       var flyerCount = state.world === 'grove' ? 6 : 5;
-      var bodyGeo = new THREE.ConeGeometry(0.09, 0.44, 7);
-      bodyGeo.rotateX(Math.PI / 2); // tip -> +Z (forward)
-      var bodyMat = new THREE.MeshLambertMaterial({
-        color: isReef ? 0xffa25e : (isEmber ? 0x40291a : 0xcfe0ea)
-      });
-      var wingMat = new THREE.MeshLambertMaterial({
-        color: isReef ? 0xff8a5c : (isEmber ? 0xff9a3c : 0x8fb8cc),
-        emissive: isEmber ? 0x7a3c10 : 0x000000,
-        side: THREE.DoubleSide
-      });
-      var wingGeo = new THREE.BufferGeometry();
-      wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([
-        0, 0, 0.03, 0.42, 0, -0.08, 0.10, 0, -0.28
+      var isReefFlyer = isReef;
+      var speciesList = isEmber
+        ? [{ back: 0x3a281c, breast: 0x7a3c1e, wing: 0xff9a3c, covert: 0x59331f, beak: 0xd8c9a8 }]
+        : [
+            { back: 0x5b84b8, breast: 0xe8a06a, wing: 0x3f6ea5, covert: 0x6f9cc4, beak: 0x33302c },
+            { back: 0x6b5a4e, breast: 0xc8552e, wing: 0x54443a, covert: 0x7d6a58, beak: 0xe0a33c },
+            { back: 0x8a6f52, breast: 0xd9c7a7, wing: 0x74563c, covert: 0xa0825e, beak: 0x4a3a28 }
+          ];
+      var bodyGeo = new THREE.SphereGeometry(0.11, 12, 9);
+      bodyGeo.scale(0.85, 0.8, 2.1);
+      var breastGeo = new THREE.SphereGeometry(0.088, 10, 8);
+      breastGeo.scale(0.8, 0.72, 1.5);
+      var headGeo = new THREE.SphereGeometry(0.072, 10, 8);
+      var beakGeo = new THREE.ConeGeometry(0.026, 0.12, 6);
+      beakGeo.rotateX(Math.PI / 2);
+      var eyeGeo = new THREE.SphereGeometry(0.013, 6, 5);
+      var eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+      var featherGeo = new THREE.PlaneGeometry(0.36, 0.115);
+      featherGeo.translate(0.18, 0, 0);
+      featherGeo.rotateX(-Math.PI / 2);
+      var covertGeo = new THREE.PlaneGeometry(0.20, 0.15);
+      covertGeo.translate(0.10, 0, 0);
+      covertGeo.rotateX(-Math.PI / 2);
+      var tailFanGeo = new THREE.BoxGeometry(0.20, 0.014, 0.26);
+      var fishTailGeo = new THREE.BufferGeometry();
+      fishTailGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+        0, 0, 0, 0, 0.15, -0.20, 0, -0.15, -0.20
       ], 3));
-      wingGeo.computeVertexNormals();
-      var tailGeo = new THREE.BufferGeometry();
-      tailGeo.setAttribute('position', new THREE.Float32BufferAttribute([
-        0, 0, -0.16, 0, 0.14, -0.36, 0, -0.14, -0.36
-      ], 3));
-      tailGeo.computeVertexNormals();
+      fishTailGeo.computeVertexNormals();
+      var speciesMats = speciesList.map(function (sp) {
+        return {
+          back: new THREE.MeshLambertMaterial({ color: sp.back }),
+          breast: new THREE.MeshLambertMaterial({ color: sp.breast }),
+          wing: new THREE.MeshLambertMaterial({
+            color: sp.wing, emissive: isEmber ? 0x7a3c10 : 0x000000, side: THREE.DoubleSide
+          }),
+          covert: new THREE.MeshLambertMaterial({ color: sp.covert, side: THREE.DoubleSide }),
+          beak: new THREE.MeshLambertMaterial({ color: sp.beak })
+        };
+      });
+      var fishMat = new THREE.MeshLambertMaterial({ color: 0xffa25e });
+      var fishFinMat = new THREE.MeshLambertMaterial({ color: 0xff8a5c, side: THREE.DoubleSide });
 
       for (var bi = 0; bi < flyerCount; bi++) {
         var flyer = new THREE.Group();
-        var body = new THREE.Mesh(bodyGeo, bodyMat);
-        flyer.add(body);
         var leftPiv = null, rightPiv = null, tailPiv = null;
-        if (isReef) {
+        if (isReefFlyer) {
+          var fishBody = new THREE.Mesh(bodyGeo, fishMat);
+          fishBody.scale.set(0.8, 1.0, 1.1);
+          flyer.add(fishBody);
           tailPiv = new THREE.Group();
-          tailPiv.position.set(0, 0, -0.18);
-          var tail = new THREE.Mesh(tailGeo, wingMat);
-          tailPiv.add(tail);
+          tailPiv.position.set(0, 0, -0.22);
+          tailPiv.add(new THREE.Mesh(fishTailGeo, fishFinMat));
           flyer.add(tailPiv);
         } else {
-          leftPiv = new THREE.Group();
-          var leftWing = new THREE.Mesh(wingGeo, wingMat);
-          leftWing.scale.x = -1;
-          leftPiv.add(leftWing);
-          rightPiv = new THREE.Group();
-          rightPiv.add(new THREE.Mesh(wingGeo, wingMat));
-          flyer.add(leftPiv);
-          flyer.add(rightPiv);
-          var birdTail = new THREE.Mesh(tailGeo, wingMat);
-          birdTail.rotation.x = Math.PI / 2;
-          birdTail.position.z = -0.10;
+          var mats = speciesMats[Math.floor(rand() * speciesMats.length) % speciesMats.length];
+          var body = new THREE.Mesh(bodyGeo, mats.back);
+          flyer.add(body);
+          var breast = new THREE.Mesh(breastGeo, mats.breast);
+          breast.position.set(0, -0.028, 0.07);
+          flyer.add(breast);
+          var head = new THREE.Mesh(headGeo, mats.back);
+          head.position.set(0, 0.05, 0.20);
+          flyer.add(head);
+          var beak = new THREE.Mesh(beakGeo, mats.beak);
+          beak.position.set(0, 0.045, 0.30);
+          flyer.add(beak);
+          [-1, 1].forEach(function (side) {
+            var eye = new THREE.Mesh(eyeGeo, eyeMat);
+            eye.position.set(side * 0.045, 0.075, 0.24);
+            flyer.add(eye);
+          });
+          [-1, 1].forEach(function (side) {
+            var piv = new THREE.Group();
+            piv.position.set(side * 0.06, 0.045, 0.03);
+            var wingGroup = new THREE.Group();
+            wingGroup.scale.x = side;
+            for (var f = 0; f < 4; f++) {
+              var feather = new THREE.Mesh(featherGeo, mats.wing);
+              feather.position.z = -0.02 - f * 0.04;
+              feather.rotation.y = f * 0.17;
+              wingGroup.add(feather);
+            }
+            var covert = new THREE.Mesh(covertGeo, mats.covert);
+            covert.rotation.y = 0.08;
+            covert.position.y = 0.008;
+            wingGroup.add(covert);
+            piv.add(wingGroup);
+            if (side < 0) leftPiv = piv; else rightPiv = piv;
+            flyer.add(piv);
+          });
+          var birdTail = new THREE.Mesh(tailFanGeo, mats.wing);
+          birdTail.position.set(0, 0.01, -0.30);
+          birdTail.rotation.x = 0.08;
           flyer.add(birdTail);
         }
-        var fscale = 0.8 + rand() * 0.5;
+        var fscale = 0.62 + rand() * 0.38;
         flyer.scale.set(fscale, fscale, fscale);
         flyer.frustumCulled = false;
         group.add(flyer);
+        var flySpeed = (0.16 + rand() * 0.10) * (rand() < 0.85 ? 1 : -1);
         refs.birds.push({
           group: flyer, leftPiv: leftPiv, rightPiv: rightPiv, tailPiv: tailPiv,
           phase: rand() * 6.2831,
           radius: 2.6 + rand() * 1.6,
-          height: 2.4 + rand() * 1.7 + g * 0.12,
-          speed: (0.16 + rand() * 0.10) * (rand() < 0.85 ? 1 : -1),
+          height: 2.6 + rand() * 1.6 + g * 0.25,
+          speed: flySpeed,
+          bank: -Math.sign(flySpeed) * (0.30 + rand() * 0.15),
           flap: 9 + rand() * 3
         });
       }
@@ -1752,6 +1806,7 @@
           b.height + Math.sin((t + 0.05) * 0.7 + b.phase) * 0.28,
           Math.sin(a2) * b.radius
         );
+        b.group.rotateZ(b.bank + Math.sin(t * 0.9 + b.phase) * 0.06);
         if (b.tailPiv) {
           b.tailPiv.rotation.y = Math.sin(t * 8 + b.phase) * 0.5;
         } else {
