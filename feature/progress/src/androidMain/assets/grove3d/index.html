@@ -17,6 +17,8 @@
     setGrowth(stage, within, presence)  — g = stage + within, clamped 0..4.999
     setWorld("grove" | "reef" | "ember")
     setReducedMotion(bool)
+    setTimeOfDayOverride(hour|null) — null clears the QA hour (live clock)
+    setDebugEnabled(bool) — debug builds only; shows the garden debug panel toggle
     setOverlay({ worldName, stageText, stageTitle, stageDetail, progress, backLabel, hintLabel, resetLabel })  — DOM overlay bars (#garden-*)
   Back button (#garden-back) calls window.Grove3DClose when present.
   Readiness: page sets window.__groveReady = true and invokes
@@ -150,6 +152,50 @@
   }
   #garden-hint:empty { display: none; }
   #garden-hint.garden-hint-dim { opacity: 0.38; }
+  /* Debug panel (debug builds / qaDebug extra only; shown via bridge). */
+  #garden-debug-btn {
+    pointer-events: auto; margin-left: auto;
+    flex: 0 0 auto; height: 48px; min-height: 48px; padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 24px; cursor: pointer;
+    background: rgba(8, 20, 12, 0.46);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: #ffffff; font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #garden-debug-btn[hidden] { display: none; }
+  #garden-debug-panel {
+    position: fixed; z-index: 11; left: 12px; right: 12px;
+    top: calc(70px + env(safe-area-inset-top, 0px));
+    max-height: 62vh; overflow-y: auto;
+    background: rgba(6, 16, 10, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    color: #ffffff; font-size: 13px; padding: 12px 14px 14px;
+  }
+  #garden-debug-panel[hidden] { display: none; }
+  .garden-debug-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 14px; font-weight: 700; margin-bottom: 6px;
+  }
+  .garden-debug-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+  .garden-debug-row > span:first-child { min-width: 58px; font-weight: 600; opacity: 0.85; }
+  #garden-debug-panel button {
+    pointer-events: auto; min-height: 40px; min-width: 44px; padding: 6px 12px;
+    border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); cursor: pointer;
+    background: rgba(255, 255, 255, 0.10); color: #ffffff;
+    font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #garden-debug-panel button.is-active { background: rgba(255, 255, 255, 0.88); color: #0a1a0f; }
+  #garden-debug-panel input[type="range"] { width: 100%; margin: 4px 0 6px; accent-color: #9be15d; }
+  .garden-debug-slider { display: block; margin-top: 8px; font-weight: 600; }
+  .garden-debug-slider span { opacity: 0.85; font-weight: 500; font-variant-numeric: tabular-nums; }
+  #garden-debug-clock { font-weight: 700; font-variant-numeric: tabular-nums; }
+  #garden-debug-stage-val { min-width: 20px; text-align: center; font-weight: 700; }
+  #garden-debug-reset { width: 100%; margin-top: 12px; }
+  #garden-debug-panel button:focus-visible, #garden-debug-btn:focus-visible {
+    outline: 3px solid #ffffff; outline-offset: 2px;
+  }
 </style>
 </head>
 <body>
@@ -161,6 +207,7 @@
     <span id="garden-back-label"></span>
   </button>
   <span id="garden-world-name">Grove</span>
+  <button id="garden-debug-btn" type="button" hidden aria-label="Toggle debug panel">Debug</button>
 </header>
 <div id="garden-hint"></div>
 <footer class="garden-bar" id="garden-bottom-bar">
@@ -173,6 +220,41 @@
   </div>
   <button id="garden-reset" type="button" aria-label="Reset view">↺</button>
 </footer>
+<div id="garden-debug-panel" hidden>
+  <div class="garden-debug-head">
+    <span>Debug</span>
+    <button id="garden-debug-close" type="button" aria-label="Close debug panel">×</button>
+  </div>
+  <div class="garden-debug-row">
+    <span>Time</span><span id="garden-debug-clock">--:--</span>
+  </div>
+  <input id="garden-debug-time" type="range" min="0" max="24" step="0.05" value="12" aria-label="Time of day">
+  <div class="garden-debug-row" id="garden-debug-presets">
+    <button type="button" data-hour="6.5">Dawn</button>
+    <button type="button" data-hour="12">Noon</button>
+    <button type="button" data-hour="18.5">Dusk</button>
+    <button type="button" data-hour="23">Night</button>
+  </div>
+  <div class="garden-debug-row">
+    <button id="garden-debug-play" type="button" aria-pressed="false">Play</button>
+    <button type="button" class="garden-debug-speed" data-speed="60">60×</button>
+    <button type="button" class="garden-debug-speed is-active" data-speed="600">600×</button>
+    <button type="button" class="garden-debug-speed" data-speed="3600">3600×</button>
+  </div>
+  <div class="garden-debug-row">
+    <span>Stage</span>
+    <button id="garden-debug-stage-dec" type="button" aria-label="Previous stage">−</button>
+    <span id="garden-debug-stage-val">2</span>
+    <button id="garden-debug-stage-inc" type="button" aria-label="Next stage">+</button>
+  </div>
+  <label class="garden-debug-slider">Within <span id="garden-debug-within-val">0%</span>
+    <input id="garden-debug-within" type="range" min="0" max="1" step="0.05" value="0" aria-label="Within stage">
+  </label>
+  <label class="garden-debug-slider">Presence <span id="garden-debug-presence-val">30%</span>
+    <input id="garden-debug-presence" type="range" min="0" max="1" step="0.05" value="0.3" aria-label="Presence">
+  </label>
+  <button id="garden-debug-reset" type="button">Reset to real time &amp; growth</button>
+</div>
 
 <script src="three.min.js"></script>
 <script>
@@ -202,6 +284,182 @@
   if (resetButtonEl) {
     resetButtonEl.addEventListener('click', function () {
       if (window.__groveResetView) window.__groveResetView();
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Debug panel (debug builds / qaDebug only): accelerated day-night
+  // clock + instant growth fast-forward, for inspecting every stage
+  // and time of day without waiting. Hidden unless the bridge enables it.
+  // ------------------------------------------------------------------
+  var debugBtnEl = document.getElementById('garden-debug-btn');
+  var debugPanelEl = document.getElementById('garden-debug-panel');
+  var debugCloseEl = document.getElementById('garden-debug-close');
+  var debugClockEl = document.getElementById('garden-debug-clock');
+  var debugTimeEl = document.getElementById('garden-debug-time');
+  var debugPlayEl = document.getElementById('garden-debug-play');
+  var debugStageValEl = document.getElementById('garden-debug-stage-val');
+  var debugWithinEl = document.getElementById('garden-debug-within');
+  var debugPresenceEl = document.getElementById('garden-debug-presence');
+  var debugWithinValEl = document.getElementById('garden-debug-within-val');
+  var debugPresenceValEl = document.getElementById('garden-debug-presence-val');
+  var debugResetEl = document.getElementById('garden-debug-reset');
+  var debugEnabled = false;
+  var debugReal = null;
+  var debugStage = 2;
+  var debugPlaying = false;
+  var debugSpeed = 600;
+  var debugTimer = null;
+  var debugLastTs = 0;
+  var debugLastMinute = -1;
+
+  function debugFmtHour(h) {
+    var t = Math.floor((((h % 24) + 24) % 24) * 60);
+    var hh = Math.floor(t / 60), mm = t % 60;
+    return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+  function debugEffectiveHour() {
+    if (qaHourOverride !== null) return qaHourOverride;
+    var n = new Date();
+    return n.getHours() + n.getMinutes() / 60;
+  }
+  function syncDebugClock() {
+    if (debugClockEl) debugClockEl.textContent = debugFmtHour(debugEffectiveHour());
+  }
+  function syncDebugUI() {
+    if (!debugPanelEl) return;
+    if (debugTimeEl) debugTimeEl.value = String(debugEffectiveHour());
+    syncDebugClock();
+    debugStage = Math.round(state.stage);
+    if (debugStageValEl) debugStageValEl.textContent = String(debugStage);
+    if (debugWithinEl) debugWithinEl.value = String(state.within);
+    if (debugPresenceEl) debugPresenceEl.value = String(state.presence);
+    if (debugWithinValEl) debugWithinValEl.textContent = Math.round(state.within * 100) + '%';
+    if (debugPresenceValEl) debugPresenceValEl.textContent = Math.round(state.presence * 100) + '%';
+  }
+  function applyDebugHour(h) {
+    qaHourOverride = (((h % 24) + 24) % 24);
+    debugLastMinute = -1;
+    if (applyTimeOfDayFn) applyTimeOfDayFn();
+    syncDebugClock();
+  }
+  function setDebugPlaying(p) {
+    debugPlaying = !!p;
+    debugLastTs = Date.now();
+    if (debugPlayEl) {
+      debugPlayEl.textContent = debugPlaying ? 'Pause' : 'Play';
+      debugPlayEl.setAttribute('aria-pressed', debugPlaying ? 'true' : 'false');
+      debugPlayEl.classList.toggle('is-active', debugPlaying);
+    }
+  }
+  function tickDebug() {
+    if (!debugPlaying) return;
+    var now = Date.now();
+    var dt = Math.min((now - debugLastTs) / 1000, 1);
+    debugLastTs = now;
+    if (qaHourOverride === null) qaHourOverride = debugEffectiveHour();
+    qaHourOverride = (qaHourOverride + dt * debugSpeed / 3600) % 24;
+    var m = Math.floor(qaHourOverride * 60);
+    if (m !== debugLastMinute) {
+      debugLastMinute = m;
+      if (applyTimeOfDayFn) applyTimeOfDayFn();
+      if (debugTimeEl) debugTimeEl.value = String(qaHourOverride);
+      syncDebugClock();
+    }
+  }
+  function applyDebugGrowth() {
+    var w = debugWithinEl ? parseFloat(debugWithinEl.value) : state.within;
+    var p = debugPresenceEl ? parseFloat(debugPresenceEl.value) : state.presence;
+    if (window.Grove3D && window.Grove3D.setGrowth) {
+      window.Grove3D.setGrowth(debugStage, w, p);
+    }
+    if (debugStageValEl) debugStageValEl.textContent = String(debugStage);
+    if (debugWithinValEl) debugWithinValEl.textContent = Math.round(w * 100) + '%';
+    if (debugPresenceValEl) debugPresenceValEl.textContent = Math.round(p * 100) + '%';
+  }
+  function setDebugEnabled(enabled) {
+    if (!debugBtnEl) return;
+    var on = !!enabled;
+    if (on && !debugEnabled) {
+      debugReal = { stage: state.stage, within: state.within, presence: state.presence };
+      debugStage = Math.round(state.stage);
+      if (debugTimer === null) debugTimer = setInterval(tickDebug, 100);
+    }
+    debugEnabled = on;
+    debugBtnEl.hidden = !on;
+    if (!on) {
+      if (debugPanelEl) debugPanelEl.hidden = true;
+      setDebugPlaying(false);
+    } else {
+      syncDebugUI();
+    }
+  }
+  if (debugBtnEl && debugPanelEl) {
+    debugBtnEl.addEventListener('click', function () {
+      debugPanelEl.hidden = !debugPanelEl.hidden;
+      if (!debugPanelEl.hidden) syncDebugUI();
+    });
+  }
+  if (debugCloseEl && debugPanelEl) {
+    debugCloseEl.addEventListener('click', function () { debugPanelEl.hidden = true; });
+  }
+  if (debugTimeEl) {
+    debugTimeEl.addEventListener('input', function () {
+      setDebugPlaying(false);
+      applyDebugHour(parseFloat(debugTimeEl.value));
+    });
+  }
+  var debugPresetBtns = document.querySelectorAll('#garden-debug-presets button');
+  Array.prototype.forEach.call(debugPresetBtns, function (btn) {
+    btn.addEventListener('click', function () {
+      var h = parseFloat(btn.getAttribute('data-hour'));
+      if (debugTimeEl) debugTimeEl.value = String(h);
+      applyDebugHour(h);
+    });
+  });
+  if (debugPlayEl) {
+    debugPlayEl.addEventListener('click', function () {
+      if (!debugPlaying && qaHourOverride === null) applyDebugHour(debugEffectiveHour());
+      setDebugPlaying(!debugPlaying);
+    });
+  }
+  var debugSpeedBtns = document.querySelectorAll('.garden-debug-speed');
+  Array.prototype.forEach.call(debugSpeedBtns, function (btn) {
+    btn.addEventListener('click', function () {
+      debugSpeed = parseFloat(btn.getAttribute('data-speed')) || 600;
+      Array.prototype.forEach.call(debugSpeedBtns, function (b) {
+        b.classList.toggle('is-active', b === btn);
+      });
+      if (qaHourOverride === null) applyDebugHour(debugEffectiveHour());
+      setDebugPlaying(true);
+    });
+  });
+  var debugStageDecEl = document.getElementById('garden-debug-stage-dec');
+  var debugStageIncEl = document.getElementById('garden-debug-stage-inc');
+  if (debugStageDecEl) {
+    debugStageDecEl.addEventListener('click', function () {
+      debugStage = Math.max(0, debugStage - 1);
+      applyDebugGrowth();
+    });
+  }
+  if (debugStageIncEl) {
+    debugStageIncEl.addEventListener('click', function () {
+      debugStage = Math.min(4, debugStage + 1);
+      applyDebugGrowth();
+    });
+  }
+  if (debugWithinEl) debugWithinEl.addEventListener('input', applyDebugGrowth);
+  if (debugPresenceEl) debugPresenceEl.addEventListener('input', applyDebugGrowth);
+  if (debugResetEl) {
+    debugResetEl.addEventListener('click', function () {
+      setDebugPlaying(false);
+      qaHourOverride = null;
+      debugLastMinute = -1;
+      if (applyTimeOfDayFn) applyTimeOfDayFn();
+      if (debugReal && window.Grove3D && window.Grove3D.setGrowth) {
+        window.Grove3D.setGrowth(debugReal.stage, debugReal.within, debugReal.presence);
+      }
+      syncDebugUI();
     });
   }
 
@@ -583,10 +841,20 @@
       }
     },
     setTimeOfDayOverride: function (hour) {
+      if (hour === null) {
+        qaHourOverride = null;
+        if (applyTimeOfDayFn) applyTimeOfDayFn();
+        syncDebugClock();
+        return;
+      }
       if (typeof hour === 'number' && isFinite(hour)) {
         qaHourOverride = clamp(hour, 0, 24);
         if (applyTimeOfDayFn) applyTimeOfDayFn();
+        syncDebugClock();
       }
+    },
+    setDebugEnabled: function (enabled) {
+      setDebugEnabled(enabled);
     },
     setOverlay: function (overlay) {
       if (!overlay) return;

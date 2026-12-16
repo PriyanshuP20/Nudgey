@@ -123,6 +123,8 @@ class Grove3DActivity : ComponentActivity() {
                 ?.getBooleanExtra(EXTRA_QA_FORCE_FAIL, false),
             qaHour = intent.takeIf { it.hasExtra(EXTRA_QA_HOUR) }
                 ?.getFloatExtra(EXTRA_QA_HOUR, 0f),
+            qaDebug = intent.getBooleanExtra(EXTRA_QA_DEBUG, false) ||
+                (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
         )
 
         @SuppressLint("SetJavaScriptEnabled")
@@ -311,6 +313,8 @@ class Grove3DActivity : ComponentActivity() {
                 append("window.Grove3D && window.Grove3D.setTimeOfDayOverride(")
                     .append(it.toString()).append(");")
             }
+            append("window.Grove3D && window.Grove3D.setDebugEnabled(")
+                .append(p.debugEnabled).append(");")
             overlayCall()?.let { append(it) }
         }
         view.evaluateJavascript(script, null)
@@ -445,6 +449,7 @@ class Grove3DActivity : ComponentActivity() {
         const val EXTRA_QA_WITHIN = "qaWithin"
         const val EXTRA_QA_FORCE_FAIL = "qaForceFail"
         const val EXTRA_QA_HOUR = "qaHour"
+        const val EXTRA_QA_DEBUG = "qaDebug"
 
         private const val TAG = "Grove3D"
         private const val ASSET_URL = "file:///android_asset/grove3d/index.html"
@@ -467,6 +472,7 @@ internal data class Grove3DParams(
     val sessionsToNext: Int?,
     val forceFail: Boolean,
     val qaHour: Float? = null,
+    val debugEnabled: Boolean = false,
 )
 
 internal val GROVE_3D_WORLDS = setOf("grove", "reef", "ember")
@@ -488,6 +494,7 @@ internal fun resolveGrove3DParams(
     qaWithin: Float?,
     qaForceFail: Boolean?,
     qaHour: Float? = null,
+    qaDebug: Boolean? = null,
 ): Grove3DParams = Grove3DParams(
     world = world?.lowercase()?.takeIf { it in GROVE_3D_WORLDS } ?: "grove",
     stage = (qaStage ?: stage ?: 1).coerceIn(0, 4),
@@ -497,6 +504,7 @@ internal fun resolveGrove3DParams(
     sessionsToNext = sessionsToNext?.takeIf { it >= 0 },
     forceFail = qaForceFail == true,
     qaHour = qaHour?.takeIf { it.isFinite() }?.coerceIn(0f, 24f),
+    debugEnabled = qaDebug == true,
 )
 
 internal fun gardenVariantForWorld(world: String): GardenVariant = when (world) {
