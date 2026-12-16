@@ -17,7 +17,7 @@
     setGrowth(stage, within, presence)  — g = stage + within, clamped 0..4.999
     setWorld("grove" | "reef" | "ember")
     setReducedMotion(bool)
-    setOverlay({ worldName, stageText, backLabel })  — DOM overlay bars (#garden-*)
+    setOverlay({ worldName, stageText, stageTitle, stageDetail, progress, backLabel, hintLabel, resetLabel })  — DOM overlay bars (#garden-*)
   Back button (#garden-back) calls window.Grove3DClose when present.
   Readiness: page sets window.__groveReady = true and invokes
   window.Grove3DReady (if defined) after the first successful render.
@@ -32,10 +32,29 @@
 <style>
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%;
-    overflow: hidden; background: transparent;
+    overflow: hidden;
     font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
-  canvas { display: block; position: fixed; inset: 0; z-index: 0; }
+  body {
+    background:
+      radial-gradient(circle at 50% 24%, rgba(190, 242, 150, 0.20), rgba(190, 242, 150, 0) 42%),
+      linear-gradient(180deg, #0a2e18 0%, #062416 42%, #020a05 100%);
+  }
+  body[data-world="reef"] {
+    background:
+      radial-gradient(circle at 50% 20%, rgba(125, 211, 252, 0.20), rgba(125, 211, 252, 0) 46%),
+      linear-gradient(180deg, #07333d 0%, #052a31 45%, #01090c 100%);
+  }
+  body[data-world="ember"] {
+    background:
+      radial-gradient(circle at 50% 26%, rgba(251, 146, 60, 0.20), rgba(251, 146, 60, 0) 44%),
+      linear-gradient(180deg, #2b1408 0%, #180b05 48%, #050202 100%);
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 56%, rgba(0,0,0,0.34) 100%);
+  }
+  canvas { display: block; position: fixed; inset: 0; z-index: 0; touch-action: none; }
 
   /* DOM overlay bars (Task 0 gate: DOM_OVERLAY_FALLBACK — Compose
      overlays do not composite over this WebView on the target device,
@@ -52,40 +71,85 @@
   }
   #garden-bottom-bar {
     bottom: 0;
+    gap: 12px; align-items: flex-end;
     padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   }
-  #garden-back {
+  #garden-back, #garden-reset {
     pointer-events: auto;
     flex: 0 0 auto;
-    width: auto; height: 48px; min-width: 48px; min-height: 48px;
+    height: 48px; min-width: 48px; min-height: 48px;
     display: inline-flex; align-items: center; justify-content: center;
     gap: 6px;
-    margin: 0; padding: 0 12px;
-    border: 0; border-radius: 24px; cursor: pointer;
-    background: rgba(8, 20, 12, 0.42);
+    margin: 0; padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 24px; cursor: pointer;
+    background: rgba(8, 20, 12, 0.46);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255,255,255,0.12);
     color: #ffffff;
-    font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1;
+    font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1;
     -webkit-tap-highlight-color: transparent;
   }
+  #garden-reset { width: 48px; padding: 0; font-size: 20px; }
   /* Visible localized back text, filled from the setOverlay backLabel
      payload; hidden (icon-only 48px target) until a label arrives. */
   #garden-back-label { white-space: nowrap; }
   #garden-back-label:empty { display: none; }
-  #garden-back:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+  #garden-back:focus-visible, #garden-reset:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
   #garden-back svg { display: block; }
   #garden-world-name {
-    font-size: 17px; font-weight: 600; letter-spacing: 0.01em;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+    font-size: 20px; font-weight: 700; letter-spacing: 0.01em;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  #garden-stage-card {
+    pointer-events: none;
+    flex: 1 1 auto; min-width: 0; max-width: 520px;
+    background: linear-gradient(145deg, rgba(10, 26, 15, 0.58), rgba(10, 26, 15, 0.38));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 20px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255,255,255,0.10);
+    padding: 12px 16px 13px;
+    display: none;
+  }
+  #garden-stage-card.garden-card-ready { display: block; }
+  #garden-stage-card:empty { display: none; }
+  body[data-rm="true"] #garden-stage-progress-fill { transition: none; }
+  body[data-rm="true"] #garden-hint { transition: none; }
+  #garden-stage-title {
+    font-size: 19px; font-weight: 700; line-height: 1.15;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #garden-stage-title:empty { display: none; }
   #garden-stage-text {
-    font-size: 14px; font-weight: 500;
-    background: rgba(8, 20, 12, 0.42);
-    padding: 7px 12px; border-radius: 999px;
+    font-size: 13px; font-weight: 500; line-height: 1.35; opacity: 0.92;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-    max-width: 100%;
+    margin-top: 2px;
   }
   #garden-stage-text:empty { display: none; }
+  #garden-stage-progress {
+    height: 6px; border-radius: 999px; margin-top: 10px;
+    background: rgba(255, 255, 255, 0.16); overflow: hidden;
+  }
+  #garden-stage-progress:empty { display: none; }
+  #garden-stage-progress-fill {
+    display: block; height: 100%; width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.72), #ffffff);
+    transition: width 240ms ease;
+  }
+  #garden-hint {
+    position: fixed; z-index: 10; left: 50%; bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    pointer-events: none; white-space: nowrap;
+    font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.88);
+    background: rgba(8, 20, 12, 0.42);
+    border: 1px solid rgba(255,255,255,0.14);
+    padding: 7px 12px; border-radius: 999px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+    transition: opacity 300ms ease;
+  }
+  #garden-hint:empty { display: none; }
+  #garden-hint.garden-hint-dim { opacity: 0.38; }
 </style>
 </head>
 <body>
@@ -98,8 +162,16 @@
   </button>
   <span id="garden-world-name">Grove</span>
 </header>
+<div id="garden-hint"></div>
 <footer class="garden-bar" id="garden-bottom-bar">
-  <span id="garden-stage-text" aria-live="polite"></span>
+  <div id="garden-stage-card" aria-live="polite">
+    <div id="garden-stage-title"></div>
+    <span id="garden-stage-text"></span>
+    <div id="garden-stage-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span id="garden-stage-progress-fill"></span>
+    </div>
+  </div>
+  <button id="garden-reset" type="button" aria-label="Reset view">↺</button>
 </footer>
 
 <script src="three.min.js"></script>
@@ -111,13 +183,25 @@
   // DOM overlay (in-page bars; driven by Kotlin via setOverlay)
   // ------------------------------------------------------------------
   var worldNameEl = document.getElementById('garden-world-name');
+  var stageTitleEl = document.getElementById('garden-stage-title');
   var stageTextEl = document.getElementById('garden-stage-text');
+  var stageProgressEl = document.getElementById('garden-stage-progress');
+  var stageProgressFillEl = document.getElementById('garden-stage-progress-fill');
+  var hintEl = document.getElementById('garden-hint');
+  var resetButtonEl = document.getElementById('garden-reset');
   var backButtonEl = document.getElementById('garden-back');
   var backLabelEl = document.getElementById('garden-back-label');
   var overlayHasWorldName = false;
+  var hintDismissed = false;
+  var stageCardEl = document.getElementById('garden-stage-card');
   if (backButtonEl) {
     backButtonEl.addEventListener('click', function () {
       if (window.Grove3DClose) window.Grove3DClose();
+    });
+  }
+  if (resetButtonEl) {
+    resetButtonEl.addEventListener('click', function () {
+      if (window.__groveResetView) window.__groveResetView();
     });
   }
 
@@ -199,9 +283,9 @@
   var WORLD_PRESETS = {
     grove: {
       seedOffset: 0,
-      barkColor: 0x6b4a2b, groundColor: 0x0e4423,
-      leafInner: '#6fce5e', leafOuter: '#2e7d32', leafEmissive: 0x14351c,
-      leafTints: [0xd8ffd0, 0xbfe8a8, 0xeaffd8, 0xa8d88a],
+      barkColor: 0x6b4a2b, groundColor: 0x0e4423, fogColor: 0x062416,
+      leafInner: '#79c96f', leafOuter: '#2f7a34', leafEmissive: 0x0e2a14,
+      leafTints: [0xcfe8bd, 0xa9d69a, 0xe2f2cf, 0x8fbf7d],
       bloomTint: [1.5, 0.70, 0.95],
       hemiSky: 0xcfffd0, hemiGround: 0x0b2e16, hemiIntensity: 0.9,
       sunColor: 0xfff2c8, sunIntensity: 1.15, rimColor: 0x9be7ff, rimIntensity: 0.35,
@@ -209,9 +293,9 @@
     },
     reef: {
       seedOffset: 101,
-      barkColor: 0xb45a41, groundColor: 0x14504a,
-      leafInner: '#5fe3b3', leafOuter: '#1d9473', leafEmissive: 0x0f352a,
-      leafTints: [0xc8fff2, 0xa8ffd8, 0xffd8e8, 0xe8fff8],
+      barkColor: 0xb45a41, groundColor: 0x14504a, fogColor: 0x052a31,
+      leafInner: '#76d9bd', leafOuter: '#218765', leafEmissive: 0x0b2c22,
+      leafTints: [0xbdf3e4, 0x9fe7cf, 0xf3cfdc, 0xd8fff0],
       bloomTint: [1.5, 0.75, 1.05],
       hemiSky: 0xbdf3ff, hemiGround: 0x0b3038, hemiIntensity: 0.95,
       sunColor: 0xd8fbff, sunIntensity: 1.05, rimColor: 0xffc9a3, rimIntensity: 0.4,
@@ -219,7 +303,7 @@
     },
     ember: {
       seedOffset: 202,
-      barkColor: 0x2b211c, groundColor: 0x0a0705,
+      barkColor: 0x2b211c, groundColor: 0x0a0705, fogColor: 0x180b05,
       leafInner: '#ffc46b', leafOuter: '#d6501a', leafEmissive: 0x3a1c07,
       leafTints: [0xffe0b8, 0xffc890, 0xff9a70, 0xfff0d0],
       bloomTint: [1.5, 1.15, 0.55],
@@ -324,6 +408,47 @@
     ctx.closePath();
     ctx.fillStyle = grad;
     ctx.fill();
+
+    // Axial shading + veins + speckle (artwork polish; clipped to leaf).
+    ctx.save();
+    ctx.clip();
+    var axial = ctx.createLinearGradient(0, baseY, 0, baseY - len);
+    axial.addColorStop(0, 'rgba(255,255,255,0.20)');
+    axial.addColorStop(0.55, 'rgba(255,255,255,0)');
+    axial.addColorStop(1, 'rgba(0,0,0,0.22)');
+    ctx.fillStyle = axial;
+    ctx.fillRect(cx - maxWidth * 0.7, baseY - len - 4, maxWidth * 1.4, len + 10);
+    ctx.lineCap = 'round';
+    for (var vi = 1; vi <= 5; vi++) {
+      var vy = baseY - (len * vi) / 6;
+      var vw = maxWidth * Math.sin((Math.PI * vi) / 6) * 0.82;
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx, vy);
+      ctx.quadraticCurveTo(cx - vw * 0.45, vy - 3, cx - vw, vy - 7);
+      ctx.moveTo(cx, vy);
+      ctx.quadraticCurveTo(cx + vw * 0.45, vy - 3, cx + vw, vy - 7);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.10)';
+      ctx.beginPath();
+      ctx.moveTo(cx, vy + 2);
+      ctx.quadraticCurveTo(cx - vw * 0.45, vy - 1, cx - vw, vy - 5);
+      ctx.moveTo(cx, vy + 2);
+      ctx.quadraticCurveTo(cx + vw * 0.45, vy - 1, cx + vw, vy - 5);
+      ctx.stroke();
+    }
+    var speckRand = mulberry32(4242);
+    for (var si = 0; si < 42; si++) {
+      var sx = cx + (speckRand() - 0.5) * maxWidth * 1.25;
+      var sy = baseY - speckRand() * len;
+      ctx.fillStyle = speckRand() < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 0.8 + speckRand() * 1.6, 0, 6.2831);
+      ctx.fill();
+    }
+    ctx.restore();
+
     ctx.lineWidth = 2;
     ctx.strokeStyle = 'rgba(0,0,0,0.28)';
     ctx.lineJoin = 'round';
@@ -413,7 +538,11 @@
       growthTarget = target;
       var first = !hasExplicitGrowth;
       hasExplicitGrowth = true;
-      if (rebuildFn) {
+      if (!rebuildFn && (first || state.reducedMotion)) {
+        // Pre-init call (host pushed before scene boot): snap so the
+        // first build / RM still frame uses the real growth value.
+        display.g = target;
+      } else if (rebuildFn) {
         if (first || state.reducedMotion) {
           display.g = target;
           rebuildFn();
@@ -428,6 +557,7 @@
       if (!WORLD_PRESETS[world]) return;
       if (world === state.world) return;
       state.world = world;
+      if (document.body) document.body.setAttribute('data-world', world);
       if (worldNameEl && !overlayHasWorldName) {
         worldNameEl.textContent = WORLD_DEFAULT_NAMES[world] || '';
       }
@@ -436,6 +566,7 @@
     },
     setReducedMotion: function (rm) {
       state.reducedMotion = !!rm;
+      if (document.body) document.body.setAttribute('data-rm', state.reducedMotion ? 'true' : 'false');
       if (state.reducedMotion) {
         if (stopLoopFn) stopLoopFn();
         if (frameCameraFn) frameCameraFn();
@@ -452,6 +583,30 @@
       }
       if (typeof overlay.stageText === 'string' && stageTextEl) {
         stageTextEl.textContent = overlay.stageText;
+        if (stageCardEl) stageCardEl.classList.add('garden-card-ready');
+      }
+      // Structured stage card (preferred): title + detail + progress bar.
+      if (typeof overlay.stageTitle === 'string' && stageTitleEl) {
+        stageTitleEl.textContent = overlay.stageTitle;
+        if (stageCardEl) stageCardEl.classList.add('garden-card-ready');
+      }
+      if (typeof overlay.stageDetail === 'string' && stageTextEl) {
+        stageTextEl.textContent = overlay.stageDetail;
+        if (stageCardEl) stageCardEl.classList.add('garden-card-ready');
+      }
+      if (typeof overlay.progress === 'number' && isFinite(overlay.progress) && stageProgressFillEl) {
+        var pct = Math.round(clamp(overlay.progress, 0, 1) * 100);
+        stageProgressFillEl.style.width = pct + '%';
+        if (stageProgressEl) stageProgressEl.setAttribute('aria-valuenow', String(pct));
+        if (stageCardEl) stageCardEl.classList.add('garden-card-ready');
+      }
+      // Discovery hint + reset-view control labels (host-localized).
+      if (typeof overlay.hintLabel === 'string' && overlay.hintLabel.length > 0 && hintEl) {
+        hintEl.textContent = overlay.hintLabel;
+      }
+      if (typeof overlay.resetLabel === 'string' && overlay.resetLabel.length > 0 && resetButtonEl) {
+        resetButtonEl.setAttribute('aria-label', overlay.resetLabel);
+        resetButtonEl.title = overlay.resetLabel;
       }
       // Localized back label (host string resource). Absent/empty keeps
       // the harmless hardcoded aria-label="Back" default in the markup.
@@ -478,26 +633,109 @@
 
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
-    var camBase = new THREE.Vector3(4.4, 3.0, 5.4);
-    var LOOK_AT_Y = 2.2;
+    var lookY = 2.2;
+    var sceneBounds = { height: 5.2, radius: 2.6 };
+    var baseSpherical = { az: 0.52, pol: 1.22, dist: 14 };
+    var orbit = { az: 0, pol: 0, zoom: 1 };
+
+    function applyCamera() {
+      var az = baseSpherical.az + orbit.az + (state.reducedMotion ? 0 : Math.sin(clockT * 0.12) * 0.045);
+      var pol = clamp(
+        baseSpherical.pol + orbit.pol + (state.reducedMotion ? 0 : Math.sin(clockT * 0.09) * 0.012),
+        0.72, 1.48
+      );
+      var dist = baseSpherical.dist * orbit.zoom;
+      var sp = Math.sin(pol);
+      camera.position.set(
+        Math.sin(az) * sp * dist,
+        lookY + Math.cos(pol) * dist,
+        Math.cos(az) * sp * dist
+      );
+      camera.lookAt(0, lookY, 0);
+    }
 
     function frameCamera() {
       var w = window.innerWidth, h = window.innerHeight;
       if (!w || !h) return;
       var aspect = w / h;
       camera.aspect = aspect;
-      // Fit tree (half-height ~4.3 around lookAt y=2.2); portrait divides
-      // by aspect (scaled by 1/aspect) so width fits too.
-      var dist = 4.3 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      if (aspect < 1) dist = dist / Math.max(aspect, 0.4) * 0.95;
-      var dir = new THREE.Vector3(0.55, 0.30, 1).normalize();
-      camBase.copy(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, LOOK_AT_Y + 0.2, 0));
-      camera.position.copy(camBase);
-      camera.lookAt(0, LOOK_AT_Y, 0);
+      var tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      var height = Math.max(sceneBounds.height, 2.2);
+      // Start from the proven fixed framing, then scale gently by the
+      // measured tree height so seedlings come closer and elders sit back.
+      var fitted = 4.3 / tanHalf;
+      if (aspect < 1) fitted = fitted / Math.max(aspect, 0.4) * 0.95;
+      var heightFactor = clamp(height / 6.2, 0.72, 1.18);
+      baseSpherical.dist = fitted * heightFactor;
+      baseSpherical.az = 0.52;
+      baseSpherical.pol = 1.22;
+      lookY = clamp(height * 0.42, 1.0, 2.9);
+      applyCamera();
       camera.updateProjectionMatrix();
     }
     frameCameraFn = frameCamera;
     frameCamera();
+
+    window.__groveResetView = function () {
+      orbit.az = 0; orbit.pol = 0; orbit.zoom = 1;
+      frameCamera();
+      if (state.reducedMotion) renderer.render(scene, camera);
+    };
+
+    // Pointer exploration: one-finger drag orbits (azimuth/polar),
+    // two-finger pinch zooms. Overlay bars keep their own targets.
+    var activePointers = {};
+    var pinchDistance = 0;
+    var dragDistance = 0;
+    var canvasEl = renderer.domElement;
+    canvasEl.addEventListener('pointerdown', function (e) {
+      try { canvasEl.setPointerCapture(e.pointerId); } catch (err) {}
+      activePointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(activePointers);
+      if (ids.length === 2) {
+        var p1 = activePointers[ids[0]], p2 = activePointers[ids[1]];
+        pinchDistance = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      } else {
+        pinchDistance = 0;
+      }
+    });
+    canvasEl.addEventListener('pointermove', function (e) {
+      var prev = activePointers[e.pointerId];
+      if (!prev) return;
+      var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      activePointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(activePointers);
+      if (ids.length === 1) {
+        dragDistance += Math.abs(dx) + Math.abs(dy);
+        orbit.az -= dx * 0.005;
+        orbit.pol = clamp(orbit.pol - dy * 0.0025, -0.5, 0.26);
+        if (!hintDismissed && dragDistance > 28 && hintEl) {
+          hintDismissed = true;
+          hintEl.classList.add('garden-hint-dim');
+        }
+      } else if (ids.length === 2) {
+        var p1 = activePointers[ids[0]], p2 = activePointers[ids[1]];
+        var nd = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        if (pinchDistance > 0 && nd > 0) {
+          orbit.zoom = clamp(orbit.zoom * (pinchDistance / nd), 0.65, 1.45);
+        }
+        pinchDistance = nd;
+      }
+      applyCamera();
+      if (state.reducedMotion) renderer.render(scene, camera);
+    });
+    function endPointer(e) {
+      delete activePointers[e.pointerId];
+      var ids = Object.keys(activePointers);
+      if (ids.length === 2) {
+        var p1 = activePointers[ids[0]], p2 = activePointers[ids[1]];
+        pinchDistance = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      } else {
+        pinchDistance = 0;
+      }
+    }
+    canvasEl.addEventListener('pointerup', endPointer);
+    canvasEl.addEventListener('pointercancel', endPointer);
 
     var hemi = new THREE.HemisphereLight(0xcfffd0, 0x0b2e16, 0.9);
     scene.add(hemi);
@@ -540,6 +778,46 @@
     function leafTextureFor(worldKey) {
       if (!leafTextures[worldKey]) leafTextures[worldKey] = makeLeafTexture(worldKey);
       return leafTextures[worldKey];
+    }
+    var barkTextures = {}; // per-world cache
+    function barkTextureFor(worldKey) {
+      if (barkTextures[worldKey]) return barkTextures[worldKey];
+      var preset = worldPreset(worldKey);
+      var cv = document.createElement('canvas');
+      cv.width = 128; cv.height = 256;
+      var ctx = cv.getContext('2d');
+      var tex = null;
+      if (ctx) {
+        var rand = mulberry32(31 + preset.seedOffset);
+        ctx.fillStyle = cssColor(preset.barkColor);
+        ctx.fillRect(0, 0, 128, 256);
+        for (var i = 0; i < 52; i++) {
+          var x = rand() * 128;
+          var w = 1 + rand() * 5;
+          var drift = (rand() - 0.5) * 10;
+          ctx.fillStyle = rand() < 0.62 ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.07)';
+          ctx.beginPath();
+          ctx.moveTo(x, -6);
+          ctx.lineTo(x + w, -6);
+          ctx.lineTo(x + w + drift, 262);
+          ctx.lineTo(x + drift, 262);
+          ctx.closePath();
+          ctx.fill();
+        }
+        for (var s = 0; s < 260; s++) {
+          ctx.fillStyle = rand() < 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.05)';
+          ctx.beginPath();
+          ctx.arc(rand() * 128, rand() * 256, 0.6 + rand() * 1.8, 0, 6.2831);
+          ctx.fill();
+        }
+        tex = new THREE.CanvasTexture(cv);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 2);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+      }
+      barkTextures[worldKey] = tex;
+      return tex;
     }
     var dotTexture = makeDotTexture();
 
@@ -790,6 +1068,14 @@
       var geo = new THREE.BufferGeometry();
       geo.setIndex(generated.indices);
       geo.setAttribute('position', new THREE.Float32BufferAttribute(generated.positions, 3));
+      var pos = generated.positions;
+      var uv = new Float32Array((pos.length / 3) * 2);
+      for (var i = 0; i < pos.length; i += 3) {
+        var vi = (i / 3) * 2;
+        uv[vi] = Math.atan2(pos[i + 2], pos[i]) / (Math.PI * 2) + 0.5;
+        uv[vi + 1] = pos[i + 1] * 0.35;
+      }
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.computeVertexNormals();
       return geo;
     }
@@ -839,7 +1125,7 @@
         map: dotTexture,
         color: preset.particle.color,
         transparent: true,
-        opacity: preset.particle.opacity,
+        opacity: preset.particle.opacity * (0.3 + 0.7 * state.presence),
         depthWrite: false,
         sizeAttenuation: true,
         blending: preset.particle.additive ? THREE.AdditiveBlending : THREE.NormalBlending
@@ -894,11 +1180,132 @@
     function disposeObject(root) {
       root.traverse(function (o) {
         if (o.geometry) o.geometry.dispose();
+        if (o.isInstancedMesh && o.dispose) o.dispose();
         if (o.material) {
           var mats = Array.isArray(o.material) ? o.material : [o.material];
           mats.forEach(function (m) { m.dispose(); });
         }
       });
+    }
+
+    // --------------------------------------------------------------
+    // Scenery: soft shadow, distant silhouettes, ground detail.
+    // Rebuilt with the tree (stage/world/presence aware), low draw calls
+    // via instancing. Disposed alongside the previous tree group.
+    // --------------------------------------------------------------
+    var sceneryGroup = null;
+
+    function buildScenery(preset, g) {
+      var group = new THREE.Group();
+      var rand = mulberry32(555 + preset.seedOffset);
+      var m = new THREE.Matrix4();
+      var q = new THREE.Quaternion();
+      var e = new THREE.Euler();
+      var v = new THREE.Vector3();
+      var s = new THREE.Vector3();
+      function setInst(mesh, i, x, y, z, sx, sy, sz, rx, ry, rz) {
+        e.set(rx || 0, ry || 0, rz || 0);
+        q.setFromEuler(e);
+        v.set(x, y, z);
+        s.set(sx, sy, sz);
+        m.compose(v, q, s);
+        mesh.setMatrixAt(i, m);
+      }
+
+      // Soft contact shadow under the canopy.
+      var shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(Math.max(sceneBounds.radius * 0.62, 0.9), 28),
+        new THREE.MeshBasicMaterial({ map: dotTexture, color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.015;
+      shadow.renderOrder = 1;
+      group.add(shadow);
+
+      // Distant silhouette trees behind the hero (camera looks toward -x/-z).
+      var silCount = 9;
+      var coneGeo = new THREE.ConeGeometry(1, 1, 7);
+      coneGeo.translate(0, 0.5, 0);
+      var silMat = new THREE.MeshLambertMaterial({ color: preset.groundColor, transparent: true, opacity: 0.34 });
+      var silhouettes = new THREE.InstancedMesh(coneGeo, silMat, silCount);
+      var trunkGeo = new THREE.CylinderGeometry(0.5, 0.72, 1, 6);
+      trunkGeo.translate(0, 0.5, 0);
+      var trunkMat = new THREE.MeshLambertMaterial({ color: preset.barkColor, transparent: true, opacity: 0.34 });
+      var silTrunks = new THREE.InstancedMesh(trunkGeo, trunkMat, silCount);
+      for (var i = 0; i < silCount; i++) {
+        var ang = Math.PI * (0.78 + rand() * 1.15);
+        var dist = 8.5 + rand() * 3.2;
+        var hgt = 2.2 + rand() * 2.2 + g * 0.12;
+        var wid = 0.8 + rand() * 0.9;
+        var x = Math.cos(ang) * dist, z = Math.sin(ang) * dist;
+        setInst(silhouettes, i, x, hgt * 0.22, z, wid, hgt, wid, 0, rand() * 3, 0);
+        setInst(silTrunks, i, x, 0, z, wid * 0.16, hgt * 0.3, wid * 0.16, 0, 0, 0);
+      }
+      silhouettes.instanceMatrix.needsUpdate = true;
+      silTrunks.instanceMatrix.needsUpdate = true;
+      silhouettes.frustumCulled = false;
+      silTrunks.frustumCulled = false;
+      group.add(silTrunks);
+      group.add(silhouettes);
+
+      // Ground tufts (grass / kelp shoots / ash spikes by world tint).
+      var tuftCount = clamp(Math.round(24 + g * 14 + state.presence * 36), 18, 120);
+      var tuftGeo = new THREE.ConeGeometry(0.05, 0.3, 5);
+      tuftGeo.translate(0, 0.15, 0);
+      var tuftColor = new THREE.Color(preset.groundColor).offsetHSL(0, 0, state.world === 'ember' ? 0.16 : 0.10);
+      var tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshLambertMaterial({ color: tuftColor }), tuftCount);
+      for (var t = 0; t < tuftCount; t++) {
+        var ta = rand() * Math.PI * 2;
+        var tr = Math.sqrt(rand()) * Math.max(sceneBounds.radius + 1.0, 2.0);
+        var ts = 0.7 + rand() * 1.1;
+        setInst(tufts, t, Math.cos(ta) * tr, 0, Math.sin(ta) * tr, ts, ts * (0.8 + rand() * 0.7), ts, (rand() - 0.5) * 0.3, rand() * 3, (rand() - 0.5) * 0.3);
+      }
+      tufts.instanceMatrix.needsUpdate = true;
+      tufts.frustumCulled = false;
+      group.add(tufts);
+
+      // Pebbles.
+      var pebCount = 18;
+      var pebbles = new THREE.InstancedMesh(
+        new THREE.IcosahedronGeometry(1, 0),
+        new THREE.MeshLambertMaterial({ color: new THREE.Color(preset.barkColor).multiplyScalar(0.8) }),
+        pebCount
+      );
+      for (var p = 0; p < pebCount; p++) {
+        var pa = rand() * Math.PI * 2;
+        var pr = 0.7 + Math.sqrt(rand()) * Math.max(sceneBounds.radius + 0.7, 2.0);
+        var ps = 0.05 + rand() * 0.13;
+        setInst(pebbles, p, Math.cos(pa) * pr, ps * 0.3, Math.sin(pa) * pr, ps, ps * 0.55, ps, rand() * 3, rand() * 3, 0);
+      }
+      pebbles.instanceMatrix.needsUpdate = true;
+      pebbles.frustumCulled = false;
+      group.add(pebbles);
+
+      // Bloom flecks on the ground from Flourishing onward (grove/reef).
+      if ((state.world === 'grove' || state.world === 'reef') && g >= 2) {
+        var flowerCount = clamp(Math.round((g - 2) * 20), 4, 60);
+        var flowers = new THREE.InstancedMesh(
+          new THREE.SphereGeometry(0.05, 8, 6),
+          new THREE.MeshLambertMaterial({ color: 0xffffff }),
+          flowerCount
+        );
+        var petalHexes = state.world === 'reef'
+          ? [0xffb7d5, 0xffc98a, 0xb8fff2]
+          : [0xffc2dd, 0xffe9a8, 0xffffff];
+        var fc = new THREE.Color();
+        for (var f = 0; f < flowerCount; f++) {
+          var fa = rand() * Math.PI * 2;
+          var fr = 0.6 + Math.sqrt(rand()) * Math.max(sceneBounds.radius + 0.6, 2.0);
+          setInst(flowers, f, Math.cos(fa) * fr, 0.1 + rand() * 0.1, Math.sin(fa) * fr, 1, 1, 1, 0, 0, 0);
+          flowers.setColorAt(f, fc.setHex(petalHexes[Math.floor(rand() * petalHexes.length) % petalHexes.length]));
+        }
+        flowers.instanceMatrix.needsUpdate = true;
+        if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
+        flowers.frustumCulled = false;
+        group.add(flowers);
+      }
+
+      return group;
     }
 
     function rebuild() {
@@ -908,11 +1315,21 @@
       var t0 = performance.now();
 
       var generated = generateTree(params, seed);
+
+      // Measure the real canopy so framing fits this growth stage.
+      var maxY = 0, maxR = 0;
+      generated.clusters.forEach(function (c) {
+        maxY = Math.max(maxY, c.pos.y);
+        maxR = Math.max(maxR, Math.hypot(c.pos.x, c.pos.z));
+      });
+      sceneBounds.height = maxY + params.leafScale * 0.9 + 0.3;
+      sceneBounds.radius = maxR + params.leafScale * 1.1 + 0.3;
+
       var barkGeo = buildBarkGeometry(generated);
       var leafGeo = buildLeafGeometry(generated.clusters, params, seed, state.world, display.g, buildLeafSprite().uv);
 
       var barkMat = makeWindMaterial(new THREE.MeshStandardMaterial({
-        color: preset.barkColor, roughness: 0.95, flatShading: true
+        color: 0xffffff, map: barkTextureFor(state.world), roughness: 0.95, flatShading: true
       }), 0.03);
       var leafMat = makeWindMaterial(new THREE.MeshStandardMaterial({
         map: leafTextureFor(state.world),
@@ -936,10 +1353,17 @@
         scene.remove(treeGroup);
         disposeObject(treeGroup);
       }
+      if (sceneryGroup) {
+        scene.remove(sceneryGroup);
+        disposeObject(sceneryGroup);
+      }
       treeGroup = group;
       scene.add(treeGroup);
+      sceneryGroup = buildScenery(preset, display.g);
+      scene.add(sceneryGroup);
 
       ground.material.color.setHex(preset.groundColor);
+      ground.scale.setScalar(clamp((sceneBounds.radius * 1.5) / 3.8, 1, 1.7));
       hemi.color.setHex(preset.hemiSky);
       hemi.groundColor.setHex(preset.hemiGround);
       hemi.intensity = preset.hemiIntensity;
@@ -950,6 +1374,10 @@
 
       lastBuiltG = display.g;
       lastBuiltWorld = state.world;
+      frameCamera();
+      // Fog relative to the fitted camera distance so the hero tree stays
+      // crisp while only the far silhouettes melt into the backdrop.
+      scene.fog = new THREE.Fog(preset.fogColor, baseSpherical.dist * 1.25, baseSpherical.dist * 2.4);
       var ms = performance.now() - t0;
       console.log('[Grove3D] generate ' + ms.toFixed(1) + 'ms world=' + state.world + ' g=' + display.g.toFixed(3));
     }
@@ -964,6 +1392,7 @@
 
     function renderOnce() {
       windTime.value = clockT;
+      applyCamera();
       renderer.render(scene, camera);
     }
     renderOnceFn = renderOnce;
@@ -992,14 +1421,7 @@
       }
 
       updateParticles(clockT);
-
-      // Idle camera drift sway +/-0.2 around base (not under RM).
-      camera.position.set(
-        camBase.x + Math.sin(clockT * 0.12) * 0.2,
-        camBase.y + Math.sin(clockT * 0.09) * 0.05,
-        camBase.z
-      );
-      camera.lookAt(0, LOOK_AT_Y, 0);
+      applyCamera();
       renderer.render(scene, camera);
     }
 

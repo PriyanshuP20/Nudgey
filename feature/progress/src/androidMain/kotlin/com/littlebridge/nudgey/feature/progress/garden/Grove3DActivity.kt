@@ -26,6 +26,8 @@ import com.littlebridge.nudgey.feature.progress.gardenCopyFor
 import com.littlebridge.nudgey.feature.progress.progressTreeStageLabelRes
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.progress_ecosystem_next_remaining
+import com.littlebridge.nudgey.localization.progress_garden_3d_hint
+import com.littlebridge.nudgey.localization.progress_garden_3d_reset_view
 import com.littlebridge.nudgey.localization.settings_back
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -80,7 +82,12 @@ class Grove3DActivity : ComponentActivity() {
     @Volatile private var ready = false
     @Volatile private var overlayWorldName: String? = null
     @Volatile private var overlayStageText: String? = null
+    @Volatile private var overlayStageTitle: String? = null
+    @Volatile private var overlayStageDetail: String? = null
+    @Volatile private var overlayProgress: Float? = null
     @Volatile private var overlayBackLabel: String? = null
+    @Volatile private var overlayHintLabel: String? = null
+    @Volatile private var overlayResetLabel: String? = null
 
     private val debuggable: Boolean
         get() = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -311,15 +318,33 @@ class Grove3DActivity : ComponentActivity() {
     private fun overlayCall(): String? {
         val worldName = overlayWorldName ?: return null
         val stageText = overlayStageText ?: return null
-        // backLabel is optional in the payload: when absent the page keeps
-        // its harmless hardcoded default aria-label.
+        // Optional structured card fields: when present the page renders
+        // title/detail/progress; stageText stays as the legacy fallback.
+        val stageTitlePart = overlayStageTitle?.let {
+            ",stageTitle:" + jsStringLiteral(it)
+        } ?: ""
+        val stageDetailPart = overlayStageDetail?.let {
+            ",stageDetail:" + jsStringLiteral(it)
+        } ?: ""
+        val progressPart = overlayProgress?.let {
+            ",progress:" + it.coerceIn(0f, 1f).toString()
+        } ?: ""
+        // backLabel/hintLabel/resetLabel are optional in the payload: when
+        // absent the page keeps its harmless hardcoded defaults.
         val backLabelPart = overlayBackLabel?.let {
             ",backLabel:" + jsStringLiteral(it)
+        } ?: ""
+        val hintLabelPart = overlayHintLabel?.let {
+            ",hintLabel:" + jsStringLiteral(it)
+        } ?: ""
+        val resetLabelPart = overlayResetLabel?.let {
+            ",resetLabel:" + jsStringLiteral(it)
         } ?: ""
         return "window.Grove3D && window.Grove3D.setOverlay({" +
             "worldName:" + jsStringLiteral(worldName) + "," +
             "stageText:" + jsStringLiteral(stageText) +
-            backLabelPart + "});"
+            stageTitlePart + stageDetailPart + progressPart +
+            backLabelPart + hintLabelPart + resetLabelPart + "});"
     }
 
     /**
@@ -345,9 +370,12 @@ class Grove3DActivity : ComponentActivity() {
                         ProgressTreeStage.entries[twin.stageOrdinal],
                     ),
                 )
+                val stageDetail: String
                 val stageText = when (twin) {
-                    is Grove3DStageTwin.Complete ->
-                        "$stageLabel · ${getString(copy.completeRes)}"
+                    is Grove3DStageTwin.Complete -> {
+                        stageDetail = getString(copy.completeRes)
+                        "$stageLabel · $stageDetail"
+                    }
                     is Grove3DStageTwin.UntilNext -> {
                         val nextLabel = getString(
                             progressTreeStageLabelRes(
@@ -361,15 +389,24 @@ class Grove3DActivity : ComponentActivity() {
                             twin.sessionsToNext,
                             nextLabel,
                         )
+                        stageDetail = remaining
                         "$stageLabel · $remaining"
                     }
-                    is Grove3DStageTwin.StageOnly -> stageLabel
+                    is Grove3DStageTwin.StageOnly -> {
+                        stageDetail = ""
+                        stageLabel
+                    }
                 }
                 overlayWorldName = worldName
                 overlayStageText = stageText
+                overlayStageTitle = stageLabel
+                overlayStageDetail = stageDetail
+                overlayProgress = p.within.coerceIn(0f, 1f)
                 // The shipped back string (same resource the Compose garden
                 // back button uses), so the DOM back button is localized.
                 overlayBackLabel = getString(Res.string.settings_back)
+                overlayHintLabel = getString(Res.string.progress_garden_3d_hint)
+                overlayResetLabel = getString(Res.string.progress_garden_3d_reset_view)
             }.onSuccess {
                 if (pageFinished && !isFinishing) pushOverlayOnly()
             }

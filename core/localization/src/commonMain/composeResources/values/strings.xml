@@ -486,6 +486,8 @@
     <string name="progress_garden_view_stage">View stage details</string>
     <string name="progress_garden_enter_3d">View in 3D</string>
     <string name="progress_garden_enter_3d_a11y">Enter your garden in 3D</string>
+    <string name="progress_garden_3d_hint">Drag to look around · Pinch to zoom</string>
+    <string name="progress_garden_3d_reset_view">Reset view</string>
     <!-- Ember Garden (Fire garden variant) -->
     <string name="progress_ember_title">Ember Garden</string>
     <string name="progress_ember_subtitle">Every focused session feeds your fire.</string>
