@@ -930,6 +930,26 @@
     return tex;
   }
 
+  // Soft clustered-puff texture for sprite clouds.
+  function makePuffTexture() {
+    var S = 128;
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    var ctx = cv.getContext('2d');
+    var randP = mulberry32(777);
+    for (var i = 0; i < 16; i++) {
+      var px = 34 + randP() * 60, py = 44 + randP() * 40, rr = 12 + randP() * 22;
+      var grad = ctx.createRadialGradient(px, py, 0, px, py, rr);
+      grad.addColorStop(0, 'rgba(255,255,255,0.20)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(px, py, rr, 0, 6.2831);
+      ctx.fill();
+    }
+    return new THREE.CanvasTexture(cv);
+  }
+
   // ------------------------------------------------------------------
   // State + bridge (defined before init render so host calls land).
   // ------------------------------------------------------------------
@@ -1349,6 +1369,7 @@
     }
     var dotTexture = makeDotTexture();
     var waterNoiseTex = makeNoiseTexture();
+    var puffTexture = makePuffTexture();
 
     // --------------------------------------------------------------
     // Sun / time-of-day lighting. The key light doubles as the moon at
@@ -1405,6 +1426,8 @@
     var todNightF = 0;
     var skyZenithFinal = new THREE.Color();
     var skyHorizonFinal = new THREE.Color();
+    var cloudMatShared = null;
+    var cloudBaseColor = new THREE.Color(0xffffff);
     var sharedSunI = { value: 1 };
     var skyUniforms = {
       uZenith: { value: new THREE.Color(0x2f6fb4) },
@@ -1537,6 +1560,10 @@
         skyUniforms.uHorizon.value.copy(skyHorizonFinal);
         skyUniforms.uSunI.value = clamp(sun.intensity / 1.28, 0, 1);
         skyUniforms.uNight.value = todNightF;
+        if (cloudMatShared) {
+          cloudMatShared.color.copy(cloudBaseColor).lerp(todTmp.setHex(0x5a6d8a), todNightF);
+          cloudMatShared.opacity = 0.78 - todNightF * 0.28;
+        }
       }
       sun.position.copy(dir).multiplyScalar(30);
       sunSprite.position.copy(dir).multiplyScalar(42);
@@ -2506,6 +2533,31 @@
           ms2.spr.material.opacity = (1 - age) * 0.32;
         });
         if (lrefs.clouds) lrefs.clouds.rotation.y = t * 0.005;
+        lrefs.cloudShadows.forEach(function (cs) {
+          var cang2 = cs.ph + t * cs.sp;
+          var csx = Math.cos(cang2) * cs.r, csz = Math.sin(cang2) * cs.r;
+          cs.mesh.position.set(csx, terrainHeight(csx, csz) + 0.05, csz);
+          cs.mesh.scale.set(cs.sx, cs.sz, 1);
+          cs.mesh.rotation.z = -cang2;
+        });
+        if (lrefs.flock) {
+          var flockCycle = (t % 50) / 50;
+          var flockGrp = lrefs.flock.group;
+          if (flockCycle < 0.76) {
+            flockGrp.visible = true;
+            var fs = flockCycle / 0.76;
+            flockGrp.position.set(-24 + 48 * fs, 6.5 - fs + Math.sin(t * 0.9) * 0.25, -6 + 14 * fs);
+            flockGrp.rotation.y = Math.atan2(48, 14);
+            lrefs.flock.birds.forEach(function (fb, fi2) {
+              var flapF = Math.sin(t * 7 + fi2 * 0.9) * 0.7;
+              fb.pivL.rotation.z = -flapF;
+              fb.pivR.rotation.z = flapF;
+              fb.group.position.y = Math.sin(t * 1.3 + fi2) * 0.12;
+            });
+          } else {
+            flockGrp.visible = false;
+          }
+        }
         lrefs.deer.forEach(function (dr) {
           var graze = Math.pow(0.5 + 0.5 * Math.sin(t * 0.33 + dr.phase), 2);
           dr.neck.rotation.x = -0.08 + graze * 1.02;
@@ -2678,7 +2730,8 @@
       var rand = mulberry32(777 + (isReefL ? 31 : (isEmberL ? 57 : 13)));
       var refsL = {
         fallU: null, riverU: null, rainbowU: null, mist: [], poolFoam: null,
-        deer: [], rabbits: [], flies: [], turtles: [], clouds: null
+        deer: [], rabbits: [], flies: [], turtles: [], clouds: null,
+        cloudShadows: [], flock: null
       };
       landscapeRefs = refsL;
       landscapeCritters = critters;
@@ -3098,28 +3151,48 @@
         placedTrees++;
       }
 
-      // --- Clouds drifting in a slow ring.
+      // --- Clouds: soft sprite clusters drifting in a slow ring.
       var cloudsGroup = new THREE.Group();
-      var cloudMat = new THREE.MeshLambertMaterial({
-        color: isEmberL ? 0xf2c9a8 : 0xffffff, transparent: true, opacity: 0.82, flatShading: true
+      var cloudMat = new THREE.SpriteMaterial({
+        map: puffTexture,
+        color: isEmberL ? 0xf2c9a8 : 0xffffff, transparent: true, opacity: 0.78, depthWrite: false
       });
+      cloudMatShared = cloudMat;
+      cloudBaseColor.setHex(isEmberL ? 0xf2c9a8 : 0xffffff);
       for (var ci = 0; ci < 6; ci++) {
         var cloud = new THREE.Group();
         var puffCount = 3 + Math.floor(rand() * 3);
         for (var pi2 = 0; pi2 < puffCount; pi2++) {
-          var puff = new THREE.Mesh(new THREE.SphereGeometry(0.9 + rand() * 0.9, 8, 6), cloudMat);
-          puff.position.set(pi2 * 1.1 - puffCount * 0.55, rand() * 0.35, (rand() - 0.5) * 0.8);
-          puff.scale.y = 0.5;
+          var puff = new THREE.Sprite(cloudMat);
+          puff.position.set(pi2 * 4.5 - puffCount * 2.2, (rand() - 0.5) * 1.2, (rand() - 0.5) * 2);
+          var psc = 7 + rand() * 6;
+          puff.scale.set(psc, psc * 0.38, 1);
           cloud.add(puff);
         }
         var cang = rand() * Math.PI * 2, crad = 24 + rand() * 16;
         cloud.position.set(Math.cos(cang) * crad, 13 + rand() * 6, Math.sin(cang) * crad);
-        var csc = 1.4 + rand() * 1.6;
+        var csc = 1.3 + rand() * 1.3;
         cloud.scale.set(csc, csc, csc);
         cloudsGroup.add(cloud);
       }
       group.add(cloudsGroup);
       refsL.clouds = cloudsGroup;
+
+      // Travelling cloud shadows on the meadow.
+      var shadowMat = new THREE.MeshBasicMaterial({
+        map: dotTexture, color: 0x000000, transparent: true, opacity: 0.13, depthWrite: false
+      });
+      for (var csi = 0; csi < 5; csi++) {
+        var csh = new THREE.Mesh(new THREE.CircleGeometry(1, 20), shadowMat);
+        csh.rotation.x = -Math.PI / 2;
+        csh.renderOrder = 1;
+        csh.frustumCulled = false;
+        group.add(csh);
+        refsL.cloudShadows.push({
+          mesh: csh, ph: rand() * 6.28, sp: 0.008 + rand() * 0.01,
+          r: 6 + rand() * 10, sx: 4 + rand() * 3, sz: 2.5 + rand() * 1.5
+        });
+      }
 
       // --- Critters.
       function makeDeer(antlered, tint) {
@@ -3313,6 +3386,37 @@
             r: 1 + rand() * 0.9, ph: rand() * 6.28, sp: 0.5 + rand() * 0.4
           });
         });
+      }
+
+      // Distant bird flock in V formation (grove/ember), periodic crossing.
+      if (!isReefL) {
+        var flockGroup = new THREE.Group();
+        var flockBodyMat = new THREE.MeshLambertMaterial({ color: isEmberL ? 0x40291a : 0x44586a, side: THREE.DoubleSide });
+        var flockBodyGeo = new THREE.ConeGeometry(0.09, 0.44, 6);
+        flockBodyGeo.rotateX(Math.PI / 2);
+        var flockWingGeo = new THREE.PlaneGeometry(0.62, 0.2);
+        flockWingGeo.translate(0.31, 0, 0);
+        flockWingGeo.rotateX(-Math.PI / 2);
+        var flockBirds = [];
+        var flockOffsets = [[0, 0], [-1.3, -1.5], [1.3, -1.5], [-0.65, -0.8], [0.65, -0.8], [-2.0, -2.3], [2.0, -2.3]];
+        flockOffsets.forEach(function (fo) {
+          var fbGroup = new THREE.Group();
+          fbGroup.position.set(fo[0], 0, fo[1]);
+          fbGroup.add(new THREE.Mesh(flockBodyGeo, flockBodyMat));
+          var pivL = new THREE.Group(), pivR = new THREE.Group();
+          var wingL = new THREE.Mesh(flockWingGeo, flockBodyMat);
+          wingL.scale.x = -1;
+          pivL.add(wingL);
+          pivR.add(new THREE.Mesh(flockWingGeo, flockBodyMat));
+          fbGroup.add(pivL);
+          fbGroup.add(pivR);
+          fbGroup.scale.set(1.6, 1.6, 1.6);
+          flockGroup.add(fbGroup);
+          flockBirds.push({ group: fbGroup, pivL: pivL, pivR: pivR });
+        });
+        flockGroup.visible = false;
+        critters.add(flockGroup);
+        refsL.flock = { group: flockGroup, birds: flockBirds };
       }
 
       if (isReefL) {
