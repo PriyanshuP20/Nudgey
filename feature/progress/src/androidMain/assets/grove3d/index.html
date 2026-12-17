@@ -1251,6 +1251,9 @@
           [
             '#include <begin_vertex>',
             'vec3 cellPos = floor(position * 2.0);',
+            '#ifdef USE_INSTANCING',
+            '  cellPos.xz += floor(instanceMatrix[3].xz);',
+            '#endif',
             'float worldPosHash = fract(sin(dot(cellPos.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831;',
             'transformed.x += sin(uTime * 1.6 + worldPosHash) * uSway * pow(max(position.y, 0.0) / 4.0, 2.0);'
           ].join('\n')
@@ -1390,7 +1393,7 @@
           '  vec3 d = normalize(vDir);',
           '  float h = clamp(d.y, -0.12, 1.0);',
           '  vec3 col = mix(uHorizon, uZenith, pow(max(h, 0.0), 0.62));',
-          '  col = mix(col, uHorizon * 0.55, smoothstep(0.0, -0.12, d.y));',
+          '  col = mix(col, uHorizon * 0.55, 1.0 - smoothstep(-0.12, 0.0, d.y));',
           '  float sd = dot(d, uSunDir);',
           '  float sunVis = smoothstep(0.3, 0.65, uSunI);',
           '  float sunDisc = smoothstep(0.99987, 0.99995, sd);',
@@ -1399,7 +1402,7 @@
           '  float moonDisc = smoothstep(0.99955, 0.99985, sd);',
           '  float moonShade = 0.92 + 0.08 * sin(d.x * 60.0) * sin(d.y * 55.0);',
           '  float moonHalo = pow(max(sd, 0.0), 400.0) * 0.35;',
-          '  col += vec3(0.82, 0.88, 1.0) * (moonDisc * moonShade * 1.6 + moonHalo) * uNight;',
+          '  col += vec3(0.82, 0.88, 1.0) * (moonDisc * moonShade * 1.6 + moonHalo) * uNight * (1.0 - sunVis);',
           '  gl_FragColor = vec4(col, 1.0);',
           '}'
         ].join('\n')
@@ -1510,6 +1513,7 @@
         document.body.style.background = (PHASE_GLOW[phase] || '') + (WORLD_BASE_CSS[state.world] || WORLD_BASE_CSS.grove);
       }
       syncTimeChip();
+      if (state.reducedMotion && renderOnceFn) renderOnceFn();
     }
     applyTimeOfDayFn = applyTimeOfDay;
     applyTimeOfDay();
@@ -2227,10 +2231,12 @@
         var pondUniforms = {
           uTime: { value: 0 },
           uDeep: { value: new THREE.Color(0x0b3d4a) },
-          uSky: { value: new THREE.Color(0xbfe8ff) },
-          uHorizon: { value: new THREE.Color(0xdfffe9) },
+          uZenith: skyUniforms.uZenith,
+          uHorizon: skyUniforms.uHorizon,
           uSunColor: { value: sunState.color },
-          uSunDir: { value: sunState.dir }
+          uSunDir: { value: sunState.dir },
+          uSunI: sharedSunI,
+          uDim: { value: 1 }
         };
         refs.pondUniforms = pondUniforms;
 
@@ -2284,8 +2290,9 @@
             '}'
           ].join('\n'),
           fragmentShader: [
-            'uniform float uTime; uniform vec3 uDeep; uniform vec3 uSky; uniform vec3 uHorizon;',
+            'uniform float uTime; uniform vec3 uDeep; uniform vec3 uZenith; uniform vec3 uHorizon;',
             'uniform vec3 uSunColor; uniform vec3 uSunDir;',
+            'uniform float uSunI; uniform float uDim;',
             'varying vec2 vUv; varying vec3 vWorld;',
             'vec3 waterNormal(vec2 p, float t){',
             '  float nx = cos(p.x * 14.0 + t * 2.0) * 0.55 + cos((p.x + p.y) * 8.0 + t) * 0.30;',
@@ -2305,7 +2312,7 @@
             '  vec3 V = normalize(cameraPosition - vWorld);',
             '  float fres = pow(1.0 - max(dot(V, N), 0.0), 3.0);',
             '  vec3 R = reflect(-V, N);',
-            '  vec3 sky = mix(uHorizon, uSky, clamp(R.y * 1.5 + 0.25, 0.0, 1.0));',
+            '  vec3 sky = mix(uHorizon, uZenith, pow(clamp(R.y, 0.0, 1.0), 0.62));',
             '  float canopy = smoothstep(0.35, 0.9, sin(atan(R.x, R.z) * 3.0 + uTime * 0.2) * 0.5 + 0.5);',
             '  vec3 col = mix(uDeep, sky, 0.22 + 0.68 * fres);',
             '  col = mix(col, vec3(0.05, 0.20, 0.08), canopy * 0.10 * (1.0 - fres));',
@@ -2316,6 +2323,7 @@
             '  float glit = smoothstep(0.93, 1.0, sin(p.x * 90.0 + uTime * 4.0) * sin(p.y * 80.0 - uTime * 3.0));',
             '  col += glit * 0.05;',
             '  col *= mix(1.0, 0.72, smoothstep(0.72, 1.0, d));',
+            '  col *= mix(1.0, 0.38 + 0.62 * clamp(uSunI, 0.0, 1.3), uDim);',
             '  float alpha = 0.94 * smoothstep(1.0, 0.88, d);',
             '  gl_FragColor = vec4(col, alpha);',
             '}'
@@ -2708,8 +2716,8 @@
             '  float streak = smoothstep(0.88, 1.0, sin(fp.x * 22.0 + sin(fp.y * 7.0) * 2.0) * sin(fp.y * 9.0 + uTime * 1.7));',
             '  col += streak * 0.028;',
             '  col *= mix(1.0, 0.38 + 0.62 * clamp(uSunI, 0.0, 1.3), uDim);',
-            '  float edge = smoothstep(0.5, 0.34, abs(vUv.y - 0.5));',
-            '  float foamBand = smoothstep(0.30, 0.48, abs(vUv.y - 0.5)) * (0.5 + 0.5 * sin(fp.x * 34.0 + sin(fp.y * 21.0) * 2.0));',
+            '  float edge = smoothstep(0.52, 0.36, abs(vUv.y - 0.5));',
+            '  float foamBand = smoothstep(0.28, 0.44, abs(vUv.y - 0.5)) * (0.5 + 0.5 * sin(fp.x * 34.0 + sin(fp.y * 21.0) * 2.0));',
             '  col = mix(col, vec3(0.92, 0.97, 1.0), foamBand * 0.16 * uDim);',
             '  gl_FragColor = vec4(col, 0.93 * edge);',
             '}'
@@ -2738,7 +2746,7 @@
             '  col += streak * 0.12;',
             '  float edgeX = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.86, vUv.y);',
             '  float ends = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);',
-            '  float baseFoam = smoothstep(0.85, 1.3, vUv.x) * (0.5 + 0.5 * sin(vUv.y * 70.0 + uTime * 3.0));',
+            '  float baseFoam = smoothstep(0.62, 0.92, vUv.x) * (0.5 + 0.5 * sin(vUv.y * 70.0 + uTime * 3.0));',
             '  col += uB * baseFoam * 0.30;',
             '  gl_FragColor = vec4(col, 0.9 * edgeX * ends);',
             '}'
@@ -2752,7 +2760,7 @@
       var snowyWorld = !isReefL && !isEmberL;
       var rockTintPeak = isReefL ? [0.33, 0.44, 0.49] : (isEmberL ? [0.42, 0.24, 0.16] : [0.40, 0.47, 0.42]);
       function addPeak(cx, cz, rad, hgt, snowy, excludeAz) {
-        var peakGeo = new THREE.ConeGeometry(rad, hgt, 7);
+        var peakGeo = new THREE.ConeGeometry(rad, hgt, 7, 6);
         var ppos = peakGeo.attributes.position;
         var pcols = new Float32Array(ppos.count * 3);
         var seedR = rand() * 20;
@@ -2782,7 +2790,7 @@
         peakGeo.computeVertexNormals();
         var peak = new THREE.Mesh(peakGeo, rockMat);
         peak.position.set(cx, terrainHeight(cx, cz) + hgt / 2 - 2.4, cz);
-        peak.rotation.y = rand() * Math.PI;
+        peak.rotation.y = (excludeAz !== null && excludeAz !== undefined) ? 0 : rand() * Math.PI;
         group.add(peak);
         if (snowy) {
           var capH = hgt * 0.36;
@@ -3106,6 +3114,9 @@
           var ear = part(new THREE.ConeGeometry(0.055, 0.17, 6), coat, side * 0.05, 0.06, 0, earPiv);
           ear.scale.z = 0.55;
           ear.rotation.z = side * -0.85;
+          var earInner = part(new THREE.ConeGeometry(0.032, 0.11, 6), cream, side * 0.05, 0.05, 0.025, earPiv);
+          earInner.scale.z = 0.4;
+          earInner.rotation.z = side * -0.85;
           ears.push({ piv: earPiv, side: side });
         });
         if (antlered) {
