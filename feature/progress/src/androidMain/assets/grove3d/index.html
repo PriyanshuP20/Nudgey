@@ -950,6 +950,34 @@
     return new THREE.CanvasTexture(cv);
   }
 
+  // Alpha grass-blade texture for instanced cross-quads.
+  function makeBladeTexture() {
+    var S = 64;
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    var ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, S, S);
+    var randB = mulberry32(4242);
+    for (var i = 0; i < 7; i++) {
+      var bx = 6 + i * 9 + randB() * 4;
+      var lean = (randB() - 0.5) * 14;
+      var gh = 34 + randB() * 26;
+      var grd = ctx.createLinearGradient(0, S, 0, S - gh);
+      grd.addColorStop(0, 'rgb(38,92,44)');
+      grd.addColorStop(1, 'rgb(110,180,90)');
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.moveTo(bx - 2.2, S);
+      ctx.quadraticCurveTo(bx - 0.6, S - gh * 0.6, bx + lean, S - gh);
+      ctx.quadraticCurveTo(bx + 0.8, S - gh * 0.55, bx + 2.2, S);
+      ctx.closePath();
+      ctx.fill();
+    }
+    var tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    return tex;
+  }
+
   // ------------------------------------------------------------------
   // State + bridge (defined before init render so host calls land).
   // ------------------------------------------------------------------
@@ -1275,6 +1303,19 @@
     (function shapeTerrain() {
       var pos = groundGeo.attributes.position;
       var cols = new Float32Array(pos.count * 3);
+      // Dirt trail: foreground -> tree -> river crossing (log) -> falls.
+      var trailCtrl = [[9, 7], [5.5, 4.5], [3.2, 2.6], [0.5, 0.4], [-2.5, -1.5], [-5, -4], [-8, -7]];
+      var trailSamples = [];
+      for (var tsi = 0; tsi < trailCtrl.length - 1; tsi++) {
+        var tax = trailCtrl[tsi][0], taz = trailCtrl[tsi][1];
+        var tbx = trailCtrl[tsi + 1][0], tbz = trailCtrl[tsi + 1][1];
+        var tSteps = Math.max(1, Math.round(Math.hypot(tbx - tax, tbz - taz) / 1.5));
+        for (var tsj = 0; tsj < tSteps; tsj++) {
+          var tsf = tsj / tSteps;
+          trailSamples.push([tax + (tbx - tax) * tsf, taz + (tbz - taz) * tsf]);
+        }
+      }
+      trailSamples.push(trailCtrl[trailCtrl.length - 1]);
       for (var i = 0; i < pos.count; i++) {
         var x = pos.getX(i), z = pos.getZ(i);
         pos.setY(i, terrainHeight(x, z));
@@ -1283,9 +1324,16 @@
         var slope = Math.abs(terrainHeight(x + 1.2, z) - terrainHeight(x - 1.2, z)) +
           Math.abs(terrainHeight(x, z + 1.2) - terrainHeight(x, z - 1.2));
         var rockiness = clamp((slope - 0.55) / 1.1, 0, 1) * 0.55;
-        cols[i * 3] = lum * (1 - rockiness * 0.25);
-        cols[i * 3 + 1] = lum * (1 - rockiness * 0.12);
-        cols[i * 3 + 2] = lum * (1 - rockiness * 0.05);
+        var trailBest = 1e9;
+        for (var tli = 0; tli < trailSamples.length; tli++) {
+          var tdx2 = x - trailSamples[tli][0], tdz2 = z - trailSamples[tli][1];
+          var tdd2 = tdx2 * tdx2 + tdz2 * tdz2;
+          if (tdd2 < trailBest) trailBest = tdd2;
+        }
+        var trailF = clamp((1.1 - Math.sqrt(trailBest)) / 0.7, 0, 1) * 0.55;
+        cols[i * 3] = lum * (1 - rockiness * 0.25) * (1 + trailF * 0.14);
+        cols[i * 3 + 1] = lum * (1 - rockiness * 0.12) * (1 - trailF * 0.02);
+        cols[i * 3 + 2] = lum * (1 - rockiness * 0.05) * (1 - trailF * 0.28);
       }
       groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
       groundGeo.computeVertexNormals();
@@ -1370,6 +1418,7 @@
     var dotTexture = makeDotTexture();
     var waterNoiseTex = makeNoiseTexture();
     var puffTexture = makePuffTexture();
+    var bladeTexture = makeBladeTexture();
 
     // --------------------------------------------------------------
     // Sun / time-of-day lighting. The key light doubles as the moon at
@@ -2561,6 +2610,8 @@
         lrefs.deer.forEach(function (dr) {
           var graze = Math.pow(0.5 + 0.5 * Math.sin(t * 0.33 + dr.phase), 2);
           dr.neck.rotation.x = -0.08 + graze * 1.02;
+          dr.neck.rotation.y = Math.sin(t * 0.23 + dr.phase * 2) * 0.18;
+          dr.group.rotation.z = Math.sin(t * 0.4 + dr.phase) * 0.015;
           dr.tail.rotation.x = Math.sin(t * 5.2 + dr.phase) * 0.3;
           dr.ears.forEach(function (er, ei) {
             var twitch = Math.pow(Math.max(0, Math.sin(t * 6.3 + dr.phase * 3 + ei * 1.7)), 6);
@@ -3150,6 +3201,51 @@
         group.add(treeG);
         placedTrees++;
       }
+
+      // Foreground grass blades (instanced cross-quads, wind-swayed).
+      var bladeGeo = new THREE.BufferGeometry();
+      bladeGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+        -0.17, 0, 0, 0.17, 0, 0, 0.17, 0.42, 0, -0.17, 0.42, 0,
+        0, 0, -0.17, 0, 0, 0.17, 0, 0.42, 0.17, 0, 0.42, -0.17
+      ], 3));
+      bladeGeo.setAttribute('uv', new THREE.Float32BufferAttribute([
+        0, 0, 1, 0, 1, 1, 0, 1,
+        0, 0, 1, 0, 1, 1, 0, 1
+      ], 2));
+      bladeGeo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+      bladeGeo.computeVertexNormals();
+      var bladeMat = makeWindMaterial(new THREE.MeshLambertMaterial({
+        map: bladeTexture, alphaTest: 0.35, side: THREE.DoubleSide
+      }), 3.0);
+      var bladeHue = isReefL ? 0.45 : (isEmberL ? 0.08 : 0.29);
+      var bladeCount = 260;
+      var blades = new THREE.InstancedMesh(bladeGeo, bladeMat, bladeCount);
+      var bladeM = new THREE.Matrix4(), bladeQ = new THREE.Quaternion(), bladeE = new THREE.Euler();
+      var bladeV = new THREE.Vector3(), bladeS = new THREE.Vector3();
+      var bladePlaced = 0, bladeGuard = 0;
+      while (bladePlaced < bladeCount && bladeGuard < bladeCount * 4) {
+        bladeGuard++;
+        var bang2 = rand() * Math.PI * 2;
+        var brad = Math.pow(rand(), 0.7) * 13;
+        var bx2 = Math.cos(bang2) * brad, bz2 = Math.sin(bang2) * brad;
+        if (brad < 0.6) continue;
+        if (nearRiver(bx2, bz2, 0.45)) continue;
+        if (Math.hypot(bx2 - 1.55, bz2 - 0.95) < 2.2) continue;
+        var bsc = 0.8 + rand() * 0.7;
+        bladeE.set(0, rand() * Math.PI, 0);
+        bladeQ.setFromEuler(bladeE);
+        bladeV.set(bx2, terrainHeight(bx2, bz2) - 0.02, bz2);
+        bladeS.set(bsc, bsc * (0.85 + rand() * 0.5), bsc);
+        bladeM.compose(bladeV, bladeQ, bladeS);
+        blades.setMatrixAt(bladePlaced, bladeM);
+        blades.setColorAt(bladePlaced, new THREE.Color().setHSL(bladeHue + (rand() - 0.5) * 0.04, 0.4, 0.5 + rand() * 0.25));
+        bladePlaced++;
+      }
+      blades.count = bladePlaced;
+      blades.instanceMatrix.needsUpdate = true;
+      if (blades.instanceColor) blades.instanceColor.needsUpdate = true;
+      blades.frustumCulled = false;
+      group.add(blades);
 
       // --- Clouds: soft sprite clusters drifting in a slow ring.
       var cloudsGroup = new THREE.Group();
