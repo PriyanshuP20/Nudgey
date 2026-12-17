@@ -915,7 +915,7 @@
     var img = ctx.createImageData(S, S);
     for (var py = 0; py < S; py++) {
       for (var px = 0; px < S; px++) {
-        var nv = clamp(vnoise(px / 8, py / 8) * 0.65 + vnoise(px / 3 + 40, py / 3 + 40) * 0.35, 0, 1);
+        var nv = clamp(vnoise(px / 8, py / 8) * 0.65 + vnoise(px / 4 + 40, py / 4 + 40) * 0.35, 0, 1);
         var idx = (py * S + px) * 4;
         var byte = Math.round(nv * 255);
         img.data[idx] = byte;
@@ -1305,17 +1305,6 @@
       var cols = new Float32Array(pos.count * 3);
       // Dirt trail: foreground -> tree -> river crossing (log) -> falls.
       var trailCtrl = [[9, 7], [5.5, 4.5], [3.2, 2.6], [0.5, 0.4], [-2.5, -1.5], [-5, -4], [-8, -7]];
-      var trailSamples = [];
-      for (var tsi = 0; tsi < trailCtrl.length - 1; tsi++) {
-        var tax = trailCtrl[tsi][0], taz = trailCtrl[tsi][1];
-        var tbx = trailCtrl[tsi + 1][0], tbz = trailCtrl[tsi + 1][1];
-        var tSteps = Math.max(1, Math.round(Math.hypot(tbx - tax, tbz - taz) / 1.5));
-        for (var tsj = 0; tsj < tSteps; tsj++) {
-          var tsf = tsj / tSteps;
-          trailSamples.push([tax + (tbx - tax) * tsf, taz + (tbz - taz) * tsf]);
-        }
-      }
-      trailSamples.push(trailCtrl[trailCtrl.length - 1]);
       for (var i = 0; i < pos.count; i++) {
         var x = pos.getX(i), z = pos.getZ(i);
         pos.setY(i, terrainHeight(x, z));
@@ -1325,12 +1314,17 @@
           Math.abs(terrainHeight(x, z + 1.2) - terrainHeight(x, z - 1.2));
         var rockiness = clamp((slope - 0.55) / 1.1, 0, 1) * 0.55;
         var trailBest = 1e9;
-        for (var tli = 0; tli < trailSamples.length; tli++) {
-          var tdx2 = x - trailSamples[tli][0], tdz2 = z - trailSamples[tli][1];
-          var tdd2 = tdx2 * tdx2 + tdz2 * tdz2;
-          if (tdd2 < trailBest) trailBest = tdd2;
+        for (var tli = 0; tli < trailCtrl.length - 1; tli++) {
+          var tax2 = trailCtrl[tli][0], taz2 = trailCtrl[tli][1];
+          var tbx2 = trailCtrl[tli + 1][0], tbz2 = trailCtrl[tli + 1][1];
+          var tdx3 = tbx2 - tax2, tdz3 = tbz2 - taz2;
+          var tsegLen2 = tdx3 * tdx3 + tdz3 * tdz3;
+          var tt3 = tsegLen2 > 0 ? clamp(((x - tax2) * tdx3 + (z - taz2) * tdz3) / tsegLen2, 0, 1) : 0;
+          var tex3 = tax2 + tdx3 * tt3 - x, tez3 = taz2 + tdz3 * tt3 - z;
+          var tdd3 = tex3 * tex3 + tez3 * tez3;
+          if (tdd3 < trailBest) trailBest = tdd3;
         }
-        var trailF = clamp((1.1 - Math.sqrt(trailBest)) / 0.7, 0, 1) * 0.55;
+        var trailF = clamp((2.0 - Math.sqrt(trailBest)) / 1.2, 0, 1) * 0.5;
         cols[i * 3] = lum * (1 - rockiness * 0.25) * (1 + trailF * 0.14);
         cols[i * 3 + 1] = lum * (1 - rockiness * 0.12) * (1 - trailF * 0.02);
         cols[i * 3 + 2] = lum * (1 - rockiness * 0.05) * (1 - trailF * 0.28);
@@ -2585,18 +2579,23 @@
         lrefs.cloudShadows.forEach(function (cs) {
           var cang2 = cs.ph + t * cs.sp;
           var csx = Math.cos(cang2) * cs.r, csz = Math.sin(cang2) * cs.r;
-          cs.mesh.position.set(csx, terrainHeight(csx, csz) + 0.05, csz);
+          var hC = terrainHeight(csx, csz);
+          cs.mesh.position.set(csx, hC + 0.08, csz);
+          var hVar = Math.max(
+            Math.abs(terrainHeight(csx + cs.sx, csz) - hC),
+            Math.abs(terrainHeight(csx, csz + cs.sz) - hC));
+          cs.mesh.material.opacity = 0.13 * clamp(1 - (hVar - 0.4) / 1.2, 0.25, 1);
           cs.mesh.scale.set(cs.sx, cs.sz, 1);
           cs.mesh.rotation.z = -cang2;
         });
         if (lrefs.flock) {
-          var flockCycle = (t % 50) / 50;
+          var flockCycle = (t % 64) / 64;
           var flockGrp = lrefs.flock.group;
-          if (flockCycle < 0.76) {
+          if (flockCycle < 0.78) {
             flockGrp.visible = true;
-            var fs = flockCycle / 0.76;
-            flockGrp.position.set(-24 + 48 * fs, 6.5 - fs + Math.sin(t * 0.9) * 0.25, -6 + 14 * fs);
-            flockGrp.rotation.y = Math.atan2(48, 14);
+            var fs = flockCycle / 0.78;
+            flockGrp.position.set(-18 + 36 * fs, 6.8 - 1.0 * fs + Math.sin(t * 0.9) * 0.25, -10 + 8 * fs);
+            flockGrp.rotation.y = Math.atan2(36, 8);
             lrefs.flock.birds.forEach(function (fb, fi2) {
               var flapF = Math.sin(t * 7 + fi2 * 0.9) * 0.7;
               fb.pivL.rotation.z = -flapF;
@@ -3169,7 +3168,7 @@
         color: isReefL ? 0x2e8a7d : (isEmberL ? 0x5a3220 : 0x2f7a3d), flatShading: true
       });
       function nearRiver(x, z, clearance) {
-        for (var nri = 0; nri < riverPts.length; nri += 4) {
+        for (var nri = 0; nri < riverPts.length; nri++) {
           var rp2 = riverPts[nri];
           if (Math.hypot(x - rp2.x, z - rp2.z) < clearance + rp2.w / 2) return true;
         }
@@ -3255,6 +3254,8 @@
       });
       cloudMatShared = cloudMat;
       cloudBaseColor.setHex(isEmberL ? 0xf2c9a8 : 0xffffff);
+      cloudMat.color.copy(cloudBaseColor).lerp(todTmp.setHex(0x5a6d8a), todNightF);
+      cloudMat.opacity = 0.78 - todNightF * 0.28;
       for (var ci = 0; ci < 6; ci++) {
         var cloud = new THREE.Group();
         var puffCount = 3 + Math.floor(rand() * 3);
@@ -3275,19 +3276,23 @@
       refsL.clouds = cloudsGroup;
 
       // Travelling cloud shadows on the meadow.
-      var shadowMat = new THREE.MeshBasicMaterial({
-        map: dotTexture, color: 0x000000, transparent: true, opacity: 0.13, depthWrite: false
-      });
       for (var csi = 0; csi < 5; csi++) {
-        var csh = new THREE.Mesh(new THREE.CircleGeometry(1, 20), shadowMat);
+        var csh = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({
+          map: dotTexture, color: 0x000000, transparent: true, opacity: 0.13, depthWrite: false
+        }));
         csh.rotation.x = -Math.PI / 2;
         csh.renderOrder = 1;
         csh.frustumCulled = false;
         group.add(csh);
-        refsL.cloudShadows.push({
+        var csObj = {
           mesh: csh, ph: rand() * 6.28, sp: 0.008 + rand() * 0.01,
           r: 6 + rand() * 10, sx: 4 + rand() * 3, sz: 2.5 + rand() * 1.5
-        });
+        };
+        var csx0 = Math.cos(csObj.ph) * csObj.r, csz0 = Math.sin(csObj.ph) * csObj.r;
+        csh.position.set(csx0, terrainHeight(csx0, csz0) + 0.08, csz0);
+        csh.scale.set(csObj.sx, csObj.sz, 1);
+        csh.rotation.z = -csObj.ph;
+        refsL.cloudShadows.push(csObj);
       }
 
       // --- Critters.
@@ -3614,6 +3619,7 @@
         landscapeGroup = buildLandscape(state.world);
         scene.add(landscapeGroup);
         landscapeWorld = state.world;
+        if (applyTimeOfDayFn) applyTimeOfDayFn();
       }
 
       ground.material.color.setHex(preset.groundColor);
