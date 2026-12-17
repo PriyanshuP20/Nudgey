@@ -90,7 +90,7 @@
     font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1;
     -webkit-tap-highlight-color: transparent;
   }
-  #garden-reset { width: 48px; padding: 0; font-size: 20px; }
+  #garden-reset { font-size: 14px; }
   /* Visible localized back text, filled from the setOverlay backLabel
      payload; hidden (icon-only 48px target) until a label arrives. */
   #garden-back-label { white-space: nowrap; }
@@ -109,7 +109,7 @@
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 20px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255,255,255,0.10);
-    padding: 12px 16px 13px;
+    padding: 10px 14px 11px;
     display: none;
   }
   #garden-stage-card.garden-card-ready { display: block; }
@@ -124,12 +124,13 @@
   #garden-stage-title:empty { display: none; }
   #garden-stage-text {
     font-size: 13px; font-weight: 500; line-height: 1.35; opacity: 0.92;
+    font-variant-numeric: tabular-nums;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
     margin-top: 2px;
   }
   #garden-stage-text:empty { display: none; }
   #garden-stage-progress {
-    height: 6px; border-radius: 999px; margin-top: 10px;
+    height: 8px; border-radius: 999px; margin-top: 8px;
     background: rgba(255, 255, 255, 0.16); overflow: hidden;
   }
   #garden-stage-progress:empty { display: none; }
@@ -138,6 +139,7 @@
     border-radius: 999px;
     background: linear-gradient(90deg, rgba(255,255,255,0.72), #ffffff);
     transition: width 240ms ease;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
   }
   #garden-hint {
     position: fixed; z-index: 10; left: 50%; bottom: calc(118px + env(safe-area-inset-bottom, 0px));
@@ -152,6 +154,18 @@
   }
   #garden-hint:empty { display: none; }
   #garden-hint.garden-hint-dim { opacity: 0.38; }
+  #garden-hint.garden-hint-hide { opacity: 0; }
+  /* Photographic vignette (static; below bars, above canvas). */
+  #garden-vignette {
+    position: fixed; inset: 0; z-index: 5; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.16) 100%);
+  }
+  .garden-bar { transition: opacity 450ms ease; }
+  .garden-bar.garden-chrome-dim { opacity: 0.45; }
+  body[data-rm="true"] .garden-bar { transition: none; }
+  #garden-reset-icon { font-size: 18px; line-height: 1; }
+  #garden-reset-label { white-space: nowrap; }
+  #garden-reset-label:empty { display: none; }
   /* Debug panel (debug builds / qaDebug extra only; shown via bridge). */
   #garden-debug-btn {
     pointer-events: auto; margin-left: auto;
@@ -199,6 +213,7 @@
 </style>
 </head>
 <body>
+<div id="garden-vignette" aria-hidden="true"></div>
 <header class="garden-bar" id="garden-top-bar">
   <button id="garden-back" type="button" aria-label="Back">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
@@ -218,7 +233,7 @@
       <span id="garden-stage-progress-fill"></span>
     </div>
   </div>
-  <button id="garden-reset" type="button" aria-label="Reset view">↺</button>
+  <button id="garden-reset" type="button" aria-label="Reset view"><span id="garden-reset-icon" aria-hidden="true">↺</span><span id="garden-reset-label"></span></button>
 </footer>
 <div id="garden-debug-panel" hidden>
   <div class="garden-debug-head">
@@ -275,6 +290,10 @@
   var backLabelEl = document.getElementById('garden-back-label');
   var overlayHasWorldName = false;
   var hintDismissed = false;
+  var hintTimer = null;
+  var resetLabelEl = document.getElementById('garden-reset-label');
+  var chromeDimTimer = null;
+  var chromeLastWake = 0;
   var stageCardEl = document.getElementById('garden-stage-card');
   if (backButtonEl) {
     backButtonEl.addEventListener('click', function () {
@@ -286,6 +305,39 @@
       if (window.__groveResetView) window.__groveResetView();
     });
   }
+
+  // Immersive chrome: bars dim after idle, wake on any pointer input.
+  // Hint pill dismisses permanently (per session) on first orbit/pinch
+  // or after 6s — see dismissHint() call sites in the pointer handlers.
+  function dismissHint() {
+    if (hintDismissed) return;
+    hintDismissed = true;
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+    if (!hintEl) return;
+    hintEl.classList.remove('garden-hint-dim');
+    hintEl.classList.add('garden-hint-hide');
+    var rmNow = document.body && document.body.getAttribute('data-rm') === 'true';
+    if (rmNow) {
+      hintEl.hidden = true;
+    } else {
+      setTimeout(function () { if (hintDismissed && hintEl) hintEl.hidden = true; }, 450);
+    }
+  }
+  function wakeChrome() {
+    var bars = document.querySelectorAll('.garden-bar');
+    for (var bi = 0; bi < bars.length; bi++) bars[bi].classList.remove('garden-chrome-dim');
+    if (chromeDimTimer) clearTimeout(chromeDimTimer);
+    chromeLastWake = Date.now();
+    chromeDimTimer = setTimeout(function () {
+      var bars2 = document.querySelectorAll('.garden-bar');
+      for (var bj = 0; bj < bars2.length; bj++) bars2[bj].classList.add('garden-chrome-dim');
+    }, 2500);
+  }
+  document.addEventListener('pointerdown', wakeChrome, { passive: true });
+  document.addEventListener('pointermove', function () {
+    if (Date.now() - chromeLastWake > 600) wakeChrome();
+  }, { passive: true });
+  wakeChrome();
 
   // ------------------------------------------------------------------
   // Debug panel (debug builds / qaDebug only): accelerated day-night
@@ -883,12 +935,18 @@
         if (stageCardEl) stageCardEl.classList.add('garden-card-ready');
       }
       // Discovery hint + reset-view control labels (host-localized).
-      if (typeof overlay.hintLabel === 'string' && overlay.hintLabel.length > 0 && hintEl) {
+      if (typeof overlay.hintLabel === 'string' && overlay.hintLabel.length > 0 && hintEl && !hintDismissed) {
         hintEl.textContent = overlay.hintLabel;
+        hintEl.hidden = false;
+        hintEl.classList.remove('garden-hint-hide');
+        if (!hintTimer) {
+          hintTimer = setTimeout(dismissHint, 6000);
+        }
       }
       if (typeof overlay.resetLabel === 'string' && overlay.resetLabel.length > 0 && resetButtonEl) {
         resetButtonEl.setAttribute('aria-label', overlay.resetLabel);
         resetButtonEl.title = overlay.resetLabel;
+        if (resetLabelEl) resetLabelEl.textContent = overlay.resetLabel;
       }
       // Localized back label (host string resource). Absent/empty keeps
       // the harmless hardcoded aria-label="Back" default in the markup.
@@ -981,6 +1039,7 @@
       if (ids.length === 2) {
         var p1 = activePointers[ids[0]], p2 = activePointers[ids[1]];
         pinchDistance = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        dismissHint();
       } else {
         pinchDistance = 0;
       }
@@ -995,9 +1054,8 @@
         dragDistance += Math.abs(dx) + Math.abs(dy);
         orbit.az -= dx * 0.005;
         orbit.pol = clamp(orbit.pol - dy * 0.0025, -0.5, 0.26);
-        if (!hintDismissed && dragDistance > 28 && hintEl) {
-          hintDismissed = true;
-          hintEl.classList.add('garden-hint-dim');
+        if (!hintDismissed && dragDistance > 28) {
+          dismissHint();
         }
       } else if (ids.length === 2) {
         var p1 = activePointers[ids[0]], p2 = activePointers[ids[1]];
