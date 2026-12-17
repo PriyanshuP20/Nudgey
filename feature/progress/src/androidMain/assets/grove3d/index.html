@@ -653,8 +653,18 @@
       var field = STAGE_FIELDS[k];
       out[field] = lerp(a[field], b[field], f);
     }
-    out.levels = clamp(Math.round(out.levels), 2, 5);
+    out.levels = clamp(Math.round(out.levels), 0, 5);
     out.leafFan = Math.max(1, Math.round(out.leafFan));
+    // Phenology by continuous growth g = stage + within: seedling
+    // (single stem + cotyledon pair) -> root flare develops ->
+    // flowering in late adulthood -> fruit ripens as blossoms fade.
+    out.rootFlare = 1 + 0.45 * clamp((gg - 1) / 2, 0, 1);
+    out.bloomAmt = clamp((gg - 3.1) / 0.7, 0, 1) * (1 - clamp((gg - 4.25) / 0.45, 0, 1));
+    out.fruitAmt = clamp((gg - 4.15) / 0.5, 0, 1);
+    if (gg < 0.6) {
+      out.levels = 0;
+      out.leafFan = 2;
+    }
     return out;
   }
 
@@ -1688,7 +1698,7 @@
         var currentLength = 0;
         branchLength *= branchScale;
 
-        addRing(transform, branchRadius);
+        addRing(transform, branchRadius * (branchLevel === 0 ? (params.rootFlare || 1) : 1));
 
         function addSegment(length, radius) {
           // Gravity flex: bend forward around (up x forward) by flex * len.
@@ -1820,7 +1830,7 @@
         }
       }
 
-      var fanAngle = 1.1;
+      var fanAngle = (params.leafFan === 2 && g < 0.6) ? Math.PI : 1.1;
       clusters.forEach(function (cluster) {
         for (var k = 0; k < params.leafFan; k++) {
           var fanT = params.leafFan === 1 ? 0 : (k / (params.leafFan - 1) - 0.5);
@@ -1858,6 +1868,10 @@
             var hex = preset.leafTints[Math.floor(rand() * preset.leafTints.length) % preset.leafTints.length];
             tint = new THREE.Color(hex);
             tint.multiplyScalar(0.9 + rand() * 0.2);
+          }
+          if (g < 1.8) {
+            var youngK = clamp(1 - g / 1.8, 0, 1) * 0.45;
+            tint.lerp(new THREE.Color(0xc4e884), youngK);
           }
           pushLeafCard(basis, length, width, tint);
         }
@@ -3543,6 +3557,76 @@
       return group;
     }
 
+    // Blossoms and fruit at outer branch endpoints, by phenology amounts
+    // from paramsForG (bloomAmt peaks ~g3.8-4.2, fruitAmt ripens after).
+    function buildReproductive(clusters, params, seed, worldKey) {
+      var bloomAmt = params.bloomAmt || 0;
+      var fruitAmt = params.fruitAmt || 0;
+      if (bloomAmt <= 0.01 && fruitAmt <= 0.01) return null;
+      var rand = mulberry32(seed + 31337);
+      var eligible = clusters.filter(function (c) { return c.level >= 2; });
+      if (!eligible.length) eligible = clusters.slice();
+      if (!eligible.length) return null;
+      for (var si = eligible.length - 1; si > 0; si--) {
+        var sj = Math.floor(rand() * (si + 1));
+        var tmpC = eligible[si]; eligible[si] = eligible[sj]; eligible[sj] = tmpC;
+      }
+      var group = new THREE.Group();
+      var dummyM = new THREE.Matrix4();
+      var dummyQ = new THREE.Quaternion();
+      var dummyV = new THREE.Vector3();
+      var dummyS = new THREE.Vector3();
+      function scatter(mesh, count, place) {
+        var placed = 0;
+        for (var i = 0; i < eligible.length && placed < count; i++) {
+          place(eligible[i], dummyV, dummyS);
+          dummyM.compose(dummyV, dummyQ, dummyS);
+          mesh.setMatrixAt(placed, dummyM);
+          placed++;
+        }
+        mesh.count = placed;
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.frustumCulled = false;
+        group.add(mesh);
+      }
+      if (bloomAmt > 0.01) {
+        var flowerColor = worldKey === 'reef' ? 0xbfeaff : (worldKey === 'ember' ? 0xff7a4a : 0xffc2d9);
+        var flowers = new THREE.InstancedMesh(
+          new THREE.IcosahedronGeometry(0.05, 1),
+          new THREE.MeshLambertMaterial({ color: flowerColor, emissive: worldKey === 'ember' ? 0x571f08 : 0x000000, flatShading: true }),
+          90
+        );
+        var flowerScale = 0.55 + 0.45 * bloomAmt;
+        scatter(flowers, Math.round(90 * bloomAmt), function (c, v, s) {
+          v.copy(c.pos).addScaledVector(c.dir, 0.14);
+          v.x += (rand() - 0.5) * 0.16; v.y += (rand() - 0.5) * 0.12; v.z += (rand() - 0.5) * 0.16;
+          var fs2 = flowerScale * (0.8 + rand() * 0.5);
+          s.set(fs2, fs2 * 0.8, fs2);
+        });
+      }
+      if (fruitAmt > 0.01) {
+        var fruitColor = worldKey === 'reef' ? 0x2ec8b8 : (worldKey === 'ember' ? 0xff8a3c : 0xd63a26);
+        var fruits = new THREE.InstancedMesh(
+          new THREE.IcosahedronGeometry(0.095, 1),
+          new THREE.MeshLambertMaterial({
+            color: fruitColor,
+            emissive: worldKey === 'ember' ? 0x7a2c08 : (worldKey === 'reef' ? 0x07332e : 0x300a06),
+            flatShading: true
+          }),
+          80
+        );
+        var fruitScale = 0.55 + 0.45 * fruitAmt;
+        scatter(fruits, Math.round(80 * fruitAmt), function (c, v, s) {
+          v.copy(c.pos).addScaledVector(c.dir, 0.08);
+          v.y -= 0.13;
+          v.x += (rand() - 0.5) * 0.12; v.z += (rand() - 0.5) * 0.12;
+          var frs = fruitScale * (0.85 + rand() * 0.4);
+          s.set(frs, frs * 0.92, frs);
+        });
+      }
+      return group.children.length ? group : null;
+    }
+
     function rebuild() {
       var preset = worldPreset(state.world);
       var seed = 200 + preset.seedOffset;
@@ -3565,8 +3649,10 @@
       var barkGeo = buildBarkGeometry(generated);
       var leafGeo = buildLeafGeometry(generated.clusters, params, seed, state.world, display.g, buildLeafSprite().uv);
 
+      var barkAgeK = clamp(display.g / 1.5, 0, 1);
       var barkMat = makeWindMaterial(new THREE.MeshStandardMaterial({
-        color: 0xffffff, map: barkTextureFor(state.world), roughness: 0.95, flatShading: true
+        color: new THREE.Color(lerp(0.62, 1, barkAgeK), lerp(0.72, 1, barkAgeK), lerp(0.47, 1, barkAgeK)),
+        map: barkTextureFor(state.world), roughness: 0.95, flatShading: true
       }), 0.03);
       var leafMat = makeWindMaterial(new THREE.MeshStandardMaterial({
         map: leafTextureFor(state.world),
@@ -3592,6 +3678,8 @@
         alphaTest: 0.2
       });
       group.add(leaves);
+      var repro = buildReproductive(generated.clusters, params, seed, state.world);
+      if (repro) group.add(repro);
 
       if (treeGroup) {
         scene.remove(treeGroup);
