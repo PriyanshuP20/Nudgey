@@ -910,13 +910,15 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setClearColor(0x000000, 0);
     renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.setAttribute('aria-hidden', 'true');
     document.body.appendChild(renderer.domElement);
 
     var scene = new THREE.Scene();
-    var camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    var camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 220);
     var lookY = 2.2;
     var sceneBounds = { height: 5.2, radius: 2.6 };
     var baseSpherical = { az: 0.52, pol: 1.22, dist: 14 };
@@ -1026,7 +1028,7 @@
     var sun = new THREE.DirectionalLight(0xfff2c8, 1.15);
     sun.position.set(3.5, 6, 2.5);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = -10; sun.shadow.camera.right = 10;
     sun.shadow.camera.top = 10; sun.shadow.camera.bottom = -10;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 80;
@@ -1218,6 +1220,66 @@
       scene.add(starPoints);
     })();
 
+    // Sky dome: gradient + sun/moon discs in-shader (single source of
+    // truth; the glow sprite below is hidden while the dome is active).
+    // Zenith/horizon colours are updated per phase in applyTimeOfDay()
+    // and shared as uniforms with the water shaders in Task 2.
+    var todZen = new THREE.Color(0x2f6fb4);
+    var todHor = new THREE.Color(0xbfe3f2);
+    var todHemiSky = new THREE.Color(0xcfffd0);
+    var todHemiGnd = new THREE.Color(0x2e5d33);
+    var todTmp = new THREE.Color();
+    var todExposure = 1.12;
+    var todNightF = 0;
+    var skyZenithFinal = new THREE.Color();
+    var skyHorizonFinal = new THREE.Color();
+    var skyUniforms = {
+      uZenith: { value: new THREE.Color(0x2f6fb4) },
+      uHorizon: { value: new THREE.Color(0xbfe3f2) },
+      uSunDir: { value: sunState.dir },
+      uSunColor: { value: sunState.color },
+      uSunI: { value: 1 },
+      uNight: { value: 0 }
+    };
+    var skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(85, 24, 16),
+      new THREE.ShaderMaterial({
+        uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+        vertexShader: [
+          'varying vec3 vDir;',
+          'void main(){',
+          '  vDir = position;',
+          '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform vec3 uSunColor;',
+          'uniform float uSunI; uniform float uNight;',
+          'varying vec3 vDir;',
+          'void main(){',
+          '  vec3 d = normalize(vDir);',
+          '  float h = clamp(d.y, -0.12, 1.0);',
+          '  vec3 col = mix(uHorizon, uZenith, pow(max(h, 0.0), 0.62));',
+          '  col = mix(col, uHorizon * 0.55, smoothstep(0.0, -0.12, d.y));',
+          '  float sd = dot(d, uSunDir);',
+          '  float sunVis = smoothstep(0.3, 0.65, uSunI);',
+          '  float sunDisc = smoothstep(0.99987, 0.99995, sd);',
+          '  float sunHalo = pow(max(sd, 0.0), 180.0) * 0.55 + pow(max(sd, 0.0), 6.0) * 0.10;',
+          '  col += uSunColor * (sunDisc * 2.4 + sunHalo) * sunVis;',
+          '  float moonDisc = smoothstep(0.99955, 0.99985, sd);',
+          '  float moonShade = 0.92 + 0.08 * sin(d.x * 60.0) * sin(d.y * 55.0);',
+          '  float moonHalo = pow(max(sd, 0.0), 400.0) * 0.35;',
+          '  col += vec3(0.82, 0.88, 1.0) * (moonDisc * moonShade * 1.6 + moonHalo) * uNight;',
+          '  gl_FragColor = vec4(col, 1.0);',
+          '}'
+        ].join('\n')
+      })
+    );
+    skyDome.renderOrder = -10;
+    skyDome.frustumCulled = false;
+    scene.add(skyDome);
+    if (sunSprite) sunSprite.visible = false;
+
     var WORLD_BASE_CSS = {
       grove: 'radial-gradient(circle at 50% 24%, rgba(190, 242, 150, 0.20), rgba(190, 242, 150, 0) 42%), linear-gradient(180deg, #0a2e18 0%, #062416 42%, #020a05 100%)',
       reef: 'radial-gradient(circle at 50% 20%, rgba(125, 211, 252, 0.20), rgba(125, 211, 252, 0) 46%), linear-gradient(180deg, #07333d 0%, #052a31 45%, #01090c 100%)',
@@ -1230,15 +1292,25 @@
       night: 'linear-gradient(rgba(2, 6, 20, 0.42), rgba(2, 6, 20, 0.42)), radial-gradient(circle at 70% 16%, rgba(170, 200, 255, 0.16), rgba(170, 200, 255, 0) 40%), '
     };
     var TOD_KEYS = [
-      { h: 0,    sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95 },
-      { h: 5.5,  sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95 },
-      { h: 7,    sun: 0xffb37a, sunI: 0.95, hemiF: 0.72, sprite: 9,  spriteO: 0.95, stars: 0.12 },
-      { h: 9,    sun: 0xfff2c8, sunI: 1.28, hemiF: 1.0,  sprite: 7,  spriteO: 0.9,  stars: 0 },
-      { h: 16,   sun: 0xfff2c8, sunI: 1.28, hemiF: 1.0,  sprite: 7,  spriteO: 0.9,  stars: 0 },
-      { h: 18,   sun: 0xff8a50, sunI: 0.85, hemiF: 0.6,  sprite: 10, spriteO: 0.95, stars: 0.35 },
-      { h: 19.5, sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95 },
-      { h: 24,   sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95 }
+      { h: 0,    sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95, zen: 0x040b18, hor: 0x0d2136, hemiSky: 0x5f7fb8, hemiGnd: 0x0a1a12, exp: 0.85, night: 1 },
+      { h: 5.5,  sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95, zen: 0x040b18, hor: 0x0d2136, hemiSky: 0x5f7fb8, hemiGnd: 0x0a1a12, exp: 0.85, night: 1 },
+      { h: 7,    sun: 0xffb37a, sunI: 0.95, hemiF: 0.72, sprite: 9,  spriteO: 0.95, stars: 0.12, zen: 0x3a5f8f, hor: 0xffc08a, hemiSky: 0xffc9a3, hemiGnd: 0x27351f, exp: 1.0, night: 0.12 },
+      { h: 9,    sun: 0xfff2c8, sunI: 1.28, hemiF: 1.0,  sprite: 7,  spriteO: 0.9,  stars: 0, zen: 0x2f6fb4, hor: 0xbfe3f2, hemiSky: 0xcfffd0, hemiGnd: 0x2e5d33, exp: 1.12, night: 0 },
+      { h: 16,   sun: 0xfff2c8, sunI: 1.28, hemiF: 1.0,  sprite: 7,  spriteO: 0.9,  stars: 0, zen: 0x2f6fb4, hor: 0xbfe3f2, hemiSky: 0xcfffd0, hemiGnd: 0x2e5d33, exp: 1.12, night: 0 },
+      { h: 18,   sun: 0xff8a50, sunI: 0.85, hemiF: 0.6,  sprite: 10, spriteO: 0.95, stars: 0.35, zen: 0x35406e, hor: 0xf28a52, hemiSky: 0xffb27a, hemiGnd: 0x2a1c12, exp: 1.05, night: 0.3 },
+      { h: 19.5, sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95, zen: 0x040b18, hor: 0x0d2136, hemiSky: 0x5f7fb8, hemiGnd: 0x0a1a12, exp: 0.85, night: 1 },
+      { h: 24,   sun: 0x9db8ff, sunI: 0.3,  hemiF: 0.22, sprite: 9,  spriteO: 0.95, stars: 0.95, zen: 0x040b18, hor: 0x0d2136, hemiSky: 0x5f7fb8, hemiGnd: 0x0a1a12, exp: 0.85, night: 1 }
     ];
+
+    // Single hemisphere/TOD-exposure application point: called from both
+    // applyTimeOfDay() and rebuild() so per-rebuild preset writes cannot
+    // clobber the time-of-day modulation.
+    function applyHemisphere(preset) {
+      hemi.color.setHex(preset.hemiSky).lerp(todHemiSky, 0.6);
+      hemi.groundColor.setHex(preset.hemiGround).lerp(todHemiGnd, 0.6);
+      hemi.intensity = preset.hemiIntensity * hemiPhaseFactor;
+      renderer.toneMappingExposure = todExposure;
+    }
 
     function applyTimeOfDay() {
       var now = new Date();
@@ -1252,6 +1324,12 @@
       var span = Math.max(b.h - a.h, 0.001);
       var f = clamp((h - a.h) / span, 0, 1);
       var col = new THREE.Color(a.sun).lerp(new THREE.Color(b.sun), f);
+      todZen.setHex(a.zen).lerp(todTmp.setHex(b.zen), f);
+      todHor.setHex(a.hor).lerp(todTmp.setHex(b.hor), f);
+      todHemiSky.setHex(a.hemiSky).lerp(todTmp.setHex(b.hemiSky), f);
+      todHemiGnd.setHex(a.hemiGnd).lerp(todTmp.setHex(b.hemiGnd), f);
+      todExposure = lerp(a.exp, b.exp, f);
+      todNightF = lerp(a.night, b.night, f);
 
       // Azimuth convention: the default camera (az 0.52, pol 1.22, fov 40
       // portrait) looks toward sun-azimuth ≈ -2.84 given the 0.55 z-squash,
@@ -1276,8 +1354,17 @@
       sun.intensity = lerp(a.sunI, b.sunI, f);
       sunState.intensity = sun.intensity;
       hemiPhaseFactor = lerp(a.hemiF, b.hemiF, f);
-      hemi.intensity = worldPreset(state.world).hemiIntensity * hemiPhaseFactor;
+      applyHemisphere(worldPreset(state.world));
       rim.intensity = worldPreset(state.world).rimIntensity * (0.25 + 0.75 * clamp(sun.intensity / 1.28, 0, 1));
+      if (skyUniforms) {
+        var presetNow = worldPreset(state.world);
+        skyZenithFinal.setHex(presetNow.fogColor).multiplyScalar(0.45).lerp(todZen, 0.7);
+        skyHorizonFinal.setHex(presetNow.fogColor).lerp(todHor, 0.7);
+        skyUniforms.uZenith.value.copy(skyZenithFinal);
+        skyUniforms.uHorizon.value.copy(skyHorizonFinal);
+        skyUniforms.uSunI.value = clamp(sun.intensity / 1.28, 0, 1);
+        skyUniforms.uNight.value = todNightF;
+      }
       sun.position.copy(dir).multiplyScalar(30);
       sunSprite.position.copy(dir).multiplyScalar(42);
       var ss = lerp(a.sprite, b.sprite, f);
@@ -3096,13 +3183,12 @@
       }
 
       ground.material.color.setHex(preset.groundColor);
-      hemi.color.setHex(preset.hemiSky);
-      hemi.groundColor.setHex(preset.hemiGround);
-      hemi.intensity = preset.hemiIntensity * hemiPhaseFactor;
-      sun.color.setHex(preset.sunColor);
-      sun.intensity = preset.sunIntensity;
+      applyHemisphere(preset);
+      sun.color.copy(sunState.color);
+      sun.intensity = sunState.intensity;
+      sun.position.copy(sunState.dir).multiplyScalar(30);
       rim.color.setHex(preset.rimColor);
-      rim.intensity = preset.rimIntensity;
+      rim.intensity = preset.rimIntensity * (0.25 + 0.75 * clamp(sun.intensity / 1.28, 0, 1));
 
       lastBuiltG = display.g;
       lastBuiltWorld = state.world;
