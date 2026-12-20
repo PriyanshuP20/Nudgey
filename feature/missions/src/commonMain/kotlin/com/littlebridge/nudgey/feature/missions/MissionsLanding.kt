@@ -239,6 +239,21 @@ internal fun MissionLevelHeader(
     }
 }
 
+/**
+ * Wave 2 Pilgrimage — daily stepping-stone state, a pure visual mapping of
+ * existing completion state: LIT (claimed, accent-filled with check) →
+ * NEXT (first incomplete, pulsing, "a session lights this stone") →
+ * DORMANT (locked ahead). Completed always wins over next. No claim logic,
+ * XP, or state changes — rendering inputs only.
+ */
+internal enum class MissionStoneState { LIT, NEXT, DORMANT }
+
+internal fun missionStoneState(completed: Boolean, isNext: Boolean): MissionStoneState = when {
+    completed -> MissionStoneState.LIT
+    isNext -> MissionStoneState.NEXT
+    else -> MissionStoneState.DORMANT
+}
+
 /** Compact daily journey: text plus connected markers, not another dashboard card. */
 @Composable
 internal fun DailyMissionProgress(
@@ -304,10 +319,12 @@ internal fun DailyMissionProgress(
                 repeat(safeTotal) { index ->
                     val mission = missions.getOrNull(index)
                     val visual = mission?.let { missionVisual(it.definition) }
-                    val isComplete = mission?.completed == true
-                    val isNext = index == firstIncomplete
+                    val stoneState = missionStoneState(
+                        completed = mission?.completed == true,
+                        isNext = index == firstIncomplete,
+                    )
                     val completionScale by animateFloatAsState(
-                        targetValue = if (isComplete) 1f else 0.92f,
+                        targetValue = if (stoneState == MissionStoneState.LIT) 1f else 0.92f,
                         animationSpec = if (reduceMotion) {
                             snap()
                         } else {
@@ -319,7 +336,7 @@ internal fun DailyMissionProgress(
                         modifier = Modifier
                             .size(22.dp)
                             .graphicsLayer {
-                                val pulseScale = if (isNext && animateCurrent) {
+                                val pulseScale = if (stoneState == MissionStoneState.NEXT && animateCurrent) {
                                     1f + 0.07f * pulse.value
                                 } else {
                                     1f
@@ -329,24 +346,24 @@ internal fun DailyMissionProgress(
                             }
                             .clip(CircleShape)
                             .background(
-                                when {
-                                    isComplete -> palette.accent
-                                    isNext -> palette.accent.copy(alpha = 0.16f)
-                                    else -> palette.glassTintTop.copy(alpha = 0.40f)
+                                when (stoneState) {
+                                    MissionStoneState.LIT -> palette.accent
+                                    MissionStoneState.NEXT -> palette.accent.copy(alpha = 0.16f)
+                                    MissionStoneState.DORMANT -> palette.glassTintTop.copy(alpha = 0.40f)
                                 },
                             )
                             .border(
                                 width = 1.5.dp,
-                                color = when {
-                                    isComplete || isNext -> palette.accent
-                                    else -> palette.textLow.copy(alpha = 0.45f)
+                                color = when (stoneState) {
+                                    MissionStoneState.DORMANT -> palette.textLow.copy(alpha = 0.45f)
+                                    else -> palette.accent
                                 },
                                 shape = CircleShape,
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
                         when {
-                            isComplete -> Icon(
+                            stoneState == MissionStoneState.LIT -> Icon(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
                                 tint = palette.onAccent,
@@ -355,7 +372,7 @@ internal fun DailyMissionProgress(
                             visual != null -> Icon(
                                 imageVector = visual.icon,
                                 contentDescription = null,
-                                tint = if (isNext) palette.accentInk else palette.textLow,
+                                tint = if (stoneState == MissionStoneState.NEXT) palette.accentInk else palette.textLow,
                                 modifier = Modifier.size(12.dp),
                             )
                             else -> Box(
@@ -372,7 +389,7 @@ internal fun DailyMissionProgress(
                                 .weight(1f)
                                 .height(2.dp)
                                 .background(
-                                    if (isComplete) {
+                                    if (stoneState == MissionStoneState.LIT) {
                                         palette.accent.copy(alpha = 0.55f)
                                     } else {
                                         palette.glassBorderTop.copy(alpha = 0.22f)

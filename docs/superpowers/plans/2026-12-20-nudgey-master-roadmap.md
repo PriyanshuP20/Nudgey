@@ -47,7 +47,7 @@
 - [x] Activities slice 1 (build `1002100`): presence-scaled "conditions" ambient behind the energy dial + trail sapling watermarks (dormant→sprouting→crest), living worlds only. Independent review fixes applied (guard, no title squeeze). Device-verified Ocean (`512–516`).
 - [x] Activities slice 2 (build `1002101`): completion trail-crest sapling inside the ring + dormant-seed empty/not-found states. Device-verified Ocean (`517` empty, `524` completion after full 5-min session).
 - [ ] Activities item 3 (featured-card presence halo) deferred: full-bleed photo card — halo would overlay the photo; revisit with a design pass. Forest-theme captures + RM-off ambient motion still UNVERIFIED for Activities.
-- [ ] Missions Pilgrimage (builder-check addendum in spec, then build).
+- [x] Missions Pilgrimage slice 1 (build `1002102`): pure `MissionStoneState` (LIT/NEXT/DORMANT) mapping extracted from existing completion state (identical rendering, locked by host tests) + presence-scaled ambient field behind `MissionsHeroScene`, living worlds only. XP ladder/level copy untouched. Device-verified Ocean (`600–601`). Gate-card/horizon-quest art deferred to a later slice (no new composables in slice 1).
 - [ ] Onboarding homeland postcards + Account Transplant framing (builder-check addendum, then build).
 - [ ] Exit criteria: three surfaces visually grove-native, no behaviour/data regressions, TalkBack + 200% font spot-checks pass.
 
