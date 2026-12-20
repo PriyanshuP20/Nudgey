@@ -94,6 +94,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
 import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
+import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_dim
 import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_cook_card
 import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_journal_card
 import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_music_card
@@ -1161,12 +1162,15 @@ internal fun ActivityEmptyState(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    // Wave 2 state grammar: zero-results/not-found is a dormant seed (dim
+    // sapling); errors keep the bright sapling. Art only — copy/actions same.
+    dormant: Boolean = false,
 ) {
     NudgeyEmptyState(
         title = title,
         body = body,
-        slot = ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT,
-        fallbackArt = ActivitiesRes.drawable.activity_sapling_bright,
+        slot = if (dormant) ThemeAssetSlot.ACTIVITY_SAPLING_DIM else ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT,
+        fallbackArt = if (dormant) ActivitiesRes.drawable.activity_sapling_dim else ActivitiesRes.drawable.activity_sapling_bright,
         actionLabel = actionLabel,
         onAction = onAction,
         modifier = modifier,

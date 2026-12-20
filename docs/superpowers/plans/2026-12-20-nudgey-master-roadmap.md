@@ -43,7 +43,12 @@
 
 **Spec first:** extend `2026-12-14-everything-grows-design.md` Wave-2 section into a buildable spec (screen-by-screen signatures, state grammar reuse from Wave 1, text twins).
 
-- [ ] Spec + builder-check; plan; implement screen by screen (Activities → Missions → Onboarding), each with host tests and device captures (Forest + Ocean, RM on/off).
+- [x] Spec written: `docs/superpowers/specs/2026-12-20-everything-grows-wave2-design.md` (builder-check from 3 parallel scouts).
+- [x] Activities slice 1 (build `1002100`): presence-scaled "conditions" ambient behind the energy dial + trail sapling watermarks (dormant→sprouting→crest), living worlds only. Independent review fixes applied (guard, no title squeeze). Device-verified Ocean (`512–516`).
+- [x] Activities slice 2 (build `1002101`): completion trail-crest sapling inside the ring + dormant-seed empty/not-found states. Device-verified Ocean (`517` empty, `524` completion after full 5-min session).
+- [ ] Activities item 3 (featured-card presence halo) deferred: full-bleed photo card — halo would overlay the photo; revisit with a design pass. Forest-theme captures + RM-off ambient motion still UNVERIFIED for Activities.
+- [ ] Missions Pilgrimage (builder-check addendum in spec, then build).
+- [ ] Onboarding homeland postcards + Account Transplant framing (builder-check addendum, then build).
 - [ ] Exit criteria: three surfaces visually grove-native, no behaviour/data regressions, TalkBack + 200% font spot-checks pass.
 
 ### Phase 2: Co-focus groves (live shared sessions)

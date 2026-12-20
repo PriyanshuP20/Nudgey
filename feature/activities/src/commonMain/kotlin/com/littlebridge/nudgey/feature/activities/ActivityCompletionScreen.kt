@@ -2,6 +2,7 @@ package com.littlebridge.nudgey.feature.activities
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -68,8 +70,12 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassSnackbarHo
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyCardGlass
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
+import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
+import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_glow
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -96,6 +102,8 @@ fun ActivityCompletionScreen(
     viewModel: ActivityCompletionViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
+    val themeId = nudgeyTheme().id
+    val livingWorld = themeId.isForest || themeId.isOcean
     val reduceMotion = rememberReduceMotion()
     val haptics = rememberNudgeyHaptics()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -258,6 +266,23 @@ fun ActivityCompletionScreen(
                                 sheenAlpha = palette.glassSheen.alpha,
                             ),
                     )
+                    // Wave 2 Foraging: trail crest — the glowing sapling inside
+                    // the completion ring (living worlds only; FIRE/plain keep
+                    // the plain ring). Decorative; the bloom + growth line
+                    // above carry the celebration for every theme.
+                    if (livingWorld) {
+                        Image(
+                            painter = themePainter(
+                                ThemeAssetSlot.ACTIVITY_SAPLING_GLOW,
+                                ActivitiesRes.drawable.activity_sapling_glow,
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(116.dp)
+                                .alpha(0.9f)
+                                .clip(CircleShape),
+                        )
+                    }
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
@@ -398,6 +423,7 @@ fun ActivityCompletionScreen(
             )
         } else if (state.loaded && session == null) {
             ActivityEmptyState(
+                dormant = true,
                 title = stringResource(Res.string.activity_completion_not_found),
                 body = stringResource(Res.string.activity_completion_not_found_body),
                 actionLabel = stringResource(Res.string.activity_find_another),
