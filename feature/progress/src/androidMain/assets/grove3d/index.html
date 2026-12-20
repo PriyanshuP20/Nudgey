@@ -3252,6 +3252,7 @@
       pool.scale.set(1, 0.8, 1);
       pool.renderOrder = 2;
       group.add(pool);
+      pool.visible = !isReefL;
       if (!isEmberL) {
         var foam = new THREE.Mesh(
           new THREE.CircleGeometry(2.1, 24),
@@ -3343,6 +3344,7 @@
       bed.renderOrder = 1;
       bed.frustumCulled = false;
       group.add(bed);
+      bed.visible = !isReefL;
 
       var riverBuilt = isEmberL
         ? waterMaterial(0x2a0d02, 0xff8a3c, 0xffc46b, 0.85, false)
@@ -3354,6 +3356,7 @@
       riverMesh.renderOrder = 2;
       riverMesh.frustumCulled = false;
       group.add(riverMesh);
+      riverMesh.visible = !isReefL;
 
       // Bank rocks + a fallen log crossing the stream.
       var bankRocks = new THREE.InstancedMesh(
@@ -3537,6 +3540,7 @@
         cloudsGroup.add(cloud);
       }
       group.add(cloudsGroup);
+      cloudsGroup.visible = !isReefL;
       refsL.clouds = cloudsGroup;
 
       // Travelling cloud shadows on the meadow.
@@ -3547,6 +3551,7 @@
         csh.rotation.x = -Math.PI / 2;
         csh.renderOrder = 1;
         csh.frustumCulled = false;
+        csh.visible = !isReefL;
         group.add(csh);
         var csObj = {
           mesh: csh, ph: rand() * 6.28, sp: 0.008 + rand() * 0.01,
@@ -4196,6 +4201,83 @@
       return group.children.length ? group : null;
     }
 
+    // Ocean hero: a growing staghorn coral head on a rocky base — the
+    // reef's counterpart to the Forest tree. Branching instanced
+    // segments with pale growing tips; tips feed buildReproductive
+    // (bioluminescent polyps / pearl fruit by phenology amounts).
+    function buildCoralHead(params, seed) {
+      var rand = mulberry32(seed + 555);
+      var group = new THREE.Group();
+      var tips = [];
+      var segGeo = new THREE.CylinderGeometry(0.55, 1, 1, 6);
+      segGeo.translate(0, 0.5, 0);
+      var segMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+      var segs = [];
+      var maxDepth = clamp(Math.round(params.levels), 1, 4);
+      function growSeg(base, dir, len, rad, level, shade) {
+        segs.push({ base: base.clone(), dir: dir.clone(), len: len, rad: rad, shade: shade });
+        var end = base.clone().addScaledVector(dir, len);
+        if (level >= maxDepth || len < 0.12 || params.levels === 0) {
+          tips.push({ pos: end.clone(), dir: dir.clone(), level: level });
+          return;
+        }
+        var kids = level === 0 ? 3 : 2;
+        for (var i = 0; i < kids; i++) {
+          var nd = dir.clone();
+          nd.x += (rand() - 0.5) * 1.1;
+          nd.z += (rand() - 0.5) * 1.1;
+          nd.y += 0.45 + rand() * 0.3;
+          nd.x += end.x * 0.06;
+          nd.z += end.z * 0.06;
+          nd.normalize();
+          growSeg(end, nd, len * (0.62 + rand() * 0.18), rad * 0.72, level + 1, shade + 0.25);
+        }
+        if (level === 0) tips.push({ pos: end.clone(), dir: dir.clone(), level: level });
+      }
+      var baseRockGeo = new THREE.IcosahedronGeometry(0.9, 1);
+      var brPos = baseRockGeo.attributes.position;
+      var brCols = new Float32Array(brPos.count * 3);
+      for (var bri = 0; bri < brPos.count; bri++) {
+        var brShade = 0.85 + rand() * 0.3;
+        brCols[bri * 3] = 0.33 * brShade;
+        brCols[bri * 3 + 1] = 0.44 * brShade;
+        brCols[bri * 3 + 2] = 0.49 * brShade;
+      }
+      baseRockGeo.setAttribute('color', new THREE.BufferAttribute(brCols, 3));
+      var baseRock = new THREE.Mesh(baseRockGeo, new THREE.MeshLambertMaterial({
+        color: 0xffffff, vertexColors: true, flatShading: true
+      }));
+      var rockScale = 0.7 + clamp((params.trunkLength - 1.4) / 2, 0, 0.6);
+      baseRock.scale.set(rockScale * 1.5, rockScale * 0.75, rockScale * 1.35);
+      baseRock.position.y = 0.18;
+      baseRock.rotation.y = rand() * Math.PI * 2;
+      baseRock.castShadow = true;
+      baseRock.receiveShadow = true;
+      group.add(baseRock);
+      var up0 = new THREE.Vector3((rand() - 0.5) * 0.08, 1, (rand() - 0.5) * 0.08).normalize();
+      if (params.levels === 0) {
+        growSeg(new THREE.Vector3(0, 0.25, 0), up0, params.trunkLength * 0.45, params.trunkRadius * 1.7, 0, 0.5);
+      } else {
+        growSeg(new THREE.Vector3(0, 0.25, 0), up0, params.trunkLength * 0.42, params.trunkRadius * 1.5, 0, 0.1);
+      }
+      var coralSegs = new THREE.InstancedMesh(segGeo, segMat, Math.max(segs.length, 1));
+      var cM = new THREE.Matrix4(), cQ = new THREE.Quaternion();
+      var cV = new THREE.Vector3(), cS = new THREE.Vector3();
+      var cUp = new THREE.Vector3(0, 1, 0);
+      segs.forEach(function (sg, sgi) {
+        cQ.setFromUnitVectors(cUp, sg.dir);
+        cM.compose(sg.base, cQ, cS.set(sg.rad, sg.len, sg.rad));
+        coralSegs.setMatrixAt(sgi, cM);
+        coralSegs.setColorAt(sgi, new THREE.Color().setHSL(0.05 + rand() * 0.06, 0.55, 0.40 + clamp(sg.shade, 0, 1) * 0.28));
+      });
+      coralSegs.instanceMatrix.needsUpdate = true;
+      if (coralSegs.instanceColor) coralSegs.instanceColor.needsUpdate = true;
+      coralSegs.frustumCulled = false;
+      coralSegs.castShadow = true;
+      group.add(coralSegs);
+      return { group: group, tips: tips };
+    }
+
     function rebuild() {
       var preset = worldPreset(state.world);
       var seed = 200 + preset.seedOffset;
@@ -4203,7 +4285,14 @@
       var t0 = performance.now();
       windSwayUniforms.length = 0;
 
-      var generated = generateTree(params, seed);
+      var generated = null;
+      var coralData = null;
+      if (state.world === 'reef') {
+        coralData = buildCoralHead(params, seed);
+        generated = { clusters: coralData.tips };
+      } else {
+        generated = generateTree(params, seed);
+      }
       lastClusters = generated.clusters;
 
       // Measure the real canopy so framing fits this growth stage.
@@ -4215,38 +4304,46 @@
       sceneBounds.height = maxY + params.leafScale * 0.9 + 0.3;
       sceneBounds.radius = maxR + params.leafScale * 1.1 + 0.3;
 
-      var barkGeo = buildBarkGeometry(generated);
-      var leafGeo = buildLeafGeometry(generated.clusters, params, seed, state.world, display.g, buildLeafSprite().uv);
+      var barkGeo = state.world === 'reef' ? null : buildBarkGeometry(generated);
+      var leafGeo = state.world === 'reef' ? null : buildLeafGeometry(generated.clusters, params, seed, state.world, display.g, buildLeafSprite().uv);
 
       var barkAgeK = clamp(display.g / 1.5, 0, 1);
-      var barkMat = makeWindMaterial(new THREE.MeshStandardMaterial({
-        color: new THREE.Color(lerp(0.62, 1, barkAgeK), lerp(0.72, 1, barkAgeK), lerp(0.47, 1, barkAgeK)),
-        map: barkTextureFor(state.world), roughness: 0.95, flatShading: true
-      }), 0.03);
-      var leafMat = makeWindMaterial(new THREE.MeshStandardMaterial({
-        map: leafTextureFor(state.world),
-        vertexColors: true,
-        emissive: preset.leafEmissive,
-        roughness: 0.85,
-        side: THREE.DoubleSide,
-        transparent: true,
-        alphaTest: 0.2
-      }), 0.09);
+      var barkMat = null;
+      var leafMat = null;
+      if (state.world !== 'reef') {
+        barkMat = makeWindMaterial(new THREE.MeshStandardMaterial({
+          color: new THREE.Color(lerp(0.62, 1, barkAgeK), lerp(0.72, 1, barkAgeK), lerp(0.47, 1, barkAgeK)),
+          map: barkTextureFor(state.world), roughness: 0.95, flatShading: true
+        }), 0.03);
+        leafMat = makeWindMaterial(new THREE.MeshStandardMaterial({
+          map: leafTextureFor(state.world),
+          vertexColors: true,
+          emissive: preset.leafEmissive,
+          roughness: 0.85,
+          side: THREE.DoubleSide,
+          transparent: true,
+          alphaTest: 0.2
+        }), 0.09);
+      }
 
       var group = new THREE.Group();
-      var bark = new THREE.Mesh(barkGeo, barkMat);
-      bark.frustumCulled = false;
-      bark.castShadow = true;
-      group.add(bark);
-      var leaves = new THREE.Mesh(leafGeo, leafMat);
-      leaves.frustumCulled = false;
-      leaves.castShadow = true;
-      leaves.customDepthMaterial = new THREE.MeshDepthMaterial({
-        depthPacking: THREE.RGBADepthPacking,
-        map: leafTextureFor(state.world),
-        alphaTest: 0.2
-      });
-      group.add(leaves);
+      if (state.world === 'reef') {
+        group.add(coralData.group);
+      } else {
+        var bark = new THREE.Mesh(barkGeo, barkMat);
+        bark.frustumCulled = false;
+        bark.castShadow = true;
+        group.add(bark);
+        var leaves = new THREE.Mesh(leafGeo, leafMat);
+        leaves.frustumCulled = false;
+        leaves.castShadow = true;
+        leaves.customDepthMaterial = new THREE.MeshDepthMaterial({
+          depthPacking: THREE.RGBADepthPacking,
+          map: leafTextureFor(state.world),
+          alphaTest: 0.2
+        });
+        group.add(leaves);
+      }
       var repro = buildReproductive(generated.clusters, params, seed, state.world);
       if (repro) group.add(repro);
 
