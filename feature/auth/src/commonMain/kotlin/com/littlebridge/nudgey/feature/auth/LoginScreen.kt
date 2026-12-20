@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -979,6 +981,7 @@ fun GuestUpgradeScreen(
     viewModel: LoginViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
+    val guestThemeId = nudgeyTheme().id
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var signInMode by remember { mutableStateOf(false) }
@@ -1062,6 +1065,32 @@ fun GuestUpgradeScreen(
         }
 
         AuthFormColumn(
+            beforeHeader = {
+                // Wave 2 Account Transplant: the guest seedling takes root in
+                // an account (living worlds only, and only while creating —
+                // in sign-in mode the choice dialog below decides carry-over,
+                // so the framing must not promise it). Purely additive.
+                if (!signInMode && (guestThemeId.isForest || guestThemeId.isOcean)) {
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(palette.accent.copy(alpha = 0.16f))
+                            .border(2.dp, palette.accent, CircleShape)
+                            .testTag("guest_transplant_glyph"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Spa,
+                            contentDescription = null,
+                            tint = palette.accentInk,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+            },
             header = {
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1115,6 +1144,17 @@ fun GuestUpgradeScreen(
                     color = palette.textMid,
                     textAlign = TextAlign.Center,
                 )
+                // Same gate as the glyph above: living worlds, create mode only.
+                if (!signInMode && (guestThemeId.isForest || guestThemeId.isOcean)) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(Res.string.auth_guest_transplant_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.accentInk,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("guest_transplant_hint"),
+                    )
+                }
                 Spacer(Modifier.height(18.dp))
 
                 if (signInMode) {

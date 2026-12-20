@@ -48,7 +48,7 @@
 - [x] Activities slice 2 (build `1002101`): completion trail-crest sapling inside the ring + dormant-seed empty/not-found states. Device-verified Ocean (`517` empty, `524` completion after full 5-min session).
 - [ ] Activities item 3 (featured-card presence halo) deferred: full-bleed photo card — halo would overlay the photo; revisit with a design pass. Forest-theme captures + RM-off ambient motion still UNVERIFIED for Activities.
 - [x] Missions Pilgrimage slice 1 (build `1002102`): pure `MissionStoneState` (LIT/NEXT/DORMANT) mapping extracted from existing completion state (identical rendering, locked by host tests) + presence-scaled ambient field behind `MissionsHeroScene`, living worlds only. XP ladder/level copy untouched. Device-verified Ocean (`600–601`). Gate-card/horizon-quest art deferred to a later slice (no new composables in slice 1).
-- [ ] Onboarding homeland postcards + Account Transplant framing (builder-check addendum, then build).
+- [x] Onboarding slice 1 (build `1002104`): living-postcard ambient layer, goal-badge first-seed ring, first-session ring preview (all living-worlds-only, draw-only), Account Transplant glyph + hint copy (EN/HI/ES, gated to living worlds + create mode after review). Persisted flags, pager state, goal math untouched. **Device UNVERIFIED** — LM-F100 disconnected mid-verification; backup/clear/capture/restore cycle pending reconnect. Instrumented onboarding suites (`OceanOnboardingTest` etc.) not yet run for this slice.
 - [ ] Exit criteria: three surfaces visually grove-native, no behaviour/data regressions, TalkBack + 200% font spot-checks pass.
 
 ### Phase 2: Co-focus groves (live shared sessions)

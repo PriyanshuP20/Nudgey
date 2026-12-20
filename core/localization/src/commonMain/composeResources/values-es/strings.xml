@@ -1506,6 +1506,7 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="settings_guest_logout_confirm">Cerrar sesión igualmente</string>
     <string name="auth_guest_upgrade_title">Conserva tu progreso.</string>
     <string name="auth_guest_upgrade_subtitle">Crea una cuenta para que tus sesiones de invitado te acompañen.</string>
+    <string name="auth_guest_transplant_hint">Tu bosque te acompaña: el tiempo de enfoque, la racha y el crecimiento pasan a tu cuenta.</string>
     <string name="auth_guest_create_caption">Tus sesiones y tu progreso de invitado se conservan.</string>
     <string name="auth_guest_signin_caption">Tú decides si quieres conservar tu progreso de invitado.</string>
     <string name="auth_guest_signin_warning">Iniciar sesión en una cuenta existente puede reemplazar tu progreso de invitado. Después elegirás qué conservar.</string>
