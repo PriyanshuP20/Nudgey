@@ -784,11 +784,11 @@
     },
     reef: {
       seedOffset: 101,
-      barkColor: 0xb45a41, groundColor: 0x14504a, fogColor: 0x052a31,
+      barkColor: 0xb45a41, groundColor: 0x0d3a3f, fogColor: 0x03161f,
       leafInner: '#76d9bd', leafOuter: '#218765', leafEmissive: 0x0b2c22,
       leafTints: [0xbdf3e4, 0x9fe7cf, 0xf3cfdc, 0xd8fff0],
       bloomTint: [1.5, 0.75, 1.05],
-      hemiSky: 0xbdf3ff, hemiGround: 0x0b3038, hemiIntensity: 0.95,
+      hemiSky: 0x7fb8c9, hemiGround: 0x06181f, hemiIntensity: 0.82,
       sunColor: 0xd8fbff, sunIntensity: 1.05, rimColor: 0xffc9a3, rimIntensity: 0.4,
       particle: { mode: 'bubbles', color: 0xbfefff, size: 0.10, opacity: 0.55, additive: false }
     },
@@ -1758,7 +1758,7 @@
       if (skyUniforms) {
         var presetNow = worldPreset(state.world);
         skyZenithFinal.setHex(presetNow.fogColor).multiplyScalar(0.45).lerp(todZen, 0.7);
-        skyHorizonFinal.setHex(presetNow.fogColor).lerp(todHor, 0.7);
+        skyHorizonFinal.setHex(presetNow.fogColor).lerp(todHor, state.world === 'reef' ? 0.45 : 0.7);
         skyUniforms.uZenith.value.copy(skyZenithFinal);
         skyUniforms.uHorizon.value.copy(skyHorizonFinal);
         skyUniforms.uSunI.value = clamp(sun.intensity / 1.28, 0, 1);
@@ -2317,7 +2317,7 @@
       // --- Flyers: realistic low-poly birds (grove/ember) or fish (reef).
       // Bird anatomy: teardrop body + breast + head/beak, layered feather
       // wings (primary fan + coverts) on flap pivots, fanned tail.
-      var flyerCount = state.world === 'grove' ? 6 : 5;
+      var flyerCount = state.world === 'grove' ? 6 : (state.world === 'reef' ? 9 : 5);
       var isReefFlyer = isReef;
       var speciesList = isEmber
         ? [{ back: 0x3a281c, breast: 0x7a3c1e, wing: 0xff9a3c, covert: 0x59331f, beak: 0xd8c9a8 }]
@@ -2361,9 +2361,9 @@
       var fishMat = new THREE.MeshLambertMaterial({ color: 0xffa25e });
       var fishFinMat = new THREE.MeshLambertMaterial({ color: 0xff8a5c, side: THREE.DoubleSide });
       var fishMatVariants = [
-        new THREE.MeshLambertMaterial({ color: 0xffa25e }),
-        new THREE.MeshLambertMaterial({ color: 0xffd23e }),
-        new THREE.MeshLambertMaterial({ color: 0x4aa8ff })
+        new THREE.MeshLambertMaterial({ color: 0xffa25e, emissive: 0x331a00 }),
+        new THREE.MeshLambertMaterial({ color: 0xffd23e, emissive: 0x332200 }),
+        new THREE.MeshLambertMaterial({ color: 0x4aa8ff, emissive: 0x0a1e40 })
       ];
       var fishFinVariants = [
         new THREE.MeshLambertMaterial({ color: 0xff8a5c, side: THREE.DoubleSide }),
@@ -2774,7 +2774,7 @@
           _ambV.set(0, 1, 0);
           _ambQ.setFromUnitVectors(_ambV, sunState.dir);
           lrefs.rays.quaternion.copy(_ambQ);
-          var rayOp = 0.085 * clamp(sharedSunI.value, 0, 1);
+          var rayOp = 0.06 * clamp(sharedSunI.value, 0, 1);
           lrefs.rayMats.forEach(function (rm2) { rm2.opacity = rayOp; });
         }
         if (lrefs.snow) {
@@ -2802,15 +2802,18 @@
           vs2.spr.scale.set(vsc, vsc, 1);
           vs2.spr.material.opacity = (1 - vage) * 0.5;
         });
-        if (lrefs.school) {
-          var schoolCycle = (t % 70) / 70;
-          var schoolGrp = lrefs.school.group;
-          if (schoolCycle < 0.3) {
-            schoolGrp.visible = true;
-            var ssf = schoolCycle / 0.3;
-            schoolGrp.position.set(-16 + 32 * ssf, 1.5 + Math.sin(t * 0.5) * 0.2, 3 - 7 * ssf);
-            schoolGrp.rotation.y = Math.atan2(32, -7);
-            lrefs.school.fish.forEach(function (sf2) {
+        lrefs.schools.forEach(function (sc2) {
+          var scCycle = (t + sc2.off) % 70;
+          if (scCycle < 21) {
+            sc2.group.visible = true;
+            var ssf = scCycle / 21;
+            sc2.group.position.set(
+              sc2.ax + (sc2.bx - sc2.ax) * ssf,
+              sc2.ay + Math.sin(t * 0.5 + sc2.off) * 0.2,
+              sc2.az + (sc2.bz - sc2.az) * ssf
+            );
+            sc2.group.rotation.y = sc2.yaw;
+            sc2.fish.forEach(function (sf2) {
               sf2.group.position.set(
                 sf2.ox + Math.sin(t * 0.9 + sf2.ph) * 0.15,
                 sf2.oy,
@@ -2819,9 +2822,9 @@
               sf2.group.rotation.y = Math.sin(t * 5 + sf2.ph) * 0.35;
             });
           } else {
-            schoolGrp.visible = false;
+            sc2.group.visible = false;
           }
-        }
+        });
         if (lrefs.flock) {
           var flockCycle = (t % 64) / 64;
           var flockGrp = lrefs.flock.group;
@@ -3016,7 +3019,7 @@
         fallU: null, riverU: null, rainbowU: null, mist: [], poolFoam: null,
         deer: [], rabbits: [], flies: [], turtles: [], clouds: null,
         cloudShadows: [], flock: null, rayMats: [], rays: null, snow: null,
-        fans: [], vents: [], school: null
+        fans: [], vents: [], schools: []
       };
       landscapeRefs = refsL;
       landscapeCritters = critters;
@@ -3201,6 +3204,12 @@
         var mx = Math.cos(mang) * mdist, mz = Math.sin(mang) * mdist;
         if (Math.hypot(mx - heroM.x, mz - heroM.z) < 20) continue;
         addPeak(mx, mz, 7 + rand() * 8, 9 + rand() * 11, snowyWorld && rand() < 0.75);
+      }
+      // Far pinnacle ring: fogged silhouettes for endless depth.
+      for (var fri = 0; fri < 7; fri++) {
+        var fang = (fri / 7) * Math.PI * 2 + rand() * 0.5;
+        var fdist = 68 + rand() * 20;
+        addPeak(Math.cos(fang) * fdist, Math.sin(fang) * fdist, 10 + rand() * 9, 16 + rand() * 10, snowyWorld && rand() < 0.5);
       }
 
       // --- Waterfall on the hero peak's face toward the tree + plunge pool.
@@ -3837,7 +3846,7 @@
         var snowGeo = new THREE.BufferGeometry();
         snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
         var snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({
-          size: 0.05, map: dotTexture, color: 0xdffbff, transparent: true, opacity: 0.55, depthWrite: false
+          size: 0.04, map: dotTexture, color: 0xdffbff, transparent: true, opacity: 0.4, depthWrite: false
         }));
         snowPts.frustumCulled = false;
         group.add(snowPts);
@@ -3922,8 +3931,8 @@
           uTime: { value: 0 },
           uNoise: { value: waterNoiseTex },
           uSunI: sharedSunI,
-          uDeep: { value: new THREE.Color(0x1a7d96) },
-          uBright: { value: new THREE.Color(0xbdf3ff) }
+          uDeep: { value: new THREE.Color(0x0d4a63) },
+          uBright: { value: new THREE.Color(0x8fd4e8) }
         };
         var surfMat = new THREE.ShaderMaterial({
           uniforms: surfUniformsShared, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
@@ -4088,8 +4097,7 @@
           refsL.fans.push({ mesh: fan, ph: rand() * 6.28 });
         });
 
-        // Occasional small fish school passing through the lagoon.
-        var schoolGroup = new THREE.Group();
+        // Occasional small fish schools passing through the lagoon.
         var schoolBodyGeo = new THREE.ConeGeometry(0.05, 0.3, 6);
         schoolBodyGeo.rotateX(Math.PI / 2);
         var schoolTailGeo = new THREE.BufferGeometry();
@@ -4097,25 +4105,36 @@
           0, 0, 0, 0, 0.09, -0.12, 0, -0.09, -0.12
         ], 3));
         schoolTailGeo.computeVertexNormals();
-        var schoolMat = new THREE.MeshLambertMaterial({ color: 0x9fd8e8, side: THREE.DoubleSide });
-        var schoolFish = [];
-        for (var sfi = 0; sfi < 9; sfi++) {
-          var sfGroup = new THREE.Group();
-          sfGroup.add(new THREE.Mesh(schoolBodyGeo, schoolMat));
-          var sfTail = new THREE.Mesh(schoolTailGeo, schoolMat);
-          sfTail.position.z = -0.14;
-          sfGroup.add(sfTail);
-          sfGroup.scale.setScalar(0.85);
-          schoolGroup.add(sfGroup);
-          schoolFish.push({
-            group: sfGroup,
-            ox: (rand() - 0.5) * 2.4, oy: (rand() - 0.5) * 0.7, oz: (rand() - 0.5) * 2.4,
-            ph: rand() * 6.28
+        var schoolDefs = [
+          { ax: -16, ay: 1.5, az: 3, bx: 16, bz: -4, off: 0, color: 0x9fd8e8, count: 9, scale: 0.85 },
+          { ax: 15, ay: 2.0, az: -6, bx: -15, bz: 5, off: 35, color: 0xffd23e, count: 11, scale: 1.05 }
+        ];
+        schoolDefs.forEach(function (sd) {
+          var schoolGroup = new THREE.Group();
+          var schoolMat = new THREE.MeshLambertMaterial({ color: sd.color, side: THREE.DoubleSide, emissive: 0x111111 });
+          var schoolFish = [];
+          for (var sfi = 0; sfi < sd.count; sfi++) {
+            var sfGroup = new THREE.Group();
+            sfGroup.add(new THREE.Mesh(schoolBodyGeo, schoolMat));
+            var sfTail = new THREE.Mesh(schoolTailGeo, schoolMat);
+            sfTail.position.z = -0.14;
+            sfGroup.add(sfTail);
+            sfGroup.scale.setScalar(sd.scale);
+            schoolGroup.add(sfGroup);
+            schoolFish.push({
+              group: sfGroup,
+              ox: (rand() - 0.5) * 2.4, oy: (rand() - 0.5) * 0.7, oz: (rand() - 0.5) * 2.4,
+              ph: rand() * 6.28
+            });
+          }
+          schoolGroup.visible = false;
+          critters.add(schoolGroup);
+          refsL.schools.push({
+            group: schoolGroup, fish: schoolFish, off: sd.off,
+            ax: sd.ax, ay: sd.ay, az: sd.az, bx: sd.bx, bz: sd.bz,
+            yaw: Math.atan2(sd.bx - sd.ax, sd.bz - sd.az)
           });
-        }
-        schoolGroup.visible = false;
-        critters.add(schoolGroup);
-        refsL.school = { group: schoolGroup, fish: schoolFish };
+        });
 
         group.add(stars);
       }
@@ -4377,7 +4396,7 @@
       }
 
       ground.material.color.setHex(preset.groundColor);
-      groundCausticUniform.value = state.world === 'reef' ? 0.55 : 0;
+      groundCausticUniform.value = state.world === 'reef' ? 0.4 : 0;
       applyHemisphere(preset);
       sun.color.copy(sunState.color);
       sun.intensity = sunState.intensity;
@@ -4390,7 +4409,7 @@
       frameCamera();
       // Fog relative to the fitted camera distance so the hero tree stays
       // crisp while only the far silhouettes melt into the backdrop.
-      scene.fog = new THREE.Fog(preset.fogColor, baseSpherical.dist * 1.25, baseSpherical.dist * 2.4);
+      scene.fog = new THREE.Fog(preset.fogColor, baseSpherical.dist * (state.world === 'reef' ? 0.95 : 1.25), baseSpherical.dist * (state.world === 'reef' ? 1.85 : 2.4));
       var ms = performance.now() - t0;
       console.log('[Grove3D] generate ' + ms.toFixed(1) + 'ms world=' + state.world + ' g=' + display.g.toFixed(3));
     }
