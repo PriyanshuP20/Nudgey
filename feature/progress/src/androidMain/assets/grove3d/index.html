@@ -1059,6 +1059,32 @@
     return new THREE.CanvasTexture(cv);
   }
 
+  // Sea-fan lattice alpha texture (radial ribs + concentric arcs).
+  function makeFanTexture() {
+    var S = 128;
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    var ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, S, S);
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = 2;
+    var cx0 = 64, cy0 = 126;
+    for (var ri = -6; ri <= 6; ri++) {
+      var ang = ri * 0.21;
+      ctx.beginPath();
+      ctx.moveTo(cx0, cy0);
+      ctx.lineTo(cx0 + Math.sin(ang) * 112, cy0 - Math.cos(ang) * 112);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 1.4;
+    [28, 52, 76, 100].forEach(function (rr2) {
+      ctx.beginPath();
+      ctx.arc(cx0, cy0, rr2, -Math.PI / 2 - 1.25, -Math.PI / 2 + 1.25);
+      ctx.stroke();
+    });
+    return new THREE.CanvasTexture(cv);
+  }
+
   // Alpha grass-blade texture for instanced cross-quads.
   function makeBladeTexture() {
     var S = 64;
@@ -1444,12 +1470,31 @@
       groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
       groundGeo.computeVertexNormals();
     })();
+    var groundCausticUniform = { value: 0 };
     var ground = new THREE.Mesh(
       groundGeo,
       new THREE.MeshLambertMaterial({ color: 0x0e4423, map: groundTexture, vertexColors: true })
     );
     ground.receiveShadow = true;
     scene.add(ground);
+    // Underwater caustic light dancing on the seabed (reef only, amount
+    // toggled per world in rebuild via groundCausticUniform).
+    ground.material.onBeforeCompile = function (shader) {
+      shader.uniforms.uNoise = { value: waterNoiseTex };
+      shader.uniforms.uSunI = sharedSunI;
+      shader.uniforms.uCaustic = groundCausticUniform;
+      shader.uniforms.uTimeC = windTime;
+      shader.fragmentShader = 'uniform sampler2D uNoise;\nuniform float uSunI;\nuniform float uCaustic;\nuniform float uTimeC;\n' +
+        shader.fragmentShader.replace('#include <emissivemap_fragment>', [
+          '#include <emissivemap_fragment>',
+          'vec2 caustUV = vUv * 0.35;',
+          'float caust1 = texture2D(uNoise, caustUV + vec2(uTimeC * 0.015, uTimeC * 0.011)).r;',
+          'float caust2 = texture2D(uNoise, caustUV * 1.7 - vec2(uTimeC * 0.012, -uTimeC * 0.009)).r;',
+          'float caustPat = pow(clamp(caust1 * caust2 * 1.9, 0.0, 1.0), 2.0);',
+          'totalEmissiveRadiance += vec3(0.45, 0.85, 0.95) * caustPat * uCaustic * uSunI * 0.35;'
+        ].join('\n'));
+    };
+    ground.material.customProgramCacheKey = function () { return 'groveCausticGround'; };
 
     // Shared wind uniforms (bark + leaf sway in the vertex shader).
     var windTime = { value: 0 };
@@ -1525,6 +1570,7 @@
     var waterNoiseTex = makeNoiseTexture();
     var puffTexture = makePuffTexture();
     var bladeTexture = makeBladeTexture();
+    var fanTexture = makeFanTexture();
 
     // --------------------------------------------------------------
     // Sun / time-of-day lighting. The key light doubles as the moon at
@@ -1582,6 +1628,8 @@
     var skyZenithFinal = new THREE.Color();
     var skyHorizonFinal = new THREE.Color();
     var cloudMatShared = null;
+    var surfUniformsShared = null;
+    var polypsMat = null;
     var cloudBaseColor = new THREE.Color(0xffffff);
     var sharedSunI = { value: 1 };
     var skyUniforms = {
@@ -2738,6 +2786,42 @@
           }
           lrefs.snow.geometry.attributes.position.needsUpdate = true;
         }
+        if (surfUniformsShared) surfUniformsShared.uTime.value = t;
+        if (polypsMat) polypsMat.emissiveIntensity = 0.55 + 0.35 * Math.sin(t * 2.1);
+        lrefs.fans.forEach(function (ff) {
+          ff.mesh.rotation.x = Math.sin(t * 0.6 + ff.ph) * 0.07;
+        });
+        lrefs.vents.forEach(function (vs2) {
+          var vage = (t * 0.3 + vs2.ph) % 1;
+          vs2.spr.position.set(
+            vs2.bx + Math.sin(t * 0.8 + vs2.ph * 7) * 0.08,
+            vs2.by + vage * 1.6,
+            vs2.bz
+          );
+          var vsc = 0.25 + vage * 0.7;
+          vs2.spr.scale.set(vsc, vsc, 1);
+          vs2.spr.material.opacity = (1 - vage) * 0.5;
+        });
+        if (lrefs.school) {
+          var schoolCycle = (t % 70) / 70;
+          var schoolGrp = lrefs.school.group;
+          if (schoolCycle < 0.3) {
+            schoolGrp.visible = true;
+            var ssf = schoolCycle / 0.3;
+            schoolGrp.position.set(-16 + 32 * ssf, 1.5 + Math.sin(t * 0.5) * 0.2, 3 - 7 * ssf);
+            schoolGrp.rotation.y = Math.atan2(32, -7);
+            lrefs.school.fish.forEach(function (sf2) {
+              sf2.group.position.set(
+                sf2.ox + Math.sin(t * 0.9 + sf2.ph) * 0.15,
+                sf2.oy,
+                sf2.oz
+              );
+              sf2.group.rotation.y = Math.sin(t * 5 + sf2.ph) * 0.35;
+            });
+          } else {
+            schoolGrp.visible = false;
+          }
+        }
         if (lrefs.flock) {
           var flockCycle = (t % 64) / 64;
           var flockGrp = lrefs.flock.group;
@@ -2931,7 +3015,8 @@
       var refsL = {
         fallU: null, riverU: null, rainbowU: null, mist: [], poolFoam: null,
         deer: [], rabbits: [], flies: [], turtles: [], clouds: null,
-        cloudShadows: [], flock: null, rayMats: [], rays: null, snow: null
+        cloudShadows: [], flock: null, rayMats: [], rays: null, snow: null,
+        fans: [], vents: [], school: null
       };
       landscapeRefs = refsL;
       landscapeCritters = critters;
@@ -3153,6 +3238,7 @@
       var fallMesh = new THREE.Mesh(ribbon(fallPts, 6), fallBuilt.mat);
       fallMesh.renderOrder = 3;
       fallMesh.frustumCulled = false;
+      fallMesh.visible = !isReefL;
       group.add(fallMesh);
 
       var poolMat = new THREE.MeshLambertMaterial({
@@ -3336,16 +3422,42 @@
         if (Math.hypot(tx2 - 1.55, tz2 - 0.95) < 3) continue;
         var tscale = 0.85 + rand() * 0.8;
         var treeG = new THREE.Group();
-        var trunk2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 1.3, 6), trunkMatL);
-        trunk2.position.y = 0.65;
-        treeG.add(trunk2);
-        var blob1 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 8, 6), canopyMatL);
-        blob1.position.y = 1.75;
-        blob1.scale.y = 0.85;
-        treeG.add(blob1);
-        var blob2 = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), canopyMatL);
-        blob2.position.set(0.45, 2.25, 0.2);
-        treeG.add(blob2);
+        if (isReefL) {
+          var bomGeo = new THREE.IcosahedronGeometry(0.95, 1);
+          var bomPos = bomGeo.attributes.position;
+          var bomCols = new Float32Array(bomPos.count * 3);
+          for (var bmi = 0; bmi < bomPos.count; bmi++) {
+            var bshade = 0.85 + rand() * 0.3;
+            bomCols[bmi * 3] = rockTintPeak[0] * bshade;
+            bomCols[bmi * 3 + 1] = rockTintPeak[1] * bshade;
+            bomCols[bmi * 3 + 2] = rockTintPeak[2] * bshade;
+          }
+          bomGeo.setAttribute('color', new THREE.BufferAttribute(bomCols, 3));
+          var bommie = new THREE.Mesh(bomGeo, rockMat);
+          bommie.scale.set(tscale * 1.2, tscale * 0.62, tscale * 1.1);
+          bommie.position.y = 0.32 * tscale;
+          bommie.rotation.y = rand() * Math.PI * 2;
+          treeG.add(bommie);
+          var coralTips = 2 + Math.floor(rand() * 2);
+          for (var cti = 0; cti < coralTips; cti++) {
+            var tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 6), canopyMatL);
+            tip.position.set((rand() - 0.5) * 0.9, 0.75, (rand() - 0.5) * 0.9);
+            tip.rotation.set((rand() - 0.5) * 0.5, 0, (rand() - 0.5) * 0.5);
+            tip.scale.setScalar(tscale);
+            treeG.add(tip);
+          }
+        } else {
+          var trunk2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 1.3, 6), trunkMatL);
+          trunk2.position.y = 0.65;
+          treeG.add(trunk2);
+          var blob1 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 8, 6), canopyMatL);
+          blob1.position.y = 1.75;
+          blob1.scale.y = 0.85;
+          treeG.add(blob1);
+          var blob2 = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), canopyMatL);
+          blob2.position.set(0.45, 2.25, 0.2);
+          treeG.add(blob2);
+        }
         treeG.position.set(tx2, terrainHeight(tx2, tz2) - 0.05, tz2);
         treeG.rotation.y = rand() * Math.PI * 2;
         treeG.scale.set(tscale, tscale * (0.9 + rand() * 0.35), tscale);
@@ -3800,6 +3912,206 @@
         stars.count = stPlaced;
         stars.instanceMatrix.needsUpdate = true;
         stars.frustumCulled = false;
+        // Water surface shimmer seen from below (Snell-window brightness).
+        surfUniformsShared = {
+          uTime: { value: 0 },
+          uNoise: { value: waterNoiseTex },
+          uSunI: sharedSunI,
+          uDeep: { value: new THREE.Color(0x1a7d96) },
+          uBright: { value: new THREE.Color(0xbdf3ff) }
+        };
+        var surfMat = new THREE.ShaderMaterial({
+          uniforms: surfUniformsShared, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+          vertexShader: [
+            'varying vec2 vUv; varying vec3 vWorld;',
+            'void main(){',
+            '  vUv = uv;',
+            '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+            '  vWorld = wp.xyz;',
+            '  gl_Position = projectionMatrix * viewMatrix * wp;',
+            '}'
+          ].join('\n'),
+          fragmentShader: [
+            'uniform float uTime; uniform sampler2D uNoise; uniform float uSunI;',
+            'uniform vec3 uDeep; uniform vec3 uBright;',
+            'varying vec2 vUv; varying vec3 vWorld;',
+            'void main(){',
+            '  vec2 wuv = vWorld.xz * 0.045;',
+            '  float ca = texture2D(uNoise, wuv + vec2(uTime * 0.012, uTime * 0.009)).r;',
+            '  float cb = texture2D(uNoise, wuv * 1.9 - vec2(uTime * 0.009, -uTime * 0.014)).r;',
+            '  float pat = pow(clamp(ca * cb * 2.0, 0.0, 1.0), 1.6);',
+            '  vec3 V = normalize(vWorld - cameraPosition);',
+            '  float upFacing = pow(clamp(dot(V, vec3(0.0, 1.0, 0.0)), 0.0, 1.0), 1.5);',
+            '  vec3 col = mix(uDeep, uBright, pat * 0.8 + 0.15);',
+            '  float alpha = (0.16 + 0.5 * pat) * (0.25 + 0.75 * upFacing) * (0.35 + 0.65 * uSunI);',
+            '  gl_FragColor = vec4(col, alpha);',
+            '}'
+          ].join('\n')
+        });
+        var surfPlane = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), surfMat);
+        surfPlane.rotation.x = Math.PI / 2;
+        surfPlane.position.y = 9.5;
+        surfPlane.renderOrder = 2;
+        surfPlane.frustumCulled = false;
+        group.add(surfPlane);
+
+        // Bubble vents rising from crevices (replaces the falls sheet).
+        var ventSpots = [[poolX, poolZ], [-2.0, 3.0], [3.0, -4.0]];
+        ventSpots.forEach(function (vs) {
+          for (var vsi = 0; vsi < 6; vsi++) {
+            var ventSpr = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: dotTexture, color: 0xd8f4ff, transparent: true, opacity: 0.4, depthWrite: false
+            }));
+            ventSpr.renderOrder = 4;
+            group.add(ventSpr);
+            refsL.vents.push({
+              spr: ventSpr, ph: rand(),
+              bx: vs[0] + (rand() - 0.5) * 0.5, bz: vs[1] + (rand() - 0.5) * 0.5,
+              by: terrainHeight(vs[0], vs[1]) + 0.15
+            });
+          }
+        });
+
+        // Staghorn coral thickets: instanced tapered segments, pale tips.
+        var stagGeo = new THREE.CylinderGeometry(0.02, 0.045, 1, 5);
+        stagGeo.translate(0, 0.5, 0);
+        var stagMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+        var staghorn = new THREE.InstancedMesh(stagGeo, stagMat, 150);
+        var stgM = new THREE.Matrix4(), stgQ = new THREE.Quaternion();
+        var stgV = new THREE.Vector3(), stgS = new THREE.Vector3();
+        var stgUp = new THREE.Vector3(0, 1, 0);
+        var stagIdx = 0;
+        var stagCenters = [[3.4, -2.2], [-2.8, -3.2], [0.8, 3.6], [-4.2, 0.8]];
+        function stagSeg(bx, by, bz, dir, len, radScale, shade) {
+          if (stagIdx >= 150) return;
+          stgQ.setFromUnitVectors(stgUp, dir);
+          stgV.set(bx, by, bz);
+          stgS.set(radScale, len, radScale);
+          stgM.compose(stgV, stgQ, stgS);
+          staghorn.setMatrixAt(stagIdx, stgM);
+          staghorn.setColorAt(stagIdx, new THREE.Color().setHSL(0.05 + rand() * 0.06, 0.55, 0.42 + shade * 0.25));
+          stagIdx++;
+        }
+        stagCenters.forEach(function (sc) {
+          var baseY = terrainHeight(sc[0], sc[1]);
+          var primaries = 4 + Math.floor(rand() * 3);
+          for (var pri = 0; pri < primaries; pri++) {
+            var pang2 = (pri / primaries) * Math.PI * 2 + rand() * 0.7;
+            var ptilt = 0.35 + rand() * 0.4;
+            var pdir = new THREE.Vector3(Math.sin(ptilt) * Math.cos(pang2), Math.cos(ptilt), Math.sin(ptilt) * Math.sin(pang2));
+            var plen = 0.5 + rand() * 0.45;
+            stagSeg(sc[0], baseY, sc[1], pdir, plen, 1, 0.2);
+            var tipX = sc[0] + pdir.x * plen, tipY = baseY + pdir.y * plen, tipZ = sc[1] + pdir.z * plen;
+            for (var bri2 = 0; bri2 < 2; bri2++) {
+              var bdir = pdir.clone();
+              bdir.x += (rand() - 0.5) * 0.55; bdir.z += (rand() - 0.5) * 0.55; bdir.y += 0.35;
+              bdir.normalize();
+              stagSeg(tipX, tipY, tipZ, bdir, plen * 0.55, 0.7, 0.6);
+              var tip2x = tipX + bdir.x * plen * 0.55, tip2y = tipY + bdir.y * plen * 0.55, tip2z = tipZ + bdir.z * plen * 0.55;
+              for (var tri = 0; tri < 2; tri++) {
+                var tdir = bdir.clone();
+                tdir.x += (rand() - 0.5) * 0.8; tdir.z += (rand() - 0.5) * 0.8; tdir.y += 0.3;
+                tdir.normalize();
+                stagSeg(tip2x, tip2y, tip2z, tdir, plen * 0.32, 0.45, 1.0);
+              }
+            }
+          }
+        });
+        staghorn.count = stagIdx;
+        staghorn.instanceMatrix.needsUpdate = true;
+        if (staghorn.instanceColor) staghorn.instanceColor.needsUpdate = true;
+        staghorn.frustumCulled = false;
+        group.add(staghorn);
+
+        // Brain corals (groove-displaced domes) and table corals.
+        var brainCenters = [[-1.6, 3.4], [4.2, -0.6], [0.6, -3.8]];
+        brainCenters.forEach(function (bc2) {
+          var bgeo = new THREE.SphereGeometry(0.55, 18, 12);
+          var bpos = bgeo.attributes.position;
+          for (var bvi = 0; bvi < bpos.count; bvi++) {
+            var bvx = bpos.getX(bvi), bvy = bpos.getY(bvi), bvz = bpos.getZ(bvi);
+            var groove = 1 + 0.10 * Math.sin(Math.atan2(bvz, bvx) * 9 + bvy * 14);
+            bpos.setXYZ(bvi, bvx * groove, bvy * groove, bvz * groove);
+          }
+          bgeo.computeVertexNormals();
+          var brain = new THREE.Mesh(bgeo, new THREE.MeshLambertMaterial({ color: 0x9a7b4f, flatShading: true }));
+          brain.scale.set(1 + rand() * 0.5, 0.55, 1 + rand() * 0.5);
+          brain.position.set(bc2[0], terrainHeight(bc2[0], bc2[1]) + 0.1, bc2[1]);
+          brain.rotation.y = rand() * Math.PI * 2;
+          group.add(brain);
+        });
+        var tableCenters = [[-4.6, -2.4], [3.8, 3.2], [-1.2, -4.4]];
+        tableCenters.forEach(function (tc) {
+          var tbaseY = terrainHeight(tc[0], tc[1]);
+          var stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.5, 7), trunkMatL);
+          stalk.position.set(tc[0], tbaseY + 0.25, tc[1]);
+          group.add(stalk);
+          var tableTop = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.85, 0.7, 0.09, 14),
+            new THREE.MeshLambertMaterial({ color: 0x8a9a6a, flatShading: true })
+          );
+          tableTop.position.set(tc[0], tbaseY + 0.52, tc[1]);
+          tableTop.rotation.y = rand() * Math.PI;
+          group.add(tableTop);
+        });
+
+        // Tube sponges.
+        var spongeCenters = [[2.2, -3.4], [-3.2, 1.6], [4.6, 1.4]];
+        spongeCenters.forEach(function (spc, spi) {
+          var sponge = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.16, 0.24, 0.55, 8, 1, true),
+            new THREE.MeshLambertMaterial({ color: spi % 2 ? 0xd8b83a : 0x8a6fd8, side: THREE.DoubleSide, flatShading: true })
+          );
+          sponge.position.set(spc[0], terrainHeight(spc[0], spc[1]) + 0.27, spc[1]);
+          sponge.rotation.set((rand() - 0.5) * 0.3, rand() * 3, (rand() - 0.5) * 0.3);
+          group.add(sponge);
+        });
+
+        // Sea fans swaying in the current.
+        var fanGeo = new THREE.PlaneGeometry(1.3, 1.0);
+        fanGeo.translate(0, 0.5, 0);
+        var fanMat = new THREE.MeshLambertMaterial({
+          map: fanTexture, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, color: 0xc8a0e8
+        });
+        var fanSpots = [[2.4, -1.4, 0.7], [-2.6, 1.2, 2.4], [0.4, 4.2, 1.6], [-1.8, -3.0, 5.2]];
+        fanSpots.forEach(function (fs3) {
+          var fan = new THREE.Mesh(fanGeo, fanMat);
+          fan.position.set(fs3[0], terrainHeight(fs3[0], fs3[1]) + 0.05, fs3[1]);
+          fan.rotation.y = fs3[2];
+          fan.scale.setScalar(0.9 + rand() * 0.5);
+          group.add(fan);
+          refsL.fans.push({ mesh: fan, ph: rand() * 6.28 });
+        });
+
+        // Occasional small fish school passing through the lagoon.
+        var schoolGroup = new THREE.Group();
+        var schoolBodyGeo = new THREE.ConeGeometry(0.05, 0.3, 6);
+        schoolBodyGeo.rotateX(Math.PI / 2);
+        var schoolTailGeo = new THREE.BufferGeometry();
+        schoolTailGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+          0, 0, 0, 0, 0.09, -0.12, 0, -0.09, -0.12
+        ], 3));
+        schoolTailGeo.computeVertexNormals();
+        var schoolMat = new THREE.MeshLambertMaterial({ color: 0x9fd8e8, side: THREE.DoubleSide });
+        var schoolFish = [];
+        for (var sfi = 0; sfi < 9; sfi++) {
+          var sfGroup = new THREE.Group();
+          sfGroup.add(new THREE.Mesh(schoolBodyGeo, schoolMat));
+          var sfTail = new THREE.Mesh(schoolTailGeo, schoolMat);
+          sfTail.position.z = -0.14;
+          sfGroup.add(sfTail);
+          sfGroup.scale.setScalar(0.85);
+          schoolGroup.add(sfGroup);
+          schoolFish.push({
+            group: sfGroup,
+            ox: (rand() - 0.5) * 2.4, oy: (rand() - 0.5) * 0.7, oz: (rand() - 0.5) * 2.4,
+            ph: rand() * 6.28
+          });
+        }
+        schoolGroup.visible = false;
+        critters.add(schoolGroup);
+        refsL.school = { group: schoolGroup, fish: schoolFish };
+
         group.add(stars);
       }
 
@@ -3852,6 +4164,7 @@
           new THREE.MeshLambertMaterial({ color: flowerColor, emissive: worldKey === 'ember' ? 0x571f08 : 0x000000, flatShading: true }),
           90
         );
+        if (worldKey === 'reef') polypsMat = flowers.material;
         var flowerScale = 0.55 + 0.45 * bloomAmt;
         scatter(flowers, Math.round(90 * bloomAmt), function (c, v, s) {
           v.copy(c.pos).addScaledVector(c.dir, 0.14);
@@ -3967,6 +4280,7 @@
       }
 
       ground.material.color.setHex(preset.groundColor);
+      groundCausticUniform.value = state.world === 'reef' ? 0.55 : 0;
       applyHemisphere(preset);
       sun.color.copy(sunState.color);
       sun.intensity = sunState.intensity;
