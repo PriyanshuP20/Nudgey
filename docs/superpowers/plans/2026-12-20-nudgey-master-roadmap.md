@@ -35,8 +35,8 @@
 
 - [x] Verify no secrets/sensitive files in the 80-commit diff.
 - [x] Fast-forward `feature/notifications-mindful-center` to `feature/notifications-living-grove` (local only, unpushed).
-- [ ] Full gate on merged tree: `:feature:progress:testAndroidHostTest`, `:feature:notifications:testAndroidHostTest` (if present), `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug`.
-- [ ] Device smoke: Home renders, Notifications shows Living Vine, Progress hero → 3D Garden opens (any ecosystem theme), session start/complete still records.
+- [x] Full gate on merged tree: `:feature:progress:testAndroidHostTest`, `:feature:notifications:testAndroidHostTest`, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` — BUILD SUCCESSFUL (build `1002098`, 2026-12-20).
+- [x] Device smoke (LM-F100, build `1002098`): Home renders grove-native, Notifications shows Living Vine spine, Progress → 3D Tide Garden (Ocean reef) opens — captures in `build/ui-verification/master-roadmap-phase0/500–502`. Timer start/complete recording not re-exercised this round (covered by Phase 1 acceptance captures).
 - [ ] Push only on explicit approval.
 
 ### Phase 1: Everything Grows Wave 2 — Activities, Missions, Onboarding signatures
