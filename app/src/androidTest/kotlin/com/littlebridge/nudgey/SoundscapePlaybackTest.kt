@@ -21,7 +21,7 @@ class SoundscapePlaybackTest {
 
     @Test
     fun musicTickTockAndWhiteNoiseReachMediaPlayback() {
-        listOf(FocusSound.MUSIC, FocusSound.TICK_TOCK, FocusSound.WHITE_NOISE).forEach { sound ->
+        listOf(FocusSound.MUSIC, FocusSound.EMBERS, FocusSound.TICK_TOCK, FocusSound.WHITE_NOISE).forEach { sound ->
             val player = SoundscapePlayer(context)
             try {
                 player.update(sound, 0.05f)

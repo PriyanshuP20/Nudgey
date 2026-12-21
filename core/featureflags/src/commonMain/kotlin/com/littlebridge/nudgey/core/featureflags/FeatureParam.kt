@@ -211,7 +211,7 @@ object FeatureParams {
     val FOCUS_SOUND = EnumParam(
         "config.focus.sound",
         "forest",
-        setOf("forest", "rain", "ocean", "music", "tick_tock", "white_noise", "vibration", "none"),
+        setOf("forest", "rain", "ocean", "embers", "music", "tick_tock", "white_noise", "vibration", "none"),
         "Default focus sound",
     )
     val FOCUS_VOLUME = IntParam(

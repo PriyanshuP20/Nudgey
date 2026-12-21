@@ -286,6 +286,9 @@
         <item quantity="other">%1$d दिन</item>
     </plurals>
     <string name="focus_continue">जारी रखें</string>
+    <string name="focus_share_postcard">पोस्टकार्ड साझा करें</string>
+    <string name="focus_postcard_title">मेरा Nudgey पोस्टकार्ड</string>
+    <string name="focus_postcard_body">आज %1$d मिनट का फ़ोकस। छोटे कदम, बढ़ती शांति। #Nudgey</string>
     <string name="focus_start_break">ब्रेक शुरू करें</string>
     <string name="focus_error_title">कुछ गलत हो गया</string>
     <string name="focus_error_start">सत्र शुरू नहीं हो सका। फिर प्रयास करें।</string>
@@ -486,6 +489,8 @@
     <string name="focus_settings_sound_forest">फ़ॉरेस्ट</string>
     <string name="focus_settings_sound_rain">बारिश</string>
     <string name="focus_settings_sound_ocean">समुद्र</string>
+    <string name="focus_settings_sound_embers">अंगारे</string>
+    <string name="focus_settings_sound_suggested">इस दुनिया के लिए सुझाया गया</string>
     <string name="focus_settings_sound_music">संगीत</string>
     <string name="focus_settings_sound_tick_tock">टिक-टॉक</string>
     <string name="focus_settings_sound_white_noise">व्हाइट नॉइज़</string>

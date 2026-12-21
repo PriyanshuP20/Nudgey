@@ -28,6 +28,12 @@ class TideWidgetStageTest {
     }
 
     @Test
+    fun `widget accent falls back to tide teal when unset`() {
+        assertEquals(DEFAULT_WIDGET_ACCENT, widgetAccentOrDefault(0))
+        assertEquals(0xFF8FE34A.toInt(), widgetAccentOrDefault(0xFF8FE34A.toInt()))
+    }
+
+    @Test
     fun `negative inputs clamp to seed`() {
         assertEquals(WidgetStageArt.SEED, widgetStageArt(null, -3))
         assertEquals(WidgetStageArt.SEED, widgetStageArt(stageOrdinal = -1, sessionsThisWeek = 5))

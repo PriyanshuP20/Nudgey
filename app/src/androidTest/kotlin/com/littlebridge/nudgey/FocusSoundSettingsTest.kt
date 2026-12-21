@@ -94,6 +94,7 @@ class FocusSoundSettingsTest {
             waitForTag("focus_sound_row")
 
             listOf(
+                FocusSound.EMBERS,
                 FocusSound.MUSIC,
                 FocusSound.TICK_TOCK,
                 FocusSound.WHITE_NOISE,

@@ -64,6 +64,7 @@ class SoundscapePlayer(private val context: Context) {
             FocusSound.FOREST -> R.raw.soundscape_forest
             FocusSound.RAIN -> R.raw.soundscape_rain
             FocusSound.OCEAN -> R.raw.soundscape_ocean
+            FocusSound.EMBERS -> R.raw.soundscape_embers
             FocusSound.MUSIC -> R.raw.soundscape_music
             FocusSound.TICK_TOCK -> R.raw.soundscape_tick_tock
             FocusSound.WHITE_NOISE -> R.raw.soundscape_white_noise

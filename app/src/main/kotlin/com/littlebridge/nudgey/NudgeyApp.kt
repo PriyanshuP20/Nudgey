@@ -92,6 +92,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -131,6 +132,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyWorldState
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
@@ -533,6 +535,10 @@ private fun MainScaffold(
     var focusDefaultDuration by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DURATION_MINUTES) }
     var focusDailyGoal by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS) }
     val widgetContext = LocalContext.current
+    val widgetThemeController = koinInject<ThemeController>()
+    val widgetThemeChoice by widgetThemeController.choice.collectAsStateWithLifecycle()
+    val widgetThemeId = widgetThemeChoice.resolve(isSystemInDarkTheme())
+    val widgetPalette = nudgeyTheme().palette
     LaunchedEffect(
         focusStats.sessionsToday,
         focusStats.minutesToday,
@@ -540,6 +546,7 @@ private fun MainScaffold(
         focusStats.sessionsThisWeek,
         completedFocusSessions.size,
         focusDailyGoal,
+        widgetThemeId,
     ) {
         val snapshot = TideWidgetSnapshot(
             sessionsToday = focusStats.sessionsToday,
@@ -548,6 +555,7 @@ private fun MainScaffold(
             focusMinutesToday = focusStats.minutesToday,
             sessionsThisWeek = focusStats.sessionsThisWeek,
             stageOrdinal = ecosystemStageOrdinal(completedFocusSessions.size),
+            accentColor = widgetPalette.accent.toArgb(),
         )
         withContext(dispatchers.io) {
             TideWidgetStore.save(widgetContext, snapshot)
@@ -1612,6 +1620,7 @@ private fun MainScaffold(
                     FocusRoute(
                         viewModel = focusViewModel,
                         sharedTransition = sharedTransition,
+                        onShare = shareActivity,
                         onExit = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(startRoute) {

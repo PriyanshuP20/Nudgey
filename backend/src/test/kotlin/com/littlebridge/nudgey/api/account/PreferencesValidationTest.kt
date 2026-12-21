@@ -9,7 +9,7 @@ class PreferencesValidationTest {
 
     @Test
     fun `focus sound accepts every bundled cue`() {
-        listOf("FOREST", "RAIN", "OCEAN", "MUSIC", "TICK_TOCK", "WHITE_NOISE", "VIBRATION", "NONE")
+        listOf("FOREST", "RAIN", "OCEAN", "EMBERS", "MUSIC", "TICK_TOCK", "WHITE_NOISE", "VIBRATION", "NONE")
             .forEach { sound ->
                 Preferences(focusSound = sound).validate()
             }

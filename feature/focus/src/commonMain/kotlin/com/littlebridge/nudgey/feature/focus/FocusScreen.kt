@@ -71,6 +71,7 @@ import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -186,6 +187,7 @@ fun FocusRoute(
     bottomContentPadding: Dp = 0.dp,
     sharedTransition: NudgeySharedTransition? = null,
     onExit: () -> Unit,
+    onShare: (String, String) -> Unit = { _, _ -> },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -219,6 +221,7 @@ fun FocusRoute(
         onRetry = viewModel::retry,
         onReflect = viewModel::saveReflection,
         onReflectTag = viewModel::saveReflectionTag,
+        onShare = onShare,
     )
 }
 
@@ -236,6 +239,7 @@ fun FocusScreen(
     onRetry: () -> Unit,
     onReflect: (FocusReflectionMood) -> Unit,
     onReflectTag: (String?) -> Unit = {},
+    onShare: (String, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
     sharedTransition: NudgeySharedTransition? = null,
@@ -392,6 +396,7 @@ fun FocusScreen(
                         onContinue = onContinue,
                         onReflect = onReflect,
                         onReflectTag = onReflectTag,
+                        onShare = onShare,
                         bottomContentPadding = bottomContentPadding,
                         backdrop = glassBackdrop,
                         sharedTransition = contentTransition,
@@ -1527,6 +1532,7 @@ private fun FocusCompletedContent(
     onContinue: () -> Unit,
     onReflect: (FocusReflectionMood) -> Unit,
     onReflectTag: (String?) -> Unit,
+    onShare: (String, String) -> Unit,
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
     sharedTransition: NudgeySharedTransition?,
@@ -1779,6 +1785,34 @@ private fun FocusCompletedContent(
                     sessionsToday = stats.sessionsToday,
                     streakDays = stats.streakDays,
                     backdrop = backdrop,
+                )
+            }
+            Spacer(modifier = Modifier.height(if (compact) 12.dp else 14.dp))
+            val postcardTitle = stringResource(Res.string.focus_postcard_title)
+            val postcardBody = stringResource(Res.string.focus_postcard_body, durationMinutes)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(NudgeyRadius.PillShape)
+                    .border(1.dp, palette.accent.copy(alpha = 0.42f), NudgeyRadius.PillShape)
+                    .clickable(role = Role.Button) { onShare(postcardTitle, postcardBody) }
+                    .testTag("focus_share_postcard")
+                    .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Share,
+                    contentDescription = null,
+                    tint = palette.accentInk,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+                Text(
+                    text = stringResource(Res.string.focus_share_postcard),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.textHigh,
                 )
             }
             Spacer(modifier = Modifier.height(if (compact) 14.dp else 18.dp))

@@ -332,6 +332,9 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="focus_continue">Continue</string>
+    <string name="focus_share_postcard">Share postcard</string>
+    <string name="focus_postcard_title">My Nudgey postcard</string>
+    <string name="focus_postcard_body">%1$d minutes of focus today. Small steps, growing calm. #Nudgey</string>
     <string name="focus_start_break">Start break</string>
     <string name="focus_error_title">Something went wrong</string>
     <string name="focus_error_start">Could not start your focus session. Please try again.</string>
@@ -551,6 +554,8 @@
     <string name="focus_settings_sound_forest">Forest</string>
     <string name="focus_settings_sound_rain">Rain</string>
     <string name="focus_settings_sound_ocean">Ocean</string>
+    <string name="focus_settings_sound_embers">Embers</string>
+    <string name="focus_settings_sound_suggested">Suggested for this world</string>
     <string name="focus_settings_sound_music">Music</string>
     <string name="focus_settings_sound_tick_tock">Tick tock</string>
     <string name="focus_settings_sound_white_noise">White noise</string>

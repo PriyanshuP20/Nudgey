@@ -144,6 +144,57 @@ def generate_music() -> np.ndarray:
     return normalize(buf, -3.0)
 
 
+def generate_embers() -> np.ndarray:
+    """Warm fire-bed loop: low rumble, soft hiss and irregular gentle crackles."""
+    rng = np.random.default_rng(5521)
+    n = int(SR * DURATION)
+    # Periodic low-passed noise bed (FFT synthesis keeps the loop seamless).
+    freqs = np.fft.rfftfreq(n, 1.0 / SR)
+    spectrum_mag = 1.0 / (1.0 + (freqs / 170.0) ** 2.4)
+    spectrum_mag[freqs < 25.0] = 0.0
+    channels = []
+    common = rng.uniform(0, 2 * np.pi, freqs.shape[0])
+    for _ in range(2):
+        phases = common + 0.5 * rng.normal(0.0, 1.0, freqs.shape[0])
+        bed = np.fft.irfft(spectrum_mag * np.exp(1j * phases), n=n)
+        channels.append(bed / (np.std(bed) + 1e-9))
+    stereo = np.column_stack(channels) * 0.030
+    t = np.arange(n) / SR
+    # Soft warm airy hiss with two slow cycles across the loop.
+    hiss_mag = np.exp(-((freqs - 1400.0) / 1300.0) ** 2)
+    for ch in range(2):
+        phase = rng.uniform(0, 2 * np.pi, freqs.shape[0])
+        hiss = np.fft.irfft(hiss_mag * np.exp(1j * phase), n=n)
+        hiss = hiss / (np.std(hiss) + 1e-9)
+        breathe = 0.55 + 0.25 * np.sin(2 * np.pi * 2 * t / DURATION + ch * 0.8)
+        stereo[:, ch] += hiss * 0.018 * breathe
+
+    # Crackles: short filtered pops with circular tails; clustered like embers.
+    crackle_count = 86
+    for index in range(crackle_count):
+        start_sec = rng.uniform(0.0, DURATION)
+        length = int(SR * rng.uniform(0.018, 0.075))
+        tt = np.arange(length) / SR
+        decay = rng.uniform(0.010, 0.030)
+        freq = rng.uniform(420.0, 2300.0)
+        pop = (
+            rng.normal(0.0, 1.0, length) * np.exp(-tt / decay)
+            + 0.55 * np.sin(2 * np.pi * freq * tt) * np.exp(-tt / (decay * 1.7))
+        ) * np.minimum(1.0, tt / 0.0015)
+        pop *= rng.uniform(0.035, 0.105)
+        pan = rng.uniform(0.28, 0.72)
+        mono = pop * (1.0 - 0.35 * abs(pan - 0.5))
+        start = int(start_sec * SR)
+        idx = (start + np.arange(length)) % n
+        stereo[idx, 0] += mono * np.sqrt(1.0 - pan)
+        stereo[idx, 1] += mono * np.sqrt(pan)
+
+    stereo *= 0.16 / (np.sqrt(np.mean(stereo ** 2)) + 1e-9)
+    # Gentle soft-knee keeps crackles from making the bed inaudibly quiet.
+    stereo = np.tanh(stereo / 0.55) * 0.5
+    return normalize(stereo, -5.0)
+
+
 def generate_tick_tock() -> np.ndarray:
     n = int(SR * DURATION)
     buf = np.zeros((n, 2), dtype=np.float64)
@@ -210,6 +261,7 @@ def generate_white_noise() -> np.ndarray:
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     encode_ogg(generate_music(), "soundscape_music.ogg", "64k")
+    encode_ogg(generate_embers(), "soundscape_embers.ogg", "56k")
     encode_ogg(generate_tick_tock(), "soundscape_tick_tock.ogg", "48k")
     encode_ogg(generate_white_noise(), "soundscape_white_noise.ogg", "56k")
 

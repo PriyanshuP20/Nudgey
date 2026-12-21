@@ -34,7 +34,7 @@ data class Preferences(
         if (shortBreakMinutes !in 1..30) badRequest("shortBreakMinutes is out of bounds")
         if (longBreakIntervalSessions !in 1..10) badRequest("longBreakIntervalSessions is out of bounds")
         if (dailyGoalSessions !in 1..12) badRequest("dailyGoalSessions is out of bounds")
-        if (focusSound !in setOf("FOREST", "RAIN", "OCEAN", "MUSIC", "TICK_TOCK", "WHITE_NOISE", "VIBRATION", "NONE")) {
+        if (focusSound !in setOf("FOREST", "RAIN", "OCEAN", "EMBERS", "MUSIC", "TICK_TOCK", "WHITE_NOISE", "VIBRATION", "NONE")) {
             badRequest("focusSound is invalid")
         }
         if (schedule !in setOf("OFF", "DAILY", "WEEKDAYS")) badRequest("schedule is invalid")

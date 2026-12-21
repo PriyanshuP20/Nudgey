@@ -27,7 +27,14 @@ data class TideWidgetSnapshot(
     val sessionsThisWeek: Int = 0,
     /** Ecosystem stage ordinal (0..4), or null when it has not been derived yet. */
     val stageOrdinal: Int? = null,
+    /** ARGB accent of the active world, or 0 for the default teal. */
+    val accentColor: Int = 0,
 )
+
+internal const val DEFAULT_WIDGET_ACCENT: Int = 0xFF4FE3D0.toInt()
+
+internal fun widgetAccentOrDefault(color: Int): Int =
+    if (color == 0) DEFAULT_WIDGET_ACCENT else color
 
 /** Pocket-grove artwork shown on the widget, one per growth stage. */
 enum class WidgetStageArt(
@@ -66,6 +73,7 @@ object TideWidgetStore {
     private const val KEY_MINUTES = "focus_minutes_today"
     private const val KEY_SESSIONS_WEEK = "sessions_this_week"
     private const val KEY_STAGE_ORDINAL = "stage_ordinal"
+    private const val KEY_ACCENT_COLOR = "accent_color"
 
     /** Stored sentinel for "no stage ordinal yet" (real ordinals are >= 0). */
     private const val NO_STAGE_ORDINAL = -1
@@ -79,6 +87,7 @@ object TideWidgetStore {
             .putInt(KEY_MINUTES, snapshot.focusMinutesToday)
             .putInt(KEY_SESSIONS_WEEK, snapshot.sessionsThisWeek.coerceAtLeast(0))
             .putInt(KEY_STAGE_ORDINAL, snapshot.stageOrdinal?.coerceAtLeast(0) ?: NO_STAGE_ORDINAL)
+            .putInt(KEY_ACCENT_COLOR, snapshot.accentColor)
             .apply()
     }
 
@@ -92,6 +101,7 @@ object TideWidgetStore {
             sessionsThisWeek = prefs.getInt(KEY_SESSIONS_WEEK, 0).coerceAtLeast(0),
             stageOrdinal = prefs.getInt(KEY_STAGE_ORDINAL, NO_STAGE_ORDINAL)
                 .takeIf { it >= 0 },
+            accentColor = prefs.getInt(KEY_ACCENT_COLOR, 0),
         )
     }
 }
@@ -138,7 +148,10 @@ class TideWidgetProvider : AppWidgetProvider() {
             val density = context.resources.displayMetrics.density
             val ringSize = (84 * density).roundToInt()
             return RemoteViews(context.packageName, R.layout.widget_tide).apply {
-                setImageViewBitmap(R.id.widget_ring, ringBitmap(ringSize, progress))
+                setImageViewBitmap(
+                    R.id.widget_ring,
+                    ringBitmap(ringSize, progress, widgetAccentOrDefault(snapshot.accentColor)),
+                )
                 setTextViewText(R.id.widget_percent, "${(progress * 100).roundToInt()}%")
                 setTextViewText(
                     R.id.widget_sessions,
@@ -188,7 +201,7 @@ class TideWidgetProvider : AppWidgetProvider() {
             )
         }
 
-        private fun ringBitmap(sizePx: Int, progress: Float): Bitmap {
+        private fun ringBitmap(sizePx: Int, progress: Float, accentColor: Int): Bitmap {
             val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             val stroke = sizePx * 0.085f
@@ -199,9 +212,9 @@ class TideWidgetProvider : AppWidgetProvider() {
                 strokeWidth = stroke
                 strokeCap = Paint.Cap.ROUND
             }
-            paint.color = 0x334FE3D0
+            paint.color = accentColor and 0x33FFFFFF
             canvas.drawArc(rect, -90f, 360f, false, paint)
-            paint.color = 0xFF4FE3D0.toInt()
+            paint.color = accentColor
             canvas.drawArc(rect, -90f, 360f * progress, false, paint)
             return bitmap
         }

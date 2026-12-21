@@ -42,6 +42,7 @@ enum class FocusSound {
     FOREST,
     RAIN,
     OCEAN,
+    EMBERS,
     MUSIC,
     TICK_TOCK,
     WHITE_NOISE,

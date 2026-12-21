@@ -32,6 +32,7 @@ class FocusCueTest {
         assertTrue(FocusSound.MUSIC.hasAudioTrack)
         assertTrue(FocusSound.TICK_TOCK.hasAudioTrack)
         assertTrue(FocusSound.WHITE_NOISE.hasAudioTrack)
+        assertTrue(FocusSound.EMBERS.hasAudioTrack)
         assertTrue(FocusSound.FOREST.hasAudioTrack)
         assertFalse(FocusSound.VIBRATION.hasAudioTrack)
         assertFalse(FocusSound.NONE.hasAudioTrack)

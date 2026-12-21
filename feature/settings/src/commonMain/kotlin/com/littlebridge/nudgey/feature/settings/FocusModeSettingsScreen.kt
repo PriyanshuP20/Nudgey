@@ -429,6 +429,7 @@ private fun FocusSoundSection(
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val palette = nudgeyTheme().palette
+    val suggested = suggestedFocusSoundFor(nudgeyTheme().id)
     GlassSection {
         SettingsRow(
             title = stringResource(Res.string.focus_settings_sound),
@@ -505,10 +506,12 @@ private fun FocusSoundSection(
             FocusSound.entries.forEach { option ->
                 FocusSoundOptionRow(
                     label = focusSoundLabel(option),
-                    subtitle = if (option == FocusSound.VIBRATION) {
-                        stringResource(Res.string.focus_settings_sound_vibration_note)
-                    } else {
-                        null
+                    subtitle = when {
+                        option == FocusSound.VIBRATION ->
+                            stringResource(Res.string.focus_settings_sound_vibration_note)
+                        option == suggested ->
+                            stringResource(Res.string.focus_settings_sound_suggested)
+                        else -> null
                     },
                     selected = option == sound,
                     modifier = Modifier.testTag("focus_sound_${option.name.lowercase()}"),
@@ -571,6 +574,7 @@ private fun focusSoundLabel(sound: FocusSound): String = when (sound) {
     FocusSound.FOREST -> stringResource(Res.string.focus_settings_sound_forest)
     FocusSound.RAIN -> stringResource(Res.string.focus_settings_sound_rain)
     FocusSound.OCEAN -> stringResource(Res.string.focus_settings_sound_ocean)
+    FocusSound.EMBERS -> stringResource(Res.string.focus_settings_sound_embers)
     FocusSound.MUSIC -> stringResource(Res.string.focus_settings_sound_music)
     FocusSound.TICK_TOCK -> stringResource(Res.string.focus_settings_sound_tick_tock)
     FocusSound.WHITE_NOISE -> stringResource(Res.string.focus_settings_sound_white_noise)
