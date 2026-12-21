@@ -481,11 +481,16 @@
     <string name="focus_settings_block_notifications_desc">फ़ोकस सत्र चलने के दौरान गैर-प्राथमिक अलर्ट शांत करें।</string>
     <string name="focus_settings_keep_in_focus_desc">सत्रों के दौरान फ़ोकस अनुस्मारक उपलब्ध रखें।</string>
     <string name="focus_settings_sound">फ़ोकस ध्वनि</string>
-    <string name="focus_settings_sound_desc">फ़ोकस के दौरान शांत ध्वनि चलाएँ।</string>
+    <string name="focus_settings_sound_desc">फ़ोकस के दौरान शांत ध्वनि या हल्का कंपन चलाएँ।</string>
     <string name="focus_settings_sound_dialog_title">फ़ोकस ध्वनि चुनें</string>
     <string name="focus_settings_sound_forest">फ़ॉरेस्ट</string>
     <string name="focus_settings_sound_rain">बारिश</string>
     <string name="focus_settings_sound_ocean">समुद्र</string>
+    <string name="focus_settings_sound_music">संगीत</string>
+    <string name="focus_settings_sound_tick_tock">टिक-टॉक</string>
+    <string name="focus_settings_sound_white_noise">व्हाइट नॉइज़</string>
+    <string name="focus_settings_sound_vibration">कंपन</string>
+    <string name="focus_settings_sound_vibration_note">फ़ोकस के दौरान हर मिनट हल्का कंपन होता है।</string>
     <string name="focus_settings_sound_none">कोई नहीं</string>
     <string name="focus_settings_sound_volume">वॉल्यूम</string>
     <string name="focus_settings_sound_media_note">डिवाइस का मीडिया वॉल्यूम लागू होता है।</string>

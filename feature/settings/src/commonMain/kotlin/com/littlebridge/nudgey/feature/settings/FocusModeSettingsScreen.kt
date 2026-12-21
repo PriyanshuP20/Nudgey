@@ -453,7 +453,7 @@ private fun FocusSoundSection(
                 SettingsChevron()
             },
         )
-        if (sound != FocusSound.NONE) {
+        if (sound.hasAudioTrack) {
             SettingsDivider(startPadding = 70.dp)
             Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -484,6 +484,17 @@ private fun FocusSoundSection(
                     color = nudgeySemanticColors().textMuted,
                 )
             }
+        } else if (sound == FocusSound.VIBRATION) {
+            SettingsDivider(startPadding = 70.dp)
+            Text(
+                text = stringResource(Res.string.focus_settings_sound_vibration_note),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("focus_sound_vibration_note")
+                    .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
+                style = MaterialTheme.typography.bodySmall,
+                color = nudgeySemanticColors().textMuted,
+            )
         }
     }
     if (showDialog) {
@@ -494,6 +505,11 @@ private fun FocusSoundSection(
             FocusSound.entries.forEach { option ->
                 FocusSoundOptionRow(
                     label = focusSoundLabel(option),
+                    subtitle = if (option == FocusSound.VIBRATION) {
+                        stringResource(Res.string.focus_settings_sound_vibration_note)
+                    } else {
+                        null
+                    },
                     selected = option == sound,
                     modifier = Modifier.testTag("focus_sound_${option.name.lowercase()}"),
                     onClick = {
@@ -509,6 +525,7 @@ private fun FocusSoundSection(
 @Composable
 private fun FocusSoundOptionRow(
     label: String,
+    subtitle: String? = null,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -523,12 +540,21 @@ private fun FocusSoundOptionRow(
             .padding(horizontal = NudgeySpacing.Medium, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-            color = nudgeySemanticColors().text,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = nudgeySemanticColors().text,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    modifier = Modifier.padding(top = 1.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = nudgeySemanticColors().textMuted,
+                )
+            }
+        }
         if (selected) {
             Icon(
                 imageVector = Icons.Filled.Check,
@@ -545,6 +571,10 @@ private fun focusSoundLabel(sound: FocusSound): String = when (sound) {
     FocusSound.FOREST -> stringResource(Res.string.focus_settings_sound_forest)
     FocusSound.RAIN -> stringResource(Res.string.focus_settings_sound_rain)
     FocusSound.OCEAN -> stringResource(Res.string.focus_settings_sound_ocean)
+    FocusSound.MUSIC -> stringResource(Res.string.focus_settings_sound_music)
+    FocusSound.TICK_TOCK -> stringResource(Res.string.focus_settings_sound_tick_tock)
+    FocusSound.WHITE_NOISE -> stringResource(Res.string.focus_settings_sound_white_noise)
+    FocusSound.VIBRATION -> stringResource(Res.string.focus_settings_sound_vibration)
     FocusSound.NONE -> stringResource(Res.string.focus_settings_sound_none)
 }
 

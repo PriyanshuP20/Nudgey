@@ -481,11 +481,16 @@
     <string name="focus_settings_block_notifications_desc">Silencia las alertas no prioritarias mientras corre una sesión de enfoque.</string>
     <string name="focus_settings_keep_in_focus_desc">Mantén un recordatorio de enfoque disponible durante las sesiones.</string>
     <string name="focus_settings_sound">Sonido de enfoque</string>
-    <string name="focus_settings_sound_desc">Reproduce un sonido relajante durante el enfoque.</string>
+    <string name="focus_settings_sound_desc">Reproduce un sonido calmante o una vibración suave durante el enfoque.</string>
     <string name="focus_settings_sound_dialog_title">Elige un sonido de enfoque</string>
     <string name="focus_settings_sound_forest">Bosque</string>
     <string name="focus_settings_sound_rain">Lluvia</string>
     <string name="focus_settings_sound_ocean">Océano</string>
+    <string name="focus_settings_sound_music">Música</string>
+    <string name="focus_settings_sound_tick_tock">Tic tac</string>
+    <string name="focus_settings_sound_white_noise">Ruido blanco</string>
+    <string name="focus_settings_sound_vibration">Vibración</string>
+    <string name="focus_settings_sound_vibration_note">Vibra suavemente una vez por minuto durante el enfoque.</string>
     <string name="focus_settings_sound_none">Ninguno</string>
     <string name="focus_settings_sound_volume">Volumen</string>
     <string name="focus_settings_sound_media_note">Usa el volumen multimedia del dispositivo.</string>

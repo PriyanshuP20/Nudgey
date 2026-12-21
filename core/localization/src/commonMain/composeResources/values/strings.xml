@@ -546,11 +546,16 @@
     <string name="focus_settings_block_notifications_desc">Silence non-priority alerts while a focus session runs.</string>
     <string name="focus_settings_keep_in_focus_desc">Keep an ongoing focus reminder available during sessions.</string>
     <string name="focus_settings_sound">Focus sound</string>
-    <string name="focus_settings_sound_desc">Play calming sound during focus.</string>
+    <string name="focus_settings_sound_desc">Play calming sound or gentle vibration during focus.</string>
     <string name="focus_settings_sound_dialog_title">Choose a focus sound</string>
     <string name="focus_settings_sound_forest">Forest</string>
     <string name="focus_settings_sound_rain">Rain</string>
     <string name="focus_settings_sound_ocean">Ocean</string>
+    <string name="focus_settings_sound_music">Music</string>
+    <string name="focus_settings_sound_tick_tock">Tick tock</string>
+    <string name="focus_settings_sound_white_noise">White noise</string>
+    <string name="focus_settings_sound_vibration">Vibration</string>
+    <string name="focus_settings_sound_vibration_note">Vibrates gently once a minute during focus.</string>
     <string name="focus_settings_sound_none">None</string>
     <string name="focus_settings_sound_volume">Volume</string>
     <string name="focus_settings_sound_media_note">Uses your device media volume.</string>

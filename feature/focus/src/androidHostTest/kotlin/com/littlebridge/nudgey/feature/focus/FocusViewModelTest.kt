@@ -13,6 +13,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
@@ -43,6 +44,34 @@ class FocusViewModelTest {
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `vibration focus cue starts the reminder service even with zero audio volume`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val system = FakeSystem()
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = FakePreferences(
+                focusSound = FocusSound.VIBRATION,
+                focusSoundVolume = 0,
+            ),
+            system = system,
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+
+        runCurrent()
+        viewModel.startFocus()
+        runCurrent()
+
+        assertTrue(system.reminderStarts > 0)
+        viewModel.viewModelScope.cancel()
     }
 
     @Test
@@ -358,11 +387,15 @@ class FocusViewModelTest {
     private class FakePreferences(
         private val blockNotifications: Boolean = false,
         private val autoStartBreak: Boolean = false,
+        private val focusSound: FocusSound = FocusSound.FOREST,
+        private val focusSoundVolume: Int = FocusPreferences.DEFAULT_FOCUS_SOUND_VOLUME,
     ) : FocusPreferencesRepository {
         override suspend fun load() = FocusPreferences(
             defaultDurationMinutes = 25,
             autoStartBreak = autoStartBreak,
             blockNotifications = blockNotifications,
+            focusSound = focusSound,
+            focusSoundVolume = focusSoundVolume,
         )
         override suspend fun save(preferences: FocusPreferences) = Unit
         override suspend fun applyRemote(preferences: FocusPreferences) = Unit
@@ -374,6 +407,7 @@ class FocusViewModelTest {
         var breakRemindersScheduled = 0
         var completionNotifications = 0
         var silenceCalls = 0
+        var reminderStarts = 0
 
         override fun notificationsPermissionGranted(): Boolean = true
         override fun canSilenceNotifications(): Boolean = true
@@ -385,7 +419,10 @@ class FocusViewModelTest {
         override fun restoreNotificationSilencing() = Unit
         override fun openNotificationSilenceSettings() = Unit
         override fun openNotificationSettings() = Unit
-        override fun startFocusReminder(): Boolean = true
+        override fun startFocusReminder(): Boolean {
+            reminderStarts += 1
+            return true
+        }
         override fun stopFocusReminder() = Unit
         override fun scheduleBreakReminder(
             minutes: Int,

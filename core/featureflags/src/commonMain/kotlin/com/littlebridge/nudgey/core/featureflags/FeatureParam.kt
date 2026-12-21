@@ -209,7 +209,10 @@ object FeatureParams {
         "config.focus.autoStartBreak", true, "Start a break after a focus session",
     )
     val FOCUS_SOUND = EnumParam(
-        "config.focus.sound", "forest", setOf("forest", "ocean", "none"), "Default focus sound",
+        "config.focus.sound",
+        "forest",
+        setOf("forest", "rain", "ocean", "music", "tick_tock", "white_noise", "vibration", "none"),
+        "Default focus sound",
     )
     val FOCUS_VOLUME = IntParam(
         "config.focus.volume", 55, 0, 100, "Default focus sound volume (%)",

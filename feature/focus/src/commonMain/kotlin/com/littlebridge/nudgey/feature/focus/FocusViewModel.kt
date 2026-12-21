@@ -727,11 +727,13 @@ class FocusViewModel(
     private suspend fun syncReminderService() {
         val active = sessionManager.active.value
         val preferences = runCatching { preferences.load() }.getOrNull()
-        val soundEnabled = preferences != null &&
-            preferences.focusSound != FocusSound.NONE &&
-            preferences.focusSoundVolume > 0
+        val cueEnabled = preferences != null &&
+            when (preferences.focusSound) {
+                FocusSound.VIBRATION -> true
+                else -> preferences.focusSound.hasAudioTrack && preferences.focusSoundVolume > 0
+            }
         val shouldRun = active != null &&
-            (keepRequested || blockNotificationsEnabled || soundEnabled)
+            (keepRequested || blockNotificationsEnabled || cueEnabled)
         runCatching {
             if (shouldRun) {
                 system.startFocusReminder()

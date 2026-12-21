@@ -42,7 +42,15 @@ enum class FocusSound {
     FOREST,
     RAIN,
     OCEAN,
-    NONE,
+    MUSIC,
+    TICK_TOCK,
+    WHITE_NOISE,
+    VIBRATION,
+    NONE;
+
+    /** Audible options loop through SoundscapePlayer; Vibration is haptic-only. */
+    val hasAudioTrack: Boolean
+        get() = this != NONE && this != VIBRATION
 }
 
 /** One-tap focus rhythms. CUSTOM keeps the user's current duration/break. */

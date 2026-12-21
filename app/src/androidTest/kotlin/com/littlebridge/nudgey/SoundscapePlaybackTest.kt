@@ -20,6 +20,42 @@ class SoundscapePlaybackTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
+    fun musicTickTockAndWhiteNoiseReachMediaPlayback() {
+        listOf(FocusSound.MUSIC, FocusSound.TICK_TOCK, FocusSound.WHITE_NOISE).forEach { sound ->
+            val player = SoundscapePlayer(context)
+            try {
+                player.update(sound, 0.05f)
+                assertTrue(
+                    "$sound resource never reached a started MediaPlayer",
+                    waitUntil(5_000) { hasStartedMediaPlayer() },
+                )
+                player.stop()
+                assertTrue(
+                    "$sound MediaPlayer did not stop",
+                    waitUntil(5_000) { !hasStartedMediaPlayer() },
+                )
+            } finally {
+                player.release()
+            }
+        }
+    }
+
+    @Test
+    fun vibrationCueDoesNotStartAudioPlayback() {
+        val player = SoundscapePlayer(context)
+        try {
+            player.update(FocusSound.VIBRATION, 0.5f)
+            SystemClock.sleep(600)
+            assertTrue(
+                "Vibration cue must stay haptic-only",
+                !hasStartedMediaPlayer(),
+            )
+        } finally {
+            player.release()
+        }
+    }
+
+    @Test
     fun oceanSoundscapeStartsAndStopsMediaPlayback() {
         val player = SoundscapePlayer(context)
         try {
