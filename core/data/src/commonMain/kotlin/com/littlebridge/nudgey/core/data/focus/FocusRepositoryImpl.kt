@@ -32,6 +32,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
+/** How long a finished session may wait to be acknowledged on-screen. */
+internal const val PENDING_COMPLETION_WINDOW_MILLIS = 24L * 60L * 60L * 1000L
+
+/**
+ * Oldest completion timestamp that may still count as a pending "finished
+ * just now" screen. Older rows are history, never a fresh completion.
+ */
+internal fun pendingCompletionCutoff(nowEpochMillis: Long?): Long =
+    nowEpochMillis?.minus(PENDING_COMPLETION_WINDOW_MILLIS) ?: Long.MIN_VALUE
+
 class FocusRepositoryImpl(
     private val database: FocusDatabase,
     private val dispatchers: AppDispatchers,
@@ -146,7 +156,10 @@ class FocusRepositoryImpl(
 
     override suspend fun latestUnacknowledgedCompletion(): CompletedFocusSession? =
         withContext(dispatchers.io) {
-            database.focusQueries.selectLatestUnacknowledged { id, durationMs, startedAt, completedAt, epochDay, _ ->
+            // Only a recent completion can be a pending "finished just now"
+            // screen. Anything older must never replay as a fresh success.
+            val minCompletedAt = pendingCompletionCutoff(clock?.epochMillis())
+            database.focusQueries.selectLatestUnacknowledged(minCompletedAt) { id, durationMs, startedAt, completedAt, epochDay, _ ->
                 CompletedFocusSession(
                     id = id,
                     durationMillis = durationMs,
