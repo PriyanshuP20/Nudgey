@@ -131,7 +131,6 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
-import com.littlebridge.nudgey.core.designsystem.component.emberlands.drawEmberlandsSigil
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStateEntrance
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -2047,10 +2046,19 @@ private fun SettingsThemeDialog(
             }
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        val previewChoice = pagerChoices[previewPage.coerceIn(pagerChoices.indices)]
+        val alreadyApplied = previewChoice == selected
         SettingsDialogAction(
-            label = stringResource(Res.string.settings_homeland_apply),
+            label = stringResource(
+                if (alreadyApplied) Res.string.settings_homeland_done
+                else Res.string.settings_homeland_apply,
+            ),
             onClick = {
-                pending = pagerChoices[previewPage.coerceIn(pagerChoices.indices)]
+                if (alreadyApplied) {
+                    onDismiss()
+                } else {
+                    pending = previewChoice
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -2314,6 +2322,26 @@ private fun HomelandPagePreview(
                 maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (applied) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(palette.accent.copy(alpha = 0.16f))
+                        .border(
+                            1.dp,
+                            palette.accent.copy(alpha = 0.42f),
+                            RoundedCornerShape(50),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.settings_homeland_applied),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.accentInk,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
@@ -2342,70 +2370,69 @@ private fun ThemeMiniPreview(
                 size = size,
             )
         }
-        val cardWidth = w * 0.56f
-        val cardHeight = h * 0.60f
+        // A single floating mini home card: no logo or timer/sun glyph, just
+        // the theme's glass, typography skeleton and one accented action.
+        val cardLeft = w * 0.14f
+        val cardTop = h * 0.15f
+        val cardWidth = w * 0.72f
+        val cardHeight = h * 0.70f
+        val corner = CornerRadius(9.dp.toPx())
         drawRoundRect(
-            color = palette.glassTintTop.copy(alpha = 0.82f),
-            topLeft = Offset(0f, h * 0.12f),
+            color = palette.glassTintTop.copy(alpha = 0.86f),
+            topLeft = Offset(cardLeft, cardTop),
             size = Size(cardWidth, cardHeight),
-            cornerRadius = CornerRadius(6.dp.toPx()),
+            cornerRadius = corner,
         )
-        drawCircle(
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    palette.glassSheen.copy(alpha = 0.55f),
+                    Color.Transparent,
+                ),
+                startY = cardTop,
+                endY = cardTop + cardHeight * 0.62f,
+            ),
+            topLeft = Offset(cardLeft, cardTop),
+            size = Size(cardWidth, cardHeight),
+            cornerRadius = corner,
+        )
+        drawRoundRect(
+            color = palette.glassBorderTop.copy(alpha = 0.50f),
+            topLeft = Offset(cardLeft, cardTop),
+            size = Size(cardWidth, cardHeight),
+            cornerRadius = corner,
+            style = Stroke(width = 1.dp.toPx()),
+        )
+        val inset = cardWidth * 0.12f
+        drawRoundRect(
+            color = palette.textHigh.copy(alpha = 0.86f),
+            topLeft = Offset(cardLeft + inset, cardTop + cardHeight * 0.22f),
+            size = Size(cardWidth * 0.54f, 4.dp.toPx()),
+            cornerRadius = CornerRadius(2.dp.toPx()),
+        )
+        drawRoundRect(
+            color = palette.textMid.copy(alpha = 0.58f),
+            topLeft = Offset(cardLeft + inset, cardTop + cardHeight * 0.36f),
+            size = Size(cardWidth * 0.36f, 2.5.dp.toPx()),
+            cornerRadius = CornerRadius(1.25.dp.toPx()),
+        )
+        drawRoundRect(
             color = palette.accent,
-            radius = h * 0.10f,
-            center = Offset(w * 0.10f, h * 0.31f),
-            style = Stroke(width = 2.dp.toPx()),
+            topLeft = Offset(cardLeft + inset, cardTop + cardHeight * 0.56f),
+            size = Size(cardWidth * 0.44f, 6.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx()),
         )
-        drawRoundRect(
-            color = palette.textHigh.copy(alpha = 0.82f),
-            topLeft = Offset(w * 0.20f, h * 0.22f),
-            size = Size(w * 0.25f, 3.dp.toPx()),
-            cornerRadius = CornerRadius(1.5.dp.toPx()),
-        )
-        drawRoundRect(
-            color = palette.textMid.copy(alpha = 0.55f),
-            topLeft = Offset(w * 0.20f, h * 0.33f),
-            size = Size(w * 0.18f, 2.dp.toPx()),
-            cornerRadius = CornerRadius(1.dp.toPx()),
-        )
-        drawRoundRect(
-            color = palette.accent,
-            topLeft = Offset(w * 0.08f, h * 0.52f),
-            size = Size(w * 0.24f, 5.dp.toPx()),
-            cornerRadius = CornerRadius(2.5.dp.toPx()),
-        )
-        if (themeId.isFire) {
-            // Ember tile uses the Emberlands crest, not a generic flame glyph.
-            drawEmberlandsSigil(
-                center = Offset(w * 0.79f, h * 0.41f),
-                radius = h * 0.26f,
-                palette = palette,
-            )
-        } else {
-            val timerCenter = Offset(w * 0.79f, h * 0.40f)
-            val timerRadius = h * 0.22f
-            drawCircle(
-                color = palette.glassBorderTop.copy(alpha = 0.35f),
-                radius = timerRadius,
-                center = timerCenter,
-                style = Stroke(width = 3.dp.toPx()),
-            )
-            drawArc(
-                color = palette.accentSecondary,
-                startAngle = -90f,
-                sweepAngle = 235f,
-                useCenter = false,
-                topLeft = Offset(timerCenter.x - timerRadius, timerCenter.y - timerRadius),
-                size = Size(timerRadius * 2f, timerRadius * 2f),
-                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
-            )
-        }
-        val barBase = h * 0.86f
-        listOf(0.55f, 0.82f, 0.68f).forEachIndexed { index, height ->
+        // Three small growth bars echo the weekly seeds without extra glyphs.
+        val barBase = cardTop + cardHeight * 0.72f
+        listOf(0.45f, 0.72f, 0.58f).forEachIndexed { index, heightRatio ->
+            val barHeight = cardHeight * 0.18f * heightRatio
             drawRoundRect(
-                color = if (index == 1) palette.accent else palette.accentTertiary.copy(alpha = 0.55f),
-                topLeft = Offset(w * (0.62f + index * 0.11f), barBase - h * 0.16f * height),
-                size = Size(w * 0.07f, h * 0.16f * height),
+                color = if (index == 1) palette.accent else palette.accentTertiary.copy(alpha = 0.52f),
+                topLeft = Offset(
+                    cardLeft + cardWidth * (0.66f + index * 0.085f),
+                    barBase - barHeight,
+                ),
+                size = Size(cardWidth * 0.055f, barHeight),
                 cornerRadius = CornerRadius(2.dp.toPx()),
             )
         }

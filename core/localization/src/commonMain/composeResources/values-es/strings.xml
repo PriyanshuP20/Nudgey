@@ -399,6 +399,8 @@
     <string name="settings_app_icon_updated">Icono de la app actualizado. El lanzador puede tardar un momento en actualizarse.</string>
     <string name="settings_app_icon_failed">No se pudo cambiar el icono de la app. Inténtalo de nuevo.</string>
     <string name="settings_homeland_apply">Aplicar</string>
+    <string name="settings_homeland_applied">Aplicado</string>
+    <string name="settings_homeland_done">Listo</string>
     <string name="settings_homeland_hint">Elige un mundo o desliza para verlo y luego toca Aplicar.</string>
     <string name="settings_homeland_current">Mundo actual</string>
     <string name="settings_accessibility_subtitle">Reducir movimiento, modo calma y háptica</string>

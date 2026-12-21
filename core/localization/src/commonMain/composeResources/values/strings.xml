@@ -450,6 +450,8 @@
     <string name="settings_app_icon_updated">App icon updated. Your launcher may take a moment to refresh.</string>
     <string name="settings_app_icon_failed">Couldn't change the app icon. Try again.</string>
     <string name="settings_homeland_apply">Apply</string>
+    <string name="settings_homeland_applied">Applied</string>
+    <string name="settings_homeland_done">Done</string>
     <string name="settings_homeland_hint">Pick a world or swipe to preview, then tap Apply.</string>
     <string name="settings_homeland_current">Current homeland</string>
     <string name="settings_accessibility_subtitle">Reduce motion, calm mode and haptics</string>
