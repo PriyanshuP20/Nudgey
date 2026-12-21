@@ -36,6 +36,13 @@ import com.littlebridge.nudgey.localization.theme_fire_reset_body
 import com.littlebridge.nudgey.localization.theme_fire_reset_title
 import com.littlebridge.nudgey.localization.theme_fire_settings_tune
 import com.littlebridge.nudgey.localization.theme_fire_streak_desc
+import com.littlebridge.nudgey.localization.theme_forest_report_share_body
+import com.littlebridge.nudgey.localization.theme_forest_report_stage
+import com.littlebridge.nudgey.localization.theme_forest_report_subtitle
+import com.littlebridge.nudgey.localization.theme_forest_report_title
+import com.littlebridge.nudgey.localization.theme_forest_reset_action
+import com.littlebridge.nudgey.localization.theme_forest_reset_body
+import com.littlebridge.nudgey.localization.theme_forest_reset_title
 import com.littlebridge.nudgey.localization.theme_light_ambient_desc
 import com.littlebridge.nudgey.localization.theme_light_break_body
 import com.littlebridge.nudgey.localization.theme_light_break_eyebrow
@@ -43,6 +50,13 @@ import com.littlebridge.nudgey.localization.theme_light_break_title_long
 import com.littlebridge.nudgey.localization.theme_light_break_title_short
 import com.littlebridge.nudgey.localization.theme_light_focus_journey_body
 import com.littlebridge.nudgey.localization.theme_light_focus_journey_title
+import com.littlebridge.nudgey.localization.theme_neutral_report_share_body
+import com.littlebridge.nudgey.localization.theme_neutral_report_stage
+import com.littlebridge.nudgey.localization.theme_neutral_report_subtitle
+import com.littlebridge.nudgey.localization.theme_neutral_report_title
+import com.littlebridge.nudgey.localization.theme_neutral_reset_action
+import com.littlebridge.nudgey.localization.theme_neutral_reset_body
+import com.littlebridge.nudgey.localization.theme_neutral_reset_title
 import com.littlebridge.nudgey.localization.theme_ocean_ambient_desc
 import com.littlebridge.nudgey.localization.theme_ocean_break_body
 import com.littlebridge.nudgey.localization.theme_ocean_break_eyebrow
@@ -93,15 +107,15 @@ internal val FOREST_COPY = NudgeyThemeCopy(
     completionGrowthLine = Res.string.activity_growth_line,
     settingsTuneTitle = Res.string.settings_tune_title,
     streakCalendarDescription = Res.string.progress_streak_calendar_desc,
-    reportTitle = Res.string.progress_report_title,
-    reportSubtitle = Res.string.progress_report_subtitle,
-    reportStageLabel = Res.string.progress_report_reef,
-    reportShareBody = Res.string.progress_report_share_body,
+    reportTitle = Res.string.theme_forest_report_title,
+    reportSubtitle = Res.string.theme_forest_report_subtitle,
+    reportStageLabel = Res.string.theme_forest_report_stage,
+    reportShareBody = Res.string.theme_forest_report_share_body,
     moodLowTitle = Res.string.progress_insight_mood_low_title,
     moodHighTitle = Res.string.progress_insight_mood_high_title,
-    resetTitle = Res.string.tide_reset_title,
-    resetBody = Res.string.tide_reset_body,
-    resetAction = Res.string.tide_reset_action,
+    resetTitle = Res.string.theme_forest_reset_title,
+    resetBody = Res.string.theme_forest_reset_body,
+    resetAction = Res.string.theme_forest_reset_action,
 )
 
 internal val FIRE_COPY = NudgeyThemeCopy(
@@ -160,13 +174,13 @@ internal val NEUTRAL_COPY = NudgeyThemeCopy(
     completionGrowthLine = Res.string.activity_growth_line,
     settingsTuneTitle = Res.string.settings_tune_title,
     streakCalendarDescription = Res.string.progress_streak_calendar_desc,
-    reportTitle = Res.string.progress_report_title,
-    reportSubtitle = Res.string.progress_report_subtitle,
-    reportStageLabel = Res.string.progress_report_reef,
-    reportShareBody = Res.string.progress_report_share_body,
+    reportTitle = Res.string.theme_neutral_report_title,
+    reportSubtitle = Res.string.theme_neutral_report_subtitle,
+    reportStageLabel = Res.string.theme_neutral_report_stage,
+    reportShareBody = Res.string.theme_neutral_report_share_body,
     moodLowTitle = Res.string.progress_insight_mood_low_title,
     moodHighTitle = Res.string.progress_insight_mood_high_title,
-    resetTitle = Res.string.tide_reset_title,
-    resetBody = Res.string.tide_reset_body,
-    resetAction = Res.string.tide_reset_action,
+    resetTitle = Res.string.theme_neutral_reset_title,
+    resetBody = Res.string.theme_neutral_reset_body,
+    resetAction = Res.string.theme_neutral_reset_action,
 )
