@@ -420,59 +420,31 @@ private fun HomeIntro(
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
-    // Decorative only: drop the spirit when display text is scaled up so the
-    // headline always keeps its full width.
     val showEmberCompanion = theme.id.isFire && LocalDensity.current.fontScale <= 1.3f
-    Column(modifier = modifier.fillMaxWidth()) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = dateLabel,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelMedium,
             color = palette.textMid,
             letterSpacing = 1.2.sp,
         )
-        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        Text(
-            text = stringResource(Res.string.home_headline_top),
-            style = MaterialTheme.typography.displayMedium,
-            color = palette.textHigh,
-        )
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = stringResource(Res.string.home_headline_for) + " ",
-                style = MaterialTheme.typography.displayMedium,
-                color = palette.textHigh,
-            )
-            Text(
-                text = stringResource(Res.string.home_headline_life),
-                style = MaterialTheme.typography.displayMedium,
-                color = palette.accent,
-            )
-            LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            if (showEmberCompanion) {
-                // In-flow companion: it never covers the headline or the
-                // controls, and EmberSpirit only consumes taps inside its own
-                // 78.dp box so the page keeps scrolling normally.
-                Spacer(modifier = Modifier.weight(1f))
-                Box(
-                    modifier = Modifier
-                        .padding(start = NudgeySpacing.Small)
-                        .testTag("home_emberlands_companion"),
-                    contentAlignment = Alignment.BottomEnd,
-                ) {
-                    EmberSpirit(
-                        variant = homeEmberSpiritVariant(totalFocusSessions),
-                        size = 78.dp,
-                    )
-                }
+        if (showEmberCompanion) {
+            Box(
+                modifier = Modifier.testTag("home_emberlands_companion"),
+                contentAlignment = Alignment.Center,
+            ) {
+                EmberSpirit(
+                    variant = homeEmberSpiritVariant(totalFocusSessions),
+                    size = 54.dp,
+                )
             }
+            Spacer(modifier = Modifier.width(4.dp))
         }
-        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        Text(
-            text = stringResource(Res.string.home_subtitle),
-            modifier = Modifier.widthIn(max = NudgeyReadingMaxWidth),
-            style = MaterialTheme.typography.bodyLarge,
-            color = palette.textMid,
-        )
+        LeafAccent()
     }
 }
 
