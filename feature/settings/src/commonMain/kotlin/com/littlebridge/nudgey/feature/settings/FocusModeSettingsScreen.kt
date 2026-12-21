@@ -31,8 +31,9 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
-import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.MusicNote
@@ -73,6 +74,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -111,6 +114,11 @@ fun FocusModeSettingsScreen(
     val customIntervalTitle = stringResource(Res.string.focus_settings_custom_interval_title)
     val minutesUnitFor: (Int) -> String = { minutesUnit }
     var customEditor by remember { mutableStateOf<CustomEditor?>(null) }
+    var permissionDialog by remember { mutableStateOf<FocusSettingsPermission?>(null) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshPermissionState()
+    }
 
     SettingsPage(modifier = modifier) {
         FocusSettingsHero(onBack = onBack)
@@ -257,6 +265,55 @@ fun FocusModeSettingsScreen(
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             GlassSection {
                 SettingsToggleRow(
+                    title = stringResource(Res.string.focus_block_notifications),
+                    subtitle = stringResource(Res.string.focus_settings_block_notifications_desc),
+                    checked = state.blockNotifications,
+                    onCheckedChange = { enabled ->
+                        if (enabled && !state.silenceAccessGranted) {
+                            permissionDialog = FocusSettingsPermission.Silence
+                        } else {
+                            viewModel.setBlockNotifications(enabled)
+                        }
+                    },
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.NotificationsActive,
+                            tint = nudgeySemanticColors().lime,
+                            container = palette.accent.copy(alpha = 0.14f),
+                            size = 40.dp,
+                            iconSize = 20.dp,
+                        )
+                    },
+                    modifier = Modifier.testTag("focus_settings_block_notifications"),
+                )
+                SettingsDivider(startPadding = 70.dp)
+                SettingsToggleRow(
+                    title = stringResource(Res.string.focus_keep_in_focus),
+                    subtitle = stringResource(Res.string.focus_settings_keep_in_focus_desc),
+                    checked = state.keepMeInFocus,
+                    onCheckedChange = { enabled ->
+                        if (enabled && !state.notificationsPermissionGranted) {
+                            permissionDialog = FocusSettingsPermission.Notifications
+                        } else {
+                            viewModel.setKeepMeInFocus(enabled)
+                        }
+                    },
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.CenterFocusStrong,
+                            tint = nudgeySemanticColors().gold,
+                            container = palette.accent.copy(alpha = 0.14f),
+                            size = 40.dp,
+                            iconSize = 20.dp,
+                        )
+                    },
+                    modifier = Modifier.testTag("focus_settings_keep_in_focus"),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+            GlassSection {
+                SettingsToggleRow(
                     title = stringResource(Res.string.focus_settings_auto_break),
                     subtitle = stringResource(Res.string.focus_settings_auto_break_desc),
                     checked = state.autoStartBreak,
@@ -265,22 +322,6 @@ fun FocusModeSettingsScreen(
                         SettingsIconTile(
                             icon = Icons.Outlined.LocalCafe,
                             tint = nudgeySemanticColors().lime,
-                            container = palette.accent.copy(alpha = 0.14f),
-                            size = 40.dp,
-                            iconSize = 20.dp,
-                        )
-                    },
-                )
-                SettingsDivider(startPadding = 70.dp)
-                SettingsToggleRow(
-                    title = stringResource(Res.string.focus_settings_quotes),
-                    subtitle = stringResource(Res.string.focus_settings_quotes_desc),
-                    checked = state.showMotivationalQuotes,
-                    onCheckedChange = viewModel::setShowMotivationalQuotes,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.FormatQuote,
-                            tint = nudgeySemanticColors().gold,
                             container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
                             iconSize = 20.dp,
@@ -339,7 +380,45 @@ fun FocusModeSettingsScreen(
         )
     }
 
+    permissionDialog?.let { prompt ->
+        val titleRes = when (prompt) {
+            FocusSettingsPermission.Silence -> Res.string.focus_silence_permission_title
+            FocusSettingsPermission.Notifications -> Res.string.focus_notifications_permission_title
+        }
+        val bodyRes = when (prompt) {
+            FocusSettingsPermission.Silence -> Res.string.focus_silence_permission_body
+            FocusSettingsPermission.Notifications -> Res.string.focus_notifications_permission_body
+        }
+        NudgeySettingsDialog(
+            title = stringResource(titleRes),
+            onDismiss = { permissionDialog = null },
+        ) {
+            SettingsDialogBody(stringResource(bodyRes))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            SettingsDialogAction(
+                label = stringResource(Res.string.focus_open_settings),
+                onClick = {
+                    when (prompt) {
+                        FocusSettingsPermission.Silence -> viewModel.openNotificationSilenceSettings()
+                        FocusSettingsPermission.Notifications -> viewModel.openNotificationSettings()
+                    }
+                    permissionDialog = null
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            SettingsDialogAction(
+                label = stringResource(Res.string.focus_not_now),
+                onClick = { permissionDialog = null },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+        }
+    }
+
 }
+
+private enum class FocusSettingsPermission { Silence, Notifications }
 
 @Composable
 private fun FocusSoundSection(

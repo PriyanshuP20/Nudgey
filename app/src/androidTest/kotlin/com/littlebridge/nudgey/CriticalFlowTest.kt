@@ -19,7 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.today_focus_minutes
 import kotlinx.coroutines.runBlocking

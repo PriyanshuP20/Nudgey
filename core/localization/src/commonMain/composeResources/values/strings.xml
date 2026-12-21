@@ -540,6 +540,8 @@
     <string name="focus_settings_increase">Increase</string>
     <string name="focus_settings_auto_break">Auto start break</string>
     <string name="focus_settings_auto_break_desc">Start break automatically when session ends.</string>
+    <string name="focus_settings_block_notifications_desc">Silence non-priority alerts while a focus session runs.</string>
+    <string name="focus_settings_keep_in_focus_desc">Keep an ongoing focus reminder available during sessions.</string>
     <string name="focus_settings_sound">Focus sound</string>
     <string name="focus_settings_sound_desc">Play calming sound during focus.</string>
     <string name="focus_settings_sound_dialog_title">Choose a focus sound</string>

@@ -19,7 +19,7 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepos
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import androidx.lifecycle.viewModelScope
 import kotlin.test.AfterTest
 import kotlin.test.Test

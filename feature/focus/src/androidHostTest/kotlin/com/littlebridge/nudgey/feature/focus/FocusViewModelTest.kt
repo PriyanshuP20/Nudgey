@@ -18,7 +18,7 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepos
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,6 +89,56 @@ class FocusViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("session"), repository.acknowledged)
+    }
+
+    @Test
+    fun `starting a session silences notifications when blockNotifications is on`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val system = FakeSystem()
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = FakePreferences(blockNotifications = true),
+            system = system,
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+
+        runCurrent()
+        viewModel.startFocus()
+        runCurrent()
+
+        assertEquals(1, system.silenceCalls)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `starting a session leaves notifications alone when blockNotifications is off`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val system = FakeSystem()
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = FakePreferences(blockNotifications = false),
+            system = system,
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+
+        runCurrent()
+        viewModel.startFocus()
+        runCurrent()
+
+        assertEquals(0, system.silenceCalls)
+        viewModel.viewModelScope.cancel()
     }
 
     @Test
@@ -230,8 +280,14 @@ class FocusViewModelTest {
         }
     }
 
-    private class FakePreferences : FocusPreferencesRepository {
-        override suspend fun load() = FocusPreferences(defaultDurationMinutes = 25, autoStartBreak = false)
+    private class FakePreferences(
+        private val blockNotifications: Boolean = false,
+    ) : FocusPreferencesRepository {
+        override suspend fun load() = FocusPreferences(
+            defaultDurationMinutes = 25,
+            autoStartBreak = false,
+            blockNotifications = blockNotifications,
+        )
         override suspend fun save(preferences: FocusPreferences) = Unit
         override suspend fun applyRemote(preferences: FocusPreferences) = Unit
         override suspend fun setDefaultDurationMinutes(minutes: Int) = Unit
@@ -241,11 +297,15 @@ class FocusViewModelTest {
     private class FakeSystem : FocusSystemController {
         var breakRemindersScheduled = 0
         var completionNotifications = 0
+        var silenceCalls = 0
 
         override fun notificationsPermissionGranted(): Boolean = true
         override fun canSilenceNotifications(): Boolean = true
         override fun isNotificationSilencingActive(): Boolean = false
-        override fun silenceNotifications(): Boolean = true
+        override fun silenceNotifications(): Boolean {
+            silenceCalls += 1
+            return true
+        }
         override fun restoreNotificationSilencing() = Unit
         override fun openNotificationSilenceSettings() = Unit
         override fun openNotificationSettings() = Unit

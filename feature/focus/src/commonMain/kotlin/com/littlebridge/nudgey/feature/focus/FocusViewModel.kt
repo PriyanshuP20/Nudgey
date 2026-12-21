@@ -23,7 +23,7 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepos
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusCompletion
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -62,6 +62,7 @@ class FocusViewModel(
     private var breakTickerJob: Job? = null
     private var initialized = false
     private var keepRequested = false
+    private var blockNotificationsEnabled = false
     private var collectingStartRequests = false
 
     /** A start request received while the completion glow is still running. */
@@ -192,100 +193,6 @@ class FocusViewModel(
         }
     }
 
-    fun toggleNotificationSilencing() {
-        val state = _uiState.value
-        if (state.notificationToggle == FocusToggleState.ENABLING) return
-        viewModelScope.launch {
-            refreshSystemStateInternal()
-            val latest = _uiState.value
-            when (latest.notificationToggle) {
-                FocusToggleState.ON -> {
-                    execute("restoreNotificationSilencing", error = FocusError.SYSTEM_FAILED) {
-                        system.restoreNotificationSilencing()
-                    }
-                    refreshSystemStateInternal()
-                    syncReminderService()
-                }
-                FocusToggleState.PERMISSION_REQUIRED -> {
-                    _uiState.update { it.copy(permissionDialog = FocusPermissionDialog.NOTIFICATION_SILENCE) }
-                }
-                FocusToggleState.ENABLING -> Unit
-                FocusToggleState.OFF -> {
-                    _uiState.update { it.copy(notificationToggle = FocusToggleState.ENABLING) }
-                    val enabled = execute("silenceNotifications") {
-                        system.silenceNotifications()
-                    }.getOrDefault(false)
-                    if (enabled) {
-                        _uiState.update { it.copy(notificationToggle = FocusToggleState.ON) }
-                        analytics.logEvent("focus_notifications_silenced")
-                    } else {
-                        _uiState.update { it.copy(error = FocusError.SYSTEM_FAILED) }
-                        refreshSystemStateInternal()
-                    }
-                    syncReminderService()
-                }
-            }
-        }
-    }
-
-    fun toggleKeepMeInFocus() {
-        val state = _uiState.value
-        if (state.keepMeInFocusToggle == FocusToggleState.ENABLING) return
-        viewModelScope.launch {
-            when (state.keepMeInFocusToggle) {
-                FocusToggleState.ON -> {
-                    keepRequested = false
-                    execute("setKeepMeInFocus(false)", error = FocusError.SYSTEM_FAILED) {
-                        preferences.setKeepMeInFocus(false)
-                    }
-                    execute("stopFocusReminder", error = FocusError.SYSTEM_FAILED) {
-                        system.stopFocusReminder()
-                    }
-                    syncReminderService()
-                    refreshSystemStateInternal()
-                }
-                FocusToggleState.PERMISSION_REQUIRED -> {
-                    _uiState.update { it.copy(permissionDialog = FocusPermissionDialog.NOTIFICATIONS) }
-                }
-                FocusToggleState.ENABLING -> Unit
-                FocusToggleState.OFF -> {
-                    _uiState.update { it.copy(keepMeInFocusToggle = FocusToggleState.ENABLING) }
-                    val started = execute("startFocusReminder") {
-                        system.startFocusReminder()
-                    }.getOrDefault(false)
-                    if (started) {
-                        keepRequested = true
-                        execute("setKeepMeInFocus(true)", error = FocusError.SYSTEM_FAILED) {
-                            preferences.setKeepMeInFocus(true)
-                        }
-                        analytics.logEvent("focus_reminder_enabled")
-                    } else {
-                        keepRequested = false
-                        execute("setKeepMeInFocus(false)", error = FocusError.SYSTEM_FAILED) {
-                            preferences.setKeepMeInFocus(false)
-                        }
-                        _stateError(FocusError.SYSTEM_FAILED)
-                    }
-                    refreshSystemStateInternal()
-                    syncReminderService()
-                }
-            }
-        }
-    }
-
-    fun dismissPermissionDialog() {
-        _uiState.update { it.copy(permissionDialog = null) }
-    }
-
-    fun openPermissionSettings() {
-        when (_uiState.value.permissionDialog) {
-            FocusPermissionDialog.NOTIFICATION_SILENCE -> system.openNotificationSilenceSettings()
-            FocusPermissionDialog.NOTIFICATIONS -> system.openNotificationSettings()
-            null -> Unit
-        }
-        _uiState.update { it.copy(permissionDialog = null) }
-    }
-
     fun refreshSystemState() {
         viewModelScope.launch { refreshSystemStateInternal() }
     }
@@ -379,6 +286,7 @@ class FocusViewModel(
             val prefs = preferences.load()
             val requestedDuration = startRequests.consumePendingDuration()
             keepRequested = prefs.keepMeInFocus
+            blockNotificationsEnabled = prefs.blockNotifications
             _uiState.update {
                 it.copy(
                     durationMinutes = requestedDuration ?: prefs.defaultDurationMinutes,
@@ -390,7 +298,6 @@ class FocusViewModel(
                             prefs.shortBreakMinutes,
                         )
                     },
-                    showMotivationalQuotes = prefs.showMotivationalQuotes,
                     autoStartBreak = prefs.autoStartBreak,
                     ambientAnimation = prefs.ambientAnimation,
                     screenStayAwake = prefs.screenStayAwake,
@@ -426,6 +333,7 @@ class FocusViewModel(
                     handleCompletion(completion)
                 } else {
                     applySession(active)
+                    applyBlockNotificationsIfNeeded()
                     loadReflection(active.id)
                     refreshSystemStateInternal()
                     startTicker()
@@ -518,7 +426,6 @@ class FocusViewModel(
                     reflectionTag = null,
                     error = null,
                     endSessionDialogVisible = false,
-                    permissionDialog = null,
                 )
             }
         }
@@ -537,7 +444,16 @@ class FocusViewModel(
         }.isSuccess
         if (!started) {
             _uiState.update { it.copy(phase = FocusPhase.ERROR, error = FocusError.START_FAILED) }
+        } else {
+            applyBlockNotificationsIfNeeded()
         }
+    }
+
+    private suspend fun applyBlockNotificationsIfNeeded() {
+        if (!blockNotificationsEnabled) return
+        if (!system.canSilenceNotifications()) return
+        if (system.isNotificationSilencingActive()) return
+        runCatching { system.silenceNotifications() }
     }
 
     private fun startTicker() {
@@ -606,8 +522,6 @@ class FocusViewModel(
                 progress = 1f,
                 completedSession = completion.session,
                 stats = completion.stats,
-                notificationToggle = FocusToggleState.OFF,
-                keepMeInFocusToggle = FocusToggleState.OFF,
                 error = null,
             )
         }
@@ -652,8 +566,6 @@ class FocusViewModel(
                 durationMinutes = (session.durationMillis / 60_000L).toInt(),
                 completedSession = session,
                 stats = stats,
-                notificationToggle = FocusToggleState.OFF,
-                keepMeInFocusToggle = FocusToggleState.OFF,
             )
         }
         keepRequested = false
@@ -802,30 +714,10 @@ class FocusViewModel(
 
     private suspend fun refreshSystemStateInternal() {
         val notificationsGranted = system.notificationsPermissionGranted()
-        val silenceGranted = system.canSilenceNotifications()
-        val silencingActive = system.isNotificationSilencingActive()
         if (!notificationsGranted && keepRequested) {
             keepRequested = false
             runCatching { preferences.setKeepMeInFocus(false) }
             runCatching { system.stopFocusReminder() }
-        }
-        _uiState.update {
-            val notificationToggle = when {
-                silencingActive -> FocusToggleState.ON
-                !silenceGranted -> FocusToggleState.PERMISSION_REQUIRED
-                else -> FocusToggleState.OFF
-            }
-            val keepToggle = when {
-                !notificationsGranted -> FocusToggleState.PERMISSION_REQUIRED
-                keepRequested && it.hasActiveSession -> FocusToggleState.ON
-                else -> FocusToggleState.OFF
-            }
-            it.copy(
-                notificationsPermissionGranted = notificationsGranted,
-                silenceAccessGranted = silenceGranted,
-                notificationToggle = notificationToggle,
-                keepMeInFocusToggle = keepToggle,
-            )
         }
     }
 
@@ -836,7 +728,7 @@ class FocusViewModel(
             preferences.focusSound != FocusSound.NONE &&
             preferences.focusSoundVolume > 0
         val shouldRun = active != null &&
-            (keepRequested || _uiState.value.notificationToggle == FocusToggleState.ON || soundEnabled)
+            (keepRequested || blockNotificationsEnabled || soundEnabled)
         runCatching {
             if (shouldRun) {
                 system.startFocusReminder()

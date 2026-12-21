@@ -475,6 +475,8 @@
     <string name="focus_settings_increase">बढ़ाएँ</string>
     <string name="focus_settings_auto_break">ब्रेक अपने आप शुरू करें</string>
     <string name="focus_settings_auto_break_desc">सेशन खत्म होने पर ब्रेक शुरू करें।</string>
+    <string name="focus_settings_block_notifications_desc">फ़ोकस सत्र चलने के दौरान गैर-प्राथमिक अलर्ट शांत करें।</string>
+    <string name="focus_settings_keep_in_focus_desc">सत्रों के दौरान फ़ोकस अनुस्मारक उपलब्ध रखें।</string>
     <string name="focus_settings_sound">फ़ोकस ध्वनि</string>
     <string name="focus_settings_sound_desc">फ़ोकस के दौरान शांत ध्वनि चलाएँ।</string>
     <string name="focus_settings_sound_dialog_title">फ़ोकस ध्वनि चुनें</string>

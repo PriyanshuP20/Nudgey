@@ -475,6 +475,8 @@
     <string name="focus_settings_increase">Aumentar</string>
     <string name="focus_settings_auto_break">Inicio automático del descanso</string>
     <string name="focus_settings_auto_break_desc">Inicia el descanso cuando termine la sesión.</string>
+    <string name="focus_settings_block_notifications_desc">Silencia las alertas no prioritarias mientras corre una sesión de enfoque.</string>
+    <string name="focus_settings_keep_in_focus_desc">Mantén un recordatorio de enfoque disponible durante las sesiones.</string>
     <string name="focus_settings_sound">Sonido de enfoque</string>
     <string name="focus_settings_sound_desc">Reproduce un sonido relajante durante el enfoque.</string>
     <string name="focus_settings_sound_dialog_title">Elige un sonido de enfoque</string>

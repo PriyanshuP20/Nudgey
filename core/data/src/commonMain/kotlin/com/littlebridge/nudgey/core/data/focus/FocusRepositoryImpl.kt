@@ -300,6 +300,7 @@ class FocusRepositoryImpl(
         FocusPreferences(
             defaultDurationMinutes = duration,
             keepMeInFocus = keep,
+            blockNotifications = preferenceBoolean(KEY_BLOCK_NOTIFICATIONS, false),
             shortBreakMinutes = shortBreak,
             longBreakIntervalSessions = longBreak,
             autoStartBreak = preferenceBooleanOrRemote(
@@ -357,9 +358,14 @@ class FocusRepositoryImpl(
             FocusPreferences.MIN_FOCUS_SOUND_VOLUME,
             FocusPreferences.MAX_FOCUS_SOUND_VOLUME,
         )
+        val localBlockNotifications = preferenceBoolean(
+            KEY_BLOCK_NOTIFICATIONS,
+            preferences.blockNotifications,
+        )
         persistPreferences(
             preferences.copy(
                 focusSoundVolume = localVolume,
+                blockNotifications = localBlockNotifications,
                 // Presets are a local convenience and are not part of the
                 // server payload; infer one from the synced durations.
                 preset = FocusPreset.from(preferences.defaultDurationMinutes, preferences.shortBreakMinutes),
@@ -373,6 +379,7 @@ class FocusRepositoryImpl(
                 .coerceIn(FocusPreferences.MIN_DURATION_MINUTES, FocusPreferences.MAX_DURATION_MINUTES)
                 .toString(),
             KEY_KEEP_ME_IN_FOCUS to preferences.keepMeInFocus.toString(),
+            KEY_BLOCK_NOTIFICATIONS to preferences.blockNotifications.toString(),
             KEY_SHORT_BREAK_MINUTES to preferences.shortBreakMinutes
                 .coerceIn(FocusPreferences.MIN_SHORT_BREAK_MINUTES, FocusPreferences.MAX_SHORT_BREAK_MINUTES)
                 .toString(),
@@ -489,6 +496,7 @@ class FocusRepositoryImpl(
     private companion object {
         const val KEY_DURATION_MINUTES = "default_duration_minutes"
         const val KEY_KEEP_ME_IN_FOCUS = "keep_me_in_focus"
+        const val KEY_BLOCK_NOTIFICATIONS = "block_notifications"
         const val KEY_SHORT_BREAK_MINUTES = "short_break_minutes"
         const val KEY_LONG_BREAK_INTERVAL = "long_break_interval"
         const val KEY_AUTO_START_BREAK = "auto_start_break"

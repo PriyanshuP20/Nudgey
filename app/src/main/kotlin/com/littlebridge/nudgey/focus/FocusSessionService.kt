@@ -17,7 +17,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import com.littlebridge.nudgey.focus.notification.FocusNotificationContract
 import com.littlebridge.nudgey.focus.notification.FocusNotificationFactory
 import kotlinx.coroutines.CoroutineScope
