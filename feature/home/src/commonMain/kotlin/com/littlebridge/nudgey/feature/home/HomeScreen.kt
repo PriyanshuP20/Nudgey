@@ -223,6 +223,8 @@ fun HomeScreen(
     var tideResetDismissed by rememberSaveable { mutableStateOf(false) }
     val showTideReset = !tideResetDismissed &&
         FocusStatsCalculator.shouldOfferTideReset(streakDays, bestStreakDays)
+    // A quiet capability hint must not stack with the timely streak-reset card.
+    val showAppLimitsCard = appLimitsEnabled && (appLimitsCount > 0 || !showTideReset)
 
     val homeBackdrop = rememberLayerBackdrop()
     val homeScroll = rememberScrollState()
@@ -300,7 +302,7 @@ fun HomeScreen(
                                 focusDurationMinutes = plan.focusMinutes,
                                 sharedTransition = sharedTransition,
                             )
-                            if (appLimitsEnabled) {
+                            if (showAppLimitsCard) {
                                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                                 HomeAppLimitsCard(
                                     count = appLimitsCount,
@@ -359,7 +361,7 @@ fun HomeScreen(
                         streakDays = streakDays,
                         backdrop = homeBackdrop,
                     )
-                    if (appLimitsEnabled) {
+                    if (showAppLimitsCard) {
                         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         HomeAppLimitsCard(
                             count = appLimitsCount,
@@ -1322,36 +1324,22 @@ private fun FocusButtonShell(
 @Composable
 private fun HeroChip(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
     val palette = nudgeyTheme().palette
+    // Plain inline metadata — not a glass pill, so nothing reads as tappable.
     Row(
-        modifier = modifier
-            .heightIn(min = 36.dp)
-            .nudgeyStaticGlass(
-                shape = NudgeyRadius.PillShape,
-                tintTop = palette.glassTintTop.copy(alpha = 0.58f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
-                borderBrush = Brush.verticalGradient(
-                    listOf(
-                        palette.glassBorderTop,
-                        palette.glassBorderBottom,
-                    ),
-                ),
-                shadowRadius = 6.dp,
-                sheenAlpha = palette.glassSheen.alpha,
-            )
-            .padding(horizontal = 9.dp, vertical = 7.dp),
+        modifier = modifier.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = palette.textHigh,
+            tint = palette.textMid,
             modifier = Modifier.size(13.dp),
         )
         Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = palette.textHigh,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+            color = palette.textMid,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
