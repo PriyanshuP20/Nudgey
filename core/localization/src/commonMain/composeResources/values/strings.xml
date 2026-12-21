@@ -209,6 +209,7 @@
 
     <!-- Value propositions -->
     <string name="onboarding_goal_title">What brings you here?</string>
+    <string name="settings_goal_not_set">Not chosen yet</string>
     <string name="onboarding_goal_subtitle">We will shape your daily plan around it. You can change it later.</string>
     <string name="onboarding_goal_less_focus">Focus less</string>
     <string name="onboarding_goal_less_focus_desc">Build a calmer relationship with your phone.</string>
@@ -448,6 +449,7 @@
     <string name="settings_homeland_apply">Apply</string>
     <string name="settings_homeland_hint">Swipe to visit each world, then tap Apply.</string>
     <string name="settings_homeland_current">Current homeland</string>
+    <string name="settings_accessibility_subtitle">Reduce motion, calm mode and haptics</string>
     <string name="settings_accessibility_preview_motion_on">Motion on</string>
     <string name="settings_accessibility_preview_motion_reduced">Motion reduced</string>
     <string name="settings_app_limits_gate_title">App limits</string>

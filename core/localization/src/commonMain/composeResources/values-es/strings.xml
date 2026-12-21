@@ -163,6 +163,7 @@
 
     <!-- Value propositions -->
     <string name="onboarding_goal_title">¿Qué te trae aquí?</string>
+    <string name="settings_goal_not_set">Aún no elegido</string>
     <string name="onboarding_goal_subtitle">Adaptaremos tu plan diario. Puedes cambiarlo después.</string>
     <string name="onboarding_goal_less_focus">Concentrarme menos</string>
     <string name="onboarding_goal_less_focus_desc">Construye una relación más tranquila con el móvil.</string>
@@ -397,6 +398,7 @@
     <string name="settings_homeland_apply">Aplicar</string>
     <string name="settings_homeland_hint">Desliza para visitar cada mundo y luego toca Aplicar.</string>
     <string name="settings_homeland_current">Mundo actual</string>
+    <string name="settings_accessibility_subtitle">Reducir movimiento, modo calma y háptica</string>
     <string name="settings_accessibility_preview_motion_on">Movimiento activado</string>
     <string name="settings_accessibility_preview_motion_reduced">Movimiento reducido</string>
     <string name="settings_app_limits_gate_title">Límites de apps</string>

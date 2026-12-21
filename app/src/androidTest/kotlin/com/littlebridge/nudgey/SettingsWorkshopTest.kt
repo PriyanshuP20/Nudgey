@@ -40,11 +40,26 @@ class SettingsWorkshopTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var scenario: ActivityScenario<MainActivity>? = null
+    private var prefsCaptured = false
+    private var savedGoalPresent = false
+    private var savedGoal: String? = null
+    private var savedValuePropsSeen = false
 
     @After
     fun tearDown() {
         scenario?.close()
         scenario = null
+        if (prefsCaptured) {
+            val editor = context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+                .edit()
+            if (savedGoalPresent) {
+                editor.putString(KEY_GOAL, savedGoal)
+            } else {
+                editor.remove(KEY_GOAL)
+            }
+            editor.putBoolean(KEY_VALUE_PROPS_SEEN, savedValuePropsSeen)
+            editor.commit()
+        }
     }
 
     @Test
@@ -106,6 +121,51 @@ class SettingsWorkshopTest {
     }
 
     @Test
+    fun accessibilityRowOpensDialogWithAllToggles() {
+        launchSettings()
+
+        composeRule.onNodeWithTag("settings_accessibility", useUnmergedTree = true)
+            .performScrollTo()
+        clickTag("settings_accessibility")
+        waitForTag("settings_reduce_motion")
+        assertTagExists("settings_intensity_mode")
+        assertTagExists("settings_haptics")
+        clickTag("dialog_close")
+    }
+
+    @Test
+    fun dataPrivacyRowOpensDialogWithAllActions() {
+        launchSettings()
+
+        composeRule.onNodeWithTag("settings_data_privacy", useUnmergedTree = true)
+            .performScrollTo()
+        clickTag("settings_data_privacy")
+        waitForTag("settings_telemetry_consent")
+        listOf(
+            "settings_export_data",
+            "settings_export_csv",
+            "settings_import_data",
+            "settings_delete_data",
+            "settings_delete_account",
+        ).forEach { tag ->
+            composeRule.onNodeWithTag(tag, useUnmergedTree = true).performScrollTo()
+            assertTagExists(tag)
+        }
+    }
+
+    @Test
+    fun searchFindsDataPrivacyDialog() {
+        launchSettings()
+
+        composeRule.onNodeWithTag("settings_search")
+            .performClick()
+            .performTextInput("telemetry")
+        waitForTag("settings_search_result_dataPrivacy")
+        clickTag("settings_search_result_dataPrivacy")
+        waitForTag("settings_telemetry_consent")
+    }
+
+    @Test
     fun searchStillOpensAppearance() {
         launchSettings()
 
@@ -118,11 +178,19 @@ class SettingsWorkshopTest {
     }
 
     private fun launchSettings() {
-        context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+        if (!prefsCaptured) {
+            savedGoalPresent = prefs.contains(KEY_GOAL)
+            savedGoal = prefs.getString(KEY_GOAL, null)
+            savedValuePropsSeen = prefs.getBoolean(KEY_VALUE_PROPS_SEEN, false)
+            prefsCaptured = true
+        }
+        prefs
             .edit()
             .putBoolean(KEY_VALUE_PROPS_SEEN, true)
             // Deterministic goal so the focus-goal tune chip is reliably "On"
-            // regardless of what earlier runs left on the device.
+            // regardless of what earlier runs left on the device. tearDown
+            // restores the original onboarding preference afterwards.
             .putString(KEY_GOAL, GOAL_BUILD_HABIT)
             .commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)

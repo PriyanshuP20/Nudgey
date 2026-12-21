@@ -330,6 +330,7 @@ private fun SettingsContent(
             "dnd" -> dialog = SettingsDialog.Dnd
             "about", "licences", "privacy", "terms", "support" -> dialog = SettingsDialog.About
             "accessibility" -> dialog = SettingsDialog.Accessibility
+            "dataPrivacy" -> dialog = SettingsDialog.DataPrivacy
             "developer" -> if (state.debugTools) dialog = SettingsDialog.Developer
             "profile" -> onProfileClick()
             "help" -> onHelpClick()
@@ -394,6 +395,12 @@ private fun SettingsContent(
             titleRes = Res.string.settings_accessibility,
             synonyms = "reduce motion animation haptics vibration accessibility calm intensity streak numbers",
             action = { openRowRef.value("accessibility") },
+        ),
+        SettingsSearchEntry(
+            id = "dataPrivacy",
+            titleRes = Res.string.settings_data_privacy,
+            synonyms = "data privacy telemetry analytics export backup import restore delete data account csv json",
+            action = { openRowRef.value("dataPrivacy") },
         ),
         SettingsSearchEntry(
             id = "export",
@@ -546,7 +553,7 @@ private fun SettingsContent(
                             if (index != recentEntries.lastIndex) SettingsDivider()
                         }
                     }
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 }
                 Box(modifier = Modifier.fillMaxWidth()) {
                     if (wide) {
@@ -572,7 +579,7 @@ private fun SettingsContent(
                             onUpgradeGuest = onUpgradeGuest,
                             onLogOutRequest = { showLogOutDialog = true },
                         )
-                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         SettingsFocusExperienceSection(
                             onFocusModeClick = onFocusModeClick,
                             onNotificationsClick = { dialog = SettingsDialog.Notifications },
@@ -582,7 +589,7 @@ private fun SettingsContent(
                             appLimitsEnabled = appLimitsEnabled,
                             onAppLimitsClick = onAppLimitsClick,
                         )
-                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         SettingsPersonalizationSection(
                             themesFeatureEnabled = state.themesFeatureEnabled,
                             themeChoice = state.themeChoice,
@@ -591,14 +598,10 @@ private fun SettingsContent(
                             onGoalClick = { dialog = SettingsDialog.Goal },
                             onLanguageClick = { dialog = SettingsDialog.Language },
                         )
-                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         SettingsAccessibilitySection(
                             reduceMotion = state.reduceMotion,
-                            hapticsEnabled = state.hapticsEnabled,
-                            intensityMode = state.intensityMode,
-                            onReduceMotionChange = onReduceMotionChange,
-                            onHapticsChange = onHapticsChange,
-                            onIntensityModeChange = onIntensityModeChange,
+                            onClick = { dialog = SettingsDialog.Accessibility },
                         )
                     }
                     Column(
@@ -608,15 +611,9 @@ private fun SettingsContent(
                     ) {
                         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                         SettingsDataPrivacySection(
-                            telemetryConsentGranted = state.telemetryConsentGranted,
-                            onTelemetryConsentChange = onTelemetryConsentChange,
-                            onExportData = onExportData,
-                            onExportCsv = onExportCsv,
-                            onImportData = onImportData,
-                            onDeleteDataRequest = { showDeleteDataDialog = true },
-                            onDeleteAccountRequest = { showDeleteAccountDialog = true },
+                            onClick = { dialog = SettingsDialog.DataPrivacy },
                         )
-                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         SettingsAboutSection(
                             debugTools = state.debugTools,
                             onHelpClick = onHelpClick,
@@ -641,7 +638,7 @@ private fun SettingsContent(
                         onUpgradeGuest = onUpgradeGuest,
                         onLogOutRequest = { showLogOutDialog = true },
                     )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsFocusExperienceSection(
                         onFocusModeClick = onFocusModeClick,
                         onNotificationsClick = { dialog = SettingsDialog.Notifications },
@@ -651,7 +648,7 @@ private fun SettingsContent(
                         appLimitsEnabled = appLimitsEnabled,
                         onAppLimitsClick = onAppLimitsClick,
                     )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsPersonalizationSection(
                         themesFeatureEnabled = state.themesFeatureEnabled,
                         themeChoice = state.themeChoice,
@@ -660,26 +657,16 @@ private fun SettingsContent(
                         onGoalClick = { dialog = SettingsDialog.Goal },
                         onLanguageClick = { dialog = SettingsDialog.Language },
                     )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsAccessibilitySection(
                         reduceMotion = state.reduceMotion,
-                        hapticsEnabled = state.hapticsEnabled,
-                        intensityMode = state.intensityMode,
-                        onReduceMotionChange = onReduceMotionChange,
-                        onHapticsChange = onHapticsChange,
-                        onIntensityModeChange = onIntensityModeChange,
+                        onClick = { dialog = SettingsDialog.Accessibility },
                     )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsDataPrivacySection(
-                        telemetryConsentGranted = state.telemetryConsentGranted,
-                        onTelemetryConsentChange = onTelemetryConsentChange,
-                        onExportData = onExportData,
-                        onExportCsv = onExportCsv,
-                        onImportData = onImportData,
-                        onDeleteDataRequest = { showDeleteDataDialog = true },
-                        onDeleteAccountRequest = { showDeleteAccountDialog = true },
+                        onClick = { dialog = SettingsDialog.DataPrivacy },
                     )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsAboutSection(
                         debugTools = state.debugTools,
                         onHelpClick = onHelpClick,
@@ -921,6 +908,16 @@ private fun SettingsContent(
             onIntensityModeChange = onIntensityModeChange,
             onDismiss = { dialog = null },
         )
+        SettingsDialog.DataPrivacy -> SettingsDataPrivacyDialog(
+            telemetryConsentGranted = state.telemetryConsentGranted,
+            onTelemetryConsentChange = onTelemetryConsentChange,
+            onExportData = onExportData,
+            onExportCsv = onExportCsv,
+            onImportData = onImportData,
+            onDeleteDataRequest = { showDeleteDataDialog = true },
+            onDeleteAccountRequest = { showDeleteAccountDialog = true },
+            onDismiss = { dialog = null },
+        )
         SettingsDialog.Language -> SettingsLanguageDialog(
             languages = state.languages,
             selectedTag = state.selectedLanguageTag,
@@ -960,6 +957,7 @@ private enum class SettingsDialog {
     Appearance,
     Goal,
     Accessibility,
+    DataPrivacy,
     Language,
     About,
     Developer,
@@ -1083,6 +1081,7 @@ private fun SettingsAccessibilityDialog(
             subtitle = stringResource(Res.string.settings_reduce_motion_desc),
             checked = reduceMotion,
             onCheckedChange = onReduceMotionChange,
+            modifier = Modifier.testTag("settings_reduce_motion"),
             leading = {
                 Icon(
                     imageVector = Icons.Outlined.AccessibilityNew,
@@ -1100,6 +1099,7 @@ private fun SettingsAccessibilityDialog(
             onCheckedChange = { calm ->
                 onIntensityModeChange(if (calm) IntensityMode.CALM else IntensityMode.INTENSE)
             },
+            modifier = Modifier.testTag("settings_intensity_mode"),
             leading = {
                 Icon(
                     imageVector = Icons.Outlined.Eco,
@@ -1115,6 +1115,7 @@ private fun SettingsAccessibilityDialog(
             subtitle = stringResource(Res.string.settings_haptics_desc),
             checked = hapticsEnabled,
             onCheckedChange = onHapticsChange,
+            modifier = Modifier.testTag("settings_haptics"),
             leading = {
                 Icon(
                     imageVector = Icons.Outlined.TouchApp,
@@ -1140,20 +1141,22 @@ private fun SettingsHero(
     val usesGear = isOcean || theme.id == ThemeId.FOREST || theme.id.isFire
     val palette = theme.palette
     val fontScale = LocalDensity.current.fontScale
-    // Past 1.5x the art is dropped and only the title, subtitle and harmony
-    // chip remain; below that the frame grows with the font so nothing collides.
     val hideArt = fontScale > 1.5f
-    val heroHeight = 292.dp + 96.dp * (fontScale - 1f).coerceAtLeast(0f)
+    val heroHeight = if (hideArt) {
+        196.dp + 132.dp * (fontScale - 1.5f)
+    } else {
+        152.dp + 48.dp * (fontScale - 1f).coerceAtLeast(0f)
+    }
     Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
         if (!hideArt) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(226.dp)
+                    .size(138.dp)
                     .background(
                         Brush.radialGradient(
                             listOf(
-                                (if (usesGear) palette.accent else nudgeySemanticColors().lime).copy(alpha = 0.22f),
+                                (if (usesGear) palette.accent else nudgeySemanticColors().lime).copy(alpha = 0.20f),
                                 Color.Transparent,
                             ),
                         ),
@@ -1166,8 +1169,8 @@ private fun SettingsHero(
                     total = total,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 26.dp, end = 2.dp)
-                        .size(214.dp),
+                        .padding(top = 8.dp, end = 2.dp)
+                        .size(132.dp),
                 )
             } else {
                 Image(
@@ -1177,8 +1180,8 @@ private fun SettingsHero(
                     alignment = Alignment.TopEnd,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .width(188.dp)
-                        .height(286.dp),
+                        .width(112.dp)
+                        .height(150.dp),
                 )
             }
         }
@@ -1187,8 +1190,8 @@ private fun SettingsHero(
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0f to nudgeySemanticColors().background.copy(alpha = 0.82f),
-                        0.46f to nudgeySemanticColors().background.copy(alpha = 0.24f),
+                        0f to nudgeySemanticColors().background.copy(alpha = 0.86f),
+                        0.55f to nudgeySemanticColors().background.copy(alpha = 0.30f),
                         1f to Color.Transparent,
                     ),
                 ),
@@ -1196,7 +1199,7 @@ private fun SettingsHero(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(130.dp)
+                .height(64.dp)
                 .align(Alignment.BottomStart)
                 .background(
                     Brush.verticalGradient(
@@ -1207,13 +1210,18 @@ private fun SettingsHero(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = NudgeySpacing.XXLarge, end = NudgeySpacing.XXLarge, bottom = NudgeySpacing.XXLarge),
+                .fillMaxWidth()
+                .padding(
+                    start = NudgeySpacing.XXLarge,
+                    end = if (hideArt) NudgeySpacing.XXLarge else 106.dp,
+                    bottom = NudgeySpacing.Medium,
+                ),
         ) {
-            if (usesGear) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (usesGear) {
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(palette.accent.copy(alpha = 0.14f))
                             .border(1.dp, palette.accent.copy(alpha = 0.38f), CircleShape),
@@ -1223,45 +1231,36 @@ private fun SettingsHero(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = null,
                             tint = palette.accent,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
-                    Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
-                    Text(
-                        text = stringResource(Res.string.settings_title),
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 36.sp,
-                            lineHeight = 42.sp,
-                        ),
-                        color = nudgeySemanticColors().text,
-                    )
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Small))
                 }
-            } else {
                 Text(
                     text = stringResource(Res.string.settings_title),
                     modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.displaySmall.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 36.sp,
-                        lineHeight = 42.sp,
+                        fontSize = 28.sp,
+                        lineHeight = 32.sp,
                     ),
                     color = nudgeySemanticColors().text,
+                    maxLines = if (fontScale > 1.2f) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
                 text = stringResource(Res.string.settings_hero_subtitle),
-                modifier = Modifier.padding(top = 6.dp).then(
-                    if (hideArt) Modifier.fillMaxWidth(0.92f) else Modifier.width(250.dp),
-                ),
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                modifier = Modifier.padding(top = 2.dp),
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
                 color = nudgeySemanticColors().textMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             SettingsHarmonyChip(
                 tuned = tuned,
                 total = total,
-                modifier = Modifier.padding(top = NudgeySpacing.Small),
+                modifier = Modifier.padding(top = 6.dp),
             )
         }
     }
@@ -1494,7 +1493,7 @@ private fun ProfilePreviewRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.Large, vertical = 14.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = 8.dp),
     ) {
         Row(
             modifier = Modifier
@@ -1509,7 +1508,7 @@ private fun ProfilePreviewRow(
             // today adds one stud around the ring (at most twelve studs fit
             // the circle). Exact values stay in the labelled stats below.
             Box(
-                modifier = Modifier.size(84.dp),
+                modifier = Modifier.size(60.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(
@@ -1559,7 +1558,7 @@ private fun ProfilePreviewRow(
                 }
                 Box(
                     modifier = Modifier
-                        .size(70.dp)
+                        .size(50.dp)
                         .shadow(
                             elevation = 14.dp,
                             shape = CircleShape,
@@ -1609,19 +1608,10 @@ private fun ProfilePreviewRow(
                     maxLines = if (largeText) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = stringResource(Res.string.profile_view),
-                    modifier = Modifier.padding(top = NudgeySpacing.XSmall),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = nudgeySemanticColors().lime,
-                )
             }
             SettingsChevron()
         }
-        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         // Stats are siblings of the clickable crest row, each with its own
         // label-first announcement, so TalkBack does not merge all four values
         // into one "View profile" button.
@@ -2447,7 +2437,7 @@ private fun goalLabel(goal: OnboardingGoal?): String = when (goal) {
     OnboardingGoal.BUILD_HABIT -> stringResource(Res.string.onboarding_goal_build_habit)
     OnboardingGoal.SLEEP_BETTER -> stringResource(Res.string.onboarding_goal_sleep_better)
     OnboardingGoal.REDUCE_SCROLLING -> stringResource(Res.string.onboarding_goal_reduce_scrolling)
-    null -> stringResource(Res.string.onboarding_goal_title)
+    null -> stringResource(Res.string.settings_goal_not_set)
 }
 
 @Composable
@@ -3038,11 +3028,7 @@ private fun SettingsAccessibilityPreviewStrip(
 @Composable
 private fun SettingsAccessibilitySection(
     reduceMotion: Boolean,
-    hapticsEnabled: Boolean,
-    intensityMode: IntensityMode,
-    onReduceMotionChange: (Boolean) -> Unit,
-    onHapticsChange: (Boolean) -> Unit,
-    onIntensityModeChange: (IntensityMode) -> Unit,
+    onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
     SettingsRoom(
@@ -3056,12 +3042,11 @@ private fun SettingsAccessibilitySection(
             SettingsBreathingLeaf(animate = !reduceMotion)
         },
     ) {
-        SettingsToggleRow(
-            title = stringResource(Res.string.settings_reduce_motion),
-            subtitle = stringResource(Res.string.settings_reduce_motion_desc),
-            checked = reduceMotion,
-            onCheckedChange = onReduceMotionChange,
-            modifier = Modifier.testTag("settings_reduce_motion"),
+        SettingsRow(
+            title = stringResource(Res.string.settings_accessibility),
+            subtitle = stringResource(Res.string.settings_accessibility_subtitle),
+            onClick = onClick,
+            modifier = Modifier.testTag("settings_accessibility"),
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.AccessibilityNew,
@@ -3070,57 +3055,12 @@ private fun SettingsAccessibilitySection(
                 )
             },
         )
-        SettingsDivider()
-        SettingsToggleRow(
-            title = stringResource(Res.string.settings_intensity_mode),
-            subtitle = stringResource(Res.string.settings_intensity_mode_desc),
-            checked = intensityMode == IntensityMode.CALM,
-            onCheckedChange = { calm ->
-                onIntensityModeChange(if (calm) IntensityMode.CALM else IntensityMode.INTENSE)
-            },
-            modifier = Modifier.testTag("settings_intensity_mode"),
-            leading = {
-                SettingsIconTile(
-                    icon = Icons.Outlined.Eco,
-                    tint = nudgeySemanticColors().lime,
-                    container = palette.accent.copy(alpha = 0.14f),
-                )
-            },
-        )
-        SettingsDivider()
-        SettingsToggleRow(
-            title = stringResource(Res.string.settings_haptics),
-            subtitle = stringResource(Res.string.settings_haptics_desc),
-            checked = hapticsEnabled,
-            onCheckedChange = onHapticsChange,
-            modifier = Modifier.testTag("settings_haptics"),
-            leading = {
-                SettingsIconTile(
-                    icon = Icons.Outlined.TouchApp,
-                    tint = nudgeySemanticColors().gold,
-                    container = palette.accent.copy(alpha = 0.14f),
-                )
-            },
-        )
-        SettingsDivider()
-        SettingsAccessibilityPreviewStrip(
-            reduceMotion = reduceMotion,
-            modifier = Modifier
-                .testTag("settings_accessibility_preview")
-                .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
-        )
     }
 }
 
 @Composable
 private fun SettingsDataPrivacySection(
-    telemetryConsentGranted: Boolean,
-    onTelemetryConsentChange: (Boolean) -> Unit,
-    onExportData: () -> Unit,
-    onExportCsv: () -> Unit,
-    onImportData: () -> Unit,
-    onDeleteDataRequest: () -> Unit,
-    onDeleteAccountRequest: () -> Unit,
+    onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
     SettingsRoom(
@@ -3131,11 +3071,44 @@ private fun SettingsDataPrivacySection(
         tag = "settings_room_roots",
         index = 4,
     ) {
+        SettingsRow(
+            title = stringResource(Res.string.settings_data_privacy),
+            subtitle = stringResource(Res.string.settings_privacy_subtitle),
+            onClick = onClick,
+            modifier = Modifier.testTag("settings_data_privacy"),
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.PrivacyTip,
+                    tint = nudgeySemanticColors().gold,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun SettingsDataPrivacyDialog(
+    telemetryConsentGranted: Boolean,
+    onTelemetryConsentChange: (Boolean) -> Unit,
+    onExportData: () -> Unit,
+    onExportCsv: () -> Unit,
+    onImportData: () -> Unit,
+    onDeleteDataRequest: () -> Unit,
+    onDeleteAccountRequest: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    NudgeySettingsDialog(
+        title = stringResource(Res.string.settings_data_privacy),
+        onDismiss = onDismiss,
+    ) {
         SettingsToggleRow(
             title = stringResource(Res.string.settings_telemetry_consent),
             subtitle = stringResource(Res.string.settings_telemetry_consent_desc),
             checked = telemetryConsentGranted,
             onCheckedChange = onTelemetryConsentChange,
+            modifier = Modifier.testTag("settings_telemetry_consent"),
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.Info,
@@ -3148,7 +3121,11 @@ private fun SettingsDataPrivacySection(
         SettingsRow(
             title = stringResource(Res.string.settings_export_data),
             subtitle = stringResource(Res.string.settings_export_data_desc),
-            onClick = onExportData,
+            onClick = {
+                onDismiss()
+                onExportData()
+            },
+            modifier = Modifier.testTag("settings_export_data"),
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.FileDownload,
@@ -3159,9 +3136,47 @@ private fun SettingsDataPrivacySection(
         )
         SettingsDivider()
         SettingsRow(
+            title = stringResource(Res.string.settings_export_csv),
+            subtitle = stringResource(Res.string.settings_export_csv_desc),
+            onClick = {
+                onDismiss()
+                onExportCsv()
+            },
+            modifier = Modifier.testTag("settings_export_csv"),
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.Description,
+                    tint = nudgeySemanticColors().teal,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsRow(
+            title = stringResource(Res.string.settings_import_data),
+            subtitle = stringResource(Res.string.settings_import_data_desc),
+            onClick = {
+                onDismiss()
+                onImportData()
+            },
+            modifier = Modifier.testTag("settings_import_data"),
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.UploadFile,
+                    tint = nudgeySemanticColors().lime,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsRow(
             title = stringResource(Res.string.settings_delete_data),
             subtitle = stringResource(Res.string.settings_delete_data_desc),
-            onClick = onDeleteDataRequest,
+            onClick = {
+                onDismiss()
+                onDeleteDataRequest()
+            },
+            modifier = Modifier.testTag("settings_delete_data"),
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.DeleteForever,
@@ -3174,7 +3189,11 @@ private fun SettingsDataPrivacySection(
         SettingsRow(
             title = stringResource(Res.string.settings_delete_account),
             subtitle = stringResource(Res.string.settings_delete_account_desc),
-            onClick = onDeleteAccountRequest,
+            onClick = {
+                onDismiss()
+                onDeleteAccountRequest()
+            },
+            modifier = Modifier.testTag("settings_delete_account"),
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.DeleteForever,
@@ -3194,7 +3213,6 @@ private fun SettingsAboutSection(
     onDeveloperClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val urlOpener = koinInject<UrlOpener>()
     SettingsRoom(
         title = stringResource(Res.string.settings_about_row),
         icon = Icons.Outlined.Info,
@@ -3224,45 +3242,6 @@ private fun SettingsAboutSection(
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.Info,
-                    tint = nudgeySemanticColors().blue,
-                    container = palette.accent.copy(alpha = 0.14f),
-                )
-            },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(Res.string.settings_terms_title),
-            subtitle = stringResource(Res.string.settings_terms_subtitle),
-            onClick = { urlOpener.open(AppLinks.TERMS) },
-            leading = {
-                SettingsIconTile(
-                    icon = Icons.Outlined.Description,
-                    tint = nudgeySemanticColors().green,
-                    container = palette.accent.copy(alpha = 0.14f),
-                )
-            },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(Res.string.settings_legal_privacy_title),
-            subtitle = stringResource(Res.string.settings_legal_privacy_subtitle),
-            onClick = { urlOpener.open(AppLinks.PRIVACY) },
-            leading = {
-                SettingsIconTile(
-                    icon = Icons.Outlined.PrivacyTip,
-                    tint = nudgeySemanticColors().teal,
-                    container = palette.accent.copy(alpha = 0.14f),
-                )
-            },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(Res.string.settings_support_title),
-            subtitle = stringResource(Res.string.settings_support_subtitle),
-            onClick = { urlOpener.open(AppLinks.supportMailto()) },
-            leading = {
-                SettingsIconTile(
-                    icon = Icons.Outlined.MailOutline,
                     tint = nudgeySemanticColors().blue,
                     container = palette.accent.copy(alpha = 0.14f),
                 )

@@ -163,6 +163,7 @@
 
     <!-- Value propositions -->
     <string name="onboarding_goal_title">आप यहाँ क्यों आए हैं?</string>
+    <string name="settings_goal_not_set">अभी तक नहीं चुना</string>
     <string name="onboarding_goal_subtitle">हम आपका दैनिक प्लान इसी के अनुसार बनाएँगे। इसे बाद में बदल सकते हैं।</string>
     <string name="onboarding_goal_less_focus">कम फ़ोकस करना</string>
     <string name="onboarding_goal_less_focus_desc">फ़ोन के साथ शांत संबंध बनाएँ।</string>
@@ -397,6 +398,7 @@
     <string name="settings_homeland_apply">लागू करें</string>
     <string name="settings_homeland_hint">हर दुनिया देखने के लिए स्वाइप करें, फिर लागू करें पर टैप करें।</string>
     <string name="settings_homeland_current">वर्तमान गृहभूमि</string>
+    <string name="settings_accessibility_subtitle">गति कम करें, शांत मोड और हैप्टिक्स</string>
     <string name="settings_accessibility_preview_motion_on">गति चालू</string>
     <string name="settings_accessibility_preview_motion_reduced">गति कम</string>
     <string name="settings_app_limits_gate_title">ऐप सीमाएँ</string>

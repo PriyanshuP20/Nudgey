@@ -10,6 +10,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -195,10 +197,10 @@ internal fun SettingsRoom(
 }
 
 /**
- * The optional "Tune your grove" capability track: a label and four chips in a
- * 2x2 grid (one row of four when width allows, one column at large font so
- * labels never break mid-word). Chips reflect real state and open the matching
- * dialog; nothing here is required or scored.
+ * The optional "Tune your grove" capability track: a label and a horizontally
+ * scrolling shelf of chips so the whole track stays one row tall on every
+ * width and font scale. Chips reflect real state and open the matching dialog;
+ * nothing here is required or scored.
  */
 @Composable
 internal fun SettingsTuneTrack(
@@ -251,6 +253,7 @@ internal fun SettingsTuneTrack(
         )
     }
 
+    val chipWidth = if (fontScale > 1.3f) 190.dp else 148.dp
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -260,24 +263,15 @@ internal fun SettingsTuneTrack(
             text = stringResource(nudgeyTheme().copy.settingsTuneTitle),
             modifier = Modifier.semantics { heading() },
         )
-        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val columns = when {
-                fontScale > 1.3f -> 1
-                maxWidth >= TuneTrackWideBreakpoint -> 4
-                else -> 2
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small)) {
-                chips.chunked(columns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small)) {
-                        row.forEach { chip ->
-                            SettingsTuneChip(spec = chip, modifier = Modifier.weight(1f))
-                        }
-                        repeat(columns - row.size) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
+        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+        ) {
+            chips.forEach { chip ->
+                SettingsTuneChip(spec = chip, modifier = Modifier.width(chipWidth))
             }
         }
     }
@@ -466,50 +460,32 @@ private fun SettingsKeeperStat(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(NudgeyRadius.Medium)
-    Column(
+    Row(
         modifier = modifier
             .testTag(tag)
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        palette.glassTintTop.copy(alpha = 0.34f),
-                        palette.glassTintBottom.copy(alpha = 0.24f),
-                    ),
-                ),
-            )
-            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.30f), shape)
-            .padding(horizontal = NudgeySpacing.Small, vertical = 10.dp)
             .semantics(mergeDescendants = true) {
                 // Label-first so TalkBack says "Current streak: 0" rather than
                 // reading the bare number before its meaning.
                 contentDescription = "$label: $value"
             },
-        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = value,
             modifier = Modifier.clearAndSetSemantics {},
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                lineHeight = 26.sp,
-            ),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = palette.textHigh,
             maxLines = 1,
         )
+        Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = label,
             modifier = Modifier
-                .padding(top = 2.dp)
-                // The chip's merged contentDescription already speaks the
-                // label and value; clear the children so TalkBack does not
-                // repeat "0, Current streak" after it.
+                .weight(1f, fill = false)
                 .clearAndSetSemantics {},
             style = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp),
             color = palette.textMid,
-            textAlign = TextAlign.Center,
+            maxLines = 2,
         )
     }
 }
