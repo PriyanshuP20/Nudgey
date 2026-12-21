@@ -141,6 +141,9 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 var showFirstSession by rememberSaveable { mutableStateOf(false) }
                 var firstSessionGoalName by rememberSaveable { mutableStateOf<String?>(null) }
                 var pendingFocusMinutes by rememberSaveable { mutableStateOf<Int?>(null) }
+                // Finishing onboarding enters the app as a guest right away
+                // (local-first), instead of dropping a new user on Login.
+                var launchAsGuest by rememberSaveable { mutableStateOf(false) }
                 val firstSessionGoal = remember(firstSessionGoalName) {
                     firstSessionGoalName?.let { name ->
                         runCatching { OnboardingGoal.valueOf(name) }.getOrNull()
@@ -235,6 +238,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                                         firstSessionGoalName = null
                                                         showFirstSession = false
                                                     }
+                                                    launchAsGuest = true
                                                     showValueProps = false
                                                 },
                                                 sharedTransition = NudgeySharedTransition(sharedScope, this),
@@ -246,10 +250,12 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                                         showFirstSession = false
                                                         firstSessionGoalName = null
                                                         pendingFocusMinutes = firstSessionMinutes(goal)
+                                                        launchAsGuest = true
                                                     },
                                                     onSkip = {
                                                         showFirstSession = false
                                                         firstSessionGoalName = null
+                                                        launchAsGuest = true
                                                     },
                                                     sharedTransition = NudgeySharedTransition(sharedScope, this),
                                                 )
@@ -257,6 +263,8 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                             else -> NudgeyApp(
                                                 initialFocusMinutes = pendingFocusMinutes,
                                                 onInitialFocusConsumed = { pendingFocusMinutes = null },
+                                                launchAsGuest = launchAsGuest,
+                                                onGuestLaunchHandled = { launchAsGuest = false },
                                             )
                                         }
                                     }

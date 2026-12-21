@@ -131,6 +131,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.auth_continue_guest
 import com.littlebridge.nudgey.localization.premium_first_session_body
 import com.littlebridge.nudgey.localization.premium_first_session_title
 import com.littlebridge.nudgey.localization.today_focus_minutes
@@ -1277,7 +1278,7 @@ fun FirstSessionScreen(
                         .testTag("premium_first_session_explore"),
                 ) {
                     Text(
-                        text = stringResource(Res.string.onboarding_goal_skip),
+                        text = stringResource(Res.string.auth_continue_guest),
                         color = inkMuted,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     )

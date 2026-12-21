@@ -29,6 +29,8 @@ interface AuthRepository : TokenProvider {
 
     suspend fun signInAsGuest(): ApiState<AuthSession>
 
+    suspend fun sendPasswordReset(email: String): ApiState<Unit>
+
     suspend fun signInWithGoogle(
         idToken: String,
         guestProgressPolicy: GuestProgressPolicy = GuestProgressPolicy.DISCARD,

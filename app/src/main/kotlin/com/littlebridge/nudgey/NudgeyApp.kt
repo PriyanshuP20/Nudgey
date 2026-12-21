@@ -88,6 +88,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -222,6 +224,8 @@ private val FloatingNavSnackbarPadding = 88.dp
 fun NudgeyApp(
     initialFocusMinutes: Int? = null,
     onInitialFocusConsumed: () -> Unit = {},
+    launchAsGuest: Boolean = false,
+    onGuestLaunchHandled: () -> Unit = {},
 ) {
     val authRepository = koinInject<AuthRepository>()
     val featureFlags = koinInject<FeatureFlags>()
@@ -260,6 +264,19 @@ fun NudgeyApp(
         }
     }
     val authState by authRepository.authState.collectAsStateWithLifecycle()
+    var guestLaunchAttempted by rememberSaveable { mutableStateOf(false) }
+    var guestLaunchActive by remember { mutableStateOf(false) }
+    LaunchedEffect(launchAsGuest) {
+        if (!launchAsGuest) return@LaunchedEffect
+        val restored = authRepository.authState.filter { it !is AuthState.Unknown }.first()
+        if (restored is AuthState.Unauthenticated && !guestLaunchAttempted) {
+            guestLaunchAttempted = true
+            guestLaunchActive = true
+            runCatching { authRepository.signInAsGuest() }
+            guestLaunchActive = false
+        }
+        onGuestLaunchHandled()
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val remoteRefreshScope = rememberCoroutineScope()
     val backendDegraded by appHealthController.backendDegraded.collectAsStateWithLifecycle()
@@ -412,9 +429,15 @@ fun NudgeyApp(
     ) {
         when (authState) {
             AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)
-            AuthState.Unauthenticated -> LoginScreen(
-                onRequestGoogleIdToken = { googleSignInClient.idToken() },
-            )
+            AuthState.Unauthenticated -> if (
+                guestLaunchActive || (launchAsGuest && !guestLaunchAttempted)
+            ) {
+                NudgeySplashScreen(animateReveal = false)
+            } else {
+                LoginScreen(
+                    onRequestGoogleIdToken = { googleSignInClient.idToken() },
+                )
+            }
             is AuthState.Authenticated -> MainScaffold(
                 completedFocusSessions = completedFocusSessions,
                 focusStats = focusStats,

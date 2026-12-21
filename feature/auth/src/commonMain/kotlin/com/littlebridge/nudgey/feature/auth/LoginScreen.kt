@@ -290,11 +290,12 @@ fun LoginScreen(
                     onEmailChange = viewModel::onEmailChange,
                     onPasswordChange = viewModel::onPasswordChange,
                     continueLabel = stringResource(
-                        if (signUpMode) Res.string.auth_create_account else Res.string.auth_continue,
+                        if (signUpMode) Res.string.auth_create_account else Res.string.auth_sign_in,
                     ),
                     caption = stringResource(
-                        if (signUpMode) Res.string.auth_signup_caption else Res.string.auth_auto_account,
+                        if (signUpMode) Res.string.auth_signup_caption else Res.string.auth_signin_caption,
                     ),
+                    onForgotPassword = viewModel::requestPasswordReset,
                     onSubmit = { viewModel.submit(signUpMode) },
                 )
             },
@@ -358,6 +359,7 @@ private fun AuthCard(
     onPasswordChange: (String) -> Unit,
     continueLabel: String,
     caption: String,
+    onForgotPassword: (() -> Unit)? = null,
     onSubmit: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
@@ -485,6 +487,22 @@ private fun AuthCard(
             },
         )
 
+        if (!showNameField && onForgotPassword != null) {
+            TextButton(
+                onClick = onForgotPassword,
+                enabled = !state.isLoading,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .testTag("auth_forgot_password"),
+            ) {
+                Text(
+                    text = stringResource(Res.string.auth_forgot_password),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.accentInk,
+                )
+            }
+        }
+
         state.error?.let { error ->
             Spacer(Modifier.height(10.dp))
             val message = authErrorText(error)
@@ -530,6 +548,19 @@ private fun AuthCard(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (state.resetSent) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(Res.string.auth_reset_sent),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.accentInk,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("auth_reset_sent")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
     }
 }
 

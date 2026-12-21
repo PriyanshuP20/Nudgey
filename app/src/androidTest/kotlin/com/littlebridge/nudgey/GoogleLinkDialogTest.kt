@@ -129,6 +129,9 @@ class GoogleLinkDialogTest {
         override suspend fun signInAsGuest(): ApiState<AuthSession> =
             ApiState.Error(AuthError.Unknown())
 
+        override suspend fun sendPasswordReset(email: String): ApiState<Unit> =
+            ApiState.Error(AuthError.Unknown())
+
         override suspend fun signInWithGoogle(
             idToken: String,
             guestProgressPolicy: GuestProgressPolicy,

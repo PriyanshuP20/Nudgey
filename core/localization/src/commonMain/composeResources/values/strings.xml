@@ -1694,6 +1694,9 @@ Existing data is kept and duplicates are skipped. Nothing is deleted.</string>
     <string name="auth_screen_subtitle">Build a healthier screen routine.</string>
     <string name="auth_continue">Continue</string>
     <string name="auth_auto_account">We’ll sign you in or create an account automatically.</string>
+    <string name="auth_signin_caption">Sign in with your existing account.</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_reset_sent">If an account exists for that email, a reset link is on its way.</string>
     <string name="auth_signup_caption">Your name and email will be shown on your profile.</string>
     <string name="auth_or">OR</string>
     <string name="auth_continue_google">Continue with Google</string>
@@ -1701,7 +1704,7 @@ Existing data is kept and duplicates are skipped. Nothing is deleted.</string>
     <string name="auth_google_link_body">This email already has a Nudgey password account. Enter that password once to connect Google. After this, you can sign in with either method.</string>
     <string name="auth_google_link_action">Connect Google</string>
     <string name="auth_google_link_cancel">Not now</string>
-    <string name="auth_continue_guest">Continue as Guest</string>
+    <string name="auth_continue_guest">Continue as guest</string>
     <string name="auth_progress_synced">Progress synced</string>
     <string name="auth_across_devices">Use across your devices</string>
     <string name="auth_legal_prefix">By continuing, you agree to our</string>
