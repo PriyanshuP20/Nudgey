@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -600,7 +601,6 @@ private fun SettingsContent(
                         )
                         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         SettingsAccessibilitySection(
-                            reduceMotion = state.reduceMotion,
                             onClick = { dialog = SettingsDialog.Accessibility },
                         )
                     }
@@ -659,7 +659,6 @@ private fun SettingsContent(
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsAccessibilitySection(
-                        reduceMotion = state.reduceMotion,
                         onClick = { dialog = SettingsDialog.Accessibility },
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
@@ -1981,6 +1980,7 @@ private fun SettingsThemeDialog(
         }
         val previousPageLabel = stringResource(Res.string.value_prop_previous_page)
         val nextPageLabel = stringResource(Res.string.value_prop_next_page)
+        val currentLabel = stringResource(Res.string.settings_homeland_current)
         Text(
             text = stringResource(Res.string.settings_homeland_hint),
             style = MaterialTheme.typography.bodySmall,
@@ -1991,7 +1991,7 @@ private fun SettingsThemeDialog(
             state = pagerState,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(178.dp)
+                .height(156.dp)
                 .testTag("settings_homeland_pager")
                 .semantics {
                     customActions = buildList {
@@ -2026,44 +2026,24 @@ private fun SettingsThemeDialog(
             )
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        // 48dp hit areas wrap into centred rows on phone widths; the small
-        // visual dot stays inside its target, which carries the semantics.
+        // Named swatches replace the old unlabeled dot rows: every world is
+        // visible at once, the previewed chip gets the accent border, and the
+        // applied world carries a check mark inside its swatch.
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             pagerChoices.forEachIndexed { index, choice ->
-                val dotLabel = themeChoiceLabel(choice)
-                val dotSelected = index == previewPage
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("settings_homeland_dot_${choice.name.lowercase()}")
-                        .clip(CircleShape)
-                        .selectable(
-                            selected = dotSelected,
-                            role = Role.RadioButton,
-                            onClick = { goToPage(index) },
-                        )
-                        .semantics { contentDescription = dotLabel },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(if (dotSelected) 10.dp else 8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (dotSelected) {
-                                    palette.accent
-                                } else {
-                                    palette.glassBorderTop.copy(alpha = 0.55f)
-                                },
-                            ),
-                    )
-                }
+                ThemeChoiceChip(
+                    choice = choice,
+                    previewed = index == previewPage,
+                    applied = choice == selected,
+                    currentLabel = currentLabel,
+                    onClick = { goToPage(index) },
+                )
             }
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
@@ -2146,6 +2126,94 @@ private fun themeChoiceLabel(choice: ThemeChoice): String = when (choice) {
     ThemeChoice.LIGHT -> stringResource(Res.string.theme_light)
     ThemeChoice.DARK -> stringResource(Res.string.theme_dark)
     ThemeChoice.DARK_PLAIN -> stringResource(Res.string.theme_dark_plain)
+}
+
+@Composable
+private fun ThemeChoiceChip(
+    choice: ThemeChoice,
+    previewed: Boolean,
+    applied: Boolean,
+    currentLabel: String,
+    onClick: () -> Unit,
+) {
+    val preview = NudgeyThemeBundles.of(choice.resolve(isSystemInDarkTheme()))
+    val palette = preview.palette
+    val shape = RoundedCornerShape(NudgeyRadius.Medium)
+    val label = themeChoiceLabel(choice)
+    val haptics = rememberNudgeyHaptics()
+    Row(
+        modifier = Modifier
+            .testTag("settings_homeland_dot_${choice.name.lowercase()}")
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(
+                if (previewed) {
+                    palette.accent.copy(alpha = 0.14f)
+                } else {
+                    palette.glassTintTop.copy(alpha = 0.06f)
+                },
+            )
+            .border(
+                width = if (previewed) 1.5.dp else 1.dp,
+                color = if (previewed) {
+                    palette.accent.copy(alpha = 0.78f)
+                } else {
+                    palette.textMid.copy(alpha = 0.42f)
+                },
+                shape = shape,
+            )
+            .nudgeyFocusRing(shape)
+            .selectable(
+                selected = previewed,
+                role = Role.RadioButton,
+                onClick = {
+                    haptics.perform(NudgeyHaptic.SELECTION)
+                    onClick()
+                },
+            )
+            .semantics {
+                if (applied) stateDescription = currentLabel
+            }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            palette.accent,
+                            palette.accentSecondary,
+                            palette.backdropGradient.lastOrNull() ?: palette.accentTertiary,
+                        ),
+                    ),
+                )
+                .border(1.dp, palette.glassBorderTop.copy(alpha = 0.65f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (applied) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = palette.onAccent,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 12.5.sp,
+                lineHeight = 16.sp,
+            ),
+            color = if (previewed) palette.textHigh else nudgeySemanticColors().text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /**
@@ -3027,21 +3095,10 @@ private fun SettingsAccessibilityPreviewStrip(
 
 @Composable
 private fun SettingsAccessibilitySection(
-    reduceMotion: Boolean,
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    SettingsRoom(
-        title = stringResource(Res.string.settings_accessibility),
-        icon = Icons.Outlined.AccessibilityNew,
-        tint = nudgeySemanticColors().teal,
-        container = palette.accent.copy(alpha = 0.14f),
-        tag = "settings_room_quiet",
-        index = 3,
-        status = {
-            SettingsBreathingLeaf(animate = !reduceMotion)
-        },
-    ) {
+    GlassSection(modifier = Modifier.testTag("settings_room_quiet")) {
         SettingsRow(
             title = stringResource(Res.string.settings_accessibility),
             subtitle = stringResource(Res.string.settings_accessibility_subtitle),
@@ -3063,14 +3120,7 @@ private fun SettingsDataPrivacySection(
     onClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    SettingsRoom(
-        title = stringResource(Res.string.settings_data_privacy),
-        icon = Icons.Outlined.PrivacyTip,
-        tint = nudgeySemanticColors().gold,
-        container = palette.accent.copy(alpha = 0.14f),
-        tag = "settings_room_roots",
-        index = 4,
-    ) {
+    GlassSection(modifier = Modifier.testTag("settings_room_roots")) {
         SettingsRow(
             title = stringResource(Res.string.settings_data_privacy),
             subtitle = stringResource(Res.string.settings_privacy_subtitle),

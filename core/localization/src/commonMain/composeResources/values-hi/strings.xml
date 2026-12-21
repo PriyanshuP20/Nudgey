@@ -396,7 +396,7 @@
     <string name="settings_app_icon_updated">ऐप आइकन अपडेट हो गया। लॉन्चर को रीफ़्रेश होने में थोड़ा समय लग सकता है।</string>
     <string name="settings_app_icon_failed">ऐप आइकन नहीं बदला जा सका। फिर से कोशिश करें।</string>
     <string name="settings_homeland_apply">लागू करें</string>
-    <string name="settings_homeland_hint">हर दुनिया देखने के लिए स्वाइप करें, फिर लागू करें पर टैप करें।</string>
+    <string name="settings_homeland_hint">दुनिया चुनें या स्वाइप से झलक देखें, फिर लागू करें पर टैप करें।</string>
     <string name="settings_homeland_current">वर्तमान गृहभूमि</string>
     <string name="settings_accessibility_subtitle">गति कम करें, शांत मोड और हैप्टिक्स</string>
     <string name="settings_accessibility_preview_motion_on">गति चालू</string>
