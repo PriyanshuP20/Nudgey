@@ -117,7 +117,7 @@ class FocusViewModelFailureTest {
         advanceTimeBy(700L)
         runCurrent()
 
-        assertEquals(FocusPhase.READY, viewModel.uiState.value.phase)
+        assertEquals(FocusPhase.RUNNING, viewModel.uiState.value.phase)
         assertEquals(40, viewModel.uiState.value.durationMinutes)
         assertEquals(40 * 60_000L, viewModel.uiState.value.remainingMillis)
         viewModel.viewModelScope.cancel()

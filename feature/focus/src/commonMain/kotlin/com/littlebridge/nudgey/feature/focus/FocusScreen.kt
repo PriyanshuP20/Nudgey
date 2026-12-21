@@ -1826,7 +1826,13 @@ private fun FocusCompletedContent(
                 ) {
                     Spacer(modifier = Modifier.width(NudgeySpacing.XXLarge))
                     Text(
-                        text = stringResource(Res.string.focus_continue),
+                        text = stringResource(
+                            if (state.autoStartBreak && state.completedSession != null) {
+                                Res.string.focus_start_break
+                            } else {
+                                Res.string.focus_continue
+                            },
+                        ),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.Bold,

@@ -331,6 +331,7 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="focus_continue">Continue</string>
+    <string name="focus_start_break">Start break</string>
     <string name="focus_error_title">Something went wrong</string>
     <string name="focus_error_start">Could not start your focus session. Please try again.</string>
     <string name="focus_error_pause">Could not pause the session. Please try again.</string>

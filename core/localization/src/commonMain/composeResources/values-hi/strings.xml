@@ -285,6 +285,7 @@
         <item quantity="other">%1$d दिन</item>
     </plurals>
     <string name="focus_continue">जारी रखें</string>
+    <string name="focus_start_break">ब्रेक शुरू करें</string>
     <string name="focus_error_title">कुछ गलत हो गया</string>
     <string name="focus_error_start">सत्र शुरू नहीं हो सका। फिर प्रयास करें।</string>
     <string name="focus_error_pause">सत्र रोका नहीं जा सका। फिर प्रयास करें।</string>

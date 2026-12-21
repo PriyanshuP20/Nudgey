@@ -142,6 +142,81 @@ class FocusViewModelTest {
     }
 
     @Test
+    fun `pending start request auto-starts instead of stopping on ready`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val requests = FocusStartRequests()
+        requests.requestStart(40)
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = FakePreferences(),
+            system = FakeSystem(),
+            analytics = NoOpAnalyticsService,
+            startRequests = requests,
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+
+        runCurrent()
+
+        assertEquals(FocusPhase.RUNNING, viewModel.uiState.value.phase)
+        assertEquals(40, viewModel.uiState.value.durationMinutes)
+        assertEquals(40 * 60_000L, viewModel.uiState.value.remainingMillis)
+        assertTrue(repository.active.value != null)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `auto break waits for completion summary and exits after skip`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        repository.active.value = ActiveFocusSession(
+            id = "session",
+            status = FocusSessionStatus.RUNNING,
+            durationMillis = 60_000L,
+            startedAtEpochMillis = clock.epochMillis(),
+            endsAtEpochMillis = clock.epochMillis() + 60_000L,
+            remainingWhenPausedMillis = 60_000L,
+        )
+        val breakManager = BreakSessionManager(repository, clock)
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = FakePreferences(autoStartBreak = true),
+            system = FakeSystem(),
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = breakManager,
+        )
+
+        runCurrent()
+        clock.advance(elapsedMillis = 61_000L, epochMillis = 61_000L)
+        advanceTimeBy(1_300L)
+        runCurrent()
+
+        assertEquals(FocusPhase.COMPLETED, viewModel.uiState.value.phase)
+        assertEquals(emptyList(), repository.acknowledged)
+
+        viewModel.continueAfterCompletion()
+        runCurrent()
+
+        assertEquals(FocusPhase.BREAK, viewModel.uiState.value.phase)
+        assertEquals(emptyList(), repository.acknowledged)
+
+        viewModel.skipBreak()
+        runCurrent()
+        runCurrent()
+
+        assertEquals(listOf("session"), repository.acknowledged)
+        assertEquals(null, breakManager.active.value)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
     fun tickerAdvancesRemainingTimeWithoutCompletingEarly() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val clock = FakeClock()
@@ -282,10 +357,11 @@ class FocusViewModelTest {
 
     private class FakePreferences(
         private val blockNotifications: Boolean = false,
+        private val autoStartBreak: Boolean = false,
     ) : FocusPreferencesRepository {
         override suspend fun load() = FocusPreferences(
             defaultDurationMinutes = 25,
-            autoStartBreak = false,
+            autoStartBreak = autoStartBreak,
             blockNotifications = blockNotifications,
         )
         override suspend fun save(preferences: FocusPreferences) = Unit

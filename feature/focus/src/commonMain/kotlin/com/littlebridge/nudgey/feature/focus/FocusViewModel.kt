@@ -215,8 +215,15 @@ class FocusViewModel(
 
     fun continueAfterCompletion() {
         viewModelScope.launch {
-            runCatching { breakManager.clear() }
-            acknowledgeAndExit()
+            val state = _uiState.value
+            if (state.autoStartBreak && state.completedSession != null) {
+                // The completion summary is always shown before the break; the
+                // primary action starts the break instead of leaving straight away.
+                startBreak(state.stats)
+            } else {
+                runCatching { breakManager.clear() }
+                acknowledgeAndExit()
+            }
         }
     }
 
@@ -236,15 +243,10 @@ class FocusViewModel(
         viewModelScope.launch {
             runCatching { breakManager.clear() }
             runCatching { system.cancelBreakReminder() }
-            _uiState.update {
-                it.copy(
-                    phase = FocusPhase.COMPLETED,
-                    breakRemainingMillis = 0L,
-                    breakProgress = 0f,
-                    breakPaused = false,
-                )
-            }
             analytics.logEvent("focus_break_skipped")
+            // Completion was already presented before the break; leaving the
+            // break ends the flow instead of replaying the summary screen.
+            acknowledgeAndExit()
         }
     }
 
@@ -284,6 +286,7 @@ class FocusViewModel(
         initialized = true
         val initializedOk = execute("initialize") {
             val prefs = preferences.load()
+            val shouldStart = startRequests.consumePendingStart()
             val requestedDuration = startRequests.consumePendingDuration()
             keepRequested = prefs.keepMeInFocus
             blockNotificationsEnabled = prefs.blockNotifications
@@ -359,6 +362,11 @@ class FocusViewModel(
                             reflectionTag = null,
                         )
                     }
+                    // Home/mission CTAs say "Start Focus": honour that with a
+                    // one-tap start instead of parking on a ready timer.
+                    if (shouldStart) {
+                        startSession(_uiState.value.durationMinutes)
+                    }
                 }
             }
         }.isSuccess
@@ -395,8 +403,9 @@ class FocusViewModel(
         applyStartRequest()
     }
 
-    /** Prepares the focus screen for a new session after a start request. */
+    /** Applies a start request: begins a session when none is active. */
     private suspend fun applyStartRequest() {
+        val shouldStart = startRequests.consumePendingStart()
         startRequests.consumePendingDuration()?.let { minutes ->
             _uiState.update {
                 it.copy(
@@ -427,6 +436,9 @@ class FocusViewModel(
                     error = null,
                     endSessionDialogVisible = false,
                 )
+            }
+            if (shouldStart) {
+                startSession(_uiState.value.durationMinutes)
             }
         }
     }
@@ -547,11 +559,10 @@ class FocusViewModel(
         recordCompletionNotification(completion.session)
         loadReflection(completion.session.id)
         delay(COMPLETION_GLOW_MILLIS)
-        if (autoStartBreak) {
-            startBreak(completion.stats)
-        } else {
-            _uiState.update { it.copy(phase = FocusPhase.COMPLETED) }
-        }
+        // Always show the completion summary first. When auto-break is on,
+        // its primary action starts the break (so stats/reflection are never
+        // hidden behind the break screen).
+        _uiState.update { it.copy(phase = FocusPhase.COMPLETED) }
         applyPendingStartRequest()
     }
 
@@ -584,9 +595,6 @@ class FocusViewModel(
             }
         }
         recordCompletionNotification(session)
-        if (autoStartBreak) {
-            startBreak(stats)
-        }
     }
 
     private suspend fun startBreak(stats: FocusStats) {
@@ -640,15 +648,10 @@ class FocusViewModel(
         breakTickerJob?.cancel()
         runCatching { breakManager.clear() }
         runCatching { system.cancelBreakReminder() }
-        _uiState.update {
-            it.copy(
-                phase = FocusPhase.COMPLETED,
-                breakRemainingMillis = 0L,
-                breakProgress = 0f,
-                breakPaused = false,
-            )
-        }
         analytics.logEvent("focus_break_completed")
+        // The completion summary already appeared before the break; end the
+        // flow cleanly instead of replaying the congratulations screen.
+        acknowledgeAndExit()
     }
 
     private fun applyBreak(session: ActiveBreakSession?) {
