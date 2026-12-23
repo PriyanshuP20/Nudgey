@@ -8,10 +8,6 @@ import com.littlebridge.nudgey.core.domain.focus.FocusStats
 
 enum class FocusPhase { READY, RUNNING, PAUSED, COMPLETING, BREAK, COMPLETED, ERROR }
 
-enum class FocusToggleState { OFF, ON, PERMISSION_REQUIRED, ENABLING }
-
-enum class FocusPermissionDialog { NOTIFICATION_SILENCE, NOTIFICATIONS }
-
 enum class FocusError { START_FAILED, PAUSE_FAILED, RESUME_FAILED, COMPLETE_FAILED, SYSTEM_FAILED }
 
 data class FocusUiState(
@@ -20,11 +16,6 @@ data class FocusUiState(
     val focusPreset: FocusPreset = FocusPreset.CLASSIC,
     val remainingMillis: Long = 25L * 60_000L,
     val progress: Float = 0f,
-    val notificationToggle: FocusToggleState = FocusToggleState.OFF,
-    val keepMeInFocusToggle: FocusToggleState = FocusToggleState.OFF,
-    val notificationsPermissionGranted: Boolean = false,
-    val silenceAccessGranted: Boolean = false,
-    val showMotivationalQuotes: Boolean = true,
     val autoStartBreak: Boolean = true,
     val ambientAnimation: Boolean = true,
     val screenStayAwake: Boolean = true,
@@ -36,7 +27,6 @@ data class FocusUiState(
     val breakPaused: Boolean = false,
     val breakIsLong: Boolean = false,
     val endSessionDialogVisible: Boolean = false,
-    val permissionDialog: FocusPermissionDialog? = null,
     val error: FocusError? = null,
     val completedSession: CompletedFocusSession? = null,
     val stats: FocusStats = FocusStats(),

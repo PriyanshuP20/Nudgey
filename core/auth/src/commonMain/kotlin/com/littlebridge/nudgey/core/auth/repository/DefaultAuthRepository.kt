@@ -76,6 +76,21 @@ class DefaultAuthRepository(
     override suspend fun signInAsGuest(): ApiState<AuthSession> =
         authenticate { provider.signInAnonymously() ?: error("Guest sign-in is unavailable") }
 
+    override suspend fun sendPasswordReset(email: String): ApiState<Unit> =
+        withContext(dispatchers.io) {
+            try {
+                if (!provider.sendPasswordReset(email.trim())) {
+                    ApiState.Error(AuthError.Unknown())
+                } else {
+                    ApiState.Success(Unit)
+                }
+            } catch (e: AuthProviderException) {
+                e.error.asError()
+            } catch (t: Throwable) {
+                AuthError.Unknown(t).asError()
+            }
+        }
+
     override suspend fun signInWithGoogle(
         idToken: String,
         guestProgressPolicy: GuestProgressPolicy,

@@ -13,6 +13,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,6 +52,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
@@ -74,16 +83,21 @@ import androidx.compose.runtime.LaunchedEffect
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -106,6 +120,7 @@ import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
@@ -188,7 +203,6 @@ fun NotificationsScreen(
     }
     // Expansion is transient: the underlying rows and their actions remain the
     // source of truth, and a recomposition never rewrites their state.
-    var expandedClusterKeys by remember { mutableStateOf(emptySet<String>()) }
     // Compact mode has no detail pane, so a truthful "View" opens this dialog.
     var detailNotificationId by remember { mutableStateOf<String?>(null) }
     val undoController = rememberNudgeyUndoController(snackbar)
@@ -322,15 +336,10 @@ fun NotificationsScreen(
                                             } else {
                                                 null
                                             },
-                                            expandedClusterKeys = expandedClusterKeys,
-                                            onToggleCluster = { key ->
-                                                expandedClusterKeys = if (key in expandedClusterKeys) {
-                                                    expandedClusterKeys - key
-                                                } else {
-                                                    expandedClusterKeys + key
-                                                }
-                                            },
                                             isActionAvailable = isActionAvailable,
+                                            // In the two-pane layout the arrow only
+                                            // selects the detail pane, like the card.
+                                            arrowOpensDestination = false,
                                             onOpen = { notification ->
                                                 onSelectedNotificationChange(notification.id)
                                                 viewModel.setRead(notification.id, true)
@@ -451,20 +460,16 @@ fun NotificationsScreen(
                                         } else {
                                             null
                                         },
-                                        expandedClusterKeys = expandedClusterKeys,
-                                        onToggleCluster = { key ->
-                                            expandedClusterKeys = if (key in expandedClusterKeys) {
-                                                expandedClusterKeys - key
-                                            } else {
-                                                expandedClusterKeys + key
-                                            }
-                                        },
                                         isActionAvailable = isActionAvailable,
+                                        arrowOpensDestination = true,
                                         onOpen = viewModel::openNotification,
                                         // A stale reminder must not execute its
                                         // old destination when the user taps View.
+                                        // Opening the detail marks the item read,
+                                        // matching the wide two-pane selection.
                                         onViewDetail = { notification ->
                                             detailNotificationId = notification.id
+                                            viewModel.setRead(notification.id, true)
                                         },
                                         onAction = viewModel::performAction,
                                         onDismissAction = viewModel::dismissAction,
@@ -888,9 +893,8 @@ private fun NotificationFeed(
     bottomContentPadding: Dp,
     backdrop: Backdrop,
     permissionBanner: (@Composable () -> Unit)?,
-    expandedClusterKeys: Set<String>,
-    onToggleCluster: (String) -> Unit,
     isActionAvailable: (NotificationAction) -> Boolean,
+    arrowOpensDestination: Boolean,
     onOpen: (AppNotification) -> Unit,
     onViewDetail: (AppNotification) -> Unit,
     onAction: (AppNotification) -> Unit,
@@ -935,22 +939,23 @@ private fun NotificationFeed(
         }
         feed.sections.forEach { section ->
             stickyHeader(key = "section-${section.section.name}") {
-                NotificationSectionHeader(section)
+                NotificationSectionHeader(section, sleeping = state.quietHoursActive)
             }
             if (section.section == NotificationSection.EARLIER) {
                 section.dayGroups.forEach { dayGroup ->
                     item(key = "day-${dayGroup.bucket.name}") {
-                        NotificationDayHeader(dayGroup.bucket)
+                        NotificationDayHeader(dayGroup.bucket, sleeping = state.quietHoursActive)
                     }
                     dayGroup.clusters.forEach { cluster ->
                         notificationCluster(
                             cluster = cluster,
+                            severity = notificationSeverity(section.section),
+                            sleeping = state.quietHoursActive,
                             state = state,
                             backdrop = backdrop,
                             selectedId = selectedId,
-                            expanded = cluster.key in expandedClusterKeys,
                             isActionAvailable = isActionAvailable,
-                            onToggleCluster = onToggleCluster,
+                            arrowOpensDestination = arrowOpensDestination,
                             onOpen = onOpen,
                             onViewDetail = onViewDetail,
                             onAction = onAction,
@@ -964,12 +969,13 @@ private fun NotificationFeed(
                 section.clusters.forEach { cluster ->
                     notificationCluster(
                         cluster = cluster,
+                        severity = notificationSeverity(section.section),
+                        sleeping = state.quietHoursActive,
                         state = state,
                         backdrop = backdrop,
                         selectedId = selectedId,
-                        expanded = cluster.key in expandedClusterKeys,
                         isActionAvailable = isActionAvailable,
-                        onToggleCluster = onToggleCluster,
+                        arrowOpensDestination = arrowOpensDestination,
                         onOpen = onOpen,
                         onViewDetail = onViewDetail,
                         onAction = onAction,
@@ -985,12 +991,13 @@ private fun NotificationFeed(
 
 private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
     cluster: NotificationCluster,
+    severity: NotificationSeverity,
+    sleeping: Boolean,
     state: NotificationsUiState,
     backdrop: Backdrop,
     selectedId: String?,
-    expanded: Boolean,
     isActionAvailable: (NotificationAction) -> Boolean,
-    onToggleCluster: (String) -> Unit,
+    arrowOpensDestination: Boolean,
     onOpen: (AppNotification) -> Unit,
     onViewDetail: (AppNotification) -> Unit,
     onAction: (AppNotification) -> Unit,
@@ -998,40 +1005,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
     onSetRead: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    val representative = cluster.representative
-    if (cluster.isRepeated && !expanded) {
-        item(key = "cluster-${cluster.key}") {
-            NotificationClusterCard(
-                cluster = cluster,
-                nowEpochMillis = state.nowEpochMillis,
-                backdrop = backdrop,
-                permissionGranted = state.permissionGranted,
-                isActionAvailable = isActionAvailable(representative.action),
-                onOpen = { onOpen(representative) },
-                onViewDetail = { onViewDetail(representative) },
-                onAction = { onAction(representative) },
-                onDismissAction = { onDismissAction(representative) },
-                onExpand = { onToggleCluster(cluster.key) },
-            )
-        }
-        return
-    }
-    if (cluster.isRepeated) {
-        item(key = "cluster-header-${cluster.key}") {
-            NotificationClusterExpandedHeader(
-                cluster = cluster,
-                onCollapse = { onToggleCluster(cluster.key) },
-            )
-        }
-    }
     items(cluster.notifications, key = { it.id }) { notification ->
         NotificationCard(
             notification = notification,
+            severity = severity,
+            quietHoursActive = sleeping,
             nowEpochMillis = state.nowEpochMillis,
             backdrop = backdrop,
             selected = notification.id == selectedId,
             permissionGranted = state.permissionGranted,
             actionAvailable = isActionAvailable(notification.action),
+            arrowOpensDestination = arrowOpensDestination,
             modifier = Modifier.animateItem(),
             onOpen = { onOpen(notification) },
             onViewDetail = { onViewDetail(notification) },
@@ -1044,8 +1028,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
 }
 
 @Composable
-private fun NotificationSectionHeader(section: NotificationFeedSection) {
+private fun NotificationSectionHeader(
+    section: NotificationFeedSection,
+    sleeping: Boolean = false,
+) {
     val palette = nudgeyTheme().palette
+    val vineLineAlpha = notificationVineEdgeAlpha(sleeping)
     val itemCount = if (section.section == NotificationSection.EARLIER) {
         section.dayGroups.sumOf { group -> group.clusters.sumOf { it.count } }
     } else {
@@ -1054,13 +1042,21 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    0f to nudgeySemanticColors().background,
-                    0.82f to nudgeySemanticColors().background,
-                    1f to Color.Transparent,
-                ),
-            )
+            .height(IntrinsicSize.Min)
+            // A solid band keeps scrolling leaves from bleeding through the
+            // pinned header; the spine is redrawn on top of it below.
+            .background(nudgeySemanticColors().background)
+            .drawBehind {
+                // The spine crosses the full header, including its padding, so
+                // it meets the cards above and below without a seam.
+                val x = NudgeySpacing.XLarge.toPx() + NotificationVineNodeWidth.toPx() / 2f
+                drawLine(
+                    color = palette.accent.copy(alpha = vineLineAlpha),
+                    start = Offset(x, 0f),
+                    end = Offset(x, size.height),
+                    strokeWidth = 1.4.dp.toPx(),
+                )
+            }
             .padding(
                 start = NudgeySpacing.XLarge,
                 end = NudgeySpacing.XLarge,
@@ -1070,13 +1066,15 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
             .testTag("notifications_sticky_header"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The vine continues through the band header, with the living marker
+        // sitting exactly on the same spine as every leaf card.
         Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(palette.accent),
-        )
-        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+            modifier = Modifier.width(NotificationVineNodeWidth).fillMaxHeight(),
+            contentAlignment = Alignment.Center,
+        ) {
+            NotificationLivingMarker()
+        }
+        Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = stringResource(
                 when (section.section) {
@@ -1098,27 +1096,46 @@ private fun NotificationSectionHeader(section: NotificationFeedSection) {
 }
 
 @Composable
-private fun NotificationDayHeader(bucket: NotificationDayBucket) {
+private fun NotificationDayHeader(bucket: NotificationDayBucket, sleeping: Boolean = false) {
     val palette = nudgeyTheme().palette
-    Text(
-        text = stringResource(
-            when (bucket) {
-                NotificationDayBucket.TODAY -> Res.string.notifications_group_today
-                NotificationDayBucket.YESTERDAY -> Res.string.notifications_group_yesterday
-                NotificationDayBucket.OLDER -> Res.string.notifications_group_older
-            },
-        ),
+    val vineLineAlpha = notificationVineEdgeAlpha(sleeping)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .drawBehind {
+                // Carry the spine through the day label instead of breaking it
+                // between the section band and the first leaf.
+                val x = NudgeySpacing.XLarge.toPx() + NotificationVineNodeWidth.toPx() / 2f
+                drawLine(
+                    color = palette.accent.copy(alpha = vineLineAlpha),
+                    start = Offset(x, 0f),
+                    end = Offset(x, size.height),
+                    strokeWidth = 1.4.dp.toPx(),
+                )
+            }
             .padding(
                 start = NudgeySpacing.XLarge,
                 end = NudgeySpacing.XLarge,
                 top = NudgeySpacing.Medium,
                 bottom = NudgeySpacing.XSmall,
             ),
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-        color = palette.textMid,
-    )
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(modifier = Modifier.width(NotificationVineNodeWidth))
+        Text(
+            text = stringResource(
+                when (bucket) {
+                    NotificationDayBucket.TODAY -> Res.string.notifications_group_today
+                    NotificationDayBucket.YESTERDAY -> Res.string.notifications_group_yesterday
+                    NotificationDayBucket.OLDER -> Res.string.notifications_group_older
+                },
+            ),
+            modifier = Modifier.padding(start = 10.dp),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = palette.textMid,
+        )
+    }
 }
 
 @Composable
@@ -1174,20 +1191,10 @@ private fun AttentionSummary(feed: NotificationFeed) {
             .testTag("notifications_attention_summary"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(palette.accent.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (hasUnread) Icons.Outlined.NotificationsActive else Icons.Outlined.DoneAll,
-                contentDescription = null,
-                tint = palette.accentInk,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        NotificationAttentionPond(
+            category = com.littlebridge.nudgey.core.domain.notification.NotificationCategory.REMINDER,
+            active = hasUnread,
+        )
         Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1294,14 +1301,23 @@ private fun PermissionBanner(
     }
 }
 
+/** Horizontal tug distance that earns the card's action on release. */
+private val NotificationTugThreshold = 120.dp
+
+/** The tug triggers its action only when released at or past the threshold. */
+fun tugReleaseTriggers(dragDxPx: Float, thresholdPx: Float): Boolean = dragDxPx >= thresholdPx
+
 @Composable
 private fun NotificationCard(
     notification: AppNotification,
+    severity: NotificationSeverity = NotificationSeverity.LEAF,
+    quietHoursActive: Boolean = false,
     nowEpochMillis: Long,
     backdrop: Backdrop,
     selected: Boolean = false,
     permissionGranted: Boolean,
     actionAvailable: Boolean,
+    arrowOpensDestination: Boolean,
     modifier: Modifier = Modifier,
     onOpen: () -> Unit,
     onViewDetail: () -> Unit,
@@ -1313,11 +1329,24 @@ private fun NotificationCard(
     val palette = nudgeyTheme().palette
     val haptics = rememberNudgeyHaptics()
     var menuExpanded by remember { mutableStateOf(false) }
-    val cardShape = RoundedCornerShape(NudgeyRadius.Large)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = nudgeyTween(NudgeyMotion.Fast),
+        label = "notificationPress",
+    )
+    // Organic silhouettes: Forest leans like a leaf, Ocean swells like a drop.
+    val cardShape = if (nudgeyTheme().id.isForest) {
+        RoundedCornerShape(topStart = 10.dp, topEnd = 28.dp, bottomEnd = 10.dp, bottomStart = 28.dp)
+    } else {
+        RoundedCornerShape(topStart = 28.dp, topEnd = 10.dp, bottomEnd = 28.dp, bottomStart = 10.dp)
+    }
     val cardRim = when {
         selected -> palette.accent.copy(alpha = 0.72f)
+        severity == NotificationSeverity.BUD -> palette.accent.copy(alpha = 0.72f)
         notification.read -> palette.accent.copy(alpha = 0.18f)
-        else -> palette.accent.copy(alpha = 0.40f)
+        else -> palette.accent.copy(alpha = 0.55f)
     }
     val resolved = remember(notification, permissionGranted, actionAvailable) {
         resolveNotificationActions(notification, permissionGranted, actionAvailable)
@@ -1327,14 +1356,61 @@ private fun NotificationCard(
         if (notification.read) Res.string.notifications_mark_unread else Res.string.notifications_mark_read,
     )
     val deleteLabel = stringResource(Res.string.notifications_delete)
-    val cardActionLabel = if (resolved.isStale) {
-        stringResource(
-            Res.string.notifications_action_for,
-            stringResource(Res.string.notifications_view_details),
-            notification.title,
-        )
+    val viewDetailsLabel = stringResource(
+        Res.string.notifications_action_for,
+        stringResource(Res.string.notifications_view_details),
+        notification.title,
+    )
+    // The arrow only earns its "Open" label when it really runs the
+    // destination (compact layout); in the wide two-pane layout it merely
+    // selects the detail pane, exactly like the card, so it is labelled
+    // "View details" there. Stale reminders never open either way.
+    val cardActionLabel = if (resolved.isStale || !arrowOpensDestination) {
+        viewDetailsLabel
     } else {
         stringResource(Res.string.notifications_card_action, notification.title)
+    }
+    // Tug-the-Vine: a long-press drag pulls the leaf outward from its vine.
+    // The plain swipe still belongs to SwipeToDismissBox below, and the card
+    // tap / arrow keep their HF-130-1 meanings; releasing past the threshold
+    // runs the same action as the arrow. Reduced motion gets no tug at all —
+    // the trailing buttons are the whole gesture there, as shipped.
+    val reduceMotion = rememberReduceMotion()
+    var tugOffsetPx by remember(notification.id) { mutableFloatStateOf(0f) }
+    val tugThresholdPx = with(LocalDensity.current) { NotificationTugThreshold.toPx() }
+    val bowFraction = if (tugThresholdPx > 0f) {
+        (tugOffsetPx / tugThresholdPx).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val currentOpenTugAction by rememberUpdatedState {
+        if (resolved.isStale || !arrowOpensDestination) onViewDetail() else onOpen()
+    }
+    val tugModifier = if (reduceMotion) {
+        Modifier
+    } else {
+        Modifier.pointerInput(notification.id) {
+            detectDragGesturesAfterLongPress(
+                onDragStart = { tugOffsetPx = 0f },
+                onDrag = { change, dragAmount ->
+                    change.consume()
+                    tugOffsetPx = (tugOffsetPx + dragAmount.x)
+                        .coerceIn(0f, NotificationTugThreshold.toPx())
+                },
+                onDragEnd = {
+                    val triggered = tugReleaseTriggers(
+                        dragDxPx = tugOffsetPx,
+                        thresholdPx = NotificationTugThreshold.toPx(),
+                    )
+                    tugOffsetPx = 0f
+                    if (triggered) {
+                        haptics.perform(NudgeyHaptic.SELECTION)
+                        currentOpenTugAction()
+                    }
+                },
+                onDragCancel = { tugOffsetPx = 0f },
+            )
+        }
     }
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { target ->
@@ -1358,7 +1434,7 @@ private fun NotificationCard(
         state = dismissState,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = 4.dp)
+            .padding(horizontal = NudgeySpacing.XLarge)
             .testTag("notification_card_${notification.id}"),
         backgroundContent = {
             val direction = dismissState.dismissDirection
@@ -1396,302 +1472,269 @@ private fun NotificationCard(
             }
         },
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .nudgeyGlassSurface(
-                    backdrop = backdrop,
-                    shape = cardShape,
-                    tintTop = when {
-                        selected -> palette.accent.copy(alpha = 0.20f)
-                        notification.read -> palette.glassTintTop.copy(alpha = 0.76f)
-                        else -> palette.glassTintTop.copy(alpha = 0.92f)
-                    },
-                    tintBottom = when {
-                        selected -> palette.accent.copy(alpha = 0.14f)
-                        notification.read -> palette.glassTintBottom.copy(alpha = 0.72f)
-                        else -> palette.glassTintBottom.copy(alpha = 0.90f)
-                    },
-                    shadowRadius = if (selected) 12.dp else 8.dp,
-                    shadowColor = Color.Black.copy(alpha = 0.16f),
-                    border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
-                )
-                .clickable(
-                    onClickLabel = cardActionLabel,
-                    onClick = if (resolved.isStale) onViewDetail else onOpen,
-                )
-                .nudgeyFocusRing(cardShape)
-                .semantics {
-                    if (selected) this.selected = true
-                    customActions = listOf(
-                        CustomAccessibilityAction(markLabel) {
-                            onSetRead(!notification.read)
-                            true
-                        },
-                        CustomAccessibilityAction(deleteLabel) {
-                            onDelete()
-                            true
-                        },
-                    )
-                }
-                .padding(12.dp),
+                .height(IntrinsicSize.Min),
         ) {
-            Row(verticalAlignment = Alignment.Top) {
-                NotificationCategoryTile(
-                    category = notification.category,
-                    size = 36.dp,
-                    contentDescription = stringResource(notification.category.label()),
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+            // The vine is the spine of the whole feed; every card is a leaf
+            // hanging from it. Consecutive rows join because the node spans
+            // the full item height with no outer vertical gap.
+            NotificationVineNode(
+                category = notification.category,
+                read = notification.read,
+                severity = severity,
+                sleeping = quietHoursActive,
+                bowFraction = bowFraction,
+                modifier = Modifier.fillMaxHeight(),
+            )
+            // The outer column carries the leaf card plus, while a tug is
+            // held, the revealed action row underneath it.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 4.dp),
+            ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = pressScale
+                        scaleY = pressScale
+                    }
+                    .nudgeyGlassSurface(
+                        backdrop = backdrop,
+                        shape = cardShape,
+                        // FADED recedes the surface only; every text colour
+                        // below keeps its full-contrast palette value.
+                        tintTop = when {
+                            selected -> palette.accent.copy(alpha = 0.20f)
+                            severity == NotificationSeverity.FADED -> palette.glassTintTop.copy(alpha = 0.54f)
+                            notification.read -> palette.glassTintTop.copy(alpha = 0.72f)
+                            else -> lerp(palette.glassTintTop, palette.accent, 0.10f)
+                        },
+                        tintBottom = when {
+                            selected -> palette.accent.copy(alpha = 0.14f)
+                            severity == NotificationSeverity.FADED -> palette.glassTintBottom.copy(alpha = 0.50f)
+                            notification.read -> palette.glassTintBottom.copy(alpha = 0.68f)
+                            else -> lerp(palette.glassTintBottom, palette.accent, 0.06f)
+                        },
+                        shadowRadius = when {
+                            selected -> 12.dp
+                            severity == NotificationSeverity.FADED -> 3.dp
+                            notification.read -> 6.dp
+                            else -> 10.dp
+                        },
+                        shadowColor = Color.Black.copy(alpha = 0.16f),
+                        border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
+                    )
+                    // Tapping the card opens its detail (the wide detail pane,
+                    // or the compact detail dialog); only the trailing arrow
+                    // is the explicit "open" that runs the destination. This
+                    // matches the two-pane model instead of navigating away
+                    // the moment a row is tapped.
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        onClickLabel = viewDetailsLabel,
+                        onClick = onViewDetail,
+                    )
+                    .nudgeyFocusRing(cardShape)
+                    .semantics {
+                        if (selected) this.selected = true
+                        customActions = listOf(
+                            CustomAccessibilityAction(markLabel) {
+                                onSetRead(!notification.read)
+                                true
+                            },
+                            CustomAccessibilityAction(deleteLabel) {
+                                onDelete()
+                                true
+                            },
+                        )
+                    }
+                    // Long-press tug only; a plain press still taps through
+                    // to the clickable above and a plain swipe still belongs
+                    // to the SwipeToDismissBox.
+                    .then(tugModifier)
+                    .padding(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Text(
+                                text = notification.title,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = palette.textHigh,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
+                                modifier = Modifier.padding(top = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.textLow,
+                            )
+                            if (!notification.read) {
+                                // Reduced motion freezes this as a still dot while
+                                // the unread semantics remain identical.
+                                NudgeyGlassPulse(
+                                    modifier = Modifier
+                                        .padding(start = 6.dp, top = 8.dp)
+                                        .semantics { contentDescription = unreadDescription },
+                                    size = 7.dp,
+                                )
+                            }
+                            Box {
+                                NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
+                                    IconButton(
+                                        onClick = { menuExpanded = true },
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .nudgeyFocusRing(CircleShape)
+                                            .testTag("notification_options_${notification.id}"),
+                                    ) {
+                                        // Keep the 48 dp touch target but place
+                                        // the visual glyph on the same optical
+                                        // line as the timestamp.
+                                        Box(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentAlignment = Alignment.TopCenter,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.MoreVert,
+                                                contentDescription = stringResource(
+                                                    Res.string.notifications_options_for,
+                                                    notification.title,
+                                                ),
+                                                tint = palette.textLow,
+                                                modifier = Modifier
+                                                    .padding(top = 2.dp)
+                                                    .size(18.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                                NotificationOptionsMenu(
+                                    expanded = menuExpanded,
+                                    notification = notification,
+                                    showDismiss = notification.action != NotificationAction.None,
+                                    onDismissRequest = { menuExpanded = false },
+                                    onViewDetail = onViewDetail,
+                                    onSetRead = onSetRead,
+                                    onDismissAction = onDismissAction,
+                                    onDelete = onDelete,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = notification.title,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = palette.textHigh,
+                            text = notification.description,
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                            color = palette.textMid,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (!notification.read) {
-                            // Reduced motion freezes this as a still dot while
-                            // the unread semantics remain identical.
-                            NudgeyGlassPulse(
-                                modifier = Modifier
-                                    .padding(start = 6.dp)
-                                    .semantics { contentDescription = unreadDescription },
-                                size = 7.dp,
-                            )
-                        }
-                        Box {
-                            NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
-                                IconButton(
-                                    onClick = { menuExpanded = true },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .nudgeyFocusRing(CircleShape)
-                                        .testTag("notification_options_${notification.id}"),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.MoreVert,
-                                        contentDescription = stringResource(
-                                            Res.string.notifications_options_for,
-                                            notification.title,
-                                        ),
-                                        tint = palette.textLow,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
-                            NotificationOptionsMenu(
-                                expanded = menuExpanded,
-                                notification = notification,
-                                showDismiss = notification.action != NotificationAction.None,
-                                onDismissRequest = { menuExpanded = false },
-                                onViewDetail = onViewDetail,
-                                onSetRead = onSetRead,
-                                onDismissAction = onDismissAction,
-                                onDelete = onDelete,
+                    }
+                    // The arrow is the explicit open in the compact layout; in
+                    // the wide two-pane layout it selects the detail pane,
+                    // like the card. Vertically centred against the text
+                    // block, it adds no empty row.
+                    IconButton(
+                        onClick = if (resolved.isStale || !arrowOpensDestination) onViewDetail else onOpen,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .nudgeyFocusRing(CircleShape)
+                            .testTag("notification_arrow_${notification.id}"),
+                    ) {
+                        // A quiet, theme-tinted disc gives the arrow a visible
+                        // relationship with the leaf without adding a row.
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (notification.read) {
+                                        palette.accent.copy(alpha = 0.06f)
+                                    } else {
+                                        palette.accent.copy(alpha = 0.14f)
+                                    },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                                contentDescription = cardActionLabel,
+                                tint = if (notification.read) palette.textMid else palette.accentInk,
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }
-                    Text(
-                        text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textLow,
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = notification.description,
-                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                        color = palette.textMid,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
+                }
+                // A bud always shows its actions; leaves and faded items
+                // keep theirs in the detail view and the options menu.
+                if (severity == NotificationSeverity.BUD) {
+                    NotificationResolvedActions(
+                        resolved = resolved,
+                        notificationTitle = notification.title,
+                        onViewDetail = onViewDetail,
+                        onAction = onAction,
+                        onDismissAction = onDismissAction,
                     )
                 }
             }
-            NotificationResolvedActions(
-                resolved = resolved,
-                notificationTitle = notification.title,
-                onViewDetail = onViewDetail,
-                onAction = onAction,
-                onDismissAction = onDismissAction,
-            )
-        }
-    }
-}
-
-@Composable
-private fun NotificationClusterCard(
-    cluster: NotificationCluster,
-    nowEpochMillis: Long,
-    backdrop: Backdrop,
-    permissionGranted: Boolean,
-    isActionAvailable: Boolean,
-    onOpen: () -> Unit,
-    onViewDetail: () -> Unit,
-    onAction: () -> Unit,
-    onDismissAction: () -> Unit,
-    onExpand: () -> Unit,
-) {
-    val palette = nudgeyTheme().palette
-    val notification = cluster.representative
-    val resolved = remember(notification, permissionGranted, isActionAvailable) {
-        resolveNotificationActions(notification, permissionGranted, isActionAvailable)
-    }
-    val shape = RoundedCornerShape(NudgeyRadius.Large)
-    val showAllLabel = stringResource(Res.string.notifications_show_all)
-    val expandDescription = stringResource(
-        Res.string.notifications_show_all_for,
-        cluster.count,
-        notification.title,
-    )
-    val unreadDescription = pluralStringResource(
-        Res.plurals.notifications_unread_count,
-        cluster.unreadCount,
-        cluster.unreadCount,
-    )
-    val cardActionLabel = if (resolved.isStale) {
-        stringResource(
-            Res.string.notifications_action_for,
-            stringResource(Res.string.notifications_view_details),
-            notification.title,
-        )
-    } else {
-        stringResource(Res.string.notifications_card_action, notification.title)
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = 4.dp)
-            .nudgeyGlassSurface(
-                backdrop = backdrop,
-                shape = shape,
-                tintTop = palette.glassTintTop.copy(alpha = 0.90f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.88f),
-                shadowRadius = 8.dp,
-                shadowColor = Color.Black.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.36f)),
-            )
-            .clickable(
-                onClickLabel = cardActionLabel,
-                onClick = if (resolved.isStale) onViewDetail else onOpen,
-            )
-            .nudgeyFocusRing(shape)
-            .padding(12.dp)
-            .testTag("notification_cluster_${notification.id}"),
-    ) {
-        Row(verticalAlignment = Alignment.Top) {
-            NotificationCategoryTile(
-                category = notification.category,
-                size = 36.dp,
-                contentDescription = stringResource(notification.category.label()),
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = notification.title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = palette.textHigh,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+            // While the vine is tugged, its actions surface under the leaf.
+            // The secondary button is the existing dismiss (mark read): no
+            // snooze/remind-later backend exists for history items, so the
+            // label stays truthful instead of promising a wake-up.
+            if (!reduceMotion && tugOffsetPx > 0f) {
+                val tugOpenLabel = stringResource(
+                    if (resolved.isStale || !arrowOpensDestination) {
+                        Res.string.notifications_view_details
+                    } else {
+                        Res.string.notifications_action_open
+                    },
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textLow,
+                Row(
+                    modifier = Modifier.padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.testTag("notification_tug_open_${notification.id}")) {
+                        NotificationActionButton(
+                            label = tugOpenLabel,
+                            contentDescription = stringResource(
+                                Res.string.notifications_action_for,
+                                tugOpenLabel,
+                                notification.title,
+                            ),
+                            onClick = currentOpenTugAction,
+                        )
+                    }
+                    val tugDismissLabel = stringResource(Res.string.notifications_dismiss)
+                    val tugDismissDescription = stringResource(
+                        Res.string.notifications_action_for,
+                        tugDismissLabel,
+                        notification.title,
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    NotificationCountPill(cluster.count)
-                    if (cluster.unreadCount > 0) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        NudgeyGlassPulse(
-                            modifier = Modifier.semantics {
-                                contentDescription = unreadDescription
-                            },
-                            size = 7.dp,
+                    TextButton(
+                        onClick = onDismissAction,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("notification_tug_dismiss_${notification.id}")
+                            .semantics { contentDescription = tugDismissDescription },
+                    ) {
+                        Text(
+                            text = tugDismissLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.textMid,
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = notification.description,
-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                    color = palette.textMid,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
-        }
-        NotificationResolvedActions(
-            resolved = resolved,
-            notificationTitle = notification.title,
-            onViewDetail = onViewDetail,
-            onAction = onAction,
-            onDismissAction = onDismissAction,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            TextButton(
-                onClick = onExpand,
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .semantics { contentDescription = expandDescription }
-                    .testTag("notification_cluster_expand_${notification.id}"),
-            ) {
-                Text(
-                    text = showAllLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = palette.accentInk,
-                )
             }
-        }
-    }
-}
-
-@Composable
-private fun NotificationClusterExpandedHeader(
-    cluster: NotificationCluster,
-    onCollapse: () -> Unit,
-) {
-    val palette = nudgeyTheme().palette
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.XSmall)
-            .testTag("notification_cluster_header_${cluster.representative.id}"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NotificationCountPill(cluster.count)
-        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-        Text(
-            text = cluster.representative.title,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.labelMedium,
-            color = palette.textMid,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val showLessLabel = stringResource(Res.string.notifications_show_less)
-        val collapseDescription = stringResource(
-            Res.string.notifications_action_for,
-            showLessLabel,
-            cluster.representative.title,
-        )
-        TextButton(
-            onClick = onCollapse,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .semantics { contentDescription = collapseDescription },
-        ) {
-            Text(
-                text = showLessLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.textMid,
-            )
         }
     }
 }

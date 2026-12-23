@@ -5,6 +5,7 @@ package com.littlebridge.nudgey.feature.activities
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -58,9 +60,17 @@ import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyWorldState
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.theme.themePainter
+import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
+import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
+import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_dim
+import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_glow
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.activity_completed_streak
 import com.littlebridge.nudgey.localization.activity_today
@@ -293,8 +303,33 @@ private val ActivityEnergy.icon: ImageVector
     }
 
 /**
+ * Wave 2 Foraging — trail sapling state, derived only from tried/total:
+ * dormant seed (dim) → sprouting (bright) → trail crest (glow). Pure so the
+ * mapping is host-testable without a composition.
+ */
+internal fun activityTrailSaplingSlot(tried: Int, total: Int): ThemeAssetSlot {
+    val safeTotal = total.coerceAtLeast(0)
+    val safeTried = tried.coerceIn(0, safeTotal)
+    return when {
+        safeTotal == 0 || safeTried == 0 -> ThemeAssetSlot.ACTIVITY_SAPLING_DIM
+        safeTried >= safeTotal -> ThemeAssetSlot.ACTIVITY_SAPLING_GLOW
+        else -> ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT
+    }
+}
+
+/**
+ * Wave 2 Foraging — "today's conditions over the clearing": ambient alpha
+ * scales with world presence, but only in living worlds (Forest/Ocean).
+ * Fire and plain themes keep their current rendering (alpha 0 = no layer).
+ */
+internal fun activityConditionsAlpha(presence: Float, livingWorld: Boolean): Float =
+    if (!livingWorld) 0f else 0.25f + 0.55f * presence.coerceIn(0f, 1f)
+
+/**
  * Energy stops generated only from the energies actually present in the
- * catalogue. No dead High stop, no invented data.
+ * catalogue. No dead High stop, no invented data. In living worlds the dial
+ * sits over a presence-scaled ambient field ("conditions over the
+ * clearing"); selection semantics and tags are unchanged.
  */
 @Composable
 internal fun ActivityMoodDial(
@@ -304,23 +339,36 @@ internal fun ActivityMoodDial(
     modifier: Modifier = Modifier,
 ) {
     if (available.isEmpty()) return
-    FlowRow(
-        modifier = modifier
-            .fillMaxWidth()
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-        verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-    ) {
-        available.forEach { energy ->
-            val label = stringResource(energy.label)
-            val isSelected = selected == energy
-            EnergyStop(
-                icon = energy.icon,
-                label = label,
-                selected = isSelected,
-                tag = "activity_energy_${energy.name.lowercase()}",
-                onClick = { onSelect(energy) },
+    val themeId = nudgeyTheme().id
+    val conditionsAlpha = activityConditionsAlpha(
+        presence = LocalNudgeyWorldState.current.presence,
+        livingWorld = themeId.isForest || themeId.isOcean,
+    )
+    Box(modifier = modifier.fillMaxWidth()) {
+        if (conditionsAlpha > 0f) {
+            NudgeyAmbientField(
+                modifier = Modifier.matchParentSize(),
+                alphaScale = conditionsAlpha,
             )
+        }
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+            verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+        ) {
+            available.forEach { energy ->
+                val label = stringResource(energy.label)
+                val isSelected = selected == energy
+                EnergyStop(
+                    icon = energy.icon,
+                    label = label,
+                    selected = isSelected,
+                    tag = "activity_energy_${energy.name.lowercase()}",
+                    onClick = { onSelect(energy) },
+                )
+            }
         }
     }
 }
@@ -487,7 +535,9 @@ internal fun ActivityTrailCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val themeId = nudgeyTheme().id
     val palette = nudgeyTheme().palette
+    val livingWorld = themeId.isForest || themeId.isOcean
     val categoryLabel = stringResource(category.label)
     val triedLabel = stringResource(Res.string.activity_tried)
     val completeLabel = stringResource(Res.string.activity_trail_complete)
@@ -495,6 +545,14 @@ internal fun ActivityTrailCard(
     val safeTried = tried.coerceIn(0, safeTotal)
     val complete = safeTotal > 0 && safeTried >= safeTotal
     val fraction = if (safeTotal > 0) safeTried.toFloat() / safeTotal else 0f
+    // Wave 2 Foraging: the trail's sapling growth state (decorative; the
+    // merged description above carries the same information for TalkBack).
+    val saplingSlot = activityTrailSaplingSlot(safeTried, safeTotal)
+    val saplingFallback = when (saplingSlot) {
+        ThemeAssetSlot.ACTIVITY_SAPLING_GLOW -> ActivitiesRes.drawable.activity_sapling_glow
+        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT -> ActivitiesRes.drawable.activity_sapling_bright
+        else -> ActivitiesRes.drawable.activity_sapling_dim
+    }
     val description = buildString {
         append(categoryLabel)
         append(", ")
@@ -514,7 +572,7 @@ internal fun ActivityTrailCard(
         animationSpec = nudgeyTween(NudgeyMotion.Slow),
         label = "trailProgress",
     )
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
@@ -540,10 +598,25 @@ internal fun ActivityTrailCard(
                 contentDescription = description
             }
             .padding(NudgeySpacing.Medium),
-        verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
     ) {
+        // Wave 2 Foraging: sapling growth state as a corner watermark behind
+        // the content — living worlds only, so FIRE/plain cards are
+        // unchanged, and title width is never squeezed (long locales safe).
+        if (livingWorld) {
+            Image(
+                painter = themePainter(saplingSlot, saplingFallback),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(44.dp)
+                    .alpha(0.5f)
+                    .clip(RoundedCornerShape(NudgeyRadius.Medium)),
+            )
+        }
         Column(
-            modifier = Modifier.clearAndSetSemantics {},
+            modifier = Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics {},
             verticalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         ) {
             Row(

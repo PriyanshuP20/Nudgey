@@ -351,12 +351,17 @@ class SyncCoordinator(
                 val started = session.long("startedAtEpochMillis") ?: return
                 val durationSeconds = session.long("durationSeconds") ?: 0
                 val day = session.long("completedEpochDay") ?: clock.localEpochDay()
-                database.focusQueries.insertCompletedSession(
+                // Pulled history is already-completed work from the account,
+                // not a completion waiting to be acknowledged on this device.
+                // Marking it unacknowledged would replay old "Great job!"
+                // screens (and auto-break timers) every time Focus opens.
+                database.focusQueries.importCompletedSession(
                     id = id,
                     duration_ms = durationSeconds * 1000,
                     started_at_epoch_ms = started,
                     completed_at_epoch_ms = completed,
                     completed_epoch_day = day,
+                    acknowledged = 1L,
                 )
             }
             "ACTIVITY_SESSION" -> {

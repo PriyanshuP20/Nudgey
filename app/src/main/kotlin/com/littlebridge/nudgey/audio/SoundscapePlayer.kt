@@ -48,7 +48,7 @@ class SoundscapePlayer(private val context: Context) {
     }
 
     private fun updateInternal(sound: FocusSound, volume: Float) {
-        if (sound == FocusSound.NONE || volume <= 0.001f) {
+        if (!sound.hasAudioTrack || volume <= 0.001f) {
             stopInternal()
             return
         }
@@ -64,7 +64,11 @@ class SoundscapePlayer(private val context: Context) {
             FocusSound.FOREST -> R.raw.soundscape_forest
             FocusSound.RAIN -> R.raw.soundscape_rain
             FocusSound.OCEAN -> R.raw.soundscape_ocean
-            FocusSound.NONE -> return
+            FocusSound.EMBERS -> R.raw.soundscape_embers
+            FocusSound.MUSIC -> R.raw.soundscape_music
+            FocusSound.TICK_TOCK -> R.raw.soundscape_tick_tock
+            FocusSound.WHITE_NOISE -> R.raw.soundscape_white_noise
+            FocusSound.VIBRATION, FocusSound.NONE -> return
         }
         fadeJob?.cancel()
         player?.release()

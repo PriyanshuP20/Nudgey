@@ -38,7 +38,8 @@ internal fun homePlan(
         listOf(preferred) + base.filterNot { it.id == preferred.id }
     }
     return HomePlan(
-        focusMinutes = plannedFocusMinutes(goal, fallbackMinutes),
+        focusMinutes = goalPlanFocusMinutes(goal, mood)
+            ?: plannedFocusMinutes(goal, fallbackMinutes),
         orderedActivities = ordered,
     )
 }

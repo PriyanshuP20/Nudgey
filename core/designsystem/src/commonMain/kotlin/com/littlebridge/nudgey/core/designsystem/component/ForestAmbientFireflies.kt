@@ -1,10 +1,5 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,7 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
-import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientClock
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import kotlin.math.cos
 import kotlin.math.sin
@@ -61,9 +57,12 @@ private val forestFireflies = listOf(
  * The counterpart to [OceanAmbientBubbles]: one canvas above the screen
  * content, so every Forest surface inherits it without per-screen animation
  * instances. Each firefly wanders on a slow figure-eight and twinkles on its
- * own phase. Purely decorative, never consumes input, and parks at a stable
- * phase under reduced motion or on low-RAM devices — those cases skip the
- * infinite transition entirely instead of ticking frames for a static field.
+ * own phase. Purely decorative and never consumes input.
+ *
+ * Time comes from the surface's shared [LocalNudgeyAmbientClock] and is read
+ * only inside the draw pass, so the field never recomposes its host. Forest
+ * keeps its own period and offset on that rhythm; reduced motion, low-RAM
+ * devices and hidden surfaces are handled by the clock.
  */
 @Composable
 fun ForestAmbientFireflies(
@@ -73,27 +72,15 @@ fun ForestAmbientFireflies(
     val theme = nudgeyTheme()
     if (!theme.id.isForest) return
     val palette = theme.palette
-    val reduceMotion = rememberReduceMotion()
-    // See OceanAmbientBubbles: static art must not keep an infinite transition
-    // alive on low-RAM devices or under reduced motion.
-    val animate = !reduceMotion && !LocalNudgeyLowRam.current
-    val progress = if (animate) {
-        rememberInfiniteTransition(label = "forestAmbientFireflies").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = NudgeyMotion.Ambient.Drift,
-                    easing = NudgeyMotion.Linear,
-                ),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "forestAmbientWander",
-        )
-    } else null
+    val clock = LocalNudgeyAmbientClock.current
+    val motion = LocalNudgeyAmbientMotion.current
 
     Canvas(modifier = modifier.testTag("theme_ambient_fireflies")) {
-        val phase = progress?.value ?: 0.35f
+        val phase = clock.phase(
+            periodSeconds = NudgeyMotion.Ambient.Drift / 1000f,
+            offset = 0.28f,
+        )
+        val scale = alphaScale * motion.resolvedIntensity()
         forestFireflies.forEach { firefly ->
             // Slow figure-eight hover instead of a straight drift, so the
             // field reads as living foliage rather than rising bubbles.
@@ -111,8 +98,8 @@ fun ForestAmbientFireflies(
             )
             val haloRadius = firefly.haloRadius.dp.toPx() * 3.4f
             val center = Offset(x, y)
-            val haloAlpha = (0.14f + 0.16f * twinkle) * alphaScale
-            val coreAlpha = (0.45f + 0.45f * twinkle) * alphaScale
+            val haloAlpha = (0.14f + 0.16f * twinkle) * scale
+            val coreAlpha = (0.45f + 0.45f * twinkle) * scale
 
             drawCircle(
                 brush = Brush.radialGradient(
@@ -139,6 +126,9 @@ fun ForestAmbientFireflies(
  * The theme's ambient field for a screen's background stack. Draw it after the
  * backdrop and before the content so particles float behind cards and only show
  * in the gaps, never over the UI.
+ *
+ * All three themes read the same shared clock, each with its own period and
+ * offset, so the environment has one rhythm without mechanical sync.
  */
 @Composable
 fun NudgeyAmbientField(

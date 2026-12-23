@@ -36,9 +36,34 @@ val LocalReduceMotionResolved = staticCompositionLocalOf { false }
 /** App-level haptics gate; the platform's own haptics setting still applies. */
 val LocalHapticsEnabled = staticCompositionLocalOf { true }
 
+/**
+ * Calm↔Intensity presentation preference, stored with the other motion
+ * preferences (`nudgey_motion`). Re-exported here so UI code reads it from
+ * the design system alongside [rememberReduceMotion]; the canonical type
+ * lives in `:core:common` with the storage interface.
+ */
+typealias IntensityMode = com.littlebridge.nudgey.core.common.IntensityMode
+
+/**
+ * The resolved intensity mode. Defaults to [IntensityMode.INTENSE] so hosts
+ * that do not provide it keep the shipped behaviour exactly.
+ */
+val LocalIntensityMode = staticCompositionLocalOf { IntensityMode.INTENSE }
+
 /** True when the platform or the app asks for reduced motion. */
 @Composable
 expect fun rememberReduceMotion(): Boolean
+
+/** The user's Calm↔Intensity choice, as provided at the app root. */
+@Composable
+expect fun rememberIntensityMode(): IntensityMode
+
+/**
+ * Whether numeric streak/XP intensity is shown. Calm hides it in favour of
+ * the gentle weekly summary; the weekly frame itself stays visible in both.
+ * Pure so it can be used outside composition and tested directly.
+ */
+fun intensityShowsStreakNumbers(mode: IntensityMode): Boolean = mode == IntensityMode.INTENSE
 
 /**
  * The single motion vocabulary for Nudgey.

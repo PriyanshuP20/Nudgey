@@ -22,6 +22,7 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationDigestFreque
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestPreferences
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestScheduler
 import com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettings
+import com.littlebridge.nudgey.core.designsystem.IntensityMode
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
 import com.littlebridge.nudgey.core.featureflags.Feature
@@ -71,6 +72,7 @@ data class SettingsUiState(
     val telemetryConsentGranted: Boolean = false,
     val reduceMotion: Boolean = false,
     val hapticsEnabled: Boolean = true,
+    val intensityMode: IntensityMode = IntensityMode.INTENSE,
     val apiBaseUrl: String = "",
     val notificationDigest: NotificationDigestPreferences = NotificationDigestPreferences(),
 )
@@ -131,6 +133,7 @@ class SettingsViewModel(
             telemetryConsentGranted = telemetryConsent.isGranted(),
             reduceMotion = motionPreferences.reduceMotion.value,
             hapticsEnabled = motionPreferences.hapticsEnabled.value,
+            intensityMode = motionPreferences.intensityMode.value,
             apiBaseUrl = networkConfig.baseUrl,
             notificationDigest = notificationDigestSettings.load(),
         ),
@@ -205,6 +208,11 @@ class SettingsViewModel(
         viewModelScope.launch {
             motionPreferences.hapticsEnabled.collect { enabled ->
                 _uiState.update { it.copy(hapticsEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            motionPreferences.intensityMode.collect { mode ->
+                _uiState.update { it.copy(intensityMode = mode) }
             }
         }
     }
@@ -317,6 +325,10 @@ class SettingsViewModel(
 
     fun setHapticsEnabled(enabled: Boolean) {
         motionPreferences.setHapticsEnabled(enabled)
+    }
+
+    fun setIntensityMode(mode: IntensityMode) {
+        motionPreferences.setIntensityMode(mode)
     }
 
     fun setTelemetryConsent(granted: Boolean) {

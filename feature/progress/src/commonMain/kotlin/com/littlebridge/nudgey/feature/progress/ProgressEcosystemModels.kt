@@ -45,6 +45,69 @@ internal fun sessionsUntilNextStage(sessions: Int, target: Int): Int =
 internal fun newlyEarnedEcosystemStage(lastCelebrated: Int?, current: Int): Int? =
     if (lastCelebrated != null && current > lastCelebrated) current else null
 
+/** Which growth moment Progress shows on entry, if any. */
+internal enum class GrowthMoment {
+    /** A real stage-up: the transformation celebration, arrival or not. */
+    STAGE_UP,
+
+    /** A completed session landed with no stage change: arrival copy only. */
+    SESSION_ARRIVAL,
+
+    /** Nothing to show. */
+    NONE,
+}
+
+/**
+ * Pure entry decision: a stage-up always wins over a pending arrival, so
+ * transformation copy is claimed only for a real stage-up; a pending arrival
+ * without one is a plain session landing.
+ */
+internal fun growthMoment(earnedStageUp: Boolean, pendingArrival: Boolean): GrowthMoment = when {
+    earnedStageUp -> GrowthMoment.STAGE_UP
+    pendingArrival -> GrowthMoment.SESSION_ARRIVAL
+    else -> GrowthMoment.NONE
+}
+
+/**
+ * The growth word for a stage transition, one per [ProgressTreeStage] stage
+ * in order. Kept 1:1 with the stage ordinals. The previous → current stage
+ * transition in `growthAnnouncement` uses the true predecessor supplied by
+ * the caller (see [growthAnnouncementPreviousStageOrdinal]), not the
+ * earned stage alone.
+ */
+internal enum class AnnouncementVerb(val stageOrdinal: Int) {
+    PLANTED(0),
+    GROWN(1),
+    FLOURISHED(2),
+    BLOOMED(3),
+    ROOTED(4),
+}
+
+/**
+ * Pure stage-ordinal → [AnnouncementVerb] mapping; out-of-range ordinals
+ * clamp to the first/last verb instead of failing.
+ */
+internal fun growthAnnouncementVerb(stageOrdinal: Int): AnnouncementVerb =
+    AnnouncementVerb.entries[stageOrdinal.coerceIn(AnnouncementVerb.entries.indices)]
+
+/**
+ * The true predecessor stage to announce for an earned stage: the stage
+ * the user last celebrated ([previousStageOrdinal]), which may sit more
+ * than one step behind after a multi-stage jump. Null when there is no
+ * true predecessor to announce — none supplied, out of range, or not
+ * before the (clamped) current stage — so the announcement never invents
+ * a previous stage. The single-step case is unchanged: the predecessor is
+ * exactly the last celebrated stage.
+ */
+internal fun growthAnnouncementPreviousStageOrdinal(
+    previousStageOrdinal: Int?,
+    stageOrdinal: Int,
+): Int? {
+    val current = growthAnnouncementVerb(stageOrdinal).stageOrdinal
+    val previous = previousStageOrdinal ?: return null
+    return previous.takeIf { it in ProgressTreeStage.entries.indices && it < current }
+}
+
 internal fun ecosystemStageDescriptionRes(
     variant: EcosystemVariant,
     stage: ProgressTreeStage,

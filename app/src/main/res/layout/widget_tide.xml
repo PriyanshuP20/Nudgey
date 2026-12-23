@@ -40,15 +40,44 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/inter_medium"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/widget_today"
-            android:textColor="#B7CDBE"
-            android:textSize="11sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter_medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_today"
+                android:textColor="#B7CDBE"
+                android:textSize="11sp" />
+
+            <ImageView
+                android:id="@+id/widget_plant"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:contentDescription="@string/widget_grove_seed"
+                android:scaleType="fitCenter"
+                android:src="@drawable/widget_grove_seed" />
+
+            <TextView
+                android:id="@+id/widget_grove_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:fontFamily="@font/inter_medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_grove_seed"
+                android:textColor="#B7CDBE"
+                android:textSize="10sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/widget_sessions"

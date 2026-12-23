@@ -76,10 +76,13 @@
     <string name="settings_sign_in_desc">Save your guest progress</string>
     <string name="settings_guest_logout_title">Log out of guest?</string>
     <string name="settings_guest_logout_body">Logging out will remove your guest progress from this device. Create an account to keep it.</string>
+    <string name="settings_guest_delete_local">Delete local data</string>
+    <string name="settings_guest_delete_local_desc">Remove your guest progress from this device</string>
     <string name="settings_guest_logout_create">Create account</string>
     <string name="settings_guest_logout_confirm">Log out anyway</string>
     <string name="auth_guest_upgrade_title">Keep your progress.</string>
     <string name="auth_guest_upgrade_subtitle">Create an account so your guest sessions stay with you.</string>
+    <string name="auth_guest_transplant_hint">Your grove comes with you — focus time, streaks, and growth carry over to your account.</string>
     <string name="auth_guest_create_caption">Your guest sessions and progress stay with you.</string>
     <string name="auth_guest_signin_caption">You'll choose whether to bring your guest progress.</string>
     <string name="auth_guest_signin_warning">Signing in to an existing account may replace your guest progress. You'll choose what to keep next.</string>
@@ -206,6 +209,7 @@
 
     <!-- Value propositions -->
     <string name="onboarding_goal_title">What brings you here?</string>
+    <string name="settings_goal_not_set">Not chosen yet</string>
     <string name="onboarding_goal_subtitle">We will shape your daily plan around it. You can change it later.</string>
     <string name="onboarding_goal_less_focus">Focus less</string>
     <string name="onboarding_goal_less_focus_desc">Build a calmer relationship with your phone.</string>
@@ -250,7 +254,7 @@
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
     <string name="home_greeting_night">Good night</string>
-    <string name="home_start_break">START YOUR BREAK</string>
+    <string name="home_start_break">START YOUR FOCUS</string>
     <string name="home_hero_title">Take %1$d minutes back.</string>
     <string name="home_hero_body">Step away from the feed. Do something that feels good offline.</string>
     <string name="home_start_focus">Start Focus</string>
@@ -280,12 +284,13 @@
     <string name="home_profile">Profile</string>
     <string name="home_coming_soon">This is coming soon.</string>
     <string name="home_all_caught_up">You’re all caught up.</string>
-    <string name="home_app_limits_title">Limit distracting apps</string>
+    <string name="home_app_limits_title">App limits</string>
     <string name="home_app_limits_subtitle">Set a daily limit and get nudged before you drift.</string>
     <string name="home_app_limits_manage">Manage</string>
     <string name="home_app_limits_more">+%1$d</string>
     <string name="nav_missions">Missions</string>
     <string name="nav_progress">Progress</string>
+    <string name="nav_progress_new_growth">New growth in Progress</string>
 
     <!-- Focus mode -->
     <string name="focus_mode">FOCUS MODE</string>
@@ -327,6 +332,10 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="focus_continue">Continue</string>
+    <string name="focus_share_postcard">Share postcard</string>
+    <string name="focus_postcard_title">My Nudgey postcard</string>
+    <string name="focus_postcard_body">%1$d minutes of focus today. Small steps, growing calm. #Nudgey</string>
+    <string name="focus_start_break">Start break</string>
     <string name="focus_error_title">Something went wrong</string>
     <string name="focus_error_start">Could not start your focus session. Please try again.</string>
     <string name="focus_error_pause">Could not pause the session. Please try again.</string>
@@ -434,10 +443,22 @@
     <string name="settings_accessibility">Accessibility</string>
     <string name="settings_reduce_motion">Reduce motion</string>
     <string name="settings_reduce_motion_desc">Limit decorative animation and motion effects.</string>
+    <string name="settings_intensity_mode">Calm mode</string>
+    <string name="settings_intensity_mode_desc">Show a gentler weekly summary instead of streak numbers.</string>
     <string name="settings_haptics">Haptics</string>
     <string name="settings_haptics_desc">Vibrate briefly when selecting navigation and appearance options.</string>
     <string name="settings_app_icon_updated">App icon updated. Your launcher may take a moment to refresh.</string>
     <string name="settings_app_icon_failed">Couldn't change the app icon. Try again.</string>
+    <string name="settings_homeland_apply">Apply</string>
+    <string name="settings_homeland_applied">Applied</string>
+    <string name="settings_homeland_done">Done</string>
+    <string name="settings_homeland_hint">Pick a world or swipe to preview, then tap Apply.</string>
+    <string name="settings_homeland_current">Current homeland</string>
+    <string name="settings_accessibility_subtitle">Reduce motion, calm mode and haptics</string>
+    <string name="settings_accessibility_preview_motion_on">Motion on</string>
+    <string name="settings_accessibility_preview_motion_reduced">Motion reduced</string>
+    <string name="settings_app_limits_gate_title">App limits</string>
+    <string name="settings_app_limits_gate_desc">Choose the apps that pull you in and set their daily budget.</string>
     <string name="progress_garden_title">Tide Garden</string>
     <string name="progress_garden_subtitle">Every focused session grows your reef.</string>
     <string name="progress_garden_level">Level %1$d</string>
@@ -472,6 +493,10 @@
     <string name="progress_garden_unlock_body">%1$s now lives in your Tide Garden.</string>
     <string name="progress_garden_continue">Continue</string>
     <string name="progress_garden_view_stage">View stage details</string>
+    <string name="progress_garden_enter_3d">View in 3D</string>
+    <string name="progress_garden_enter_3d_a11y">Enter your garden in 3D</string>
+    <string name="progress_garden_3d_hint">Drag to look around · Pinch to zoom</string>
+    <string name="progress_garden_3d_reset_view">Reset view</string>
     <!-- Ember Garden (Fire garden variant) -->
     <string name="progress_ember_title">Ember Garden</string>
     <string name="progress_ember_subtitle">Every focused session feeds your fire.</string>
@@ -523,12 +548,21 @@
     <string name="focus_settings_increase">Increase</string>
     <string name="focus_settings_auto_break">Auto start break</string>
     <string name="focus_settings_auto_break_desc">Start break automatically when session ends.</string>
+    <string name="focus_settings_block_notifications_desc">Silence non-priority alerts while a focus session runs.</string>
+    <string name="focus_settings_keep_in_focus_desc">Keep an ongoing focus reminder available during sessions.</string>
     <string name="focus_settings_sound">Focus sound</string>
-    <string name="focus_settings_sound_desc">Play calming sound during focus.</string>
+    <string name="focus_settings_sound_desc">Play calming sound or gentle vibration during focus.</string>
     <string name="focus_settings_sound_dialog_title">Choose a focus sound</string>
     <string name="focus_settings_sound_forest">Forest</string>
     <string name="focus_settings_sound_rain">Rain</string>
     <string name="focus_settings_sound_ocean">Ocean</string>
+    <string name="focus_settings_sound_embers">Embers</string>
+    <string name="focus_settings_sound_suggested">Suggested for this world</string>
+    <string name="focus_settings_sound_music">Music</string>
+    <string name="focus_settings_sound_tick_tock">Tick tock</string>
+    <string name="focus_settings_sound_white_noise">White noise</string>
+    <string name="focus_settings_sound_vibration">Vibration</string>
+    <string name="focus_settings_sound_vibration_note">Vibrates gently once a minute during focus.</string>
     <string name="focus_settings_sound_none">None</string>
     <string name="focus_settings_sound_volume">Volume</string>
     <string name="focus_settings_sound_media_note">Uses your device media volume.</string>
@@ -1012,8 +1046,21 @@
     <string name="progress_ecosystem_field_notes_hint">Tap a view to see the details.</string>
     <string name="progress_ecosystem_new_stage_title">Your world transformed</string>
     <string name="progress_ecosystem_new_stage_body">%1$s is now part of your world.</string>
+    <string name="progress_growth_announcement">%1$s · %2$d of %3$d sessions</string>
+    <string name="progress_arrival_title">Your session landed</string>
+    <string name="progress_arrival_body">Your completed session has taken root in your world.</string>
+    <string name="progress_arrival_announcement">Your session landed in your world.</string>
     <string name="progress_ecosystem_continue">Continue</string>
     <string name="progress_range_this_week">This Week</string>
+    <string name="progress_calm_weekly_summary">This week, growing gently at your pace.</string>
+    <string name="progress_calm_streak_growing">Growing gently</string>
+    <string name="progress_calm_common_time">Your own rhythm</string>
+    <string name="progress_calm_active_days_desc">Showing up, in your own way.</string>
+    <string name="progress_calm_active_days_value">Showing up</string>
+    <string name="progress_calm_streak_value">Growing</string>
+    <string name="progress_stone_garden_title">Stepping-stone garden</string>
+    <string name="progress_stone_garden_subtitle">Tap a stone to revisit that day.</string>
+    <string name="progress_stone_milestone">Milestone stone</string>
     <string name="progress_range_last_week">Last Week</string>
     <string name="progress_range_this_month">This Month</string>
     <string name="progress_range_last_month">Last Month</string>
@@ -1190,6 +1237,20 @@
     <string name="progress_report_top_activity">Top activity</string>
     <string name="progress_report_streak">Streak</string>
     <string name="progress_report_reef">Reef</string>
+    <string name="theme_forest_reset_title">Your grove rested</string>
+    <string name="theme_forest_reset_body">A pause is part of the rhythm. Your best is %1$d days — plant a new seed today.</string>
+    <string name="theme_forest_reset_action">Plant a new seed</string>
+    <string name="theme_forest_report_title">Weekly grove report</string>
+    <string name="theme_forest_report_subtitle">This week’s grove at a glance.</string>
+    <string name="theme_forest_report_stage">Grove</string>
+    <string name="theme_forest_report_share_body">I focused for %1$s across %2$d sessions this week. Best window: %3$s. Top activity: %4$s. %5$d-day streak. Grove: Level %6$d · %7$s. #Nudgey</string>
+    <string name="theme_neutral_reset_title">A fresh start</string>
+    <string name="theme_neutral_reset_body">A pause is part of the rhythm. Your best is %1$d days — start again today.</string>
+    <string name="theme_neutral_reset_action">Start again</string>
+    <string name="theme_neutral_report_title">Weekly report</string>
+    <string name="theme_neutral_report_subtitle">This week at a glance.</string>
+    <string name="theme_neutral_report_stage">Growth</string>
+    <string name="theme_neutral_report_share_body">I focused for %1$s across %2$d sessions this week. Best window: %3$s. Top activity: %4$s. %5$d-day streak. Growth: Level %6$d · %7$s. #Nudgey</string>
     <string name="progress_report_sessions">%1$d sessions</string>
     <string name="progress_report_days">%1$d days</string>
     <string name="progress_report_reef_value">Level %1$d · %2$s</string>
@@ -1218,6 +1279,7 @@
     <string name="progress_goal_detail_title">Goal details</string>
     <string name="progress_chart_week">W%1$d</string>
     <plurals name="progress_days"><item quantity="one">1 day</item><item quantity="other">%1$d days</item></plurals>
+    <plurals name="progress_sessions_count"><item quantity="one">%1$d session</item><item quantity="other">%1$d sessions</item></plurals>
     <string name="progress_insight_same_time">The same focus time as before</string>
     <string name="progress_insight_same_time_body">Compared with the previous period. Keep going.</string>
     <string name="progress_goal_decrease">Decrease daily goal</string>
@@ -1646,6 +1708,9 @@ Existing data is kept and duplicates are skipped. Nothing is deleted.</string>
     <string name="auth_screen_subtitle">Build a healthier screen routine.</string>
     <string name="auth_continue">Continue</string>
     <string name="auth_auto_account">We’ll sign you in or create an account automatically.</string>
+    <string name="auth_signin_caption">Sign in with your existing account.</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_reset_sent">If an account exists for that email, a reset link is on its way.</string>
     <string name="auth_signup_caption">Your name and email will be shown on your profile.</string>
     <string name="auth_or">OR</string>
     <string name="auth_continue_google">Continue with Google</string>
@@ -1653,7 +1718,7 @@ Existing data is kept and duplicates are skipped. Nothing is deleted.</string>
     <string name="auth_google_link_body">This email already has a Nudgey password account. Enter that password once to connect Google. After this, you can sign in with either method.</string>
     <string name="auth_google_link_action">Connect Google</string>
     <string name="auth_google_link_cancel">Not now</string>
-    <string name="auth_continue_guest">Continue as Guest</string>
+    <string name="auth_continue_guest">Continue as guest</string>
     <string name="auth_progress_synced">Progress synced</string>
     <string name="auth_across_devices">Use across your devices</string>
     <string name="auth_legal_prefix">By continuing, you agree to our</string>

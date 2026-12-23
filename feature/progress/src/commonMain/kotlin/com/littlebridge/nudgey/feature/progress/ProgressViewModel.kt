@@ -8,6 +8,7 @@ import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusReflection
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
@@ -29,7 +30,6 @@ private const val SESSIONS_PER_TREE_LEVEL = 20
 private const val ASSUMED_SESSION_MINUTES = 25
 private const val STREAK_GOAL_MONTHLY = 7
 private const val STREAK_GOAL_DAILY_WEEKLY = 3
-private const val HISTORY_MONTHS = 6
 private const val REFRESH_FEEDBACK_MILLIS = 450L
 
 internal class ProgressViewModel(
@@ -51,6 +51,7 @@ internal class ProgressViewModel(
     // ahead of newer ones. Acquisition is FIFO, matching the order of calls.
     private val recomputeMutex = Mutex()
     private var sessions: List<CompletedFocusSession> = emptyList()
+    private var journalReflections: List<FocusReflection> = emptyList()
     private var activitySessions: List<CompletedActivitySession> = emptyList()
     private var dailyGoal = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS
     private var sessionsLoaded = false
@@ -69,6 +70,22 @@ internal class ProgressViewModel(
         viewModelScope.launch {
             activityStore.observeCompletedSessions().collect { completed ->
                 activitySessions = completed
+                recompute()
+            }
+        }
+        viewModelScope.launch {
+            // Journal reflections feed the Stone Garden day summaries; the
+            // flow is already maintained by FocusRepository for the journal.
+            focusRepository.observeJournal().collect { entries ->
+                journalReflections = entries.map { entry ->
+                    FocusReflection(
+                        sessionId = entry.sessionId,
+                        intention = entry.intention,
+                        energy = entry.energy,
+                        mood = entry.mood,
+                        tag = entry.tag,
+                    )
+                }
                 recompute()
             }
         }
@@ -208,6 +225,7 @@ internal class ProgressViewModel(
             state = _uiState.value,
             today = dayProvider.currentEpochDay(),
             sessions = sessions,
+            journalReflections = journalReflections,
             activitySessions = activitySessions,
             dailyGoal = dailyGoal,
             dailyMood = dailyMood,
@@ -238,6 +256,7 @@ internal class ProgressViewModel(
         val state = input.state
         val today = input.today
         val sessions = input.sessions
+        val journalReflections = input.journalReflections
         val activitySessions = input.activitySessions
         val dailyGoal = input.dailyGoal
         val dailyMood = input.dailyMood
@@ -293,48 +312,21 @@ internal class ProgressViewModel(
             }
         }
 
-        fun focusChart(end: Long, mode: FocusChartMode): List<ChartPoint> = when (mode) {
-            FocusChartMode.DAILY -> (6 downTo 0).map { offset ->
-                val day = end - offset
+        fun focusChart(span: DateSpan, mode: FocusChartMode): List<ChartPoint> =
+            focusChartBuckets(span, mode).map { bucket ->
                 ChartPoint(
-                    label = ChartLabel.Weekday(ProgressDates.dayOfWeekMondayZero(day)),
-                    minutes = minutesIn(DateSpan(day, day)),
-                    sessions = sessionsIn(DateSpan(day, day)).size,
+                    label = when (mode) {
+                        FocusChartMode.DAILY ->
+                            ChartLabel.Weekday(ProgressDates.dayOfWeekMondayZero(bucket.start))
+
+                        FocusChartMode.WEEKLY -> ChartLabel.Date(bucket.start)
+                        FocusChartMode.MONTHLY ->
+                            ChartLabel.Month(ProgressDates.monthStart(bucket.start).month)
+                    },
+                    minutes = minutesIn(bucket),
+                    sessions = sessionsIn(bucket).size,
                 )
             }
-            FocusChartMode.WEEKLY -> {
-                val endWeek = ProgressDates.startOfWeek(end)
-                (5 downTo 0).map { offset ->
-                    val start = endWeek - offset * 7
-                    ChartPoint(
-                        label = ChartLabel.Date(start),
-                        minutes = minutesIn(DateSpan(start, start + 6)),
-                        sessions = sessionsIn(DateSpan(start, start + 6)).size,
-                    )
-                }
-            }
-            FocusChartMode.MONTHLY -> {
-                val endMonth = ProgressDates.monthStart(end)
-                (HISTORY_MONTHS - 1 downTo 0).map { offset ->
-                    val month = ProgressDates.shiftMonth(endMonth, -offset)
-                    ChartPoint(
-                        label = ChartLabel.Month(month.month),
-                        minutes = minutesIn(
-                            DateSpan(
-                                ProgressDates.monthStart(month),
-                                ProgressDates.monthEnd(month),
-                            ),
-                        ),
-                        sessions = sessionsIn(
-                            DateSpan(
-                                ProgressDates.monthStart(month),
-                                ProgressDates.monthEnd(month),
-                            ),
-                        ).size,
-                    )
-                }
-            }
-        }
 
         fun goalPeriod(range: GoalListRange, today: Long): GoalPeriod {
             val weekStart = ProgressDates.startOfWeek(today)
@@ -490,6 +482,24 @@ internal class ProgressViewModel(
         val treeLevel = garden.level
         val bestFocus = bestFocusWindow(currentSessions)
         val calendar = buildCalendar(state.calendarMonth, completedDays, today)
+        // Stone Garden aggregates for the visible month, from the sessions
+        // and journal reflections already loaded above. Only today's mood
+        // is carried in state, so only today's stone can show one.
+        val sessionsByDay = sessions.groupBy { it.completedEpochDay }
+        val reflectionsBySession = journalReflections.associateBy { it.sessionId }
+        val daySummaries = calendar.days.associate { cell ->
+            val daySessions = sessionsByDay[cell.epochDay].orEmpty()
+            cell.epochDay to stoneSummary(
+                day = cell.epochDay,
+                sessions = daySessions,
+                mood = if (cell.epochDay == today) dailyMood else null,
+                reflections = daySessions.mapNotNull { reflectionsBySession[it.id] },
+            )
+        }
+        val milestoneStoneDays = stageUpDays(sessions) + streakMilestoneDays(
+            completedDays,
+            milestoneData().map { it.first }.toSet(),
+        )
         val goalPeriod = goalPeriod(state.goalListRange, today)
         val weekStart = ProgressDates.startOfWeek(today)
         val weekSpan = DateSpan(weekStart, weekStart + 6)
@@ -555,8 +565,8 @@ internal class ProgressViewModel(
                     if (resolved.data.days == 0) 0 else currentMinutes / resolved.data.days,
                     if (resolved.previous.days == 0) 0 else previousMinutes / resolved.previous.days,
                 ),
-                chart = focusChart(resolved.data.end, state.focusChartMode),
-                chartRange = focusChartRange(resolved.data.end, state.focusChartMode),
+                chart = focusChart(resolved.data, state.focusChartMode),
+                chartRange = resolved.data,
                 breakdown = breakdown(currentSessions),
                 bestFocusStartHour = bestFocus?.first,
                 bestFocusEndHour = bestFocus?.second,
@@ -581,6 +591,8 @@ internal class ProgressViewModel(
                 rangeDays = resolved.data.days,
                 calendar = calendar,
                 milestones = milestones(longestStreak),
+                daySummaries = daySummaries,
+                milestoneStoneDays = milestoneStoneDays,
             ),
             goals = goalsData(resolved, currentSessions, currentGoalDays, currentStreak, goalPeriod),
             loaded = input.sessionsLoaded && input.preferencesLoaded,
@@ -629,21 +641,6 @@ internal class ProgressViewModel(
                     ProgressDates.monthStart(previousMonth),
                     ProgressDates.monthEnd(previousMonth),
                 ),
-            )
-        }
-    }
-
-    private fun focusChartRange(end: Long, mode: FocusChartMode): DateSpan = when (mode) {
-        FocusChartMode.DAILY -> DateSpan(end - 6, end)
-        FocusChartMode.WEEKLY -> {
-            val endWeek = ProgressDates.startOfWeek(end)
-            DateSpan(endWeek - 5 * 7, endWeek + 6)
-        }
-        FocusChartMode.MONTHLY -> {
-            val start = ProgressDates.shiftMonth(ProgressDates.monthStart(end), -(HISTORY_MONTHS - 1))
-            DateSpan(
-                ProgressDates.monthStart(start),
-                ProgressDates.monthEnd(ProgressDates.monthStart(end)),
             )
         }
     }
@@ -785,6 +782,7 @@ internal class ProgressViewModel(
         val state: ProgressUiState,
         val today: Long,
         val sessions: List<CompletedFocusSession>,
+        val journalReflections: List<FocusReflection>,
         val activitySessions: List<CompletedActivitySession>,
         val dailyGoal: Int,
         val dailyMood: DailyMood?,
@@ -829,5 +827,34 @@ internal fun gardenProgressFor(totalSessions: Int): GardenProgress {
         GardenProgress(level = completedLevels, sessions = SESSIONS_PER_TREE_LEVEL)
     } else {
         GardenProgress(level = completedLevels + 1, sessions = remainder)
+    }
+}
+
+/**
+ * Buckets the selected date range for the Field Notes focus chart. Buckets
+ * tile the span exactly — clipped at its edges — so the chart never shows
+ * days outside the range chosen in the page selector (HF-130-4).
+ */
+internal fun focusChartBuckets(span: DateSpan, mode: FocusChartMode): List<DateSpan> = when (mode) {
+    FocusChartMode.DAILY -> (span.start..span.end).map { DateSpan(it, it) }
+    FocusChartMode.WEEKLY -> buildList {
+        var cursor = span.start
+        while (cursor <= span.end) {
+            val weekStart = ProgressDates.startOfWeek(cursor)
+            val end = minOf(weekStart + 6, span.end)
+            add(DateSpan(maxOf(weekStart, span.start), end))
+            cursor = end + 1
+        }
+    }
+
+    FocusChartMode.MONTHLY -> buildList {
+        var cursor = span.start
+        while (cursor <= span.end) {
+            val month = ProgressDates.monthStart(cursor)
+            val monthEnd = ProgressDates.monthEnd(month)
+            val end = minOf(monthEnd, span.end)
+            add(DateSpan(maxOf(ProgressDates.monthStart(month), span.start), end))
+            cursor = end + 1
+        }
     }
 }

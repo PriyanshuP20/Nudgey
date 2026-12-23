@@ -48,6 +48,9 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.component.LoadingState
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationBloom
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationEvent
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationKind
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
@@ -238,6 +241,13 @@ fun MissionsScreen(
                                 .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Small),
                             contentAlignment = Alignment.Center,
                         ) {
+                            NudgeyCelebrationBloom(
+                                event = NudgeyCelebrationEvent(
+                                    id = "mission-reward-${active.xp}-${active.levelUp ?: 0}",
+                                    kind = NudgeyCelebrationKind.MISSION_REWARD,
+                                ),
+                                modifier = Modifier.matchParentSize(),
+                            )
                             MissionRewardChip(
                                 reward = active,
                                 stageLabel = missionLevelStageLabel(state.levelStage),

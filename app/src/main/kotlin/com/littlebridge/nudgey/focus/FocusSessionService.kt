@@ -8,16 +8,19 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
+import com.littlebridge.nudgey.audio.FocusVibrationCue
 import com.littlebridge.nudgey.audio.SoundscapePlayer
 import com.littlebridge.nudgey.core.domain.backup.LiveSessionRegistry
 import com.littlebridge.nudgey.core.domain.backup.LiveSessionStopper
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
+import com.littlebridge.nudgey.core.domain.focus.FocusSound
+import com.littlebridge.nudgey.core.domain.focus.FocusVibrationCues
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import com.littlebridge.nudgey.focus.notification.FocusNotificationContract
 import com.littlebridge.nudgey.focus.notification.FocusNotificationFactory
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +48,7 @@ class FocusSessionService : Service(), KoinComponent {
     private val sessionManager: FocusSessionManager by inject()
     private val systemController: FocusSystemController by inject()
     private val soundscapePlayer: SoundscapePlayer by inject()
+    private val vibrationCue: FocusVibrationCue by inject()
     private val notificationFactory by lazy { FocusNotificationFactory(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -100,6 +104,7 @@ class FocusSessionService : Service(), KoinComponent {
     }
 
     private suspend fun monitorSession() {
+        var lastVibrationMark: Int? = null
         while (scope.isActive) {
             if (sessionManager.active.value == null) {
                 val restored = sessionManager.restore()
@@ -117,6 +122,7 @@ class FocusSessionService : Service(), KoinComponent {
 
             if (session.status == FocusSessionStatus.PAUSED) {
                 soundscapePlayer.stop()
+                lastVibrationMark = null
                 notificationFactory.updateOngoing(
                     notificationFactory.buildActive(
                         session,
@@ -135,6 +141,14 @@ class FocusSessionService : Service(), KoinComponent {
             }
 
             val soundPreferences = preferences.load()
+            if (soundPreferences.focusSound == FocusSound.VIBRATION) {
+                if (FocusVibrationCues.shouldPulse(lastVibrationMark, remaining)) {
+                    vibrationCue.pulse()
+                }
+                lastVibrationMark = FocusVibrationCues.minuteMark(remaining)
+            } else {
+                lastVibrationMark = null
+            }
             soundscapePlayer.update(
                 sound = soundPreferences.focusSound,
                 volume = soundPreferences.focusSoundVolume / 100f,

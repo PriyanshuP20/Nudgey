@@ -76,6 +76,56 @@ class FocusSoundSettingsTest {
         }
     }
 
+    @Test
+    fun musicTickTockWhiteNoiseAndVibrationPersist() {
+        context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_VALUE_PROPS_SEEN, true)
+            .commit()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        waitForTag("home_start_focus")
+        preferences = GlobalContext.get().get<FocusPreferencesRepository>()
+        val original = runBlocking { preferences.load() }
+
+        try {
+            node("nav_settings").performClick()
+            waitForTag("settings_focus_mode")
+            node("settings_focus_mode").performScrollTo().performClick()
+            waitForTag("focus_sound_row")
+
+            listOf(
+                FocusSound.EMBERS,
+                FocusSound.MUSIC,
+                FocusSound.TICK_TOCK,
+                FocusSound.WHITE_NOISE,
+            ).forEach { choice ->
+                node("focus_sound_row").performScrollTo().performClick()
+                waitForTag("focus_sound_${choice.name.lowercase()}")
+                node("focus_sound_${choice.name.lowercase()}").performClick()
+                waitForTag("focus_sound_row")
+                composeRule.waitUntil(5_000) {
+                    runBlocking { preferences.load().focusSound == choice }
+                }
+                assertTrue(runBlocking { preferences.load().focusSound == choice })
+                waitForTag("focus_sound_volume")
+            }
+
+            node("focus_sound_row").performScrollTo().performClick()
+            waitForTag("focus_sound_vibration")
+            node("focus_sound_vibration").performClick()
+            waitForTag("focus_sound_row")
+            composeRule.waitUntil(5_000) {
+                runBlocking { preferences.load().focusSound == FocusSound.VIBRATION }
+            }
+            assertTrue(runBlocking { preferences.load().focusSound == FocusSound.VIBRATION })
+            node("focus_sound_vibration_note").performScrollTo()
+            composeRule.onNodeWithTag("focus_sound_volume", useUnmergedTree = true)
+                .assertDoesNotExist()
+        } finally {
+            runBlocking { preferences.save(original) }
+        }
+    }
+
     private fun node(tag: String) = composeRule.onNodeWithTag(tag, useUnmergedTree = true)
 
     private fun waitForTag(tag: String, timeoutMillis: Long = 15_000) {

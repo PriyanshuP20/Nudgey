@@ -44,10 +44,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -68,6 +71,8 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.progress.EcosystemCelebrationStore
+import com.littlebridge.nudgey.core.domain.progress.PendingGrowthStore
+import com.littlebridge.nudgey.core.domain.progress.shouldPlayArrival
 import com.littlebridge.nudgey.localization.*
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -104,8 +109,20 @@ fun ProgressScreen(
     // the world, hero and week stay in place while the analytics below change.
     val ecosystemScrollState = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
     val celebrationStore = koinInject<EcosystemCelebrationStore>()
+    val pendingGrowthStore = koinInject<PendingGrowthStore>()
     var showFieldNotes by rememberSaveable { mutableStateOf(false) }
     var celebrationStage by rememberSaveable { mutableStateOf<Int?>(null) }
+    // True predecessor of celebrationStage (the last celebrated stage when
+    // the stage-up was earned), so a multi-stage jump announces its real
+    // span instead of assuming the previous stage is current - 1.
+    var celebrationPreviousStage by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Stage shown by the session-arrival moment (a landing with no stage-up).
+    // Kept apart from celebrationStage so arrival copy never borrows the
+    // stage-up transformation copy above.
+    var arrivalStage by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Session whose pending arrival already played on this screen, so a
+    // re-marked or re-entered session cannot replay the arrival here.
+    var arrivalCelebratedSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val reduceMotion = rememberReduceMotion()
@@ -133,22 +150,46 @@ fun ProgressScreen(
 
     LaunchedEffect(Unit) { viewModel.refresh() }
     LaunchedEffect(state.loaded, state.overview.treeStage, variant) {
-        if (variant == null || !state.loaded) return@LaunchedEffect
+        if (!state.loaded) return@LaunchedEffect
+        // Consume a Focus completion planted since the last visit before any
+        // variant gate: plain themes have no celebration dialog, but the
+        // pending flag must still clear on this visit instead of lingering
+        // (and firing stale if the theme later changes). Consumption is
+        // silent here; whether it plays is decided below/next to the stage
+        // celebration so the existing adoption and reset guards still apply.
+        val pendingSessionId = pendingGrowthStore.consumePending()
+        val playArrival = shouldPlayArrival(pendingSessionId, arrivalCelebratedSessionId)
+        if (playArrival) {
+            arrivalCelebratedSessionId = pendingSessionId
+        }
+        if (variant == null) return@LaunchedEffect
         val currentStage = state.overview.treeStage.ordinal
         val lastCelebrated = celebrationStore.lastCelebratedStage()
         if (lastCelebrated == null) {
             // Existing users adopting this screen must not be celebrated
-            // retroactively; new users start at stage zero.
+            // retroactively; new users start at stage zero. A pending arrival
+            // is consumed above but stays silent under this same guard.
             celebrationStore.setLastCelebratedStage(currentStage)
         } else {
             val earned = newlyEarnedEcosystemStage(lastCelebrated, currentStage)
+            val moment = growthMoment(earnedStageUp = earned != null, pendingArrival = playArrival)
             if (earned != null) {
                 celebrationStore.setLastCelebratedStage(earned)
+                celebrationPreviousStage = lastCelebrated
                 celebrationStage = earned
+                arrivalStage = null
             } else if (currentStage < lastCelebrated) {
                 // The history was wiped or reset; re-earning this stage later
                 // must be allowed to celebrate again.
                 celebrationStore.setLastCelebratedStage(currentStage)
+            } else if (moment == GrowthMoment.SESSION_ARRIVAL) {
+                // A Focus session completed since the last visit, with no
+                // stage change: it lands through the separate arrival moment
+                // below, which makes no transformation claim. Recording the
+                // current stage (unchanged) keeps a later visit from treating
+                // this stage as newly earned.
+                celebrationStore.setLastCelebratedStage(currentStage)
+                arrivalStage = currentStage
             }
         }
     }
@@ -370,13 +411,53 @@ fun ProgressScreen(
         null -> Unit
     }
 
+    // Growth-moment text twin: announced politely while the celebration dialog
+    // below (the visible twin) is on screen. Screen-reader-only (alpha 0) —
+    // the dialog already presents the moment visually, so a visible duplicate
+    // behind its scrim would be noise. Keep this announcement self-contained.
     val celebrateStage = celebrationStage
     val ecosystem = variant
     if (celebrateStage != null && ecosystem != null) {
+        Text(
+            text = growthAnnouncement(
+                stageOrdinal = celebrateStage,
+                previousStageOrdinal = celebrationPreviousStage,
+                sessionsThisWeek = state.goals.weeklyCurrent,
+                weeklyTarget = state.goals.weeklyTarget,
+            ),
+            modifier = Modifier
+                .testTag("progress_growth_announcement")
+                .alpha(0f)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
         EcosystemStageCelebration(
             variant = ecosystem,
             stageOrdinal = celebrateStage,
-            onDismiss = { celebrationStage = null },
+            onDismiss = {
+                celebrationStage = null
+                celebrationPreviousStage = null
+            },
+        )
+    }
+
+    // Session-arrival text twin: a completed session landed with no stage
+    // change, so this announces the landing only — no previous→current
+    // transition. Screen-reader-only (alpha 0) like the stage announcement
+    // above; the arrival dialog below is the visible twin. A real stage-up
+    // never reaches here: it takes the celebration block above instead.
+    val arrivalStageOrdinal = arrivalStage
+    if (arrivalStageOrdinal != null && ecosystem != null) {
+        Text(
+            text = stringResource(Res.string.progress_arrival_announcement),
+            modifier = Modifier
+                .testTag("progress_arrival_announcement")
+                .alpha(0f)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        EcosystemArrivalCelebration(
+            variant = ecosystem,
+            stageOrdinal = arrivalStageOrdinal,
+            onDismiss = { arrivalStage = null },
         )
     }
 }

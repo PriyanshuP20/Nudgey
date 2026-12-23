@@ -4,6 +4,7 @@ package com.littlebridge.nudgey.feature.progress
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyWorldState
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.feature.progress.resources.progress_forest_bg
@@ -57,6 +60,7 @@ import com.littlebridge.nudgey.localization.progress_ecosystem_eyebrow_grove
 import com.littlebridge.nudgey.localization.progress_ecosystem_eyebrow_reef
 import com.littlebridge.nudgey.localization.progress_ecosystem_next_remaining
 import com.littlebridge.nudgey.localization.progress_ecosystem_sessions
+import com.littlebridge.nudgey.localization.progress_garden_enter_3d_a11y
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
@@ -85,9 +89,12 @@ internal fun LivingEcosystemHero(
     val fraction = if (target <= 0) 0f else (sessions.toFloat() / target).coerceIn(0f, 1f)
     val next = nextEcosystemStage(stage)
     val remaining = sessionsUntilNextStage(sessions, target)
-    val copy = gardenCopyFor(
-        if (variant == EcosystemVariant.GROVE) GardenVariant.GROVE else GardenVariant.REEF,
-    )
+    val gardenVariant = if (variant == EcosystemVariant.GROVE) {
+        GardenVariant.GROVE
+    } else {
+        GardenVariant.REEF
+    }
+    val copy = gardenCopyFor(gardenVariant)
     val eyebrow = stringResource(
         if (variant == EcosystemVariant.GROVE) {
             Res.string.progress_ecosystem_eyebrow_grove
@@ -95,6 +102,16 @@ internal fun LivingEcosystemHero(
             Res.string.progress_ecosystem_eyebrow_reef
         },
     )
+    // Stage extra is the tree ordinal (0..4), never a garden stage index;
+    // within/presence/remaining are the values this hero already shows.
+    val onEnter3D = rememberGrove3DLauncher(
+        stageOrdinal = stage.ordinal,
+        withinStage = fraction,
+        presence = LocalNudgeyWorldState.current.presence,
+        world = gardenVariant,
+        sessionsToNext = remaining,
+    )
+    val enter3DA11yLabel = stringResource(Res.string.progress_garden_enter_3d_a11y)
 
     Box(modifier = modifier.fillMaxWidth().testTag("progress_ecosystem_hero")) {
         if (variant == EcosystemVariant.GROVE) {
@@ -152,6 +169,28 @@ internal fun LivingEcosystemHero(
                         1f to palette.screenOverlayBottom,
                     ),
                 ),
+        )
+
+        // Bonus tap target over the art (tree/reef), below the glass Column
+        // so the card keeps its own touches; the chip above this layer is
+        // the primary, discoverable entry into the same garden.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .semantics { contentDescription = enter3DA11yLabel }
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = enter3DA11yLabel,
+                    onClick = onEnter3D,
+                )
+                .testTag("progress_garden_3d_art"),
+        )
+
+        Grove3DChip(
+            onClick = onEnter3D,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(NudgeySpacing.Large),
         )
 
         Column(

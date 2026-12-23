@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class LoginAction { EMAIL, GOOGLE, GUEST }
+enum class LoginAction { EMAIL, GOOGLE, GUEST, RESET }
 
 data class LoginUiState(
     val name: String = "",
@@ -38,6 +38,7 @@ data class LoginUiState(
     val googleLinkRequired: Boolean = false,
     val googleLinkEmail: String? = null,
     val guestProgress: LocalProgressSummary? = null,
+    val resetSent: Boolean = false,
 ) {
     val isLoading: Boolean get() = action != null
 }
@@ -70,11 +71,36 @@ class LoginViewModel(
     }
 
     fun onEmailChange(value: String) = _uiState.update {
-        it.copy(email = value, emailError = null, error = null, linkCollision = false)
+        it.copy(email = value, emailError = null, error = null, linkCollision = false, resetSent = false)
     }
 
     fun onPasswordChange(value: String) = _uiState.update {
-        it.copy(password = value, passwordError = null, error = null, linkCollision = false)
+        it.copy(password = value, passwordError = null, error = null, linkCollision = false, resetSent = false)
+    }
+
+    /** Sends a password-reset email; the caller stays on the sign-in form. */
+    fun requestPasswordReset() {
+        val state = _uiState.value
+        if (state.isLoading) return
+        val emailError = (validateEmail(state.email) as? ValidationResult.Invalid)?.error
+        if (emailError != null) {
+            _uiState.update { it.copy(emailError = emailError, resetSent = false) }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(action = LoginAction.RESET, error = null, resetSent = false)
+            }
+            when (val result = authRepository.sendPasswordReset(state.email.trim())) {
+                is ApiState.Success -> _uiState.update {
+                    it.copy(action = null, resetSent = true)
+                }
+                is ApiState.Error -> _uiState.update {
+                    it.copy(action = null, error = result.error)
+                }
+                else -> _uiState.update { it.copy(action = null) }
+            }
+        }
     }
 
     fun submit(signUp: Boolean = false) {
@@ -100,19 +126,7 @@ class LoginViewModel(
                 finish(authRepository.signUp(state.name.trim(), state.email.trim(), state.password))
                 return@launch
             }
-            var result = authRepository.signIn(state.email.trim(), state.password)
-            // The design's "Continue" both signs in and creates the account.
-            // Firebase may report a missing account as InvalidCredentials when
-            // email-enumeration protection is enabled, so try creating the
-            // account and treat an existing-email collision as a wrong password.
-            if (
-                result is ApiState.Error &&
-                (result.error == AuthError.UserNotFound || result.error == AuthError.InvalidCredentials)
-            ) {
-                val fallbackName = state.name.trim().ifBlank { state.email.substringBefore('@') }
-                result = authRepository.signUp(fallbackName, state.email.trim(), state.password)
-            }
-            finish(result)
+            finish(authRepository.signIn(state.email.trim(), state.password))
         }
     }
 

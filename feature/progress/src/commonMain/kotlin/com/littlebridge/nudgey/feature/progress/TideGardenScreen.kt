@@ -110,6 +110,7 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyWorldState
 import com.littlebridge.nudgey.core.designsystem.motionDuration
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
@@ -545,6 +546,13 @@ private fun GardenMainContent(
 ) {
     val posture = LocalNudgeyPosture.current
     val unlockedStages = copy.stages.count { sessions >= it.threshold }
+    // The 3D garden extra is the tree ordinal (0..4), never the garden
+    // stage index (0..3 further below): overview.treeStage already applies
+    // the shipped treeStage(gardenProgressFor(total).level) rule (20
+    // sessions per level, capped at ROOTED), and levelFraction together
+    // with sessionsUntilNextStage(sessions, target) are the within-tree-
+    // stage values this dialog has already computed.
+    val sessionsToNextTreeStage = sessionsUntilNextStage(sessions, target)
     if (posture.isTabletop) {
         Column(
             modifier = Modifier
@@ -572,6 +580,9 @@ private fun GardenMainContent(
                         sessions = sessions,
                         stageIndex = stageIndex,
                         withinStage = withinStage,
+                        treeStage = overview.treeStage,
+                        treeWithinStage = levelFraction,
+                        sessionsToNext = sessionsToNextTreeStage,
                         bobPhase = bobPhase,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
@@ -656,6 +667,9 @@ private fun GardenMainContent(
                         sessions = sessions,
                         stageIndex = stageIndex,
                         withinStage = withinStage,
+                        treeStage = overview.treeStage,
+                        treeWithinStage = levelFraction,
+                        sessionsToNext = sessionsToNextTreeStage,
                         bobPhase = bobPhase,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
@@ -702,16 +716,75 @@ private fun GardenHero(
     sessions: Int,
     stageIndex: Int,
     withinStage: Float,
+    treeStage: ProgressTreeStage,
+    treeWithinStage: Float,
+    sessionsToNext: Int,
     bobPhase: State<Float>,
 ) {
-    when (variant) {
-        GardenVariant.GROVE -> GroveHeroCard(
-            fraction = withinStage,
-            stageIndex = stageIndex,
-            bobPhase = bobPhase,
-        )
-        GardenVariant.EMBER -> EmberHero(sessions = sessions, bobPhase = bobPhase)
-        GardenVariant.REEF -> ReefHero(sessions = sessions, bobPhase = bobPhase)
+    // The 3D extras use the tree stage (ordinal 0..4), not the garden stage
+    // index (0..3, thresholds 0/5/10/20) the 2D hero art grows within:
+    // treeStage arrives already derived from the shipped 20-per-level rule
+    // (see GardenMainContent), treeWithinStage is that tree stage's
+    // fraction, and sessionsToNext counts to the next tree stage. Presence
+    // is the app-root world snapshot, read here so only the hero
+    // recomposes when it changes (same read as the Progress ecosystem hero).
+    val onEnter3D = rememberGrove3DLauncher(
+        stageOrdinal = treeStage.ordinal,
+        withinStage = treeWithinStage,
+        presence = LocalNudgeyWorldState.current.presence,
+        world = variant,
+        sessionsToNext = sessionsToNext,
+    )
+    val enter3DA11yLabel = stringResource(Res.string.progress_garden_enter_3d_a11y)
+    // 3D entry is living-variant only. Plain/light/dark themes
+    // (LIGHT/DARK/DARK_PLAIN) map to REEF in gardenVariantFor and reach this
+    // dialog only via the GARDEN deep link, but must get no 3D entry (spec:
+    // plain/light themes get no 3D entry). gardenOpensFromJourney is the
+    // existing predicate for exactly the living set (FOREST/FIRE/Ocean incl.
+    // OCEAN_LIGHT); ThemeId.isNeutral alone covers only LIGHT/DARK_PLAIN.
+    val show3DEntry = gardenOpensFromJourney(nudgeyTheme().id)
+    Box(modifier = Modifier.fillMaxWidth()) {
+        when (variant) {
+            GardenVariant.GROVE -> GroveHeroCard(
+                fraction = withinStage,
+                stageIndex = stageIndex,
+                bobPhase = bobPhase,
+            )
+            GardenVariant.EMBER -> EmberHero(sessions = sessions, bobPhase = bobPhase)
+            GardenVariant.REEF -> ReefHero(sessions = sessions, bobPhase = bobPhase)
+        }
+
+        // Bonus tap target over the hero art, below the chip in z-order so
+        // the chip stays the primary, discoverable entry into the same
+        // garden. Clipped to the shared hero-card shape so the press
+        // indication cannot spill past the rounded corners. One wrapper
+        // here covers every variant (GroveHeroCard/EmberHero/ReefHero are
+        // rendered by this function only), mirroring the Progress hero.
+        // matchParentSize (not fillMaxSize): this Box wraps the hero inside
+        // a vertically scrolling column, where max height is unbounded and
+        // fillMaxSize would collapse the layer to the 48dp minimum touch
+        // target instead of the hero height.
+        if (show3DEntry) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(NudgeyRadius.XXLarge))
+                    .semantics { contentDescription = enter3DA11yLabel }
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = enter3DA11yLabel,
+                        onClick = onEnter3D,
+                    )
+                    .testTag("garden_3d_art"),
+            )
+
+            Grove3DChip(
+                onClick = onEnter3D,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(NudgeySpacing.Large),
+            )
+        }
     }
 }
 

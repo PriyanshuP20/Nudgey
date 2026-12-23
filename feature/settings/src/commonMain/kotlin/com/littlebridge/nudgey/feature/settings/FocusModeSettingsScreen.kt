@@ -31,8 +31,9 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
-import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.MusicNote
@@ -73,6 +74,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
@@ -111,6 +114,11 @@ fun FocusModeSettingsScreen(
     val customIntervalTitle = stringResource(Res.string.focus_settings_custom_interval_title)
     val minutesUnitFor: (Int) -> String = { minutesUnit }
     var customEditor by remember { mutableStateOf<CustomEditor?>(null) }
+    var permissionDialog by remember { mutableStateOf<FocusSettingsPermission?>(null) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshPermissionState()
+    }
 
     SettingsPage(modifier = modifier) {
         FocusSettingsHero(onBack = onBack)
@@ -257,6 +265,55 @@ fun FocusModeSettingsScreen(
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             GlassSection {
                 SettingsToggleRow(
+                    title = stringResource(Res.string.focus_block_notifications),
+                    subtitle = stringResource(Res.string.focus_settings_block_notifications_desc),
+                    checked = state.blockNotifications,
+                    onCheckedChange = { enabled ->
+                        if (enabled && !state.silenceAccessGranted) {
+                            permissionDialog = FocusSettingsPermission.Silence
+                        } else {
+                            viewModel.setBlockNotifications(enabled)
+                        }
+                    },
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.NotificationsActive,
+                            tint = nudgeySemanticColors().lime,
+                            container = palette.accent.copy(alpha = 0.14f),
+                            size = 40.dp,
+                            iconSize = 20.dp,
+                        )
+                    },
+                    modifier = Modifier.testTag("focus_settings_block_notifications"),
+                )
+                SettingsDivider(startPadding = 70.dp)
+                SettingsToggleRow(
+                    title = stringResource(Res.string.focus_keep_in_focus),
+                    subtitle = stringResource(Res.string.focus_settings_keep_in_focus_desc),
+                    checked = state.keepMeInFocus,
+                    onCheckedChange = { enabled ->
+                        if (enabled && !state.notificationsPermissionGranted) {
+                            permissionDialog = FocusSettingsPermission.Notifications
+                        } else {
+                            viewModel.setKeepMeInFocus(enabled)
+                        }
+                    },
+                    leading = {
+                        SettingsIconTile(
+                            icon = Icons.Outlined.CenterFocusStrong,
+                            tint = nudgeySemanticColors().gold,
+                            container = palette.accent.copy(alpha = 0.14f),
+                            size = 40.dp,
+                            iconSize = 20.dp,
+                        )
+                    },
+                    modifier = Modifier.testTag("focus_settings_keep_in_focus"),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+            GlassSection {
+                SettingsToggleRow(
                     title = stringResource(Res.string.focus_settings_auto_break),
                     subtitle = stringResource(Res.string.focus_settings_auto_break_desc),
                     checked = state.autoStartBreak,
@@ -265,22 +322,6 @@ fun FocusModeSettingsScreen(
                         SettingsIconTile(
                             icon = Icons.Outlined.LocalCafe,
                             tint = nudgeySemanticColors().lime,
-                            container = palette.accent.copy(alpha = 0.14f),
-                            size = 40.dp,
-                            iconSize = 20.dp,
-                        )
-                    },
-                )
-                SettingsDivider(startPadding = 70.dp)
-                SettingsToggleRow(
-                    title = stringResource(Res.string.focus_settings_quotes),
-                    subtitle = stringResource(Res.string.focus_settings_quotes_desc),
-                    checked = state.showMotivationalQuotes,
-                    onCheckedChange = viewModel::setShowMotivationalQuotes,
-                    leading = {
-                        SettingsIconTile(
-                            icon = Icons.Outlined.FormatQuote,
-                            tint = nudgeySemanticColors().gold,
                             container = palette.accent.copy(alpha = 0.14f),
                             size = 40.dp,
                             iconSize = 20.dp,
@@ -339,7 +380,45 @@ fun FocusModeSettingsScreen(
         )
     }
 
+    permissionDialog?.let { prompt ->
+        val titleRes = when (prompt) {
+            FocusSettingsPermission.Silence -> Res.string.focus_silence_permission_title
+            FocusSettingsPermission.Notifications -> Res.string.focus_notifications_permission_title
+        }
+        val bodyRes = when (prompt) {
+            FocusSettingsPermission.Silence -> Res.string.focus_silence_permission_body
+            FocusSettingsPermission.Notifications -> Res.string.focus_notifications_permission_body
+        }
+        NudgeySettingsDialog(
+            title = stringResource(titleRes),
+            onDismiss = { permissionDialog = null },
+        ) {
+            SettingsDialogBody(stringResource(bodyRes))
+            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            SettingsDialogAction(
+                label = stringResource(Res.string.focus_open_settings),
+                onClick = {
+                    when (prompt) {
+                        FocusSettingsPermission.Silence -> viewModel.openNotificationSilenceSettings()
+                        FocusSettingsPermission.Notifications -> viewModel.openNotificationSettings()
+                    }
+                    permissionDialog = null
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            SettingsDialogAction(
+                label = stringResource(Res.string.focus_not_now),
+                onClick = { permissionDialog = null },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+            )
+        }
+    }
+
 }
+
+private enum class FocusSettingsPermission { Silence, Notifications }
 
 @Composable
 private fun FocusSoundSection(
@@ -350,6 +429,7 @@ private fun FocusSoundSection(
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val palette = nudgeyTheme().palette
+    val suggested = suggestedFocusSoundFor(nudgeyTheme().id)
     GlassSection {
         SettingsRow(
             title = stringResource(Res.string.focus_settings_sound),
@@ -374,7 +454,7 @@ private fun FocusSoundSection(
                 SettingsChevron()
             },
         )
-        if (sound != FocusSound.NONE) {
+        if (sound.hasAudioTrack) {
             SettingsDivider(startPadding = 70.dp)
             Column(modifier = Modifier.padding(horizontal = NudgeySpacing.Large, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -405,6 +485,17 @@ private fun FocusSoundSection(
                     color = nudgeySemanticColors().textMuted,
                 )
             }
+        } else if (sound == FocusSound.VIBRATION) {
+            SettingsDivider(startPadding = 70.dp)
+            Text(
+                text = stringResource(Res.string.focus_settings_sound_vibration_note),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("focus_sound_vibration_note")
+                    .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Medium),
+                style = MaterialTheme.typography.bodySmall,
+                color = nudgeySemanticColors().textMuted,
+            )
         }
     }
     if (showDialog) {
@@ -415,6 +506,13 @@ private fun FocusSoundSection(
             FocusSound.entries.forEach { option ->
                 FocusSoundOptionRow(
                     label = focusSoundLabel(option),
+                    subtitle = when {
+                        option == FocusSound.VIBRATION ->
+                            stringResource(Res.string.focus_settings_sound_vibration_note)
+                        option == suggested ->
+                            stringResource(Res.string.focus_settings_sound_suggested)
+                        else -> null
+                    },
                     selected = option == sound,
                     modifier = Modifier.testTag("focus_sound_${option.name.lowercase()}"),
                     onClick = {
@@ -430,6 +528,7 @@ private fun FocusSoundSection(
 @Composable
 private fun FocusSoundOptionRow(
     label: String,
+    subtitle: String? = null,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -444,12 +543,21 @@ private fun FocusSoundOptionRow(
             .padding(horizontal = NudgeySpacing.Medium, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-            color = nudgeySemanticColors().text,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = nudgeySemanticColors().text,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    modifier = Modifier.padding(top = 1.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = nudgeySemanticColors().textMuted,
+                )
+            }
+        }
         if (selected) {
             Icon(
                 imageVector = Icons.Filled.Check,
@@ -466,6 +574,11 @@ private fun focusSoundLabel(sound: FocusSound): String = when (sound) {
     FocusSound.FOREST -> stringResource(Res.string.focus_settings_sound_forest)
     FocusSound.RAIN -> stringResource(Res.string.focus_settings_sound_rain)
     FocusSound.OCEAN -> stringResource(Res.string.focus_settings_sound_ocean)
+    FocusSound.EMBERS -> stringResource(Res.string.focus_settings_sound_embers)
+    FocusSound.MUSIC -> stringResource(Res.string.focus_settings_sound_music)
+    FocusSound.TICK_TOCK -> stringResource(Res.string.focus_settings_sound_tick_tock)
+    FocusSound.WHITE_NOISE -> stringResource(Res.string.focus_settings_sound_white_noise)
+    FocusSound.VIBRATION -> stringResource(Res.string.focus_settings_sound_vibration)
     FocusSound.NONE -> stringResource(Res.string.focus_settings_sound_none)
 }
 

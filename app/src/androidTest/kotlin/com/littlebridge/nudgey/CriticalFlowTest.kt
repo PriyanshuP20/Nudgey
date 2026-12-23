@@ -19,7 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.today_focus_minutes
 import kotlinx.coroutines.runBlocking
@@ -171,7 +171,7 @@ class CriticalFlowTest {
 
         waitForTag("focus_screen")
         composeRule.onAllNodesWithTag("focus_screen").assertCountEquals(1)
-        composeRule.onNodeWithTag("focus_pause_resume").performClick()
+        waitForTag("focus_end_session")
         waitForNoTag("focus_intention_card")
 
         closeAndConfirmEnd()
@@ -216,7 +216,9 @@ class CriticalFlowTest {
     private fun startFocus() {
         composeRule.onNodeWithTag("home_start_focus").performClick()
         waitForTag("focus_screen")
-        composeRule.onNodeWithTag("focus_pause_resume").performClick()
+        // Home's Start Focus starts the session directly (one tap); the end
+        // action only exists while running/paused.
+        waitForTag("focus_end_session")
         waitForNoTag("focus_intention_card")
         waitForState("FOCUS TIME")
     }

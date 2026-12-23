@@ -11,6 +11,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":core:common"))
             implementation(project(":core:localization"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

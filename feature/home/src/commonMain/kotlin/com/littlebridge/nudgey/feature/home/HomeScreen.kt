@@ -2,13 +2,20 @@ package com.littlebridge.nudgey.feature.home
 
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.WideNavigationMinWidth
+import com.littlebridge.nudgey.core.designsystem.intensityShowsStreakNumbers
+import com.littlebridge.nudgey.core.designsystem.rememberIntensityMode
 
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyTooltip
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyIconButton
 import com.littlebridge.nudgey.core.designsystem.component.LocalGlassSimplified
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -17,6 +24,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -25,8 +33,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,6 +41,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -46,11 +53,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.LocalFireDepartment
@@ -71,11 +80,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -87,24 +98,36 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeySpring
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
+import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyDeferredArt
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyReadingMaxWidth
@@ -202,6 +225,8 @@ fun HomeScreen(
     var tideResetDismissed by rememberSaveable { mutableStateOf(false) }
     val showTideReset = !tideResetDismissed &&
         FocusStatsCalculator.shouldOfferTideReset(streakDays, bestStreakDays)
+    // A quiet capability hint must not stack with the timely streak-reset card.
+    val showAppLimitsCard = appLimitsEnabled && (appLimitsCount > 0 || !showTideReset)
 
     val homeBackdrop = rememberLayerBackdrop()
     val homeScroll = rememberScrollState()
@@ -274,12 +299,19 @@ fun HomeScreen(
                                 totalFocusSessions = totalFocusSessions,
                             )
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                            HomeCheckInCard(
+                                mood = checkInMood,
+                                plannedMinutes = plan.focusMinutes,
+                                onCheckIn = onCheckIn,
+                                backdrop = homeBackdrop,
+                            )
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             FocusCard(
                                 onStartFocus = onStartFocus,
                                 focusDurationMinutes = plan.focusMinutes,
                                 sharedTransition = sharedTransition,
                             )
-                            if (appLimitsEnabled) {
+                            if (showAppLimitsCard) {
                                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                                 HomeAppLimitsCard(
                                     count = appLimitsCount,
@@ -327,6 +359,13 @@ fun HomeScreen(
                         totalFocusSessions = totalFocusSessions,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+                    HomeCheckInCard(
+                        mood = checkInMood,
+                        plannedMinutes = plan.focusMinutes,
+                        onCheckIn = onCheckIn,
+                        backdrop = homeBackdrop,
+                    )
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(
                         onStartFocus = onStartFocus,
                         focusDurationMinutes = plan.focusMinutes,
@@ -338,7 +377,7 @@ fun HomeScreen(
                         streakDays = streakDays,
                         backdrop = homeBackdrop,
                     )
-                    if (appLimitsEnabled) {
+                    if (showAppLimitsCard) {
                         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         HomeAppLimitsCard(
                             count = appLimitsCount,
@@ -389,6 +428,190 @@ internal fun homeEmberSpiritVariant(totalFocusSessions: Int): EmberSpiritVariant
     else -> EmberSpiritVariant.PYRA
 }
 
+/**
+ * Daily arrival check-in: one tap tunes today's suggested focus length, the
+ * activity order and the voice of the hero copy through the existing
+ * [DailyMood] preference. Choosing again simply updates today's answer; a
+ * missed day leaves no guilt behind.
+ */
+@Composable
+private fun HomeCheckInCard(
+    mood: DailyMood?,
+    plannedMinutes: Int,
+    onCheckIn: (DailyMood) -> Unit,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
+    val hint = when (mood) {
+        DailyMood.LOW -> stringResource(Res.string.home_check_in_hint_low)
+        DailyMood.STEADY -> stringResource(Res.string.home_check_in_hint_steady)
+        DailyMood.HIGH -> stringResource(Res.string.home_check_in_hint_high)
+        null -> stringResource(Res.string.home_check_in_hint)
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .homeGlassCard(
+                backdrop = backdrop,
+                shape = shape,
+                tintTop = palette.glassTintTop.copy(alpha = 0.26f),
+                tintBottom = palette.glassTintBottom.copy(alpha = 0.34f),
+                blurRadius = 10.dp,
+                lensHeight = 14.dp,
+                lensAmount = 18.dp,
+                shadowRadius = 12.dp,
+                sheenAlpha = palette.glassSheen.alpha,
+            )
+            .clip(shape)
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    listOf(palette.glassBorderTop, palette.glassBorderBottom),
+                ),
+                shape = shape,
+            )
+            .padding(horizontal = NudgeySpacing.Medium, vertical = 12.dp)
+            .testTag("home_check_in"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(palette.accent.copy(alpha = 0.14f))
+                    .border(1.dp, palette.accent.copy(alpha = 0.30f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.SelfImprovement,
+                    contentDescription = null,
+                    tint = palette.accentInk,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.home_check_in_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = palette.textHigh,
+                )
+                Text(
+                    text = hint,
+                    modifier = Modifier
+                        .padding(top = 1.dp)
+                        .testTag("home_check_in_hint"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMid,
+                )
+            }
+            Text(
+                text = stringResource(Res.string.home_chip_minutes, plannedMinutes),
+                modifier = Modifier
+                    .padding(start = NudgeySpacing.Small)
+                    .testTag("home_check_in_plan"),
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.accentInk,
+                maxLines = 1,
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+        ) {
+            HomeMoodChip(
+                label = stringResource(Res.string.home_mood_low),
+                selected = mood == DailyMood.LOW,
+                tag = "home_mood_low",
+                modifier = Modifier.weight(1f),
+            ) { onCheckIn(DailyMood.LOW) }
+            HomeMoodChip(
+                label = stringResource(Res.string.home_mood_steady),
+                selected = mood == DailyMood.STEADY,
+                tag = "home_mood_steady",
+                modifier = Modifier.weight(1f),
+            ) { onCheckIn(DailyMood.STEADY) }
+            HomeMoodChip(
+                label = stringResource(Res.string.home_mood_high),
+                selected = mood == DailyMood.HIGH,
+                tag = "home_mood_high",
+                modifier = Modifier.weight(1f),
+            ) { onCheckIn(DailyMood.HIGH) }
+        }
+    }
+}
+
+@Composable
+private fun HomeMoodChip(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    val reduceMotion = rememberReduceMotion()
+    val haptics = rememberNudgeyHaptics()
+    val shape = NudgeyRadius.PillShape
+    val container by animateColorAsState(
+        targetValue = if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.32f),
+        animationSpec = tween(durationMillis = if (reduceMotion) 0 else NudgeyMotion.Fast),
+        label = "homeMoodChipContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) palette.onAccent else palette.textHigh,
+        animationSpec = tween(durationMillis = if (reduceMotion) 0 else NudgeyMotion.Fast),
+        label = "homeMoodChipContent",
+    )
+    val chipBorder by animateColorAsState(
+        targetValue = if (selected) palette.accent else palette.glassBorderTop.copy(alpha = 0.30f),
+        animationSpec = tween(durationMillis = if (reduceMotion) 0 else NudgeyMotion.Fast),
+        label = "homeMoodChipBorder",
+    )
+    Row(
+        modifier = modifier
+            .testTag(tag)
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(container)
+            .border(1.dp, chipBorder, shape)
+            .nudgeyFocusRing(shape)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = {
+                    haptics.perform(NudgeyHaptic.SELECTION)
+                    onClick()
+                },
+            )
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (selected) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @Composable
 private fun HomeIntro(
     dateLabel: String,
@@ -397,59 +620,31 @@ private fun HomeIntro(
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
-    // Decorative only: drop the spirit when display text is scaled up so the
-    // headline always keeps its full width.
     val showEmberCompanion = theme.id.isFire && LocalDensity.current.fontScale <= 1.3f
-    Column(modifier = modifier.fillMaxWidth()) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = dateLabel,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelMedium,
             color = palette.textMid,
             letterSpacing = 1.2.sp,
         )
-        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        Text(
-            text = stringResource(Res.string.home_headline_top),
-            style = MaterialTheme.typography.displayMedium,
-            color = palette.textHigh,
-        )
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = stringResource(Res.string.home_headline_for) + " ",
-                style = MaterialTheme.typography.displayMedium,
-                color = palette.textHigh,
-            )
-            Text(
-                text = stringResource(Res.string.home_headline_life),
-                style = MaterialTheme.typography.displayMedium,
-                color = palette.accent,
-            )
-            LeafAccent(modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            if (showEmberCompanion) {
-                // In-flow companion: it never covers the headline or the
-                // controls, and EmberSpirit only consumes taps inside its own
-                // 78.dp box so the page keeps scrolling normally.
-                Spacer(modifier = Modifier.weight(1f))
-                Box(
-                    modifier = Modifier
-                        .padding(start = NudgeySpacing.Small)
-                        .testTag("home_emberlands_companion"),
-                    contentAlignment = Alignment.BottomEnd,
-                ) {
-                    EmberSpirit(
-                        variant = homeEmberSpiritVariant(totalFocusSessions),
-                        size = 78.dp,
-                    )
-                }
+        if (showEmberCompanion) {
+            Box(
+                modifier = Modifier.testTag("home_emberlands_companion"),
+                contentAlignment = Alignment.Center,
+            ) {
+                EmberSpirit(
+                    variant = homeEmberSpiritVariant(totalFocusSessions),
+                    size = 54.dp,
+                )
             }
+            Spacer(modifier = Modifier.width(4.dp))
         }
-        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-        Text(
-            text = stringResource(Res.string.home_subtitle),
-            modifier = Modifier.widthIn(max = NudgeyReadingMaxWidth),
-            style = MaterialTheme.typography.bodyLarge,
-            color = palette.textMid,
-        )
+        LeafAccent()
     }
 }
 
@@ -461,6 +656,7 @@ private fun HomeStats(
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
+    val showStreakNumbers = intensityShowsStreakNumbers(rememberIntensityMode())
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Medium),
@@ -480,7 +676,11 @@ private fun HomeStats(
             icon = Icons.Outlined.LocalFireDepartment,
             tint = WarmAmber,
             container = WarmAmber.copy(alpha = 0.18f),
-            value = pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays),
+            value = if (showStreakNumbers) {
+                pluralStringResource(Res.plurals.home_days_value, streakDays, streakDays)
+            } else {
+                stringResource(Res.string.progress_calm_streak_value)
+            },
             label = stringResource(Res.string.home_current_streak),
             modifier = Modifier.weight(1f),
         )
@@ -696,6 +896,27 @@ private fun HomeBackdrop(modifier: Modifier = Modifier) {
     }
 }
 
+/** One weekly slot: a finished session sprouts it; the rest stay dormant seeds. */
+enum class SeedState { SPROUTED, DORMANT }
+
+/**
+ * Weekly seeds in planting order. The target clamps to the shipped 1..8 range
+ * and the current count clamps into it, so an empty week renders dormant seeds
+ * (never a "behind" state) and an over-full week simply sprouts every slot.
+ */
+fun seedSlots(weeklyCurrent: Int, weeklyTarget: Int): List<SeedState> {
+    val target = weeklyTarget.coerceIn(1, 8)
+    val sprouted = weeklyCurrent.coerceIn(0, target)
+    return List(target) { index ->
+        if (index < sprouted) SeedState.SPROUTED else SeedState.DORMANT
+    }
+}
+
+/** The daylight orb starts Focus only when released at or past the drag threshold. */
+fun orbReleaseTriggers(dragDyPx: Float, thresholdPx: Float): Boolean = dragDyPx >= thresholdPx
+
+private val DaylightOrbDragThreshold = 120.dp
+
 @Composable
 private fun WeeklySuccessHeader(
     greeting: String,
@@ -705,9 +926,9 @@ private fun WeeklySuccessHeader(
     showGreeting: Boolean = true,
 ) {
     val palette = nudgeyTheme().palette
-    val target = weeklyTarget.coerceIn(1, 8)
-    val capped = sessionsThisWeek.coerceIn(0, target)
-    val complete = capped >= target
+    val slots = seedSlots(sessionsThisWeek, weeklyTarget)
+    val sproutedCount = slots.count { it == SeedState.SPROUTED }
+    val complete = sproutedCount >= slots.size
     Column(modifier = modifier) {
         if (showGreeting) {
             Text(
@@ -718,17 +939,28 @@ private fun WeeklySuccessHeader(
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            repeat(target) { index ->
+            slots.forEach { state ->
                 Box(
                     modifier = Modifier
                         .padding(end = NudgeySpacing.XSmall)
                         .size(10.dp)
                         .clip(CircleShape)
                         .background(
-                            if (index < capped) {
+                            if (state == SeedState.SPROUTED) {
                                 palette.accentInk
                             } else {
-                                palette.glassBorderTop.copy(alpha = 0.45f)
+                                palette.glassBorderTop.copy(alpha = 0.18f)
+                            },
+                        )
+                        .then(
+                            if (state == SeedState.DORMANT) {
+                                Modifier.border(
+                                    1.dp,
+                                    palette.glassBorderTop.copy(alpha = 0.45f),
+                                    CircleShape,
+                                )
+                            } else {
+                                Modifier
                             },
                         )
                         .clearAndSetSemantics {},
@@ -739,7 +971,7 @@ private fun WeeklySuccessHeader(
                 text = if (complete) {
                     stringResource(Res.string.home_week_complete)
                 } else {
-                    stringResource(Res.string.home_week_progress, capped, target)
+                    stringResource(Res.string.home_week_progress, sproutedCount, slots.size)
                 },
                 modifier = Modifier.testTag("home_week_progress"),
                 style = MaterialTheme.typography.bodySmall,
@@ -890,6 +1122,13 @@ private fun FocusCard(
 ) {
     val theme = nudgeyTheme()
     val palette = theme.palette
+    val reduceMotion = rememberReduceMotion()
+    // Daylight-orb drag offset. It is read only in layout (the orb's
+    // Modifier.offset lambda) and in draw scopes (the hero tint below and the
+    // orb's own drawBehind), so drag frames redraw without recomposing the
+    // hero copy. Reduced motion never attaches the drag detector at all.
+    val orbOffset = remember { Animatable(0f) }
+    val orbReturnSpec = nudgeySpring<Float>()
     FocusCardSurface(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth()) {
             if (theme.id.isFire) {
@@ -954,6 +1193,29 @@ private fun FocusCard(
                         sheenAlpha = palette.glassSheen.alpha,
                     ),
             )
+            if (!reduceMotion) {
+                // Dawn-to-dusk wash over the hero artwork. The Animatable is
+                // read here, inside drawBehind, so dragging the orb only
+                // repaints this layer instead of recomposing the card.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .drawBehind {
+                            val thresholdPx = DaylightOrbDragThreshold.toPx()
+                            val progress = if (thresholdPx > 0f) {
+                                (orbOffset.value / thresholdPx).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+                            if (progress > 0f) {
+                                drawRect(
+                                    color = lerp(palette.accentGlow, palette.accentSecondary, progress)
+                                        .copy(alpha = 0.28f * progress),
+                                )
+                            }
+                        },
+                )
+            }
             Column(modifier = Modifier.padding(NudgeySpacing.XLarge)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -964,6 +1226,13 @@ private fun FocusCard(
                         letterSpacing = 1.4.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    DaylightOrb(
+                        offset = orbOffset,
+                        returnSpec = orbReturnSpec,
+                        reduceMotion = reduceMotion,
+                        onRelease = { onStartFocus(focusDurationMinutes) },
+                    )
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Small))
                     NudgeyLogo(
                         size = 36.dp,
                         modifier = Modifier.nudgeySharedElement(
@@ -1015,6 +1284,107 @@ private fun FocusCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * The draggable daylight orb in the hero header. Dragging it down shifts the
+ * hero light from dawn toward dusk (the tint lives in [FocusCard]'s
+ * drawBehind); releasing past [DaylightOrbDragThreshold] starts the planned
+ * Focus session through [onRelease], the same callback as the Start button.
+ * Under reduced motion the orb is a static sun glyph with no drag detector and
+ * no click semantics — the Start Focus button stays the only path, as before.
+ */
+@Composable
+private fun DaylightOrb(
+    offset: Animatable<Float, AnimationVector1D>,
+    returnSpec: AnimationSpec<Float>,
+    reduceMotion: Boolean,
+    onRelease: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    // The pointer-input block below runs for the gesture's whole lifetime, so
+    // it must read the latest callback/spec instead of first-composition ones.
+    val currentOnRelease by rememberUpdatedState(onRelease)
+    val currentReturnSpec by rememberUpdatedState(returnSpec)
+    val currentHaptics by rememberUpdatedState(rememberNudgeyHaptics())
+    val startFocusLabel = stringResource(Res.string.home_start_focus)
+    Box(
+        modifier = modifier
+            .size(56.dp)
+            .zIndex(1f)
+            .offset { IntOffset(0, offset.value.roundToInt()) }
+            .then(
+                if (reduceMotion) {
+                    Modifier
+                } else {
+                    Modifier
+                        .semantics {
+                            contentDescription = startFocusLabel
+                            role = Role.Button
+                            onClick(label = startFocusLabel) {
+                                currentHaptics.perform(NudgeyHaptic.TIMER_START)
+                                currentOnRelease()
+                                true
+                            }
+                        }
+                        .pointerInput(Unit) {
+                            coroutineScope {
+                                detectDragGestures(
+                                    onDragStart = { launch { offset.stop() } },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        val thresholdPx = DaylightOrbDragThreshold.toPx()
+                                        launch {
+                                            offset.snapTo(
+                                                (offset.value + dragAmount.y).coerceIn(0f, thresholdPx),
+                                            )
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        if (orbReleaseTriggers(offset.value, DaylightOrbDragThreshold.toPx())) {
+                                            currentHaptics.perform(NudgeyHaptic.TIMER_START)
+                                            currentOnRelease()
+                                        }
+                                        launch { offset.animateTo(0f, currentReturnSpec) }
+                                    },
+                                    onDragCancel = {
+                                        launch { offset.animateTo(0f, currentReturnSpec) }
+                                    },
+                                )
+                            }
+                        }
+                },
+            )
+            .clip(CircleShape)
+            .drawBehind {
+                val thresholdPx = DaylightOrbDragThreshold.toPx()
+                val progress = if (thresholdPx > 0f) {
+                    (offset.value / thresholdPx).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                val radius = size.minDimension / 2f
+                drawCircle(
+                    color = lerp(palette.accentGlow, palette.accentSecondary, progress),
+                    radius = radius,
+                )
+                drawCircle(
+                    color = palette.glassBorderTop,
+                    radius = radius - 0.5.dp.toPx(),
+                    style = Stroke(width = 1.dp.toPx()),
+                )
+            }
+            .testTag("home_daylight_orb"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.WbSunny,
+            contentDescription = null,
+            tint = palette.onAccent,
+            modifier = Modifier.size(26.dp),
+        )
     }
 }
 
@@ -1126,36 +1496,22 @@ private fun FocusButtonShell(
 @Composable
 private fun HeroChip(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
     val palette = nudgeyTheme().palette
+    // Plain inline metadata — not a glass pill, so nothing reads as tappable.
     Row(
-        modifier = modifier
-            .heightIn(min = 36.dp)
-            .nudgeyStaticGlass(
-                shape = NudgeyRadius.PillShape,
-                tintTop = palette.glassTintTop.copy(alpha = 0.58f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.42f),
-                borderBrush = Brush.verticalGradient(
-                    listOf(
-                        palette.glassBorderTop,
-                        palette.glassBorderBottom,
-                    ),
-                ),
-                shadowRadius = 6.dp,
-                sheenAlpha = palette.glassSheen.alpha,
-            )
-            .padding(horizontal = 9.dp, vertical = 7.dp),
+        modifier = modifier.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = palette.textHigh,
+            tint = palette.textMid,
             modifier = Modifier.size(13.dp),
         )
         Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = palette.textHigh,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+            color = palette.textMid,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

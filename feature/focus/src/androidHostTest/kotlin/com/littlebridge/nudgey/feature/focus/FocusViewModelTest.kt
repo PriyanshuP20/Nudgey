@@ -13,12 +13,13 @@ import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSessionStatus
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
+import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,6 +44,34 @@ class FocusViewModelTest {
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `vibration focus cue starts the reminder service even with zero audio volume`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val system = FakeSystem()
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = FakePreferences(
+                focusSound = FocusSound.VIBRATION,
+                focusSoundVolume = 0,
+            ),
+            system = system,
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+
+        runCurrent()
+        viewModel.startFocus()
+        runCurrent()
+
+        assertTrue(system.reminderStarts > 0)
+        viewModel.viewModelScope.cancel()
     }
 
     @Test
@@ -89,6 +118,131 @@ class FocusViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("session"), repository.acknowledged)
+    }
+
+    @Test
+    fun `starting a session silences notifications when blockNotifications is on`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val system = FakeSystem()
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = FakePreferences(blockNotifications = true),
+            system = system,
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+
+        runCurrent()
+        viewModel.startFocus()
+        runCurrent()
+
+        assertEquals(1, system.silenceCalls)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `starting a session leaves notifications alone when blockNotifications is off`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val system = FakeSystem()
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = FakePreferences(blockNotifications = false),
+            system = system,
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+
+        runCurrent()
+        viewModel.startFocus()
+        runCurrent()
+
+        assertEquals(0, system.silenceCalls)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `pending start request auto-starts instead of stopping on ready`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val requests = FocusStartRequests()
+        requests.requestStart(40)
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = FakePreferences(),
+            system = FakeSystem(),
+            analytics = NoOpAnalyticsService,
+            startRequests = requests,
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+
+        runCurrent()
+
+        assertEquals(FocusPhase.RUNNING, viewModel.uiState.value.phase)
+        assertEquals(40, viewModel.uiState.value.durationMinutes)
+        assertEquals(40 * 60_000L, viewModel.uiState.value.remainingMillis)
+        assertTrue(repository.active.value != null)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `auto break waits for completion summary and exits after skip`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        repository.active.value = ActiveFocusSession(
+            id = "session",
+            status = FocusSessionStatus.RUNNING,
+            durationMillis = 60_000L,
+            startedAtEpochMillis = clock.epochMillis(),
+            endsAtEpochMillis = clock.epochMillis() + 60_000L,
+            remainingWhenPausedMillis = 60_000L,
+        )
+        val breakManager = BreakSessionManager(repository, clock)
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = FakePreferences(autoStartBreak = true),
+            system = FakeSystem(),
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = breakManager,
+        )
+
+        runCurrent()
+        clock.advance(elapsedMillis = 61_000L, epochMillis = 61_000L)
+        advanceTimeBy(1_300L)
+        runCurrent()
+
+        assertEquals(FocusPhase.COMPLETED, viewModel.uiState.value.phase)
+        assertEquals(emptyList(), repository.acknowledged)
+
+        viewModel.continueAfterCompletion()
+        runCurrent()
+
+        assertEquals(FocusPhase.BREAK, viewModel.uiState.value.phase)
+        assertEquals(emptyList(), repository.acknowledged)
+
+        viewModel.skipBreak()
+        runCurrent()
+        runCurrent()
+
+        assertEquals(listOf("session"), repository.acknowledged)
+        assertEquals(null, breakManager.active.value)
+        viewModel.viewModelScope.cancel()
     }
 
     @Test
@@ -230,8 +384,19 @@ class FocusViewModelTest {
         }
     }
 
-    private class FakePreferences : FocusPreferencesRepository {
-        override suspend fun load() = FocusPreferences(defaultDurationMinutes = 25, autoStartBreak = false)
+    private class FakePreferences(
+        private val blockNotifications: Boolean = false,
+        private val autoStartBreak: Boolean = false,
+        private val focusSound: FocusSound = FocusSound.FOREST,
+        private val focusSoundVolume: Int = FocusPreferences.DEFAULT_FOCUS_SOUND_VOLUME,
+    ) : FocusPreferencesRepository {
+        override suspend fun load() = FocusPreferences(
+            defaultDurationMinutes = 25,
+            autoStartBreak = autoStartBreak,
+            blockNotifications = blockNotifications,
+            focusSound = focusSound,
+            focusSoundVolume = focusSoundVolume,
+        )
         override suspend fun save(preferences: FocusPreferences) = Unit
         override suspend fun applyRemote(preferences: FocusPreferences) = Unit
         override suspend fun setDefaultDurationMinutes(minutes: Int) = Unit
@@ -241,15 +406,23 @@ class FocusViewModelTest {
     private class FakeSystem : FocusSystemController {
         var breakRemindersScheduled = 0
         var completionNotifications = 0
+        var silenceCalls = 0
+        var reminderStarts = 0
 
         override fun notificationsPermissionGranted(): Boolean = true
         override fun canSilenceNotifications(): Boolean = true
         override fun isNotificationSilencingActive(): Boolean = false
-        override fun silenceNotifications(): Boolean = true
+        override fun silenceNotifications(): Boolean {
+            silenceCalls += 1
+            return true
+        }
         override fun restoreNotificationSilencing() = Unit
         override fun openNotificationSilenceSettings() = Unit
         override fun openNotificationSettings() = Unit
-        override fun startFocusReminder(): Boolean = true
+        override fun startFocusReminder(): Boolean {
+            reminderStarts += 1
+            return true
+        }
         override fun stopFocusReminder() = Unit
         override fun scheduleBreakReminder(
             minutes: Int,

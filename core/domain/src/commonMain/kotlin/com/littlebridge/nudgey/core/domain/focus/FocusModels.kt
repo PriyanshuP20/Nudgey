@@ -42,7 +42,16 @@ enum class FocusSound {
     FOREST,
     RAIN,
     OCEAN,
-    NONE,
+    EMBERS,
+    MUSIC,
+    TICK_TOCK,
+    WHITE_NOISE,
+    VIBRATION,
+    NONE;
+
+    /** Audible options loop through SoundscapePlayer; Vibration is haptic-only. */
+    val hasAudioTrack: Boolean
+        get() = this != NONE && this != VIBRATION
 }
 
 /** One-tap focus rhythms. CUSTOM keeps the user's current duration/break. */
@@ -72,6 +81,8 @@ enum class FocusSchedule {
 data class FocusPreferences(
     val defaultDurationMinutes: Int = DEFAULT_DURATION_MINUTES,
     val keepMeInFocus: Boolean = false,
+    /** Device-local: silence non-priority alerts while a focus session runs. */
+    val blockNotifications: Boolean = false,
     val shortBreakMinutes: Int = DEFAULT_SHORT_BREAK_MINUTES,
     val longBreakIntervalSessions: Int = DEFAULT_LONG_BREAK_INTERVAL,
     val autoStartBreak: Boolean = true,

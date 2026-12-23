@@ -41,8 +41,13 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationBloom
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationEvent
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyCelebrationKind
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.home_start_focus
+import com.littlebridge.nudgey.localization.progress_arrival_body
+import com.littlebridge.nudgey.localization.progress_arrival_title
 import com.littlebridge.nudgey.localization.progress_ecosystem_continue
 import com.littlebridge.nudgey.localization.progress_ecosystem_field_notes
 import com.littlebridge.nudgey.localization.progress_ecosystem_field_notes_body
@@ -211,6 +216,13 @@ private fun MilestoneBanner(days: Int, modifier: Modifier = Modifier) {
             .semantics { liveRegion = LiveRegionMode.Polite }
             .padding(NudgeySpacing.Large),
     ) {
+        NudgeyCelebrationBloom(
+            event = NudgeyCelebrationEvent(
+                id = "streak-milestone-$days",
+                kind = NudgeyCelebrationKind.STREAK_MILESTONE,
+            ),
+            modifier = Modifier.matchParentSize(),
+        )
         Text(
             text = stringResource(Res.string.streak_milestone_banner, days),
             style = MaterialTheme.typography.bodyMedium,
@@ -470,6 +482,66 @@ internal fun EcosystemStageCelebration(
                             Res.string.progress_ecosystem_new_stage_body,
                             progressTreeStageLabel(stage),
                         ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = semantic.textMuted,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(NudgeySpacing.Large))
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(Res.string.progress_ecosystem_continue))
+                    }
+                }
+        }
+    }
+}
+}
+
+/**
+ * Arrival moment for a completed session that landed without a stage-up.
+ * Same dialog shell and portrait as [EcosystemStageCelebration], but its own
+ * copy: it never claims a transformation, because the stage did not change.
+ */
+@Composable
+internal fun EcosystemArrivalCelebration(
+    variant: EcosystemVariant,
+    stageOrdinal: Int,
+    onDismiss: () -> Unit,
+) {
+    val stage = ProgressTreeStage.entries.getOrNull(stageOrdinal) ?: return
+    val semantic = nudgeySemanticColors()
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            // The 132 dp portrait plus 200% text exceeds landscape height; let
+            // the card scroll instead of clipping its only action.
+            val maxDialogHeight = maxHeight * 0.88f
+            ProgressGlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxDialogHeight)
+                    .testTag("progress_ecosystem_arrival"),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(NudgeySpacing.XLarge),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    EcosystemStagePortrait(
+                        variant = variant,
+                        stage = stage,
+                        size = 132.dp,
+                    )
+                    Spacer(Modifier.height(NudgeySpacing.Large))
+                    Text(
+                        text = stringResource(Res.string.progress_arrival_title),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        color = semantic.text,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(Res.string.progress_arrival_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = semantic.textMuted,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,

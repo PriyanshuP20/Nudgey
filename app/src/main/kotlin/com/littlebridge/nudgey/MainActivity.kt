@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.littlebridge.nudgey.core.common.MotionPreferences
+import com.littlebridge.nudgey.core.designsystem.LocalIntensityMode
 import com.littlebridge.nudgey.core.designsystem.LocalReduceMotion
 import com.littlebridge.nudgey.core.designsystem.LocalReduceMotionResolved
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
@@ -39,6 +40,9 @@ import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.resolveReduceMotion
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientClock
+import com.littlebridge.nudgey.core.designsystem.motion.NudgeyAmbientMotionConfig
+import com.littlebridge.nudgey.core.designsystem.motion.rememberNudgeyAmbientClock
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.AppTheme
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
@@ -100,10 +104,20 @@ class MainActivity : ComponentActivity(), KoinComponent {
             // rememberReduceMotion() calls then read the local directly instead
             // of each registering their own platform observers.
             val appReduceMotion by motionPreferences.reduceMotion.collectAsStateWithLifecycle()
+            val intensityMode by motionPreferences.intensityMode.collectAsStateWithLifecycle()
             val platformReduceMotion = rememberReduceMotion()
+            val resolvedReduceMotion = resolveReduceMotion(appReduceMotion, platformReduceMotion)
+            // One environmental rhythm for every living surface (splash,
+            // onboarding and the app shell). Consumers derive their own phase
+            // from it and read it only inside draw scopes.
+            val ambientClock = rememberNudgeyAmbientClock(
+                NudgeyAmbientMotionConfig(reducedMotion = resolvedReduceMotion),
+            )
             CompositionLocalProvider(
                 LocalReduceMotionResolved provides true,
-                LocalReduceMotion provides resolveReduceMotion(appReduceMotion, platformReduceMotion),
+                LocalReduceMotion provides resolvedReduceMotion,
+                LocalIntensityMode provides intensityMode,
+                LocalNudgeyAmbientClock provides ambientClock,
             ) {
                 val language by localeController.current.collectAsStateWithLifecycle()
                 val themeChoice by themeController.choice.collectAsStateWithLifecycle()
@@ -127,6 +141,9 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 var showFirstSession by rememberSaveable { mutableStateOf(false) }
                 var firstSessionGoalName by rememberSaveable { mutableStateOf<String?>(null) }
                 var pendingFocusMinutes by rememberSaveable { mutableStateOf<Int?>(null) }
+                // Finishing onboarding enters the app as a guest right away
+                // (local-first), instead of dropping a new user on Login.
+                var launchAsGuest by rememberSaveable { mutableStateOf(false) }
                 val firstSessionGoal = remember(firstSessionGoalName) {
                     firstSessionGoalName?.let { name ->
                         runCatching { OnboardingGoal.valueOf(name) }.getOrNull()
@@ -221,6 +238,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                                         firstSessionGoalName = null
                                                         showFirstSession = false
                                                     }
+                                                    launchAsGuest = true
                                                     showValueProps = false
                                                 },
                                                 sharedTransition = NudgeySharedTransition(sharedScope, this),
@@ -232,10 +250,12 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                                         showFirstSession = false
                                                         firstSessionGoalName = null
                                                         pendingFocusMinutes = firstSessionMinutes(goal)
+                                                        launchAsGuest = true
                                                     },
                                                     onSkip = {
                                                         showFirstSession = false
                                                         firstSessionGoalName = null
+                                                        launchAsGuest = true
                                                     },
                                                     sharedTransition = NudgeySharedTransition(sharedScope, this),
                                                 )
@@ -243,6 +263,8 @@ class MainActivity : ComponentActivity(), KoinComponent {
                                             else -> NudgeyApp(
                                                 initialFocusMinutes = pendingFocusMinutes,
                                                 onInitialFocusConsumed = { pendingFocusMinutes = null },
+                                                launchAsGuest = launchAsGuest,
+                                                onGuestLaunchHandled = { launchAsGuest = false },
                                             )
                                         }
                                     }
