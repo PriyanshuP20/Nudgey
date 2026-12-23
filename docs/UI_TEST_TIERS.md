@@ -1,6 +1,6 @@
 # Tiered instrumented UI tests
 
-Nudgey has 123 `@Test` methods across 55 instrumented test classes. Running all
+Nudgey has 140 `@Test` methods across 58 instrumented test classes. Running all
 of them on every change is slow, needs a physical device for some cases, and
 mutates global device state. This suite groups them by priority so a change
 runs only the tiers that can plausibly be affected.
@@ -16,8 +16,8 @@ class is left unassigned or a tier lists a class that no longer exists.
 | Tier | Size | What it covers | When to run |
 |---|---|---|---|
 | `p0` | 7 methods | App launch, onboarding entry, focus start/pause/resume/cancel, duplicate-start guard, one deep link, one activity quick-start | **Every PR that touches app/feature/core code**, and before merge |
-| `p1` | 11 classes | Critical flows: sessions across recreation/backgrounding, activity pause/resume/cancel, focus completion, app-gate overlay, notification undo, Google link collision, deep links, navigation motion, backup data integrity | Any change to navigation, session lifecycle, auth, notifications, app gate, or data import |
-| `p2` | 22 classes | Preferences, localization, offline banner, App Limits discovery, progress scroll, tide garden/reset/widget, empty states, app-gate repository, Emberlands/Fire identity and discovery, Home weekly header | Changes to a specific feature or preference screen |
+| `p1` | 12 classes | Critical flows: sessions across recreation/backgrounding, activity pause/resume/cancel, focus completion, app-gate overlay, notification undo, Google link collision, deep links, navigation motion, backup data integrity | Any change to navigation, session lifecycle, auth, notifications, app gate, or data import |
+| `p2` | 24 classes | Preferences, localization, offline banner, App Limits discovery, progress scroll, tide garden/reset/widget, empty states, app-gate repository, Emberlands/Fire identity and discovery, Home weekly header | Changes to a specific feature or preference screen |
 | `p3-core` | 18 classes | Touch target sizes, TalkBack semantics, keyboard focus, RTL, undo snackbar, haptics, layout-overlap regressions, launcher icon artwork, ambient theme art, Emberlands gallery/embers, fold posture composables, Ocean onboarding art | UI/layout/theming changes; nightly |
 | `p3-device` | 3 classes | Reduced motion (global animator scale), soundscape media playback (`dumpsys audio`), device identity | Nightly on a dedicated physical device |
 | `p3-adaptive` | 1 class | Window-size and posture layouts; requires `-e adaptive true` and mutates `wm size`/rotation | Nightly on SM-X115; opt-in only |
@@ -38,12 +38,12 @@ tiers (P1, P2, P3-core, P3-device, P3-adaptive).
   `NavigationMotionTest`, `CsvBackupTest`.
 - **P2** — `ThemeAndIconPreferenceTest`, `FocusSoundSettingsTest`,
   `AccessibilityPreferencesTest`, `LocalizationTest`, `StatusBannerTest`,
-  `HomeAppLimitsDiscoveryTest`, `ProgressScrollTest`, `TideGardenTest`,
+  `HomeAppLimitsDiscoveryTest`, `HomeTodayRitualTest`, `ProgressScrollTest`, `TideGardenTest`,
   `TideResetTest`, `TideWidgetTest`, `AppGateRepositoryTest`,
   `EmptyStateTest`, `ActivityLandingTest`, `GardenGroveTest`,
   `MissionsQuestTrailTest`, `SettingsWorkshopTest`, `EmberlandsHomeFocusTest`,
   `FireIdentityTest`, `FireProgressIdentityTest`, `FireEmberlandsDiscoveryTest`,
-  `FireNotificationThemeTest`, `HomeWeeklyHeaderTest`.
+  `FireNotificationThemeTest`, `HomeWeeklyHeaderTest`, `FocusPostcardTest`.
 - **P3-core** — `AccessibilityTargetTest`, `TalkBackSemanticsTest`,
   `PullToRefreshAccessibilityTest`, `KeyboardFocusTest`, `RtlLayoutTest`,
   `UndoSnackbarTest`, `HapticFeedbackTest`, `LayoutRegressionTest`,
