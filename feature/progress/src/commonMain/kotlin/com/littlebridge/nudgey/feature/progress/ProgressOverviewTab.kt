@@ -1,6 +1,8 @@
 package com.littlebridge.nudgey.feature.progress
 
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
+import com.littlebridge.nudgey.core.designsystem.intensityShowsStreakNumbers
+import com.littlebridge.nudgey.core.designsystem.rememberIntensityMode
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,6 +75,7 @@ internal fun ProgressOverviewTab(
 ) {
     val overview = state.overview
     val palette = nudgeyTheme().palette
+    val showStreakNumbers = intensityShowsStreakNumbers(rememberIntensityMode())
     val showFirstWeek = shouldShowFirstWeekBanner(overview.focusSessions)
     val metrics = listOf(
         ProgressMetricSpec(
@@ -93,11 +96,15 @@ internal fun ProgressOverviewTab(
         ),
         ProgressMetricSpec(
             label = stringResource(Res.string.progress_metric_current_streak),
-            value = progressDayCount(overview.currentStreak),
+            value = if (showStreakNumbers) {
+                progressDayCount(overview.currentStreak)
+            } else {
+                stringResource(Res.string.progress_calm_streak_value)
+            },
             icon = Icons.Outlined.LocalFireDepartment,
             tint = nudgeySemanticColors().coral,
             container = palette.danger.copy(alpha = 0.16f),
-            change = overview.streakChange,
+            change = if (showStreakNumbers) overview.streakChange else null,
         ),
         ProgressMetricSpec(
             label = stringResource(Res.string.progress_metric_goal_days),

@@ -125,7 +125,10 @@ class BackendIntegrationTest {
         assertEquals(50, services.mission.balance(user.id).xpBalance)
 
         val prefsPayload = buildJsonObject {
-            put("preferences", preferences.preferences.copy(defaultDurationMinutes = 30).toJson())
+            put(
+                "preferences",
+                preferences.preferences.copy(defaultDurationMinutes = 30, focusSound = "VIBRATION").toJson(),
+            )
             put("baseRowVersion", 1)
         }
         val prefsOp = SyncOperation(
@@ -137,6 +140,9 @@ class BackendIntegrationTest {
         val prefsResult = services.sync.push(user.id, listOf(prefsOp)).single()
         assertEquals("applied", prefsResult.status)
         assertEquals(2, prefsResult.rowVersion)
+        val savedPreferences = services.account.preferences(principal).first.preferences
+        assertEquals(30, savedPreferences.defaultDurationMinutes)
+        assertEquals("VIBRATION", savedPreferences.focusSound)
 
         val stalePayload = buildJsonObject {
             put("preferences", preferences.preferences.copy(defaultDurationMinutes = 40).toJson())

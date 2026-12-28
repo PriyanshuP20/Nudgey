@@ -1,10 +1,5 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,7 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
-import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientClock
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import kotlin.math.sin
 
@@ -57,10 +53,13 @@ private val fireEmbers = listOf(
  * canvas above the screen content, so every Fire surface inherits the molten
  * glow and rising embers without per-screen animation instances. A very low
  * alpha radial bloom anchors the top of the screen while sparse embers rise
- * on individual phases and twinkle independently. The whole atmosphere runs on
- * a single infinite transition whose phase is read only inside the draw pass,
- * so it never recomposes the host screen; reduced motion and low-RAM devices
- * skip the transition entirely and draw a stable phase.
+ * on individual phases and twinkle independently.
+ *
+ * Time comes from the surface's shared [LocalNudgeyAmbientClock] and is read
+ * only inside the draw pass, so the field never recomposes its host. Fire's
+ * identity is its own period and offset on that shared rhythm; the other
+ * themes keep theirs. Reduced motion, low-RAM devices and hidden surfaces are
+ * handled by the clock, which freezes at a stable phase.
  */
 @Composable
 fun FireAmbientEmbers(
@@ -70,40 +69,27 @@ fun FireAmbientEmbers(
     val theme = nudgeyTheme()
     if (!theme.id.isFire) return
     val palette = theme.palette
-    val reduceMotion = rememberReduceMotion()
-    // See OceanAmbientBubbles: a static field must not keep an infinite
-    // transition alive on low-RAM devices or under reduced motion.
-    val animate = !reduceMotion && !LocalNudgeyLowRam.current
-    val progress = if (animate) {
-        rememberInfiniteTransition(label = "fireAmbientEmbers").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = NudgeyMotion.Ambient.Embers,
-                    easing = NudgeyMotion.Linear,
-                ),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "fireAmbientRise",
-        )
-    } else null
+    val clock = LocalNudgeyAmbientClock.current
+    val motion = LocalNudgeyAmbientMotion.current
 
     Canvas(modifier = modifier.testTag("theme_ambient_embers")) {
-        val phase = progress?.value ?: 0.3f
+        val phase = clock.phase(
+            periodSeconds = NudgeyMotion.Ambient.Embers / 1000f,
+            offset = 0.10f,
+        )
+        val scale = alphaScale * motion.resolvedIntensity()
         val wave = phase * 6.2832f
         // The slow molten glow belongs to this same canvas instead of a second
-        // infinite transition. It breathes on the share of the loop and stays
-        // very low alpha so text and cards stay readable; the brief calls for
-        // illumination, not a lava lamp.
+        // loop. It breathes on the share of the cycle and stays very low alpha
+        // so text and cards stay readable; illumination, not a lava lamp.
         val glowBreathe = 0.88f + 0.12f * sin(wave - 1.5708f)
         val glowCenter = Offset(size.width * 0.5f, size.height * 0.04f)
         val glowRadius = size.width * 0.9f
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    palette.accentGlow.copy(alpha = 0.10f * alphaScale * glowBreathe),
-                    palette.accent.copy(alpha = 0.04f * alphaScale * glowBreathe),
+                    palette.accentGlow.copy(alpha = 0.10f * scale * glowBreathe),
+                    palette.accent.copy(alpha = 0.04f * scale * glowBreathe),
                     Color.Transparent,
                 ),
                 center = glowCenter,
@@ -129,9 +115,9 @@ fun FireAmbientEmbers(
             )
             val center = Offset(x, y)
             val haloRadius = ember.radius.dp.toPx() * 3.2f
-            val haloAlpha = (0.08f + 0.12f * twinkle) * envelope * alphaScale
+            val haloAlpha = (0.08f + 0.12f * twinkle) * envelope * scale
             val core = if (ember.gold) palette.accentTertiary else palette.accent
-            val coreAlpha = (0.26f + 0.36f * twinkle) * envelope * alphaScale
+            val coreAlpha = (0.26f + 0.36f * twinkle) * envelope * scale
 
             drawCircle(
                 brush = Brush.radialGradient(

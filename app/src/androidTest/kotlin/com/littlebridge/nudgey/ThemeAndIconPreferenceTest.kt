@@ -23,8 +23,9 @@ import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 
 /**
- * Theme choice applies immediately through the controller. Launcher icon
- * changes read back the platform alias state and surface success/failure.
+ * Visiting a homeland page only previews it; Apply commits the choice through
+ * the controller. Launcher icon changes read back the platform alias state
+ * and surface success/failure.
  */
 @RunWith(AndroidJUnit4::class)
 class ThemeAndIconPreferenceTest {
@@ -49,14 +50,14 @@ class ThemeAndIconPreferenceTest {
     }
 
     @Test
-    fun themeSelectionAppliesImmediately() {
+    fun themeSelectionAppliesOnApply() {
         launchApp()
         val themeController = GlobalContext.get().get<ThemeController>()
         originalTheme = themeController.choice.value
         val target = if (originalTheme == ThemeChoice.OCEAN) ThemeChoice.FOREST else ThemeChoice.OCEAN
 
         openAppearance()
-        clickTag("theme_${target.name.lowercase()}")
+        selectThemeAndApply(target)
 
         composeRule.waitUntil(10_000) { themeController.choice.value == target }
         assertEquals(target, themeController.choice.value)
@@ -65,7 +66,7 @@ class ThemeAndIconPreferenceTest {
         waitForTag("settings_appearance")
         clickTag("settings_appearance")
         waitForTag("theme_${target.name.lowercase()}")
-        clickTag("theme_${originalTheme!!.name.lowercase()}")
+        selectThemeAndApply(originalTheme!!)
         composeRule.waitUntil(10_000) { themeController.choice.value == originalTheme }
     }
 
@@ -76,7 +77,7 @@ class ThemeAndIconPreferenceTest {
         originalTheme = themeController.choice.value
 
         openAppearance()
-        clickTag("theme_fire")
+        selectThemeAndApply(ThemeChoice.FIRE)
 
         composeRule.waitUntil(10_000) { themeController.choice.value == ThemeChoice.FIRE }
         assertEquals(ThemeChoice.FIRE, themeController.choice.value)
@@ -88,7 +89,7 @@ class ThemeAndIconPreferenceTest {
         composeRule.onNodeWithTag("theme_fire", useUnmergedTree = true).assertIsSelected()
 
         // Restore the original theme through the same flow.
-        clickTag("theme_${originalTheme!!.name.lowercase()}")
+        selectThemeAndApply(originalTheme!!)
         composeRule.waitUntil(10_000) { themeController.choice.value == originalTheme }
     }
 
@@ -107,6 +108,12 @@ class ThemeAndIconPreferenceTest {
         clickTag("launcher_icon_classic")
         composeRule.waitUntil(5_000) { iconController.current() == LauncherIcon.CLASSIC }
         assertEquals(LauncherIcon.CLASSIC, iconController.current())
+    }
+
+    /** Visit a homeland via its pager dot, then commit it with Apply. */
+    private fun selectThemeAndApply(choice: ThemeChoice) {
+        clickTag("settings_homeland_dot_${choice.name.lowercase()}")
+        clickTag("settings_homeland_apply")
     }
 
     private fun openAppearance() {

@@ -52,6 +52,7 @@ INSERT OR IGNORE INTO focus_completed_session(
 selectLatestUnacknowledged:
 SELECT * FROM focus_completed_session
 WHERE acknowledged = 0
+  AND completed_at_epoch_ms >= :minCompletedAt
 ORDER BY completed_at_epoch_ms DESC
 LIMIT 1;
 

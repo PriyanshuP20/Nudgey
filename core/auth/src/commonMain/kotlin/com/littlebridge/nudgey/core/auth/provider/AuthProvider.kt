@@ -30,6 +30,9 @@ interface AuthProvider {
     /** Optional federated sign-in using a Google ID token. */
     suspend fun signInWithGoogle(idToken: String): AuthSession? = null
 
+    /** Sends a password-reset email when the provider supports it. */
+    suspend fun sendPasswordReset(email: String): Boolean = false
+
     /**
      * Resolves a Google/password collision: signs in with the existing
      * email/password identity, then links the Google credential to that same

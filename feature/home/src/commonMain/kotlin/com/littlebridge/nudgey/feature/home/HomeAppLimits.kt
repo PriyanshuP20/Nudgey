@@ -252,30 +252,34 @@ fun HomeAppLimitsCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(NudgeySpacing.Small + 2.dp))
+                // An empty progress rail before any app limit exists reads as a
+                // broken/loading state. Only draw usage progress once rules exist.
+                if (showUsageStats && count > 0) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small + 2.dp))
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(7.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(palette.textHigh.copy(alpha = 0.14f)),
-                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(usedFraction)
+                            .fillMaxWidth()
                             .height(7.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(
-                                if (limitReached) {
-                                    Brush.horizontalGradient(listOf(palette.danger, palette.danger))
-                                } else {
-                                    Brush.horizontalGradient(
-                                        listOf(palette.accent, palette.accentSecondary),
-                                    )
-                                },
-                            ),
-                    )
+                            .background(palette.textHigh.copy(alpha = 0.14f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(usedFraction)
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(
+                                    if (limitReached) {
+                                        Brush.horizontalGradient(listOf(palette.danger, palette.danger))
+                                    } else {
+                                        Brush.horizontalGradient(
+                                            listOf(palette.accent, palette.accentSecondary),
+                                        )
+                                    },
+                                ),
+                        )
+                    }
                 }
 
                 if (visibleApps.isNotEmpty()) {

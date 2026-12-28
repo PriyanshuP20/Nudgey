@@ -9,6 +9,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreset
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusSchedule
 import com.littlebridge.nudgey.core.domain.focus.FocusSound
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,12 +34,16 @@ data class FocusSettingsUiState(
     val endSessionOnAppExit: Boolean = false,
     val dailyGoalSessions: Int = FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS,
     val keepMeInFocus: Boolean = false,
+    val blockNotifications: Boolean = false,
+    val silenceAccessGranted: Boolean = false,
+    val notificationsPermissionGranted: Boolean = false,
     val preset: FocusPreset = FocusPreset.CLASSIC,
     val loaded: Boolean = false,
 )
 
 class FocusSettingsViewModel(
     private val preferences: FocusPreferencesRepository,
+    private val system: FocusSystemController,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FocusSettingsUiState())
@@ -49,8 +54,50 @@ class FocusSettingsViewModel(
     init {
         viewModelScope.launch {
             val prefs = preferences.load()
-            _uiState.value = prefs.toUiState(loaded = true)
+            _uiState.value = prefs.toUiState(loaded = true).copy(
+                silenceAccessGranted = system.canSilenceNotifications(),
+                notificationsPermissionGranted = system.notificationsPermissionGranted(),
+            )
         }
+    }
+
+    fun refreshPermissionState() {
+        _uiState.update {
+            it.copy(
+                silenceAccessGranted = system.canSilenceNotifications(),
+                notificationsPermissionGranted = system.notificationsPermissionGranted(),
+            )
+        }
+    }
+
+    fun setBlockNotifications(enabled: Boolean) {
+        if (enabled && !system.canSilenceNotifications()) {
+            refreshPermissionState()
+            return
+        }
+        if (!enabled && system.isNotificationSilencingActive()) {
+            runCatching { system.restoreNotificationSilencing() }
+        }
+        update { it.copy(blockNotifications = enabled) }
+    }
+
+    fun setKeepMeInFocus(enabled: Boolean) {
+        if (enabled && !system.notificationsPermissionGranted()) {
+            refreshPermissionState()
+            return
+        }
+        update { it.copy(keepMeInFocus = enabled) }
+        if (!enabled) {
+            runCatching { system.stopFocusReminder() }
+        }
+    }
+
+    fun openNotificationSilenceSettings() {
+        system.openNotificationSilenceSettings()
+    }
+
+    fun openNotificationSettings() {
+        system.openNotificationSettings()
     }
 
     fun setPreset(preset: FocusPreset) = update {
@@ -103,10 +150,6 @@ class FocusSettingsViewModel(
         )
     }
 
-    fun setShowMotivationalQuotes(enabled: Boolean) = update {
-        it.copy(showMotivationalQuotes = enabled)
-    }
-
     fun setAmbientAnimation(enabled: Boolean) = update { it.copy(ambientAnimation = enabled) }
 
     fun setScreenStayAwake(enabled: Boolean) = update { it.copy(screenStayAwake = enabled) }
@@ -148,6 +191,7 @@ private fun FocusPreferences.toUiState(loaded: Boolean) = FocusSettingsUiState(
     endSessionOnAppExit = endSessionOnAppExit,
     dailyGoalSessions = dailyGoalSessions,
     keepMeInFocus = keepMeInFocus,
+    blockNotifications = blockNotifications,
     preset = preset,
     loaded = loaded,
 )
@@ -155,6 +199,7 @@ private fun FocusPreferences.toUiState(loaded: Boolean) = FocusSettingsUiState(
 private fun FocusSettingsUiState.toPreferences() = FocusPreferences(
     defaultDurationMinutes = defaultDurationMinutes,
     keepMeInFocus = keepMeInFocus,
+    blockNotifications = blockNotifications,
     shortBreakMinutes = shortBreakMinutes,
     longBreakIntervalSessions = longBreakIntervalSessions,
     autoStartBreak = autoStartBreak,

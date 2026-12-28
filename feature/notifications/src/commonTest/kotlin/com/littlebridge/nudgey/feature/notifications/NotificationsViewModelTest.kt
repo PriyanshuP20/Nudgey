@@ -4,7 +4,10 @@ import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestPreferences
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettings
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
+import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class NotificationsViewModelTest {
@@ -30,7 +34,7 @@ class NotificationsViewModelTest {
         try {
             val history = FakeHistory()
             history.seed(notification("a"), notification("b"))
-            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock(), FakeDigestSettings(), FakeDayProvider())
 
             val undoSnapshots = mutableListOf<List<AppNotification>>()
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -62,7 +66,7 @@ class NotificationsViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val history = FakeHistory()
-            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock(), FakeDigestSettings(), FakeDayProvider())
 
             val undoSnapshots = mutableListOf<List<AppNotification>>()
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -90,7 +94,7 @@ class NotificationsViewModelTest {
                 notification("a"),
                 notification("b").copy(read = true),
             )
-            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock(), FakeDigestSettings(), FakeDayProvider())
 
             val snapshots = mutableListOf<List<String>>()
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -121,7 +125,7 @@ class NotificationsViewModelTest {
         try {
             val history = FakeHistory()
             history.seed(notification("a").copy(read = true))
-            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock(), FakeDigestSettings(), FakeDayProvider())
 
             val snapshots = mutableListOf<List<String>>()
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -145,7 +149,7 @@ class NotificationsViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val permissions = FakePermissions(granted = false, requestable = true)
-            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock())
+            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock(), FakeDigestSettings(), FakeDayProvider())
             advanceUntilIdle()
 
             assertEquals(false, viewModel.state.value.permissionGranted)
@@ -167,7 +171,7 @@ class NotificationsViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val permissions = FakePermissions(granted = false, requestable = true)
-            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock())
+            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock(), FakeDigestSettings(), FakeDayProvider())
             advanceUntilIdle()
 
             viewModel.maybeLater()
@@ -194,7 +198,7 @@ class NotificationsViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val permissions = FakePermissions(granted = false, requestable = false, requested = true)
-            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock())
+            val viewModel = NotificationsViewModel(FakeHistory(), permissions, FakeClock(), FakeDigestSettings(), FakeDayProvider())
             advanceUntilIdle()
             assertEquals(true, viewModel.state.value.permissionDenied)
         } finally {
@@ -208,7 +212,7 @@ class NotificationsViewModelTest {
         try {
             val history = FakeHistory()
             history.seed(notification("a"))
-            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock(), FakeDigestSettings(), FakeDayProvider())
             advanceUntilIdle()
             assertEquals(1, history.observeCount)
 
@@ -234,7 +238,7 @@ class NotificationsViewModelTest {
             val history = FakeHistory()
             val original = notification("a").copy(title = "Exact copy", read = true)
             history.seed(original, notification("b"))
-            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock())
+            val viewModel = NotificationsViewModel(history, FakePermissions(), FakeClock(), FakeDigestSettings(), FakeDayProvider())
 
             val undoSnapshots = mutableListOf<List<AppNotification>>()
             val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -256,6 +260,46 @@ class NotificationsViewModelTest {
             assertEquals(original, history.items.value.first { it.id == "a" })
 
             collector.cancel()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `inside quiet hours the sleeping vine state is exposed`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = NotificationsViewModel(
+                FakeHistory(),
+                FakePermissions(),
+                FakeClock(),
+                FakeDigestSettings(
+                    NotificationDigestPreferences(quietStartHour = 22, quietEndHour = 7),
+                ),
+                FakeDayProvider(hour = 23),
+            )
+
+            assertTrue(viewModel.state.value.quietHoursActive)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `outside quiet hours the vine stays awake`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val viewModel = NotificationsViewModel(
+                FakeHistory(),
+                FakePermissions(),
+                FakeClock(),
+                FakeDigestSettings(
+                    NotificationDigestPreferences(quietStartHour = 22, quietEndHour = 7),
+                ),
+                FakeDayProvider(hour = 12),
+            )
+
+            assertFalse(viewModel.state.value.quietHoursActive)
         } finally {
             Dispatchers.resetMain()
         }
@@ -334,5 +378,17 @@ class NotificationsViewModelTest {
         override fun elapsedRealtimeMillis(): Long = 0L
         override fun epochMillis(): Long = 1_793_000_000_000L
         override fun localEpochDay(): Long = 20_755
+    }
+
+    private class FakeDigestSettings(
+        private val preferences: NotificationDigestPreferences = NotificationDigestPreferences(),
+    ) : NotificationDigestSettings {
+        override fun load(): NotificationDigestPreferences = preferences
+        override fun save(preferences: NotificationDigestPreferences) = Unit
+    }
+
+    private class FakeDayProvider(private val hour: Int = 12) : CurrentDayProvider {
+        override fun currentEpochDay(): Long = 20_755
+        override fun localHourOfDay(epochMillis: Long): Int = hour
     }
 }

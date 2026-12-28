@@ -24,6 +24,22 @@ internal data class TodayPlan(
     val reason: TodayReason,
 )
 
+/**
+ * Gentle first-session length tuned by the daily arrival check-in. Low days
+ * shorten the planned focus, high days lengthen it; no answer keeps the
+ * onboarding goal's default length. Returns null when no goal is known so the
+ * caller keeps the user's configured duration untouched.
+ */
+internal fun goalPlanFocusMinutes(goal: OnboardingGoal?, mood: DailyMood?): Int? {
+    if (goal == null) return null
+    val base = firstSessionMinutes(goal)
+    return when (mood) {
+        DailyMood.LOW -> (base - 5).coerceAtLeast(10)
+        DailyMood.HIGH -> base + 5
+        DailyMood.STEADY, null -> base
+    }
+}
+
 internal fun recommendToday(
     goal: OnboardingGoal,
     mood: DailyMood?,

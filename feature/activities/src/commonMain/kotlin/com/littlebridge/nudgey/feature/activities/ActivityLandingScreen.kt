@@ -399,6 +399,7 @@ fun ActivityLandingScreen(
                             )
                         } else {
                             ActivityEmptyState(
+                                dormant = true,
                                 title = stringResource(
                                     if (state.favoritesOnly) Res.string.activity_empty_saved_title else Res.string.activity_empty_search_title,
                                 ),

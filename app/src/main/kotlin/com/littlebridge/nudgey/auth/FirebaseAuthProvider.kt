@@ -33,6 +33,11 @@ class FirebaseAuthProvider : AuthProvider {
         requireUser(result.user).toSession()
     }
 
+    override suspend fun sendPasswordReset(email: String): Boolean = mapped {
+        auth.sendPasswordResetEmail(email.trim()).await()
+        true
+    }
+
     override suspend fun signUp(displayName: String, email: String, password: String): AuthSession = mapped {
         val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
         val user = requireUser(result.user)

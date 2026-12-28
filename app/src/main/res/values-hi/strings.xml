@@ -13,6 +13,10 @@
         <item quantity="other">%1$d दिन की स्ट्रीक</item>
     </plurals>
     <string name="widget_start">फ़ोकस शुरू करें</string>
+    <string name="widget_grove_seed">बीज</string>
+    <string name="widget_grove_sprout">अंकुर</string>
+    <string name="widget_grove_young">युवा</string>
+    <string name="widget_grove_mature">परिपक्व</string>
     <string name="notification_digest_title">आपका Nudgey सारांश</string>
     <string name="notification_digest_body">%1$d अपडेट लंबित (%2$s)</string>
     <string name="app_gate_monitor_title">ऐप सीमाएँ चालू हैं</string>

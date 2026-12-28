@@ -198,6 +198,7 @@ fun AllActivitiesScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     val queryEmpty = state.query.isNotBlank()
                     ActivityEmptyState(
+                        dormant = true,
                         title = stringResource(
                             if (queryEmpty) Res.string.activity_empty_search_title else Res.string.activity_empty_filter_title,
                         ),

@@ -20,6 +20,7 @@ import com.littlebridge.nudgey.feature.home.firstSessionMinutes
 import com.littlebridge.nudgey.auth.AndroidProfileAvatarStore
 import com.littlebridge.nudgey.auth.FirebaseAuthProvider
 import com.littlebridge.nudgey.auth.SharedPreferencesSessionDataCleaner
+import com.littlebridge.nudgey.audio.FocusVibrationCue
 import com.littlebridge.nudgey.audio.SoundscapePlayer
 import com.littlebridge.nudgey.auth.StubAuthProvider
 import com.littlebridge.nudgey.locale.AndroidLocaleTagProvider
@@ -62,7 +63,9 @@ import com.littlebridge.nudgey.core.domain.content.MaintenanceCache
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
 import com.littlebridge.nudgey.core.domain.progress.EcosystemCelebrationStore
+import com.littlebridge.nudgey.core.domain.progress.LeafBadgeVisitStore
 import com.littlebridge.nudgey.core.domain.progress.GardenCelebrationStore
+import com.littlebridge.nudgey.core.domain.progress.PendingGrowthStore
 import com.littlebridge.nudgey.core.database.AndroidDatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.DatabaseDriverFactory
 import com.littlebridge.nudgey.core.database.di.databaseModule
@@ -90,6 +93,8 @@ import com.littlebridge.nudgey.motion.SharedPreferencesMotionPreferences
 import com.littlebridge.nudgey.network.AndroidConnectivityMonitor
 import com.littlebridge.nudgey.progress.SharedPreferencesEcosystemCelebrationStore
 import com.littlebridge.nudgey.progress.SharedPreferencesGardenCelebrationStore
+import com.littlebridge.nudgey.progress.SharedPreferencesLeafBadgeVisitStore
+import com.littlebridge.nudgey.progress.SharedPreferencesPendingGrowthStore
 import com.littlebridge.nudgey.core.common.LauncherIconController
 import com.littlebridge.nudgey.core.common.MotionPreferences
 import com.littlebridge.nudgey.core.common.UrlOpener
@@ -117,7 +122,7 @@ import com.littlebridge.nudgey.feature.auth.di.authFeatureModule
 import com.littlebridge.nudgey.feature.focus.di.focusModule
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionAnchorStore
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import com.littlebridge.nudgey.feature.home.di.homeModule
 import com.littlebridge.nudgey.feature.missions.di.missionsModule
 import com.littlebridge.nudgey.feature.notifications.di.notificationsModule
@@ -154,6 +159,7 @@ private val platformModule: Module = module {
     single<HttpClientProvider> { AndroidHttpClientProvider(tooling = get()) }
     single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
     single { SoundscapePlayer(androidContext()) }
+    single { FocusVibrationCue(androidContext()) }
     single<FocusPlanProvider> {
         val context = androidContext()
         val preferences = get<FocusPreferencesRepository>()
@@ -267,6 +273,8 @@ private val platformModule: Module = module {
     single<EcosystemCelebrationStore> {
         SharedPreferencesEcosystemCelebrationStore(androidContext())
     }
+    single<PendingGrowthStore> { SharedPreferencesPendingGrowthStore(androidContext()) }
+    single<LeafBadgeVisitStore> { SharedPreferencesLeafBadgeVisitStore(androidContext()) }
     single<MotionPreferences> { SharedPreferencesMotionPreferences(androidContext()) }
     single<ConnectivityMonitor> { AndroidConnectivityMonitor(androidContext()) }
 
