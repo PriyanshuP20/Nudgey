@@ -716,6 +716,8 @@
     <string name="app_limits_permission_usage_body">Nudgey needs Usage Access to measure time spent in your chosen apps. Your usage data stays on this device.</string>
     <string name="app_limits_permission_overlay_title">Allow display over other apps</string>
     <string name="app_limits_permission_overlay_body">Lets Nudgey show its pause screen over an app when you reach a limit you set.</string>
+    <string name="app_limits_permission_notifications_title">Allow notifications</string>
+    <string name="app_limits_permission_notifications_body">Nudgey uses notifications for limit reminders and as the nudge when display-over access is off.</string>
     <string name="app_limits_permission_action">Open settings</string>
     <string name="app_limits_permission_badge">Permission needed</string>
     <string name="app_limits_monitoring">Monitoring is active</string>

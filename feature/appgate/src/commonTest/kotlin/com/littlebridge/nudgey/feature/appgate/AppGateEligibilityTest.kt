@@ -101,6 +101,10 @@ class AppGateEligibilityTest {
 
         override fun overlayGranted(): Boolean = overlay
 
+        override fun notificationsGranted(): Boolean = true
+
+        override fun requestNotifications() = error("not used")
+
         override fun openUsageAccessSettings() = error("not used")
 
         override fun openOverlaySettings() = error("not used")

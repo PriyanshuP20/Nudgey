@@ -283,7 +283,7 @@ private val platformModule: Module = module {
     // App limits: Usage Access / overlay / installed apps live in the Android app.
     single { AndroidAppGateUsageReader(androidContext()) }
     single<AppGateUsageReader> { get<AndroidAppGateUsageReader>() }
-    single { AndroidAppGatePermissions(androidContext()) }
+    single { AndroidAppGatePermissions(androidContext(), get()) }
     single<AppGatePermissions> { get<AndroidAppGatePermissions>() }
     single { AndroidInstalledAppsProvider(androidContext()) }
     single<InstalledAppsProvider> { get<AndroidInstalledAppsProvider>() }

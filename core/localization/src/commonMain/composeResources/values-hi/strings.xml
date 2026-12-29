@@ -651,6 +651,8 @@
     <string name="app_limits_permission_usage_body">अपने चुने ऐप्स में बिताया समय मापने के लिए Nudgey को Usage Access चाहिए। आपका उपयोग डेटा इस डिवाइस पर रहता है।</string>
     <string name="app_limits_permission_overlay_title">अन्य ऐप्स के ऊपर दिखाने दें</string>
     <string name="app_limits_permission_overlay_body">जब आप तय की गई सीमा तक पहुँचें, Nudgey को ऐप के ऊपर अपनी पॉज़ स्क्रीन दिखाने दें।</string>
+    <string name="app_limits_permission_notifications_title">सूचनाएँ अनुमति दें</string>
+    <string name="app_limits_permission_notifications_body">Nudgey सीमा रिमाइंडर और अन्य ऐप्स पर दिखाने की अनुमति बंद होने पर नज के लिए सूचनाएँ उपयोग करता है।</string>
     <string name="app_limits_permission_action">सेटिंग्स खोलें</string>
     <string name="app_limits_permission_badge">अनुमति चाहिए</string>
     <string name="app_limits_monitoring">निगरानी चालू है</string>

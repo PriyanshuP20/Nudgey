@@ -63,6 +63,8 @@ class AppLimitsViewModelLoadFailureTest {
         val permissions = object : AppGatePermissions {
             override fun usageAccessGranted(): Boolean = true
             override fun overlayGranted(): Boolean = true
+            override fun notificationsGranted(): Boolean = true
+            override fun requestNotifications() = Unit
             override fun openUsageAccessSettings() = Unit
             override fun openOverlaySettings() = Unit
         }

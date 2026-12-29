@@ -503,16 +503,12 @@ private fun MainScaffold(
     val appGateMonitor = koinInject<AppGateMonitorControl>()
     val appGatePermissions = koinInject<AppGatePermissions>()
     val appGateUsageReader = koinInject<AppGateUsageReader>()
-    val appGateActive = appGateEnabled &&
-        appGatePermissions.usageAccessGranted() &&
-        appGatePermissions.overlayGranted()
+    // Overlay access is only an enhancement: without it the monitor falls back
+    // to notifications, so usage access is the only hard requirement here.
+    val appGateActive = appGateEnabled && appGatePermissions.usageAccessGranted()
     LaunchedEffect(appGateEnabled) {
         if (!appGateEnabled) {
             runCatching { appGateMonitor.stop() }
-        } else if (appGatePermissions.usageAccessGranted() && appGatePermissions.overlayGranted()) {
-            if (appGateRepository.enabledRules().isNotEmpty()) {
-                runCatching { appGateMonitor.start() }
-            }
         }
     }
     val missionCenter = koinInject<MissionCenter>()
@@ -596,12 +592,25 @@ private fun MainScaffold(
                 }
             }
         }
+        fun syncMonitor() {
+            if (!appGateEnabled || appGateTrackedPackages.isEmpty()) return
+            scope.launch {
+                val usageGranted = withContext(Dispatchers.IO) {
+                    appGatePermissions.usageAccessGranted()
+                }
+                if (usageGranted) runCatching { appGateMonitor.start() }
+            }
+        }
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshUsage()
+            if (event == Lifecycle.Event.ON_RESUME) {
+                refreshUsage()
+                syncMonitor()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             refreshUsage()
+            syncMonitor()
         }
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }

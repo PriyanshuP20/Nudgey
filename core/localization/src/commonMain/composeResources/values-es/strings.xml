@@ -651,6 +651,8 @@
     <string name="app_limits_permission_usage_body">Nudgey necesita el acceso de uso para medir el tiempo en tus apps elegidas. Tus datos de uso se quedan en este dispositivo.</string>
     <string name="app_limits_permission_overlay_title">Permitir mostrarse sobre otras apps</string>
     <string name="app_limits_permission_overlay_body">Permite que Nudgey muestre su pantalla de pausa sobre una app cuando alcances un límite.</string>
+    <string name="app_limits_permission_notifications_title">Permitir notificaciones</string>
+    <string name="app_limits_permission_notifications_body">Nudgey usa notificaciones para recordatorios de límites y como aviso cuando no está activo el permiso para mostrarse sobre otras apps.</string>
     <string name="app_limits_permission_action">Abrir ajustes</string>
     <string name="app_limits_permission_badge">Permiso necesario</string>
     <string name="app_limits_monitoring">El seguimiento está activo</string>
