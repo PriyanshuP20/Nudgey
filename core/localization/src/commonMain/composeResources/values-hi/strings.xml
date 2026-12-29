@@ -1606,6 +1606,7 @@
     <!-- Auth screen copy -->
     <string name="auth_stay_mindful">सचेत रहें।</string>
     <string name="auth_screen_subtitle">स्क्रीन की एक बेहतर दिनचर्या बनाएँ।</string>
+    <string name="auth_sync_hint">अपनी प्रगति को सभी डिवाइस पर सिंक करें।</string>
     <string name="auth_continue">जारी रखें</string>
     <string name="auth_auto_account">हम आपको अपने आप साइन इन करेंगे या खाता बनाएँगे।</string>
     <string name="auth_signin_caption">अपने मौजूदा खाते से साइन इन करें।</string>

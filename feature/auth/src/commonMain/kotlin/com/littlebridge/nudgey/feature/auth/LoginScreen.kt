@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,12 +30,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.CloudQueue
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -246,39 +242,35 @@ fun LoginScreen(
                 )
             },
             header = {
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(8.dp))
                 NudgeyLogo(
-                    size = 70.dp,
+                    size = 52.dp,
                     modifier = Modifier
                         .shadow(
-                            elevation = 18.dp,
+                            elevation = 14.dp,
                             shape = RoundedCornerShape(NudgeyRadius.Large),
                             ambientColor = palette.accent.copy(alpha = 0.30f),
                             spotColor = palette.accent.copy(alpha = 0.18f),
                         )
                         .border(1.dp, palette.glassBorderTop, RoundedCornerShape(NudgeyRadius.Large)),
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    text = stringResource(Res.string.brand_name),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = palette.textHigh,
-                )
-                Spacer(Modifier.height(22.dp))
-                Text(
-                    text = stringResource(Res.string.auth_stay_mindful),
-                    style = MaterialTheme.typography.displayMedium,
+                    text = stringResource(
+                        if (signUpMode) Res.string.auth_create_account else Res.string.auth_welcome,
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
                     color = palette.textHigh,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = stringResource(Res.string.auth_screen_subtitle),
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = stringResource(Res.string.auth_sync_hint),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = palette.textMid,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(14.dp))
             },
             card = {
                 AuthCard(
@@ -292,9 +284,6 @@ fun LoginScreen(
                     continueLabel = stringResource(
                         if (signUpMode) Res.string.auth_create_account else Res.string.auth_sign_in,
                     ),
-                    caption = stringResource(
-                        if (signUpMode) Res.string.auth_signup_caption else Res.string.auth_signin_caption,
-                    ),
                     onForgotPassword = viewModel::requestPasswordReset,
                     onSubmit = { viewModel.submit(signUpMode) },
                 )
@@ -307,7 +296,7 @@ fun LoginScreen(
                 viewModel.clearError()
             },
             toggleEnabled = !uiState.isLoading,
-            dividerTopSpacing = 20.dp,
+            dividerTopSpacing = 4.dp,
             googleLabel = stringResource(Res.string.auth_continue_google),
             googleLoading = uiState.action == LoginAction.GOOGLE,
             googleEnabled = !uiState.isLoading,
@@ -322,14 +311,13 @@ fun LoginScreen(
                     }
                 }
             },
-            betweenGoogleAndFeatures = {
-                Spacer(Modifier.height(12.dp))
+            afterGoogle = {
+                Spacer(Modifier.height(8.dp))
                 GuestButton(
                     loading = uiState.action == LoginAction.GUEST,
                     enabled = !uiState.isLoading,
                     onClick = viewModel::continueAsGuest,
                 )
-                Spacer(Modifier.height(26.dp))
             },
         )
     }
@@ -358,7 +346,6 @@ private fun AuthCard(
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     continueLabel: String,
-    caption: String,
     onForgotPassword: (() -> Unit)? = null,
     onSubmit: () -> Unit,
 ) {
@@ -539,14 +526,6 @@ private fun AuthCard(
             loading = state.action == LoginAction.EMAIL,
             enabled = !state.isLoading,
             onClick = submit,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = caption,
-            style = MaterialTheme.typography.labelSmall,
-            color = palette.textLow,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
         )
         if (state.resetSent) {
             Spacer(Modifier.height(10.dp))
@@ -822,57 +801,6 @@ private fun OrDivider() {
 }
 
 @Composable
-private fun FeatureRow() {
-    val palette = nudgeyTheme().palette
-    Row(
-        modifier = Modifier.fillMaxWidth().widthIn(max = 430.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FeatureItem(
-            icon = Icons.Outlined.CloudQueue,
-            title = stringResource(Res.string.auth_progress_synced),
-        )
-        Box(
-            modifier = Modifier
-                .width(1.dp)
-                .height(32.dp)
-                .background(palette.glassBorderTop),
-        )
-        FeatureItem(
-            icon = Icons.Outlined.PhoneAndroid,
-            title = stringResource(Res.string.auth_across_devices),
-        )
-    }
-}
-
-@Composable
-private fun FeatureItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-) {
-    val palette = nudgeyTheme().palette
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(horizontal = 10.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = palette.accent,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp),
-            color = palette.textHigh,
-            modifier = Modifier.widthIn(max = 120.dp),
-        )
-    }
-}
-
-@Composable
 private fun LegalFooter(
     onTerms: () -> Unit,
     onPrivacy: () -> Unit,
@@ -941,7 +869,7 @@ private fun AuthFormColumn(
     googleLoading: Boolean,
     googleEnabled: Boolean,
     onGoogleClick: () -> Unit,
-    betweenGoogleAndFeatures: @Composable () -> Unit,
+    afterGoogle: @Composable () -> Unit = {},
 ) {
     val palette = nudgeyTheme().palette
     val urlOpener = koinInject<UrlOpener>()
@@ -972,16 +900,15 @@ private fun AuthFormColumn(
         }
         Spacer(Modifier.height(dividerTopSpacing))
         OrDivider()
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         GoogleButton(
             label = googleLabel,
             loading = googleLoading,
             enabled = googleEnabled,
             onClick = onGoogleClick,
         )
-        betweenGoogleAndFeatures()
-        FeatureRow()
-        Spacer(Modifier.height(18.dp))
+        afterGoogle()
+        Spacer(Modifier.height(16.dp))
         LegalFooter(
             onTerms = { openLink(AppLinks.TERMS) },
             onPrivacy = { openLink(AppLinks.PRIVACY) },
@@ -999,7 +926,7 @@ private fun AuthFormColumn(
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(12.dp))
     }
 }
 
@@ -1012,7 +939,6 @@ fun GuestUpgradeScreen(
     viewModel: LoginViewModel = koinViewModel(),
 ) {
     val palette = nudgeyTheme().palette
-    val guestThemeId = nudgeyTheme().id
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var signInMode by remember { mutableStateOf(false) }
@@ -1096,34 +1022,8 @@ fun GuestUpgradeScreen(
         }
 
         AuthFormColumn(
-            beforeHeader = {
-                // Wave 2 Account Transplant: the guest seedling takes root in
-                // an account (living worlds only, and only while creating —
-                // in sign-in mode the choice dialog below decides carry-over,
-                // so the framing must not promise it). Purely additive.
-                if (!signInMode && (guestThemeId.isForest || guestThemeId.isOcean)) {
-                    Spacer(Modifier.height(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(palette.accent.copy(alpha = 0.16f))
-                            .border(2.dp, palette.accent, CircleShape)
-                            .testTag("guest_transplant_glyph"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Spa,
-                            contentDescription = null,
-                            tint = palette.accentInk,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                }
-            },
             header = {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
@@ -1143,52 +1043,30 @@ fun GuestUpgradeScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                NudgeyLogo(
-                    size = 64.dp,
-                    modifier = Modifier
-                        .shadow(
-                            elevation = 16.dp,
-                            shape = RoundedCornerShape(NudgeyRadius.Large),
-                            ambientColor = palette.accent.copy(alpha = 0.28f),
-                            spotColor = palette.accent.copy(alpha = 0.16f),
-                        )
-                        .border(1.dp, palette.glassBorderTop, RoundedCornerShape(NudgeyRadius.Large)),
-                )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    text = stringResource(Res.string.brand_name),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = palette.textHigh,
-                )
-                Spacer(Modifier.height(18.dp))
-                Text(
-                    text = stringResource(Res.string.auth_guest_upgrade_title),
-                    style = MaterialTheme.typography.displayMedium,
+                    text = stringResource(
+                        if (signInMode) Res.string.auth_sign_in else Res.string.auth_create_account,
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
                     color = palette.textHigh,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = stringResource(Res.string.auth_guest_upgrade_subtitle),
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = stringResource(
+                        if (signInMode) {
+                            Res.string.auth_guest_signin_caption
+                        } else {
+                            Res.string.auth_guest_create_caption
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = palette.textMid,
                     textAlign = TextAlign.Center,
                 )
-                // Same gate as the glyph above: living worlds, create mode only.
-                if (!signInMode && (guestThemeId.isForest || guestThemeId.isOcean)) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(Res.string.auth_guest_transplant_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.accentInk,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.testTag("guest_transplant_hint"),
-                    )
-                }
-                Spacer(Modifier.height(18.dp))
-
                 if (signInMode) {
+                    Spacer(Modifier.height(10.dp))
                     Text(
                         text = stringResource(Res.string.auth_guest_signin_warning),
                         style = MaterialTheme.typography.bodySmall,
@@ -1215,8 +1093,8 @@ fun GuestUpgradeScreen(
                             .widthIn(max = 430.dp)
                             .padding(horizontal = NudgeySpacing.XSmall),
                     )
-                    Spacer(Modifier.height(12.dp))
                 }
+                Spacer(Modifier.height(14.dp))
             },
             card = {
                 AuthCard(
@@ -1229,13 +1107,6 @@ fun GuestUpgradeScreen(
                     onPasswordChange = viewModel::onPasswordChange,
                     continueLabel = stringResource(
                         if (signInMode) Res.string.auth_sign_in else Res.string.auth_create_account,
-                    ),
-                    caption = stringResource(
-                        if (signInMode) {
-                            Res.string.auth_guest_signin_caption
-                        } else {
-                            Res.string.auth_guest_create_caption
-                        },
                     ),
                     onSubmit = {
                         pendingGoogleToken = null
@@ -1269,7 +1140,7 @@ fun GuestUpgradeScreen(
             googleLoading = uiState.action == LoginAction.GOOGLE,
             googleEnabled = !uiState.isLoading,
             onGoogleClick = { requestGoogle() },
-            betweenGoogleAndFeatures = { Spacer(Modifier.height(24.dp)) },
+            afterGoogle = { Spacer(Modifier.height(8.dp)) },
         )
     }
 
