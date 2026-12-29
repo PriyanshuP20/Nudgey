@@ -22,8 +22,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Contract coverage for The Clearing landing: the explorer crest, the energy
- * and time choices, and the five category trails.
+ * Contract coverage for The Clearing landing: the explorer crest and the energy
+ * and time choices. The category trail shelf was removed to give the screen
+ * room back.
  *
  * These tests assert behaviour through semantics only — tags, selection state
  * and accessible descriptions — so they stay green regardless of how much
@@ -152,32 +153,19 @@ class ActivityLandingTest {
     }
 
     @Test
-    fun trailsExist() {
+    fun trailsSectionIsRemoved() {
         openClearing()
 
         scrollToTag("activity_result_count")
-        val allResults = textOf("activity_result_count")
-
-        assertTagExists("activity_trail_move")
-        assertNonEmptyContentDescription("activity_trail_move")
-
-        selectTag("activity_trail_move")
-        assertSelected("activity_trail_move", true)
-        scrollToTag("activity_result_count")
-        composeRule.waitUntil(SELECTION_TIMEOUT_MILLIS) {
-            textOf("activity_result_count") != allResults
-        }
-
-        assertTagExists("activity_trail_create")
-        assertTagExists("activity_trail_unwind")
-        assertTagExists("activity_trail_learn")
-        assertTagExists("activity_trail_connect")
-
-        selectTag("activity_trail_move")
-        assertSelected("activity_trail_move", false)
-        scrollToTag("activity_result_count")
-        composeRule.waitUntil(SELECTION_TIMEOUT_MILLIS) {
-            textOf("activity_result_count") == allResults
+        assertTagExists("activity_featured_header")
+        listOf(
+            "activity_trail_move",
+            "activity_trail_create",
+            "activity_trail_unwind",
+            "activity_trail_learn",
+            "activity_trail_connect",
+        ).forEach { tag ->
+            composeRule.onNodeWithTag(tag, useUnmergedTree = true).assertDoesNotExist()
         }
     }
 
