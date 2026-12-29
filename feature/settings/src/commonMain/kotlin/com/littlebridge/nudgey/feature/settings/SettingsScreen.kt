@@ -1830,12 +1830,14 @@ internal fun themeWashDurationMs(reduceMotion: Boolean, lowRam: Boolean): Int =
 
 /**
  * Homeland pager order: the living worlds lead (Forest, Ocean, Emberlands),
- * then every remaining theme in its established picker order. No duplicates;
- * each [ThemeId] appears exactly once.
+ * then the neutral themes (Light, Dark) in their established picker order.
+ * Ocean Light and Charcoal are retired from the picker. No duplicates; each
+ * page appears exactly once.
  */
 internal fun homelandPages(): List<ThemeId> {
     val livingWorlds = listOf(ThemeId.FOREST, ThemeId.OCEAN, ThemeId.FIRE)
-    return livingWorlds + ThemeId.entries.filterNot { it in livingWorlds }
+    val retired = setOf(ThemeId.OCEAN_LIGHT, ThemeId.DARK)
+    return livingWorlds + ThemeId.entries.filterNot { it in livingWorlds || it in retired }
 }
 
 /** The explicit choice that applies [page]'s world through the existing picker path. */
