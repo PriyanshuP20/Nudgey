@@ -253,6 +253,11 @@ internal fun SettingsTuneTrack(
         )
     }
 
+    // A capability that is already tuned leaves the shelf, and once nothing
+    // is left to tune the whole track (heading included) disappears.
+    val remaining = chips.filterNot { it.tuned }
+    if (remaining.isEmpty()) return
+
     val chipWidth = if (fontScale > 1.3f) 190.dp else 148.dp
     Column(
         modifier = modifier
@@ -270,7 +275,7 @@ internal fun SettingsTuneTrack(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
         ) {
-            chips.forEach { chip ->
+            remaining.forEach { chip ->
                 SettingsTuneChip(spec = chip, modifier = Modifier.width(chipWidth))
             }
         }

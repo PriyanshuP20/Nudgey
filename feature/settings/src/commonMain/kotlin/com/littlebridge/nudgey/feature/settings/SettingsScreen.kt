@@ -510,14 +510,16 @@ private fun SettingsContent(
         val wide = LocalWideContent.current
         Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
             Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-            SettingsTuneTrack(
-                tune = tune,
-                onLimits = onAppLimitsClick,
-                onNotifications = { dialog = SettingsDialog.Notifications },
-                onDnd = { dialog = SettingsDialog.Dnd },
-                onGoal = { dialog = SettingsDialog.Goal },
-            )
-            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            if (!tune.isComplete) {
+                SettingsTuneTrack(
+                    tune = tune,
+                    onLimits = onAppLimitsClick,
+                    onNotifications = { dialog = SettingsDialog.Notifications },
+                    onDnd = { dialog = SettingsDialog.Dnd },
+                    onGoal = { dialog = SettingsDialog.Goal },
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            }
             SettingsSearchField(
                 query = query,
                 onQueryChange = { query = it },

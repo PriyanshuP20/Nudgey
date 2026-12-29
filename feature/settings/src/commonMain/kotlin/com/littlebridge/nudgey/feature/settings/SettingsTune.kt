@@ -27,6 +27,10 @@ data class SettingsTuneState(
 
     val total: Int
         get() = if (limitsAvailable) 4 else 3
+
+    /** Every available capability is tuned: the whole tune track is done. */
+    val isComplete: Boolean
+        get() = tunedCount >= total
 }
 
 internal fun settingsTuneFor(
