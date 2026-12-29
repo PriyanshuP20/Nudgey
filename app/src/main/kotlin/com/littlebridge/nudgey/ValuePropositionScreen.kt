@@ -113,7 +113,9 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.nudgeySharedElement
 import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSigilVector
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyWorldState
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.feature.home.firstSessionMinutes
@@ -129,6 +131,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeId
 import com.littlebridge.nudgey.core.designsystem.theme.WarmCanvas
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.Res
+import com.littlebridge.nudgey.localization.auth_continue_guest
 import com.littlebridge.nudgey.localization.premium_first_session_body
 import com.littlebridge.nudgey.localization.premium_first_session_title
 import com.littlebridge.nudgey.localization.today_focus_minutes
@@ -316,6 +319,26 @@ fun ValuePropositionScreen(
                         // that was accidentally wired to the wrong resources.
                         .testTag("onboarding_art_${page + 1}_${proposition.imageRes}"),
                 )
+                // Wave 2 living postcards: the homeland's ambient field drifts
+                // over the postcard art (living worlds only; Fire pages keep
+                // their art-only treatment). Decorative only — the pager,
+                // page persistence, and art tag above are untouched.
+                val postcardAlpha = onboardingAmbientAlpha(
+                    presence = LocalNudgeyWorldState.current.presence,
+                    livingWorld = theme.id.isForest || isOcean,
+                )
+                if (postcardAlpha > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("onboarding_postcard_presence_${page + 1}"),
+                    ) {
+                        NudgeyAmbientField(
+                            modifier = Modifier.fillMaxSize(),
+                            alphaScale = postcardAlpha,
+                        )
+                    }
+                }
                 if (isFire) {
                     // Ember pages are art-only (no baked headline), so the live,
                     // localized promise renders over the near-black top area.
@@ -852,6 +875,16 @@ private fun GoalStep(
                             .size(56.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(iconBadge)
+                            // Wave 2 first seed: selecting a goal rings its
+                            // badge (living worlds only; draw-only, so the
+                            // row layout and both goal tags are unchanged).
+                            .then(
+                                if (active && (theme.id.isForest || isOcean)) {
+                                    Modifier.border(2.dp, accent, RoundedCornerShape(16.dp))
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .testTag("onboarding_goal_art_${goal.name.lowercase()}"),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1116,6 +1149,17 @@ fun FirstSessionScreen(
                         .size(62.dp)
                         .clip(CircleShape)
                         .background(badgeContainer)
+                        // Wave 2 ring preview: a quiet ring around the badge
+                        // previews the focus ring to come (living worlds
+                        // only; decorative, no semantics — the real timer
+                        // ring keeps its locked TalkBack contract elsewhere).
+                        .then(
+                            if (theme.id.isForest || isOcean) {
+                                Modifier.border(2.dp, badgeTint.copy(alpha = 0.55f), CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        )
                         .then(
                             if (isFire) {
                                 Modifier.testTag("first_session_fire_badge")
@@ -1234,7 +1278,7 @@ fun FirstSessionScreen(
                         .testTag("premium_first_session_explore"),
                 ) {
                     Text(
-                        text = stringResource(Res.string.onboarding_goal_skip),
+                        text = stringResource(Res.string.auth_continue_guest),
                         color = inkMuted,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     )

@@ -768,8 +768,6 @@ internal fun SettingsToggleRow(
                     lineHeight = 17.sp,
                 ),
                 color = nudgeySemanticColors().textMuted,
-                maxLines = if (largeText) Int.MAX_VALUE else 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(modifier = Modifier.width(NudgeySpacing.Medium))

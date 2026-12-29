@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
@@ -109,6 +110,17 @@
             </intent-filter>
         </activity-alias>
 
+        <service
+            android:name=".tile.FocusTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_focus"
+            android:label="@string/shortcut_start_focus"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".widget.TideWidgetProvider"
             android:exported="true">
@@ -128,6 +140,12 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="app_limits_monitor" />
         </service>
+
+        <!-- Fullscreen 3D garden; launched only from Progress/Garden entries. -->
+        <activity
+            android:name="com.littlebridge.nudgey.feature.progress.garden.Grove3DActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
 
         <activity
             android:name=".appgate.AppGateOverlayActivity"

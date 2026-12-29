@@ -29,6 +29,29 @@ class HomePlanTest {
     }
 
     @Test
+    fun `daily mood tunes the goal plan length within gentle bounds`() {
+        assertEquals(15, goalPlanFocusMinutes(OnboardingGoal.BUILD_HABIT, null))
+        assertEquals(10, goalPlanFocusMinutes(OnboardingGoal.BUILD_HABIT, DailyMood.LOW))
+        assertEquals(20, goalPlanFocusMinutes(OnboardingGoal.BUILD_HABIT, DailyMood.HIGH))
+        assertEquals(10, goalPlanFocusMinutes(OnboardingGoal.LESS_FOCUS, DailyMood.LOW))
+        assertEquals(15, goalPlanFocusMinutes(OnboardingGoal.LESS_FOCUS, DailyMood.HIGH))
+        assertEquals(null, goalPlanFocusMinutes(null, DailyMood.LOW))
+    }
+
+    @Test
+    fun `no-goal home plan keeps configured focus length regardless of mood`() {
+        val result = homePlan(
+            goal = null,
+            fallbackMinutes = 25,
+            mood = DailyMood.LOW,
+            sessionsToday = 0,
+            dailyGoalSessions = 1,
+            activities = emptyList(),
+        )
+        assertEquals(25, result.focusMinutes)
+    }
+
+    @Test
     fun `goal keeps mood ordering for the rest of the activity rail`() {
         val activities = listOf(
             activity("go-for-a-walk"),

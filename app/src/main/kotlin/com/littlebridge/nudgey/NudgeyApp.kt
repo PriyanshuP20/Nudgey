@@ -36,6 +36,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -87,8 +88,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -100,6 +104,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -125,6 +130,9 @@ import com.littlebridge.nudgey.core.designsystem.rememberNudgeyPosture
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.motionDuration
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyWorldState
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
+import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySharedTransition
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyBottomNavItem
@@ -142,13 +150,18 @@ import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.domain.content.MaintenanceRepository
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
 import com.littlebridge.nudgey.core.domain.focus.BreakType
+import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
+import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
 import com.littlebridge.nudgey.core.domain.profile.ProfileAvatarStore
+import com.littlebridge.nudgey.core.domain.progress.LeafBadgeVisitStore
+import com.littlebridge.nudgey.core.domain.progress.LeafVisitMarker
+import com.littlebridge.nudgey.core.domain.progress.PendingGrowthStore
 import com.littlebridge.nudgey.core.featureflags.ConfigRefreshResult
 import com.littlebridge.nudgey.core.featureflags.Feature
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
@@ -165,12 +178,14 @@ import com.littlebridge.nudgey.feature.auth.GuestUpgradeScreen
 import com.littlebridge.nudgey.feature.auth.LoginScreen
 import com.littlebridge.nudgey.feature.focus.FocusRoute
 import com.littlebridge.nudgey.feature.focus.FocusPhase
+import com.littlebridge.nudgey.navigation.leafBadgeVisible
+import com.littlebridge.nudgey.navigation.leafVisitedForCurrentEarn
 import com.littlebridge.nudgey.navigation.shouldInterceptFocusBack
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import com.littlebridge.nudgey.feature.home.HomeCheckInViewModel
 import com.littlebridge.nudgey.feature.home.plannedFocusMinutes
 import com.littlebridge.nudgey.feature.home.HomeScreen
@@ -192,6 +207,9 @@ import com.littlebridge.nudgey.ui.FeatureDiagnosticsDialog
 import com.littlebridge.nudgey.widget.TideWidgetProvider
 import com.littlebridge.nudgey.widget.TideWidgetSnapshot
 import com.littlebridge.nudgey.widget.TideWidgetStore
+import com.littlebridge.nudgey.world.ecosystemStageOrdinal
+import com.littlebridge.nudgey.world.gatedWorldState
+import com.littlebridge.nudgey.world.worldStateFor
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -208,6 +226,8 @@ private val FloatingNavSnackbarPadding = 88.dp
 fun NudgeyApp(
     initialFocusMinutes: Int? = null,
     onInitialFocusConsumed: () -> Unit = {},
+    launchAsGuest: Boolean = false,
+    onGuestLaunchHandled: () -> Unit = {},
 ) {
     val authRepository = koinInject<AuthRepository>()
     val featureFlags = koinInject<FeatureFlags>()
@@ -246,6 +266,19 @@ fun NudgeyApp(
         }
     }
     val authState by authRepository.authState.collectAsStateWithLifecycle()
+    var guestLaunchAttempted by rememberSaveable { mutableStateOf(false) }
+    var guestLaunchActive by remember { mutableStateOf(false) }
+    LaunchedEffect(launchAsGuest) {
+        if (!launchAsGuest) return@LaunchedEffect
+        val restored = authRepository.authState.filter { it !is AuthState.Unknown }.first()
+        if (restored is AuthState.Unauthenticated && !guestLaunchAttempted) {
+            guestLaunchAttempted = true
+            guestLaunchActive = true
+            runCatching { authRepository.signInAsGuest() }
+            guestLaunchActive = false
+        }
+        onGuestLaunchHandled()
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val remoteRefreshScope = rememberCoroutineScope()
     val backendDegraded by appHealthController.backendDegraded.collectAsStateWithLifecycle()
@@ -281,6 +314,18 @@ fun NudgeyApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    // Health is only recomputed when something asks for it. While the backend
+    // is marked degraded, keep re-checking so a cold start or one transient
+    // timeout cannot leave the banner up for the rest of the session. The
+    // recheck pauses with the lifecycle instead of polling in the background.
+    LaunchedEffect(backendDegraded, isOnline) {
+        if (backendDegraded && isOnline) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                appHealthController.recheckWhileDegraded(online = { currentOnline.value })
+            }
+        }
+    }
+
     LaunchedEffect(authState) {
         val userId = (authState as? AuthState.Authenticated)?.session?.user?.id
         analytics.setUserId(userId)
@@ -307,6 +352,59 @@ fun NudgeyApp(
         }
     }
     val currentRetryHealth = rememberUpdatedState(retryHealth)
+
+    // World-presence signals, collected once at the app root. These were
+    // previously collected inside MainScaffold (for Home/widget use) and are
+    // hoisted here so the root CompositionLocalProvider below can publish
+    // them as LocalNudgeyWorldState to the whole tree; MainScaffold receives
+    // the same values as parameters. Sessions come from the same repository
+    // flow ProgressViewModel reads — no new data-layer queries.
+    val focusRepository = koinInject<FocusRepository>()
+    val focusClock = koinInject<FocusSessionClock>()
+    val dispatchers = koinInject<AppDispatchers>()
+    val completedFocusSessions by remember(focusRepository) {
+        focusRepository.observeCompletedSessions()
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val focusTodayEpochDay = focusClock.localEpochDay()
+    var focusStats by remember {
+        mutableStateOf(FocusStatsCalculator.calculate(emptyList(), focusTodayEpochDay))
+    }
+    var bestStreakDays by remember { mutableIntStateOf(0) }
+    LaunchedEffect(completedFocusSessions, focusTodayEpochDay) {
+        val sessions = completedFocusSessions
+        val day = focusTodayEpochDay
+        val (stats, streak) = withContext(dispatchers.default) {
+            FocusStatsCalculator.calculate(sessions, day) to
+                FocusStatsCalculator.longestStreak(sessions)
+        }
+        focusStats = stats
+        bestStreakDays = streak
+    }
+    val themeController = koinInject<ThemeController>()
+    val themeChoice by themeController.choice.collectAsStateWithLifecycle()
+    val resolvedThemeId = themeChoice.resolve(isSystemInDarkTheme())
+    val worldState = remember(focusStats, completedFocusSessions.size, resolvedThemeId) {
+        worldStateFor(
+            sessionsToday = focusStats.sessionsToday,
+            sessionsThisWeek = focusStats.sessionsThisWeek,
+            streakDays = focusStats.streakDays,
+            stageOrdinal = ecosystemStageOrdinal(completedFocusSessions.size),
+            themeId = resolvedThemeId,
+        )
+    }
+    // Collection above stays unconditional, but only the provided value is
+    // gated: explicitly unauthenticated surfaces (login) get the empty
+    // default so they never render the previous user's local sessions.
+    // Unknown (session restore in flight) keeps the real state for splash.
+    val providedWorldState = remember(
+        worldState,
+        authState !is AuthState.Unauthenticated,
+    ) {
+        gatedWorldState(
+            authenticated = authState !is AuthState.Unauthenticated,
+            state = worldState,
+        )
+    }
     val appHealth = remember(
         isOnline,
         backendDegraded,
@@ -329,13 +427,23 @@ fun NudgeyApp(
         LocalNudgeyAppHealth provides appHealth,
         LocalScreenReaderActive provides screenReaderActive,
         LocalNudgeyPosture provides posture,
+        LocalNudgeyWorldState provides providedWorldState,
     ) {
         when (authState) {
             AuthState.Unknown -> NudgeySplashScreen(animateReveal = false)
-            AuthState.Unauthenticated -> LoginScreen(
-                onRequestGoogleIdToken = { googleSignInClient.idToken() },
-            )
+            AuthState.Unauthenticated -> if (
+                guestLaunchActive || (launchAsGuest && !guestLaunchAttempted)
+            ) {
+                NudgeySplashScreen(animateReveal = false)
+            } else {
+                LoginScreen(
+                    onRequestGoogleIdToken = { googleSignInClient.idToken() },
+                )
+            }
             is AuthState.Authenticated -> MainScaffold(
+                completedFocusSessions = completedFocusSessions,
+                focusStats = focusStats,
+                bestStreakDays = bestStreakDays,
                 initialFocusMinutes = initialFocusMinutes,
                 onInitialFocusConsumed = onInitialFocusConsumed,
             )
@@ -351,6 +459,9 @@ fun NudgeyApp(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun MainScaffold(
+    completedFocusSessions: List<CompletedFocusSession>,
+    focusStats: FocusStats,
+    bestStreakDays: Int,
     initialFocusMinutes: Int? = null,
     onInitialFocusConsumed: () -> Unit = {},
 ) {
@@ -387,7 +498,6 @@ private fun MainScaffold(
     val notificationUnreadCount = remember(notificationHistoryItems) {
         notificationHistoryItems.count { !it.read }
     }
-    val focusRepository = koinInject<FocusRepository>()
     val focusStartRequests = koinInject<FocusStartRequests>()
     val appGateRepository = koinInject<AppGateRepository>()
     val appGateMonitor = koinInject<AppGateMonitorControl>()
@@ -410,49 +520,42 @@ private fun MainScaffold(
     val userDataManager = koinInject<UserDataManager>()
     val exportManager = koinInject<ExportManager>()
     val accountLifecycle = koinInject<AccountLifecycleManager>()
-    val focusClock = koinInject<FocusSessionClock>()
     val focusSystemController = koinInject<FocusSystemController>()
     val focusSessionManager = koinInject<FocusSessionManager>()
     val breakSessionManager = koinInject<BreakSessionManager>()
     val contentRepository = koinInject<ActivityContentRepository>()
     val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
     val staticContentRepository = koinInject<StaticContentRepository>()
-    val completedFocusSessions by remember(focusRepository) {
-        focusRepository.observeCompletedSessions()
-    }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val focusTodayEpochDay = focusClock.localEpochDay()
+    // focusStats / bestStreakDays / completedFocusSessions are hoisted to
+    // NudgeyApp (world-presence root) and received as parameters above.
     val dispatchers = koinInject<AppDispatchers>()
-    var focusStats by remember {
-        mutableStateOf(FocusStatsCalculator.calculate(emptyList(), focusTodayEpochDay))
-    }
-    var bestStreakDays by remember { mutableIntStateOf(0) }
-    LaunchedEffect(completedFocusSessions, focusTodayEpochDay) {
-        val sessions = completedFocusSessions
-        val day = focusTodayEpochDay
-        val (stats, streak) = withContext(dispatchers.default) {
-            FocusStatsCalculator.calculate(sessions, day) to
-                FocusStatsCalculator.longestStreak(sessions)
-        }
-        focusStats = stats
-        bestStreakDays = streak
-    }
     var dndAccessGranted by remember {
         mutableStateOf(focusSystemController.canSilenceNotifications())
     }
     var focusDefaultDuration by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DURATION_MINUTES) }
     var focusDailyGoal by remember { mutableIntStateOf(FocusPreferences.DEFAULT_DAILY_GOAL_SESSIONS) }
     val widgetContext = LocalContext.current
+    val widgetThemeController = koinInject<ThemeController>()
+    val widgetThemeChoice by widgetThemeController.choice.collectAsStateWithLifecycle()
+    val widgetThemeId = widgetThemeChoice.resolve(isSystemInDarkTheme())
+    val widgetPalette = nudgeyTheme().palette
     LaunchedEffect(
         focusStats.sessionsToday,
         focusStats.minutesToday,
         focusStats.streakDays,
+        focusStats.sessionsThisWeek,
+        completedFocusSessions.size,
         focusDailyGoal,
+        widgetThemeId,
     ) {
         val snapshot = TideWidgetSnapshot(
             sessionsToday = focusStats.sessionsToday,
             dailyGoal = focusDailyGoal,
             streakDays = focusStats.streakDays,
             focusMinutesToday = focusStats.minutesToday,
+            sessionsThisWeek = focusStats.sessionsThisWeek,
+            stageOrdinal = ecosystemStageOrdinal(completedFocusSessions.size),
+            accentColor = widgetPalette.accent.toArgb(),
         )
         withContext(dispatchers.io) {
             TideWidgetStore.save(widgetContext, snapshot)
@@ -741,6 +844,71 @@ private fun MainScaffold(
         }
     }
 
+    // Leaf badge on Progress: sprouts when growth is earned (a pending Focus
+    // completion in PendingGrowthStore, or the first 3/3 week) and clears when
+    // Progress is opened. Signals reuse the hoisted app-level focus stats and
+    // the pending-growth store — no new data-layer queries. The visited flag
+    // is saveable so rotation/process death cannot resurrect a cleared badge,
+    // and it re-arms only on a newly earned session or weekly completion.
+    // The persisted LeafBadgeVisitStore marker also survives swipe-kill /
+    // force-stop: it covers only the exact earn (session count + week) it was
+    // marked at, so the same earn stays cleared across restarts while a new
+    // earn (higher count or new week) sprouts again.
+    val pendingGrowthStore = koinInject<PendingGrowthStore>()
+    val leafBadgeVisitStore = koinInject<LeafBadgeVisitStore>()
+    val leafClock = koinInject<FocusSessionClock>()
+    val currentWeekStart = remember(leafClock) {
+        FocusStatsCalculator.weekStart(leafClock.localEpochDay())
+    }
+    var pendingGrowth by remember { mutableStateOf(false) }
+    var leafVisitedSinceEarn by rememberSaveable { mutableStateOf(false) }
+    var leafSessionCountSeen by rememberSaveable { mutableIntStateOf(-1) }
+    var leafWeeklyCompleteSeen by rememberSaveable { mutableStateOf(false) }
+    var leafVisitMarker by remember { mutableStateOf(leafBadgeVisitStore.visitedMarker()) }
+    // The shipped 3-session week, matching weeklyTarget passed to HomeScreen.
+    val weeklyComplete = focusStats.sessionsThisWeek >= 3
+    LaunchedEffect(completedFocusSessions, currentRoute) {
+        pendingGrowth = pendingGrowthStore.hasPending()
+    }
+    LaunchedEffect(completedFocusSessions.size, weeklyComplete, currentRoute) {
+        val newSessionEarned = leafSessionCountSeen >= 0 &&
+            completedFocusSessions.size > leafSessionCountSeen
+        val newWeeklyEarned = weeklyComplete && !leafWeeklyCompleteSeen
+        // An earn landing while Progress is already open (e.g. the async stats
+        // pass on cold start) must not re-arm the leaf for after the visit.
+        if ((newSessionEarned || newWeeklyEarned) && currentRoute != AppRoute.Progress.route) {
+            leafVisitedSinceEarn = false
+        }
+        leafSessionCountSeen = completedFocusSessions.size
+        leafWeeklyCompleteSeen = weeklyComplete
+    }
+    // Any entry to Progress — tab select, deep link, or in-app CTA — is the
+    // visit that clears the leaf, in-process and in the persisted marker.
+    // Keyed on the session count too, so a count landing while Progress is
+    // open (cold-start load, sync) is marked at the earn actually visited.
+    LaunchedEffect(currentRoute, completedFocusSessions.size) {
+        if (currentRoute == AppRoute.Progress.route) {
+            leafVisitedSinceEarn = true
+            val marker = LeafVisitMarker(
+                completedSessions = completedFocusSessions.size,
+                weekStartEpochDay = currentWeekStart,
+            )
+            leafBadgeVisitStore.markVisited(marker.completedSessions, marker.weekStartEpochDay)
+            leafVisitMarker = marker
+        }
+    }
+    val showLeafBadge = leafBadgeVisible(
+        pendingGrowth = pendingGrowth,
+        weeklyComplete = weeklyComplete,
+        visitedSinceEarn = leafVisitedSinceEarn ||
+            currentRoute == AppRoute.Progress.route ||
+            leafVisitedForCurrentEarn(
+                marker = leafVisitMarker,
+                completedSessions = completedFocusSessions.size,
+                weekStartEpochDay = currentWeekStart,
+            ),
+    )
+
     val navItems = buildList {
         if (homeEnabled) {
             add(
@@ -773,6 +941,9 @@ private fun MainScaffold(
                     label = stringResource(Res.string.nav_progress),
                     icon = Icons.Outlined.BarChart,
                     route = AppRoute.Progress.route,
+                    // Leaf, not a count: sprouts on earned growth, clears on visit.
+                    badgeLeaf = showLeafBadge,
+                    badgeContentDescription = stringResource(Res.string.nav_progress_new_growth),
                 ),
             )
         }
@@ -863,9 +1034,9 @@ private fun MainScaffold(
                         .layerBackdrop(navBackdrop),
                     enterTransition = {
                         val duration = motionDuration(NudgeyMotion.Standard, navReduceMotion)
-                        fadeIn(tween(duration, easing = NudgeyMotion.StandardEasing)) +
+                        fadeIn(tween(duration, easing = NudgeyMotion.EnterEasing)) +
                             slideInHorizontally(
-                                animationSpec = tween(duration, easing = NudgeyMotion.StandardEasing),
+                                animationSpec = tween(duration, easing = NudgeyMotion.EnterEasing),
                                 initialOffsetX = {
                                     (it * NudgeyMotion.NavigationSlideFraction).toInt()
                                 },
@@ -873,7 +1044,7 @@ private fun MainScaffold(
                     },
                     exitTransition = {
                         val duration = motionDuration(NudgeyMotion.Fast, navReduceMotion)
-                        fadeOut(tween(duration, easing = NudgeyMotion.StandardEasing))
+                        fadeOut(tween(duration, easing = NudgeyMotion.ExitEasing))
                     },
                     popEnterTransition = {
                         val duration = motionDuration(NudgeyMotion.Fast, navReduceMotion)
@@ -881,9 +1052,9 @@ private fun MainScaffold(
                     },
                     popExitTransition = {
                         val duration = motionDuration(NudgeyMotion.Standard, navReduceMotion)
-                        fadeOut(tween(duration, easing = NudgeyMotion.StandardEasing)) +
+                        fadeOut(tween(duration, easing = NudgeyMotion.ExitEasing)) +
                             slideOutHorizontally(
-                                animationSpec = tween(duration, easing = NudgeyMotion.StandardEasing),
+                                animationSpec = tween(duration, easing = NudgeyMotion.ExitEasing),
                                 targetOffsetX = {
                                     (it * NudgeyMotion.NavigationSlideFraction).toInt()
                                 },
@@ -1449,6 +1620,7 @@ private fun MainScaffold(
                     FocusRoute(
                         viewModel = focusViewModel,
                         sharedTransition = sharedTransition,
+                        onShare = shareActivity,
                         onExit = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(startRoute) {

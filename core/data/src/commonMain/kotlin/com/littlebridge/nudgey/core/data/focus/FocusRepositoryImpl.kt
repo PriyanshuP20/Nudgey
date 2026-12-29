@@ -32,6 +32,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
+/** How long a finished session may wait to be acknowledged on-screen. */
+internal const val PENDING_COMPLETION_WINDOW_MILLIS = 24L * 60L * 60L * 1000L
+
+/**
+ * Oldest completion timestamp that may still count as a pending "finished
+ * just now" screen. Older rows are history, never a fresh completion.
+ */
+internal fun pendingCompletionCutoff(nowEpochMillis: Long?): Long =
+    nowEpochMillis?.minus(PENDING_COMPLETION_WINDOW_MILLIS) ?: Long.MIN_VALUE
+
 class FocusRepositoryImpl(
     private val database: FocusDatabase,
     private val dispatchers: AppDispatchers,
@@ -146,7 +156,10 @@ class FocusRepositoryImpl(
 
     override suspend fun latestUnacknowledgedCompletion(): CompletedFocusSession? =
         withContext(dispatchers.io) {
-            database.focusQueries.selectLatestUnacknowledged { id, durationMs, startedAt, completedAt, epochDay, _ ->
+            // Only a recent completion can be a pending "finished just now"
+            // screen. Anything older must never replay as a fresh success.
+            val minCompletedAt = pendingCompletionCutoff(clock?.epochMillis())
+            database.focusQueries.selectLatestUnacknowledged(minCompletedAt) { id, durationMs, startedAt, completedAt, epochDay, _ ->
                 CompletedFocusSession(
                     id = id,
                     durationMillis = durationMs,
@@ -287,6 +300,7 @@ class FocusRepositoryImpl(
         FocusPreferences(
             defaultDurationMinutes = duration,
             keepMeInFocus = keep,
+            blockNotifications = preferenceBoolean(KEY_BLOCK_NOTIFICATIONS, false),
             shortBreakMinutes = shortBreak,
             longBreakIntervalSessions = longBreak,
             autoStartBreak = preferenceBooleanOrRemote(
@@ -344,9 +358,14 @@ class FocusRepositoryImpl(
             FocusPreferences.MIN_FOCUS_SOUND_VOLUME,
             FocusPreferences.MAX_FOCUS_SOUND_VOLUME,
         )
+        val localBlockNotifications = preferenceBoolean(
+            KEY_BLOCK_NOTIFICATIONS,
+            preferences.blockNotifications,
+        )
         persistPreferences(
             preferences.copy(
                 focusSoundVolume = localVolume,
+                blockNotifications = localBlockNotifications,
                 // Presets are a local convenience and are not part of the
                 // server payload; infer one from the synced durations.
                 preset = FocusPreset.from(preferences.defaultDurationMinutes, preferences.shortBreakMinutes),
@@ -360,6 +379,7 @@ class FocusRepositoryImpl(
                 .coerceIn(FocusPreferences.MIN_DURATION_MINUTES, FocusPreferences.MAX_DURATION_MINUTES)
                 .toString(),
             KEY_KEEP_ME_IN_FOCUS to preferences.keepMeInFocus.toString(),
+            KEY_BLOCK_NOTIFICATIONS to preferences.blockNotifications.toString(),
             KEY_SHORT_BREAK_MINUTES to preferences.shortBreakMinutes
                 .coerceIn(FocusPreferences.MIN_SHORT_BREAK_MINUTES, FocusPreferences.MAX_SHORT_BREAK_MINUTES)
                 .toString(),
@@ -476,6 +496,7 @@ class FocusRepositoryImpl(
     private companion object {
         const val KEY_DURATION_MINUTES = "default_duration_minutes"
         const val KEY_KEEP_ME_IN_FOCUS = "keep_me_in_focus"
+        const val KEY_BLOCK_NOTIFICATIONS = "block_notifications"
         const val KEY_SHORT_BREAK_MINUTES = "short_break_minutes"
         const val KEY_LONG_BREAK_INTERVAL = "long_break_interval"
         const val KEY_AUTO_START_BREAK = "auto_start_break"

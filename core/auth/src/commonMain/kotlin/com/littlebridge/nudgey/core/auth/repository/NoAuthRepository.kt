@@ -43,6 +43,9 @@ class NoAuthRepository : AuthRepository {
 
     override suspend fun signInAsGuest(): ApiState<AuthSession> = guestSession.asSuccess()
 
+    override suspend fun sendPasswordReset(email: String): ApiState<Unit> =
+        AuthError.Unknown().asError()
+
     override suspend fun signInWithGoogle(
         idToken: String,
         guestProgressPolicy: GuestProgressPolicy,

@@ -2,13 +2,9 @@ package com.littlebridge.nudgey.feature.settings
 
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -21,14 +17,19 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -43,10 +44,10 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Fence
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.MarkEmailUnread
@@ -69,10 +70,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -81,11 +84,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -117,18 +123,19 @@ import com.littlebridge.nudgey.core.common.DeviceInfoProvider
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.core.domain.backup.CsvImportPreview
 import com.littlebridge.nudgey.core.designsystem.component.loader.NudgeyCircularLoader
+import com.littlebridge.nudgey.core.designsystem.IntensityMode
 import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
-import com.littlebridge.nudgey.core.designsystem.component.emberlands.drawEmberlandsSigil
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyFocusRing
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStateEntrance
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
-import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.theme.LocalNudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyThemeBundles
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
@@ -147,6 +154,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -239,6 +247,7 @@ fun SettingsScreen(
         bestStreakDays = bestStreakDays,
         onReduceMotionChange = viewModel::setReduceMotion,
         onHapticsChange = viewModel::setHapticsEnabled,
+        onIntensityModeChange = viewModel::setIntensityMode,
         onSimulateDeepLink = onSimulateDeepLink,
         onTelemetryConsentChange = viewModel::setTelemetryConsent,
         bottomContentPadding = bottomContentPadding,
@@ -290,6 +299,7 @@ private fun SettingsContent(
     bestStreakDays: Int,
     onReduceMotionChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
+    onIntensityModeChange: (IntensityMode) -> Unit,
     onSimulateDeepLink: (String) -> Unit,
     onTelemetryConsentChange: (Boolean) -> Unit,
     bottomContentPadding: Dp,
@@ -320,6 +330,7 @@ private fun SettingsContent(
             "dnd" -> dialog = SettingsDialog.Dnd
             "about", "licences", "privacy", "terms", "support" -> dialog = SettingsDialog.About
             "accessibility" -> dialog = SettingsDialog.Accessibility
+            "dataPrivacy" -> dialog = SettingsDialog.DataPrivacy
             "developer" -> if (state.debugTools) dialog = SettingsDialog.Developer
             "profile" -> onProfileClick()
             "help" -> onHelpClick()
@@ -336,7 +347,7 @@ private fun SettingsContent(
     // The static entry graph is rebuilt only when a dynamic flag changes;
     // query filtering still runs on each query change.
     val openRowRef = rememberUpdatedState(openRow)
-    val searchEntries = remember { listOf(
+    val searchEntries = remember(state.isGuest) { listOf(
         SettingsSearchEntry(
             id = "appearance",
             titleRes = Res.string.settings_appearance,
@@ -382,8 +393,14 @@ private fun SettingsContent(
         SettingsSearchEntry(
             id = "accessibility",
             titleRes = Res.string.settings_accessibility,
-            synonyms = "reduce motion animation haptics vibration accessibility",
+            synonyms = "reduce motion animation haptics vibration accessibility calm intensity streak numbers",
             action = { openRowRef.value("accessibility") },
+        ),
+        SettingsSearchEntry(
+            id = "dataPrivacy",
+            titleRes = Res.string.settings_data_privacy,
+            synonyms = "data privacy telemetry analytics export backup import restore delete data account csv json",
+            action = { openRowRef.value("dataPrivacy") },
         ),
         SettingsSearchEntry(
             id = "export",
@@ -417,8 +434,13 @@ private fun SettingsContent(
         ),
         SettingsSearchEntry(
             id = "logout",
-            titleRes = Res.string.settings_log_out,
-            synonyms = "log out sign out leave account",
+            titleRes = if (state.isGuest) Res.string.settings_guest_delete_local
+            else Res.string.settings_log_out,
+            synonyms = if (state.isGuest) {
+                "delete local data remove guest progress erase device log out sign out"
+            } else {
+                "log out sign out leave account"
+            },
             action = { openRowRef.value("logout") },
         ),
         SettingsSearchEntry(
@@ -531,7 +553,7 @@ private fun SettingsContent(
                             if (index != recentEntries.lastIndex) SettingsDivider()
                         }
                     }
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                 }
                 Box(modifier = Modifier.fillMaxWidth()) {
                     if (wide) {
@@ -557,7 +579,7 @@ private fun SettingsContent(
                             onUpgradeGuest = onUpgradeGuest,
                             onLogOutRequest = { showLogOutDialog = true },
                         )
-                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         SettingsFocusExperienceSection(
                             onFocusModeClick = onFocusModeClick,
                             onNotificationsClick = { dialog = SettingsDialog.Notifications },
@@ -567,7 +589,7 @@ private fun SettingsContent(
                             appLimitsEnabled = appLimitsEnabled,
                             onAppLimitsClick = onAppLimitsClick,
                         )
-                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         SettingsPersonalizationSection(
                             themesFeatureEnabled = state.themesFeatureEnabled,
                             themeChoice = state.themeChoice,
@@ -576,12 +598,9 @@ private fun SettingsContent(
                             onGoalClick = { dialog = SettingsDialog.Goal },
                             onLanguageClick = { dialog = SettingsDialog.Language },
                         )
-                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         SettingsAccessibilitySection(
-                            reduceMotion = state.reduceMotion,
-                            hapticsEnabled = state.hapticsEnabled,
-                            onReduceMotionChange = onReduceMotionChange,
-                            onHapticsChange = onHapticsChange,
+                            onClick = { dialog = SettingsDialog.Accessibility },
                         )
                     }
                     Column(
@@ -591,15 +610,9 @@ private fun SettingsContent(
                     ) {
                         Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                         SettingsDataPrivacySection(
-                            telemetryConsentGranted = state.telemetryConsentGranted,
-                            onTelemetryConsentChange = onTelemetryConsentChange,
-                            onExportData = onExportData,
-                            onExportCsv = onExportCsv,
-                            onImportData = onImportData,
-                            onDeleteDataRequest = { showDeleteDataDialog = true },
-                            onDeleteAccountRequest = { showDeleteAccountDialog = true },
+                            onClick = { dialog = SettingsDialog.DataPrivacy },
                         )
-                        Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                         SettingsAboutSection(
                             debugTools = state.debugTools,
                             onHelpClick = onHelpClick,
@@ -624,7 +637,7 @@ private fun SettingsContent(
                         onUpgradeGuest = onUpgradeGuest,
                         onLogOutRequest = { showLogOutDialog = true },
                     )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsFocusExperienceSection(
                         onFocusModeClick = onFocusModeClick,
                         onNotificationsClick = { dialog = SettingsDialog.Notifications },
@@ -634,7 +647,7 @@ private fun SettingsContent(
                         appLimitsEnabled = appLimitsEnabled,
                         onAppLimitsClick = onAppLimitsClick,
                     )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsPersonalizationSection(
                         themesFeatureEnabled = state.themesFeatureEnabled,
                         themeChoice = state.themeChoice,
@@ -643,24 +656,15 @@ private fun SettingsContent(
                         onGoalClick = { dialog = SettingsDialog.Goal },
                         onLanguageClick = { dialog = SettingsDialog.Language },
                     )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsAccessibilitySection(
-                        reduceMotion = state.reduceMotion,
-                        hapticsEnabled = state.hapticsEnabled,
-                        onReduceMotionChange = onReduceMotionChange,
-                        onHapticsChange = onHapticsChange,
+                        onClick = { dialog = SettingsDialog.Accessibility },
                     )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsDataPrivacySection(
-                        telemetryConsentGranted = state.telemetryConsentGranted,
-                        onTelemetryConsentChange = onTelemetryConsentChange,
-                        onExportData = onExportData,
-                        onExportCsv = onExportCsv,
-                        onImportData = onImportData,
-                        onDeleteDataRequest = { showDeleteDataDialog = true },
-                        onDeleteAccountRequest = { showDeleteAccountDialog = true },
+                        onClick = { dialog = SettingsDialog.DataPrivacy },
                     )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     SettingsAboutSection(
                         debugTools = state.debugTools,
                         onHelpClick = onHelpClick,
@@ -896,8 +900,20 @@ private fun SettingsContent(
         SettingsDialog.Accessibility -> SettingsAccessibilityDialog(
             reduceMotion = state.reduceMotion,
             hapticsEnabled = state.hapticsEnabled,
+            intensityMode = state.intensityMode,
             onReduceMotionChange = onReduceMotionChange,
             onHapticsChange = onHapticsChange,
+            onIntensityModeChange = onIntensityModeChange,
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.DataPrivacy -> SettingsDataPrivacyDialog(
+            telemetryConsentGranted = state.telemetryConsentGranted,
+            onTelemetryConsentChange = onTelemetryConsentChange,
+            onExportData = onExportData,
+            onExportCsv = onExportCsv,
+            onImportData = onImportData,
+            onDeleteDataRequest = { showDeleteDataDialog = true },
+            onDeleteAccountRequest = { showDeleteAccountDialog = true },
             onDismiss = { dialog = null },
         )
         SettingsDialog.Language -> SettingsLanguageDialog(
@@ -939,6 +955,7 @@ private enum class SettingsDialog {
     Appearance,
     Goal,
     Accessibility,
+    DataPrivacy,
     Language,
     About,
     Developer,
@@ -1047,8 +1064,10 @@ private fun SettingsSearchResults(
 private fun SettingsAccessibilityDialog(
     reduceMotion: Boolean,
     hapticsEnabled: Boolean,
+    intensityMode: IntensityMode,
     onReduceMotionChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
+    onIntensityModeChange: (IntensityMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
     NudgeySettingsDialog(
@@ -1060,6 +1079,7 @@ private fun SettingsAccessibilityDialog(
             subtitle = stringResource(Res.string.settings_reduce_motion_desc),
             checked = reduceMotion,
             onCheckedChange = onReduceMotionChange,
+            modifier = Modifier.testTag("settings_reduce_motion"),
             leading = {
                 Icon(
                     imageVector = Icons.Outlined.AccessibilityNew,
@@ -1071,10 +1091,29 @@ private fun SettingsAccessibilityDialog(
         )
         SettingsDivider()
         SettingsToggleRow(
+            title = stringResource(Res.string.settings_intensity_mode),
+            subtitle = stringResource(Res.string.settings_intensity_mode_desc),
+            checked = intensityMode == IntensityMode.CALM,
+            onCheckedChange = { calm ->
+                onIntensityModeChange(if (calm) IntensityMode.CALM else IntensityMode.INTENSE)
+            },
+            modifier = Modifier.testTag("settings_intensity_mode"),
+            leading = {
+                Icon(
+                    imageVector = Icons.Outlined.Eco,
+                    contentDescription = null,
+                    tint = nudgeySemanticColors().lime,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsToggleRow(
             title = stringResource(Res.string.settings_haptics),
             subtitle = stringResource(Res.string.settings_haptics_desc),
             checked = hapticsEnabled,
             onCheckedChange = onHapticsChange,
+            modifier = Modifier.testTag("settings_haptics"),
             leading = {
                 Icon(
                     imageVector = Icons.Outlined.TouchApp,
@@ -1084,6 +1123,9 @@ private fun SettingsAccessibilityDialog(
                 )
             },
         )
+        SettingsDivider()
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        SettingsAccessibilityPreviewStrip(reduceMotion = reduceMotion)
     }
 }
 
@@ -1097,20 +1139,22 @@ private fun SettingsHero(
     val usesGear = isOcean || theme.id == ThemeId.FOREST || theme.id.isFire
     val palette = theme.palette
     val fontScale = LocalDensity.current.fontScale
-    // Past 1.5x the art is dropped and only the title, subtitle and harmony
-    // chip remain; below that the frame grows with the font so nothing collides.
     val hideArt = fontScale > 1.5f
-    val heroHeight = 292.dp + 96.dp * (fontScale - 1f).coerceAtLeast(0f)
+    val heroHeight = if (hideArt) {
+        196.dp + 132.dp * (fontScale - 1.5f)
+    } else {
+        152.dp + 48.dp * (fontScale - 1f).coerceAtLeast(0f)
+    }
     Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
         if (!hideArt) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(226.dp)
+                    .size(138.dp)
                     .background(
                         Brush.radialGradient(
                             listOf(
-                                (if (usesGear) palette.accent else nudgeySemanticColors().lime).copy(alpha = 0.22f),
+                                (if (usesGear) palette.accent else nudgeySemanticColors().lime).copy(alpha = 0.20f),
                                 Color.Transparent,
                             ),
                         ),
@@ -1123,8 +1167,8 @@ private fun SettingsHero(
                     total = total,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 26.dp, end = 2.dp)
-                        .size(214.dp),
+                        .padding(top = 8.dp, end = 2.dp)
+                        .size(132.dp),
                 )
             } else {
                 Image(
@@ -1134,8 +1178,8 @@ private fun SettingsHero(
                     alignment = Alignment.TopEnd,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .width(188.dp)
-                        .height(286.dp),
+                        .width(112.dp)
+                        .height(150.dp),
                 )
             }
         }
@@ -1144,8 +1188,8 @@ private fun SettingsHero(
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0f to nudgeySemanticColors().background.copy(alpha = 0.82f),
-                        0.46f to nudgeySemanticColors().background.copy(alpha = 0.24f),
+                        0f to nudgeySemanticColors().background.copy(alpha = 0.86f),
+                        0.55f to nudgeySemanticColors().background.copy(alpha = 0.30f),
                         1f to Color.Transparent,
                     ),
                 ),
@@ -1153,7 +1197,7 @@ private fun SettingsHero(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(130.dp)
+                .height(64.dp)
                 .align(Alignment.BottomStart)
                 .background(
                     Brush.verticalGradient(
@@ -1164,13 +1208,18 @@ private fun SettingsHero(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = NudgeySpacing.XXLarge, end = NudgeySpacing.XXLarge, bottom = NudgeySpacing.XXLarge),
+                .fillMaxWidth()
+                .padding(
+                    start = NudgeySpacing.XXLarge,
+                    end = if (hideArt) NudgeySpacing.XXLarge else 106.dp,
+                    bottom = NudgeySpacing.Medium,
+                ),
         ) {
-            if (usesGear) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (usesGear) {
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(palette.accent.copy(alpha = 0.14f))
                             .border(1.dp, palette.accent.copy(alpha = 0.38f), CircleShape),
@@ -1180,45 +1229,36 @@ private fun SettingsHero(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = null,
                             tint = palette.accent,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
-                    Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
-                    Text(
-                        text = stringResource(Res.string.settings_title),
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 36.sp,
-                            lineHeight = 42.sp,
-                        ),
-                        color = nudgeySemanticColors().text,
-                    )
+                    Spacer(modifier = Modifier.width(NudgeySpacing.Small))
                 }
-            } else {
                 Text(
                     text = stringResource(Res.string.settings_title),
                     modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.displaySmall.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 36.sp,
-                        lineHeight = 42.sp,
+                        fontSize = 28.sp,
+                        lineHeight = 32.sp,
                     ),
                     color = nudgeySemanticColors().text,
+                    maxLines = if (fontScale > 1.2f) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
                 text = stringResource(Res.string.settings_hero_subtitle),
-                modifier = Modifier.padding(top = 6.dp).then(
-                    if (hideArt) Modifier.fillMaxWidth(0.92f) else Modifier.width(250.dp),
-                ),
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                modifier = Modifier.padding(top = 2.dp),
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
                 color = nudgeySemanticColors().textMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             SettingsHarmonyChip(
                 tuned = tuned,
                 total = total,
-                modifier = Modifier.padding(top = NudgeySpacing.Small),
+                modifier = Modifier.padding(top = 6.dp),
             )
         }
     }
@@ -1444,10 +1484,14 @@ private fun ProfilePreviewRow(
     onClick: () -> Unit,
 ) {
     val largeText = LocalDensity.current.fontScale > 1.15f
+    // Passport ring colors are captured for the draw scope below; the ring
+    // itself is computed from the values passed in, never from a clock.
+    val ringAccent = nudgeySemanticColors().lime
+    val ringTrack = nudgeySemanticColors().teal
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.Large, vertical = 14.dp),
+            .padding(horizontal = NudgeySpacing.Large, vertical = 8.dp),
     ) {
         Row(
             modifier = Modifier
@@ -1457,32 +1501,86 @@ private fun ProfilePreviewRow(
                 .clickable(role = Role.Button, onClick = onClick),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Habitat passport: the avatar sits inside a living ring. The arc
+            // fills from current streak over best streak, and each session
+            // today adds one stud around the ring (at most twelve studs fit
+            // the circle). Exact values stay in the labelled stats below.
             Box(
-                modifier = Modifier
-                    .size(70.dp)
-                    .shadow(
-                        elevation = 14.dp,
-                        shape = CircleShape,
-                        ambientColor = nudgeySemanticColors().lime.copy(alpha = 0.28f),
-                        spotColor = nudgeySemanticColors().lime.copy(alpha = 0.22f),
-                    )
-                    .clip(CircleShape)
-                    .background(nudgeySemanticColors().lime.copy(alpha = 0.08f))
-                    .border(
-                        width = 1.5.dp,
-                        brush = Brush.linearGradient(
-                            listOf(nudgeySemanticColors().lime.copy(alpha = 0.85f), nudgeySemanticColors().teal.copy(alpha = 0.45f)),
-                        ),
-                        shape = CircleShape,
-                    )
-                    .padding(3.dp)
-                    .clip(CircleShape),
+                modifier = Modifier.size(60.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                ProfileAvatarImage(
-                    localPath = localAvatarPath,
-                    photoUrl = photoUrl,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("settings_passport_ring"),
+                ) {
+                    val strokeWidth = 3.dp.toPx()
+                    val inset = strokeWidth / 2f + 1.dp.toPx()
+                    val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                    drawArc(
+                        color = ringTrack.copy(alpha = 0.28f),
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                    )
+                    val fraction = passportRingFraction(streakDays, bestStreakDays)
+                    if (fraction > 0f) {
+                        drawArc(
+                            color = ringAccent,
+                            startAngle = -90f,
+                            sweepAngle = 360f * fraction,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                        )
+                    }
+                    val studs = sessionsToday.coerceIn(0, 12)
+                    if (studs > 0) {
+                        val radius = size.minDimension / 2f - inset
+                        repeat(studs) { index ->
+                            val angle = Math.toRadians((-90f + index * 30f).toDouble())
+                            drawCircle(
+                                color = ringTrack.copy(alpha = 0.95f),
+                                radius = 2.dp.toPx(),
+                                center = Offset(
+                                    x = center.x + cos(angle).toFloat() * radius,
+                                    y = center.y + sin(angle).toFloat() * radius,
+                                ),
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .shadow(
+                            elevation = 14.dp,
+                            shape = CircleShape,
+                            ambientColor = nudgeySemanticColors().lime.copy(alpha = 0.28f),
+                            spotColor = nudgeySemanticColors().lime.copy(alpha = 0.22f),
+                        )
+                        .clip(CircleShape)
+                        .background(nudgeySemanticColors().lime.copy(alpha = 0.08f))
+                        .border(
+                            width = 1.5.dp,
+                            brush = Brush.linearGradient(
+                                listOf(nudgeySemanticColors().lime.copy(alpha = 0.85f), nudgeySemanticColors().teal.copy(alpha = 0.45f)),
+                            ),
+                            shape = CircleShape,
+                        )
+                        .padding(3.dp)
+                        .clip(CircleShape),
+                ) {
+                    ProfileAvatarImage(
+                        localPath = localAvatarPath,
+                        photoUrl = photoUrl,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
             Column(
                 modifier = Modifier
@@ -1508,19 +1606,10 @@ private fun ProfilePreviewRow(
                     maxLines = if (largeText) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = stringResource(Res.string.profile_view),
-                    modifier = Modifier.padding(top = NudgeySpacing.XSmall),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = nudgeySemanticColors().lime,
-                )
             }
             SettingsChevron()
         }
-        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
         // Stats are siblings of the clickable crest row, each with its own
         // label-first announcement, so TalkBack does not merge all four values
         // into one "View profile" button.
@@ -1737,6 +1826,44 @@ internal fun themeWashDurationMs(reduceMotion: Boolean, lowRam: Boolean): Int =
         NudgeyMotion.Standard.coerceAtMost(NudgeyMotion.Slow)
     }
 
+/**
+ * Homeland pager order: the living worlds lead (Forest, Ocean, Emberlands),
+ * then every remaining theme in its established picker order. No duplicates;
+ * each [ThemeId] appears exactly once.
+ */
+internal fun homelandPages(): List<ThemeId> {
+    val livingWorlds = listOf(ThemeId.FOREST, ThemeId.OCEAN, ThemeId.FIRE)
+    return livingWorlds + ThemeId.entries.filterNot { it in livingWorlds }
+}
+
+/** The explicit choice that applies [page]'s world through the existing picker path. */
+private fun themeChoiceFor(page: ThemeId): ThemeChoice = when (page) {
+    ThemeId.FOREST -> ThemeChoice.FOREST
+    ThemeId.FIRE -> ThemeChoice.FIRE
+    ThemeId.OCEAN -> ThemeChoice.OCEAN
+    ThemeId.OCEAN_LIGHT -> ThemeChoice.OCEAN_LIGHT
+    ThemeId.LIGHT -> ThemeChoice.LIGHT
+    ThemeId.DARK -> ThemeChoice.DARK
+    ThemeId.DARK_PLAIN -> ThemeChoice.DARK_PLAIN
+}
+
+/**
+ * Pager destinations: every homeland page, with System kept as the final
+ * destination so existing System followers never lose their choice.
+ */
+private fun homelandPagerChoices(): List<ThemeChoice> =
+    homelandPages().map(::themeChoiceFor) + ThemeChoice.SYSTEM
+
+/**
+ * Passport ring fill: current streak measured against the best streak, so a
+ * ring reaching full means "back at your best", with no new data needed.
+ */
+internal fun passportRingFraction(streakDays: Int, bestStreakDays: Int): Float {
+    if (bestStreakDays <= 0 || streakDays <= 0) return 0f
+    return (streakDays.toFloat() / bestStreakDays.toFloat()).coerceIn(0f, 1f)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsThemeDialog(
     selected: ThemeChoice,
@@ -1748,12 +1875,13 @@ private fun SettingsThemeDialog(
     var launcherIcon by remember { mutableStateOf(iconController.current()) }
     var iconUpdateSucceeded by remember { mutableStateOf<Boolean?>(null) }
 
-    // The tile is selected visually on tap, but the theme is committed only
-    // after the short accent wash. That avoids the hard cut while keeping the
-    // interaction single-source-of-truth: state.themeChoice stays authoritative.
+    // Swiping the homeland pager only previews a world. Tapping Apply sets
+    // pending, and the theme is committed only after the short accent wash.
+    // That avoids the hard cut while keeping the interaction
+    // single-source-of-truth: state.themeChoice stays authoritative.
     var pending by remember { mutableStateOf<ThemeChoice?>(null) }
-    val effectiveSelected = pending ?: selected
-    val washDuration = themeWashDurationMs(rememberReduceMotion(), LocalNudgeyLowRam.current)
+    val reduceMotion = rememberReduceMotion()
+    val washDuration = themeWashDurationMs(reduceMotion, LocalNudgeyLowRam.current)
     val wash = remember { Animatable(0f) }
     val latestSelected by rememberUpdatedState(selected)
     val latestCommit by rememberUpdatedState(onCommit)
@@ -1815,28 +1943,130 @@ private fun SettingsThemeDialog(
             }
         },
     ) {
-        Column(modifier = Modifier.selectableGroup()) {
-        ThemeChoice.entries.chunked(2).forEach { rowChoices ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                rowChoices.forEach { choice ->
-                    ThemePreviewTile(
-                        choice = choice,
-                        selected = effectiveSelected == choice,
-                        modifier = Modifier.weight(1f),
-                        onClick = { pending = choice },
-                    )
-                }
-                if (rowChoices.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
+        // Visit Your Homeland: swiping (or tapping a dot) changes only the
+        // preview below; nothing is applied until Apply commits through the
+        // pending wash above. Under reduced motion every programmatic page
+        // change snaps instead of animating, and page previews are static.
+        val pagerChoices = remember { homelandPagerChoices() }
+        val initialPage = pagerChoices.indexOf(selected).coerceAtLeast(0)
+        val pagerState = rememberPagerState(
+            initialPage = initialPage,
+            pageCount = { pagerChoices.size },
+        )
+        // Synchronous preview page: goToPage sets this before the async pager
+        // animation starts, so Apply, the dots and the page border always
+        // refer to the world the user tapped — even when Apply is tapped
+        // while that animation is still in flight. Manual swipes sync it
+        // back once the pager settles (never mid-scroll, so an in-flight
+        // tap target cannot be overwritten by an intermediate page).
+        var previewPage by remember { mutableStateOf(initialPage) }
+        LaunchedEffect(pagerState.settledPage, pagerState.isScrollInProgress) {
+            if (!pagerState.isScrollInProgress) {
+                previewPage = pagerState.settledPage.coerceIn(pagerChoices.indices)
+            }
+        }
+        val pagerScope = rememberCoroutineScope()
+        val goToPage: (Int) -> Unit = { page ->
+            val target = page.coerceIn(pagerChoices.indices)
+            previewPage = target
+            pagerScope.launch {
+                if (reduceMotion) {
+                    pagerState.scrollToPage(target)
+                } else {
+                    pagerState.animateScrollToPage(target)
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
         }
+        val previousPageLabel = stringResource(Res.string.value_prop_previous_page)
+        val nextPageLabel = stringResource(Res.string.value_prop_next_page)
+        val currentLabel = stringResource(Res.string.settings_homeland_current)
+        Text(
+            text = stringResource(Res.string.settings_homeland_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = nudgeySemanticColors().textMuted,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(156.dp)
+                .testTag("settings_homeland_pager")
+                .semantics {
+                    customActions = buildList {
+                        if (previewPage > 0) {
+                            add(
+                                CustomAccessibilityAction(previousPageLabel) {
+                                    goToPage(previewPage - 1)
+                                    true
+                                },
+                            )
+                        }
+                        if (previewPage < pagerChoices.lastIndex) {
+                            add(
+                                CustomAccessibilityAction(nextPageLabel) {
+                                    goToPage(previewPage + 1)
+                                    true
+                                },
+                            )
+                        }
+                    }
+                },
+        ) { page ->
+            val choice = pagerChoices[page]
+            HomelandPagePreview(
+                choice = choice,
+                applied = choice == selected,
+                previewed = page == previewPage,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
+                onTap = { goToPage(page) },
+            )
         }
-        Spacer(modifier = Modifier.height(NudgeySpacing.XSmall))
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        // Named swatches replace the old unlabeled dot rows: every world is
+        // visible at once, the previewed chip gets the accent border, and the
+        // applied world carries a check mark inside its swatch.
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            pagerChoices.forEachIndexed { index, choice ->
+                ThemeChoiceChip(
+                    choice = choice,
+                    previewed = index == previewPage,
+                    applied = choice == selected,
+                    currentLabel = currentLabel,
+                    onClick = { goToPage(index) },
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+        val previewChoice = pagerChoices[previewPage.coerceIn(pagerChoices.indices)]
+        val alreadyApplied = previewChoice == selected
+        SettingsDialogAction(
+            label = stringResource(
+                if (alreadyApplied) Res.string.settings_homeland_done
+                else Res.string.settings_homeland_apply,
+            ),
+            onClick = {
+                if (alreadyApplied) {
+                    onDismiss()
+                } else {
+                    pending = previewChoice
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("settings_homeland_apply"),
+            primary = true,
+            enabled = pending == null,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
         Text(
             text = stringResource(Res.string.settings_app_icon),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -1907,99 +2137,211 @@ private fun themeChoiceLabel(choice: ThemeChoice): String = when (choice) {
 }
 
 @Composable
-private fun ThemePreviewTile(
+private fun ThemeChoiceChip(
     choice: ThemeChoice,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
+    previewed: Boolean,
+    applied: Boolean,
+    currentLabel: String,
     onClick: () -> Unit,
 ) {
     val preview = NudgeyThemeBundles.of(choice.resolve(isSystemInDarkTheme()))
     val palette = preview.palette
-    val largeText = LocalDensity.current.fontScale > 1.15f
-    val haptics = rememberNudgeyHaptics()
     val shape = RoundedCornerShape(NudgeyRadius.Medium)
-    val borderWidth by animateDpAsState(
-        targetValue = if (selected) 2.2.dp else 1.dp,
-        animationSpec = settingsSelectionSpec(),
-        label = "themeTileBorderWidth",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) palette.accent else palette.glassBorderTop,
-        animationSpec = settingsSelectionSpec(),
-        label = "themeTileBorderColor",
-    )
-    val checkProgress by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = settingsSelectionSpec(),
-        label = "themeTileCheck",
-    )
-    val previewSpec = nudgeyTween<Float>(
-        durationMillis = if (LocalNudgeyLowRam.current) NudgeyMotion.Instant else NudgeyMotion.Fast,
-    )
-    Column(
-        modifier = modifier
-            .testTag("theme_${choice.name.lowercase()}")
+    val label = themeChoiceLabel(choice)
+    val haptics = rememberNudgeyHaptics()
+    Row(
+        modifier = Modifier
+            .testTag("settings_homeland_dot_${choice.name.lowercase()}")
+            .heightIn(min = 48.dp)
             .clip(shape)
-            .background(palette.glassTintTop)
+            .background(
+                if (previewed) {
+                    palette.accent.copy(alpha = 0.14f)
+                } else {
+                    palette.glassTintTop.copy(alpha = 0.06f)
+                },
+            )
             .border(
-                width = borderWidth,
-                color = borderColor,
+                width = if (previewed) 1.5.dp else 1.dp,
+                color = if (previewed) {
+                    palette.accent.copy(alpha = 0.78f)
+                } else {
+                    palette.textMid.copy(alpha = 0.42f)
+                },
                 shape = shape,
             )
             .nudgeyFocusRing(shape)
             .selectable(
-                selected = selected,
+                selected = previewed,
                 role = Role.RadioButton,
                 onClick = {
                     haptics.perform(NudgeyHaptic.SELECTION)
                     onClick()
                 },
             )
-            .padding(6.dp),
+            .semantics {
+                if (applied) stateDescription = currentLabel
+            }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            palette.accent,
+                            palette.accentSecondary,
+                            palette.backdropGradient.lastOrNull() ?: palette.accentTertiary,
+                        ),
+                    ),
+                )
+                .border(1.dp, palette.glassBorderTop.copy(alpha = 0.65f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (applied) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = palette.onAccent,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 12.5.sp,
+                lineHeight = 16.sp,
+            ),
+            color = if (previewed) palette.textHigh else nudgeySemanticColors().text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * One living homeland page: the themed backdrop gradient, the world's own
+ * ambient field (provided this page's theme so fireflies, bubbles or embers
+ * belong to the preview, not the currently applied theme) and the existing
+ * mini-world drawing. The ambient clock is read only inside its draw scopes,
+ * and it freezes under reduced motion, so previews stay static there.
+ * [applied] marks the homeland actually in force; [previewed] is the page
+ * currently being visited, which is what Apply would commit.
+ */
+@Composable
+private fun HomelandPagePreview(
+    choice: ThemeChoice,
+    applied: Boolean,
+    previewed: Boolean,
+    modifier: Modifier = Modifier,
+    onTap: () -> Unit,
+) {
+    val preview = NudgeyThemeBundles.of(choice.resolve(isSystemInDarkTheme()))
+    val palette = preview.palette
+    val largeText = LocalDensity.current.fontScale > 1.15f
+    val haptics = rememberNudgeyHaptics()
+    val currentLabel = stringResource(Res.string.settings_homeland_current)
+    val shape = RoundedCornerShape(NudgeyRadius.Medium)
+    Column(
+        modifier = modifier
+            .testTag("theme_${choice.name.lowercase()}")
+            .clip(shape)
+            .background(palette.glassTintTop)
+            .border(
+                width = if (previewed) 2.dp else 1.dp,
+                color = if (previewed) palette.accent else palette.glassBorderTop,
+                shape = shape,
+            )
+            .nudgeyFocusRing(shape)
+            // Radio selected tracks the previewed page (the same source as
+            // the dots); the applied homeland is conveyed by the check badge
+            // plus this state description, never by the selected state.
+            .selectable(
+                selected = previewed,
+                role = Role.RadioButton,
+                onClick = {
+                    haptics.perform(NudgeyHaptic.SELECTION)
+                    onTap()
+                },
+            )
+            .semantics {
+                if (applied) {
+                    stateDescription = currentLabel
+                }
+            }
+            .padding(8.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp)
+                .weight(1f)
                 .clip(RoundedCornerShape(11.dp))
                 .background(Brush.verticalGradient(palette.backdropGradient)),
         ) {
-            Crossfade(
-                targetState = palette,
-                animationSpec = previewSpec,
-                label = "themeMiniPreview",
-            ) { crossfadePalette ->
-                ThemeMiniPreview(
-                    palette = crossfadePalette,
-                    themeId = preview.id,
-                    modifier = Modifier.fillMaxSize().padding(6.dp),
-                )
+            CompositionLocalProvider(LocalNudgeyTheme provides preview) {
+                NudgeyAmbientField(modifier = Modifier.fillMaxSize())
+            }
+            ThemeMiniPreview(
+                palette = palette,
+                themeId = preview.id,
+                modifier = Modifier.fillMaxSize().padding(10.dp),
+            )
+            if (applied) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(palette.accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = palette.onAccent,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp, end = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 2.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = themeChoiceLabel(choice),
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
                 color = palette.textHigh,
                 maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = null,
-                tint = palette.accent,
-                modifier = Modifier
-                    .size(15.dp)
-                    .graphicsLayer {
-                        alpha = checkProgress
-                        scaleX = checkProgress
-                        scaleY = checkProgress
-                    },
-            )
+            if (applied) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(palette.accent.copy(alpha = 0.16f))
+                        .border(
+                            1.dp,
+                            palette.accent.copy(alpha = 0.42f),
+                            RoundedCornerShape(50),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.settings_homeland_applied),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.accentInk,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
@@ -2028,70 +2370,69 @@ private fun ThemeMiniPreview(
                 size = size,
             )
         }
-        val cardWidth = w * 0.56f
-        val cardHeight = h * 0.60f
+        // A single floating mini home card: no logo or timer/sun glyph, just
+        // the theme's glass, typography skeleton and one accented action.
+        val cardLeft = w * 0.14f
+        val cardTop = h * 0.15f
+        val cardWidth = w * 0.72f
+        val cardHeight = h * 0.70f
+        val corner = CornerRadius(9.dp.toPx())
         drawRoundRect(
-            color = palette.glassTintTop.copy(alpha = 0.82f),
-            topLeft = Offset(0f, h * 0.12f),
+            color = palette.glassTintTop.copy(alpha = 0.86f),
+            topLeft = Offset(cardLeft, cardTop),
             size = Size(cardWidth, cardHeight),
-            cornerRadius = CornerRadius(6.dp.toPx()),
+            cornerRadius = corner,
         )
-        drawCircle(
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    palette.glassSheen.copy(alpha = 0.55f),
+                    Color.Transparent,
+                ),
+                startY = cardTop,
+                endY = cardTop + cardHeight * 0.62f,
+            ),
+            topLeft = Offset(cardLeft, cardTop),
+            size = Size(cardWidth, cardHeight),
+            cornerRadius = corner,
+        )
+        drawRoundRect(
+            color = palette.glassBorderTop.copy(alpha = 0.50f),
+            topLeft = Offset(cardLeft, cardTop),
+            size = Size(cardWidth, cardHeight),
+            cornerRadius = corner,
+            style = Stroke(width = 1.dp.toPx()),
+        )
+        val inset = cardWidth * 0.12f
+        drawRoundRect(
+            color = palette.textHigh.copy(alpha = 0.86f),
+            topLeft = Offset(cardLeft + inset, cardTop + cardHeight * 0.22f),
+            size = Size(cardWidth * 0.54f, 4.dp.toPx()),
+            cornerRadius = CornerRadius(2.dp.toPx()),
+        )
+        drawRoundRect(
+            color = palette.textMid.copy(alpha = 0.58f),
+            topLeft = Offset(cardLeft + inset, cardTop + cardHeight * 0.36f),
+            size = Size(cardWidth * 0.36f, 2.5.dp.toPx()),
+            cornerRadius = CornerRadius(1.25.dp.toPx()),
+        )
+        drawRoundRect(
             color = palette.accent,
-            radius = h * 0.10f,
-            center = Offset(w * 0.10f, h * 0.31f),
-            style = Stroke(width = 2.dp.toPx()),
+            topLeft = Offset(cardLeft + inset, cardTop + cardHeight * 0.56f),
+            size = Size(cardWidth * 0.44f, 6.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx()),
         )
-        drawRoundRect(
-            color = palette.textHigh.copy(alpha = 0.82f),
-            topLeft = Offset(w * 0.20f, h * 0.22f),
-            size = Size(w * 0.25f, 3.dp.toPx()),
-            cornerRadius = CornerRadius(1.5.dp.toPx()),
-        )
-        drawRoundRect(
-            color = palette.textMid.copy(alpha = 0.55f),
-            topLeft = Offset(w * 0.20f, h * 0.33f),
-            size = Size(w * 0.18f, 2.dp.toPx()),
-            cornerRadius = CornerRadius(1.dp.toPx()),
-        )
-        drawRoundRect(
-            color = palette.accent,
-            topLeft = Offset(w * 0.08f, h * 0.52f),
-            size = Size(w * 0.24f, 5.dp.toPx()),
-            cornerRadius = CornerRadius(2.5.dp.toPx()),
-        )
-        if (themeId.isFire) {
-            // Ember tile uses the Emberlands crest, not a generic flame glyph.
-            drawEmberlandsSigil(
-                center = Offset(w * 0.79f, h * 0.41f),
-                radius = h * 0.26f,
-                palette = palette,
-            )
-        } else {
-            val timerCenter = Offset(w * 0.79f, h * 0.40f)
-            val timerRadius = h * 0.22f
-            drawCircle(
-                color = palette.glassBorderTop.copy(alpha = 0.35f),
-                radius = timerRadius,
-                center = timerCenter,
-                style = Stroke(width = 3.dp.toPx()),
-            )
-            drawArc(
-                color = palette.accentSecondary,
-                startAngle = -90f,
-                sweepAngle = 235f,
-                useCenter = false,
-                topLeft = Offset(timerCenter.x - timerRadius, timerCenter.y - timerRadius),
-                size = Size(timerRadius * 2f, timerRadius * 2f),
-                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
-            )
-        }
-        val barBase = h * 0.86f
-        listOf(0.55f, 0.82f, 0.68f).forEachIndexed { index, height ->
+        // Three small growth bars echo the weekly seeds without extra glyphs.
+        val barBase = cardTop + cardHeight * 0.72f
+        listOf(0.45f, 0.72f, 0.58f).forEachIndexed { index, heightRatio ->
+            val barHeight = cardHeight * 0.18f * heightRatio
             drawRoundRect(
-                color = if (index == 1) palette.accent else palette.accentTertiary.copy(alpha = 0.55f),
-                topLeft = Offset(w * (0.62f + index * 0.11f), barBase - h * 0.16f * height),
-                size = Size(w * 0.07f, h * 0.16f * height),
+                color = if (index == 1) palette.accent else palette.accentTertiary.copy(alpha = 0.52f),
+                topLeft = Offset(
+                    cardLeft + cardWidth * (0.66f + index * 0.085f),
+                    barBase - barHeight,
+                ),
+                size = Size(cardWidth * 0.055f, barHeight),
                 cornerRadius = CornerRadius(2.dp.toPx()),
             )
         }
@@ -2191,7 +2532,7 @@ private fun goalLabel(goal: OnboardingGoal?): String = when (goal) {
     OnboardingGoal.BUILD_HABIT -> stringResource(Res.string.onboarding_goal_build_habit)
     OnboardingGoal.SLEEP_BETTER -> stringResource(Res.string.onboarding_goal_sleep_better)
     OnboardingGoal.REDUCE_SCROLLING -> stringResource(Res.string.onboarding_goal_reduce_scrolling)
-    null -> stringResource(Res.string.onboarding_goal_title)
+    null -> stringResource(Res.string.settings_goal_not_set)
 }
 
 @Composable
@@ -2516,12 +2857,23 @@ private fun SettingsAccountSection(
         if (state.authEnabled) {
             SettingsDivider()
             SettingsRow(
-                title = stringResource(Res.string.settings_log_out),
-                subtitle = stringResource(Res.string.settings_log_out_desc),
+                // A guest has no server session to end: this removes the
+                // local guest data (the dialog still offers account creation
+                // first), so label it as such instead of a plain "Log out"
+                // that contradicts the Sign in row right above it.
+                title = stringResource(
+                    if (state.isGuest) Res.string.settings_guest_delete_local
+                    else Res.string.settings_log_out,
+                ),
+                subtitle = stringResource(
+                    if (state.isGuest) Res.string.settings_guest_delete_local_desc
+                    else Res.string.settings_log_out_desc,
+                ),
                 onClick = onLogOutRequest,
                 leading = {
                     SettingsIconTile(
-                        icon = Icons.Outlined.Logout,
+                        icon = if (state.isGuest) Icons.Outlined.DeleteForever
+                        else Icons.Outlined.Logout,
                         tint = nudgeySemanticColors().coral,
                         container = palette.danger.copy(alpha = 0.16f),
                     )
@@ -2611,14 +2963,16 @@ private fun SettingsFocusExperienceSection(
         )
         if (appLimitsEnabled) {
             SettingsDivider()
+            // World gate framing only: the destination and its usage-access
+            // flow are unchanged.
             SettingsRow(
-                title = stringResource(Res.string.app_limits_title),
-                subtitle = stringResource(Res.string.app_limits_subtitle),
+                title = stringResource(Res.string.settings_app_limits_gate_title),
+                subtitle = stringResource(Res.string.settings_app_limits_gate_desc),
                 onClick = onAppLimitsClick,
                 modifier = Modifier.testTag("settings_app_limits"),
                 leading = {
                     SettingsIconTile(
-                        icon = Icons.Outlined.HourglassEmpty,
+                        icon = Icons.Outlined.Fence,
                         tint = nudgeySemanticColors().coral,
                         container = palette.accent.copy(alpha = 0.14f),
                     )
@@ -2710,50 +3064,77 @@ private fun SettingsPersonalizationSection(
     }
 }
 
+/**
+ * Live preview of the accessibility choices on the same card: the breathing
+ * leaf stills when motion is reduced, the sample line is set in the current
+ * font scale, and the motion state is spoken as text (and announced politely
+ * when it flips). No new settings machinery — it only reads [reduceMotion].
+ */
 @Composable
-private fun SettingsAccessibilitySection(
+private fun SettingsAccessibilityPreviewStrip(
     reduceMotion: Boolean,
-    hapticsEnabled: Boolean,
-    onReduceMotionChange: (Boolean) -> Unit,
-    onHapticsChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
-    SettingsRoom(
-        title = stringResource(Res.string.settings_accessibility),
-        icon = Icons.Outlined.AccessibilityNew,
-        tint = nudgeySemanticColors().teal,
-        container = palette.accent.copy(alpha = 0.14f),
-        tag = "settings_room_quiet",
-        index = 3,
-        status = {
-            SettingsBreathingLeaf(animate = !reduceMotion)
+    val motionLabel = stringResource(
+        if (reduceMotion) {
+            Res.string.settings_accessibility_preview_motion_reduced
+        } else {
+            Res.string.settings_accessibility_preview_motion_on
         },
+    )
+    val shape = RoundedCornerShape(NudgeyRadius.Medium)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        palette.glassTintTop.copy(alpha = 0.34f),
+                        palette.glassTintBottom.copy(alpha = 0.24f),
+                    ),
+                ),
+            )
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.30f), shape)
+            .padding(horizontal = NudgeySpacing.Medium, vertical = NudgeySpacing.Small),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        SettingsToggleRow(
-            title = stringResource(Res.string.settings_reduce_motion),
-            subtitle = stringResource(Res.string.settings_reduce_motion_desc),
-            checked = reduceMotion,
-            onCheckedChange = onReduceMotionChange,
-            modifier = Modifier.testTag("settings_reduce_motion"),
+        // Untagged: the room header leaf already owns settings_breathing_leaf.
+        SettingsBreathingLeaf(animate = !reduceMotion, tagged = false)
+        Column(modifier = Modifier.weight(1f).padding(start = NudgeySpacing.Medium)) {
+            Text(
+                text = stringResource(Res.string.profile_tagline),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textHigh,
+            )
+            Text(
+                text = motionLabel,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textMid,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsAccessibilitySection(
+    onClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    GlassSection(modifier = Modifier.testTag("settings_room_quiet")) {
+        SettingsRow(
+            title = stringResource(Res.string.settings_accessibility),
+            subtitle = stringResource(Res.string.settings_accessibility_subtitle),
+            onClick = onClick,
+            modifier = Modifier.testTag("settings_accessibility"),
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.AccessibilityNew,
                     tint = nudgeySemanticColors().teal,
-                    container = palette.accent.copy(alpha = 0.14f),
-                )
-            },
-        )
-        SettingsDivider()
-        SettingsToggleRow(
-            title = stringResource(Res.string.settings_haptics),
-            subtitle = stringResource(Res.string.settings_haptics_desc),
-            checked = hapticsEnabled,
-            onCheckedChange = onHapticsChange,
-            modifier = Modifier.testTag("settings_haptics"),
-            leading = {
-                SettingsIconTile(
-                    icon = Icons.Outlined.TouchApp,
-                    tint = nudgeySemanticColors().gold,
                     container = palette.accent.copy(alpha = 0.14f),
                 )
             },
@@ -2763,6 +3144,28 @@ private fun SettingsAccessibilitySection(
 
 @Composable
 private fun SettingsDataPrivacySection(
+    onClick: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    GlassSection(modifier = Modifier.testTag("settings_room_roots")) {
+        SettingsRow(
+            title = stringResource(Res.string.settings_data_privacy),
+            subtitle = stringResource(Res.string.settings_privacy_subtitle),
+            onClick = onClick,
+            modifier = Modifier.testTag("settings_data_privacy"),
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.PrivacyTip,
+                    tint = nudgeySemanticColors().gold,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun SettingsDataPrivacyDialog(
     telemetryConsentGranted: Boolean,
     onTelemetryConsentChange: (Boolean) -> Unit,
     onExportData: () -> Unit,
@@ -2770,21 +3173,19 @@ private fun SettingsDataPrivacySection(
     onImportData: () -> Unit,
     onDeleteDataRequest: () -> Unit,
     onDeleteAccountRequest: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    SettingsRoom(
+    NudgeySettingsDialog(
         title = stringResource(Res.string.settings_data_privacy),
-        icon = Icons.Outlined.PrivacyTip,
-        tint = nudgeySemanticColors().gold,
-        container = palette.accent.copy(alpha = 0.14f),
-        tag = "settings_room_roots",
-        index = 4,
+        onDismiss = onDismiss,
     ) {
         SettingsToggleRow(
             title = stringResource(Res.string.settings_telemetry_consent),
             subtitle = stringResource(Res.string.settings_telemetry_consent_desc),
             checked = telemetryConsentGranted,
             onCheckedChange = onTelemetryConsentChange,
+            modifier = Modifier.testTag("settings_telemetry_consent"),
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.Info,
@@ -2797,7 +3198,11 @@ private fun SettingsDataPrivacySection(
         SettingsRow(
             title = stringResource(Res.string.settings_export_data),
             subtitle = stringResource(Res.string.settings_export_data_desc),
-            onClick = onExportData,
+            onClick = {
+                onDismiss()
+                onExportData()
+            },
+            modifier = Modifier.testTag("settings_export_data"),
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.FileDownload,
@@ -2808,9 +3213,47 @@ private fun SettingsDataPrivacySection(
         )
         SettingsDivider()
         SettingsRow(
+            title = stringResource(Res.string.settings_export_csv),
+            subtitle = stringResource(Res.string.settings_export_csv_desc),
+            onClick = {
+                onDismiss()
+                onExportCsv()
+            },
+            modifier = Modifier.testTag("settings_export_csv"),
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.Description,
+                    tint = nudgeySemanticColors().teal,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsRow(
+            title = stringResource(Res.string.settings_import_data),
+            subtitle = stringResource(Res.string.settings_import_data_desc),
+            onClick = {
+                onDismiss()
+                onImportData()
+            },
+            modifier = Modifier.testTag("settings_import_data"),
+            leading = {
+                SettingsIconTile(
+                    icon = Icons.Outlined.UploadFile,
+                    tint = nudgeySemanticColors().lime,
+                    container = palette.accent.copy(alpha = 0.14f),
+                )
+            },
+        )
+        SettingsDivider()
+        SettingsRow(
             title = stringResource(Res.string.settings_delete_data),
             subtitle = stringResource(Res.string.settings_delete_data_desc),
-            onClick = onDeleteDataRequest,
+            onClick = {
+                onDismiss()
+                onDeleteDataRequest()
+            },
+            modifier = Modifier.testTag("settings_delete_data"),
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.DeleteForever,
@@ -2823,7 +3266,11 @@ private fun SettingsDataPrivacySection(
         SettingsRow(
             title = stringResource(Res.string.settings_delete_account),
             subtitle = stringResource(Res.string.settings_delete_account_desc),
-            onClick = onDeleteAccountRequest,
+            onClick = {
+                onDismiss()
+                onDeleteAccountRequest()
+            },
+            modifier = Modifier.testTag("settings_delete_account"),
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.DeleteForever,
@@ -2843,7 +3290,6 @@ private fun SettingsAboutSection(
     onDeveloperClick: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val urlOpener = koinInject<UrlOpener>()
     SettingsRoom(
         title = stringResource(Res.string.settings_about_row),
         icon = Icons.Outlined.Info,
@@ -2873,45 +3319,6 @@ private fun SettingsAboutSection(
             leading = {
                 SettingsIconTile(
                     icon = Icons.Outlined.Info,
-                    tint = nudgeySemanticColors().blue,
-                    container = palette.accent.copy(alpha = 0.14f),
-                )
-            },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(Res.string.settings_terms_title),
-            subtitle = stringResource(Res.string.settings_terms_subtitle),
-            onClick = { urlOpener.open(AppLinks.TERMS) },
-            leading = {
-                SettingsIconTile(
-                    icon = Icons.Outlined.Description,
-                    tint = nudgeySemanticColors().green,
-                    container = palette.accent.copy(alpha = 0.14f),
-                )
-            },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(Res.string.settings_legal_privacy_title),
-            subtitle = stringResource(Res.string.settings_legal_privacy_subtitle),
-            onClick = { urlOpener.open(AppLinks.PRIVACY) },
-            leading = {
-                SettingsIconTile(
-                    icon = Icons.Outlined.PrivacyTip,
-                    tint = nudgeySemanticColors().teal,
-                    container = palette.accent.copy(alpha = 0.14f),
-                )
-            },
-        )
-        SettingsDivider()
-        SettingsRow(
-            title = stringResource(Res.string.settings_support_title),
-            subtitle = stringResource(Res.string.settings_support_subtitle),
-            onClick = { urlOpener.open(AppLinks.supportMailto()) },
-            leading = {
-                SettingsIconTile(
-                    icon = Icons.Outlined.MailOutline,
                     tint = nudgeySemanticColors().blue,
                     container = palette.accent.copy(alpha = 0.14f),
                 )

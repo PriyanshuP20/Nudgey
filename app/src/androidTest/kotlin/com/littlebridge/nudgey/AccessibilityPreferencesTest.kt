@@ -51,29 +51,39 @@ class AccessibilityPreferencesTest {
             .putBoolean(KEY_VALUE_PROPS_SEEN, true)
             .commit()
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        waitForTag("home_start_focus")
-
         val preferences = GlobalContext.get().get<MotionPreferences>()
         originalReduceMotion = preferences.reduceMotion.value
         originalHaptics = preferences.hapticsEnabled.value
-        val targetReduceMotion = !originalReduceMotion!!
+        // Ambient Compose animations keep the test clock busy; stabilize on
+        // reduced motion for the run and restore the original value at the end.
+        if (originalReduceMotion == false) {
+            preferences.setReduceMotion(true)
+        }
+        waitForTag("home_start_focus")
+        val targetReduceMotion = !(preferences.reduceMotion.value)
         val targetHaptics = !originalHaptics!!
 
         clickTag("nav_settings")
+        waitForTag("settings_accessibility")
+        clickTag("settings_accessibility")
         waitForTag("settings_reduce_motion")
-        clickTag("settings_reduce_motion")
-        composeRule.waitUntil(10_000) { preferences.reduceMotion.value == targetReduceMotion }
-        assertTrue(preferences.reduceMotion.value == targetReduceMotion)
 
+        // Toggle haptics both ways while motion stays reduced.
         clickTag("settings_haptics")
         composeRule.waitUntil(10_000) { preferences.hapticsEnabled.value == targetHaptics }
         assertTrue(preferences.hapticsEnabled.value == targetHaptics)
-
-        // Toggle both back and verify the controller follows.
-        clickTag("settings_reduce_motion")
-        composeRule.waitUntil(10_000) { preferences.reduceMotion.value == originalReduceMotion }
         clickTag("settings_haptics")
         composeRule.waitUntil(10_000) { preferences.hapticsEnabled.value == originalHaptics }
+        assertEquals(originalHaptics, preferences.hapticsEnabled.value)
+
+        // Reduce motion is the last UI toggle: once it turns off, Settings'
+        // ambient animations resume and waiting for Compose idle would hang.
+        clickTagWithoutIdleWait("settings_reduce_motion")
+        composeRule.waitUntil(10_000) { preferences.reduceMotion.value == targetReduceMotion }
+        assertTrue(preferences.reduceMotion.value == targetReduceMotion)
+        // Restore through the controller so the test leaves the app's original
+        // motion state (and stops ambient animations before teardown).
+        preferences.setReduceMotion(originalReduceMotion!!)
         assertEquals(originalReduceMotion, preferences.reduceMotion.value)
     }
 
@@ -81,6 +91,11 @@ class AccessibilityPreferencesTest {
         composeRule.onNodeWithTag(tag, useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
+    }
+
+    private fun clickTagWithoutIdleWait(tag: String) {
+        composeRule.onNodeWithTag(tag, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun waitForTag(tag: String, timeoutMillis: Long = 20_000) {

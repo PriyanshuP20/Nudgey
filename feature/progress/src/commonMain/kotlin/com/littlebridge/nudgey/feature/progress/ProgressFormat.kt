@@ -151,6 +151,32 @@ internal fun progressPercent(value: Int): String =
 internal fun progressFraction(current: Int, target: Int): String =
     stringResource(Res.string.progress_goal_fraction, current, target)
 
+/** What the streak-insights active-days tile shows for its value. */
+internal enum class ActiveDaysTileValue {
+    /** Intense mode: the numeric active/range fraction, unchanged. */
+    FRACTION,
+
+    /** Calm mode with activity: an affirmative non-numeric value. */
+    CALM_PRESENT,
+
+    /** Calm mode without activity: the empty ("Not yet") value. */
+    EMPTY,
+}
+
+/**
+ * Pure active-days tile decision. Intense mode always shows the fraction;
+ * in Calm mode the tile is affirmative only when there were active days,
+ * so "Not yet" is shown solely when [activeDays] is zero.
+ */
+internal fun activeDaysTileValue(
+    showStreakNumbers: Boolean,
+    activeDays: Int,
+): ActiveDaysTileValue = when {
+    showStreakNumbers -> ActiveDaysTileValue.FRACTION
+    activeDays > 0 -> ActiveDaysTileValue.CALM_PRESENT
+    else -> ActiveDaysTileValue.EMPTY
+}
+
 @Composable
 internal fun progressChangeText(change: MetricChange): String? {
     val percent = change.percent
@@ -278,6 +304,37 @@ internal fun progressTreeStageLabelRes(
         ProgressTreeStage.BLOOMING -> Res.string.progress_tree_stage_blooming
         ProgressTreeStage.ROOTED -> Res.string.progress_tree_stage_rooted
     }
+}
+
+/**
+ * Text twin for a growth moment, e.g. "Seedling → Growing · 2 of 3 sessions".
+ * [previousStageOrdinal] is the true predecessor (the last celebrated
+ * stage), so a multi-stage jump announces its real span; with no true
+ * predecessor — including the first stage — it announces the current
+ * label alone. Session counts follow the weekly frame:
+ * [sessionsThisWeek] is clamped into 0..[weeklyTarget].
+ */
+@Composable
+internal fun growthAnnouncement(
+    stageOrdinal: Int,
+    previousStageOrdinal: Int? = null,
+    sessionsThisWeek: Int,
+    weeklyTarget: Int,
+): String {
+    val verb = growthAnnouncementVerb(stageOrdinal)
+    val current = ProgressTreeStage.entries[verb.stageOrdinal]
+    val previous = growthAnnouncementPreviousStageOrdinal(
+        previousStageOrdinal,
+        verb.stageOrdinal,
+    )?.let { ProgressTreeStage.entries[it] }
+    val transition = if (previous == null) {
+        progressTreeStageLabel(current)
+    } else {
+        "${progressTreeStageLabel(previous)} → ${progressTreeStageLabel(current)}"
+    }
+    val target = weeklyTarget.coerceAtLeast(0)
+    val sessions = sessionsThisWeek.coerceIn(0, target)
+    return stringResource(Res.string.progress_growth_announcement, transition, sessions, target)
 }
 
 @Composable

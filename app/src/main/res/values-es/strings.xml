@@ -13,6 +13,10 @@
         <item quantity="other">%1$d días de racha</item>
     </plurals>
     <string name="widget_start">Empezar enfoque</string>
+    <string name="widget_grove_seed">Semilla</string>
+    <string name="widget_grove_sprout">Brote</string>
+    <string name="widget_grove_young">Joven</string>
+    <string name="widget_grove_mature">Maduro</string>
     <string name="notification_digest_title">Tu resumen de Nudgey</string>
     <string name="notification_digest_body">%1$d actualizaciones pendientes (%2$s)</string>
     <string name="app_gate_monitor_title">Los límites están activos</string>
