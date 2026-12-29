@@ -37,7 +37,7 @@ FLAVOURS: dict[str, dict[str, Any]] = {
         "package_name": "com.littlebridge.nudgey",
         "app_slug": "nudgey",
         "publishing": {
-            "track_variable": "GOOGLE_PLAY_CLOSED_TRACK",
+            "track_variable": "GOOGLE_PLAY_TRACK",
         },
         "variants": {
             ("release", "signed"): {"artifact_type": "aab", "gradle_task": "bundleRelease"},
@@ -172,7 +172,7 @@ def parse_tag(
         and build_type == "release"
         and signing == "signed"
         and artifact_type == "aab"
-        and config["publishing"]["track_variable"] == "GOOGLE_PLAY_CLOSED_TRACK"
+        and config["publishing"]["track_variable"] == "GOOGLE_PLAY_TRACK"
     )
     if previous_version_code is not None:
         previous = validate_version_code(previous_version_code)

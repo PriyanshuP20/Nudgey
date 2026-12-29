@@ -494,16 +494,16 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publish to Google Play Closed Testing
+    name: Publish to Google Play Internal Testing
     needs: [validate, verify]
     if: needs.validate.outputs.publish_eligible == 'true' && needs.verify.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    environment: google-play-closed-testing
+    environment: google-play-internal-testing
     permissions:
       contents: read
     concurrency:
-      group: google-play-${{ needs.validate.outputs.package_name }}-${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+      group: google-play-${{ needs.validate.outputs.package_name }}-${{ vars.GOOGLE_PLAY_TRACK }}
       cancel-in-progress: false
     outputs:
       publication_status: ${{ steps.result.outputs.publication_status }}
@@ -547,7 +547,7 @@ jobs:
         env:
           PACKAGE_NAME: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
           EXPECTED_PACKAGE: ${{ needs.validate.outputs.package_name }}
-          TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          TRACK: ${{ vars.GOOGLE_PLAY_TRACK }}
           SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           set -euo pipefail
@@ -576,7 +576,7 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
           PACKAGE_NAME: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
-          TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          TRACK: ${{ vars.GOOGLE_PLAY_TRACK }}
           VERSION_CODE: ${{ needs.validate.outputs.version_code }}
         run: |
           set -euo pipefail
@@ -594,14 +594,14 @@ jobs:
               raise SystemExit("Google Play preflight did not produce eligible=true")
           PY
 
-      - name: Upload AAB to Closed Testing
+      - name: Upload AAB to Internal Testing
         id: publish
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJson: ${{ steps.auth.outputs.credentials_file_path }}
           packageName: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
           releaseFiles: dist/${{ needs.validate.outputs.artifact_filename }}
-          tracks: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          tracks: ${{ vars.GOOGLE_PLAY_TRACK }}
           status: completed
           mappingFile: ${{ hashFiles('dist/mapping.txt') != '' && 'dist/mapping.txt' || '' }}
           debugSymbols: ${{ hashFiles('dist/native-debug-symbols.zip') != '' && 'dist/native-debug-symbols.zip' || '' }}
@@ -610,7 +610,7 @@ jobs:
       - name: Record publication result
         id: result
         env:
-          TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          TRACK: ${{ vars.GOOGLE_PLAY_TRACK }}
         run: |
           {
             echo "publication_status=submitted"
@@ -621,7 +621,7 @@ jobs:
         if: always()
         env:
           PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
-          TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          TRACK: ${{ vars.GOOGLE_PLAY_TRACK }}
           PACKAGE_NAME: ${{ vars.GOOGLE_PLAY_PACKAGE_NAME }}
           VERSION_CODE: ${{ needs.validate.outputs.version_code }}
         run: |
@@ -679,7 +679,7 @@ jobs:
           ARTIFACT_SHA256: ${{ needs.verify.outputs.sha256 }}
           ARTIFACT_CERT: ${{ needs.verify.outputs.cert_sha256 }}
           PUBLISH_ELIGIBLE: ${{ needs.validate.outputs.publish_eligible }}
-          TRACK: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}
+          TRACK: ${{ vars.GOOGLE_PLAY_TRACK }}
           PUBLICATION_STATUS: ${{ needs.publish.outputs.publication_status }}
           VALIDATE_RESULT: ${{ needs.validate.result }}
           BUILD_RESULT: ${{ needs.build.result }}
@@ -717,7 +717,7 @@ jobs:
           elif publish_eligible != "true":
               publication = "SKIPPED — not eligible"
           elif publish_result == "success":
-              publication = "SUBMITTED to Closed Testing; review/tester availability NOT verified"
+              publication = "SUBMITTED to Internal Testing; review/tester availability NOT verified"
           elif publish_result == "skipped":
               if verify_result == "success":
                   publication = "SKIPPED — publication not requested"
@@ -765,7 +765,7 @@ jobs:
               f"| Artifact upload | {upload_status} |",
               f"| Play eligible | {publish_eligible} |",
               f"| Play publication | {publication} |",
-              f"| Closed Testing track | `{env('TRACK')}` |",
+              f"| Internal testing track | `{env('TRACK')}` |",
               f"| Remaining failures/warnings | {warning_text} |",
               f"| Download | {download} |",
               "",

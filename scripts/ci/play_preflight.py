@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only Google Play preflight for the Closed Testing publication job.
+"""Read-only Google Play preflight for the Internal Testing publication job.
 
 Creates a temporary Play edit, reads tracks/releases, verifies the configured
 track exists, rejects duplicate/older version codes, and always deletes the edit.
@@ -20,7 +20,7 @@ import urllib.request
 from typing import Any
 
 DEFAULT_BASE_URL = "https://androidpublisher.googleapis.com/androidpublisher/v3"
-FORBIDDEN_TRACKS = {"production", "beta", "internal", "open", "open-testing"}
+INTERNAL_TRACK = "internal"
 TRACK_RE = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
 PACKAGE_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$")
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
@@ -60,10 +60,11 @@ def validate_destination(package: str, track: str, version_code: int) -> None:
     if not isinstance(package, str) or not PACKAGE_RE.fullmatch(package):
         raise PreflightError(f"Invalid Google Play package name: {package!r}")
     if not isinstance(track, str) or not TRACK_RE.fullmatch(track):
-        raise PreflightError(f"Invalid Closed Testing track identifier: {track!r}")
-    if track in FORBIDDEN_TRACKS:
+        raise PreflightError(f"Invalid Google Play track identifier: {track!r}")
+    if track != INTERNAL_TRACK:
         raise PreflightError(
-            f"Track {track!r} is not Closed Testing; refusing to publish to it"
+            f"Track {track!r} is not the internal testing track "
+            f"({INTERNAL_TRACK!r}); refusing to publish to it"
         )
     if not isinstance(version_code, int) or version_code <= 0:
         raise PreflightError(f"Invalid version code: {version_code!r}")

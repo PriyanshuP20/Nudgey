@@ -101,13 +101,13 @@ class WorkflowContractTest(unittest.TestCase):
         publish = block("  publish:", "  summary:")
         self.assertIn("name: ${{ needs.validate.outputs.artifact_name }}", publish)
 
-    def test_publish_is_fail_closed_and_closed_testing_only(self):
+    def test_publish_is_fail_closed_and_internal_testing_only(self):
         publish = block("  publish:", "  summary:")
-        self.assertIn("environment: google-play-closed-testing", publish)
+        self.assertIn("environment: google-play-internal-testing", publish)
         self.assertIn("needs.validate.outputs.publish_eligible == 'true'", publish)
         self.assertIn("needs.verify.result == 'success'", publish)
         self.assertIn("cancel-in-progress: false", publish)
-        self.assertIn("tracks: ${{ vars.GOOGLE_PLAY_CLOSED_TRACK }}", publish)
+        self.assertIn("tracks: ${{ vars.GOOGLE_PLAY_TRACK }}", publish)
         self.assertIn("status: completed", publish)
         self.assertNotIn("tracks: production", publish)
         self.assertNotIn("track: production", publish)
@@ -127,11 +127,11 @@ class WorkflowContractTest(unittest.TestCase):
         publish = block("  publish:", "  summary:")
         preflight = block(
             "      - name: Preflight Play destination and version code",
-            "      - name: Upload AAB to Closed Testing",
+            "      - name: Upload AAB to Internal Testing",
         )
         self.assertLess(
             publish.index("Preflight Play destination"),
-            publish.index("Upload AAB to Closed Testing"),
+            publish.index("Upload AAB to Internal Testing"),
         )
         self.assertIn("shell: bash", preflight)
         self.assertIn("set -euo pipefail", preflight)
