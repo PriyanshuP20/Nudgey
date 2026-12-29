@@ -104,19 +104,19 @@ class Server:
 
 TRACKS = {
     "tracks": [
-        {"track": "alpha", "releases": [{"versionCodes": ["1000500"]}]},
-        {"track": "custom-closed", "releases": [{"versionCodes": ["1000000"]}]},
+        {"track": "internal", "releases": [{"versionCodes": ["1000500"]}]},
+        {"track": "alpha", "releases": [{"versionCodes": ["1000000"]}]},
     ]
 }
 
 
 class PreflightTest(unittest.TestCase):
-    def test_allowed_closed_track_with_lower_max(self):
+    def test_allowed_internal_track_with_lower_max(self):
         with Server() as server:
             server.httpd.tracks = TRACKS
             result = preflight.preflight(
                 "com.littlebridge.nudgey",
-                "custom-closed",
+                "internal",
                 1_001_000,
                 "test-token",
                 base_url=server.url,
@@ -140,11 +140,15 @@ class PreflightTest(unittest.TestCase):
 
     def test_missing_track_fails_and_deletes_edit(self):
         with Server() as server:
-            server.httpd.tracks = TRACKS
+            server.httpd.tracks = {
+                "tracks": [
+                    {"track": "alpha", "releases": [{"versionCodes": ["1000500"]}]}
+                ]
+            }
             with self.assertRaisesRegex(preflight.PreflightError, "not present"):
                 preflight.preflight(
                     "com.littlebridge.nudgey",
-                    "missing",
+                    "internal",
                     1_001_000,
                     "test-token",
                     base_url=server.url,
@@ -160,7 +164,7 @@ class PreflightTest(unittest.TestCase):
             with self.assertRaisesRegex(preflight.PreflightError, "not greater"):
                 preflight.preflight(
                     "com.littlebridge.nudgey",
-                    "alpha",
+                    "internal",
                     1_000_500,
                     "test-token",
                     base_url=server.url,
@@ -172,10 +176,17 @@ class PreflightTest(unittest.TestCase):
             )
 
     def test_forbidden_tracks_fail_without_network(self):
-        for track in ("production", "beta", "internal", "open", "open-testing"):
+        for track in (
+            "production",
+            "beta",
+            "alpha",
+            "custom-closed",
+            "open",
+            "open-testing",
+        ):
             with self.subTest(track=track):
                 with self.assertRaisesRegex(
-                    preflight.PreflightError, "not Closed Testing"
+                    preflight.PreflightError, "not the internal testing track"
                 ):
                     preflight.preflight(
                         "com.littlebridge.nudgey",
@@ -190,7 +201,7 @@ class PreflightTest(unittest.TestCase):
         with self.assertRaises(preflight.PreflightError):
             preflight.preflight(
                 "com.littlebridge.nudgey",
-                "Closed Testing!",
+                "Internal Testing!",
                 1_001_000,
                 "test-token",
                 retry_delay=0,
@@ -201,7 +212,7 @@ class PreflightTest(unittest.TestCase):
             with self.assertRaisesRegex(preflight.PreflightError, "HTTP 401") as caught:
                 preflight.preflight(
                     "com.littlebridge.nudgey",
-                    "alpha",
+                    "internal",
                     1_001_000,
                     "wrong-token",
                     base_url=server.url,
@@ -216,7 +227,7 @@ class PreflightTest(unittest.TestCase):
             server.httpd.get_statuses = [429, 429, 200]
             result = preflight.preflight(
                 "com.littlebridge.nudgey",
-                "alpha",
+                "internal",
                 1_001_000,
                 "test-token",
                 base_url=server.url,
@@ -236,7 +247,7 @@ class PreflightTest(unittest.TestCase):
             with self.assertRaisesRegex(preflight.PreflightError, "HTTP 429"):
                 preflight.preflight(
                     "com.littlebridge.nudgey",
-                    "alpha",
+                    "internal",
                     1_001_000,
                     "test-token",
                     base_url=server.url,
@@ -255,7 +266,7 @@ class PreflightTest(unittest.TestCase):
             with self.assertRaisesRegex(preflight.PreflightError, "HTTP 404"):
                 preflight.preflight(
                     "com.littlebridge.nudgey",
-                    "alpha",
+                    "internal",
                     1_001_000,
                     "test-token",
                     base_url=server.url,
@@ -273,7 +284,7 @@ class PreflightTest(unittest.TestCase):
             with self.assertRaisesRegex(preflight.PreflightError, "HTTP 500"):
                 preflight.preflight(
                     "com.littlebridge.nudgey",
-                    "alpha",
+                    "internal",
                     1_001_000,
                     "test-token",
                     base_url=server.url,
@@ -287,12 +298,16 @@ class PreflightTest(unittest.TestCase):
 
     def test_cleanup_failure_preserves_original_error(self):
         with Server() as server:
-            server.httpd.tracks = TRACKS
+            server.httpd.tracks = {
+                "tracks": [
+                    {"track": "alpha", "releases": [{"versionCodes": ["1000500"]}]}
+                ]
+            }
             server.httpd.delete_status = 500
             with self.assertRaisesRegex(preflight.PreflightError, "not present"):
                 preflight.preflight(
                     "com.littlebridge.nudgey",
-                    "missing",
+                    "internal",
                     1_001_000,
                     "test-token",
                     base_url=server.url,
@@ -303,12 +318,12 @@ class PreflightTest(unittest.TestCase):
     def test_invalid_version_codes_from_play_fail_closed(self):
         with Server() as server:
             server.httpd.tracks = {
-                "tracks": [{"track": "alpha", "releases": [{"versionCodes": ["abc"]}]}]
+                "tracks": [{"track": "internal", "releases": [{"versionCodes": ["abc"]}]}]
             }
             with self.assertRaisesRegex(preflight.PreflightError, "invalid version code"):
                 preflight.preflight(
                     "com.littlebridge.nudgey",
-                    "alpha",
+                    "internal",
                     1_001_000,
                     "test-token",
                     base_url=server.url,
@@ -320,7 +335,7 @@ class PreflightTest(unittest.TestCase):
         with self.assertRaisesRegex(preflight.PreflightError, "base URL"):
             preflight.preflight(
                 "com.littlebridge.nudgey",
-                "alpha",
+                "internal",
                 1_001_000,
                 "test-token",
                 base_url="http://example.com/androidpublisher/v3",
@@ -329,7 +344,7 @@ class PreflightTest(unittest.TestCase):
 
     def test_invalid_package_fails(self):
         with self.assertRaises(preflight.PreflightError):
-            preflight.preflight("", "alpha", 1_001_000, "test-token")
+            preflight.preflight("", "internal", 1_001_000, "test-token")
 
 
 class AccessTokenResolutionTest(unittest.TestCase):

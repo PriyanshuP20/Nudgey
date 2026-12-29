@@ -1,6 +1,6 @@
 # Android Tag-Based Distribution
 
-**Status:** Implemented and locally verified for build/sign/verify; Google Play publication remains unverified until the credentials, app and Closed Testing track exist.
+**Status:** Implemented and locally verified for build/sign/verify; Google Play publication remains unverified until the credentials, app and Internal Testing track exist.
 
 ## Architecture
 
@@ -13,7 +13,7 @@ prod-* tag
 validate ──► build ──► verify ──► upload final artifact
    │                     │
    │                     └──► publish (only prod-release-signed)
-   │                                └──► Google Play Closed Testing
+   │                                └──► Google Play Internal Testing
    └──► summary (always)
 ```
 
@@ -22,7 +22,7 @@ Jobs:
 1. **validate** — runs routing/verification/preflight tests and the shell wrapper test, checks artifact retention, parses the tag, verifies the tagged commit is on an approved branch, and emits job outputs. Malformed tags fail before any build starts.
 2. **build** — validates Firebase/signing inputs, runs unit tests + lint, builds one variant, collects exactly one artifact, uploads a short-lived temporary artifact.
 3. **verify** — downloads the temporary artifact, verifies type, package, version, debuggable state, signature and certificate; generates checksums/metadata; uploads the final artifact.
-4. **publish** — environment-gated; runs only for `prod-release-signed`; performs a read-only Play preflight and uploads the AAB to the configured Closed Testing track.
+4. **publish** — environment-gated; runs only for `prod-release-signed`; performs a read-only Play preflight and uploads the AAB to Google Play's Internal Testing track (`internal`).
 5. **summary** — always runs and distinguishes build, upload, skipped, failed and submitted states.
 
 `prod` is a distribution label over the existing Gradle variants. No Gradle product flavour is created.
@@ -37,7 +37,7 @@ Strict semver, no leading zeros, lowercase components, no extra segments.
 
 Supported matrix:
 
-| Flavour | Build type | Signing | Artifact | Gradle task | GitHub artifact | Play Closed Testing |
+| Flavour | Build type | Signing | Artifact | Gradle task | GitHub artifact | Play Internal Testing |
 |---|---|---|---|---|---|---|
 | `prod` | `release` | `signed` | AAB | `:app:bundleRelease` | Yes | **Yes** |
 | `prod` | `release` | `unsigned` | APK | `:app:assembleRelease` | Yes | No |
@@ -104,7 +104,7 @@ Store credentials as environment secrets on the environments named below. Reposi
 | `NUDGEY_RELEASE_STORE_PASSWORD` | `android-signing` / build | Keystore password |
 | `NUDGEY_RELEASE_KEY_ALIAS` | `android-signing` / build | Upload key alias |
 | `NUDGEY_RELEASE_KEY_PASSWORD` | `android-signing` / build | Upload key password |
-| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | `google-play-closed-testing` / publish | Play Developer API service-account JSON |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | `google-play-internal-testing` / publish | Play Developer API service-account JSON |
 | `GOOGLE_SERVICES_JSON` | `android-signing` and `artifact-builds` (or repository-level) / build | Real Firebase Android config for distribution artifacts |
 
 The existing Gradle release-signing env names are reused:
@@ -127,7 +127,7 @@ The debug keystore is public. A `prod-debug-signed` APK is debuggable and anyone
 | Variable | Example | Notes |
 |---|---|---|
 | `GOOGLE_PLAY_PACKAGE_NAME` | `com.littlebridge.nudgey` | Must match the artifact and Play app |
-| `GOOGLE_PLAY_CLOSED_TRACK` | `alpha` or a custom closed track | Exact Play track ID; `production`, `beta`, `internal`, `open` and `open-testing` are rejected |
+| `GOOGLE_PLAY_TRACK` | `internal` | Must be `internal` (Play Internal testing). Any other track — `production`, `beta`/`open`, or a closed-testing track such as `alpha` — is rejected |
 | `ANDROID_UPLOAD_CERT_SHA256` | uppercase SHA-256 of the upload certificate | Required for `prod-release-signed` |
 | `ANDROID_ARTIFACT_RETENTION_DAYS` | `30` | Defaults to 30 if unset |
 
@@ -138,7 +138,7 @@ The upload certificate fingerprint is public, not a secret.
 If your plan supports protected environments, create:
 
 - `android-signing` — required reviewers / tag restrictions; holds the `NUDGEY_RELEASE_*` secrets. Only signed release builds use it.
-- `google-play-closed-testing` — required reviewers; holds `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`. Only the publish job uses it.
+- `google-play-internal-testing` — required reviewers; holds `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`. Only the publish job uses it.
 - `artifact-builds` — used by unsigned and debug-signed builds. No signing or Play secrets.
 
 Restrict deployments in each environment to tags matching `prod-*` and the appropriate maintainers.
@@ -178,21 +178,21 @@ keytool -list -keystore "$HOME/keystores/nudgey-upload.jks" \
 2. Create a service account and JSON key. Do not grant broad project roles.
 3. In Play Console → **Users and permissions**, invite the service account.
 4. Grant only the app-level permission **Release to testing tracks** for `com.littlebridge.nudgey`. Do not grant production release permissions.
-5. Store the raw JSON in `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` on the `google-play-closed-testing` environment.
-6. Confirm the app already exists in Play Console and the exact Closed Testing track is active. The workflow never creates or promotes a production track.
+5. Store the raw JSON in `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` on the `google-play-internal-testing` environment.
+6. Confirm the app already exists in Play Console and the Internal testing track (`internal`) is active. The workflow never creates or promotes a production track.
 
 The publish job obtains a short-lived OAuth token from the service-account JSON for the read-only preflight, then hands the temporary credentials file created by the official auth action to the pinned Play upload action. It also checks that `GOOGLE_PLAY_PACKAGE_NAME` exactly matches the verified artifact package. The preflight creates a temporary Play edit, reads tracks/releases, verifies the track and current maximum version code, and deletes the edit. It never commits an edit.
 
-## Closed Testing track
+## Internal testing track
 
-Set `GOOGLE_PLAY_CLOSED_TRACK` to the exact track ID from Play Console. Examples are `alpha` and custom closed tracks; names are not assumed. The following are rejected even if someone configures them:
+The workflow publishes only to Google Play's built-in **Internal testing** track (`internal`). Set the repository variable `GOOGLE_PLAY_TRACK` to `internal`; it is not inferred and there is no fallback. The preflight rejects any other value before calling the Play API:
 
 - `production`
 - `beta` (Open Testing)
-- `internal`
 - `open` / `open-testing`
+- closed-testing tracks such as `alpha` or a custom track ID
 
-There is no fallback. If the track is missing, the preflight fails before upload. The release uses `status: completed`; Google Play review may still be required. The workflow reports **submitted**, not tester-available. Confirm tester availability in Play Console.
+If the `internal` track is missing from the Play response, the preflight fails before upload. The release uses `status: completed`; the workflow reports **submitted**, not tester-available. Confirm tester availability in Play Console.
 
 ## Local build commands
 
@@ -302,7 +302,7 @@ Do not use `apksigner` on an AAB. The verifier compares the AAB certificate fing
 Use only after the commit is reviewed, the version is not already published, and the release branch/version policy is satisfied.
 
 ```bash
-# Signed release AAB + Closed Testing publication
+# Signed release AAB + Internal Testing publication
 git tag prod-release-signed-v1.1.0
 git push origin prod-release-signed-v1.1.0
 
@@ -371,7 +371,7 @@ Add a `staging` entry to `scripts/ci/android_distribution.py` only when a stagin
 | Version code not greater than Play maximum | The upload is duplicate or lower than Play's highest accepted code; preflight refuses it. Inspect the Play track before retrying. |
 | `minor`/`patch` above 999 | Use a version within the supported range (`0..999`); see Version management |
 | Tag not on an approved branch | Move the tag to `main`, `development` or the matching `release/X.Y.Z` branch |
-| Track not present | Fix `GOOGLE_PLAY_CLOSED_TRACK`; no fallback |
+| Track not present | Fix `GOOGLE_PLAY_TRACK` (must be `internal`); no fallback |
 | `GOOGLE_SERVICES_JSON` missing | Add it to `android-signing` and `artifact-builds`, or as a repository secret |
 | Missing signing secret | Add the `NUDGEY_RELEASE_*` environment secrets |
 | Invalid artifact retention | Set `ANDROID_ARTIFACT_RETENTION_DAYS` to a positive integer |
@@ -394,13 +394,13 @@ Add a `staging` entry to `scripts/ci/android_distribution.py` only when a stagin
 - The keystore is decoded only after unit tests/lint, into `$RUNNER_TEMP` with `umask 077`, and its passwords are supplied only to the Gradle build step (not exported to later steps). It is deleted in an `always()` cleanup step.
 - `app/google-services.json` is written for the build and removed in cleanup; it is never uploaded.
 - All third-party actions are pinned to commit SHAs and jobs use `ubuntu-24.04` with explicit timeouts.
-- `GOOGLE_PLAY_PACKAGE_NAME`, `GOOGLE_PLAY_CLOSED_TRACK` and `ANDROID_UPLOAD_CERT_SHA256` are repository variables, not secrets. They are maintainer-controlled security inputs: restrict repository admin/variable access and tag creation. The package is also compared with the verified artifact, and the track is deny-listed by the preflight.
+- `GOOGLE_PLAY_PACKAGE_NAME`, `GOOGLE_PLAY_TRACK` and `ANDROID_UPLOAD_CERT_SHA256` are repository variables, not secrets. They are maintainer-controlled security inputs: restrict repository admin/variable access and tag creation. The package is also compared with the verified artifact, and the preflight accepts only the `internal` track.
 - The tag is validated by Python and passed through environment variables; it is never interpolated directly into shell commands.
 - The Play preflight runs with `bash`/`pipefail`, asserts `eligible: true`, and must succeed before the upload step.
 - The publish job re-checks the downloaded artifact's SHA-256 and `metadata.json` before uploading it.
 - Release builds use `--no-build-cache` so a cached task output cannot substitute for a rebuild of the tagged commit.
-- Use repository tag rulesets to restrict who can create/push `prod-*` tags, and environment protection rules for `android-signing`/`google-play-closed-testing`.
-- Do not add production/internal/open track publishing to this workflow.
+- Use repository tag rulesets to restrict who can create/push `prod-*` tags, and environment protection rules for `android-signing`/`google-play-internal-testing`.
+- Do not add production, open-testing or closed-testing track publishing to this workflow; only `internal` is accepted.
 - Do not push release tags or perform a real Play publication during development verification.
 
 ## Known plan limitation
@@ -426,5 +426,5 @@ Not verified (requires manual setup/credentials):
 
 - Real Google Play service-account access, app/track configuration, review, and tester availability.
 - Real production upload keystore in GitHub secrets.
-- A real `prod-*` tag run and Play Closed Testing submission.
+- A real `prod-*` tag run and Play internal testing submission.
 - Full connected-device regression on the distribution artifact.
