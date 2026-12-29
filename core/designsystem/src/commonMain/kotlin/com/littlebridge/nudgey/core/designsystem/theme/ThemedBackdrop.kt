@@ -33,6 +33,11 @@ fun themedBackdrop(slot: BackdropSlot, artwork: Painter): ThemedBackdrop {
     return when (theme.id) {
         ThemeId.FOREST -> ThemedBackdrop.Artwork(artwork)
         ThemeId.OCEAN -> ThemedBackdrop.Artwork(rememberOceanBackdrop(slot))
-        ThemeId.OCEAN_LIGHT, ThemeId.LIGHT, ThemeId.DARK, ThemeId.DARK_PLAIN -> ThemedBackdrop.Gradient(theme.palette.backdropGradient)
+        ThemeId.FIRE,
+        ThemeId.OCEAN_LIGHT,
+        ThemeId.LIGHT,
+        ThemeId.DARK,
+        ThemeId.DARK_PLAIN,
+        -> ThemedBackdrop.Gradient(theme.palette.backdropGradient)
     }
 }

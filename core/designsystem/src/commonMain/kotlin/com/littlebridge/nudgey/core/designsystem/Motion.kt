@@ -128,6 +128,7 @@ object NudgeyMotion {
         const val LongLoop = 12_000
         const val HomeFocus = 10_000
         const val Drift = 16_000
+        const val Embers = 18_000
         const val SlowDrift = 24_000
         const val MaxDrift = 26_000
     }

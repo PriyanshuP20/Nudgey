@@ -13,12 +13,14 @@ import com.littlebridge.nudgey.R
 import com.littlebridge.nudgey.core.notification.NotificationKind
 import com.littlebridge.nudgey.core.notification.NotificationService
 import com.littlebridge.nudgey.focus.notification.currentNotificationAccent
+import com.littlebridge.nudgey.focus.notification.currentNotificationIsFire
 import com.littlebridge.nudgey.focus.notification.currentNotificationIsOcean
 
 /**
  * General (FCM / reminder) notification surface. Ocean themes get the ocean
- * small icon, aqua accent, and a living-reef big picture instead of the
- * forest/default system chrome.
+ * small icon, aqua accent, and a living-reef big picture; Ember/Fire themes get
+ * the flame mark and a molten big picture. Forest and the neutral themes keep
+ * the default system chrome.
  */
 class ThemedNotificationService(
     private val context: Context,
@@ -51,14 +53,19 @@ class ThemedNotificationService(
         if (!areNotificationsEnabled()) return
 
         val ocean = currentNotificationIsOcean(context)
+        val fire = currentNotificationIsFire(context)
         val smallIcon = when (kind) {
             // The status bar masks small icons to a silhouette, so use the app's
-            // leaf mark rather than the old hourglass.
-            NotificationKind.APP_LIMITS -> R.drawable.ic_notification_leaf
-            NotificationKind.GENERAL -> if (ocean) {
-                R.drawable.ocean_ic_focus_notification
+            // leaf mark rather than the old hourglass. Fire uses its flame mark.
+            NotificationKind.APP_LIMITS -> if (fire) {
+                R.drawable.fire_ic_focus_notification
             } else {
-                R.drawable.ic_focus_notification
+                R.drawable.ic_notification_leaf
+            }
+            NotificationKind.GENERAL -> when {
+                fire -> R.drawable.fire_ic_focus_notification
+                ocean -> R.drawable.ocean_ic_focus_notification
+                else -> R.drawable.ic_focus_notification
             }
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -81,8 +88,14 @@ class ThemedNotificationService(
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
 
-        if (ocean) {
-            val art = BitmapFactory.decodeResource(context.resources, R.drawable.ocean_notif_art_active)
+        // Fire only enriches GENERAL pushes; APP_LIMITS keeps its launcher mark.
+        val bigPicture = when {
+            fire && kind == NotificationKind.GENERAL -> R.drawable.fire_notif_art_active
+            ocean -> R.drawable.ocean_notif_art_active
+            else -> null
+        }
+        if (bigPicture != null) {
+            val art = BitmapFactory.decodeResource(context.resources, bigPicture)
             if (art != null) {
                 builder
                     .setLargeIcon(art)

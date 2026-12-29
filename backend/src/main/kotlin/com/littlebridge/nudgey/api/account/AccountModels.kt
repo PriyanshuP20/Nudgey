@@ -27,7 +27,7 @@ data class Preferences(
     val autoStartScheduledSession: Boolean = false,
     val schedule: String = "OFF",
     val endSessionOnAppExit: Boolean = false,
-    val dailyGoalSessions: Int = 4,
+    val dailyGoalSessions: Int = 1,
 ) {
     fun validate() {
         if (defaultDurationMinutes !in 1..180) badRequest("defaultDurationMinutes is out of bounds")
@@ -68,7 +68,7 @@ data class Preferences(
             autoStartScheduledSession = obj.bool("autoStartScheduledSession", false),
             schedule = obj.string("schedule", "OFF"),
             endSessionOnAppExit = obj.bool("endSessionOnAppExit", false),
-            dailyGoalSessions = obj.int("dailyGoalSessions", 4),
+            dailyGoalSessions = obj.int("dailyGoalSessions", 1),
         ).also { it.validate() }
     }
 }

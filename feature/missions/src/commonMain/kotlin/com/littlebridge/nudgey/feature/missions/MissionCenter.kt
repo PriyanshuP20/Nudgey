@@ -2,13 +2,17 @@ package com.littlebridge.nudgey.feature.missions
 
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
+import com.littlebridge.nudgey.core.domain.focus.FocusPlanProvider
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.mission.MissionStore
 import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.featureflags.FeatureFlags
 import com.littlebridge.nudgey.core.featureflags.FeatureParams
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +27,9 @@ import kotlinx.coroutines.sync.withLock
  * catalog as fallback (task_13). Progress rules remain client-side for known
  * ids; server-only missions are manual-confirm missions.
  */
+internal fun qualifiesForDailyPlan(sessionMinutes: Int, planMinutes: Int): Boolean =
+    sessionMinutes >= planMinutes.coerceAtLeast(1)
+
 class MissionCenter(
     private val focusRepository: FocusRepository,
     private val store: MissionStore,
@@ -30,6 +37,7 @@ class MissionCenter(
     private val contentRepository: StaticContentRepository,
     private val scope: CoroutineScope,
     private val featureFlags: FeatureFlags? = null,
+    private val planProvider: FocusPlanProvider = FocusPlanProvider { 25 },
 ) {
     private val _state = MutableStateFlow(MissionsUiState())
     val state: StateFlow<MissionsUiState> = _state.asStateFlow()
@@ -37,44 +45,86 @@ class MissionCenter(
     private val mutex = Mutex()
     private val claims = mutableMapOf<String, Long>()
     private var sessions: List<CompletedFocusSession> = emptyList()
+    private var observationJob: Job? = null
+    private val claimsReady = CompletableDeferred<Unit>()
 
     init {
         scope.launch {
-            runCatching {
-                store.entries(CLAIM_PREFIX).forEach { (key, value) ->
-                    val day = value.toLongOrNull() ?: return@forEach
-                    claims[key] = day
+            try {
+                runCatching {
+                    store.entries(CLAIM_PREFIX).forEach { (key, value) ->
+                        val day = value.toLongOrNull() ?: return@forEach
+                        claims[key] = day
+                    }
                 }
+            } finally {
+                claimsReady.complete(Unit)
             }
-            runCatching {
+            startObservation()
+        }
+    }
+
+    private fun startObservation() {
+        if (observationJob?.isActive == true) return
+        observationJob = scope.launch {
+            try {
+                // Never compute or auto-claim against an empty claims map.
+                claimsReady.await()
                 focusRepository.observeCompletedSessions().collect { completed ->
-                    sessions = completed
-                    refreshInternal()
+                    mutex.withLock {
+                        sessions = completed
+                        refreshInternal()
+                    }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // retry() restarts this subscription after a transient failure.
+                _state.update { state -> state.copy(loaded = true, error = true) }
             }
         }
     }
 
     suspend fun refresh() {
-        mutex.withLock { refreshInternal() }
+        claimsReady.await()
+        startObservation()
+        _state.update { state -> state.copy(refreshing = true) }
+        try {
+            mutex.withLock { refreshInternal() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            _state.update { state -> state.copy(loaded = true, error = true) }
+        } finally {
+            _state.update { state -> state.copy(refreshing = false) }
+        }
     }
 
     /** Manual confirmation for a mission definition (bundled or server-only). */
     suspend fun confirmHabit(id: String): Boolean {
-        val definition = definitions().firstOrNull { it.id == id } ?: return false
-        if (!definition.manual) return false
-        return mutex.withLock {
-            val today = dayProvider.currentEpochDay()
-            val key = claimKey(definition, cycleKey(definition, today))
-            // Known rules (break/social-free) are confirmed after a focus
-            // session; server-only manual missions can be confirmed anytime.
-            val eligible = definition.rule == null ||
-                sessions.any { it.completedEpochDay == today }
-            if (!eligible || key in claims) return@withLock false
-            runCatching { store.write(key, today.toString()) }.getOrElse { return@withLock false }
-            claims[key] = today
-            refreshInternal()
-            true
+        return try {
+            claimsReady.await()
+            val definition = definitions().firstOrNull { it.id == id } ?: return false
+            if (!definition.manual) return false
+            mutex.withLock {
+                val today = dayProvider.currentEpochDay()
+                val key = claimKey(definition, cycleKey(definition, today))
+                // Known rules (break/social-free) are confirmed after a focus
+                // session; server-only manual missions can be confirmed anytime.
+                val eligible = definition.rule == null ||
+                    sessions.any { it.completedEpochDay == today }
+                if (!eligible || key in claims) return@withLock false
+                runCatching { store.write(key, today.toString()) }
+                    .getOrElse { return@withLock false }
+                claims[key] = today
+                refreshInternal()
+                true
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            _state.update { state -> state.copy(loaded = true, error = true) }
+            false
         }
     }
 
@@ -83,6 +133,7 @@ class MissionCenter(
         if (snapshot.missionsRevision <= 0) return MissionCatalog.bundled
         return snapshot.missions.map { remote ->
             val rule = MissionId.entries.firstOrNull { it.name.equals(remote.id, ignoreCase = true) }
+            val manual = remote.manual || rule == null
             MissionDefinition(
                 id = rule?.name ?: remote.id,
                 rule = rule,
@@ -92,10 +143,10 @@ class MissionCenter(
                     "SPECIAL" -> MissionPeriod.SPECIAL
                     else -> rule?.period ?: MissionPeriod.SPECIAL
                 },
-                target = remote.target.coerceAtLeast(1),
-                rewardXp = remote.rewardXp.coerceAtLeast(0),
+                target = effectiveMissionTarget(rule, remote.target),
+                rewardXp = effectiveMissionRewardXp(manual, remote.rewardXp),
                 // Server-only ids have no client rule → confirmation based.
-                manual = remote.manual || rule == null,
+                manual = manual,
                 sortKey = if (remote.sortKey > 0) remote.sortKey else Int.MAX_VALUE,
                 copy = remote.copy["en"] ?: remote.copy.values.firstOrNull(),
             )
@@ -107,6 +158,9 @@ class MissionCenter(
         val definitions = definitions()
         val daily = dailyMetrics(today)
         val weekly = weeklyMetrics(today)
+        val weekStart = weekStart(today)
+        val weeklyFocusDays = weeklyFocusDayPresence(sessions, weekStart)
+        val todayWeekIndex = (today - weekStart).toInt().coerceIn(0, 6)
         val currentStreak = FocusStatsCalculator.calculate(sessions, today).streakDays
         val bestStreak = bestStreakDays(sessions)
 
@@ -146,12 +200,15 @@ class MissionCenter(
                 completedHistory = completedHistory,
                 expiredHistory = expiredHistory,
                 sessionsToday = daily.sessionCount,
+                weeklyFocusDays = weeklyFocusDays,
+                todayWeekIndex = todayWeekIndex,
                 loaded = true,
+                error = false,
             )
         }
     }
 
-    private fun progressFor(
+    private suspend fun progressFor(
         definitions: List<MissionDefinition>,
         period: MissionPeriod,
         daily: DailyMetrics,
@@ -169,7 +226,12 @@ class MissionCenter(
         .sortedBy { it.sortKey }
         .take(dailyLimit)
         .map { definition ->
-            val completed = claimKey(definition, cycleKey(definition, dayProvider.currentEpochDay())) in claims
+            val claimed = claimKey(definition, cycleKey(definition, dayProvider.currentEpochDay())) in claims
+            // A claim is proof that the mission was completed under the plan
+            // in force at claim time. Changing the goal later must not revoke
+            // the displayed completion while its XP and history remain granted;
+            // the plan requirement still gates every *new* claim above.
+            val completed = claimed
             MissionProgress(
                 definition = definition,
                 current = if (completed) {
@@ -191,7 +253,7 @@ class MissionCenter(
         currentStreak: Int,
         bestStreak: Int,
     ): Int = when (definition.rule) {
-        MissionId.FOCUS_25 -> if (daily.has25MinuteSession) 1 else 0
+        MissionId.FOCUS_25 -> if (daily.hasPlanSession) 1 else 0
         MissionId.SHORT_BREAK, MissionId.SOCIAL_FREE -> 0
         MissionId.WEEKLY_SESSIONS -> weekly.sessionCount.coerceAtMost(definition.target)
         MissionId.WEEKLY_STREAK -> currentStreak.coerceAtMost(definition.target)
@@ -211,7 +273,7 @@ class MissionCenter(
             )
         }.sortedBy { it.daysAgo ?: Long.MAX_VALUE }.take(HISTORY_LIMIT)
 
-    private fun expiredHistory(today: Long, definitions: List<MissionDefinition>): List<MissionHistoryEntry> {
+    private suspend fun expiredHistory(today: Long, definitions: List<MissionDefinition>): List<MissionHistoryEntry> {
         val yesterday = today - 1
         val lastWeekStart = weekStart(today) - 7
         val dailyExpired = if (dailyMetrics(yesterday).sessionCount > 0) {
@@ -237,11 +299,17 @@ class MissionCenter(
         return dailyExpired + weeklyExpired
     }
 
-    private fun dailyMetrics(day: Long): DailyMetrics {
+    private suspend fun dailyMetrics(day: Long): DailyMetrics {
         val todaySessions = sessions.filter { it.completedEpochDay == day }
+        val planMinutes = planProvider.plannedMinutes().coerceAtLeast(1)
         return DailyMetrics(
             sessionCount = todaySessions.size,
-            has25MinuteSession = todaySessions.any { it.durationMillis >= 25 * 60_000L },
+            hasPlanSession = todaySessions.any {
+                qualifiesForDailyPlan(
+                    sessionMinutes = (it.durationMillis / 60_000L).toInt(),
+                    planMinutes = planMinutes,
+                )
+            },
         )
     }
 
@@ -305,7 +373,7 @@ class MissionCenter(
 
     private data class DailyMetrics(
         val sessionCount: Int,
-        val has25MinuteSession: Boolean,
+        val hasPlanSession: Boolean,
     )
 
     private data class WeeklyMetrics(

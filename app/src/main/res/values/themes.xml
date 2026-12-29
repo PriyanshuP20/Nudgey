@@ -13,6 +13,10 @@
         <item name="android:windowBackground">@color/nudgey_window_background</item>
     </style>
 
+    <style name="Theme.Nudgey.WindowBg.Fire" parent="Theme.Nudgey">
+        <item name="android:windowBackground">@color/nudgey_window_background_fire</item>
+    </style>
+
     <style name="Theme.Nudgey.WindowBg.Ocean" parent="Theme.Nudgey">
         <item name="android:windowBackground">@color/nudgey_window_background_ocean</item>
     </style>

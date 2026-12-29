@@ -26,12 +26,14 @@ class ReducedMotionTest {
     fun restoreAnimatorScales() {
         setScale("animator_duration_scale", "1")
         setScale("transition_animation_scale", "1")
+        setScale("window_animation_scale", "1")
     }
 
     @Test
     fun animatorScaleChangeUpdatesAtRuntime() {
         setScale("animator_duration_scale", "1")
         setScale("transition_animation_scale", "1")
+        setScale("window_animation_scale", "1")
 
         composeRule.setContent {
             val reduced = rememberReduceMotion()

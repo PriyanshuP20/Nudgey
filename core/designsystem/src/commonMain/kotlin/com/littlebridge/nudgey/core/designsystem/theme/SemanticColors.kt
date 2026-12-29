@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 
 private val ForestGold = Color(0xFFFFD34D) // theme-allow: Forest semantic hue
 private val ForestPurple = Color(0xFFC7A2FF) // theme-allow: Forest semantic hue
-private val ForestGreen = Color(0xFF22C55E) // theme-allow: Forest semantic hue
 private val ForestTeal = Color(0xFF34D399) // theme-allow: Forest semantic hue
 private val ForestBlue = Color(0xFF8FC7FF) // theme-allow: Forest semantic hue
 
@@ -43,23 +42,37 @@ fun nudgeySemanticColors(): NudgeySemanticColors {
         border = palette.glassBorderTop,
         borderSoft = palette.glassBorderBottom,
         lime = palette.accent,
-        green = if (theme.id.isOcean || theme.id.isNeutral) palette.accent else ForestGreen,
+        green = when {
+            theme.id.isFire -> palette.success
+            theme.id.isOcean || theme.id.isNeutral -> palette.accent
+            else -> palette.success
+        },
         text = palette.textHigh,
         textMuted = palette.textMid,
         textFaint = palette.textLow,
-        teal = if (theme.id.isOcean || theme.id.isNeutral) palette.accent else ForestTeal,
+        teal = when {
+            theme.id.isFire -> palette.accentSecondary
+            theme.id.isOcean || theme.id.isNeutral -> palette.accent
+            else -> ForestTeal
+        },
         gold = when {
+            theme.id.isFire -> palette.accentTertiary
             theme.id.isNeutral -> palette.accentTertiary
             !theme.id.isOcean -> ForestGold
             theme.isDark -> palette.accentSecondary
             else -> palette.accentTertiary
         },
         purple = when {
+            theme.id.isFire -> palette.accent
             theme.id.isNeutral -> palette.accentSecondary
             theme.id.isOcean -> palette.accent
             else -> ForestPurple
         },
-        blue = if (theme.id.isOcean || theme.id.isNeutral) palette.accentSecondary else ForestBlue,
+        blue = when {
+            theme.id.isFire -> palette.accentSecondary
+            theme.id.isOcean || theme.id.isNeutral -> palette.accentSecondary
+            else -> ForestBlue
+        },
         coral = palette.danger,
     )
 }

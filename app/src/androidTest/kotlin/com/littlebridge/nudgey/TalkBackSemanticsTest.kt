@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.core.app.ActivityScenario
@@ -65,13 +67,21 @@ class TalkBackSemanticsTest {
             ).fetchSemanticsNodes().isNotEmpty()
         }
 
+        composeRule.onNodeWithTag("progress_scroll", useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("progress_tab_streak"))
         clickTag("progress_tab_streak")
+        composeRule.onNodeWithTag("progress_scroll", useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("streak_today"))
         waitForTag("streak_today")
         composeRule.onNodeWithTag("streak_today", useUnmergedTree = true).assert(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription),
         )
 
+        composeRule.onNodeWithTag("progress_scroll", useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("progress_tab_overview"))
         clickTag("progress_tab_overview")
+        composeRule.onNodeWithTag("progress_scroll", useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("progress_tide_garden"))
         clickTag("progress_tide_garden")
         waitForTag("garden_stage_0")
         composeRule.onNodeWithTag("garden_stage_0", useUnmergedTree = true).assert(

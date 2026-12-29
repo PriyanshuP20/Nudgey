@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -83,67 +84,200 @@ class TagParsingTest(unittest.TestCase):
         self.assertTrue(distribution.parse_tag("prod-release-signed-v1.0.0").publish_eligible)
 
 
-class VersionCodeTest(unittest.TestCase):
-    def test_semver_encoding(self):
-        self.assertEqual(distribution.version_code_for("1.0.0"), 1_000_000)
-        self.assertEqual(distribution.version_code_for("1.4.2"), 1_004_002)
-        self.assertEqual(distribution.version_code_for("2.0.0"), 2_000_000)
-        self.assertEqual(distribution.version_code_for("2099.999.999"), 2_099_999_999)
-        self.assertEqual(distribution.version_code_for("1.999.999"), 1_999_999)
+class GradleVersionTest(unittest.TestCase):
+    def _write(self, directory, code="1002001", name="1.2.1"):
+        path = Path(directory) / "gradle.properties"
+        path.write_text(
+            f"# test fixture\nnudgey.versionCode={code}\nnudgey.versionName={name}\n",
+            encoding="utf-8",
+        )
+        return path
 
-    def test_version_codes_are_injective_within_the_supported_range(self):
-        versions = ["1.0.0", "1.0.1", "1.0.999", "1.1.0", "1.999.0", "2.0.0", "2099.999.999"]
-        codes = [distribution.version_code_for(version) for version in versions]
-        self.assertEqual(len(codes), len(set(codes)))
+    def test_reads_counter_from_gradle_properties(self):
+        with tempfile.TemporaryDirectory() as directory:
+            version = distribution.read_gradle_version(self._write(directory))
+        self.assertEqual(version.version_code, 1002001)
+        self.assertEqual(version.version_name, "1.2.1")
 
-    def test_invalid_versions_are_rejected(self):
-        for version in (
-            "",
-            "1",
-            "1.2",
-            "1.2.3.4",
-            "01.2.3",
-            "1.02.3",
-            "1.2.03",
-            "v1.2.3",
-            "1.2.-1",
-            "1.2.3 ",
-            "2100.0.1",
-            "1.0.1000",
-            "1.1000.0",
-            "1.0.10١",
-            "0.0.0",
-        ):
-            with self.subTest(version=version):
-                with self.assertRaises(distribution.VersionError):
-                    distribution.version_code_for(version)
+    def test_parse_tag_uses_the_explicit_counter(self):
+        parsed = distribution.parse_tag(
+            "prod-release-signed-v1.2.0", version_code=1002001
+        )
+        self.assertEqual(parsed.version_code, 1002001)
+        self.assertEqual(parsed.version_name, "1.2.0")
 
-    def test_non_string_version_is_rejected(self):
-        for value in (None, 123):
-            with self.subTest(value=value):
-                with self.assertRaises(distribution.VersionError):
-                    distribution.version_code_for(value)
+    def test_publish_tag_requires_previous_plus_one(self):
+        parsed = distribution.parse_tag(
+            "prod-release-signed-v1.3.0",
+            version_code=1002001,
+            previous_version_code=1002000,
+        )
+        self.assertEqual(parsed.version_code, 1002001)
 
-    def test_cli_parse_and_version_code(self):
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            self.assertEqual(
-                distribution.main(
-                    ["parse", "--tag", "prod-release-signed-v1.1.0"]
-                ),
-                0,
+        for code in (1002000, 1002002):
+            with self.subTest(code=code):
+                with self.assertRaisesRegex(distribution.VersionError, "previous"):
+                    distribution.parse_tag(
+                        "prod-release-signed-v1.3.0",
+                        version_code=code,
+                        previous_version_code=1002000,
+                    )
+
+    def test_merged_publish_tag_allows_rerun_code(self):
+        for code in (1002001, 1002000):
+            with self.subTest(code=code):
+                parsed = distribution.parse_tag(
+                    "prod-release-signed-v1.3.0",
+                    version_code=code,
+                    previous_version_code=1002001,
+                    tag_merged=True,
+                )
+                self.assertEqual(parsed.version_code, code)
+
+        with self.assertRaisesRegex(distribution.VersionError, "--tag-merged"):
+            distribution.parse_tag(
+                "prod-release-signed-v1.3.0",
+                version_code=1002001,
+                previous_version_code=1002001,
             )
+
+    def test_artifact_only_tag_does_not_require_increment(self):
+        parsed = distribution.parse_tag(
+            "prod-debug-unsigned-v1.3.0",
+            version_code=1002000,
+            previous_version_code=1002000,
+        )
+        self.assertEqual(parsed.version_code, 1002000)
+        self.assertFalse(parsed.publish_eligible)
+
+    def test_cli_requires_increment_for_publish_tags(self):
+        with tempfile.TemporaryDirectory() as directory:
+            current_dir = Path(directory) / "current"
+            previous_dir = Path(directory) / "previous"
+            current_dir.mkdir()
+            previous_dir.mkdir()
+            current = self._write(current_dir, code="1002001", name="1.3.0")
+            previous = self._write(previous_dir, code="1002000", name="1.2.0")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(
+                    distribution.main(
+                        [
+                            "parse",
+                            "--tag",
+                            "prod-release-signed-v1.3.0",
+                            "--version-code-file",
+                            str(current),
+                            "--previous-version-code-file",
+                            str(previous),
+                        ]
+                    ),
+                    0,
+                )
+            self.assertEqual(json.loads(output.getvalue())["version_code"], 1002001)
+
+            current = self._write(directory, code="1002002", name="1.3.0")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(
+                    distribution.main(
+                        [
+                            "parse",
+                            "--tag",
+                            "prod-release-signed-v1.3.0",
+                            "--version-code-file",
+                            str(current),
+                            "--previous-version-code-file",
+                            str(previous),
+                        ]
+                    ),
+                    2,
+                )
+
+    def test_cli_allows_merged_tag_rerun(self):
+        with tempfile.TemporaryDirectory() as directory:
+            current = self._write(directory, code="1002001", name="1.3.0")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(
+                    distribution.main(
+                        [
+                            "parse",
+                            "--tag",
+                            "prod-release-signed-v1.3.0",
+                            "--version-code-file",
+                            str(current),
+                            "--previous-version-code-file",
+                            str(current),
+                            "--tag-merged",
+                        ]
+                    ),
+                    0,
+                )
+            self.assertEqual(json.loads(output.getvalue())["version_code"], 1002001)
+
+    def test_missing_code_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "gradle.properties"
+            path.write_text("nudgey.versionName=1.2.1\n", encoding="utf-8")
+            with self.assertRaisesRegex(distribution.VersionError, "versionCode"):
+                distribution.read_gradle_version(path)
+
+    def test_invalid_codes_are_rejected(self):
+        for code in ("0", "-1", "2100000001", "abc", "1.5", "", "١٠٠٢٠٠١"):
+            with self.subTest(code=code):
+                with tempfile.TemporaryDirectory() as directory:
+                    path = self._write(directory, code=code)
+                    with self.assertRaises(distribution.VersionError):
+                        distribution.read_gradle_version(path)
+
+    def test_invalid_names_are_rejected(self):
+        for name in ("1.2", "01.2.0", "1.2.3.4", "v1.2.0"):
+            with self.subTest(name=name):
+                with tempfile.TemporaryDirectory() as directory:
+                    path = self._write(directory, name=name)
+                    with self.assertRaises(distribution.VersionError):
+                        distribution.read_gradle_version(path)
+
+    def test_cli_parse_uses_file_code(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(directory, code="1002001", name="1.2.0")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(
+                    distribution.main(
+                        [
+                            "parse",
+                            "--tag",
+                            "prod-release-signed-v1.2.0",
+                            "--version-code-file",
+                            str(path),
+                        ]
+                    ),
+                    0,
+                )
         parsed = json.loads(output.getvalue())
-        self.assertEqual(parsed["version_code"], 1001000)
+        self.assertEqual(parsed["version_code"], 1002001)
         self.assertTrue(parsed["publish_eligible"])
-        self.assertEqual(parsed["artifact_filename"], "nudgey-prod-release-signed-v1.1.0.aab")
+        self.assertEqual(
+            parsed["artifact_filename"], "nudgey-prod-release-signed-v1.2.0.aab"
+        )
 
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            self.assertEqual(
-                distribution.main(["version-code", "--version", "1.4.2"]), 0
-            )
-        self.assertEqual(json.loads(output.getvalue())["version_code"], 1004002)
+    def test_cli_rejects_tag_version_name_mismatch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(directory, code="1002001", name="1.2.0")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(
+                    distribution.main(
+                        [
+                            "parse",
+                            "--tag",
+                            "prod-release-signed-v1.2.1",
+                            "--version-code-file",
+                            str(path),
+                        ]
+                    ),
+                    2,
+                )
 
     def test_cli_returns_two_on_invalid_input(self):
         with contextlib.redirect_stderr(io.StringIO()):
@@ -152,12 +286,16 @@ class VersionCodeTest(unittest.TestCase):
             )
 
     def test_artifact_filename(self):
-        parsed = distribution.parse_tag("prod-release-signed-v1.4.2")
+        parsed = distribution.parse_tag(
+            "prod-release-signed-v1.4.2", version_code=1002001
+        )
         self.assertEqual(
             distribution.artifact_filename(parsed),
             "nudgey-prod-release-signed-v1.4.2.aab",
         )
-        parsed = distribution.parse_tag("prod-debug-unsigned-v1.0.0")
+        parsed = distribution.parse_tag(
+            "prod-debug-unsigned-v1.0.0", version_code=1002001
+        )
         self.assertEqual(
             distribution.artifact_filename(parsed),
             "nudgey-prod-debug-unsigned-v1.0.0.apk",

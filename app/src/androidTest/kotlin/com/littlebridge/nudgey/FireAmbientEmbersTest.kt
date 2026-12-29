@@ -1,0 +1,92 @@
+package com.littlebridge.nudgey
+
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeChoice
+import com.littlebridge.nudgey.core.designsystem.theme.ThemeController
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
+
+/**
+ * Emberlands' atmosphere is theme-level: the volcanic world scene appears on
+ * Home under the Fire identity and nowhere else. The old standalone ember
+ * canvas is now part of EmberlandsScene, so this mirrors the new world layer.
+ */
+@RunWith(AndroidJUnit4::class)
+class FireAmbientEmbersTest {
+
+    @get:Rule
+    val composeRule = createEmptyComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private var scenario: ActivityScenario<MainActivity>? = null
+    private var originalTheme: ThemeChoice? = null
+
+    @After
+    fun tearDown() {
+        runCatching {
+            originalTheme?.let { GlobalContext.get().get<ThemeController>().setChoice(it) }
+        }
+        scenario?.close()
+        scenario = null
+    }
+
+    @Test
+    fun worldAtmosphereFollowsTheFireTheme() {
+        launchApp()
+        val themeController = GlobalContext.get().get<ThemeController>()
+        originalTheme = themeController.choice.value
+
+        themeController.setChoice(ThemeChoice.FIRE)
+        waitForTag("emberlands_scene_home")
+        composeRule.onNodeWithTag("emberlands_scene_home", useUnmergedTree = true)
+            .assertIsDisplayed()
+
+        themeController.setChoice(ThemeChoice.FOREST)
+        waitForTagAbsent("emberlands_scene_home")
+
+        themeController.setChoice(ThemeChoice.OCEAN)
+        waitForTagAbsent("emberlands_scene_home")
+
+        themeController.setChoice(ThemeChoice.FIRE)
+        waitForTag("emberlands_scene_home")
+    }
+
+    private fun launchApp() {
+        context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_VALUE_PROPS_SEEN, true)
+            .commit()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        waitForTag("home_start_focus")
+    }
+
+    private fun waitForTag(tag: String, timeoutMillis: Long = 20_000) {
+        composeRule.waitUntil(timeoutMillis) {
+            composeRule.onAllNodesWithTag(tag, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun waitForTagAbsent(tag: String, timeoutMillis: Long = 10_000) {
+        composeRule.waitUntil(timeoutMillis) {
+            composeRule.onAllNodesWithTag(tag, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    private companion object {
+        const val ONBOARDING_PREFS = "nudgey_onboarding"
+        const val KEY_VALUE_PROPS_SEEN = "value_props_seen"
+    }
+}

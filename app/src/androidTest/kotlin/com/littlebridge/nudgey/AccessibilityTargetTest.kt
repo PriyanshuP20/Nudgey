@@ -100,8 +100,16 @@ class AccessibilityTargetTest {
         waitForTag("progress_date_chip")
         assertMinTarget("progress_date_chip")
 
+        // A global sync banner can push Field Notes below the fold; reveal the
+        // tab before clicking so the click is not a no-op.
+        composeRule.onNodeWithTag("progress_scroll", useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("progress_tab_streak"))
         node("progress_tab_streak").performClick()
-        waitForTag("calendar_arrow")
+        composeRule.waitForIdle()
+        // Field Notes analytics sit below the living-world hero, so scroll the
+        // control into the viewport before measuring its real bounds.
+        composeRule.onNodeWithTag("progress_scroll", useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("calendar_arrow"))
         assertMinTarget("calendar_arrow")
     }
 

@@ -16,9 +16,20 @@ internal val OceanValuePropositionArt = listOf(
     R.drawable.nudgey_value_prop_ocean_3,
 )
 
+/** Baked intro artwork for the dark Ember identity. */
+internal val FireValuePropositionArt = listOf(
+    R.drawable.nudgey_value_prop_fire_1,
+    R.drawable.nudgey_value_prop_fire_2,
+    R.drawable.nudgey_value_prop_fire_3,
+)
+
 /**
- * Ocean and Ocean Light use their own full-bleed intro art; every other theme
- * keeps the shipped Forest pages. Copy and order are shared.
+ * Ocean and Ocean Light use their own full-bleed intro art, Ember uses its
+ * volcanic pages, and every other theme keeps the shipped Forest pages. Copy
+ * and order are shared.
  */
-internal fun valuePropositionArt(themeId: ThemeId): List<Int> =
-    if (themeId.isOcean) OceanValuePropositionArt else ForestValuePropositionArt
+internal fun valuePropositionArt(themeId: ThemeId): List<Int> = when {
+    themeId.isFire -> FireValuePropositionArt
+    themeId.isOcean -> OceanValuePropositionArt
+    else -> ForestValuePropositionArt
+}

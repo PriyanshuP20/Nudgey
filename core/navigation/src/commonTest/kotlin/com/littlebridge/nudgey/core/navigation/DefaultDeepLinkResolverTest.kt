@@ -40,6 +40,22 @@ class DefaultDeepLinkResolverTest {
     }
 
     @Test
+    fun notificationSettingsDeepLinkIsExplicit() {
+        assertEquals(
+            DeepLinkTarget(AppRoute.NotificationSettings.route),
+            assertIs<DeepLinkResolution.Allowed>(
+                resolver.resolve("nudgey://notifications/settings"),
+            ).target,
+        )
+        assertEquals(
+            DeepLinkTarget(AppRoute.Notifications.route),
+            assertIs<DeepLinkResolution.Allowed>(
+                resolver.resolve("nudgey://notifications"),
+            ).target,
+        )
+    }
+
+    @Test
     fun settingsRowIsCarriedAsAnArgument() {
         assertEquals(
             DeepLinkTarget(

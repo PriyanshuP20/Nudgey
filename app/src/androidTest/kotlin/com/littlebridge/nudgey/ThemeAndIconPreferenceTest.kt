@@ -2,6 +2,7 @@ package com.littlebridge.nudgey
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -64,6 +65,29 @@ class ThemeAndIconPreferenceTest {
         waitForTag("settings_appearance")
         clickTag("settings_appearance")
         waitForTag("theme_${target.name.lowercase()}")
+        clickTag("theme_${originalTheme!!.name.lowercase()}")
+        composeRule.waitUntil(10_000) { themeController.choice.value == originalTheme }
+    }
+
+    @Test
+    fun fireSelectionAppliesAndReopensAsSelected() {
+        launchApp()
+        val themeController = GlobalContext.get().get<ThemeController>()
+        originalTheme = themeController.choice.value
+
+        openAppearance()
+        clickTag("theme_fire")
+
+        composeRule.waitUntil(10_000) { themeController.choice.value == ThemeChoice.FIRE }
+        assertEquals(ThemeChoice.FIRE, themeController.choice.value)
+
+        // Reopening the dialog reflects the applied Fire choice and marks it selected.
+        waitForTag("settings_appearance")
+        clickTag("settings_appearance")
+        waitForTag("theme_fire")
+        composeRule.onNodeWithTag("theme_fire", useUnmergedTree = true).assertIsSelected()
+
+        // Restore the original theme through the same flow.
         clickTag("theme_${originalTheme!!.name.lowercase()}")
         composeRule.waitUntil(10_000) { themeController.choice.value == originalTheme }
     }

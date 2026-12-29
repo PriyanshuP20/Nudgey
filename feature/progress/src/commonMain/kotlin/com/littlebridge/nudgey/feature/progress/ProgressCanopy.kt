@@ -65,6 +65,10 @@ import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixCompanion
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.PhoenixStage
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
@@ -77,7 +81,7 @@ import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.progress_garden_level
 import com.littlebridge.nudgey.localization.progress_metric_current_streak
-import com.littlebridge.nudgey.localization.progress_metric_daily_goals
+import com.littlebridge.nudgey.localization.progress_metric_weekly_goals
 import com.littlebridge.nudgey.localization.progress_subtitle
 import com.littlebridge.nudgey.localization.progress_title
 import com.littlebridge.nudgey.localization.progress_tree_level
@@ -106,7 +110,9 @@ private val canopyLeaves = listOf(
  * The tree is real progression (`treeLevel`, `treeStage`, `treeSessions` /
  * `treeTargetSessions`), shown as a ringed medallion with an LV badge. Forest
  * gets layered leaf canopy, drifting leaves and fireflies; Ocean gets light
- * rays and rising bubbles. Reduced motion/low-RAM park the field statically.
+ * rays and rising bubbles; Fire gets the living Emberlands scene with a phoenix
+ * companion that evolves with the same stage. Reduced motion/low-RAM park the
+ * field statically.
  */
 @Composable
 internal fun ProgressCanopyHeader(
@@ -121,6 +127,7 @@ internal fun ProgressCanopyHeader(
     val palette = theme.palette
     val semantic = nudgeySemanticColors()
     val isOcean = theme.id.isOcean
+    val isFire = theme.id.isFire
     val wide = LocalWideContent.current
     val fontScale = LocalDensity.current.fontScale
     val largeText = fontScale > 1.15f
@@ -135,11 +142,15 @@ internal fun ProgressCanopyHeader(
     }
     val medallionTopPadding = if (largeText && !wide) 72.dp else NudgeySpacing.Small
     val saplingSize = if (wide) 110.dp else 140.dp
+    val phoenixSize = if (wide) 140.dp else 180.dp
+    val phoenixStage = PhoenixStage.fromStageIndex(treeStage.ordinal)
     val reduceMotion = rememberReduceMotion()
     val lowRam = LocalNudgeyLowRam.current
     val animate = !reduceMotion && !lowRam
 
-    val phase: State<Float> = if (animate) {
+    // Fire owns the Emberlands scene and phoenix, which animate themselves; only
+    // the Forest/Ocean canopy needs the header's own ambient phase.
+    val phase: State<Float> = if (animate && !isFire) {
         rememberInfiniteTransition(label = "progressCanopy").animateFloat(
             initialValue = 0f,
             targetValue = 1f,
@@ -170,14 +181,29 @@ internal fun ProgressCanopyHeader(
     )
 
     Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
-        Canvas(Modifier.fillMaxSize()) {
-            val wave = phase.value * TAU
-            if (isOcean) {
-                drawOceanHero(wave, palette.accentGlow, palette.accent)
-            } else {
-                drawCanopy(wave, palette.accentGlow, palette.accent, semantic.background)
-                drawLeafFall(wave, palette.accent)
-                drawHeroFireflies(wave, palette.accentGlow, palette.accent)
+        if (isFire) {
+            // Fire hero backdrop: the living Emberlands kingdom.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("progress_identity_ornament"),
+            ) {
+                EmberlandsScene(
+                    variant = EmberlandsSceneVariant.PROGRESS,
+                    modifier = Modifier.fillMaxSize(),
+                    animate = animate,
+                )
+            }
+        } else {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val wave = phase.value * TAU
+                if (isOcean) {
+                    drawOceanHero(wave, palette.accentGlow, palette.accent)
+                } else {
+                    drawCanopy(wave, palette.accentGlow, palette.accent, semantic.background)
+                    drawLeafFall(wave, palette.accent)
+                    drawHeroFireflies(wave, palette.accentGlow, palette.accent)
+                }
             }
         }
 
@@ -246,42 +272,67 @@ internal fun ProgressCanopyHeader(
                     )
                 }
             }
-            Box(
-                modifier = Modifier
-                    .size(saplingSize)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(
-                                palette.accentGlow.copy(alpha = 0.20f),
-                                Color.Transparent,
+            if (isFire) {
+                // The phoenix is driven by the existing tree stage: no new XP or
+                // level thresholds, just the five-stage companion art.
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(phoenixSize)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(
+                                        palette.accentGlow.copy(alpha = 0.22f),
+                                        Color.Transparent,
+                                    ),
+                                ),
                             ),
-                        ),
                     )
-                    .border(
-                        width = 1.5.dp,
-                        color = palette.accent.copy(alpha = 0.50f),
-                        shape = CircleShape,
-                    ),
-            ) {
-                Image(
-                    painter = themePainter(
-                        ThemeAssetSlot.PROGRESS_SAPLING,
-                        ProgressRes.drawable.progress_sapling,
-                    ),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                    PhoenixCompanion(
+                        stage = phoenixStage,
+                        size = phoenixSize,
+                        animate = animate,
+                    )
+                }
+            } else {
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            val w = phase.value * TAU
-                            val zoom = 1.04f + 0.012f * sin(w * 0.5f)
-                            scaleX = zoom
-                            scaleY = zoom
-                            translationY = sin(w) * 2.5.dp.toPx()
-                            rotationZ = sin(w * 0.7f) * 0.8f
-                        },
-                )
+                        .size(saplingSize)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(
+                                    palette.accentGlow.copy(alpha = 0.20f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        )
+                        .border(
+                            width = 1.5.dp,
+                            color = palette.accent.copy(alpha = 0.50f),
+                            shape = CircleShape,
+                        ),
+                ) {
+                    Image(
+                        painter = themePainter(
+                            ThemeAssetSlot.PROGRESS_SAPLING,
+                            ProgressRes.drawable.progress_sapling,
+                        ),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val w = phase.value * TAU
+                                val zoom = 1.04f + 0.012f * sin(w * 0.5f)
+                                scaleX = zoom
+                                scaleY = zoom
+                                translationY = sin(w) * 2.5.dp.toPx()
+                                rotationZ = sin(w * 0.7f) * 0.8f
+                            },
+                    )
+                }
             }
             // Level badge
             Box(
@@ -337,7 +388,11 @@ internal fun ProgressCanopyHeader(
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = progressTreeStageLabel(treeStage),
+                        text = if (isFire) {
+                            progressPhoenixStageLabel(phoenixStage)
+                        } else {
+                            progressTreeStageLabel(treeStage)
+                        },
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -360,21 +415,23 @@ internal fun ProgressCanopyHeader(
     }
 }
 
+internal fun weeklyStripSegments(weeklyTarget: Int): Int = weeklyTarget.coerceIn(1, 3)
+
 /**
- * Today's quest under the hero: the real streak and the real daily goal, so the
- * gamification is earned progress rather than decoration.
+ * This week's quest under the hero: the real streak and the weekly three-session
+ * frame, so the gamification is earned progress rather than a daily quota.
  */
 @Composable
-internal fun TodayQuestStrip(
+internal fun WeeklyQuestStrip(
     streakDays: Int,
-    dailyCurrent: Int,
-    dailyTarget: Int,
+    weeklyCurrent: Int,
+    weeklyTarget: Int,
     modifier: Modifier = Modifier,
 ) {
     val palette = nudgeyTheme().palette
     val semantic = nudgeySemanticColors()
     val shape = RoundedCornerShape(NudgeyRadius.XLarge)
-    val fraction = if (dailyTarget <= 0) 0f else (dailyCurrent.toFloat() / dailyTarget).coerceIn(0f, 1f)
+    val fraction = if (weeklyTarget <= 0) 0f else (weeklyCurrent.toFloat() / weeklyTarget).coerceIn(0f, 1f)
 
     Column(
         modifier = modifier
@@ -418,7 +475,7 @@ internal fun TodayQuestStrip(
                 )
                 Text(
                     text = stringResource(Res.string.progress_metric_current_streak),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                     color = semantic.textMuted,
                 )
             }
@@ -426,15 +483,15 @@ internal fun TodayQuestStrip(
                 Text(
                     text = stringResource(
                         Res.string.progress_tree_sessions,
-                        dailyCurrent.coerceAtMost(dailyTarget),
-                        dailyTarget,
+                        weeklyCurrent.coerceAtMost(weeklyTarget),
+                        weeklyTarget,
                     ),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = if (fraction >= 1f) palette.accent else semantic.text,
                 )
                 Text(
-                    text = stringResource(Res.string.progress_metric_daily_goals),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    text = stringResource(Res.string.progress_metric_weekly_goals),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                     color = semantic.textMuted,
                 )
             }
@@ -442,7 +499,7 @@ internal fun TodayQuestStrip(
         Spacer(modifier = Modifier.height(10.dp))
         QuestBar(
             fraction = fraction,
-            segments = dailyTarget.coerceIn(1, 8),
+            segments = weeklyStripSegments(weeklyTarget),
             palette = palette,
             modifier = Modifier.fillMaxWidth(),
         )

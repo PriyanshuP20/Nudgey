@@ -1,5 +1,6 @@
 package com.littlebridge.nudgey.feature.missions
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -7,9 +8,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,10 +19,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,29 +30,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.component.LoadingState
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
+import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.localization.*
@@ -60,46 +55,62 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** String-backed saver so tab selection survives rotation on every KMP target. */
-private val MissionTabSaver = Saver<MissionTab, String>(
-    save = { it.name },
-    restore = { name -> MissionTab.entries.firstOrNull { it.name == name } ?: MissionTab.DAILY },
-)
-
 @Composable
 fun MissionsScreen(
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
+    selectedChapter: MissionTab? = null,
+    onChapterChange: (MissionTab?) -> Unit = {},
     onMissionClick: (String) -> Unit = {},
+    onStartFocus: () -> Unit = {},
+    onStartBreak: () -> Unit = {},
+    onOpenAppLimits: () -> Unit = {},
     viewModel: MissionsViewModel = koinViewModel(),
 ) {
-    val palette = nudgeyTheme().palette
+    val haptics = rememberNudgeyHaptics()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // UI-only selections survive rotation, while mission data stays in the ViewModel.
-    var selectedTab by rememberSaveable(stateSaver = MissionTabSaver) {
-        mutableStateOf(MissionTab.DAILY)
-    }
+    val confirmState by viewModel.confirmState.collectAsStateWithLifecycle()
+    val landingScroll = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
+    val chapterScroll = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
+    val scrollState = if (selectedChapter == null) landingScroll else chapterScroll
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var showLevel by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.refresh() }
+    // Reset only when the user actually switches chapter. A restored chapter
+    // after returning from detail (or a configuration change) keeps its scroll.
+    var lastChapter by remember { mutableStateOf(selectedChapter) }
+    LaunchedEffect(selectedChapter) {
+        if (selectedChapter != null && selectedChapter != lastChapter) {
+            chapterScroll.scrollTo(0)
+        }
+        lastChapter = selectedChapter
+    }
+    val chapter = selectedChapter
 
-    val dailyCompleted = state.dailyMissions.count { it.completed }
-    val chapterCounts = mapOf(
-        MissionTab.DAILY to state.dailyMissions.size,
-        MissionTab.WEEKLY to state.weeklyMissions.size,
-        MissionTab.SPECIAL to state.specialMissions.size,
-        MissionTab.COMPLETED to state.completedHistory.size + state.expiredHistory.size,
-    )
+    val hasCachedContent = state.dailyMissions.isNotEmpty() ||
+        state.weeklyMissions.isNotEmpty() ||
+        state.specialMissions.isNotEmpty() ||
+        state.completedHistory.isNotEmpty() ||
+        state.expiredHistory.isNotEmpty()
+    val featured = featuredDailyMission(state.dailyMissions)
+    // When every daily mission is complete the summary card is the whole
+    // daily story; do not repeat the same completed rows underneath it.
+    val remaining = if (featured == null) {
+        emptyList()
+    } else {
+        remainingDailyMissions(state.dailyMissions, featured)
+    }
 
-    // Reward beats are derived from state transitions only. The baseline lives
-    // only while this composition is alive: a restored tab or a return from the
-    // detail screen re-primes from the current state, so nothing fires falsely.
+    // Reward beats are derived from real state transitions. Reopening the
+    // screen or recomposing never replays a completion beat.
     var primed by remember { mutableStateOf(false) }
     var lastLevel by remember { mutableStateOf(0) }
     var lastCompletedIds by remember { mutableStateOf(emptyList<String>()) }
     var reward by remember { mutableStateOf<MissionReward?>(null) }
     var lastReward by remember { mutableStateOf<MissionReward?>(null) }
+    var completionNotice by remember { mutableStateOf(false) }
+    var levelUpMoment by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(
         state.loaded,
@@ -124,114 +135,218 @@ fun MissionsScreen(
         if (nextReward != null) {
             reward = nextReward
             lastReward = nextReward
+            if (nextReward.levelUp != null) levelUpMoment = nextReward.levelUp
+        } else if (newlyCompleted.isNotEmpty()) {
+            // Zero-XP self-check missions still deserve a completion beat and
+            // a TalkBack announcement.
+            completionNotice = true
         }
     }
-    // Clearing lives in its own effect so a second state emission cannot cancel it.
     LaunchedEffect(reward) {
         val active = reward ?: return@LaunchedEffect
         delay(2_600)
         if (reward === active) reward = null
     }
-
-    MissionsPage(modifier = modifier, bottomContentPadding = bottomContentPadding) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            MissionsHero(
-                level = state.level,
-                levelStage = state.levelStage,
-                levelXp = state.levelXp,
-                levelXpSpan = state.levelXpSpan,
-                xpFraction = state.experienceProgress,
-                sessionsToday = state.sessionsToday,
-                onHelp = { showHelp = true },
-                onLevel = { showLevel = true },
-            )
-            val reduceMotion = rememberReduceMotion()
-            androidx.compose.animation.AnimatedVisibility(
-                visible = reward != null,
-                enter = if (reduceMotion) {
-                    EnterTransition.None
-                } else {
-                    fadeIn(tween(NudgeyMotion.Standard)) +
-                        slideInVertically(tween(NudgeyMotion.Standard)) { -it / 3 }
-                },
-                exit = if (reduceMotion) {
-                    ExitTransition.None
-                } else {
-                    fadeOut(tween(NudgeyMotion.Standard))
-                },
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = 72.dp),
-            ) {
-                lastReward?.let { active ->
-                    MissionRewardChip(
-                        reward = active,
-                        stageLabel = missionLevelStageLabel(state.levelStage),
-                    )
-                }
-            }
+    LaunchedEffect(completionNotice) {
+        if (completionNotice) {
+            delay(2_600)
+            completionNotice = false
         }
+    }
 
-        val wide = LocalWideContent.current
-        if (wide) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = NudgeySpacing.XLarge)
-                    .testTag("missions_wide"),
-                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(0.82f)
-                        .testTag("missions_controls_pane"),
-                ) {
-                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-                    MissionDailyMeter(completed = dailyCompleted, total = state.dailyMissions.size)
-                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                    MissionChapterTabs(
-                        selected = selectedTab,
-                        counts = chapterCounts,
-                        onSelect = { selectedTab = it },
-                    )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1.18f)
-                        .testTag("missions_content_pane"),
-                ) {
-                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-                    MissionsChapterContent(
-                        state = state,
-                        selectedTab = selectedTab,
-                        onMissionClick = onMissionClick,
-                        onViewAllSpecial = { selectedTab = MissionTab.SPECIAL },
-                        onBrowseActive = { selectedTab = MissionTab.DAILY },
-                    )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+    val performAction: (MissionAction) -> Unit = { action ->
+        when (action.kind) {
+            MissionActionKind.START_FOCUS -> onStartFocus()
+            MissionActionKind.START_BREAK -> onStartBreak()
+            MissionActionKind.OPEN_APP_LIMITS -> onOpenAppLimits()
+            MissionActionKind.CONFIRM -> {
+                haptics.perform(NudgeyHaptic.MISSION_CLAIM)
+                viewModel.confirmHabit(action.missionId)
+            }
+            MissionActionKind.COMPLETED,
+            MissionActionKind.UNAVAILABLE,
+            -> Unit
+        }
+    }
+    val confirmMission: (String) -> Unit = { id ->
+        haptics.perform(NudgeyHaptic.MISSION_CLAIM)
+        viewModel.confirmHabit(id)
+    }
+
+    MissionsPage(
+        modifier = modifier,
+        bottomContentPadding = bottomContentPadding,
+        scrollState = scrollState,
+        isRefreshing = state.refreshing,
+        onRefresh = viewModel::refresh,
+    ) {
+        when {
+            !state.loaded -> {
+                Box(modifier = Modifier.fillMaxWidth().height(420.dp)) {
+                    LoadingState()
                 }
             }
-        } else {
-            Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
-                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-                MissionDailyMeter(completed = dailyCompleted, total = state.dailyMissions.size)
-                Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                MissionChapterTabs(
-                    selected = selectedTab,
-                    counts = chapterCounts,
-                    onSelect = { selectedTab = it },
+
+            state.error && !hasCachedContent -> {
+                MissionsEmpty(
+                    title = stringResource(Res.string.missions_error_title),
+                    body = stringResource(Res.string.missions_error_body),
+                    actionLabel = stringResource(Res.string.missions_retry),
+                    onAction = viewModel::refresh,
+                    modifier = Modifier.padding(NudgeySpacing.XLarge),
                 )
-                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
-                MissionsChapterContent(
+            }
+
+            chapter != null -> {
+                MissionChapter(
                     state = state,
-                    selectedTab = selectedTab,
+                    chapter = chapter,
+                    onBack = { onChapterChange(null) },
+                    onHelp = { showHelp = true },
                     onMissionClick = onMissionClick,
-                    onViewAllSpecial = { selectedTab = MissionTab.SPECIAL },
-                    onBrowseActive = { selectedTab = MissionTab.DAILY },
                 )
-                Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+            }
+
+            else -> {
+                val wide = LocalWideContent.current &&
+                    LocalDensity.current.fontScale <= 1.3f
+                MissionLevelHeader(
+                    state = state,
+                    onHelp = { showHelp = true },
+                    onLevel = { showLevel = true },
+                )
+                if (state.error) {
+                    Box(
+                        modifier = Modifier.padding(
+                            start = NudgeySpacing.XLarge,
+                            end = NudgeySpacing.XLarge,
+                            bottom = NudgeySpacing.Small,
+                        ),
+                    ) {
+                        MissionsErrorBanner(onRetry = viewModel::refresh)
+                    }
+                }
+                AnimatedVisibility(
+                    visible = reward != null,
+                    enter = rewardEnter(reduceMotion = rememberReduceMotion()),
+                    exit = rewardExit(reduceMotion = rememberReduceMotion()),
+                ) {
+                    lastReward?.let { active ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Small),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MissionRewardChip(
+                                reward = active,
+                                stageLabel = missionLevelStageLabel(state.levelStage),
+                            )
+                        }
+                    }
+                }
+                if (completionNotice) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = NudgeySpacing.XLarge, vertical = NudgeySpacing.Small),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MissionCompletionNotice()
+                    }
+                }
+                DailyMissionProgress(missions = state.dailyMissions)
+                if (wide) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = NudgeySpacing.XLarge)
+                            .testTag("missions_wide"),
+                        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("missions_controls_pane"),
+                        ) {
+                            DailyLandingPrimary(
+                                state = state,
+                                featured = featured,
+                                actionsEnabled = confirmState,
+                                onAction = performAction,
+                                onConfirm = confirmMission,
+                                onViewWeekly = { onChapterChange(MissionTab.WEEKLY) },
+                                onViewSpecial = { onChapterChange(MissionTab.SPECIAL) },
+                                onMissionClick = onMissionClick,
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("missions_content_pane"),
+                        ) {
+                            DailyLandingSecondary(
+                                state = state,
+                                remaining = remaining,
+                                onMissionClick = onMissionClick,
+                                onAction = performAction,
+                                onConfirm = confirmMission,
+                                onViewWeekly = { onChapterChange(MissionTab.WEEKLY) },
+                                onViewSpecial = { onChapterChange(MissionTab.SPECIAL) },
+                                onViewHistory = { onChapterChange(MissionTab.COMPLETED) },
+                                confirmState = confirmState,
+                            )
+                        }
+                    }
+                } else {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                            DailyLandingPrimary(
+                                state = state,
+                                featured = featured,
+                                actionsEnabled = confirmState,
+                                onAction = performAction,
+                                onConfirm = confirmMission,
+                                onViewWeekly = { onChapterChange(MissionTab.WEEKLY) },
+                                onViewSpecial = { onChapterChange(MissionTab.SPECIAL) },
+                                onMissionClick = onMissionClick,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+                        Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                            if (remaining.isNotEmpty()) {
+                                DailyMissionList(
+                                    missions = remaining,
+                                    confirmingId = confirmState.missionId.takeIf { confirmState.pending },
+                                    failedId = confirmState.missionId.takeIf { confirmState.failed },
+                                    onMissionClick = onMissionClick,
+                                    onAction = performAction,
+                                    onConfirm = confirmMission,
+                                )
+                                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+                            }
+                            WeeklyMissionPreview(
+                                missions = state.weeklyMissions,
+                                focusDays = state.weeklyFocusDays,
+                                todayWeekIndex = state.todayWeekIndex,
+                                onMissionClick = onMissionClick,
+                                onViewAll = { onChapterChange(MissionTab.WEEKLY) },
+                            )
+                            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+                            SpecialMissionPreview(
+                                missions = state.specialMissions,
+                                onMissionClick = onMissionClick,
+                                onViewAll = { onChapterChange(MissionTab.SPECIAL) },
+                            )
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                            MissionHistoryLink(
+                                count = state.completedHistory.size + state.expiredHistory.size,
+                                onClick = { onChapterChange(MissionTab.COMPLETED) },
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.padding(bottom = NudgeySpacing.XXLarge))
             }
         }
     }
@@ -252,304 +367,350 @@ fun MissionsScreen(
     }
 
     if (showLevel) {
-        MissionDialog(
-            title = stringResource(Res.string.missions_level_dialog_title),
-            onDismiss = { showLevel = false },
-        ) {
-            Text(
-                text = stringResource(
-                    Res.string.missions_level_format,
-                    state.level,
-                    missionLevelStageLabel(state.levelStage),
-                ),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = palette.textHigh,
-            )
-            if (!state.isMaxLevel) {
-                Text(
-                    text = stringResource(
-                        Res.string.missions_xp_format,
-                        state.levelXp,
-                        state.levelXpSpan,
-                    ),
-                    modifier = Modifier.padding(top = NudgeySpacing.XSmall),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textMid,
-                )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            MissionProgressBar(fraction = state.experienceProgress)
-            if (!state.isMaxLevel) {
-                Text(
-                    text = stringResource(
-                        Res.string.missions_level_next_remaining,
-                        (state.levelXpSpan - state.levelXp).coerceAtLeast(0),
-                    ),
-                    modifier = Modifier.padding(top = NudgeySpacing.Small),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textMid,
-                )
-            }
-            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-            MissionDialogBody(stringResource(Res.string.missions_level_dialog_body))
-            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
-            MissionDialogButton(
-                label = stringResource(Res.string.settings_close),
-                onClick = { showLevel = false },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun MissionsChapterContent(
-    state: MissionsUiState,
-    selectedTab: MissionTab,
-    onMissionClick: (String) -> Unit,
-    onViewAllSpecial: () -> Unit,
-    onBrowseActive: () -> Unit,
-) {
-    when (selectedTab) {
-        MissionTab.DAILY -> {
-            MissionQuestTrail(
-                missions = state.dailyMissions,
-                onMissionClick = onMissionClick,
-            )
-            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
-            MissionWeeklyBoard(
-                missions = state.weeklyMissions,
-                onMissionClick = onMissionClick,
-            )
-            Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
-            SpecialSection(
-                state = state,
-                onMissionClick = onMissionClick,
-                onViewAll = onViewAllSpecial,
-            )
-        }
-
-        MissionTab.WEEKLY -> MissionWeeklyBoard(
-            missions = state.weeklyMissions,
-            onMissionClick = onMissionClick,
-        )
-
-        MissionTab.SPECIAL -> SpecialSection(
+        LevelDialog(
             state = state,
-            onMissionClick = onMissionClick,
-            onViewAll = null,
+            onDismiss = { showLevel = false },
         )
+    }
 
-        MissionTab.COMPLETED -> MissionCompletedShelf(
-            completed = state.completedHistory,
-            expired = state.expiredHistory,
-            onBrowseActive = onBrowseActive,
+    val newLevel = levelUpMoment
+    if (newLevel != null) {
+        LevelUpDialog(
+            level = newLevel,
+            state = state,
+            onDismiss = { levelUpMoment = null },
         )
     }
 }
 
 @Composable
-private fun SpecialSection(
+private fun LevelUpDialog(
+    level: Int,
     state: MissionsUiState,
-    onMissionClick: (String) -> Unit,
-    onViewAll: (() -> Unit)?,
-) {
-    MissionSectionHeader(
-        title = stringResource(Res.string.missions_special_section),
-        trailingLabel = if (onViewAll != null) stringResource(Res.string.missions_view_all) else null,
-        onTrailingClick = onViewAll,
-        modifier = Modifier.testTag("missions_special_section"),
-    )
-    Spacer(modifier = Modifier.height(10.dp))
-    state.specialMissions.forEachIndexed { index, mission ->
-        MissionExpeditionCard(
-            mission = mission,
-            onMissionClick = onMissionClick,
-            allowSheen = index == 0,
-        )
-        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
-    }
-}
-
-@Composable
-private fun MissionsHero(
-    level: Int,
-    levelStage: MissionLevelStage,
-    levelXp: Int,
-    levelXpSpan: Int,
-    xpFraction: Float,
-    sessionsToday: Int,
-    onHelp: () -> Unit,
-    onLevel: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
     val palette = nudgeyTheme().palette
-    val fontScale = LocalDensity.current.fontScale
-    val largeText = fontScale > 1.3f
-    // Large text drops the medallion and stacks the crest under the title: the
-    // level action must never be clipped or covered by the next card.
-    val heroHeight = (326f + (fontScale.coerceIn(1f, 2f) - 1f) * if (largeText) 96f else 72f).dp
-    val stageLabel = missionLevelStageLabel(levelStage)
-    Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
-        // Scrims sit under the scene so the crest stays vivid above the soil.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to MaterialTheme.colorScheme.background.copy(alpha = 0.82f),
-                        0.56f to MaterialTheme.colorScheme.background.copy(alpha = 0.22f),
-                        1f to Color.Transparent,
-                    ),
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(if (largeText) 260.dp else 196.dp)
-                .align(Alignment.BottomStart)
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.45f to MaterialTheme.colorScheme.background.copy(alpha = 0.55f),
-                        1f to MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
-                    ),
-                ),
-        )
-        MissionsHeroScene(
-            levelStage = levelStage,
-            xpFraction = xpFraction,
-            sessionsToday = sessionsToday,
-            showMedallion = !largeText,
-            modifier = Modifier.matchParentSize(),
-        )
-        MissionsHelpButton(
-            onClick = onHelp,
-            modifier = Modifier
-                .statusBarsPadding()
-                .padding(end = NudgeySpacing.XLarge, top = NudgeySpacing.Large)
-                .testTag("missions_help")
-                .align(Alignment.TopEnd),
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(
-                    start = NudgeySpacing.XXLarge,
-                    end = NudgeySpacing.XXLarge,
-                    bottom = NudgeySpacing.XXLarge,
-                ),
-        ) {
-            Text(
-                text = stringResource(Res.string.missions_title),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                ),
-                color = palette.textHigh,
-            )
-            Text(
-                text = stringResource(Res.string.missions_subtitle),
-                modifier = Modifier.padding(top = 5.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                color = palette.textMid,
-            )
-            if (largeText) {
-                LevelCrest(
-                    level = level,
-                    stageLabel = stageLabel,
-                    levelXp = levelXp,
-                    levelXpSpan = levelXpSpan,
-                    onClick = onLevel,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-            }
-        }
-        if (!largeText) {
-            LevelCrest(
-                level = level,
-                stageLabel = stageLabel,
-                levelXp = levelXp,
-                levelXpSpan = levelXpSpan,
-                onClick = onLevel,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 20.dp, bottom = 20.dp)
-                    .widthIn(max = 190.dp),
-            )
-        }
-    }
-}
-
-/**
- * The level crest: a filled level/stage pill (48dp touch) plus within-level XP.
- * At max level the XP span is zero, so only the pill is shown.
- */
-@Composable
-private fun LevelCrest(
-    level: Int,
-    stageLabel: String,
-    levelXp: Int,
-    levelXpSpan: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = nudgeyTheme().palette
-    val pillShape = RoundedCornerShape(50)
-    Column(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clickable(
-                role = Role.Button,
-                onClickLabel = stringResource(Res.string.missions_level_details_cta),
-                onClick = onClick,
-            )
-            .testTag("missions_level_badge"),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val stage = missionLevelStageLabel(state.levelStage)
+    MissionDialog(
+        title = stringResource(Res.string.missions_level_up_title),
+        onDismiss = onDismiss,
     ) {
         Box(
             modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clip(pillShape)
-                .padding(horizontal = 6.dp),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .height(170.dp)
+                .clip(RoundedCornerShape(com.littlebridge.nudgey.core.designsystem.NudgeyRadius.Large)),
         ) {
-            Text(
-                text = stringResource(Res.string.missions_level_format, level, stageLabel),
-                modifier = Modifier
-                    .clip(pillShape)
-                    .background(palette.accent)
-                    .border(1.dp, palette.accentGlow.copy(alpha = 0.55f), pillShape)
-                    .padding(horizontal = 11.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.5.sp,
-                    lineHeight = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                ),
-                color = palette.onAccent,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            MissionsHeroScene(
+                levelStage = state.levelStage,
+                xpFraction = state.experienceProgress,
+                sessionsToday = state.sessionsToday,
+                showMedallion = true,
+                modifier = Modifier.fillMaxSize(),
             )
         }
-        if (levelXpSpan > 0) {
-            Text(
-                text = stringResource(Res.string.missions_xp_format, levelXp, levelXpSpan),
-                modifier = Modifier
-                    .padding(top = 3.dp)
-                    .clip(pillShape)
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.55f))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.5.sp,
-                    lineHeight = 13.sp,
-                    textAlign = TextAlign.Center,
-                ),
-                color = palette.textMid,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Text(
+            text = stringResource(Res.string.missions_level_format, level, stage),
+            modifier = Modifier
+                .padding(top = NudgeySpacing.Medium)
+                .semantics { heading() },
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            ),
+            color = palette.textHigh,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+        MissionDialogBody(
+            stringResource(Res.string.missions_level_up_body, level, stage),
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+        MissionDialogButton(
+            label = stringResource(Res.string.missions_continue),
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun DailyLandingPrimary(
+    state: MissionsUiState,
+    featured: MissionProgress?,
+    actionsEnabled: MissionConfirmState,
+    onAction: (MissionAction) -> Unit,
+    onConfirm: (String) -> Unit,
+    onViewWeekly: () -> Unit,
+    onViewSpecial: () -> Unit,
+    onMissionClick: (String) -> Unit,
+) {
+    if (state.dailyMissions.isEmpty()) {
+        MissionsEmpty(
+            title = stringResource(Res.string.missions_no_daily_title),
+            body = stringResource(Res.string.missions_no_daily_body),
+            actionLabel = stringResource(Res.string.missions_tab_weekly),
+            onAction = onViewWeekly,
+        )
+        return
+    }
+    val current = featured
+    if (current == null) {
+        AllDailyMissionsComplete(
+            completed = state.dailyMissions.count { it.completed },
+            total = state.dailyMissions.size,
+            xp = dailyMissionXp(state.dailyMissions),
+            onViewWeekly = onViewWeekly,
+            onViewSpecial = onViewSpecial,
+        )
+        return
+    }
+    val reduceMotion = rememberReduceMotion()
+    AnimatedContent(
+        targetState = current,
+        contentKey = { it.id },
+        transitionSpec = {
+            if (reduceMotion) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                (
+                    fadeIn(tween(NudgeyMotion.Standard)) +
+                        slideInVertically(tween(NudgeyMotion.Standard)) { it / 5 }
+                    ) togetherWith (
+                    fadeOut(tween(NudgeyMotion.Standard)) +
+                        slideOutVertically(tween(NudgeyMotion.Standard)) { -it / 5 }
+                    )
+            }
+        },
+        label = "featuredMission",
+    ) { mission ->
+        FeaturedMissionCard(
+            mission = mission,
+            actions = missionActionSet(mission),
+            confirming = actionsEnabled.pending && actionsEnabled.missionId == mission.id,
+            confirmFailed = actionsEnabled.failed && actionsEnabled.missionId == mission.id,
+            onAction = onAction,
+            onConfirm = onConfirm,
+            onClick = { onMissionClick(mission.id) },
+        )
+    }
+}
+
+@Composable
+private fun DailyLandingSecondary(
+    state: MissionsUiState,
+    remaining: List<MissionProgress>,
+    onMissionClick: (String) -> Unit,
+    onAction: (MissionAction) -> Unit,
+    onConfirm: (String) -> Unit,
+    onViewWeekly: () -> Unit,
+    onViewSpecial: () -> Unit,
+    onViewHistory: () -> Unit,
+    confirmState: MissionConfirmState,
+) {
+    if (remaining.isNotEmpty()) {
+        DailyMissionList(
+            missions = remaining,
+            confirmingId = confirmState.missionId.takeIf { confirmState.pending },
+            failedId = confirmState.missionId.takeIf { confirmState.failed },
+            onMissionClick = onMissionClick,
+            onAction = onAction,
+            onConfirm = onConfirm,
+        )
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+    }
+    WeeklyMissionPreview(
+        missions = state.weeklyMissions,
+        focusDays = state.weeklyFocusDays,
+        todayWeekIndex = state.todayWeekIndex,
+        onMissionClick = onMissionClick,
+        onViewAll = onViewWeekly,
+    )
+    Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+    SpecialMissionPreview(
+        missions = state.specialMissions,
+        onMissionClick = onMissionClick,
+        onViewAll = onViewSpecial,
+    )
+    Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+    MissionHistoryLink(
+        count = state.completedHistory.size + state.expiredHistory.size,
+        onClick = onViewHistory,
+    )
+}
+
+@Composable
+private fun MissionChapter(
+    state: MissionsUiState,
+    chapter: MissionTab,
+    onBack: () -> Unit,
+    onHelp: () -> Unit,
+    onMissionClick: (String) -> Unit,
+) {
+    Column(modifier = Modifier.statusBarsPadding()) {
+        when (chapter) {
+            MissionTab.WEEKLY -> {
+                MissionChapterHeader(
+                    title = stringResource(Res.string.missions_weekly_section),
+                    subtitle = stringResource(Res.string.missions_resets_weekly),
+                    onBack = onBack,
+                    onHelp = onHelp,
+                )
+                Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                    if (state.weeklyMissions.isEmpty()) {
+                        MissionsEmpty(
+                            title = stringResource(Res.string.missions_empty_title),
+                            body = stringResource(Res.string.missions_weekly_empty),
+                            actionLabel = null,
+                            onAction = null,
+                        )
+                    } else {
+                        MissionWeeklyBoard(
+                            missions = state.weeklyMissions,
+                            onMissionClick = onMissionClick,
+                            showHeader = false,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                }
+            }
+
+            MissionTab.SPECIAL -> {
+                MissionChapterHeader(
+                    title = stringResource(Res.string.missions_special_section),
+                    subtitle = null,
+                    onBack = onBack,
+                    onHelp = onHelp,
+                )
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = NudgeySpacing.XLarge)
+                        .testTag("missions_special_list"),
+                ) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                    if (state.specialMissions.isEmpty()) {
+                        MissionsEmpty(
+                            title = stringResource(Res.string.missions_empty_title),
+                            body = stringResource(Res.string.missions_special_empty),
+                            actionLabel = null,
+                            onAction = null,
+                        )
+                    } else {
+                        state.specialMissions.forEachIndexed { index, mission ->
+                            MissionExpeditionCard(
+                                mission = mission,
+                                onMissionClick = onMissionClick,
+                                allowSheen = index == 0,
+                            )
+                            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(NudgeySpacing.XXLarge))
+                }
+            }
+
+            MissionTab.COMPLETED -> {
+                MissionChapterHeader(
+                    title = stringResource(Res.string.missions_view_history),
+                    subtitle = null,
+                    onBack = onBack,
+                    onHelp = onHelp,
+                )
+                Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
+                    Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+                    MissionCompletedShelf(
+                        completed = state.completedHistory,
+                        expired = state.expiredHistory,
+                        onBrowseActive = onBack,
+                    )
+                }
+            }
+
+            MissionTab.DAILY -> Unit
         }
     }
+}
+
+@Composable
+private fun LevelDialog(
+    state: MissionsUiState,
+    onDismiss: () -> Unit,
+) {
+    val palette = nudgeyTheme().palette
+    MissionDialog(
+        title = stringResource(Res.string.missions_level_dialog_title),
+        onDismiss = onDismiss,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .padding(bottom = NudgeySpacing.Small)
+                .clip(RoundedCornerShape(com.littlebridge.nudgey.core.designsystem.NudgeyRadius.Large)),
+        ) {
+            MissionsHeroScene(
+                levelStage = state.levelStage,
+                xpFraction = state.experienceProgress,
+                sessionsToday = state.sessionsToday,
+                showMedallion = true,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Text(
+            text = stringResource(
+                Res.string.missions_level_format,
+                state.level,
+                missionLevelStageLabel(state.levelStage),
+            ),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+            color = palette.textHigh,
+        )
+        if (!state.isMaxLevel) {
+            Text(
+                text = stringResource(
+                    Res.string.missions_xp_format,
+                    state.levelXp,
+                    state.levelXpSpan,
+                ),
+                modifier = Modifier.padding(top = NudgeySpacing.XSmall),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textMid,
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        MissionProgressBar(fraction = state.experienceProgress)
+        if (!state.isMaxLevel) {
+            Text(
+                text = stringResource(
+                    Res.string.missions_level_next_remaining,
+                    (state.levelXpSpan - state.levelXp).coerceAtLeast(0),
+                ),
+                modifier = Modifier.padding(top = NudgeySpacing.Small),
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textMid,
+            )
+        }
+        Spacer(modifier = Modifier.height(NudgeySpacing.Large))
+        MissionDialogBody(stringResource(Res.string.missions_level_dialog_body))
+        Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+        MissionDialogButton(
+            label = stringResource(Res.string.settings_close),
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun rewardEnter(reduceMotion: Boolean): EnterTransition = if (reduceMotion) {
+    EnterTransition.None
+} else {
+    fadeIn(tween(NudgeyMotion.Standard)) +
+        slideInVertically(tween(NudgeyMotion.Standard)) { -it / 3 }
+}
+
+@Composable
+private fun rewardExit(reduceMotion: Boolean): ExitTransition = if (reduceMotion) {
+    ExitTransition.None
+} else {
+    fadeOut(tween(NudgeyMotion.Standard))
 }

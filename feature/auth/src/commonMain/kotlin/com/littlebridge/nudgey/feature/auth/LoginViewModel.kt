@@ -329,11 +329,17 @@ class LoginViewModel(
                     googleLinkRequired = false,
                     googleLinkEmail = null,
                 )
-                is ApiState.Error -> it.copy(
-                    action = null,
-                    error = result.error,
-                    linkCollision = collisionOnEmailInUse && result.error == AuthError.EmailInUse,
-                )
+                is ApiState.Error -> {
+                    val collision = collisionOnEmailInUse && (
+                        result.error == AuthError.EmailInUse ||
+                            result.error is AuthError.DifferentSignInMethod
+                    )
+                    it.copy(
+                        action = null,
+                        error = if (collision) null else result.error,
+                        linkCollision = collision,
+                    )
+                }
                 ApiState.Idle, ApiState.Loading -> it
             }
         }

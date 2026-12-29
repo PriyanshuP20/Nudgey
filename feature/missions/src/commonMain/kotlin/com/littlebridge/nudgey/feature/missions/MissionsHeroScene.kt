@@ -56,6 +56,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberSpirit
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberSpiritVariant
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
@@ -110,6 +114,10 @@ private val windLeaves = listOf(
  * Ocean: the same art as a porthole with the turtle, ringed by the same arc,
  * inside rising bubbles, light rays and drifting motes.
  *
+ * Fire: the living Emberlands quest world - an EmberlandsScene backdrop, a
+ * floating fire spirit above a molten altar, ringed by small relic medallions -
+ * with the same XP growth ring and level crest instead of a grove field or wind.
+ *
  * The ring is the XP affordance: the level/stage crest and the truthful
  * within-level XP sit at the bottom of the medallion and open the level dialog.
  */
@@ -124,6 +132,7 @@ internal fun MissionsHeroScene(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val isOcean = theme.id.isOcean
+    val isFire = theme.id.isFire
     val reduceMotion = rememberReduceMotion()
     val lowRam = LocalNudgeyLowRam.current
     val animate = !reduceMotion && !lowRam
@@ -166,13 +175,41 @@ internal fun MissionsHeroScene(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val artSize = minOf(maxHeight * 0.46f, maxWidth * 0.40f) * artScale
-        val centerX = maxWidth * 0.73f
-        val groundY = maxHeight * 0.84f
-        val ringRadius = artSize * 0.55f
-        val ringCenterY = groundY - artSize * 0.52f
+        // The spirit art paints past its Canvas bounds (~1.6x the requested size),
+        // so Fire requests ~107dp to land at a ~170dp visual footprint: ~40% of
+        // the hero width, with the title/subtitle clear underneath.
+        val fireArtSize = minOf(maxWidth * 0.26f, maxHeight * 0.34f).coerceAtMost(110.dp)
+        val artSize = if (isFire) {
+            fireArtSize
+        } else {
+            minOf(maxHeight * 0.46f, maxWidth * 0.40f) * artScale
+        }
+        val centerX = maxWidth * (if (isFire) 0.75f else 0.73f)
+        val groundY = maxHeight * (if (isFire) 0.70f else 0.84f)
+        // The Fire XP ring circles the smaller floating spirit; Forest/Ocean keep
+        // their original ring geometry.
+        val ringRadius = artSize * (if (isFire) 0.95f else 0.55f)
+        val ringCenterY = if (isFire) {
+            maxHeight * 0.38f
+        } else {
+            groundY - artSize * 0.52f
+        }
         val medallionSize = maxOf(artSize, ringRadius * 2f) + 8.dp
-        Canvas(Modifier.fillMaxSize()) {
+        if (isFire) {
+            // Fire hero backdrop: the living Emberlands kingdom.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("missions_identity_ornament"),
+            ) {
+                EmberlandsScene(
+                    variant = EmberlandsSceneVariant.MISSIONS,
+                    modifier = Modifier.fillMaxSize(),
+                    animate = animate,
+                )
+            }
+        }
+        Canvas(modifier = Modifier.fillMaxSize()) {
             val p = phase.value
             val wave = p * TAU
             val accent = palette.accent
@@ -181,16 +218,33 @@ internal fun MissionsHeroScene(
             val cy = ringCenterY.toPx()
             val radius = ringRadius.toPx()
 
-            if (isOcean) {
-                drawWaterRays(wave, glow)
-                drawOceanField(wave, glow, accent)
-                if (showMedallion) drawGrowthRing(cx, cy, radius, progress, accent)
-            } else {
-                drawAirStreaks(wave, glow)
-                drawGroveField(wave, sessionsToday, glow, accent)
-                if (showMedallion) {
-                    drawGrowthRing(cx, cy, radius, progress, accent)
-                    drawSoil(groundY.toPx(), glow, accent)
+            when {
+                isOcean -> {
+                    drawWaterRays(wave, glow)
+                    drawOceanField(wave, glow, accent)
+                    if (showMedallion) drawGrowthRing(cx, cy, radius, progress, accent)
+                }
+                isFire -> {
+                    drawQuestWorld(
+                        wave = wave,
+                        cx = cx,
+                        ringCy = cy,
+                        groundY = groundY.toPx(),
+                        artSize = artSize.toPx(),
+                        ringRadius = radius,
+                        glow = glow,
+                        accent = accent,
+                        gold = palette.accentTertiary,
+                    )
+                    if (showMedallion) drawGrowthRing(cx, cy, radius, progress, accent)
+                }
+                else -> {
+                    drawAirStreaks(wave, glow)
+                    drawGroveField(wave, sessionsToday, glow, accent)
+                    if (showMedallion) {
+                        drawGrowthRing(cx, cy, radius, progress, accent)
+                        drawSoil(groundY.toPx(), glow, accent)
+                    }
                 }
             }
         }
@@ -243,6 +297,13 @@ internal fun MissionsHeroScene(
                                 },
                         )
                     }
+                } else if (isFire) {
+                    // Energetic fire spirit at the centre of the quest world.
+                    EmberSpirit(
+                        variant = EmberSpiritVariant.FLARE,
+                        size = artSize,
+                        animate = animate,
+                    )
                 } else {
                     Image(
                         painter = themePainter(
@@ -417,6 +478,178 @@ private fun DrawScope.drawSoil(
             cap = StrokeCap.Round,
         )
     }
+}
+
+/**
+ * Fire quest world: a floating spirit above a molten altar, ringed by three
+ * small relic medallions. Everything is procedural and decorative; the XP ring
+ * is drawn separately so the level crest keeps its meaning.
+ */
+private fun DrawScope.drawQuestWorld(
+    wave: Float,
+    cx: Float,
+    ringCy: Float,
+    groundY: Float,
+    artSize: Float,
+    ringRadius: Float,
+    glow: Color,
+    accent: Color,
+    gold: Color,
+) {
+    // Warm halo behind the spirit.
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                glow.copy(alpha = 0.20f),
+                accent.copy(alpha = 0.06f),
+                Color.Transparent,
+            ),
+            center = Offset(cx, ringCy),
+            radius = ringRadius * 1.25f,
+        ),
+        radius = ringRadius * 1.25f,
+        center = Offset(cx, ringCy),
+    )
+    // Molten light spilling around the altar below the floating spirit.
+    val altarWidth = artSize * 1.15f
+    drawOval(
+        brush = Brush.radialGradient(
+            colors = listOf(gold.copy(alpha = 0.16f), Color.Transparent),
+            center = Offset(cx, groundY),
+            radius = altarWidth * 0.72f,
+        ),
+        topLeft = Offset(cx - altarWidth * 0.72f, groundY - artSize * 0.12f),
+        size = Size(altarWidth * 1.44f, artSize * 0.26f),
+    )
+    // Dark obsidian altar with a warm rim.
+    drawOval(
+        color = Color.Black.copy(alpha = 0.34f),
+        topLeft = Offset(cx - altarWidth / 2f, groundY - artSize * 0.02f),
+        size = Size(altarWidth, artSize * 0.14f),
+    )
+    drawLine(
+        brush = Brush.horizontalGradient(
+            colors = listOf(Color.Transparent, accent.copy(alpha = 0.45f), Color.Transparent),
+            startX = cx - altarWidth * 0.44f,
+            endX = cx + altarWidth * 0.44f,
+        ),
+        start = Offset(cx - altarWidth * 0.42f, groundY),
+        end = Offset(cx + altarWidth * 0.42f, groundY),
+        strokeWidth = 2.dp.toPx(),
+        cap = StrokeCap.Round,
+    )
+    // Molten seams glowing through the stone.
+    repeat(3) { i ->
+        val seamX = cx + (i - 1) * altarWidth * 0.22f
+        drawLine(
+            color = accent.copy(alpha = 0.22f + 0.06f * i),
+            start = Offset(seamX - artSize * 0.05f, groundY + artSize * 0.03f),
+            end = Offset(seamX + artSize * 0.06f, groundY + artSize * 0.06f),
+            strokeWidth = 1.2.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+    // Three small relic medallions orbit the spirit, outside the title text.
+    val bobA = sin(wave + 0.4f) * 3.dp.toPx()
+    val bobB = sin(wave + 2.1f) * 3.dp.toPx()
+    val bobC = sin(wave + 4.2f) * 3.dp.toPx()
+    drawFloatingRelic(
+        center = Offset(cx - ringRadius * 1.02f, ringCy - ringRadius * 0.55f + bobA),
+        radius = ringRadius * 0.12f,
+        color = gold,
+        pulse = 0.65f + 0.35f * sin(wave * 1.6f),
+    )
+    drawFloatingRelic(
+        center = Offset(cx + ringRadius * 0.65f, ringCy + ringRadius * 0.90f + bobB),
+        radius = ringRadius * 0.10f,
+        color = accent,
+        pulse = 0.65f + 0.35f * sin(wave * 1.6f + 1.7f),
+    )
+    drawFloatingRelic(
+        center = Offset(cx - ringRadius * 0.70f, ringCy + ringRadius * 0.86f + bobC),
+        radius = ringRadius * 0.11f,
+        color = gold,
+        pulse = 0.65f + 0.35f * sin(wave * 1.6f + 3.1f),
+    )
+}
+
+/** A small floating relic medallion: dark disc, accent rim, faceted shard. */
+private fun DrawScope.drawFloatingRelic(
+    center: Offset,
+    radius: Float,
+    color: Color,
+    pulse: Float,
+) {
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(color.copy(alpha = 0.22f * pulse), Color.Transparent),
+            center = center,
+            radius = radius * 2.4f,
+        ),
+        radius = radius * 2.4f,
+        center = center,
+    )
+    drawCircle(
+        color = Color.Black.copy(alpha = 0.28f),
+        radius = radius * 1.45f,
+        center = center,
+    )
+    drawCircle(
+        color = color.copy(alpha = 0.55f * pulse),
+        radius = radius * 1.45f,
+        center = center,
+        style = Stroke(1.1.dp.toPx()),
+    )
+    drawRelicCrystal(
+        center = center,
+        height = radius * 2.1f,
+        color = color,
+        pulse = pulse,
+    )
+}
+
+/** A small faceted relic shard with a soft pulse. */
+private fun DrawScope.drawRelicCrystal(
+    center: Offset,
+    height: Float,
+    color: Color,
+    pulse: Float,
+) {
+    val width = height * 0.46f
+    drawCircle(
+        color = color.copy(alpha = 0.10f * pulse),
+        radius = height * 0.85f,
+        center = center,
+    )
+    val shard = Path().apply {
+        moveTo(center.x, center.y - height)
+        lineTo(center.x + width / 2f, center.y - height * 0.28f)
+        lineTo(center.x + width * 0.28f, center.y + height * 0.30f)
+        lineTo(center.x, center.y + height * 0.52f)
+        lineTo(center.x - width * 0.28f, center.y + height * 0.30f)
+        lineTo(center.x - width / 2f, center.y - height * 0.28f)
+        close()
+    }
+    drawPath(
+        shard,
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                color.copy(alpha = 0.92f * pulse),
+                color.copy(alpha = 0.26f * pulse),
+            ),
+        ),
+    )
+    drawPath(
+        shard,
+        color = Color.White.copy(alpha = 0.20f * pulse),
+        style = Stroke(height * 0.030f),
+    )
+    drawLine(
+        color = Color.White.copy(alpha = 0.28f * pulse),
+        start = Offset(center.x, center.y - height * 0.70f),
+        end = Offset(center.x - width * 0.10f, center.y + height * 0.16f),
+        strokeWidth = height * 0.024f,
+    )
 }
 
 /** Diagonal light rays sweeping the water. */

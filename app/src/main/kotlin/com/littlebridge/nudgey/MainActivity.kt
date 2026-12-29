@@ -109,7 +109,12 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 val themeChoice by themeController.choice.collectAsStateWithLifecycle()
                 val resolvedTheme = themeChoice.resolve(isSystemInDarkTheme())
                 val darkTheme = when (resolvedTheme) {
-                    ThemeId.FOREST, ThemeId.OCEAN, ThemeId.DARK, ThemeId.DARK_PLAIN -> true
+                    ThemeId.FOREST,
+                    ThemeId.FIRE,
+                    ThemeId.OCEAN,
+                    ThemeId.DARK,
+                    ThemeId.DARK_PLAIN,
+                    -> true
                     ThemeId.OCEAN_LIGHT, ThemeId.LIGHT -> false
                 }
                 val reduceMotion = LocalReduceMotion.current
@@ -142,9 +147,13 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 // Bar polarity follows the resolved theme, not screen-level dark
                 // flags (those were forest-era assumptions; value props are the
                 // only light surface inside a dark theme). Splash included: the
-                // splash backdrop is themed too.
+                // splash backdrop is themed too. The dark Ember onboarding art
+                // keeps light icons, so only non-Fire onboarding forces dark ones.
                 val onboardingSurface = showValueProps || showFirstSession
-                val useDarkStatusBarIcons = !darkTheme || onboardingSurface
+                val useDarkStatusBarIcons = when {
+                    onboardingSurface && resolvedTheme.isFire -> false
+                    else -> !darkTheme || onboardingSurface
+                }
                 // Follow the pinned bar color below: Ocean Light and Simple
                 // Light stay light even while the onboarding surface is shown.
                 val useDarkNavigationBarIcons = when (resolvedTheme) {
@@ -258,6 +267,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
         setTheme(
             when (resolved) {
                 ThemeId.FOREST -> R.style.Theme_Nudgey_WindowBg_Forest
+                ThemeId.FIRE -> R.style.Theme_Nudgey_WindowBg_Fire
                 ThemeId.OCEAN -> R.style.Theme_Nudgey_WindowBg_Ocean
                 ThemeId.OCEAN_LIGHT -> R.style.Theme_Nudgey_WindowBg_OceanLight
                 ThemeId.LIGHT -> R.style.Theme_Nudgey_WindowBg_Light

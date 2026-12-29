@@ -1,16 +1,13 @@
 package com.littlebridge.nudgey.feature.missions
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -35,9 +32,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -69,40 +65,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kashif_e.backdrop.Backdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
-import com.littlebridge.nudgey.core.designsystem.NudgeyHaptic
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
-import com.littlebridge.nudgey.core.designsystem.nudgeySpring
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
-import com.littlebridge.nudgey.core.designsystem.rememberNudgeyHaptics
 import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.LocalWideContent
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyGlassDialog
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMaxWidth
 import com.littlebridge.nudgey.core.designsystem.component.WideContentMinWidth
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyPullToRefresh
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassSurface
@@ -172,6 +167,9 @@ internal fun MissionsBackdrop(modifier: Modifier = Modifier) {
 internal fun MissionsPage(
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
+    scrollState: ScrollState = rememberScrollState(),
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     bottomBar: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -188,7 +186,10 @@ internal fun MissionsPage(
     ) {
         val wide = maxWidth >= WideContentMinWidth
         MissionsBackdrop(modifier = Modifier.layerBackdrop(glassBackdrop))
-        NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        if (!nudgeyTheme().id.isFire) {
+            // EmberlandsScene already owns the volcanic ember field.
+            NudgeyAmbientField(modifier = Modifier.matchParentSize())
+        }
         CompositionLocalProvider(
             LocalMissionGlassBackdrop provides glassBackdrop,
             LocalWideContent provides wide,
@@ -203,15 +204,22 @@ internal fun MissionsPage(
                     .fillMaxWidth()
                     .align(Alignment.TopCenter),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp + bottomContentPadding,
-                        ),
-                    content = content,
-                )
+                NudgeyPullToRefresh(
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("missions_scroll")
+                            .verticalScroll(scrollState)
+                            .padding(
+                                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp + bottomContentPadding,
+                            ),
+                        content = content,
+                    )
+                }
                 if (bottomBar != null) {
                     Box(
                         modifier = Modifier
@@ -287,6 +295,7 @@ internal fun MissionsHelpButton(
     Box(
         modifier = modifier
             .size(48.dp)
+            .testTag("missions_help")
             .then(surface)
             .clip(CircleShape)
             .border(1.dp, palette.glassBorderTop.copy(alpha = 0.12f), CircleShape)
@@ -459,12 +468,13 @@ internal fun MissionPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: ImageVector = Icons.Filled.PlayArrow,
 ) {
     val palette = nudgeyTheme().palette
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .heightIn(min = 54.dp)
             .clip(RoundedCornerShape(NudgeyRadius.Large))
             .background(
                 if (enabled) {
@@ -479,12 +489,13 @@ internal fun MissionPrimaryButton(
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
-            ),
+            )
+            .padding(horizontal = NudgeySpacing.Large, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Filled.PlayArrow,
+            imageVector = icon,
             contentDescription = null,
             tint = if (enabled) palette.onAccent else palette.textLow,
             modifier = Modifier.size(22.dp),
@@ -512,7 +523,7 @@ internal fun MissionSecondaryButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .heightIn(min = 50.dp)
             .nudgeyStaticGlass(
                 shape = RoundedCornerShape(NudgeyRadius.Medium),
                 tintTop = palette.glassTintTop.copy(alpha = if (enabled) 0.10f else 0.035f),
@@ -526,13 +537,15 @@ internal fun MissionSecondaryButton(
                 shadowRadius = if (enabled) 8.dp else 0.dp,
                 sheenAlpha = if (enabled) palette.glassSheen.alpha else 0f,
             )
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = NudgeySpacing.Large, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             color = if (enabled) palette.accentInk else palette.textLow,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }
@@ -570,6 +583,7 @@ internal fun MissionProgressBar(
     fraction: Float,
     modifier: Modifier = Modifier,
     trackColor: Color = Color.Transparent,
+    contentDescription: String? = null,
 ) {
     val palette = nudgeyTheme().palette
     val track = if (trackColor == Color.Transparent) {
@@ -591,6 +605,9 @@ internal fun MissionProgressBar(
             .background(track)
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+                if (contentDescription != null) {
+                    this.contentDescription = contentDescription
+                }
             },
     ) {
         Box(
@@ -605,56 +622,13 @@ internal fun MissionProgressBar(
     }
 }
 
-/**
- * One-shot completion choreography for a mission card leaf. The saved guards keep
- * the pop and haptic from replaying after rotation or unrelated recomposition;
- * the returned state is read inside graphicsLayer lambdas so animation ticks do
- * not recompose the card.
- */
-@Composable
-private fun rememberMissionCompletionCelebration(
-    key: Any,
-    completed: Boolean,
-): State<Float> {
-    val reduceMotion = rememberReduceMotion()
-    val haptics = rememberNudgeyHaptics()
-    var wasCompleted by rememberSaveable(key) { mutableStateOf(completed) }
-    var played by rememberSaveable(key) { mutableStateOf(false) }
-    val pop = remember(key) {
-        Animatable(if (completed || played) 1f else 0f)
-    }
-    LaunchedEffect(completed) {
-        val crossed = completed && !wasCompleted && !played
-        wasCompleted = completed
-        if (!crossed) {
-            pop.snapTo(1f)
-            return@LaunchedEffect
-        }
-        played = true
-        haptics.perform(NudgeyHaptic.MISSION_CLAIM)
-        if (reduceMotion) {
-            pop.snapTo(1f)
-        } else {
-            pop.animateTo(
-                targetValue = 1f,
-                animationSpec = keyframes {
-                    durationMillis = NudgeyMotion.Emphasized
-                    0.55f at 0
-                    1.14f at (NudgeyMotion.Emphasized * 0.62f).toInt()
-                    1f at NudgeyMotion.Emphasized
-                },
-            )
-        }
-    }
-    return pop.asState()
-}
-
 @Composable
 internal fun MissionXpPill(
     xp: Int,
     modifier: Modifier = Modifier,
     completed: Boolean = false,
 ) {
+    if (xp <= 0) return
     val palette = nudgeyTheme().palette
     Box(
         modifier = modifier
@@ -673,7 +647,7 @@ internal fun MissionXpPill(
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.SemiBold,
             ),
-            color = if (completed) palette.accentInk else palette.accentInk.copy(alpha = 0.82f),
+            color = palette.accentInk,
             maxLines = 1,
         )
     }
@@ -685,6 +659,8 @@ internal fun MissionSectionHeader(
     modifier: Modifier = Modifier,
     resetLabel: String? = null,
     trailingLabel: String? = null,
+    trailingTestTag: String? = null,
+    trailingContentDescription: String? = null,
     onTrailingClick: (() -> Unit)? = null,
 ) {
     val palette = nudgeyTheme().palette
@@ -694,7 +670,7 @@ internal fun MissionSectionHeader(
     ) {
         Text(
             text = title,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.titleMedium.copy(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -720,11 +696,23 @@ internal fun MissionSectionHeader(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
+                    .then(
+                        if (trailingTestTag != null) {
+                            Modifier.testTag(trailingTestTag)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clickable(
                         enabled = onTrailingClick != null,
                         role = Role.Button,
                         onClick = { onTrailingClick?.invoke() },
                     )
+                    .semantics {
+                        if (trailingContentDescription != null) {
+                            contentDescription = trailingContentDescription
+                        }
+                    }
                     .padding(horizontal = NudgeySpacing.XSmall),
                 contentAlignment = Alignment.Center,
             ) {
@@ -741,350 +729,6 @@ internal fun MissionSectionHeader(
     }
 }
 
-@Composable
-internal fun MissionTabRow(
-    selected: MissionTab,
-    onSelect: (MissionTab) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = nudgeyTheme().palette
-    val fontScale = LocalDensity.current.fontScale
-    val tabHeight = if (fontScale > 1.15f) 56.dp else 42.dp
-    val labels = listOf(
-        MissionTab.DAILY to stringResource(Res.string.missions_tab_daily),
-        MissionTab.WEEKLY to stringResource(Res.string.missions_tab_weekly),
-        MissionTab.SPECIAL to stringResource(Res.string.missions_tab_special),
-        MissionTab.COMPLETED to stringResource(Res.string.missions_tab_completed),
-    )
-    val backdrop = LocalMissionGlassBackdrop.current
-    val shape = RoundedCornerShape(NudgeyRadius.Large)
-    val track = if (backdrop != null) {
-        Modifier.nudgeyGlassPill(
-            backdrop = backdrop,
-            shape = shape,
-            tintTop = palette.glassTintTop.copy(alpha = 0.30f),
-            tintBottom = palette.glassTintBottom.copy(alpha = 0.38f),
-            shadowRadius = 10.dp,
-        )
-    } else {
-        Modifier
-            .clip(shape)
-            .background(palette.glassTintTop)
-    }
-    val gap = NudgeySpacing.XSmall
-    val layoutDirection = LocalLayoutDirection.current
-    // A single spring-driven pill follows the measured slot of the selected tab;
-    // RTL reverses the slot order and font scale widens it automatically.
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(tabHeight + gap * 2)
-            .then(track)
-            .clip(shape)
-            .border(1.dp, palette.accent.copy(alpha = 0.25f), shape)
-            .padding(gap)
-            .selectableGroup(),
-    ) {
-        if (labels.isEmpty()) return@BoxWithConstraints
-        val slotWidth = ((maxWidth - gap * (labels.size - 1)) / labels.size).coerceAtLeast(0.dp)
-        val slotHeight = (maxHeight - gap * 2).coerceAtLeast(0.dp)
-        val selectedIndex = labels.indexOfFirst { it.first == selected }.coerceAtLeast(0)
-        val slotOffset = if (layoutDirection == LayoutDirection.Rtl) {
-            (slotWidth + gap) * (labels.size - 1 - selectedIndex)
-        } else {
-            (slotWidth + gap) * selectedIndex
-        }
-        // These values are Dp. Animating them as Float pixels and converting
-        // px→dp shrank the pill by the display density and misplaced it
-        // (a ~85 dp slot rendered as a ~32 dp circle over the first label).
-        val spring = nudgeySpring<Dp>()
-        val pillX by animateDpAsState(
-            targetValue = gap + slotOffset,
-            animationSpec = spring,
-            label = "missionTabPillX",
-        )
-        val pillWidth by animateDpAsState(
-            targetValue = slotWidth,
-            animationSpec = spring,
-            label = "missionTabPillWidth",
-        )
-        Box(
-            modifier = Modifier
-                .absoluteOffset(x = pillX, y = gap)
-                .width(pillWidth)
-                .height(slotHeight)
-                .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                .background(palette.accent),
-        )
-        Row(modifier = Modifier.matchParentSize()) {
-            labels.forEach { (tab, label) ->
-                val isSelected = tab == selected
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(tabHeight)
-                        .clip(RoundedCornerShape(NudgeyRadius.Medium))
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.Tab,
-                            onClick = { onSelect(tab) },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        ),
-                        color = if (isSelected) palette.onAccent else palette.textMid,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun MissionCard(
-    title: String,
-    description: String,
-    progressText: String,
-    rewardXp: Int,
-    progressFraction: Float,
-    icon: ImageVector,
-    tint: Color,
-    container: Color,
-    completed: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = nudgeyTheme().palette
-    val celebration = rememberMissionCompletionCelebration(key = title, completed = completed)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .nudgeyStaticGlass(
-                shape = MissionCardShape,
-                tintTop = if (completed) palette.glassTintTop else palette.glassTintTop.copy(alpha = 0.72f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.68f),
-                borderBrush = Brush.verticalGradient(
-                    listOf(
-                        if (completed) palette.accent.copy(alpha = 0.40f) else palette.accent.copy(alpha = 0.25f),
-                        palette.glassBorderTop.copy(alpha = 0.12f),
-                    ),
-                ),
-                shadowRadius = 10.dp,
-                sheenAlpha = palette.glassSheen.alpha,
-            )
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(NudgeySpacing.Medium),
-    ) {
-        Row(verticalAlignment = Alignment.Top) {
-            MissionIconTile(
-                icon = icon,
-                tint = tint,
-                container = container,
-                size = 44.dp,
-                iconSize = 22.dp,
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = NudgeySpacing.Medium),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = title,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = palette.textHigh,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = progressText,
-                        modifier = Modifier.padding(start = 6.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        color = if (completed) palette.accentInk else palette.textMid,
-                    )
-                    Icon(
-                        imageVector = if (completed) Icons.Filled.Check else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = if (completed) palette.accentInk else palette.textMid.copy(alpha = 0.7f),
-                        modifier = Modifier
-                            .padding(start = 2.dp)
-                            .size(18.dp)
-                            .graphicsLayer {
-                                val scale = celebration.value
-                                scaleX = scale
-                                scaleY = scale
-                            },
-                    )
-                }
-                Text(
-                    text = description,
-                    modifier = Modifier.padding(top = 3.dp),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 16.5.sp,
-                    ),
-                    color = palette.textMid,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(
-                    modifier = Modifier.padding(top = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    MissionProgressBar(
-                        fraction = progressFraction,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-                    MissionXpPill(
-                        xp = rewardXp,
-                        completed = completed,
-                        modifier = Modifier.graphicsLayer {
-                            val emphasis = 1f + (celebration.value - 1f).coerceAtLeast(0f) * 0.6f
-                            scaleX = emphasis
-                            scaleY = emphasis
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun SpecialMissionCard(
-    title: String,
-    description: String,
-    progressText: String,
-    rewardXp: Int,
-    progressFraction: Float,
-    completed: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = nudgeyTheme().palette
-    val celebration = rememberMissionCompletionCelebration(key = title, completed = completed)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(160.dp)
-            .clip(MissionCardShape)
-            .background(
-                Brush.horizontalGradient(
-                    listOf(palette.glassTintTop, palette.glassTintBottom, palette.glassTintTop),
-                ),
-            )
-            .border(1.dp, palette.accent.copy(alpha = 0.38f), MissionCardShape)
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Image(
-            painter = themePainter(ThemeAssetSlot.MISSIONS_SAPLING, MissionsRes.drawable.missions_sapling),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            alignment = Alignment.BottomEnd,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .width(170.dp)
-                .height(150.dp),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to palette.glassOverlaySolid.copy(alpha = 0.94f),
-                        0.66f to palette.glassOverlaySolid.copy(alpha = 0.48f),
-                        1f to Color.Transparent,
-                    ),
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .nudgeyStaticGlass(
-                    shape = MissionCardShape,
-                    tintTop = Color.Transparent,
-                    tintBottom = Color.Transparent,
-                    borderBrush = Brush.verticalGradient(
-                        listOf(
-                            palette.glassBorderTop.copy(alpha = 0.24f),
-                            palette.accent.copy(alpha = 0.38f),
-                        ),
-                    ),
-                    shadowRadius = 0.dp,
-                    sheenAlpha = palette.glassSheen.alpha,
-                ),
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(0.72f)
-                .padding(NudgeySpacing.Large),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MissionIconTile(
-                    icon = Icons.Outlined.Star,
-                    tint = WarmAmber,
-                    container = WarmAmber.copy(alpha = 0.18f),
-                    size = 38.dp,
-                    iconSize = 19.dp,
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = palette.textHigh,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Text(
-                text = description,
-                modifier = Modifier.padding(top = 5.dp),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 15.5.sp),
-                color = palette.textMid,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = progressText,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                    color = palette.textMid,
-                )
-                Spacer(modifier = Modifier.width(NudgeySpacing.Small))
-                MissionXpPill(
-                    xp = rewardXp,
-                    completed = completed,
-                    modifier = Modifier.graphicsLayer {
-                        val emphasis = 1f + (celebration.value - 1f).coerceAtLeast(0f) * 0.6f
-                        scaleX = emphasis
-                        scaleY = emphasis
-                    },
-                )
-            }
-            MissionProgressBar(
-                fraction = progressFraction,
-                modifier = Modifier.padding(top = 7.dp),
-            )
-        }
-    }
-}
 
 @Composable
 internal fun MissionHistoryCard(
@@ -1096,12 +740,14 @@ internal fun MissionHistoryCard(
     tint: Color,
     container: Color,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     val palette = nudgeyTheme().palette
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(MissionCardShape)
+            .clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
             .background(palette.glassTintTop.copy(alpha = if (completed) 1f else 0.72f))
             .border(
                 1.dp,
@@ -1123,8 +769,6 @@ internal fun MissionHistoryCard(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = if (completed) palette.textHigh else palette.textMid,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = cycleLabel,
@@ -1156,6 +800,14 @@ internal fun MissionHistoryCard(
                 modifier = Modifier.padding(start = 6.dp),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                 color = WarmAmber,
+            )
+        }
+        if (onClick != null) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = palette.textMid,
+                modifier = Modifier.padding(start = 4.dp).size(18.dp),
             )
         }
     }

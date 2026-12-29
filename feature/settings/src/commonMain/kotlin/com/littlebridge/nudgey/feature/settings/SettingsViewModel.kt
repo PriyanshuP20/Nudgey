@@ -75,6 +75,15 @@ data class SettingsUiState(
     val notificationDigest: NotificationDigestPreferences = NotificationDigestPreferences(),
 )
 
+internal fun updateDigestPreferences(
+    settings: NotificationDigestSettings,
+    transform: (NotificationDigestPreferences) -> NotificationDigestPreferences,
+): NotificationDigestPreferences {
+    val updated = transform(settings.load())
+    settings.save(updated)
+    return updated
+}
+
 class SettingsViewModel(
     private val notificationPermissionController: NotificationPermissionController,
     private val notificationDigestSettings: NotificationDigestSettings,
@@ -268,10 +277,18 @@ class SettingsViewModel(
     }
 
     private fun updateDigest(transform: (NotificationDigestPreferences) -> NotificationDigestPreferences) {
-        val updated = transform(_uiState.value.notificationDigest)
+        // Read-modify-write from the store: the dedicated preferences screen
+        // can change fields (quiet hours) this dialog does not own, and a
+        // stale snapshot would silently overwrite them.
+        val updated = updateDigestPreferences(notificationDigestSettings, transform)
         _uiState.update { it.copy(notificationDigest = updated) }
-        notificationDigestSettings.save(updated)
         notificationDigestScheduler.schedule(updated)
+    }
+
+    /** Re-reads fields changed on the dedicated notification preferences screen. */
+    fun refreshNotificationDigest() {
+        val latest = notificationDigestSettings.load()
+        _uiState.update { it.copy(notificationDigest = latest) }
     }
 
     fun refreshNotificationPermission() {

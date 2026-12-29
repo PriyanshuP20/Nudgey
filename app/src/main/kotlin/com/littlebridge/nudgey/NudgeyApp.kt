@@ -15,12 +15,9 @@ import kotlinx.coroutines.Dispatchers
 import com.littlebridge.nudgey.core.domain.backup.CsvImportResult
 import com.littlebridge.nudgey.core.domain.backup.CsvImportPreview
 import com.littlebridge.nudgey.feature.focus.FocusStartRequests
-import com.littlebridge.nudgey.feature.missions.missionProgressTitle
-import com.littlebridge.nudgey.feature.missions.missionProgressDescription
 import com.littlebridge.nudgey.feature.missions.MissionCenter
-import com.littlebridge.nudgey.feature.home.TodayScreen
+import com.littlebridge.nudgey.feature.missions.MissionTab
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
-import androidx.compose.material.icons.outlined.WbSunny
 import android.content.Intent
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
@@ -144,6 +141,7 @@ import com.littlebridge.nudgey.core.domain.backup.UserDataManager
 import com.littlebridge.nudgey.core.domain.content.StaticContentRepository
 import com.littlebridge.nudgey.core.domain.content.MaintenanceRepository
 import com.littlebridge.nudgey.core.domain.content.UpdatePolicyRepository
+import com.littlebridge.nudgey.core.domain.focus.BreakType
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferencesRepository
 import com.littlebridge.nudgey.core.domain.focus.FocusRepository
@@ -169,12 +167,16 @@ import com.littlebridge.nudgey.feature.focus.FocusRoute
 import com.littlebridge.nudgey.feature.focus.FocusPhase
 import com.littlebridge.nudgey.navigation.shouldInterceptFocusBack
 import com.littlebridge.nudgey.feature.focus.FocusViewModel
+import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
+import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 import com.littlebridge.nudgey.feature.home.HomeCheckInViewModel
+import com.littlebridge.nudgey.feature.home.plannedFocusMinutes
 import com.littlebridge.nudgey.feature.home.HomeScreen
 import com.littlebridge.nudgey.feature.missions.MissionDetailScreen
 import com.littlebridge.nudgey.feature.missions.MissionsScreen
+import com.littlebridge.nudgey.feature.notifications.NotificationPreferencesScreen
 import com.littlebridge.nudgey.feature.notifications.NotificationsScreen
 import com.littlebridge.nudgey.feature.progress.ProgressDeepLink
 import com.littlebridge.nudgey.feature.progress.ProgressScreen
@@ -361,6 +363,7 @@ private fun MainScaffold(
     var progressDeepLink by remember { mutableStateOf<ProgressDeepLink?>(null) }
     var settingsDeepLinkRow by remember { mutableStateOf<String?>(null) }
     var showFeatureDiagnostics by remember { mutableStateOf(false) }
+    var missionsChapterName by rememberSaveable { mutableStateOf("") }
     var initialFocusHandled by rememberSaveable { mutableStateOf(false) }
 
     val deepLinkController = koinInject<DeepLinkController>()
@@ -376,6 +379,7 @@ private fun MainScaffold(
     val activitiesEnabled = flagSnapshot.isEnabled(Feature.ACTIVITIES)
     val notificationsEnabled = flagSnapshot.isEnabled(Feature.NOTIFICATIONS)
     val appGateEnabled = flagSnapshot.isEnabled(Feature.APP_GATE)
+    val analytics = koinInject<AnalyticsService>()
     val notificationHistory = koinInject<NotificationHistoryRepository>()
     val notificationHistoryItems by remember(notificationHistory) {
         notificationHistory.observeAll()
@@ -408,6 +412,8 @@ private fun MainScaffold(
     val accountLifecycle = koinInject<AccountLifecycleManager>()
     val focusClock = koinInject<FocusSessionClock>()
     val focusSystemController = koinInject<FocusSystemController>()
+    val focusSessionManager = koinInject<FocusSessionManager>()
+    val breakSessionManager = koinInject<BreakSessionManager>()
     val contentRepository = koinInject<ActivityContentRepository>()
     val updatePolicyRepository = koinInject<UpdatePolicyRepository>()
     val staticContentRepository = koinInject<StaticContentRepository>()
@@ -566,18 +572,10 @@ private fun MainScaffold(
     val greeting = stringResource(greetingResourceFor(LocalTime.now().hour))
 
     var onboardingGoal by remember { mutableStateOf(OnboardingPreferences.goal(context)) }
-    var todayDismissedEpochDay by remember {
-        mutableLongStateOf(OnboardingPreferences.todayDismissedEpochDay(context))
-    }
-    val todayAvailable = flagSnapshot.isEnabled(Feature.TODAY) &&
-        onboardingGoal != null &&
-        todayDismissedEpochDay != focusTodayEpochDay
     val missionsState by missionCenter.state.collectAsStateWithLifecycle()
-    val nextMission = missionsState.dailyMissions.firstOrNull { !it.completed }
 
     val enabledRoutes = buildList {
         if (homeEnabled) add(AppRoute.Home.route)
-        if (todayAvailable) add(AppRoute.Today.route)
         if (missionsEnabled) add(AppRoute.Missions.route)
         if (progressEnabled) add(AppRoute.Progress.route)
         if (settingsEnabled) add(AppRoute.Settings.route)
@@ -594,7 +592,6 @@ private fun MainScaffold(
         route.startsWith("activities") -> activitiesEnabled
         else -> when (route) {
             AppRoute.Home.route -> homeEnabled
-            AppRoute.Today.route -> todayAvailable
             AppRoute.Settings.route -> settingsEnabled
             AppRoute.GuestUpgrade.route -> settingsEnabled
             AppRoute.Focus.route -> focusEnabled
@@ -606,13 +603,13 @@ private fun MainScaffold(
             AppRoute.Missions.route -> missionsEnabled
             AppRoute.Progress.route -> progressEnabled
             AppRoute.Notifications.route -> notificationsEnabled
+            AppRoute.NotificationSettings.route -> notificationsEnabled
             else -> false
         }
     }
 
     LaunchedEffect(
         homeEnabled,
-        todayAvailable,
         settingsEnabled,
         focusEnabled,
         missionsEnabled,
@@ -659,7 +656,62 @@ private fun MainScaffold(
         }
     }
 
-    LaunchedEffect(deepLinkTarget, homeEnabled, todayAvailable, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled, appGateEnabled) {
+    fun openFocusFromMission() {
+        if (focusEnabled) {
+            focusStartRequests.requestStart(plannedFocusMinutes(onboardingGoal, focusDefaultDuration))
+            navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+        } else {
+            scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+        }
+    }
+
+    fun openBreakFromMission() {
+        if (!focusEnabled) {
+            scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+            return
+        }
+        scope.launch {
+            // A live focus session already owns the Focus screen; do not replace
+            // it with a break. Otherwise start the existing short-break flow and
+            // let FocusViewModel restore it on arrival.
+            if (focusSessionManager.active.value != null) {
+                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+                return@launch
+            }
+            val started = runCatching {
+                // Restore a persisted break before deciding to create one; the
+                // Focus view model may not have initialized yet.
+                breakSessionManager.restore()
+                val startedNew = breakSessionManager.active.value == null
+                if (startedNew) {
+                    val minutes = focusPreferences.load().shortBreakMinutes
+                    breakSessionManager.start(BreakType.SHORT, minutes)
+                    analytics.logEvent(
+                        "focus_break_started",
+                        mapOf("minutes" to minutes, "long_break" to false),
+                    )
+                }
+                // The break owns the reminder window now; never let a stale
+                // post-focus reminder fire during it.
+                focusSystemController.cancelBreakReminder()
+            }
+            if (started.isSuccess) {
+                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
+            } else {
+                snackbarHostState.showSnackbar(comingSoonMessage)
+            }
+        }
+    }
+
+    fun openAppLimitsFromMission() {
+        if (appGateEnabled && settingsEnabled) {
+            navController.navigate(AppRoute.AppLimits.route) { launchSingleTop = true }
+        } else {
+            scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+        }
+    }
+
+    LaunchedEffect(deepLinkTarget, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled, appGateEnabled) {
         val target = deepLinkTarget ?: return@LaunchedEffect
         val allowed = isRouteAllowed(target.route)
         if (allowed) {
@@ -678,7 +730,7 @@ private fun MainScaffold(
         deepLinkController.consume()
     }
 
-    LaunchedEffect(currentRoute, homeEnabled, todayAvailable, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled, appGateEnabled, startRoute) {
+    LaunchedEffect(currentRoute, homeEnabled, settingsEnabled, focusEnabled, missionsEnabled, progressEnabled, activitiesEnabled, notificationsEnabled, appGateEnabled, startRoute) {
         if (currentRoute == null) return@LaunchedEffect
         val allowed = isRouteAllowed(currentRoute)
         if (!allowed) {
@@ -701,16 +753,6 @@ private fun MainScaffold(
                     // count visible in both the bottom bar and the wide rail.
                     badgeCount = if (notificationsEnabled) notificationUnreadCount else 0,
                     badgeContentDescription = stringResource(Res.string.notifications_unread),
-                ),
-            )
-        }
-        if (todayAvailable) {
-            add(
-                NudgeyBottomNavItem(
-                    id = "today",
-                    label = stringResource(Res.string.nav_today),
-                    icon = Icons.Outlined.WbSunny,
-                    route = AppRoute.Today.route,
                 ),
             )
         }
@@ -757,6 +799,7 @@ private fun MainScaffold(
         currentRoute?.startsWith("mission/") != true &&
         currentRoute?.startsWith("activities") != true &&
         currentRoute != AppRoute.Notifications.route &&
+        currentRoute != AppRoute.NotificationSettings.route &&
         currentRoute != AppRoute.GuestUpgrade.route
 
     Scaffold(
@@ -861,6 +904,9 @@ private fun MainScaffold(
                         streakDays = focusStats.streakDays,
                         totalFocusSessions = completedFocusSessions.size,
                         focusDurationMinutes = focusDefaultDuration,
+                        onboardingGoal = onboardingGoal,
+                        sessionsThisWeek = focusStats.sessionsThisWeek,
+                        weeklyTarget = 3,
                         checkInMood = checkInState.mood,
                         onCheckIn = checkInViewModel::checkIn,
                         bestStreakDays = bestStreakDays,
@@ -882,8 +928,9 @@ private fun MainScaffold(
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
                             }
                         },
-                        onStartFocus = {
+                        onStartFocus = { minutes ->
                             if (focusEnabled) {
+                                focusStartRequests.requestStart(minutes)
                                 navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
                             } else {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
@@ -919,66 +966,6 @@ private fun MainScaffold(
                         },
                     )
                 }
-                composable(AppRoute.Today.route) {
-                    val activeGoal = onboardingGoal ?: return@composable
-                    val checkInViewModel: HomeCheckInViewModel = koinViewModel()
-                    val checkInState by checkInViewModel.state.collectAsStateWithLifecycle()
-                    LaunchedEffect(Unit) { missionCenter.refresh() }
-                    TodayScreen(
-                        goal = activeGoal,
-                        mood = checkInState.mood,
-                        sessionsToday = focusStats.sessionsToday,
-                        dailyGoalSessions = focusDailyGoal,
-                        streakDays = focusStats.streakDays,
-                        dateLabel = dateLabel,
-                        missionTitle = if (missionsEnabled) nextMission?.let { missionProgressTitle(it) } else null,
-                        missionDescription = if (missionsEnabled) nextMission?.let { missionProgressDescription(it) } else null,
-                        onCheckIn = checkInViewModel::checkIn,
-                        onStartFocus = { minutes ->
-                            if (focusEnabled) {
-                                focusStartRequests.requestStart(minutes)
-                                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
-                            } else {
-                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
-                            }
-                        },
-                        onOpenActivity = { activityId ->
-                            if (activitiesEnabled) {
-                                navController.navigate(AppRoute.ActivityDetail.path(activityId)) {
-                                    launchSingleTop = true
-                                }
-                            } else {
-                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
-                            }
-                        },
-                        onOpenMission = {
-                            val id = nextMission?.id
-                            if (id != null && missionsEnabled) {
-                                navController.navigate(AppRoute.MissionDetail.path(id)) {
-                                    launchSingleTop = true
-                                }
-                            } else {
-                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
-                            }
-                        },
-                        onDismiss = {
-                            val target = enabledRoutes.firstOrNull { it != AppRoute.Today.route }
-                            if (target != null) {
-                                OnboardingPreferences.dismissToday(context, focusTodayEpochDay)
-                                todayDismissedEpochDay = focusTodayEpochDay
-                                navController.navigate(target) {
-                                    popUpTo(AppRoute.Today.route) { inclusive = true }
-                                    launchSingleTop = true
-                                }
-                            } else {
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(comingSoonMessage)
-                                }
-                            }
-                        },
-                        bottomContentPadding = contentBottomPadding,
-                    )
-                }
                 composable(AppRoute.Notifications.route) {
                     var selectedNotificationId by rememberSaveable { mutableStateOf<String?>(null) }
                     var notificationsTwoPane by remember { mutableStateOf(false) }
@@ -1000,6 +987,21 @@ private fun MainScaffold(
                         onBack = {
                             if (!navController.popBackStack()) {
                                 navController.navigate(startRoute) { launchSingleTop = true }
+                            }
+                        },
+                        onOpenSettings = {
+                            navController.navigate(AppRoute.NotificationSettings.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        isActionAvailable = { action ->
+                            when (action) {
+                                is NotificationAction.OpenActivity,
+                                NotificationAction.OpenActivityLanding,
+                                -> activitiesEnabled
+                                NotificationAction.OpenFocus -> focusEnabled
+                                NotificationAction.OpenProgress -> progressEnabled
+                                NotificationAction.None -> true
                             }
                         },
                         onAction = { action ->
@@ -1052,6 +1054,24 @@ private fun MainScaffold(
                                 }
                             } else {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
+                            }
+                        },
+                    )
+                }
+                composable(AppRoute.NotificationSettings.route) {
+                    BackHandler(enabled = !canNavigateBack) {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppRoute.Notifications.route) {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                    NotificationPreferencesScreen(
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate(AppRoute.Notifications.route) {
+                                    launchSingleTop = true
+                                }
                             }
                         },
                     )
@@ -1199,14 +1219,25 @@ private fun MainScaffold(
                             navController.navigate(startRoute) { launchSingleTop = true }
                         }
                     }
+                    val missionsChapter = MissionTab.entries.firstOrNull {
+                        it.name == missionsChapterName
+                    }
+                    BackHandler(enabled = missionsChapter != null) {
+                        missionsChapterName = ""
+                    }
                     MissionsScreen(
                         // MissionsPage adds the navigation-bar inset itself.
                         bottomContentPadding = FloatingNavContentPadding,
+                        selectedChapter = missionsChapter,
+                        onChapterChange = { missionsChapterName = it?.name ?: "" },
                         onMissionClick = { missionId ->
                             navController.navigate(AppRoute.MissionDetail.path(missionId)) {
                                 launchSingleTop = true
                             }
                         },
+                        onStartFocus = ::openFocusFromMission,
+                        onStartBreak = ::openBreakFromMission,
+                        onOpenAppLimits = ::openAppLimitsFromMission,
                     )
                 }
                 composable(AppRoute.Progress.route) {
@@ -1216,6 +1247,9 @@ private fun MainScaffold(
                         onShareReport = shareActivity,
                         onStartFocus = {
                             if (focusEnabled) {
+                                focusStartRequests.requestStart(
+                                    plannedFocusMinutes(onboardingGoal, focusDefaultDuration),
+                                )
                                 navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
                             } else {
                                 scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
@@ -1249,13 +1283,9 @@ private fun MainScaffold(
                                 navController.navigate(AppRoute.Missions.route) { launchSingleTop = true }
                             }
                         },
-                        onStartFocus = {
-                            if (focusEnabled) {
-                                navController.navigate(AppRoute.Focus.route) { launchSingleTop = true }
-                            } else {
-                                scope.launch { snackbarHostState.showSnackbar(comingSoonMessage) }
-                            }
-                        },
+                        onStartFocus = ::openFocusFromMission,
+                        onStartBreak = ::openBreakFromMission,
+                        onOpenAppLimits = ::openAppLimitsFromMission,
                     )
                 }
                 composable(AppRoute.FocusSettings.route) {

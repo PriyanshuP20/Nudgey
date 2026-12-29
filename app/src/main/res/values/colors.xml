@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="nudgey_window_background">#071A16</color>
+    <color name="nudgey_window_background_fire">#140D0B</color>
     <color name="nudgey_window_background_ocean">#02121F</color>
     <color name="nudgey_window_background_ocean_light">#F4FCFD</color>
     <color name="nudgey_window_background_light">#FAFAFA</color>

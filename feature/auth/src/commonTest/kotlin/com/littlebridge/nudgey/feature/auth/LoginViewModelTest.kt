@@ -196,6 +196,32 @@ class LoginViewModelTest {
         }
     }
 
+    @Test
+    fun `guest email collision opens the account choice instead of the generic error`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val repository = FakeAuthRepository().apply {
+                linkWithEmailResult = ApiState.Error(
+                    AuthError.DifferentSignInMethod("person@example.com"),
+                )
+            }
+            val viewModel = viewModel(repository)
+            advanceUntilIdle()
+            viewModel.onNameChange("Person")
+            viewModel.onEmailChange("person@example.com")
+            viewModel.onPasswordChange("secret123")
+
+            viewModel.createLinkedAccount()
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertTrue(state.linkCollision)
+            assertNull(state.error)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     private fun viewModel(repository: AuthRepository) = LoginViewModel(
         authRepository = repository,
         userDataManager = FakeUserData(),
@@ -228,6 +254,7 @@ class LoginViewModelTest {
         override val authState: StateFlow<AuthState> =
             MutableStateFlow(AuthState.Unauthenticated)
         var googleResult: ApiState<AuthSession> = ApiState.Error(AuthError.Unknown())
+        var linkWithEmailResult: ApiState<AuthSession> = ApiState.Error(AuthError.Unknown())
         var connectResult: ApiState<GoogleLinkOutcome> = ApiState.Error(AuthError.Unknown())
         val connectCalls = mutableListOf<ConnectCall>()
 
@@ -270,7 +297,7 @@ class LoginViewModelTest {
             displayName: String,
             email: String,
             password: String,
-        ): ApiState<AuthSession> = ApiState.Error(AuthError.Unknown())
+        ): ApiState<AuthSession> = linkWithEmailResult
 
         override suspend fun linkWithGoogle(idToken: String): ApiState<AuthSession> =
             ApiState.Error(AuthError.Unknown())

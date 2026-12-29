@@ -16,6 +16,7 @@ import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.focus.notification.BreakReminderReceiver
 import com.littlebridge.nudgey.focus.notification.FocusNotificationFactory
+import com.littlebridge.nudgey.feature.focus.session.BreakReminderPolicy
 import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
 
 /**
@@ -28,6 +29,7 @@ class AndroidFocusSystemController(
 ) : FocusSystemController {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val breakSchedule = BreakReminderScheduleStore(context)
     private var screenWakeLock: PowerManager.WakeLock? = null
 
     override fun notificationsPermissionGranted(): Boolean {
@@ -140,10 +142,32 @@ class AndroidFocusSystemController(
         screenWakeLock = null
     }
 
-    override fun scheduleBreakReminder(minutes: Int) {
+    override fun scheduleBreakReminder(
+        minutes: Int,
+        completedAtEpochMillis: Long,
+        completionId: String?,
+    ) {
+        val now = System.currentTimeMillis()
+        if (!BreakReminderPolicy.isCompletionEligible(now, completedAtEpochMillis)) {
+            // Recovering a completion from days ago must not schedule a late
+            // "take a break" nudge for a session the user has already left.
+            return
+        }
+        if (!BreakReminderPolicy.isNewCompletion(completionId, breakSchedule.lastCompletionId())) {
+            // The same completion reached this path again after its reminder
+            // fired. Do not resurrect a promise the user already received.
+            return
+        }
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
-        val dueAt = System.currentTimeMillis() + minutes.coerceAtLeast(1) * 60_000L
-        prefs.edit().putLong(KEY_BREAK_DUE_AT, dueAt).apply()
+        val requestedDueAt = now + minutes.coerceAtLeast(1) * 60_000L
+        // Several completion paths can arm the same reminder. Keep the
+        // earliest live promise instead of postponing it on every pass.
+        val dueAt = BreakReminderPolicy.nextDueAt(
+            nowEpochMillis = now,
+            requestedDueAt = requestedDueAt,
+            existingDueAt = breakSchedule.dueAt(),
+        )
+        breakSchedule.save(dueAt, completionId)
         scheduleBreakAlarm(alarmManager, dueAt)
     }
 
@@ -153,10 +177,10 @@ class AndroidFocusSystemController(
      * for a session the user has long left.
      */
     fun restoreScheduledReminders() {
-        val dueAt = prefs.getLong(KEY_BREAK_DUE_AT, 0L)
+        val dueAt = breakSchedule.dueAt()
         if (dueAt <= 0L) return
         if (dueAt <= System.currentTimeMillis()) {
-            prefs.edit().remove(KEY_BREAK_DUE_AT).apply()
+            breakSchedule.clear()
             return
         }
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
@@ -165,9 +189,10 @@ class AndroidFocusSystemController(
 
     private fun scheduleBreakAlarm(alarmManager: AlarmManager, dueAtEpochMillis: Long) {
         val intent = Intent(context, BreakReminderReceiver::class.java)
+            .putExtra(BreakReminderScheduleStore.EXTRA_DUE_AT, dueAtEpochMillis)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            BREAK_REMINDER_REQUEST_CODE,
+            BreakReminderScheduleStore.REQUEST_CODE,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -179,12 +204,12 @@ class AndroidFocusSystemController(
     }
 
     override fun cancelBreakReminder() {
-        prefs.edit().remove(KEY_BREAK_DUE_AT).apply()
+        breakSchedule.clear()
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val intent = Intent(context, BreakReminderReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            BREAK_REMINDER_REQUEST_CODE,
+            BreakReminderScheduleStore.REQUEST_CODE,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -208,11 +233,9 @@ class AndroidFocusSystemController(
     }
 
     private companion object {
-        const val PREFS_NAME = "nudgey_focus_system"
+        const val PREFS_NAME = BreakReminderScheduleStore.PREFS_NAME
         const val KEY_ACTIVE = "silencing_active"
         const val KEY_PREVIOUS_FILTER = "previous_filter"
-        const val BREAK_REMINDER_REQUEST_CODE = 4101
-        const val KEY_BREAK_DUE_AT = "break_reminder_due_at_ms"
         const val MAX_WAKE_LOCK_MILLIS = 4L * 60L * 60L * 1_000L
     }
 }

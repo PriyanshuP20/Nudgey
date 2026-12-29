@@ -232,7 +232,9 @@ internal fun ProgressStreakCalendarCard(
                         maxLines = 2,
                     )
                     Text(
-                        text = stringResource(Res.string.progress_streak_calendar_desc),
+                        text = stringResource(
+                            nudgeyTheme().copy.streakCalendarDescription,
+                        ),
                         modifier = Modifier.padding(top = NudgeySpacing.XSmall),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp, lineHeight = 13.sp),
                         color = nudgeySemanticColors().textMuted,

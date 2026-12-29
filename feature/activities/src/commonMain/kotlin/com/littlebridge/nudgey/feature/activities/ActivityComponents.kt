@@ -84,6 +84,8 @@ import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
 import com.littlebridge.nudgey.core.designsystem.nudgeyTween
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
+import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsSceneVariant
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassCircle
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyGlassPill
 import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
@@ -640,7 +642,8 @@ internal fun FeaturedActivityCard(
     tried: Boolean = false,
     artModifier: Modifier = Modifier,
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -671,13 +674,43 @@ internal fun FeaturedActivityCard(
                     },
                 ),
         ) {
-            ActivityImage(
-                resource = activity.image,
-                slot = activity.artSlot,
-                oceanArt = oceanArt,
-                overlay = oceanArt == null,
-                modifier = Modifier.fillMaxSize().then(artModifier),
-            )
+            if (theme.id.isFire) {
+                // Fire's featured card uses the living (but static) Emberlands
+                // world instead of the generic flame art. The same glass fade
+                // and content pills sit on top, so the card's logic, tags and
+                // reading order stay untouched.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(artModifier)
+                        .testTag("emberlands_featured_activity_scene"),
+                ) {
+                    EmberlandsScene(
+                        variant = EmberlandsSceneVariant.ACTIVITIES,
+                        modifier = Modifier.fillMaxSize(),
+                        animate = false,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    0.45f to palette.glassTintTop.copy(alpha = 0.18f),
+                                    1f to palette.glassTintBottom.copy(alpha = 0.96f),
+                                ),
+                            ),
+                    )
+                }
+            } else {
+                ActivityImage(
+                    resource = activity.image,
+                    slot = activity.artSlot,
+                    oceanArt = oceanArt,
+                    overlay = oceanArt == null,
+                    modifier = Modifier.fillMaxSize().then(artModifier),
+                )
+            }
             FlowRow(
                 modifier = Modifier.align(Alignment.TopEnd).padding(NudgeySpacing.Medium),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -782,7 +815,8 @@ internal fun QuickPickCard(
     energyLabel: String? = null,
     tried: Boolean = false,
 ) {
-    val palette = nudgeyTheme().palette
+    val theme = nudgeyTheme()
+    val palette = theme.palette
     Column(
         modifier = modifier
             .width(156.dp)
@@ -803,13 +837,40 @@ internal fun QuickPickCard(
     ) {
         val oceanArt = oceanActivityArt(activity.id, OceanActivityArtRole.CARD)
         Box(modifier = Modifier.fillMaxWidth().height(if (oceanArt != null) 104.dp else 125.dp)) {
-            ActivityImage(
-                resource = activity.image,
-                slot = activity.artSlot,
-                oceanArt = oceanArt,
-                overlay = oceanArt == null,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (theme.id.isFire) {
+                // Small static Emberlands plate keeps quick picks in the same
+                // world as the featured card without adding motion per card.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("emberlands_quick_pick_scene_${activity.id}"),
+                ) {
+                    EmberlandsScene(
+                        variant = EmberlandsSceneVariant.ACTIVITIES,
+                        modifier = Modifier.fillMaxSize(),
+                        animate = false,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    0.45f to palette.glassTintTop.copy(alpha = 0.18f),
+                                    1f to palette.glassTintBottom.copy(alpha = 0.96f),
+                                ),
+                            ),
+                    )
+                }
+            } else {
+                ActivityImage(
+                    resource = activity.image,
+                    slot = activity.artSlot,
+                    oceanArt = oceanArt,
+                    overlay = oceanArt == null,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             if (oceanArt != null) {
                 // Keep the favourite action clear of the body copy so titles and
                 // descriptions get the full card width.

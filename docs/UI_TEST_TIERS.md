@@ -1,6 +1,6 @@
 # Tiered instrumented UI tests
 
-Nudgey has 110 `@Test` methods across 48 instrumented test classes. Running all
+Nudgey has 123 `@Test` methods across 55 instrumented test classes. Running all
 of them on every change is slow, needs a physical device for some cases, and
 mutates global device state. This suite groups them by priority so a change
 runs only the tiers that can plausibly be affected.
@@ -17,8 +17,8 @@ class is left unassigned or a tier lists a class that no longer exists.
 |---|---|---|---|
 | `p0` | 7 methods | App launch, onboarding entry, focus start/pause/resume/cancel, duplicate-start guard, one deep link, one activity quick-start | **Every PR that touches app/feature/core code**, and before merge |
 | `p1` | 11 classes | Critical flows: sessions across recreation/backgrounding, activity pause/resume/cancel, focus completion, app-gate overlay, notification undo, Google link collision, deep links, navigation motion, backup data integrity | Any change to navigation, session lifecycle, auth, notifications, app gate, or data import |
-| `p2` | 17 classes | Preferences, localization, offline banner, App Limits discovery, Today check-in, progress scroll, tide garden/reset/widget, empty states, app-gate repository | Changes to a specific feature or preference screen |
-| `p3-core` | 16 classes | Touch target sizes, TalkBack semantics, keyboard focus, RTL, undo snackbar, haptics, layout-overlap regressions, launcher icon artwork, ambient theme art, fold posture composables, Ocean onboarding art | UI/layout/theming changes; nightly |
+| `p2` | 22 classes | Preferences, localization, offline banner, App Limits discovery, progress scroll, tide garden/reset/widget, empty states, app-gate repository, Emberlands/Fire identity and discovery, Home weekly header | Changes to a specific feature or preference screen |
+| `p3-core` | 18 classes | Touch target sizes, TalkBack semantics, keyboard focus, RTL, undo snackbar, haptics, layout-overlap regressions, launcher icon artwork, ambient theme art, Emberlands gallery/embers, fold posture composables, Ocean onboarding art | UI/layout/theming changes; nightly |
 | `p3-device` | 3 classes | Reduced motion (global animator scale), soundscape media playback (`dumpsys audio`), device identity | Nightly on a dedicated physical device |
 | `p3-adaptive` | 1 class | Window-size and posture layouts; requires `-e adaptive true` and mutates `wm size`/rotation | Nightly on SM-X115; opt-in only |
 | `all` | everything | Full suite, including `AdaptiveLayoutTest` (the adaptive flag is set automatically) | Release candidate only, on a dedicated device: `AdaptiveLayoutTest` mutates `wm size` and rotation |
@@ -33,20 +33,24 @@ tiers (P1, P2, P3-core, P3-device, P3-adaptive).
   `StartFocusShortcutTest` (specific methods only).
 - **P1** — `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`,
   `FocusCompletionTest`, `AppGateOverlayTest`, `NotificationFeedbackTest`,
-  `GoogleLinkDialogTest`, `ProgressDeepLinkTest`, `StartFocusShortcutTest`,
+  `MindfulNotificationCenterTest`, `GoogleLinkDialogTest`,
+  `ProgressDeepLinkTest`, `StartFocusShortcutTest`,
   `NavigationMotionTest`, `CsvBackupTest`.
 - **P2** — `ThemeAndIconPreferenceTest`, `FocusSoundSettingsTest`,
   `AccessibilityPreferencesTest`, `LocalizationTest`, `StatusBannerTest`,
   `HomeAppLimitsDiscoveryTest`, `ProgressScrollTest`, `TideGardenTest`,
   `TideResetTest`, `TideWidgetTest`, `AppGateRepositoryTest`,
-  `EmptyStateTest`, `TodayScreenFlowTest`, `ActivityLandingTest`,
-  `GardenGroveTest`, `MissionsQuestTrailTest`, `SettingsWorkshopTest`.
+  `EmptyStateTest`, `ActivityLandingTest`, `GardenGroveTest`,
+  `MissionsQuestTrailTest`, `SettingsWorkshopTest`, `EmberlandsHomeFocusTest`,
+  `FireIdentityTest`, `FireProgressIdentityTest`, `FireEmberlandsDiscoveryTest`,
+  `FireNotificationThemeTest`, `HomeWeeklyHeaderTest`.
 - **P3-core** — `AccessibilityTargetTest`, `TalkBackSemanticsTest`,
   `PullToRefreshAccessibilityTest`, `KeyboardFocusTest`, `RtlLayoutTest`,
   `UndoSnackbarTest`, `HapticFeedbackTest`, `LayoutRegressionTest`,
   `LauncherIconResourcesTest`, `ForestGroveTest`, `OceanAquariumTest`,
   `ThemeAmbientBubblesTest`, `ThemeAmbientFirefliesTest`, `FoldPostureTest`,
-  `OceanOnboardingTest`, `BottomNavLabelCollapseTest`.
+  `OceanOnboardingTest`, `BottomNavLabelCollapseTest`,
+  `EmberlandsGalleryCaptureTest`, `FireAmbientEmbersTest`.
 - **P3-device** — `ReducedMotionTest`, `SoundscapePlaybackTest`,
   `DeviceIdentityTest`.
 - **P3-adaptive** — `AdaptiveLayoutTest`.
@@ -167,7 +171,7 @@ shown when implemented (the validator will require it):
 | Area | Proposed test class | Tier |
 |---|---|---|
 | App Limits add/delete rule and permission callouts | `AppLimitsSettingsFlowTest` | P2 / P3-device for permission cases |
-| ~~Today check-in card, dismissal, and focus hand-off~~ | `TodayScreenFlowTest` — added (mood chips, hint, dismiss/focus callbacks) | P2 |
+| ~~Today check-in card, dismissal, and focus hand-off~~ | Retired with the Today route; the goal plan now lives on Home | — |
 | Journal list, mood filter, search, reflection detail | `JournalFlowTest` | P2 |
 | Mission detail progress, mark-done idempotency | `MissionDetailFlowTest` | P2 |
 | All Activities favorite filter, sort, failure rollback | `AllActivitiesFlowTest` | P2 |

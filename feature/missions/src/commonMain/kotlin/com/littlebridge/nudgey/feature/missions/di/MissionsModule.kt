@@ -19,6 +19,7 @@ val missionsModule: Module = module {
             contentRepository = get(),
             scope = CoroutineScope(SupervisorJob() + get<AppDispatchers>().default),
             featureFlags = get(),
+            planProvider = get(),
         )
     }
     viewModelOf(::MissionsViewModel)
