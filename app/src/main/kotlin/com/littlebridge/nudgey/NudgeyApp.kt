@@ -186,7 +186,6 @@ import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
 import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
-import com.littlebridge.nudgey.feature.home.HomeCheckInViewModel
 import com.littlebridge.nudgey.feature.home.plannedFocusMinutes
 import com.littlebridge.nudgey.feature.home.HomeScreen
 import com.littlebridge.nudgey.feature.missions.MissionDetailScreen
@@ -1071,8 +1070,6 @@ private fun MainScaffold(
                     },
                 ) {
                 composable(AppRoute.Home.route) {
-                    val checkInViewModel: HomeCheckInViewModel = koinViewModel()
-                    val checkInState by checkInViewModel.state.collectAsStateWithLifecycle()
                     val sharedTransition = NudgeySharedTransition(sharedScope, this)
                     HomeScreen(
                         sharedTransition = sharedTransition,
@@ -1087,8 +1084,6 @@ private fun MainScaffold(
                         onboardingGoal = onboardingGoal,
                         sessionsThisWeek = focusStats.sessionsThisWeek,
                         weeklyTarget = 3,
-                        checkInMood = checkInState.mood,
-                        onCheckIn = checkInViewModel::checkIn,
                         bestStreakDays = bestStreakDays,
                         bottomContentPadding = contentBottomPadding,
                         unreadCount = if (notificationsEnabled) notificationUnreadCount else 0,

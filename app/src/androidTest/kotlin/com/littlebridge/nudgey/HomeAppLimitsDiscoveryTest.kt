@@ -48,7 +48,7 @@ class HomeAppLimitsDiscoveryTest {
         }
 
         composeRule.onNodeWithTag("home_app_limits").assertExists()
-        composeRule.onNodeWithTag("home_check_in").assertExists()
+        composeRule.onNodeWithTag("home_check_in").assertDoesNotExist()
     }
 
     @Test

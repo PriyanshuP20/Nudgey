@@ -153,7 +153,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
-import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
 import com.littlebridge.nudgey.feature.home.resources.home_activity_music
@@ -178,12 +177,10 @@ fun HomeScreen(
     focusMinutesToday: Int = 0,
     streakDays: Int = 0,
     totalFocusSessions: Int = 0,
-    focusDurationMinutes: Int = 25,
+    focusDurationMinutes: Int = FocusPreferences.DEFAULT_DURATION_MINUTES,
     onboardingGoal: OnboardingGoal? = null,
     sessionsThisWeek: Int = 0,
     weeklyTarget: Int = 3,
-    checkInMood: DailyMood? = null,
-    onCheckIn: (DailyMood) -> Unit = {},
     bestStreakDays: Int = 0,
     modifier: Modifier = Modifier,
     sharedTransition: NudgeySharedTransition? = null,
@@ -207,7 +204,6 @@ fun HomeScreen(
     val plan = remember(
         activities,
         onboardingGoal,
-        checkInMood,
         sessionsToday,
         dailyGoalSessions,
         focusDurationMinutes,
@@ -215,7 +211,7 @@ fun HomeScreen(
         homePlan(
             goal = onboardingGoal,
             fallbackMinutes = focusDurationMinutes,
-            mood = checkInMood,
+            mood = null,
             sessionsToday = sessionsToday,
             dailyGoalSessions = dailyGoalSessions,
             activities = activities,
@@ -299,13 +295,6 @@ fun HomeScreen(
                                 totalFocusSessions = totalFocusSessions,
                             )
                             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                            HomeCheckInCard(
-                                mood = checkInMood,
-                                plannedMinutes = plan.focusMinutes,
-                                onCheckIn = onCheckIn,
-                                backdrop = homeBackdrop,
-                            )
-                            Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                             FocusCard(
                                 onStartFocus = onStartFocus,
                                 focusDurationMinutes = plan.focusMinutes,
@@ -321,7 +310,6 @@ fun HomeScreen(
                                     onClick = onAppLimitsClick,
                                     backdrop = homeBackdrop,
                                     showUsageStats = appLimitsCount > 0,
-                                    checkInMood = checkInMood,
                                     sessionsToday = sessionsToday,
                                     dailyGoalSessions = dailyGoalSessions,
                                 )
@@ -359,13 +347,6 @@ fun HomeScreen(
                         totalFocusSessions = totalFocusSessions,
                     )
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                    HomeCheckInCard(
-                        mood = checkInMood,
-                        plannedMinutes = plan.focusMinutes,
-                        onCheckIn = onCheckIn,
-                        backdrop = homeBackdrop,
-                    )
-                    Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     FocusCard(
                         onStartFocus = onStartFocus,
                         focusDurationMinutes = plan.focusMinutes,
@@ -387,7 +368,6 @@ fun HomeScreen(
                             onClick = onAppLimitsClick,
                             backdrop = homeBackdrop,
                             showUsageStats = appLimitsCount > 0,
-                            checkInMood = checkInMood,
                             sessionsToday = sessionsToday,
                             dailyGoalSessions = dailyGoalSessions,
                         )
@@ -426,190 +406,6 @@ internal fun homeEmberSpiritVariant(totalFocusSessions: Int): EmberSpiritVariant
     totalFocusSessions < 20 -> EmberSpiritVariant.SOL
     totalFocusSessions < 50 -> EmberSpiritVariant.FLARE
     else -> EmberSpiritVariant.PYRA
-}
-
-/**
- * Daily arrival check-in: one tap tunes today's suggested focus length, the
- * activity order and the voice of the hero copy through the existing
- * [DailyMood] preference. Choosing again simply updates today's answer; a
- * missed day leaves no guilt behind.
- */
-@Composable
-private fun HomeCheckInCard(
-    mood: DailyMood?,
-    plannedMinutes: Int,
-    onCheckIn: (DailyMood) -> Unit,
-    backdrop: Backdrop,
-    modifier: Modifier = Modifier,
-) {
-    val palette = nudgeyTheme().palette
-    val shape = RoundedCornerShape(NudgeyRadius.XLarge)
-    val hint = when (mood) {
-        DailyMood.LOW -> stringResource(Res.string.home_check_in_hint_low)
-        DailyMood.STEADY -> stringResource(Res.string.home_check_in_hint_steady)
-        DailyMood.HIGH -> stringResource(Res.string.home_check_in_hint_high)
-        null -> stringResource(Res.string.home_check_in_hint)
-    }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .homeGlassCard(
-                backdrop = backdrop,
-                shape = shape,
-                tintTop = palette.glassTintTop.copy(alpha = 0.26f),
-                tintBottom = palette.glassTintBottom.copy(alpha = 0.34f),
-                blurRadius = 10.dp,
-                lensHeight = 14.dp,
-                lensAmount = 18.dp,
-                shadowRadius = 12.dp,
-                sheenAlpha = palette.glassSheen.alpha,
-            )
-            .clip(shape)
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(palette.glassBorderTop, palette.glassBorderBottom),
-                ),
-                shape = shape,
-            )
-            .padding(horizontal = NudgeySpacing.Medium, vertical = 12.dp)
-            .testTag("home_check_in"),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(palette.accent.copy(alpha = 0.14f))
-                    .border(1.dp, palette.accent.copy(alpha = 0.30f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.SelfImprovement,
-                    contentDescription = null,
-                    tint = palette.accentInk,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(Res.string.home_check_in_title),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = palette.textHigh,
-                )
-                Text(
-                    text = hint,
-                    modifier = Modifier
-                        .padding(top = 1.dp)
-                        .testTag("home_check_in_hint"),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textMid,
-                )
-            }
-            Text(
-                text = stringResource(Res.string.home_chip_minutes, plannedMinutes),
-                modifier = Modifier
-                    .padding(start = NudgeySpacing.Small)
-                    .testTag("home_check_in_plan"),
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.accentInk,
-                maxLines = 1,
-            )
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
-        ) {
-            HomeMoodChip(
-                label = stringResource(Res.string.home_mood_low),
-                selected = mood == DailyMood.LOW,
-                tag = "home_mood_low",
-                modifier = Modifier.weight(1f),
-            ) { onCheckIn(DailyMood.LOW) }
-            HomeMoodChip(
-                label = stringResource(Res.string.home_mood_steady),
-                selected = mood == DailyMood.STEADY,
-                tag = "home_mood_steady",
-                modifier = Modifier.weight(1f),
-            ) { onCheckIn(DailyMood.STEADY) }
-            HomeMoodChip(
-                label = stringResource(Res.string.home_mood_high),
-                selected = mood == DailyMood.HIGH,
-                tag = "home_mood_high",
-                modifier = Modifier.weight(1f),
-            ) { onCheckIn(DailyMood.HIGH) }
-        }
-    }
-}
-
-@Composable
-private fun HomeMoodChip(
-    label: String,
-    selected: Boolean,
-    tag: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val palette = nudgeyTheme().palette
-    val reduceMotion = rememberReduceMotion()
-    val haptics = rememberNudgeyHaptics()
-    val shape = NudgeyRadius.PillShape
-    val container by animateColorAsState(
-        targetValue = if (selected) palette.accent else palette.glassTintTop.copy(alpha = 0.32f),
-        animationSpec = tween(durationMillis = if (reduceMotion) 0 else NudgeyMotion.Fast),
-        label = "homeMoodChipContainer",
-    )
-    val content by animateColorAsState(
-        targetValue = if (selected) palette.onAccent else palette.textHigh,
-        animationSpec = tween(durationMillis = if (reduceMotion) 0 else NudgeyMotion.Fast),
-        label = "homeMoodChipContent",
-    )
-    val chipBorder by animateColorAsState(
-        targetValue = if (selected) palette.accent else palette.glassBorderTop.copy(alpha = 0.30f),
-        animationSpec = tween(durationMillis = if (reduceMotion) 0 else NudgeyMotion.Fast),
-        label = "homeMoodChipBorder",
-    )
-    Row(
-        modifier = modifier
-            .testTag(tag)
-            .heightIn(min = 48.dp)
-            .clip(shape)
-            .background(container)
-            .border(1.dp, chipBorder, shape)
-            .nudgeyFocusRing(shape)
-            .selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = {
-                    haptics.perform(NudgeyHaptic.SELECTION)
-                    onClick()
-                },
-            )
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (selected) {
-            Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = null,
-                tint = content,
-                modifier = Modifier.size(14.dp),
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = content,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 @Composable

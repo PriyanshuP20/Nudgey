@@ -99,7 +99,7 @@ data class FocusPreferences(
     val preset: FocusPreset = FocusPreset.CLASSIC,
 ) {
     companion object {
-        const val DEFAULT_DURATION_MINUTES = 25
+        const val DEFAULT_DURATION_MINUTES = 15
         const val MIN_DURATION_MINUTES = 1
         const val MAX_DURATION_MINUTES = 180
 

@@ -38,7 +38,7 @@ tiers (P1, P2, P3-core, P3-device, P3-adaptive).
   `NavigationMotionTest`, `CsvBackupTest`.
 - **P2** — `ThemeAndIconPreferenceTest`, `FocusSoundSettingsTest`,
   `AccessibilityPreferencesTest`, `LocalizationTest`, `StatusBannerTest`,
-  `HomeAppLimitsDiscoveryTest`, `HomeTodayRitualTest`, `ProgressScrollTest`, `TideGardenTest`,
+  `HomeAppLimitsDiscoveryTest`, `ProgressScrollTest`, `TideGardenTest`,
   `TideResetTest`, `TideWidgetTest`, `AppGateRepositoryTest`,
   `EmptyStateTest`, `ActivityLandingTest`, `GardenGroveTest`,
   `MissionsQuestTrailTest`, `SettingsWorkshopTest`, `EmberlandsHomeFocusTest`,
