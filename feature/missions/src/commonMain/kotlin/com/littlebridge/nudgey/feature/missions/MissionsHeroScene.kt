@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
+import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyWorldState
 import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberSpirit
 import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberSpiritVariant
 import com.littlebridge.nudgey.core.designsystem.component.emberlands.EmberlandsScene
@@ -121,6 +123,15 @@ private val windLeaves = listOf(
  * The ring is the XP affordance: the level/stage crest and the truthful
  * within-level XP sit at the bottom of the medallion and open the level dialog.
  */
+/**
+ * Wave 2 Pilgrimage — ambient alpha behind the hero art scales with world
+ * presence ("the path feels lived-in"), living worlds only. Mirrors the
+ * Activities conditions curve; FIRE/plain return 0 (no layer composed).
+ * Pure so the mapping is host-testable without a composition.
+ */
+internal fun missionAmbientAlpha(presence: Float, livingWorld: Boolean): Float =
+    if (!livingWorld) 0f else 0.25f + 0.55f * presence.coerceIn(0f, 1f)
+
 @Composable
 internal fun MissionsHeroScene(
     levelStage: MissionLevelStage,
@@ -133,6 +144,10 @@ internal fun MissionsHeroScene(
     val palette = theme.palette
     val isOcean = theme.id.isOcean
     val isFire = theme.id.isFire
+    val ambientAlpha = missionAmbientAlpha(
+        presence = LocalNudgeyWorldState.current.presence,
+        livingWorld = theme.id.isForest || isOcean,
+    )
     val reduceMotion = rememberReduceMotion()
     val lowRam = LocalNudgeyLowRam.current
     val animate = !reduceMotion && !lowRam
@@ -175,6 +190,16 @@ internal fun MissionsHeroScene(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        // Wave 2 Pilgrimage: presence-scaled ambient field behind the hero
+        // art (first child = drawn first; matchParentSize never sizes the
+        // parent, so layout is unchanged). Skipped entirely outside living
+        // worlds — the Fire Emberlands branch below stays byte-identical.
+        if (ambientAlpha > 0f) {
+            NudgeyAmbientField(
+                modifier = Modifier.matchParentSize(),
+                alphaScale = ambientAlpha,
+            )
+        }
         // The spirit art paints past its Canvas bounds (~1.6x the requested size),
         // so Fire requests ~107dp to land at a ~170dp visual footprint: ~40% of
         // the hero width, with the title/subtitle clear underneath.

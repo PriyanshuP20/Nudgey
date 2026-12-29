@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -35,12 +36,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.littlebridge.nudgey.core.designsystem.NudgeyRadius
+import com.littlebridge.nudgey.core.designsystem.intensityShowsStreakNumbers
+import com.littlebridge.nudgey.core.designsystem.rememberIntensityMode
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.localization.*
@@ -61,6 +66,7 @@ internal fun ProgressStreakTab(
     wide: Boolean = false,
 ) {
     val streak = state.streak
+    val showStreakNumbers = intensityShowsStreakNumbers(rememberIntensityMode())
     val palette = nudgeyTheme().palette
     val fullBestDay = streak.bestDayMondayIndex?.let { progressWeekdayFull(it) }
     val commonTime = progressTimeRange(streak.mostCommonStartHour, streak.mostCommonEndHour)
@@ -78,7 +84,9 @@ internal fun ProgressStreakTab(
         stringResource(Res.string.progress_empty_common_time)
     }
     val activeDaysTitle = stringResource(Res.string.progress_active_days)
-    val activeDaysBody = if (streak.activeDays > 0 && streak.rangeDays > 0) {
+    val activeDaysBody = if (!showStreakNumbers) {
+        stringResource(Res.string.progress_calm_active_days_desc)
+    } else if (streak.activeDays > 0 && streak.rangeDays > 0) {
         stringResource(
             Res.string.progress_active_days_desc,
             streak.activeDays,
@@ -88,11 +96,19 @@ internal fun ProgressStreakTab(
         stringResource(Res.string.progress_empty_active_days)
     }
     val streakInsightsTitle = stringResource(Res.string.progress_streak_insights)
-    val streakInsightsBody = listOfNotNull(
-        fullBestDay?.let { "$bestDayTitle: $it" },
-        commonTime?.let { "$commonTimeTitle: $it" },
-        activeDaysBody,
-    ).joinToString("\n")
+    val streakInsightsBody = if (showStreakNumbers) {
+        listOfNotNull(
+            fullBestDay?.let { "$bestDayTitle: $it" },
+            commonTime?.let { "$commonTimeTitle: $it" },
+            activeDaysBody,
+        ).joinToString("\n")
+    } else {
+        // Calm: the spoken summary carries no clock times or day counts either.
+        listOfNotNull(
+            fullBestDay?.let { "$bestDayTitle: $it" },
+            activeDaysBody,
+        ).joinToString("\n")
+    }
     val metrics = listOf(
         ProgressMetricSpec(
             label = stringResource(Res.string.progress_metric_current_streak),
@@ -137,8 +153,17 @@ internal fun ProgressStreakTab(
             horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.XLarge),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                ProgressMetricGrid(metrics = metrics, columns = 2)
-                if (FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)) {
+                if (showStreakNumbers) {
+                    ProgressMetricGrid(metrics = metrics, columns = 2)
+                } else {
+                    CalmWeeklySummary(
+                        weeklyCurrent = state.goals.weeklyCurrent,
+                        weeklyTarget = state.goals.weeklyTarget,
+                    )
+                }
+                if (showStreakNumbers &&
+                    FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)
+                ) {
                     Spacer(modifier = Modifier.height(NudgeySpacing.Large))
                     ProgressTideResetCard(
                         bestStreakDays = streak.longestStreak,
@@ -146,9 +171,9 @@ internal fun ProgressStreakTab(
                     )
                 }
                 Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-                ProgressStreakCalendarCard(
-                    data = streak.calendar,
-                    currentStreak = streak.currentStreak,
+                StreakCalendarOrGarden(
+                    streak = streak,
+                    showStreakNumbers = showStreakNumbers,
                     canGoNext = canGoNext,
                     isCurrentMonth = state.calendarMonth == state.currentMonth,
                     onPrevious = onPreviousMonth,
@@ -169,6 +194,7 @@ internal fun ProgressStreakTab(
                     commonTime = commonTime,
                     activeDays = streak.activeDays,
                     rangeDays = streak.rangeDays,
+                    showStreakNumbers = showStreakNumbers,
                     onSeeAll = { onInfo(streakInsightsTitle, streakInsightsBody) },
                     onInfo = onInfo,
                 )
@@ -180,8 +206,18 @@ internal fun ProgressStreakTab(
             }
         }
     } else {
-        ProgressMetricGrid(metrics = metrics, modifier = modifier)
-        if (FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)) {
+        if (showStreakNumbers) {
+            ProgressMetricGrid(metrics = metrics, modifier = modifier)
+        } else {
+            CalmWeeklySummary(
+                weeklyCurrent = state.goals.weeklyCurrent,
+                weeklyTarget = state.goals.weeklyTarget,
+                modifier = modifier,
+            )
+        }
+        if (showStreakNumbers &&
+            FocusStatsCalculator.shouldOfferTideReset(streak.currentStreak, streak.longestStreak)
+        ) {
             Spacer(modifier = Modifier.height(NudgeySpacing.Large))
             ProgressTideResetCard(
                 bestStreakDays = streak.longestStreak,
@@ -189,9 +225,9 @@ internal fun ProgressStreakTab(
             )
         }
         Spacer(modifier = Modifier.height(NudgeySpacing.Large))
-        ProgressStreakCalendarCard(
-            data = streak.calendar,
-            currentStreak = streak.currentStreak,
+        StreakCalendarOrGarden(
+            streak = streak,
+            showStreakNumbers = showStreakNumbers,
             canGoNext = canGoNext,
             isCurrentMonth = state.calendarMonth == state.currentMonth,
             onPrevious = onPreviousMonth,
@@ -211,6 +247,7 @@ internal fun ProgressStreakTab(
             commonTime = commonTime,
             activeDays = streak.activeDays,
             rangeDays = streak.rangeDays,
+            showStreakNumbers = showStreakNumbers,
             onSeeAll = { onInfo(streakInsightsTitle, streakInsightsBody) },
             onInfo = onInfo,
         )
@@ -219,6 +256,119 @@ internal fun ProgressStreakTab(
             title = stringResource(Res.string.progress_quote_streak_title),
             body = stringResource(Res.string.progress_quote_streak_body),
         )
+    }
+}
+
+/**
+ * Ecosystem themes replace the streak calendar with the Stone Garden;
+ * plain themes keep the existing calendar card untouched. Calm gating is
+ * preserved either way via [showStreakNumbers]: the garden shows no
+ * numeric streak count (and no session counts) in Calm mode.
+ */
+@Composable
+private fun StreakCalendarOrGarden(
+    streak: StreakData,
+    showStreakNumbers: Boolean,
+    canGoNext: Boolean,
+    isCurrentMonth: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onToday: () -> Unit,
+    onMonthClick: () -> Unit,
+) {
+    if (ecosystemVariantFor(nudgeyTheme().id) != null) {
+        StoneGarden(
+            data = streak.calendar,
+            summaries = streak.daySummaries,
+            milestoneDays = streak.milestoneStoneDays,
+            currentStreak = streak.currentStreak,
+            showStreakNumbers = showStreakNumbers,
+            canGoNext = canGoNext,
+            isCurrentMonth = isCurrentMonth,
+            onPrevious = onPrevious,
+            onNext = onNext,
+            onToday = onToday,
+            onMonthClick = onMonthClick,
+        )
+    } else {
+        ProgressStreakCalendarCard(
+            data = streak.calendar,
+            currentStreak = streak.currentStreak,
+            showStreakNumbers = showStreakNumbers,
+            canGoNext = canGoNext,
+            isCurrentMonth = isCurrentMonth,
+            onPrevious = onPrevious,
+            onNext = onNext,
+            onToday = onToday,
+            onMonthClick = onMonthClick,
+        )
+    }
+}
+
+/**
+ * Real (uncapped) weekly counts for the calm dots' spoken description. The
+ * sighted dots may stay capped at the segment limit, but TalkBack must hear
+ * the truth (e.g. 4 of 5, not 3 of 3). Null when there is no positive target
+ * to count against; callers fall back to non-numeric calm copy.
+ */
+internal fun calmWeeklySpokenCounts(weeklyCurrent: Int, weeklyTarget: Int): Pair<Int, Int>? =
+    if (weeklyTarget <= 0) null else weeklyCurrent.coerceIn(0, weeklyTarget) to weeklyTarget
+
+/**
+ * Calm-mode replacement for the numeric streak metrics: this week's dots
+ * plus the gentle summary copy. The weekly frame stays foreground in both
+ * modes; only its numeric presentation changes.
+ */
+@Composable
+private fun CalmWeeklySummary(
+    weeklyCurrent: Int,
+    weeklyTarget: Int,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val segments = weeklyStripSegments(weeklyTarget)
+    val filled = weeklyCurrent.coerceIn(0, segments)
+    val spokenCounts = calmWeeklySpokenCounts(weeklyCurrent, weeklyTarget)
+    val dotsDescription = if (spokenCounts != null) {
+        stringResource(
+            Res.string.progress_tree_sessions,
+            spokenCounts.first,
+            spokenCounts.second,
+        )
+    } else {
+        stringResource(Res.string.progress_calm_weekly_summary)
+    }
+    ProgressGlassCard(modifier = modifier.testTag("progress_calm_weekly_summary")) {
+        Column(modifier = Modifier.padding(NudgeySpacing.Large)) {
+            Text(
+                text = stringResource(Res.string.progress_range_this_week),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = nudgeySemanticColors().text,
+            )
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            Row(
+                modifier = Modifier.semantics { contentDescription = dotsDescription },
+                horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+            ) {
+                repeat(segments) { index ->
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (index < filled) palette.accent
+                                else palette.accent.copy(alpha = 0.30f),
+                            ),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            Text(
+                text = stringResource(Res.string.progress_calm_weekly_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = nudgeySemanticColors().textMuted,
+            )
+        }
     }
 }
 
@@ -283,6 +433,7 @@ private fun StreakInsightsCard(
     commonTime: String?,
     activeDays: Int,
     rangeDays: Int,
+    showStreakNumbers: Boolean = true,
     onSeeAll: () -> Unit,
     onInfo: (String, String) -> Unit,
 ) {
@@ -301,7 +452,9 @@ private fun StreakInsightsCard(
         stringResource(Res.string.progress_empty_common_time)
     }
     val activeDaysTitle = stringResource(Res.string.progress_active_days)
-    val activeDaysBody = if (activeDays > 0 && rangeDays > 0) {
+    val activeDaysBody = if (!showStreakNumbers) {
+        stringResource(Res.string.progress_calm_active_days_desc)
+    } else if (activeDays > 0 && rangeDays > 0) {
         stringResource(
             Res.string.progress_active_days_desc,
             activeDays,
@@ -332,7 +485,11 @@ private fun StreakInsightsCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 StreakInsightTile(
                     title = commonTimeTitle,
-                    value = commonTime ?: emptyValue,
+                    value = if (showStreakNumbers) {
+                        commonTime ?: emptyValue
+                    } else {
+                        stringResource(Res.string.progress_calm_common_time)
+                    },
                     description = stringResource(Res.string.progress_common_time_desc),
                     icon = Icons.Outlined.Schedule,
                     tint = nudgeySemanticColors().gold,
@@ -343,7 +500,15 @@ private fun StreakInsightsCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 StreakInsightTile(
                     title = activeDaysTitle,
-                    value = progressFraction(activeDays, rangeDays),
+                    value = when (activeDaysTileValue(showStreakNumbers, activeDays)) {
+                        ActiveDaysTileValue.FRACTION -> {
+                            progressFraction(activeDays, rangeDays)
+                        }
+                        ActiveDaysTileValue.CALM_PRESENT -> {
+                            stringResource(Res.string.progress_calm_active_days_value)
+                        }
+                        ActiveDaysTileValue.EMPTY -> emptyValue
+                    },
                     description = activeDaysBody,
                     icon = Icons.Outlined.CalendarMonth,
                     tint = nudgeySemanticColors().purple,

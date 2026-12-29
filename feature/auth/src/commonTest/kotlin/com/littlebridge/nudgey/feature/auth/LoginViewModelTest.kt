@@ -256,6 +256,8 @@ class LoginViewModelTest {
         var googleResult: ApiState<AuthSession> = ApiState.Error(AuthError.Unknown())
         var linkWithEmailResult: ApiState<AuthSession> = ApiState.Error(AuthError.Unknown())
         var connectResult: ApiState<GoogleLinkOutcome> = ApiState.Error(AuthError.Unknown())
+        var resetResult: ApiState<Unit> = ApiState.Success(Unit)
+        val resetEmails = mutableListOf<String>()
         val connectCalls = mutableListOf<ConnectCall>()
 
         override suspend fun restore() = Unit
@@ -274,6 +276,11 @@ class LoginViewModelTest {
 
         override suspend fun signInAsGuest(): ApiState<AuthSession> =
             ApiState.Error(AuthError.Unknown())
+
+        override suspend fun sendPasswordReset(email: String): ApiState<Unit> {
+            resetEmails += email
+            return resetResult
+        }
 
         override suspend fun signInWithGoogle(
             idToken: String,
@@ -327,6 +334,53 @@ class LoginViewModelTest {
             Dispatchers.resetMain()
         }
     }
+    @Test
+    fun `password reset validates the email and confirms success`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val repository = FakeAuthRepository()
+            val viewModel = viewModel(repository)
+            advanceUntilIdle()
+
+            viewModel.requestPasswordReset()
+            advanceUntilIdle()
+            assertEquals(ValidationError.BLANK, viewModel.uiState.value.emailError)
+            assertTrue(repository.resetEmails.isEmpty())
+
+            viewModel.onEmailChange("person@example.com")
+            viewModel.requestPasswordReset()
+            advanceUntilIdle()
+            assertEquals(listOf("person@example.com"), repository.resetEmails)
+            assertTrue(viewModel.uiState.value.resetSent)
+            assertNull(viewModel.uiState.value.error)
+            assertFalse(viewModel.uiState.value.isLoading)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `password reset surfaces repository errors without claiming success`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val repository = FakeAuthRepository().apply {
+                resetResult = ApiState.Error(AuthError.Network())
+            }
+            val viewModel = viewModel(repository)
+            advanceUntilIdle()
+            viewModel.onEmailChange("person@example.com")
+
+            viewModel.requestPasswordReset()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.resetSent)
+            assertTrue(viewModel.uiState.value.error is AuthError.Network)
+            assertFalse(viewModel.uiState.value.isLoading)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test
     fun `submit exposes field errors before calling auth`() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))

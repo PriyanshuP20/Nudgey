@@ -163,6 +163,7 @@
 
     <!-- Value propositions -->
     <string name="onboarding_goal_title">¿Qué te trae aquí?</string>
+    <string name="settings_goal_not_set">Aún no elegido</string>
     <string name="onboarding_goal_subtitle">Adaptaremos tu plan diario. Puedes cambiarlo después.</string>
     <string name="onboarding_goal_less_focus">Concentrarme menos</string>
     <string name="onboarding_goal_less_focus_desc">Construye una relación más tranquila con el móvil.</string>
@@ -207,7 +208,7 @@
     <string name="home_greeting_afternoon">Buenas tardes</string>
     <string name="home_greeting_evening">Buenas noches</string>
     <string name="home_greeting_night">Buenas noches</string>
-    <string name="home_start_break">COMIENZA TU DESCANSO</string>
+    <string name="home_start_break">COMIENZA TU ENFOQUE</string>
     <string name="home_hero_title">Recupera %1$d minutos.</string>
     <string name="home_hero_body">Aléjate del feed. Haz algo que se sienta bien sin pantalla.</string>
     <string name="home_start_focus">Empezar enfoque</string>
@@ -237,12 +238,13 @@
     <string name="home_profile">Perfil</string>
     <string name="home_coming_soon">Muy pronto.</string>
     <string name="home_all_caught_up">No tienes novedades.</string>
-    <string name="home_app_limits_title">Limita las apps que te distraen</string>
+    <string name="home_app_limits_title">Límites de apps</string>
     <string name="home_app_limits_subtitle">Pon un límite diario y recibe un aviso antes de perder el rumbo.</string>
     <string name="home_app_limits_manage">Gestionar</string>
     <string name="home_app_limits_more">+%1$d</string>
     <string name="nav_missions">Misiones</string>
     <string name="nav_progress">Progreso</string>
+    <string name="nav_progress_new_growth">Nuevo crecimiento en Progreso</string>
 
     <!-- Focus mode -->
     <string name="focus_mode">MODO ENFOQUE</string>
@@ -284,6 +286,10 @@
         <item quantity="other">%1$d días</item>
     </plurals>
     <string name="focus_continue">Continuar</string>
+    <string name="focus_share_postcard">Compartir postal</string>
+    <string name="focus_postcard_title">Mi postal de Nudgey</string>
+    <string name="focus_postcard_body">%1$d minutos de enfoque hoy. Pasos pequeños, más calma. #Nudgey</string>
+    <string name="focus_start_break">Iniciar descanso</string>
     <string name="focus_error_title">Algo salió mal</string>
     <string name="focus_error_start">No se pudo iniciar la sesión. Inténtalo de nuevo.</string>
     <string name="focus_error_pause">No se pudo pausar la sesión. Inténtalo de nuevo.</string>
@@ -386,10 +392,22 @@
     <string name="settings_accessibility">Accesibilidad</string>
     <string name="settings_reduce_motion">Reducir movimiento</string>
     <string name="settings_reduce_motion_desc">Limita las animaciones decorativas y los efectos de movimiento.</string>
+    <string name="settings_intensity_mode">Modo tranquilo</string>
+    <string name="settings_intensity_mode_desc">Muestra un resumen semanal más suave en lugar de los números de racha.</string>
     <string name="settings_haptics">Vibración táctil</string>
     <string name="settings_haptics_desc">Vibra brevemente al seleccionar opciones de navegación y apariencia.</string>
     <string name="settings_app_icon_updated">Icono de la app actualizado. El lanzador puede tardar un momento en actualizarse.</string>
     <string name="settings_app_icon_failed">No se pudo cambiar el icono de la app. Inténtalo de nuevo.</string>
+    <string name="settings_homeland_apply">Aplicar</string>
+    <string name="settings_homeland_applied">Aplicado</string>
+    <string name="settings_homeland_done">Listo</string>
+    <string name="settings_homeland_hint">Elige un mundo o desliza para verlo y luego toca Aplicar.</string>
+    <string name="settings_homeland_current">Mundo actual</string>
+    <string name="settings_accessibility_subtitle">Reducir movimiento, modo calma y háptica</string>
+    <string name="settings_accessibility_preview_motion_on">Movimiento activado</string>
+    <string name="settings_accessibility_preview_motion_reduced">Movimiento reducido</string>
+    <string name="settings_app_limits_gate_title">Límites de apps</string>
+    <string name="settings_app_limits_gate_desc">Elige las apps que te atrapan y fija su presupuesto diario.</string>
     <string name="progress_garden_title">Jardín de marea</string>
     <string name="progress_garden_subtitle">Cada sesión de concentración hace crecer tu arrecife.</string>
     <string name="progress_garden_level">Nivel %1$d</string>
@@ -423,6 +441,10 @@
     <string name="progress_garden_unlock_body">%1$s ya vive en tu Tide Garden.</string>
     <string name="progress_garden_continue">Continuar</string>
     <string name="progress_garden_view_stage">Ver detalles de la etapa</string>
+    <string name="progress_garden_enter_3d">Ver en 3D</string>
+    <string name="progress_garden_enter_3d_a11y">Entrar en tu jardín en 3D</string>
+    <string name="progress_garden_3d_hint">Arrastra para mirar alrededor · Pellizca para acercar</string>
+    <string name="progress_garden_3d_reset_view">Restablecer vista</string>
     <!-- Ember Garden (Fire garden variant) -->
     <string name="progress_ember_title">Jardín de ascuas</string>
     <string name="progress_ember_subtitle">Cada sesión de concentración alimenta tu fuego.</string>
@@ -461,12 +483,21 @@
     <string name="focus_settings_increase">Aumentar</string>
     <string name="focus_settings_auto_break">Inicio automático del descanso</string>
     <string name="focus_settings_auto_break_desc">Inicia el descanso cuando termine la sesión.</string>
+    <string name="focus_settings_block_notifications_desc">Silencia las alertas no prioritarias mientras corre una sesión de enfoque.</string>
+    <string name="focus_settings_keep_in_focus_desc">Mantén un recordatorio de enfoque disponible durante las sesiones.</string>
     <string name="focus_settings_sound">Sonido de enfoque</string>
-    <string name="focus_settings_sound_desc">Reproduce un sonido relajante durante el enfoque.</string>
+    <string name="focus_settings_sound_desc">Reproduce un sonido calmante o una vibración suave durante el enfoque.</string>
     <string name="focus_settings_sound_dialog_title">Elige un sonido de enfoque</string>
     <string name="focus_settings_sound_forest">Bosque</string>
     <string name="focus_settings_sound_rain">Lluvia</string>
     <string name="focus_settings_sound_ocean">Océano</string>
+    <string name="focus_settings_sound_embers">Brasas</string>
+    <string name="focus_settings_sound_suggested">Sugerido para este mundo</string>
+    <string name="focus_settings_sound_music">Música</string>
+    <string name="focus_settings_sound_tick_tock">Tic tac</string>
+    <string name="focus_settings_sound_white_noise">Ruido blanco</string>
+    <string name="focus_settings_sound_vibration">Vibración</string>
+    <string name="focus_settings_sound_vibration_note">Vibra suavemente una vez por minuto durante el enfoque.</string>
     <string name="focus_settings_sound_none">Ninguno</string>
     <string name="focus_settings_sound_volume">Volumen</string>
     <string name="focus_settings_sound_media_note">Usa el volumen multimedia del dispositivo.</string>
@@ -926,9 +957,22 @@
     <string name="progress_ecosystem_field_notes_hint">Toca una vista para ver los detalles.</string>
     <string name="progress_ecosystem_new_stage_title">Tu mundo se transformó</string>
     <string name="progress_ecosystem_new_stage_body">%1$s ahora forma parte de tu mundo.</string>
+    <string name="progress_growth_announcement">%1$s · %2$d de %3$d sesiones</string>
+    <string name="progress_arrival_title">Tu sesión echó raíces</string>
+    <string name="progress_arrival_body">Tu sesión completada ha echado raíces en tu mundo.</string>
+    <string name="progress_arrival_announcement">Tu sesión llegó a tu mundo.</string>
     <string name="progress_ecosystem_continue">Continuar</string>
     <string name="progress_subtitle">Pequeños pasos. Una versión más tranquila y luminosa de ti.</string>
     <string name="progress_range_this_week">Esta semana</string>
+    <string name="progress_calm_weekly_summary">Esta semana, creciendo con calma a tu ritmo.</string>
+    <string name="progress_calm_streak_growing">Creciendo con calma</string>
+    <string name="progress_calm_common_time">A tu propio ritmo</string>
+    <string name="progress_calm_active_days_desc">Estar presente, a tu manera.</string>
+    <string name="progress_calm_active_days_value">Estar presente</string>
+    <string name="progress_calm_streak_value">Creciendo</string>
+    <string name="progress_stone_garden_title">Jardín de piedras</string>
+    <string name="progress_stone_garden_subtitle">Toca una piedra para revivir ese día.</string>
+    <string name="progress_stone_milestone">Piedra de hito</string>
     <string name="progress_range_last_week">La semana pasada</string>
     <string name="progress_range_this_month">Este mes</string>
     <string name="progress_range_last_month">El mes pasado</string>
@@ -1105,6 +1149,20 @@
     <string name="progress_report_top_activity">Actividad principal</string>
     <string name="progress_report_streak">Racha</string>
     <string name="progress_report_reef">Arrecife</string>
+    <string name="theme_forest_reset_title">Tu bosque descansó</string>
+    <string name="theme_forest_reset_body">Una pausa es parte del ritmo. Tu mejor racha es de %1$d días: planta una nueva semilla hoy.</string>
+    <string name="theme_forest_reset_action">Plantar una semilla</string>
+    <string name="theme_forest_report_title">Informe semanal del bosque</string>
+    <string name="theme_forest_report_subtitle">Tu bosque esta semana de un vistazo.</string>
+    <string name="theme_forest_report_stage">Bosque</string>
+    <string name="theme_forest_report_share_body">Esta semana enfoqué %1$s en %2$d sesiones. Mejor franja: %3$s. Actividad principal: %4$s. Racha de %5$d días. Bosque: nivel %6$d · %7$s. #Nudgey</string>
+    <string name="theme_neutral_reset_title">Un nuevo comienzo</string>
+    <string name="theme_neutral_reset_body">Una pausa es parte del ritmo. Tu mejor racha es de %1$d días: empieza de nuevo hoy.</string>
+    <string name="theme_neutral_reset_action">Empezar de nuevo</string>
+    <string name="theme_neutral_report_title">Informe semanal</string>
+    <string name="theme_neutral_report_subtitle">Esta semana de un vistazo.</string>
+    <string name="theme_neutral_report_stage">Progreso</string>
+    <string name="theme_neutral_report_share_body">Esta semana enfoqué %1$s en %2$d sesiones. Mejor franja: %3$s. Actividad principal: %4$s. Racha de %5$d días. Progreso: nivel %6$d · %7$s. #Nudgey</string>
     <string name="progress_report_sessions">%1$d sesiones</string>
     <string name="progress_report_days">%1$d días</string>
     <string name="progress_report_reef_value">Nivel %1$d · %2$s</string>
@@ -1133,6 +1191,7 @@
     <string name="progress_goal_detail_title">Detalles del objetivo</string>
     <string name="progress_chart_week">S%1$d</string>
     <plurals name="progress_days"><item quantity="one">1 día</item><item quantity="other">%1$d días</item></plurals>
+    <plurals name="progress_sessions_count"><item quantity="one">%1$d sesión</item><item quantity="other">%1$d sesiones</item></plurals>
     <string name="progress_insight_same_time">El mismo tiempo de enfoque que antes</string>
     <string name="progress_insight_same_time_body">Comparado con el periodo anterior. Sigue así.</string>
     <string name="progress_goal_decrease">Reducir objetivo diario</string>
@@ -1472,10 +1531,13 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="settings_sign_in_desc">Guarda tu progreso de invitado</string>
     <string name="settings_guest_logout_title">¿Cerrar sesión de invitado?</string>
     <string name="settings_guest_logout_body">Al cerrar sesión se borrará tu progreso de invitado de este dispositivo. Crea una cuenta para conservarlo.</string>
+    <string name="settings_guest_delete_local">Eliminar datos locales</string>
+    <string name="settings_guest_delete_local_desc">Elimina tu progreso de invitado de este dispositivo</string>
     <string name="settings_guest_logout_create">Crear cuenta</string>
     <string name="settings_guest_logout_confirm">Cerrar sesión igualmente</string>
     <string name="auth_guest_upgrade_title">Conserva tu progreso.</string>
     <string name="auth_guest_upgrade_subtitle">Crea una cuenta para que tus sesiones de invitado te acompañen.</string>
+    <string name="auth_guest_transplant_hint">Tu bosque te acompaña: el tiempo de enfoque, la racha y el crecimiento pasan a tu cuenta.</string>
     <string name="auth_guest_create_caption">Tus sesiones y tu progreso de invitado se conservan.</string>
     <string name="auth_guest_signin_caption">Tú decides si quieres conservar tu progreso de invitado.</string>
     <string name="auth_guest_signin_warning">Iniciar sesión en una cuenta existente puede reemplazar tu progreso de invitado. Después elegirás qué conservar.</string>
@@ -1543,6 +1605,9 @@ Los datos existentes se conservan y los duplicados se omiten. No se borra nada.<
     <string name="auth_screen_subtitle">Crea una rutina de pantalla más saludable.</string>
     <string name="auth_continue">Continuar</string>
     <string name="auth_auto_account">Iniciaremos sesión o crearemos una cuenta automáticamente.</string>
+    <string name="auth_signin_caption">Inicia sesión con tu cuenta existente.</string>
+    <string name="auth_forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="auth_reset_sent">Si existe una cuenta con ese correo, enviaremos un enlace para restablecerla.</string>
     <string name="auth_signup_caption">Tu nombre y correo aparecerán en tu perfil.</string>
     <string name="auth_or">O</string>
     <string name="auth_continue_google">Continuar con Google</string>

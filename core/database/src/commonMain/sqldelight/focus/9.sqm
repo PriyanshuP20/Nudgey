@@ -1,0 +1,5 @@
+-- Older builds persisted pulled/synced history and long-abandoned completions
+-- with acknowledged = 0, which replayed stale "session complete" screens and
+-- auto-started breaks whenever Focus opened. Those are historical records,
+-- not a completion awaiting the user; clear the legacy pending flag.
+UPDATE focus_completed_session SET acknowledged = 1 WHERE acknowledged = 0;

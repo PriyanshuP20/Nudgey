@@ -163,6 +163,7 @@
 
     <!-- Value propositions -->
     <string name="onboarding_goal_title">आप यहाँ क्यों आए हैं?</string>
+    <string name="settings_goal_not_set">अभी तक नहीं चुना</string>
     <string name="onboarding_goal_subtitle">हम आपका दैनिक प्लान इसी के अनुसार बनाएँगे। इसे बाद में बदल सकते हैं।</string>
     <string name="onboarding_goal_less_focus">कम फ़ोकस करना</string>
     <string name="onboarding_goal_less_focus_desc">फ़ोन के साथ शांत संबंध बनाएँ।</string>
@@ -207,7 +208,7 @@
     <string name="home_greeting_afternoon">नमस्कार</string>
     <string name="home_greeting_evening">शुभ संध्या</string>
     <string name="home_greeting_night">शुभ रात्री</string>
-    <string name="home_start_break">अपना ब्रेक शुरू करें</string>
+    <string name="home_start_break">अपना फोकस शुरू करें</string>
     <string name="home_hero_title">%1$d मिनट वापस पाएँ।</string>
     <string name="home_hero_body">फ़ीड से दूर हटें। ऑफ़लाइन कुछ ऐसा करें जो अच्छा लगे।</string>
     <string name="home_start_focus">फ़ोकस शुरू करें</string>
@@ -237,12 +238,13 @@
     <string name="home_profile">प्रोफ़ाइल</string>
     <string name="home_coming_soon">यह जल्द आ रहा है।</string>
     <string name="home_all_caught_up">अभी कोई नई सूचना नहीं है।</string>
-    <string name="home_app_limits_title">ध्यान भटकाने वाले ऐप्स सीमित करें</string>
+    <string name="home_app_limits_title">ऐप सीमाएँ</string>
     <string name="home_app_limits_subtitle">रोज़ की सीमा तय करें और भटकने से पहले एक हल्का संकेत पाएं।</string>
     <string name="home_app_limits_manage">प्रबंधित करें</string>
     <string name="home_app_limits_more">+%1$d</string>
     <string name="nav_missions">मिशन</string>
     <string name="nav_progress">प्रगति</string>
+    <string name="nav_progress_new_growth">प्रगति में नई वृद्धि</string>
 
     <!-- Focus mode -->
     <string name="focus_mode">फ़ोकस मोड</string>
@@ -284,6 +286,10 @@
         <item quantity="other">%1$d दिन</item>
     </plurals>
     <string name="focus_continue">जारी रखें</string>
+    <string name="focus_share_postcard">पोस्टकार्ड साझा करें</string>
+    <string name="focus_postcard_title">मेरा Nudgey पोस्टकार्ड</string>
+    <string name="focus_postcard_body">आज %1$d मिनट का फ़ोकस। छोटे कदम, बढ़ती शांति। #Nudgey</string>
+    <string name="focus_start_break">ब्रेक शुरू करें</string>
     <string name="focus_error_title">कुछ गलत हो गया</string>
     <string name="focus_error_start">सत्र शुरू नहीं हो सका। फिर प्रयास करें।</string>
     <string name="focus_error_pause">सत्र रोका नहीं जा सका। फिर प्रयास करें।</string>
@@ -386,10 +392,22 @@
     <string name="settings_accessibility">सुगम्यता</string>
     <string name="settings_reduce_motion">गति कम करें</string>
     <string name="settings_reduce_motion_desc">सजावटी एनिमेशन और मोशन प्रभाव सीमित करें।</string>
+    <string name="settings_intensity_mode">शांत मोड</string>
+    <string name="settings_intensity_mode_desc">स्ट्रीक संख्याओं के बजाय हल्का साप्ताहिक सारांश दिखाएँ।</string>
     <string name="settings_haptics">हैप्टिक्स</string>
     <string name="settings_haptics_desc">नेविगेशन और रूप विकल्प चुनते समय हल्का कंपन करें।</string>
     <string name="settings_app_icon_updated">ऐप आइकन अपडेट हो गया। लॉन्चर को रीफ़्रेश होने में थोड़ा समय लग सकता है।</string>
     <string name="settings_app_icon_failed">ऐप आइकन नहीं बदला जा सका। फिर से कोशिश करें।</string>
+    <string name="settings_homeland_apply">लागू करें</string>
+    <string name="settings_homeland_applied">लागू है</string>
+    <string name="settings_homeland_done">हो गया</string>
+    <string name="settings_homeland_hint">दुनिया चुनें या स्वाइप से झलक देखें, फिर लागू करें पर टैप करें।</string>
+    <string name="settings_homeland_current">वर्तमान गृहभूमि</string>
+    <string name="settings_accessibility_subtitle">गति कम करें, शांत मोड और हैप्टिक्स</string>
+    <string name="settings_accessibility_preview_motion_on">गति चालू</string>
+    <string name="settings_accessibility_preview_motion_reduced">गति कम</string>
+    <string name="settings_app_limits_gate_title">ऐप सीमाएँ</string>
+    <string name="settings_app_limits_gate_desc">वे ऐप्स चुनें जो आपको खींचते हैं और उनका दैनिक बजट तय करें।</string>
     <string name="progress_garden_title">ज्वार बगीचा</string>
     <string name="progress_garden_subtitle">हर फ़ोकस सत्र आपके रीफ़ को बढ़ाता है।</string>
     <string name="progress_garden_level">स्तर %1$d</string>
@@ -423,6 +441,10 @@
     <string name="progress_garden_unlock_body">%1$s अब आपके Tide Garden में रहता है।</string>
     <string name="progress_garden_continue">जारी रखें</string>
     <string name="progress_garden_view_stage">चरण का विवरण देखें</string>
+    <string name="progress_garden_enter_3d">3D में देखें</string>
+    <string name="progress_garden_enter_3d_a11y">3D में अपने बगीचे में प्रवेश करें</string>
+    <string name="progress_garden_3d_hint">चारों ओर देखने के लिए खींचें · ज़ूम के लिए पिंच करें</string>
+    <string name="progress_garden_3d_reset_view">दृश्य रीसेट करें</string>
     <!-- Ember Garden (Fire garden variant) -->
     <string name="progress_ember_title">अंगार बगीचा</string>
     <string name="progress_ember_subtitle">हर फ़ोकस सत्र आपकी आग को बढ़ाता है।</string>
@@ -461,12 +483,21 @@
     <string name="focus_settings_increase">बढ़ाएँ</string>
     <string name="focus_settings_auto_break">ब्रेक अपने आप शुरू करें</string>
     <string name="focus_settings_auto_break_desc">सेशन खत्म होने पर ब्रेक शुरू करें।</string>
+    <string name="focus_settings_block_notifications_desc">फ़ोकस सत्र चलने के दौरान गैर-प्राथमिक अलर्ट शांत करें।</string>
+    <string name="focus_settings_keep_in_focus_desc">सत्रों के दौरान फ़ोकस अनुस्मारक उपलब्ध रखें।</string>
     <string name="focus_settings_sound">फ़ोकस ध्वनि</string>
-    <string name="focus_settings_sound_desc">फ़ोकस के दौरान शांत ध्वनि चलाएँ।</string>
+    <string name="focus_settings_sound_desc">फ़ोकस के दौरान शांत ध्वनि या हल्का कंपन चलाएँ।</string>
     <string name="focus_settings_sound_dialog_title">फ़ोकस ध्वनि चुनें</string>
     <string name="focus_settings_sound_forest">फ़ॉरेस्ट</string>
     <string name="focus_settings_sound_rain">बारिश</string>
     <string name="focus_settings_sound_ocean">समुद्र</string>
+    <string name="focus_settings_sound_embers">अंगारे</string>
+    <string name="focus_settings_sound_suggested">इस दुनिया के लिए सुझाया गया</string>
+    <string name="focus_settings_sound_music">संगीत</string>
+    <string name="focus_settings_sound_tick_tock">टिक-टॉक</string>
+    <string name="focus_settings_sound_white_noise">व्हाइट नॉइज़</string>
+    <string name="focus_settings_sound_vibration">कंपन</string>
+    <string name="focus_settings_sound_vibration_note">फ़ोकस के दौरान हर मिनट हल्का कंपन होता है।</string>
     <string name="focus_settings_sound_none">कोई नहीं</string>
     <string name="focus_settings_sound_volume">वॉल्यूम</string>
     <string name="focus_settings_sound_media_note">डिवाइस का मीडिया वॉल्यूम लागू होता है।</string>
@@ -926,9 +957,22 @@
     <string name="progress_ecosystem_field_notes_hint">विवरण देखने के लिए किसी व्यू पर टैप करें।</string>
     <string name="progress_ecosystem_new_stage_title">आपकी दुनिया बदल गई</string>
     <string name="progress_ecosystem_new_stage_body">%1$s अब आपकी दुनिया का हिस्सा है।</string>
+    <string name="progress_growth_announcement">%1$s · %3$d में से %2$d सत्र</string>
+    <string name="progress_arrival_title">आपका सत्र आ गया</string>
+    <string name="progress_arrival_body">आपका पूरा किया गया सत्र आपकी दुनिया में जड़ जमा चुका है।</string>
+    <string name="progress_arrival_announcement">आपका सत्र आपकी दुनिया में आ गया।</string>
     <string name="progress_ecosystem_continue">जारी रखें</string>
     <string name="progress_subtitle">छोटे कदम। एक शांत, उज्ज्वल आप।</string>
     <string name="progress_range_this_week">इस हफ़्ते</string>
+    <string name="progress_calm_weekly_summary">इस हफ़्ते, अपनी गति से शांति से बढ़ते हुए।</string>
+    <string name="progress_calm_streak_growing">शांति से बढ़ते हुए</string>
+    <string name="progress_calm_common_time">आपकी अपनी लय</string>
+    <string name="progress_calm_active_days_desc">अपने तरीके से उपस्थित रहना।</string>
+    <string name="progress_calm_active_days_value">उपस्थित रहना</string>
+    <string name="progress_calm_streak_value">बढ़ रहा</string>
+    <string name="progress_stone_garden_title">पगडंडी पत्थरों का बगीचा</string>
+    <string name="progress_stone_garden_subtitle">उस दिन को फिर से देखने के लिए पत्थर छुएँ।</string>
+    <string name="progress_stone_milestone">माइलस्टोन पत्थर</string>
     <string name="progress_range_last_week">पिछला हफ़्ता</string>
     <string name="progress_range_this_month">इस महीने</string>
     <string name="progress_range_last_month">पिछला महीना</string>
@@ -1105,6 +1149,20 @@
     <string name="progress_report_top_activity">मुख्य गतिविधि</string>
     <string name="progress_report_streak">स्ट्रीक</string>
     <string name="progress_report_reef">रीफ़</string>
+    <string name="theme_forest_reset_title">आपकी बगिया ने विश्राम किया</string>
+    <string name="theme_forest_reset_body">ठहराव लय का हिस्सा है। आपका सर्वश्रेष्ठ %1$d दिन है — आज एक नया बीज बोएँ।</string>
+    <string name="theme_forest_reset_action">नया बीज बोएँ</string>
+    <string name="theme_forest_report_title">साप्ताहिक बगिया रिपोर्ट</string>
+    <string name="theme_forest_report_subtitle">इस सप्ताह की बगिया एक नज़र में।</string>
+    <string name="theme_forest_report_stage">बगिया</string>
+    <string name="theme_forest_report_share_body">इस सप्ताह मैंने %2$d सत्रों में %1$s फ़ोकस किया। सबसे अच्छा समय: %3$s। शीर्ष गतिविधि: %4$s। %5$d दिन की श्रृंखला। बगिया: स्तर %6$d · %7$s। #Nudgey</string>
+    <string name="theme_neutral_reset_title">एक नई शुरुआत</string>
+    <string name="theme_neutral_reset_body">ठहराव लय का हिस्सा है। आपका सर्वश्रेष्ठ %1$d दिन है — आज फिर शुरू करें।</string>
+    <string name="theme_neutral_reset_action">फिर शुरू करें</string>
+    <string name="theme_neutral_report_title">साप्ताहिक रिपोर्ट</string>
+    <string name="theme_neutral_report_subtitle">इस सप्ताह एक नज़र में।</string>
+    <string name="theme_neutral_report_stage">प्रगति</string>
+    <string name="theme_neutral_report_share_body">इस सप्ताह मैंने %2$d सत्रों में %1$s फ़ोकस किया। सबसे अच्छा समय: %3$s। शीर्ष गतिविधि: %4$s। %5$d दिन की श्रृंखला। प्रगति: स्तर %6$d · %7$s। #Nudgey</string>
     <string name="progress_report_sessions">%1$d सेशन</string>
     <string name="progress_report_days">%1$d दिन</string>
     <string name="progress_report_reef_value">स्तर %1$d · %2$s</string>
@@ -1133,6 +1191,7 @@
     <string name="progress_goal_detail_title">लक्ष्य विवरण</string>
     <string name="progress_chart_week">स%1$d</string>
     <plurals name="progress_days"><item quantity="one">1 दिन</item><item quantity="other">%1$d दिन</item></plurals>
+    <plurals name="progress_sessions_count"><item quantity="one">%1$d सत्र</item><item quantity="other">%1$d सत्र</item></plurals>
     <string name="progress_insight_same_time">पहले जितना ही फ़ोकस समय</string>
     <string name="progress_insight_same_time_body">पिछली अवधि की तुलना में। ऐसे ही जारी रखें।</string>
     <string name="progress_goal_decrease">दैनिक लक्ष्य घटाएँ</string>
@@ -1472,10 +1531,13 @@
     <string name="settings_sign_in_desc">अपनी अतिथि प्रगति सहेजें</string>
     <string name="settings_guest_logout_title">अतिथि से लॉग आउट करें?</string>
     <string name="settings_guest_logout_body">लॉग आउट करने पर इस डिवाइस से आपकी अतिथि प्रगति हट जाएगी। इसे बनाए रखने के लिए खाता बनाएँ।</string>
+    <string name="settings_guest_delete_local">स्थानीय डेटा हटाएँ</string>
+    <string name="settings_guest_delete_local_desc">इस डिवाइस से अपनी अतिथि प्रगति हटाएँ</string>
     <string name="settings_guest_logout_create">खाता बनाएँ</string>
     <string name="settings_guest_logout_confirm">फिर भी लॉग आउट करें</string>
     <string name="auth_guest_upgrade_title">अपनी प्रगति बनाए रखें।</string>
     <string name="auth_guest_upgrade_subtitle">खाता बनाएँ ताकि आपके अतिथि सत्र आपके साथ रहें।</string>
+    <string name="auth_guest_transplant_hint">आपकी बगिया आपके साथ चलती है — फोकस समय, लगातार दिन और प्रगति आपके खाते में आ जाएगी।</string>
     <string name="auth_guest_create_caption">आपके अतिथि सत्र और प्रगति आपके साथ रहते हैं।</string>
     <string name="auth_guest_signin_caption">आप चुनेंगे कि अतिथि प्रगति को साथ लाना है या नहीं।</string>
     <string name="auth_guest_signin_warning">मौजूदा खाते में साइन इन करने पर आपकी अतिथि प्रगति बदल सकती है। आगे आप चुनेंगे कि क्या रखना है।</string>
@@ -1546,6 +1608,9 @@
     <string name="auth_screen_subtitle">स्क्रीन की एक बेहतर दिनचर्या बनाएँ।</string>
     <string name="auth_continue">जारी रखें</string>
     <string name="auth_auto_account">हम आपको अपने आप साइन इन करेंगे या खाता बनाएँगे।</string>
+    <string name="auth_signin_caption">अपने मौजूदा खाते से साइन इन करें।</string>
+    <string name="auth_forgot_password">पासवर्ड भूल गए?</string>
+    <string name="auth_reset_sent">अगर इस ईमेल से कोई खाता है, तो रीसेट लिंक भेजा जा रहा है।</string>
     <string name="auth_signup_caption">आपका नाम और ईमेल आपकी प्रोफ़ाइल पर दिखाई देंगे।</string>
     <string name="auth_or">या</string>
     <string name="auth_continue_google">Google के साथ जारी रखें</string>

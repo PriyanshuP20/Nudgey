@@ -19,7 +19,7 @@ import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepos
 import com.littlebridge.nudgey.feature.focus.session.BreakSessionManager
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionManager
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 import androidx.lifecycle.viewModelScope
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -117,7 +117,7 @@ class FocusViewModelFailureTest {
         advanceTimeBy(700L)
         runCurrent()
 
-        assertEquals(FocusPhase.READY, viewModel.uiState.value.phase)
+        assertEquals(FocusPhase.RUNNING, viewModel.uiState.value.phase)
         assertEquals(40, viewModel.uiState.value.durationMinutes)
         assertEquals(40 * 60_000L, viewModel.uiState.value.remainingMillis)
         viewModel.viewModelScope.cancel()

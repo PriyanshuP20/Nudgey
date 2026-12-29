@@ -25,8 +25,8 @@ import org.junit.runner.RunWith
 
 /**
  * The App Limits discovery card is a capability advertisement on Home: it must be
- * present from first launch even with zero rules, replace the check-in card, sit
- * below Focus and the stats, and disappear when the feature flag is off.
+ * present from first launch even with zero rules, sit below Focus and the stats
+ * alongside the daily check-in card, and disappear when the flag is off.
  */
 @RunWith(AndroidJUnit4::class)
 class HomeAppLimitsDiscoveryTest {
@@ -48,7 +48,7 @@ class HomeAppLimitsDiscoveryTest {
         }
 
         composeRule.onNodeWithTag("home_app_limits").assertExists()
-        composeRule.onNodeWithTag("home_check_in").assertDoesNotExist()
+        composeRule.onNodeWithTag("home_check_in").assertExists()
     }
 
     @Test

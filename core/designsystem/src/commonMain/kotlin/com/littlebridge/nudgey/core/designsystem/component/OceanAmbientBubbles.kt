@@ -1,10 +1,5 @@
 package com.littlebridge.nudgey.core.designsystem.component
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,7 +8,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.littlebridge.nudgey.core.designsystem.NudgeyMotion
-import com.littlebridge.nudgey.core.designsystem.rememberReduceMotion
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientClock
+import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyAmbientMotion
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import kotlin.math.sin
 
@@ -42,10 +38,13 @@ private val oceanBubbles = listOf(
  * Ocean's ambient bubble field, shared by the splash and the app shell.
  *
  * The animation lives in one canvas above the screen content, so every Ocean
- * surface inherits it without per-screen animation instances. It is purely
- * decorative, never consumes input, and freezes at a stable phase when the
- * user asks for reduced motion or the device is low on RAM — those cases skip
- * the infinite transition entirely instead of ticking frames for a static art.
+ * surface inherits it without per-screen animation instances. Purely
+ * decorative and never consumes input.
+ *
+ * Time comes from the surface's shared [LocalNudgeyAmbientClock] and is read
+ * only inside the draw pass, so the field never recomposes its host. Ocean
+ * keeps its own period and offset on that rhythm; reduced motion, low-RAM
+ * devices and hidden surfaces are handled by the clock.
  */
 @Composable
 fun OceanAmbientBubbles(
@@ -55,29 +54,17 @@ fun OceanAmbientBubbles(
     val theme = nudgeyTheme()
     if (!theme.id.isOcean) return
     val palette = theme.palette
-    val reduceMotion = rememberReduceMotion()
-    // Low-RAM devices and reduced-motion users get the same artwork at a fixed
-    // phase, without paying for a running infinite transition.
-    val animate = !reduceMotion && !LocalNudgeyLowRam.current
-    val progress = if (animate) {
-        rememberInfiniteTransition(label = "oceanAmbientBubbles").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = NudgeyMotion.Ambient.Bubbles,
-                    easing = NudgeyMotion.Linear,
-                ),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "oceanAmbientRise",
-        )
-    } else null
-    val fill = palette.accentInk.copy(alpha = 0.07f * alphaScale)
-    val stroke = palette.accentInk.copy(alpha = 0.20f * alphaScale)
+    val clock = LocalNudgeyAmbientClock.current
+    val motion = LocalNudgeyAmbientMotion.current
+    val scale = alphaScale * motion.resolvedIntensity()
+    val fill = palette.accentInk.copy(alpha = 0.07f * scale)
+    val stroke = palette.accentInk.copy(alpha = 0.20f * scale)
 
     Canvas(modifier = modifier.testTag("theme_ambient_bubbles")) {
-        val phase = progress?.value ?: 0.42f
+        val phase = clock.phase(
+            periodSeconds = NudgeyMotion.Ambient.Bubbles / 1000f,
+            offset = 0.42f,
+        )
         oceanBubbles.forEach { bubble ->
             val rise = (phase + bubble.phase) % 1f
             val x = size.width * bubble.x + sin((rise * 6.28f) + bubble.phase * 6.28f) * 14f

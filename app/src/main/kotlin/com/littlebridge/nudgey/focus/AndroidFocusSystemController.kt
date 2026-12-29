@@ -17,7 +17,7 @@ import com.littlebridge.nudgey.core.domain.focus.FocusStats
 import com.littlebridge.nudgey.focus.notification.BreakReminderReceiver
 import com.littlebridge.nudgey.focus.notification.FocusNotificationFactory
 import com.littlebridge.nudgey.feature.focus.session.BreakReminderPolicy
-import com.littlebridge.nudgey.feature.focus.session.FocusSystemController
+import com.littlebridge.nudgey.core.domain.focus.FocusSystemController
 
 /**
  * Platform integration for the optional focus controls. Do Not Disturb access

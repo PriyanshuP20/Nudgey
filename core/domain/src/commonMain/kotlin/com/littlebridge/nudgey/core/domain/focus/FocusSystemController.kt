@@ -1,7 +1,4 @@
-package com.littlebridge.nudgey.feature.focus.session
-
-import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
-import com.littlebridge.nudgey.core.domain.focus.FocusStats
+package com.littlebridge.nudgey.core.domain.focus
 
 /**
  * Platform integration for optional focus features. Implementations must only

@@ -195,6 +195,10 @@ internal data class StreakData(
     val rangeDays: Int = 0,
     val calendar: CalendarData = CalendarData(),
     val milestones: List<StreakMilestoneData> = emptyList(),
+    /** Per-day aggregates for the Stone Garden, keyed by epoch day. */
+    val daySummaries: Map<Long, StoneDaySummary> = emptyMap(),
+    /** Days whose stone blooms: ecosystem stage-ups and streak milestones. */
+    val milestoneStoneDays: Set<Long> = emptySet(),
 )
 
 internal enum class GoalItemKind {

@@ -8,7 +8,9 @@ import com.littlebridge.nudgey.core.domain.activity.ActivityClock
 import com.littlebridge.nudgey.core.domain.notification.AppNotification
 import com.littlebridge.nudgey.core.domain.notification.NotificationAction
 import com.littlebridge.nudgey.core.domain.notification.NotificationCategory
+import com.littlebridge.nudgey.core.domain.notification.NotificationDigestSettings
 import com.littlebridge.nudgey.core.domain.notification.NotificationHistoryRepository
+import com.littlebridge.nudgey.core.domain.profile.CurrentDayProvider
 import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -37,6 +39,8 @@ data class NotificationsUiState(
     val refreshing: Boolean = false,
     val nowEpochMillis: Long = 0L,
     val todayEpochDay: Long = 0L,
+    /** True while the digest quiet-hours window covers now; the vine sleeps. */
+    val quietHoursActive: Boolean = false,
 ) {
     val hasNotifications: Boolean get() = notifications.isNotEmpty()
 
@@ -53,6 +57,8 @@ class NotificationsViewModel(
     private val history: NotificationHistoryRepository,
     private val permissionController: NotificationPermissionController,
     private val clock: ActivityClock,
+    private val digestSettings: NotificationDigestSettings,
+    private val dayProvider: CurrentDayProvider,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(NotificationsUiState())
@@ -86,14 +92,20 @@ class NotificationsViewModel(
             // be allowed to surface the prompt again.
             permissionController.setPromptDismissed(false)
         }
+        val nowEpochMillis = clock.epochMillis()
         _state.update {
             it.copy(
                 permissionGranted = granted,
                 canRequestPermission = permissionController.canRequestPermission(),
                 permissionDenied = !granted && permissionController.wasRequested(),
                 permissionPromptDismissed = permissionController.isPromptDismissed(),
-                nowEpochMillis = clock.epochMillis(),
+                nowEpochMillis = nowEpochMillis,
                 todayEpochDay = clock.localEpochDay(),
+                // Presentation read-through only: the digest worker stays the
+                // sole enforcer of quiet hours; the feed just lets its vine
+                // sleep while the window is active.
+                quietHoursActive = digestSettings.load()
+                    .isQuietHour(dayProvider.localHourOfDay(nowEpochMillis)),
             )
         }
     }
