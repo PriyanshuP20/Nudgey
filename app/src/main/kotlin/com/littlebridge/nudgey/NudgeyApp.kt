@@ -406,14 +406,12 @@ fun NudgeyApp(
     }
     val appHealth = remember(
         isOnline,
-        backendDegraded,
         syncError,
         syncStatus.pendingOperations,
         healthRetrying,
     ) {
         NudgeyAppHealth(
             offline = !isOnline,
-            degraded = isOnline && backendDegraded,
             syncError = syncError,
             pendingOperations = syncStatus.pendingOperations,
             retrying = healthRetrying,
