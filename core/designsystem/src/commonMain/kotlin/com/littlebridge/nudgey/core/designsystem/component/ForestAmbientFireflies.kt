@@ -52,6 +52,39 @@ private val forestFireflies = listOf(
 )
 
 /**
+ * Wandering offset for one firefly at [phase] (0..1 over the drawn loop).
+ *
+ * Every harmonic is a whole number of cycles per loop, so phase wrapping from
+ * 1 back to 0 is seamless: the firefly never teleports or shakes at the loop
+ * boundary. Pure so the loop continuity is host-testable.
+ */
+internal fun forestFireflyWanderOffset(
+    phase: Float,
+    wanderPhase: Float,
+    amplitude: Float,
+): Offset {
+    val wave = phase * 6.2832f
+    return Offset(
+        x = sin(wave + wanderPhase) * amplitude +
+            sin(wave * 2f + wanderPhase * 3.7f) * amplitude * 0.35f,
+        y = cos(wave * 2f + wanderPhase * 2.1f) * amplitude * 0.55f +
+            sin(wave + wanderPhase) * amplitude * 0.45f,
+    )
+}
+
+/**
+ * Twinkle brightness (0..1) for one firefly at [phase]. Whole twinkle cycles
+ * per loop keep the glow continuous across the loop seam.
+ */
+internal fun forestFireflyTwinkle(
+    phase: Float,
+    twinklePhase: Float,
+): Float {
+    val cycles = 2 + (twinklePhase * 4f).toInt().coerceIn(0, 3)
+    return 0.5f + 0.5f * sin(phase * 6.2832f * cycles + twinklePhase * 6.2832f)
+}
+
+/**
  * Forest's ambient firefly field, shared by the splash and the app shell.
  *
  * The counterpart to [OceanAmbientBubbles]: one canvas above the screen
@@ -83,19 +116,18 @@ fun ForestAmbientFireflies(
         val scale = alphaScale * motion.resolvedIntensity()
         forestFireflies.forEach { firefly ->
             // Slow figure-eight hover instead of a straight drift, so the
-            // field reads as living foliage rather than rising bubbles.
-            val wave = phase * 6.2832f
-            val x = size.width * firefly.x +
-                sin(wave + firefly.wanderPhase) * firefly.wanderAmplitude +
-                sin(wave * 2.3f + firefly.wanderPhase * 3.7f) * firefly.wanderAmplitude * 0.45f
-            val y = size.height * firefly.y +
-                cos(wave * 1.3f + firefly.wanderPhase * 2.1f) * firefly.wanderAmplitude * 0.8f +
-                sin(wave + firefly.wanderPhase) * firefly.wanderAmplitude * 0.25f
-            // Twinkle: brightness pulses on the firefly's own frequency, so
-            // the field never blinks in unison.
-            val twinkle = 0.5f + 0.5f * sin(
-                wave * (2f + firefly.twinklePhase * 6f) + firefly.twinklePhase * 6.2832f,
+            // field reads as living foliage rather than rising bubbles. All
+            // harmonics are integer cycles per loop, so the wrap is seamless.
+            val offset = forestFireflyWanderOffset(
+                phase = phase,
+                wanderPhase = firefly.wanderPhase,
+                amplitude = firefly.wanderAmplitude,
             )
+            val x = size.width * firefly.x + offset.x
+            val y = size.height * firefly.y + offset.y
+            // Twinkle: brightness pulses on the firefly's own whole-cycle
+            // frequency, so it never blinks in unison or snaps at the seam.
+            val twinkle = forestFireflyTwinkle(phase, firefly.twinklePhase)
             val haloRadius = firefly.haloRadius.dp.toPx() * 3.4f
             val center = Offset(x, y)
             val haloAlpha = (0.14f + 0.16f * twinkle) * scale

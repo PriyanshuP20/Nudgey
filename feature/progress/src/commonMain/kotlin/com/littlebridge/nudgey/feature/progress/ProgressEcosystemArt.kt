@@ -425,8 +425,10 @@ private fun ForestDetails(
         }
         if (stageIndex >= 2) {
             repeat(3) { index ->
-                val t = (wave * 0.12f + index * 0.33f) % 1f
-                val x = size.width * (0.18f + t * 0.66f)
+                // Travel wraps offscreen at both edges, so the loop restart
+                // never teleports a butterfly/firefly across the meadow.
+                val t = (phase.value + index * 0.33f) % 1f
+                val x = size.width * (-0.12f + t * 1.24f)
                 val y = size.height * (0.24f + sin(wave + index) * 0.025f)
                 val wing = size.minDimension * 0.011f
                 drawOval(

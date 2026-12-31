@@ -411,9 +411,12 @@ private fun DrawScope.drawGroveField(
     repeat(fireflies) { i ->
         val baseX = size.width * (0.10f + 0.80f * ((i * 0.37f) % 1f))
         val baseY = size.height * (0.10f + 0.62f * ((i * 0.53f) % 1f))
+        // Whole-cycle harmonics keep the fireflies continuous across the loop
+        // seam instead of snapping in place together.
         val x = baseX + sin(wave + i * 1.7f) * 14.dp.toPx()
-        val y = baseY + cos(wave * 1.3f + i * 2.1f) * 10.dp.toPx()
-        val twinkle = 0.5f + 0.5f * sin(wave * (1.6f + i * 0.4f) + i)
+        val y = baseY + cos(wave * 2f + i * 2.1f) * 10.dp.toPx()
+        val twinkleCycles = 2 + (i % 3)
+        val twinkle = 0.5f + 0.5f * sin(wave * twinkleCycles + i)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(glow.copy(alpha = 0.34f * twinkle), Color.Transparent),
@@ -432,9 +435,9 @@ private fun DrawScope.drawGroveField(
 
     repeat(9) { i ->
         val mx = size.width * (0.06f + 0.88f * ((i * 0.29f) % 1f)) +
-            sin(wave * 0.8f + i) * 18.dp.toPx()
+            sin(wave + i) * 18.dp.toPx()
         val my = size.height * (0.08f + 0.58f * ((i * 0.41f) % 1f)) +
-            cos(wave * 0.6f + i * 1.3f) * 12.dp.toPx()
+            cos(wave * 2f + i * 1.3f) * 12.dp.toPx()
         drawCircle(
             color = glow.copy(alpha = 0.12f + 0.06f * sin(wave + i)),
             radius = 1.4.dp.toPx(),
@@ -446,9 +449,9 @@ private fun DrawScope.drawGroveField(
         // Each leaf crosses the header at its own speed and bobs on the gust.
         val travel = (wave / TAU * leaf.speed + leaf.seed) % 1f
         val x = -size.width * 0.08f + travel * size.width * 1.16f
-        val y = size.height * leaf.baseY + sin(wave * 1.6f + leaf.seed * TAU) * leaf.sway.dp.toPx()
+        val y = size.height * leaf.baseY + sin(wave * 2f + leaf.seed * TAU) * leaf.sway.dp.toPx()
         val sizePx = leaf.sizeDp.dp.toPx()
-        val tilt = 34f * sin(wave * 1.2f + leaf.seed * TAU) + 14f
+        val tilt = 34f * sin(wave + leaf.seed * TAU) + 14f
         translate(x, y) {
             rotate(tilt) {
                 val path = Path().apply {
