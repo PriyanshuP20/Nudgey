@@ -75,6 +75,47 @@ class FocusViewModelTest {
     }
 
     @Test
+    fun `focus screen sound and volume changes persist and refresh the cue`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val system = FakeSystem()
+        val preferences = FakePreferences(
+            focusSound = FocusSound.FOREST,
+            focusSoundVolume = 55,
+        )
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = preferences,
+            system = system,
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+
+        runCurrent()
+        assertEquals(FocusSound.FOREST, viewModel.uiState.value.focusSound)
+        assertEquals(55, viewModel.uiState.value.focusSoundVolume)
+
+        viewModel.startFocus()
+        runCurrent()
+        val startsBeforeChange = system.reminderStarts
+
+        viewModel.setFocusSound(FocusSound.RAIN)
+        viewModel.setFocusSoundVolume(80)
+        runCurrent()
+
+        assertEquals(FocusSound.RAIN, viewModel.uiState.value.focusSound)
+        assertEquals(80, viewModel.uiState.value.focusSoundVolume)
+        assertEquals(FocusSound.RAIN, preferences.current.focusSound)
+        assertEquals(80, preferences.current.focusSoundVolume)
+        assertTrue(system.reminderStarts > startsBeforeChange)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
     fun tickerCompletionTransitionsToCompletedAndAcknowledges() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val clock = FakeClock()
@@ -385,20 +426,25 @@ class FocusViewModelTest {
     }
 
     private class FakePreferences(
-        private val blockNotifications: Boolean = false,
-        private val autoStartBreak: Boolean = false,
-        private val focusSound: FocusSound = FocusSound.FOREST,
-        private val focusSoundVolume: Int = FocusPreferences.DEFAULT_FOCUS_SOUND_VOLUME,
+        blockNotifications: Boolean = false,
+        autoStartBreak: Boolean = false,
+        focusSound: FocusSound = FocusSound.FOREST,
+        focusSoundVolume: Int = FocusPreferences.DEFAULT_FOCUS_SOUND_VOLUME,
     ) : FocusPreferencesRepository {
-        override suspend fun load() = FocusPreferences(
+        var current = FocusPreferences(
             defaultDurationMinutes = 25,
             autoStartBreak = autoStartBreak,
             blockNotifications = blockNotifications,
             focusSound = focusSound,
             focusSoundVolume = focusSoundVolume,
         )
-        override suspend fun save(preferences: FocusPreferences) = Unit
-        override suspend fun applyRemote(preferences: FocusPreferences) = Unit
+        override suspend fun load() = current
+        override suspend fun save(preferences: FocusPreferences) {
+            current = preferences
+        }
+        override suspend fun applyRemote(preferences: FocusPreferences) {
+            current = preferences
+        }
         override suspend fun setDefaultDurationMinutes(minutes: Int) = Unit
         override suspend fun setKeepMeInFocus(enabled: Boolean) = Unit
     }

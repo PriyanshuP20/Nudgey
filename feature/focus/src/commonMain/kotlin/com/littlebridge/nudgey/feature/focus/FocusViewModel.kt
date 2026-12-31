@@ -36,6 +36,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.notifications_focus_body
 import com.littlebridge.nudgey.localization.notifications_focus_title
@@ -64,6 +66,7 @@ class FocusViewModel(
     private var keepRequested = false
     private var blockNotificationsEnabled = false
     private var collectingStartRequests = false
+    private val preferenceSaveMutex = Mutex()
 
     /** A start request received while the completion glow is still running. */
     private var startRequestAfterCompletion = false
@@ -269,16 +272,52 @@ class FocusViewModel(
         }
         viewModelScope.launch {
             runCatching {
+                preferenceSaveMutex.withLock {
+                    val prefs = preferences.load()
+                    preferences.save(
+                        prefs.copy(
+                            defaultDurationMinutes = duration,
+                            shortBreakMinutes = breakMinutes,
+                            preset = preset,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    /** Changes the focus sound mid-session; persisted so the cue service picks it up. */
+    fun setFocusSound(sound: FocusSound) {
+        if (_uiState.value.focusSound == sound) return
+        _uiState.update { it.copy(focusSound = sound) }
+        viewModelScope.launch { persistFocusSoundPreferences() }
+    }
+
+    /** Adjusts the focus sound volume (0-100) from the Focus screen. */
+    fun setFocusSoundVolume(volume: Int) {
+        val clamped = volume.coerceIn(
+            FocusPreferences.MIN_FOCUS_SOUND_VOLUME,
+            FocusPreferences.MAX_FOCUS_SOUND_VOLUME,
+        )
+        if (_uiState.value.focusSoundVolume == clamped) return
+        _uiState.update { it.copy(focusSoundVolume = clamped) }
+        viewModelScope.launch { persistFocusSoundPreferences() }
+    }
+
+    private suspend fun persistFocusSoundPreferences() {
+        val saved = runCatching {
+            preferenceSaveMutex.withLock {
+                val state = _uiState.value
                 val prefs = preferences.load()
                 preferences.save(
                     prefs.copy(
-                        defaultDurationMinutes = duration,
-                        shortBreakMinutes = breakMinutes,
-                        preset = preset,
+                        focusSound = state.focusSound,
+                        focusSoundVolume = state.focusSoundVolume,
                     ),
                 )
             }
-        }
+        }.isSuccess
+        if (saved) syncReminderService()
     }
 
     private suspend fun initialize() {
@@ -306,6 +345,8 @@ class FocusViewModel(
                     screenStayAwake = prefs.screenStayAwake,
                     shortBreakMinutes = prefs.shortBreakMinutes,
                     longBreakIntervalSessions = prefs.longBreakIntervalSessions,
+                    focusSound = prefs.focusSound,
+                    focusSoundVolume = prefs.focusSoundVolume,
                 )
             }
 
