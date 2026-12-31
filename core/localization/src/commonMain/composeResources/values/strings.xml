@@ -567,6 +567,8 @@
     <string name="focus_settings_sound_volume">Volume</string>
     <string name="focus_settings_sound_media_note">Uses your device media volume.</string>
     <string name="focus_settings_sound_percent">%1$d%</string>
+    <string name="focus_sound_mute">Mute focus sound</string>
+    <string name="focus_sound_unmute">Unmute focus sound</string>
     <string name="focus_settings_quotes">Show motivational quotes</string>
     <string name="focus_settings_quotes_desc">Display a new quote in each session.</string>
     <string name="focus_settings_ambient">Ambient animation</string>

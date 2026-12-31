@@ -116,6 +116,58 @@ class FocusViewModelTest {
     }
 
     @Test
+    fun `focus screen mute toggles volume and keeps the session service alive`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val clock = FakeClock()
+        val repository = FakeFocusRepository()
+        val system = FakeSystem()
+        val preferences = FakePreferences(
+            focusSound = FocusSound.RAIN,
+            focusSoundVolume = 60,
+        )
+        val viewModel = FocusViewModel(
+            sessionManager = FocusSessionManager(repository, clock),
+            repository = repository,
+            preferences = preferences,
+            system = system,
+            analytics = NoOpAnalyticsService,
+            startRequests = FocusStartRequests(),
+            notificationHistory = FakeNotificationHistory(),
+            breakManager = BreakSessionManager(repository, clock),
+        )
+
+        runCurrent()
+        viewModel.startFocus()
+        runCurrent()
+        val startsBeforeMute = system.reminderStarts
+
+        viewModel.toggleFocusSoundMuted()
+        runCurrent()
+
+        assertEquals(0, viewModel.uiState.value.focusSoundVolume)
+        assertEquals(0, preferences.current.focusSoundVolume)
+        assertTrue(system.reminderStarts > startsBeforeMute)
+        assertEquals(0, system.reminderStops)
+
+        viewModel.toggleFocusSoundMuted()
+        runCurrent()
+
+        assertEquals(60, viewModel.uiState.value.focusSoundVolume)
+        assertEquals(60, preferences.current.focusSoundVolume)
+
+        // Choosing another audible sound while muted restores the last level.
+        viewModel.toggleFocusSoundMuted()
+        runCurrent()
+        viewModel.setFocusSound(FocusSound.OCEAN)
+        runCurrent()
+
+        assertEquals(FocusSound.OCEAN, viewModel.uiState.value.focusSound)
+        assertEquals(60, viewModel.uiState.value.focusSoundVolume)
+        assertEquals(60, preferences.current.focusSoundVolume)
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
     fun tickerCompletionTransitionsToCompletedAndAcknowledges() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val clock = FakeClock()
@@ -454,6 +506,7 @@ class FocusViewModelTest {
         var completionNotifications = 0
         var silenceCalls = 0
         var reminderStarts = 0
+        var reminderStops = 0
 
         override fun notificationsPermissionGranted(): Boolean = true
         override fun canSilenceNotifications(): Boolean = true
@@ -469,7 +522,9 @@ class FocusViewModelTest {
             reminderStarts += 1
             return true
         }
-        override fun stopFocusReminder() = Unit
+        override fun stopFocusReminder() {
+            reminderStops += 1
+        }
         override fun scheduleBreakReminder(
             minutes: Int,
             completedAtEpochMillis: Long,

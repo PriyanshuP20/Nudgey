@@ -157,6 +157,16 @@ class FocusSoundSettingsTest {
                 runBlocking { preferences.load().focusSoundVolume in 75..85 }
             }
             assertTrue(runBlocking { preferences.load().focusSoundVolume in 75..85 })
+
+            node("focus_sound_mute_button").performClick()
+            composeRule.waitUntil(5_000) {
+                runBlocking { preferences.load().focusSoundVolume == 0 }
+            }
+            node("focus_sound_mute_button").performClick()
+            composeRule.waitUntil(5_000) {
+                runBlocking { preferences.load().focusSoundVolume in 75..85 }
+            }
+            assertTrue(runBlocking { preferences.load().focusSoundVolume in 75..85 })
         } finally {
             runBlocking { preferences.save(original) }
             runCatching {

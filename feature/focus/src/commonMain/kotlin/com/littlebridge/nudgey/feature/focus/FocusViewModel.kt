@@ -67,6 +67,7 @@ class FocusViewModel(
     private var blockNotificationsEnabled = false
     private var collectingStartRequests = false
     private val preferenceSaveMutex = Mutex()
+    private var lastAudibleFocusVolume = FocusPreferences.DEFAULT_FOCUS_SOUND_VOLUME
 
     /** A start request received while the completion glow is still running. */
     private var startRequestAfterCompletion = false
@@ -288,23 +289,52 @@ class FocusViewModel(
 
     /** Changes the focus sound mid-session; persisted so the cue service picks it up. */
     fun setFocusSound(sound: FocusSound) {
-        if (_uiState.value.focusSound == sound) return
-        _uiState.update { it.copy(focusSound = sound) }
-        viewModelScope.launch { persistFocusSoundPreferences() }
+        val current = _uiState.value
+        if (current.focusSound == sound) return
+        // Picking an audible sound while muted restores the last usable level
+        // so the choice is immediately audible.
+        val resumedVolume = if (current.focusSoundVolume == 0 && sound.hasAudioTrack) {
+            lastAudibleFocusVolume.coerceAtLeast(1)
+        } else {
+            current.focusSoundVolume
+        }
+        val wasAudible = current.focusSound.hasAudioTrack && current.focusSoundVolume > 0
+        val nowAudible = sound.hasAudioTrack && resumedVolume > 0
+        _uiState.update { it.copy(focusSound = sound, focusSoundVolume = resumedVolume) }
+        viewModelScope.launch {
+            persistFocusSoundPreferences(pingOnly = wasAudible && !nowAudible)
+        }
     }
 
-    /** Adjusts the focus sound volume (0-100) from the Focus screen. */
+    /** Adjusts the focus sound volume (0-100) from the Focus screen; 0 mutes. */
     fun setFocusSoundVolume(volume: Int) {
         val clamped = volume.coerceIn(
             FocusPreferences.MIN_FOCUS_SOUND_VOLUME,
             FocusPreferences.MAX_FOCUS_SOUND_VOLUME,
         )
-        if (_uiState.value.focusSoundVolume == clamped) return
+        val current = _uiState.value
+        if (current.focusSoundVolume == clamped) return
+        if (clamped > 0) lastAudibleFocusVolume = clamped
         _uiState.update { it.copy(focusSoundVolume = clamped) }
-        viewModelScope.launch { persistFocusSoundPreferences() }
+        viewModelScope.launch {
+            persistFocusSoundPreferences(
+                pingOnly = current.focusSound.hasAudioTrack && clamped == 0,
+            )
+        }
     }
 
-    private suspend fun persistFocusSoundPreferences() {
+    /** Single-tap mute/unmute while a session is running (or ready). */
+    fun toggleFocusSoundMuted() {
+        val state = _uiState.value
+        if (!state.focusSound.hasAudioTrack) return
+        if (state.focusSoundVolume > 0) {
+            setFocusSoundVolume(0)
+        } else {
+            setFocusSoundVolume(lastAudibleFocusVolume.coerceAtLeast(1))
+        }
+    }
+
+    private suspend fun persistFocusSoundPreferences(pingOnly: Boolean = false) {
         val saved = runCatching {
             preferenceSaveMutex.withLock {
                 val state = _uiState.value
@@ -317,7 +347,11 @@ class FocusViewModel(
                 )
             }
         }.isSuccess
-        if (saved) syncReminderService()
+        // With no active session there is no cue service to update; the saved
+        // preferences are picked up when a session starts.
+        if (saved && sessionManager.active.value != null) {
+            syncReminderService(pingOnly = pingOnly)
+        }
     }
 
     private suspend fun initialize() {
@@ -329,6 +363,11 @@ class FocusViewModel(
             val requestedDuration = startRequests.consumePendingDuration()
             keepRequested = prefs.keepMeInFocus
             blockNotificationsEnabled = prefs.blockNotifications
+            lastAudibleFocusVolume = if (prefs.focusSoundVolume > 0) {
+                prefs.focusSoundVolume
+            } else {
+                FocusPreferences.DEFAULT_FOCUS_SOUND_VOLUME
+            }
             _uiState.update {
                 it.copy(
                     durationMinutes = requestedDuration ?: prefs.defaultDurationMinutes,
@@ -765,7 +804,7 @@ class FocusViewModel(
         }
     }
 
-    private suspend fun syncReminderService() {
+    private suspend fun syncReminderService(pingOnly: Boolean = false) {
         val active = sessionManager.active.value
         val preferences = runCatching { preferences.load() }.getOrNull()
         val cueEnabled = preferences != null &&
@@ -776,10 +815,15 @@ class FocusViewModel(
         val shouldRun = active != null &&
             (keepRequested || blockNotificationsEnabled || cueEnabled)
         runCatching {
-            if (shouldRun) {
-                system.startFocusReminder()
-            } else {
-                system.stopFocusReminder()
+            when {
+                shouldRun -> system.startFocusReminder()
+                // Muting mid-session still pings the running cue service so it
+                // stops audio right away.
+                active != null && pingOnly -> system.startFocusReminder()
+                active == null -> system.stopFocusReminder()
+                // Never tear down the foreground session service just because
+                // the cue went silent: it owns the notification and wake lock.
+                else -> Unit
             }
         }
     }

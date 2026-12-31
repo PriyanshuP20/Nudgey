@@ -10,9 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Loops the bundled focus soundscapes and fades between tracks/volumes.
@@ -28,23 +28,36 @@ class SoundscapePlayer(private val context: Context) {
     private var currentSound: FocusSound? = null
     private var currentVolume = 0f
     private var fadeJob: Job? = null
+    private val generation = AtomicInteger(0)
 
     fun update(sound: FocusSound, volume: Float) {
         val normalized = volume.coerceIn(0f, 1f)
-        scope.launch { updateInternal(sound, normalized) }
+        val version = generation.get()
+        scope.launch {
+            if (version == generation.get()) updateInternal(sound, normalized)
+        }
     }
 
     fun stop() {
-        scope.launch { stopInternal() }
+        val version = generation.get()
+        scope.launch {
+            if (version == generation.get()) stopInternal()
+        }
     }
 
+    /**
+     * Releases the active MediaPlayer when a session ends. The scope stays
+     * alive on purpose: this player is a Koin singleton and the next focus
+     * session reuses it, so cancelling the scope here would silently kill
+     * audio for every later session.
+     */
     fun release() {
+        generation.incrementAndGet()
         fadeJob?.cancel()
         player?.release()
         player = null
         currentSound = null
         currentVolume = 0f
-        scope.cancel()
     }
 
     private fun updateInternal(sound: FocusSound, volume: Float) {

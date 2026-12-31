@@ -59,6 +59,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -228,6 +230,7 @@ fun FocusRoute(
         onReflectTag = viewModel::saveReflectionTag,
         onSoundChange = viewModel::setFocusSound,
         onSoundVolumeChange = viewModel::setFocusSoundVolume,
+        onSoundMuteToggle = viewModel::toggleFocusSoundMuted,
         onShare = onShare,
     )
 }
@@ -248,6 +251,7 @@ fun FocusScreen(
     onReflectTag: (String?) -> Unit = {},
     onSoundChange: (FocusSound) -> Unit = {},
     onSoundVolumeChange: (Int) -> Unit = {},
+    onSoundMuteToggle: () -> Unit = {},
     onShare: (String, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
@@ -436,6 +440,7 @@ fun FocusScreen(
                         sharedTransition = contentTransition,
                         onSoundChange = onSoundChange,
                         onSoundVolumeChange = onSoundVolumeChange,
+                        onSoundMuteToggle = onSoundMuteToggle,
                     )
                 }
             }
@@ -542,6 +547,7 @@ private fun FocusInProgressContent(
     sharedTransition: NudgeySharedTransition?,
     onSoundChange: (FocusSound) -> Unit,
     onSoundVolumeChange: (Int) -> Unit,
+    onSoundMuteToggle: () -> Unit,
 ) {
     val mainScroll = rememberScrollState()
     val controlsScroll = rememberScrollState()
@@ -600,9 +606,11 @@ private fun FocusInProgressContent(
                 }
                 FocusPrimaryControl(state = state, onPauseResume = onPauseResume)
                 Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-                FocusSoundPill(
+                FocusSoundControls(
                     sound = state.focusSound,
-                    onClick = { soundDialogVisible = true },
+                    volume = state.focusSoundVolume,
+                    onOpenSound = { soundDialogVisible = true },
+                    onToggleMute = onSoundMuteToggle,
                 )
                 if (state.showEndSession) {
                     Spacer(modifier = Modifier.height(NudgeySpacing.Small))
@@ -692,9 +700,11 @@ private fun FocusInProgressContent(
                         Spacer(modifier = Modifier.height(if (compact) 14.dp else 24.dp))
                         FocusPrimaryControl(state = state, onPauseResume = onPauseResume)
                         Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-                        FocusSoundPill(
+                        FocusSoundControls(
                             sound = state.focusSound,
-                            onClick = { soundDialogVisible = true },
+                            volume = state.focusSoundVolume,
+                            onOpenSound = { soundDialogVisible = true },
+                            onToggleMute = onSoundMuteToggle,
                         )
                         if (state.showEndSession) {
                             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
@@ -727,8 +737,34 @@ private fun FocusInProgressContent(
 }
 
 @Composable
+private fun FocusSoundControls(
+    sound: FocusSound,
+    volume: Int,
+    onOpenSound: () -> Unit,
+    onToggleMute: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val muted = volume <= 0
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+    ) {
+        FocusSoundPill(
+            sound = sound,
+            muted = muted,
+            onClick = onOpenSound,
+        )
+        if (sound.hasAudioTrack) {
+            FocusSoundMuteButton(muted = muted, onClick = onToggleMute)
+        }
+    }
+}
+
+@Composable
 private fun FocusSoundPill(
     sound: FocusSound,
+    muted: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -751,7 +787,7 @@ private fun FocusSoundPill(
         Icon(
             imageVector = Icons.Outlined.MusicNote,
             contentDescription = null,
-            tint = if (sound == FocusSound.NONE) palette.textMid else palette.accentInk,
+            tint = if (muted || sound == FocusSound.NONE) palette.textMid else palette.accentInk,
             modifier = Modifier.size(16.dp),
         )
         Spacer(modifier = Modifier.width(NudgeySpacing.Small))
@@ -761,6 +797,40 @@ private fun FocusSoundPill(
             color = palette.textHigh,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun FocusSoundMuteButton(
+    muted: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val label = stringResource(
+        if (muted) Res.string.focus_sound_unmute else Res.string.focus_sound_mute,
+    )
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(palette.glassTintTop.copy(alpha = 0.34f))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), CircleShape)
+            .nudgeyFocusRing(CircleShape)
+            .testTag("focus_sound_mute_button")
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (muted) {
+                Icons.AutoMirrored.Outlined.VolumeOff
+            } else {
+                Icons.AutoMirrored.Outlined.VolumeUp
+            },
+            contentDescription = label,
+            tint = if (muted) palette.textMid else palette.accentInk,
+            modifier = Modifier.size(22.dp),
         )
     }
 }
