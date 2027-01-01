@@ -19,5 +19,4 @@ authoritative review standard for this repository.
 - The global `engineering-orchestrator` and its specialist subagents are available for
   implementation work.
 - Use the repository's existing status documents as sources of truth:
-  `docs/STATUS.md`, `PRODUCTION_READINESS_AUDIT.md`, `TEST_COVERAGE_REPORT.md`,
-  `RELEASE_READINESS_REPORT.md`, and `docs/features/`.
+  `docs/STATUS.md` and `docs/features/`.

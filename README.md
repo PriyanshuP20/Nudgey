@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="docs/Nudgey_Exact_Icon_Assets/png/nudgey-mindful-pause-192.png" width="88" alt="Nudgey app icon" />
-</p>
-
 <h1 align="center">Nudgey</h1>
 
 <p align="center">
@@ -16,7 +12,6 @@
 <p align="center">
   <a href="#what-nudgey-does">What it does</a> ·
   <a href="#features">Features</a> ·
-  <a href="#screens">Screens</a> ·
   <a href="#privacy-and-accessibility">Privacy</a> ·
   <a href="#run-nudgey">Run Nudgey</a>
 </p>
@@ -153,31 +148,6 @@ Nudgey's focus notifications are designed to feel like part of the app, not a ge
 Actions update the same session shown in the app. Completion can schedule a gentle break reminder,
 and the active/paused surfaces are tied to the optional ongoing notification.
 
-## Screens
-
-| Home | Focus | Missions |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/home.png" width="240" alt="Nudgey Home screen with focus card, stats, and floating navigation" /> | <img src="docs/screenshots/focus_in_progress.png" width="240" alt="Nudgey focus timer in progress" /> | <img src="docs/screenshots/missions.png" width="240" alt="Nudgey Missions screen with level, XP, and daily missions" /> |
-
-| Progress | Profile | Settings |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/progress_overview.png" width="240" alt="Nudgey Progress overview with charts and Focus Tree" /> | <img src="docs/screenshots/profile.png" width="240" alt="Nudgey Profile screen with Focus Tree and achievements" /> | <img src="docs/screenshots/settings.png" width="240" alt="Nudgey Settings screen with dark forest styling" /> |
-
-| Activity landing | Activity details | Mindful pause complete |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/activity_landing.png" width="240" alt="Nudgey Try something instead activity discovery screen" /> | <img src="docs/screenshots/activity_detail.png" width="240" alt="Nudgey activity details with steps and Start activity" /> | <img src="docs/screenshots/activity_completion.png" width="240" alt="Nudgey mindful activity completion screen" /> |
-
-| Notifications | Permission needed | All caught up |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/notifications_granted_feed.png" width="240" alt="Nudgey Notifications feed grouped by date with filters" /> | <img src="docs/screenshots/notifications_permission_denied_empty.png" width="240" alt="Nudgey notification permission empty state" /> | <img src="docs/screenshots/notifications_granted_empty.png" width="240" alt="Nudgey all caught up notification state" /> |
-
-<p align="center">
-  <img src="docs/screenshots/notification_focus_active.png" width="300" alt="Nudgey active focus notification" />
-  <img src="docs/screenshots/notification_mindful_break.png" width="300" alt="Nudgey mindful break notification" />
-</p>
-
-More screens and the screenshot registry live in [`docs/screenshots/`](docs/screenshots/).
-
 ## Privacy and accessibility
 
 - **Local-first by default.** Core focus sessions and progress are stored on the device. An account is
@@ -236,17 +206,10 @@ Build the APK:
 - [Current status](docs/STATUS.md)
 - [Branching & release flow](docs/BRANCHING_STRATEGY.md)
 - [Documentation home](docs/README.md)
-- [Product requirements](docs/Nudgey_Documentation_Pack/01_PRODUCT/PRD.md)
-- [Product brief](docs/Nudgey_Documentation_Pack/01_PRODUCT/PRODUCT_BRIEF.md)
-- [UX/UI specification](docs/Nudgey_Documentation_Pack/02_DESIGN/UX_UI_SPEC.md)
-- [Brand system](docs/Nudgey_Documentation_Pack/02_DESIGN/BRAND_SYSTEM.md)
 - [Backend/API status](docs/api/CURRENT_API_STATUS.md)
 - [Authentication](docs/AUTH.md)
 - [Telemetry](docs/TELEMETRY.md)
 - [Theming](docs/THEMING.md)
-- [Open backlog](docs/tasks/BACKLOG.md)
-- [Screenshot registry](docs/screenshots/README.md)
-- [Archive](docs/archive/README.md)
 
 ---
 

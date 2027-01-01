@@ -7,8 +7,6 @@ This document is for teams/developers who want to **start a brand-new Android + 
 and a step-by-step path to make it *yours*.
 
 > Deep-dive on module layout and internal flows lives in [`../README.md`](../README.md).
-> Product, design, testing, and release documentation lives in
-> [`Nudgey_Documentation_Pack/`](Nudgey_Documentation_Pack/README.md).
 > This file is the **adoption pitch + checklist**.
 
 ---

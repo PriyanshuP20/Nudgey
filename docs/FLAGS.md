@@ -2,7 +2,6 @@
 
 **Last updated:** 20 November 2026
 **Scope:** `core/featureflags`, `/v1/content/config`, admin dashboard
-**Spec:** [docs/tasks/task_15_feature_flags_updates_dashboard/instruction.md](tasks/task_15_feature_flags_updates_dashboard/instruction.md)
 
 ## Two kinds of remote control
 

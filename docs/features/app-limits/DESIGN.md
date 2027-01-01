@@ -1,8 +1,7 @@
 # App Limits — UX & Visual Design
 
-Design intent for the Mindful App Gate. Implementation reuses the Nudgey brand system
-(`docs/Nudgey_Documentation_Pack/02_DESIGN/BRAND_SYSTEM.md`) — no new palettes, typefaces or
-motion curves.
+Design intent for the Mindful App Gate. Implementation reuses the Nudgey brand system — no new
+palettes, typefaces or motion curves.
 
 ## Principles
 
