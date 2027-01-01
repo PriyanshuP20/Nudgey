@@ -206,6 +206,7 @@ Build the APK:
 - [Current status](docs/STATUS.md)
 - [Branching & release flow](docs/BRANCHING_STRATEGY.md)
 - [Documentation home](docs/README.md)
+- [Contributing & definition of done](CONTRIBUTING.md)
 - [Backend/API status](docs/api/CURRENT_API_STATUS.md)
 - [Authentication](docs/AUTH.md)
 - [Telemetry](docs/TELEMETRY.md)
