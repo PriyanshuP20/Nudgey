@@ -8,9 +8,8 @@ import org.junit.Test
 class ValuePropositionArtTest {
 
     @Test
-    fun `ocean family uses the ocean pages`() {
+    fun `ocean uses the ocean pages`() {
         assertEquals(OceanValuePropositionArt, valuePropositionArt(ThemeId.OCEAN))
-        assertEquals(OceanValuePropositionArt, valuePropositionArt(ThemeId.OCEAN_LIGHT))
     }
 
     @Test
@@ -21,7 +20,7 @@ class ValuePropositionArtTest {
 
     @Test
     fun `every other theme keeps the forest pages`() {
-        listOf(ThemeId.FOREST, ThemeId.LIGHT, ThemeId.DARK, ThemeId.DARK_PLAIN).forEach { theme ->
+        listOf(ThemeId.FOREST, ThemeId.LIGHT, ThemeId.DARK_PLAIN).forEach { theme ->
             assertEquals(theme.name, ForestValuePropositionArt, valuePropositionArt(theme))
         }
     }

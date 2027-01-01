@@ -12,8 +12,7 @@ Companion files:
 
 - [Postman collection](nudgey.postman_collection.json)
 - [Postman environment](nudgey.postman_environment.json)
-- [Full v1 contract (archived implementation record)](../archive/tasks/task_8/api_inventory.md)
-- [Backend architecture (archived)](../archive/tasks/task_8/architecture.md)
+- The full v1 contract and backend architecture records are kept in the external docs archive.
 
 ## Live checks (2026-11-21)
 

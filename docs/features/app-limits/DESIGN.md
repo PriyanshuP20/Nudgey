@@ -112,4 +112,4 @@ primary actions → secondary actions.
 2. Overlay must draw under `WindowInsets.safeDrawing` and above the 3-button nav bar.
 3. The wizard must handle Android 15 restricted settings for sideloaded builds (show a
    “Settings → Apps → App info → Allow restricted settings” hint).
-4. Screenshots: phone + tablet, Forest + Ocean Light, 100%/200%, RTL, reduced motion.
+4. Screenshots: phone + tablet, Forest + Ocean, 100%/200%, RTL, reduced motion.

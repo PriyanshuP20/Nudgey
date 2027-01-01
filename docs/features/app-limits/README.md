@@ -64,12 +64,12 @@ Independent QA/accessibility audit of the v1 implementation found:
   keep the opt-in pause/focus shield in production and put hard gates behind a flag + Play-policy
   review until these are fixed.
 
-See [`../../reviews/2026-11-29-product-ux-audit.md`](../../reviews/2026-11-29-product-ux-audit.md)
-for the full evidence and release recommendation.
+See the 2026-11-29 product/UX audit (external docs archive) for the full evidence and
+release recommendation.
 
 ### Remaining polish
 
-Ocean Light/White polish, 200% text, RTL and reduced-motion passes remain pending.
+Light/White polish, 200% text, RTL and reduced-motion passes remain pending.
 
 ## One-paragraph summary
 

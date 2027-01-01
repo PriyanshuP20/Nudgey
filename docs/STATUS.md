@@ -4,7 +4,7 @@ Last updated: **2026-12-07**
 Scope: Android app, shared KMP modules, backend, marketing website, and Play release.
 
 This is the single current status page. Completed task records, old audits, and superseded planning
-documents live under [`archive/`](archive/README.md); do not use them for release decisions.
+documents are kept in the external docs archive; do not use them for release decisions.
 
 ---
 
@@ -14,7 +14,7 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 |---|---|
 | Android app | ✅ Play release `1.0.0` (`versionCode 3`); `development` now carries `1.2.0` (`versionCode 1002000`) with the weekly-goal, living-Progress and notification-center work merged; verified on the Samsung SM-X115 (Android 16 / API 36) |
 | Core daily loop | ✅ Home, Focus, Activities, Missions, Progress, Profile, Notifications, Settings |
-| Themes | ✅ System, Forest, **Emberlands (Fire)**, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark; default **Forest** |
+| Themes | ✅ System, Forest, **Emberlands (Fire)**, Ocean, Light, Dark; default **Forest** |
 | Auth | ✅ `nudgey.authMode=provider` with Firebase; guest mode available |
 | Backend | ✅ Live at `https://nudgey.onrender.com`; deployed from `788a4bb`; schema **v6** |
 | Server-driven content | ✅ Activities, missions, quotes, reminder templates, config, feature flags, update policy, maintenance |
@@ -24,7 +24,7 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 | iOS | ⚠️ Shared targets exist; no runnable iOS app shell or notification bridge |
 | Release | ✅ `1.0.0` (`versionCode 3`) **live on Play**; Play App Signing confirmed; tag `v1.0.0` |
 | Website | ✅ Live at `https://nudgey-littlebridge.web.app`; Ocean default, all themes, admin dashboard, CSP allows Firebase Auth/API |
-| Product/UX audit | ⚠️ 2026-11-29 audit: the goal promise and 3/week frame are now delivered and the flag-off Today route is removed; App Limits remains beta. See [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md) |
+| Product/UX audit | ⚠️ 2026-11-29 audit: the goal promise and 3/week frame are now delivered and the flag-off Today route is removed; App Limits remains beta. |
 
 ---
 
@@ -90,15 +90,14 @@ CI fixes:
   maximum in the Console before the next upload; see
   [`ANDROID_DISTRIBUTION.md`](ANDROID_DISTRIBUTION.md).
 - **Shipped on this branch:** the Home weekly-goal frame, living ecosystem Progress, daily mission
-  trail, mindful notification center, Ocean/Ocean Light value-proposition art, Journal, focus
+  trail, mindful notification center, Ocean value-proposition art, Journal, focus
   sounds, streak milestones and App Limits v1.
 - **Live feature state:** `feature.app_gate=true`; the flag-off `feature.today` route and enum were
   removed, and the goal plan now lives on Home. App Limits remains beta; see the app-limits README
   before promoting hard gates.
 - **Verification:** the merged host/unit/lint gate, CI scripts, localization and color checks are
   green. The full connected suite is not green on every device yet; targeted Home, mission and
-  notification tests are documented in the sections above. See
-  [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md).
+  notification tests are documented in the sections above.
 
 ---
 
@@ -126,21 +125,22 @@ CI fixes:
 
 | Theme | Notes |
 |---|---|
-| **System** | Light OS → Simple Light, dark OS → Plain Dark, matching `ThemeChoice.resolve` |
-| **Forest** | Default; shipped Nudgey identity, now with the provided launcher artwork |
-| **Ocean** | Deep-water identity with rays-and-reef backdrop, coral sapling art, Tide Garden copy, Tidal-pause copy, aqua/coral gradients, Ocean system notifications |
-| **Ocean Light** (`OCEAN_LIGHT`) | Bright aqua surfaces with the Ocean palette, artwork, and Tide Garden copy |
-| **Simple Light** (`LIGHT`) | Plain neutral surfaces, charcoal accent, grayscale line art |
-| **Charcoal** (`DARK`) | Charcoal surfaces, older lime accent, forest artwork |
-| **Plain Dark** (`DARK_PLAIN`) | Charcoal surfaces, light-gray accent, grayscale line art |
+| **System** | Light OS → Light, dark OS → Dark, matching `ThemeChoice.resolve` |
+| **Forest** (`FOREST`) | Default; shipped Nudgey identity, now with the provided launcher artwork |
+| **Emberlands (Fire)** (`FIRE`) | Dark volcanic world with fire spirits, a phoenix growth companion, Ember Path copy and Ember Garden |
+| **Ocean** (`OCEAN`) | Deep-water identity with rays-and-reef backdrop, coral sapling art, Tide Garden copy, Tidal-pause copy, aqua/coral gradients, Ocean system notifications |
+| **Light** (`LIGHT`) | Plain neutral surfaces, charcoal accent, grayscale line art |
+| **Dark** (`DARK_PLAIN`) | Charcoal surfaces, light-gray accent, grayscale line art |
 
-The theme picker is in Settings → Personalization → Appearance. The Android app exposes seven themes.
+Retired identities Ocean Light (`OCEAN_LIGHT`) and Charcoal (`DARK`) are removed; stored
+selections fold into Ocean and Dark. The theme picker is in Settings → Personalization →
+Appearance. The Android app exposes five identities plus System.
 
 ---
 
 ## Implemented
 
-- Three-page value-proposition carousel and first-run flow (Ocean and Ocean Light use Ocean artwork; Forest and other themes keep the shipped pages)
+- Three-page value-proposition carousel and first-run flow (Ocean uses Ocean artwork; Forest and other themes keep the shipped pages)
 - Home with live focus stats, streak, Start Focus, and activity discovery
 - Focus sessions: start, pause/resume, end confirmation, completion summary, breaks, DND/ongoing notification controls
 - Mindful activities: landing, search/filter/sort, favorites, details, timed sessions, completion
@@ -211,7 +211,7 @@ is optional and falls back to Postgres for export artifacts.
 | Android unit tests | 29 Nov: `:app:testDebugUnitTest` passed; domain+focus host audit **49/49** |
 | Release build | Signed APK + AAB, `versionCode 3`; APK smoke-tested on SM-X115. Development APK `1.1.0` (code 5) installed for this audit |
 | Android lint | Last full run: 8 pre-existing errors in untouched `themes.xml`/`strings.xml` (29 Nov); no findings in the Ocean onboarding files |
-| Docs | This page updated 29 Nov 2026; product/UX audit at [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md) |
+| Docs | This page updated 2027-01-01; historical audits live in the external docs archive |
 
 ## Next priorities
 

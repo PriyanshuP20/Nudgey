@@ -13,15 +13,12 @@ class HomelandPagerTest {
         assertEquals(pages.size, pages.toSet().size) // no duplicates
     }
 
-    @Test fun `living worlds come before the neutral themes and retired themes are hidden`() {
+    @Test fun `living worlds come before the neutral themes`() {
         val pages = homelandPages()
-        // Ocean Light and Charcoal are retired from the picker.
         assertEquals(
             listOf(ThemeId.FOREST, ThemeId.OCEAN, ThemeId.FIRE, ThemeId.LIGHT, ThemeId.DARK_PLAIN),
             pages,
         )
-        assertTrue(ThemeId.OCEAN_LIGHT !in pages)
-        assertTrue(ThemeId.DARK !in pages)
 
         val neutral = listOf(ThemeId.LIGHT, ThemeId.DARK_PLAIN)
         val lastLivingIndex = listOf(ThemeId.FOREST, ThemeId.OCEAN, ThemeId.FIRE)

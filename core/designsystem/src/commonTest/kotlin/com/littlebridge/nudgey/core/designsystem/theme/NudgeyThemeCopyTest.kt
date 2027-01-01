@@ -2,8 +2,6 @@ package com.littlebridge.nudgey.core.designsystem.theme
 
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.activity_growth_line
-import com.littlebridge.nudgey.localization.progress_insight_mood_high_title
-import com.littlebridge.nudgey.localization.progress_insight_mood_low_title
 import com.littlebridge.nudgey.localization.progress_report_reef
 import com.littlebridge.nudgey.localization.progress_report_share_body
 import com.littlebridge.nudgey.localization.progress_report_subtitle
@@ -11,8 +9,6 @@ import com.littlebridge.nudgey.localization.progress_report_title
 import com.littlebridge.nudgey.localization.progress_streak_calendar_desc
 import com.littlebridge.nudgey.localization.settings_tune_title
 import com.littlebridge.nudgey.localization.theme_fire_completion_line
-import com.littlebridge.nudgey.localization.theme_fire_mood_high
-import com.littlebridge.nudgey.localization.theme_fire_mood_low
 import com.littlebridge.nudgey.localization.theme_fire_report_share_body
 import com.littlebridge.nudgey.localization.theme_fire_report_stage
 import com.littlebridge.nudgey.localization.theme_fire_report_subtitle
@@ -55,8 +51,6 @@ class NudgeyThemeCopyTest {
         assertEquals(Res.string.theme_fire_report_subtitle, FIRE_COPY.reportSubtitle)
         assertEquals(Res.string.theme_fire_report_stage, FIRE_COPY.reportStageLabel)
         assertEquals(Res.string.theme_fire_report_share_body, FIRE_COPY.reportShareBody)
-        assertEquals(Res.string.theme_fire_mood_low, FIRE_COPY.moodLowTitle)
-        assertEquals(Res.string.theme_fire_mood_high, FIRE_COPY.moodHighTitle)
         assertEquals(Res.string.theme_fire_reset_title, FIRE_COPY.resetTitle)
         assertEquals(Res.string.theme_fire_reset_body, FIRE_COPY.resetBody)
         assertEquals(Res.string.theme_fire_reset_action, FIRE_COPY.resetAction)
@@ -104,8 +98,6 @@ class NudgeyThemeCopyTest {
             assertEquals(Res.string.activity_growth_line, copy.completionGrowthLine)
             assertEquals(Res.string.settings_tune_title, copy.settingsTuneTitle)
             assertEquals(Res.string.progress_streak_calendar_desc, copy.streakCalendarDescription)
-            assertEquals(Res.string.progress_insight_mood_low_title, copy.moodLowTitle)
-            assertEquals(Res.string.progress_insight_mood_high_title, copy.moodHighTitle)
         }
     }
 }

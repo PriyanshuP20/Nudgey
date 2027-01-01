@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 
 import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
-import com.littlebridge.nudgey.core.domain.profile.DailyMood
 
 internal enum class ProgressTab {
     OVERVIEW,
@@ -112,7 +111,6 @@ internal data class OverviewData(
     val bestFocusEndHour: Int? = null,
     val activeDays: Int = 0,
     val rangeDays: Int = 0,
-    val dailyMood: DailyMood? = null,
     val weeklyReport: WeeklyTideReport? = null,
     val weeklyReflection: WeeklyReflection? = null,
 )

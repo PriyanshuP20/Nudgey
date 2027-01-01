@@ -33,7 +33,7 @@ retired and must not be used as a product name, package name, store title, or as
 - Primary promise: **Less mindless scrolling. More life outside your screen.**
 - Platform: Kotlin Multiplatform with Compose Multiplatform
 - Targets: Android (runnable) and iOS shared code (`iosArm64`, `iosSimulatorArm64`; no runnable shell)
-- Themes: **System, Forest, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark**; default **Forest**
+- Themes: **System, Forest, Ocean, Ember (Fire), Light, Dark**; default **Forest**
 - Languages: English, Hindi, Spanish
 - Minimum Android SDK: 29
 - Backend: Ktor on Render, Supabase PostgreSQL, Firebase Auth; `https://nudgey.onrender.com`

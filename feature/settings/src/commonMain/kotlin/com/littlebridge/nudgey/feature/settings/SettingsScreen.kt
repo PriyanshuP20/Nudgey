@@ -1831,13 +1831,11 @@ internal fun themeWashDurationMs(reduceMotion: Boolean, lowRam: Boolean): Int =
 /**
  * Homeland pager order: the living worlds lead (Forest, Ocean, Emberlands),
  * then the neutral themes (Light, Dark) in their established picker order.
- * Ocean Light and Charcoal are retired from the picker. No duplicates; each
- * page appears exactly once.
+ * No duplicates; each page appears exactly once.
  */
 internal fun homelandPages(): List<ThemeId> {
     val livingWorlds = listOf(ThemeId.FOREST, ThemeId.OCEAN, ThemeId.FIRE)
-    val retired = setOf(ThemeId.OCEAN_LIGHT, ThemeId.DARK)
-    return livingWorlds + ThemeId.entries.filterNot { it in livingWorlds || it in retired }
+    return livingWorlds + ThemeId.entries.filterNot { it in livingWorlds }
 }
 
 /** The explicit choice that applies [page]'s world through the existing picker path. */
@@ -1845,9 +1843,7 @@ private fun themeChoiceFor(page: ThemeId): ThemeChoice = when (page) {
     ThemeId.FOREST -> ThemeChoice.FOREST
     ThemeId.FIRE -> ThemeChoice.FIRE
     ThemeId.OCEAN -> ThemeChoice.OCEAN
-    ThemeId.OCEAN_LIGHT -> ThemeChoice.OCEAN_LIGHT
     ThemeId.LIGHT -> ThemeChoice.LIGHT
-    ThemeId.DARK -> ThemeChoice.DARK
     ThemeId.DARK_PLAIN -> ThemeChoice.DARK_PLAIN
 }
 
@@ -2134,9 +2130,7 @@ private fun themeChoiceLabel(choice: ThemeChoice): String = when (choice) {
     ThemeChoice.FOREST -> stringResource(Res.string.theme_forest)
     ThemeChoice.FIRE -> stringResource(Res.string.theme_fire)
     ThemeChoice.OCEAN -> stringResource(Res.string.theme_ocean)
-    ThemeChoice.OCEAN_LIGHT -> stringResource(Res.string.theme_ocean_light)
     ThemeChoice.LIGHT -> stringResource(Res.string.theme_light)
-    ThemeChoice.DARK -> stringResource(Res.string.theme_dark)
     ThemeChoice.DARK_PLAIN -> stringResource(Res.string.theme_dark_plain)
 }
 

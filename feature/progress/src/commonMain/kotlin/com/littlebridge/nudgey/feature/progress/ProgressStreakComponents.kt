@@ -83,7 +83,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
-import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
@@ -646,22 +645,6 @@ private fun StoneSummaryCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = semantic.text,
                 )
-                val mood = summary?.mood
-                if (mood != null) {
-                    val moodLabel = stringResource(
-                        when (mood) {
-                            DailyMood.LOW -> Res.string.home_mood_low
-                            DailyMood.STEADY -> Res.string.home_mood_steady
-                            DailyMood.HIGH -> Res.string.home_mood_high
-                        },
-                    )
-                    Text(
-                        text = moodLabel,
-                        modifier = Modifier.padding(top = 3.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = semantic.textMuted,
-                    )
-                }
                 if (isMilestone) {
                     Row(
                         modifier = Modifier.padding(top = 3.dp),

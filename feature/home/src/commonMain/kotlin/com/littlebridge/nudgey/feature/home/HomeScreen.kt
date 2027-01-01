@@ -206,7 +206,6 @@ fun HomeScreen(
         homePlan(
             goal = onboardingGoal,
             fallbackMinutes = focusDurationMinutes,
-            mood = null,
             sessionsToday = sessionsToday,
             dailyGoalSessions = dailyGoalSessions,
             activities = activities,

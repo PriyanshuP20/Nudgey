@@ -135,9 +135,8 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * Stable semantic art slots. Screens keep their bundled Forest drawable as the
- * fallback and ask the active theme for an override. Ocean and Ocean Light
- * share one artwork pack; Simple Light and Plain Dark have their own neutral
- * line-art packs.
+ * fallback and ask the active theme for an override. Ocean has its own
+ * artwork pack; Light and Dark have their own neutral line-art packs.
  *
  * Adding another full theme means adding one map here, not touching screens.
  */
@@ -375,12 +374,11 @@ internal object FireThemeAssets {
 fun themeDrawable(slot: ThemeAssetSlot, fallback: DrawableResource): DrawableResource {
     val theme = nudgeyTheme()
     return when (theme.id) {
-        ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> OceanThemeAssets.drawable(slot) ?: fallback
+        ThemeId.OCEAN -> OceanThemeAssets.drawable(slot) ?: fallback
         ThemeId.LIGHT -> LightThemeAssets.drawable(slot) ?: fallback
         ThemeId.DARK_PLAIN -> PlainThemeAssets.drawable(slot) ?: fallback
         ThemeId.FIRE -> FireThemeAssets.drawable(slot) ?: fallback
         ThemeId.FOREST -> ForestThemeAssets.drawable(slot) ?: fallback
-        else -> fallback
     }
 }
 
@@ -392,21 +390,19 @@ fun themePainter(slot: ThemeAssetSlot, fallback: DrawableResource): Painter =
 @Composable
 fun themePainterOrNull(slot: ThemeAssetSlot): Painter? {
     val drawable = when (nudgeyTheme().id) {
-        ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> OceanThemeAssets.drawable(slot)
+        ThemeId.OCEAN -> OceanThemeAssets.drawable(slot)
         ThemeId.LIGHT -> LightThemeAssets.drawable(slot)
         ThemeId.DARK_PLAIN -> PlainThemeAssets.drawable(slot)
         ThemeId.FIRE -> FireThemeAssets.drawable(slot)
         ThemeId.FOREST -> ForestThemeAssets.drawable(slot)
-        else -> null
     } ?: return null
     return painterResource(drawable)
 }
 
-/** Bright, text-free first-session backdrop. Ocean identities get the sunlit
- * water scene; Ember gets its volcanic scene; every other theme (including
- * Charcoal, which shares the Forest artwork family) gets the light botanical
- * scene. All ThemeIds are covered so the full-bleed surface is never
- * transparent. */
+/** Bright, text-free first-session backdrop. Ocean gets the sunlit water
+ * scene; Ember gets its volcanic scene; every other theme gets the light
+ * botanical scene. All ThemeIds are covered so the full-bleed surface is
+ * never transparent. */
 @Composable
 fun firstSessionArtPainter(): Painter =
     painterResource(firstSessionArtDrawable(nudgeyTheme().id))
@@ -414,7 +410,7 @@ fun firstSessionArtPainter(): Painter =
 /** Resource backing [firstSessionArtPainter]. Kept free of composition so the
  * identity mapping can be unit-tested. */
 internal fun firstSessionArtDrawable(themeId: ThemeId): DrawableResource = when (themeId) {
-    ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> Res.drawable.first_session_ocean
+    ThemeId.OCEAN -> Res.drawable.first_session_ocean
     ThemeId.FIRE -> Res.drawable.first_session_fire
-    else -> Res.drawable.first_session_forest
+    ThemeId.FOREST, ThemeId.LIGHT, ThemeId.DARK_PLAIN -> Res.drawable.first_session_forest
 }

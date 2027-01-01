@@ -56,7 +56,6 @@ class FireAssetCoverageTest {
     @Test
     fun `other themes keep their first session backdrops`() {
         assertEquals(Res.drawable.first_session_ocean, firstSessionArtDrawable(ThemeId.OCEAN))
-        assertEquals(Res.drawable.first_session_ocean, firstSessionArtDrawable(ThemeId.OCEAN_LIGHT))
         assertEquals(Res.drawable.first_session_forest, firstSessionArtDrawable(ThemeId.FOREST))
         assertEquals(Res.drawable.first_session_forest, firstSessionArtDrawable(ThemeId.LIGHT))
         assertEquals(Res.drawable.first_session_forest, firstSessionArtDrawable(ThemeId.DARK_PLAIN))

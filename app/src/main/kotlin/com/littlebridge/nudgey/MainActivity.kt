@@ -126,10 +126,9 @@ class MainActivity : ComponentActivity(), KoinComponent {
                     ThemeId.FOREST,
                     ThemeId.FIRE,
                     ThemeId.OCEAN,
-                    ThemeId.DARK,
                     ThemeId.DARK_PLAIN,
                     -> true
-                    ThemeId.OCEAN_LIGHT, ThemeId.LIGHT -> false
+                    ThemeId.LIGHT -> false
                 }
                 val reduceMotion = LocalReduceMotion.current
                 var showSplash by rememberSaveable { mutableStateOf(showSplashOnStart) }
@@ -171,10 +170,10 @@ class MainActivity : ComponentActivity(), KoinComponent {
                     onboardingSurface && resolvedTheme.isFire -> false
                     else -> !darkTheme || onboardingSurface
                 }
-                // Follow the pinned bar color below: Ocean Light and Simple
-                // Light stay light even while the onboarding surface is shown.
+                // Follow the pinned bar color below: Light stays light even
+                // while the onboarding surface is shown.
                 val useDarkNavigationBarIcons = when (resolvedTheme) {
-                    ThemeId.OCEAN_LIGHT, ThemeId.LIGHT -> true
+                    ThemeId.LIGHT -> true
                     else -> false
                 }
                 SideEffect {
@@ -291,9 +290,7 @@ class MainActivity : ComponentActivity(), KoinComponent {
                 ThemeId.FOREST -> R.style.Theme_Nudgey_WindowBg_Forest
                 ThemeId.FIRE -> R.style.Theme_Nudgey_WindowBg_Fire
                 ThemeId.OCEAN -> R.style.Theme_Nudgey_WindowBg_Ocean
-                ThemeId.OCEAN_LIGHT -> R.style.Theme_Nudgey_WindowBg_OceanLight
                 ThemeId.LIGHT -> R.style.Theme_Nudgey_WindowBg_Light
-                ThemeId.DARK -> R.style.Theme_Nudgey_WindowBg_Dark
                 ThemeId.DARK_PLAIN -> R.style.Theme_Nudgey_WindowBg_PlainDark
             },
         )

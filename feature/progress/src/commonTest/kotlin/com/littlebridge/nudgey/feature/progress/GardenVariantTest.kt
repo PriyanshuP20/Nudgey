@@ -30,7 +30,6 @@ class GardenVariantTest {
     fun `forest is the grove and neutral deep links stay reef`() {
         assertEquals(GardenVariant.GROVE, gardenVariantFor(ThemeId.FOREST))
         assertEquals(GardenVariant.REEF, gardenVariantFor(ThemeId.OCEAN))
-        assertEquals(GardenVariant.REEF, gardenVariantFor(ThemeId.OCEAN_LIGHT))
         assertEquals(GardenVariant.REEF, gardenVariantFor(ThemeId.LIGHT))
         assertEquals(GardenVariant.REEF, gardenVariantFor(ThemeId.DARK_PLAIN))
     }
@@ -44,10 +43,8 @@ class GardenVariantTest {
     fun `only forest, ocean and fire open the garden from the journey card`() {
         assertTrue(gardenOpensFromJourney(ThemeId.FOREST))
         assertTrue(gardenOpensFromJourney(ThemeId.OCEAN))
-        assertTrue(gardenOpensFromJourney(ThemeId.OCEAN_LIGHT))
         assertTrue(gardenOpensFromJourney(ThemeId.FIRE))
         assertFalse(gardenOpensFromJourney(ThemeId.LIGHT))
-        assertFalse(gardenOpensFromJourney(ThemeId.DARK))
         assertFalse(gardenOpensFromJourney(ThemeId.DARK_PLAIN))
     }
 

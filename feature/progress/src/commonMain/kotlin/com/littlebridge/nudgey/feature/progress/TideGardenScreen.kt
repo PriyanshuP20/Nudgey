@@ -736,11 +736,10 @@ private fun GardenHero(
     )
     val enter3DA11yLabel = stringResource(Res.string.progress_garden_enter_3d_a11y)
     // 3D entry is living-variant only. Plain/light/dark themes
-    // (LIGHT/DARK/DARK_PLAIN) map to REEF in gardenVariantFor and reach this
+    // (LIGHT/DARK_PLAIN) map to REEF in gardenVariantFor and reach this
     // dialog only via the GARDEN deep link, but must get no 3D entry (spec:
     // plain/light themes get no 3D entry). gardenOpensFromJourney is the
-    // existing predicate for exactly the living set (FOREST/FIRE/Ocean incl.
-    // OCEAN_LIGHT); ThemeId.isNeutral alone covers only LIGHT/DARK_PLAIN.
+    // existing predicate for exactly the living set (FOREST/FIRE/OCEAN).
     val show3DEntry = gardenOpensFromJourney(nudgeyTheme().id)
     Box(modifier = Modifier.fillMaxWidth()) {
         when (variant) {

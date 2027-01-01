@@ -123,7 +123,7 @@ import com.littlebridge.nudgey.core.designsystem.theme.ForestNight
 import com.littlebridge.nudgey.core.designsystem.theme.MistSurface
 import com.littlebridge.nudgey.core.designsystem.theme.NudgeyEmerald
 import com.littlebridge.nudgey.core.designsystem.theme.OceanColorScheme
-import com.littlebridge.nudgey.core.designsystem.theme.OceanLightColorScheme
+import com.littlebridge.nudgey.core.designsystem.theme.OceanOnboardingAccent
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.firstSessionArtPainter
 import com.littlebridge.nudgey.core.designsystem.theme.themePainterOrNull
@@ -732,7 +732,7 @@ private fun GoalStep(
         else -> Color(0x8E8EC389)
     }
     val accent = when {
-        isOcean -> OceanLightColorScheme.primary
+        isOcean -> OceanOnboardingAccent
         isFire -> palette.accent
         else -> Color(0xFFBFE39E)
     }
@@ -742,7 +742,7 @@ private fun GoalStep(
         else -> Color(0x468EC389)
     }
     val iconTint = when {
-        isOcean -> OceanLightColorScheme.primary
+        isOcean -> OceanOnboardingAccent
         isFire -> palette.accentInk
         else -> Color(0xFFE4F6D8)
     }
@@ -965,7 +965,7 @@ private fun GoalStep(
                         containerColor = if (selected == null) ctaDisabledContainer else accent,
                         contentColor = when {
                             selected == null -> ctaDisabledContent
-                            isOcean -> OceanLightColorScheme.onPrimary
+                            isOcean -> Color.White
                             else -> ForestNight
                         },
                         disabledContainerColor = ctaDisabledContainer,

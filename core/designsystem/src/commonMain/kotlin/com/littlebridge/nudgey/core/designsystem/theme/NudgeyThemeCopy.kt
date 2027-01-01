@@ -9,8 +9,6 @@ import com.littlebridge.nudgey.localization.focus_break_title_short
 import com.littlebridge.nudgey.localization.focus_settings_ambient_desc
 import com.littlebridge.nudgey.localization.progress_focus_tree
 import com.littlebridge.nudgey.localization.progress_focus_tree_desc
-import com.littlebridge.nudgey.localization.progress_insight_mood_high_title
-import com.littlebridge.nudgey.localization.progress_insight_mood_low_title
 import com.littlebridge.nudgey.localization.progress_report_reef
 import com.littlebridge.nudgey.localization.progress_report_share_body
 import com.littlebridge.nudgey.localization.progress_report_subtitle
@@ -25,8 +23,6 @@ import com.littlebridge.nudgey.localization.theme_fire_break_title_short
 import com.littlebridge.nudgey.localization.theme_fire_completion_line
 import com.littlebridge.nudgey.localization.theme_fire_focus_journey_body
 import com.littlebridge.nudgey.localization.theme_fire_focus_journey_title
-import com.littlebridge.nudgey.localization.theme_fire_mood_high
-import com.littlebridge.nudgey.localization.theme_fire_mood_low
 import com.littlebridge.nudgey.localization.theme_fire_report_share_body
 import com.littlebridge.nudgey.localization.theme_fire_report_stage
 import com.littlebridge.nudgey.localization.theme_fire_report_subtitle
@@ -89,8 +85,6 @@ data class NudgeyThemeCopy(
     val reportSubtitle: StringResource,
     val reportStageLabel: StringResource,
     val reportShareBody: StringResource,
-    val moodLowTitle: StringResource,
-    val moodHighTitle: StringResource,
     val resetTitle: StringResource,
     val resetBody: StringResource,
     val resetAction: StringResource,
@@ -111,8 +105,6 @@ internal val FOREST_COPY = NudgeyThemeCopy(
     reportSubtitle = Res.string.theme_forest_report_subtitle,
     reportStageLabel = Res.string.theme_forest_report_stage,
     reportShareBody = Res.string.theme_forest_report_share_body,
-    moodLowTitle = Res.string.progress_insight_mood_low_title,
-    moodHighTitle = Res.string.progress_insight_mood_high_title,
     resetTitle = Res.string.theme_forest_reset_title,
     resetBody = Res.string.theme_forest_reset_body,
     resetAction = Res.string.theme_forest_reset_action,
@@ -133,8 +125,6 @@ internal val FIRE_COPY = NudgeyThemeCopy(
     reportSubtitle = Res.string.theme_fire_report_subtitle,
     reportStageLabel = Res.string.theme_fire_report_stage,
     reportShareBody = Res.string.theme_fire_report_share_body,
-    moodLowTitle = Res.string.theme_fire_mood_low,
-    moodHighTitle = Res.string.theme_fire_mood_high,
     resetTitle = Res.string.theme_fire_reset_title,
     resetBody = Res.string.theme_fire_reset_body,
     resetAction = Res.string.theme_fire_reset_action,
@@ -155,8 +145,6 @@ internal val OCEAN_COPY = NudgeyThemeCopy(
     reportSubtitle = Res.string.progress_report_subtitle,
     reportStageLabel = Res.string.progress_report_reef,
     reportShareBody = Res.string.progress_report_share_body,
-    moodLowTitle = Res.string.progress_insight_mood_low_title,
-    moodHighTitle = Res.string.progress_insight_mood_high_title,
     resetTitle = Res.string.tide_reset_title,
     resetBody = Res.string.tide_reset_body,
     resetAction = Res.string.tide_reset_action,
@@ -178,8 +166,6 @@ internal val NEUTRAL_COPY = NudgeyThemeCopy(
     reportSubtitle = Res.string.theme_neutral_report_subtitle,
     reportStageLabel = Res.string.theme_neutral_report_stage,
     reportShareBody = Res.string.theme_neutral_report_share_body,
-    moodLowTitle = Res.string.progress_insight_mood_low_title,
-    moodHighTitle = Res.string.progress_insight_mood_high_title,
     resetTitle = Res.string.theme_neutral_reset_title,
     resetBody = Res.string.theme_neutral_reset_body,
     resetAction = Res.string.theme_neutral_reset_action,

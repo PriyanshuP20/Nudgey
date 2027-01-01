@@ -21,8 +21,8 @@ rules, or accessibility user preferences.
 2. Gate at the navigation/use-case boundary (`FeatureGate` or `FeatureFlags.isEnabled`). Do not gate
    individual widgets.
 3. Add a test proving the gate changes behavior.
-4. Update [feature_inventory.md](tasks/task_15_feature_flags_updates_dashboard/feature_inventory.md)
-   with owner, default, lifecycle and the test name.
+4. Update the feature-flag inventory (archived task record) with owner, default, lifecycle
+   and the test name.
 5. Backend/default config: leave the flag absent until the dashboard publishes it; old builds ignore
    unknown keys and use the enum default.
 

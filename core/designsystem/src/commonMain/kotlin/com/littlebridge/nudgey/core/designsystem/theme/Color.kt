@@ -48,44 +48,8 @@ val DarkCoralContainer = Color(0xFF5A2323)
 val LimeContainer = Color(0xFF2C4A1C)
 val MintContainer = Color(0xFF143A2A)
 
-val OceanLightColorScheme = lightColorScheme(
-    primary = Color(0xFF0B7F77),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFC9F7F1),
-    onPrimaryContainer = Color(0xFF043C38),
-    secondary = Color(0xFF1F6FB2),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD6E9FF),
-    onSecondaryContainer = Color(0xFF082A4A),
-    tertiary = Color(0xFFB9822F),
-    onTertiary = Color(0xFF2A1A00),
-    tertiaryContainer = Color(0xFFFFEBC2),
-    onTertiaryContainer = Color(0xFF3A2A06),
-    background = Color(0xFFF4FCFD),
-    onBackground = Color(0xFF062A33),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF062A33),
-    surfaceVariant = Color(0xFFE2F3F5),
-    onSurfaceVariant = Color(0xFF3E5B60),
-    surfaceTint = Color(0xFF0B7F77),
-    surfaceDim = Color(0xFFD7ECEF),
-    surfaceBright = Color(0xFFFFFFFF),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF7FDFE),
-    surfaceContainer = Color(0xFFF2FAFB),
-    surfaceContainerHigh = Color(0xFFECF7F8),
-    surfaceContainerHighest = Color(0xFFE6F2F4),
-    inverseSurface = Color(0xFF062A33),
-    inverseOnSurface = Color(0xFFEAFDF9),
-    inversePrimary = Color(0xFF4FE3D0),
-    error = Color(0xFFC7382E),
-    onError = Color.White,
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
-    outline = Color(0xFF7AA0A5),
-    outlineVariant = Color(0xFFCBE3E6),
-    scrim = Color.Black,
-)
+/** Ocean onboarding accent on light value-proposition cards (formerly Ocean Light primary). */
+val OceanOnboardingAccent = Color(0xFF0B7F77)
 
 val NeutralLightColorScheme = lightColorScheme(
     primary = Color(0xFF18181B),
@@ -201,50 +165,6 @@ val DarkColorScheme = darkColorScheme(
     onErrorContainer = Color(0xFFFFDAD6),
     outline = Color(0xFF3E5C4F),
     outlineVariant = DarkHairline,
-    scrim = Color.Black,
-)
-
-/**
- * Neutral charcoal dark scheme for the "Dark" theme (no forest hue — it must
- * read as a different identity from Forest). Lime stays the accent family.
- * Introduced by task_10/task_11 (dynamic theming).
- */
-val NeutralDarkColorScheme = darkColorScheme(
-    primary = ElectricLime,
-    onPrimary = Color(0xFF0E0F0E),
-    primaryContainer = Color(0xFF2C332C),
-    onPrimaryContainer = Color(0xFFE8F0E6),
-    secondary = Color(0xFF8FA091),
-    onSecondary = Color(0xFF0E0F0E),
-    secondaryContainer = Color(0xFF222622),
-    onSecondaryContainer = Color(0xFFDDE4DC),
-    tertiary = ElectricLime,
-    onTertiary = Color(0xFF0E0F0E),
-    tertiaryContainer = LimeContainer,
-    onTertiaryContainer = Color(0xFFDDF5C9),
-    background = Color(0xFF0B0C0B),
-    onBackground = Color(0xFFF2F3F2),
-    surface = Color(0xFF141614),
-    onSurface = Color(0xFFF2F3F2),
-    surfaceVariant = Color(0xFF1E201E),
-    onSurfaceVariant = Color(0xFFB7BCB6),
-    surfaceTint = ElectricLime,
-    surfaceDim = Color(0xFF0B0C0B),
-    surfaceBright = Color(0xFF262926),
-    surfaceContainerLowest = Color(0xFF080908),
-    surfaceContainerLow = Color(0xFF101210),
-    surfaceContainer = Color(0xFF141614),
-    surfaceContainerHigh = Color(0xFF1A1C1A),
-    surfaceContainerHighest = Color(0xFF202320),
-    inverseSurface = Color(0xFFF2F3F2),
-    inverseOnSurface = Color(0xFF141614),
-    inversePrimary = Color(0xFF5FA824),
-    error = SoftCoral,
-    onError = Color(0xFF0E0F0E),
-    errorContainer = DarkCoralContainer,
-    onErrorContainer = Color(0xFFFFDAD6),
-    outline = Color(0xFF3A3F3A),
-    outlineVariant = Color(0xFF262926),
     scrim = Color.Black,
 )
 

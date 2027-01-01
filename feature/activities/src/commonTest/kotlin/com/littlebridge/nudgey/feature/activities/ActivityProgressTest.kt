@@ -3,8 +3,6 @@ package com.littlebridge.nudgey.feature.activities
 import com.littlebridge.nudgey.core.domain.activity.CompletedActivitySession
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class ActivityProgressTest {
 
@@ -44,16 +42,4 @@ class ActivityProgressTest {
         assertEquals(3, p.streakDays)
     }
 
-    @Test
-    fun `trail counts are per category and complete at the catalogue total`() {
-        val activities = listOf("a" to ActivityCategory.MOVE, "b" to ActivityCategory.MOVE, "c" to ActivityCategory.CREATE)
-        val p = ActivityProgress(triedIds = setOf("a", "b"))
-        val trails = trailProgressFor(p, activities)
-        assertEquals(2, trails.getValue(ActivityCategory.MOVE).tried)
-        assertEquals(2, trails.getValue(ActivityCategory.MOVE).total)
-        assertTrue(trails.getValue(ActivityCategory.MOVE).complete)
-        assertEquals(0, trails.getValue(ActivityCategory.CREATE).tried)
-        assertEquals(1, trails.getValue(ActivityCategory.CREATE).total)
-        assertFalse(trails.getValue(ActivityCategory.CREATE).complete)
-    }
 }

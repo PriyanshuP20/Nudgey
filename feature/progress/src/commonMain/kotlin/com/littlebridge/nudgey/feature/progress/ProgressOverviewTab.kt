@@ -48,7 +48,6 @@ import com.littlebridge.nudgey.core.designsystem.component.NudgeyEmptyState
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
-import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.max
@@ -535,30 +534,6 @@ private fun KeyInsightsCard(
                 container = palette.accent.copy(alpha = 0.14f),
                 onClick = { onInfo(consistencyTitle, consistencyBody) },
             )
-            state.overview.dailyMood?.let { mood ->
-                val moodTitle = stringResource(
-                    when (mood) {
-                        DailyMood.LOW -> nudgeyTheme().copy.moodLowTitle
-                        DailyMood.STEADY -> Res.string.progress_insight_mood_steady_title
-                        DailyMood.HIGH -> nudgeyTheme().copy.moodHighTitle
-                    },
-                )
-                val moodBody = stringResource(
-                    when (mood) {
-                        DailyMood.LOW -> Res.string.progress_insight_mood_low_body
-                        DailyMood.STEADY -> Res.string.progress_insight_mood_steady_body
-                        DailyMood.HIGH -> Res.string.progress_insight_mood_high_body
-                    },
-                )
-                InsightRow(
-                    title = moodTitle,
-                    body = moodBody,
-                    icon = Icons.Outlined.WbSunny,
-                    tint = nudgeySemanticColors().gold,
-                    container = palette.accent.copy(alpha = 0.14f),
-                    onClick = { onInfo(moodTitle, moodBody) },
-                )
-            }
         }
     }
 }

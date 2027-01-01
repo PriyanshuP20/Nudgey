@@ -34,7 +34,7 @@ modular by design, with Clean Architecture + MVVM already wired.
 | **Authentication** (modes: `open` / `on_device` / `provider`) | ✅ Ready | `:core:auth`, `:feature:auth` ([docs/AUTH.md](AUTH.md)) |
 | **Feature flags** (runtime, typed values, rollout, overrides, kill-switch) | ✅ Ready | `:core:featureflags` ([steering](../.kiro/steering/feature-flags.md)) |
 | **Localization + in-app language picker** (English/हिन्दी/Español, persisted, instant switch) | ✅ Ready | `:core:localization` ([steering](../.kiro/steering/localization.md)) |
-| **Theme picker** (System / Forest / Ocean / Ocean Light / Simple Light / Charcoal / Plain Dark, Forest default, persisted) | ✅ Ready | `:core:designsystem` ([docs/THEMING.md](THEMING.md)) |
+| **Theme picker** (System / Forest / Ocean / Ember / Light / Dark, Forest default, persisted) | ✅ Ready | `:core:designsystem` ([docs/THEMING.md](THEMING.md)) |
 | **Nudgey Home + value propositions** | ✅ Ready | `:feature:home`, `NudgeyApp` |
 | **Focus timer + breaks + completion** | ✅ Ready | `:feature:focus`, Android foreground reminder + Do Not Disturb integration |
 | **Activities, Missions, Progress, Profile** | ✅ Ready | `:feature:activities`, `:feature:missions`, `:feature:progress`, `:feature:settings` |
