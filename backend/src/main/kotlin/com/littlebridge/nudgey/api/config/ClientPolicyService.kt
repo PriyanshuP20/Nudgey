@@ -1,4 +1,4 @@
-package com.littlebridge.nudgey.api.admin
+package com.littlebridge.nudgey.api.config
 
 import com.littlebridge.nudgey.api.db.Database
 import com.littlebridge.nudgey.api.db.queryOne
@@ -14,8 +14,9 @@ import kotlinx.serialization.json.longOrNull
 
 /**
  * Server-side enforcement for unsupported app versions and maintenance mode.
- * Reads the published config (cached briefly), so a dashboard change takes
- * effect without a deploy. Enforcement fails open when config/DB is unavailable.
+ * Reads the latest config blob (cached briefly), so a new content revision
+ * takes effect without a deploy. Enforcement fails open when config/DB is
+ * unavailable.
  */
 class ClientPolicyService(
     private val database: Database,

@@ -196,7 +196,7 @@ val LIGHT_PALETTE = NudgeyPalette(
 )
 
 // ---------------------------------------------------------------------------
-// DARK PLAIN — the neutral dark counterpart to Simple Light. Charcoal
+// DARK PLAIN — the neutral dark counterpart to Light. Charcoal
 // surfaces, light-gray accent, no green/blue identity tint.
 // ---------------------------------------------------------------------------
 

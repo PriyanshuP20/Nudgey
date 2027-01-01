@@ -14,8 +14,8 @@ import com.littlebridge.nudgey.core.designsystem.component.emberlands.Emberlands
 /**
  * Chooses an identity-appropriate motif at the call site. Forest keeps its
  * growth glyphs, Ocean uses water glyphs, Fire uses the Emberlands crest, and
- * the neutral themes use a plain target ring so no identity leaks into Simple
- * Light or Plain Dark. The signature stays forest/ocean-only so Fire needs no
+ * the neutral themes use a plain target ring so no identity leaks into Light
+ * or Dark. The signature stays forest/ocean-only so Fire needs no
  * call-site changes.
  */
 @Composable

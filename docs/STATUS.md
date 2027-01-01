@@ -1,6 +1,6 @@
 # Nudgey — Current Status
 
-Last updated: **2026-12-07**
+Last updated: **2027-01-01**
 Scope: Android app, shared KMP modules, backend, marketing website, and Play release.
 
 This is the single current status page. Completed task records, old audits, and superseded planning
@@ -16,14 +16,13 @@ documents are kept in the external docs archive; do not use them for release dec
 | Core daily loop | ✅ Home, Focus, Activities, Missions, Progress, Profile, Notifications, Settings |
 | Themes | ✅ System, Forest, **Emberlands (Fire)**, Ocean, Light, Dark; default **Forest** |
 | Auth | ✅ `nudgey.authMode=provider` with Firebase; guest mode available |
-| Backend | ✅ Live at `https://nudgey.onrender.com`; deployed from `788a4bb`; schema **v6** |
+| Backend | ✅ Live at `https://nudgey.onrender.com`; schema **v13**; config revision **11**; runtime DB role DML-only (no `CREATE`, no `nudgey_migrator` membership) |
 | Server-driven content | ✅ Activities, missions, quotes, reminder templates, config, feature flags, update policy, maintenance |
-| Admin dashboard | ✅ Live at `https://nudgey-littlebridge.web.app/admin/`; Firebase auth, config publish/rollback, drafts, registry, roles, audit |
 | Account sync | ✅ Verified for authenticated users (`test@nudgey.app`: 48 sessions in the cloud); guest mode remains local-only |
 | Device identity | ✅ Stable Android ID (`UUIDv5`) replaces the per-install random client id; one FCM token maps to one installation |
 | iOS | ⚠️ Shared targets exist; no runnable iOS app shell or notification bridge |
 | Release | ✅ `1.0.0` (`versionCode 3`) **live on Play**; Play App Signing confirmed; tag `v1.0.0` |
-| Website | ✅ Live at `https://nudgey-littlebridge.web.app`; Ocean default, all themes, admin dashboard, CSP allows Firebase Auth/API |
+| Website | ✅ Live at `https://nudgey-littlebridge.web.app`; Ocean default, all themes |
 | Product/UX audit | ⚠️ 2026-11-29 audit: the goal promise and 3/week frame are now delivered and the flag-off Today route is removed; App Limits remains beta. |
 
 ---
@@ -153,7 +152,7 @@ Appearance. The Android app exposes five identities plus System.
 - Remote feature flags and typed parameters with cache and safe defaults
 - Force/soft update gates, maintenance mode, and Play in-app updates with store fallback
 - Server-driven activities, missions, quotes, reminder templates, update policy, and content config
-- Admin dashboard: overview, editors, preview/publish, drafts, history/rollback, registry, roles, audit
+- Remote config is one JSON blob served by `GET /v1/content/config` (no admin CMS/dashboard)
 - Local-first storage with SQLDelight; optional account sync for authenticated users
 - Stable device identity and FCM token rebinding; duplicate production device rows pruned
 - English, Hindi, and Spanish localization
@@ -163,11 +162,11 @@ Appearance. The Android app exposes five identities plus System.
 | Item | Current state |
 |---|---|
 | iOS app shell | Shared targets exist; `IosNotificationService` is a no-op and no runnable iOS target is committed |
-| Server-side FCM push | Requires `FIREBASE_SERVICE_ACCOUNT_JSON`; `POST /v1/notifications/test` is dev-only. In-app/local notifications and config pings work |
+| Server-side FCM push | Requires `FIREBASE_SERVICE_ACCOUNT_JSON`; `POST /v1/notifications/test` is dev-only. In-app/local notifications work |
 | Demo auth provider | `StubAuthProvider` is in-memory and only used when `authMode=open`; current build uses Firebase provider auth |
 | Analytics/crash no-ops | Only used when `telemetry=none`; current build uses Firebase telemetry |
 | Feature-flag no-op provider | Seam only; the app uses `ApiFeatureFlagProvider` backed by `/v1/content/config` |
-| Onboarding goal selection / Today | Goal step implemented and themed; Today code implemented behind `Feature.TODAY`, which is **off** in the live config (rev 9); the goal is not editable and Home does not use the goal plan |
+| Onboarding goal selection | Goal step implemented and themed; Home uses the onboarding goal for focus minutes, and the goal is not editable |
 | Activity metrics in focus progress | Activities keep their own streak; not merged into focus stats (FEAT-03 deferred) |
 | App Limits / Usage Access | v1 implemented, feature-flag **on** in production (`feature.app_gate=true`); beta — lifecycle, permission, overlay and accessibility risks in the 2026-11-29 audit |
 | App interruption experiments | On hold; no AccessibilityService, no hard blocking outside the app-limits gate |
@@ -179,26 +178,30 @@ Appearance. The Android app exposes five identities plus System.
 ## Backend
 
 **Live:** `https://nudgey.onrender.com`
-**Deployed commit:** `788a4bb` · **API:** v1 · **Environment:** production · **Database:** PostgreSQL via Supabase · **Schema:** V6
+**API:** v1 · **Environment:** production · **Database:** PostgreSQL via Supabase · **Schema:** V13
 
-Verified on 2026-11-21 and rechecked 2026-11-29:
+Verified on 2027-01-01:
 
-- `GET /v1/healthz` → 200, `dbState: ok`
-- `GET /v1/readyz` → 200, `database: ok`, `auth: ok`
-- `GET /v1/content/config` → revision **9** (29 Nov; revision 5 on 21 Nov), **16** feature flags,
-  ETag/304. The 29 Nov check confirms `feature.app_gate=true`; `feature.today` is absent.
-- Activities: 10 items, revision 1
-- Missions: revision 1
-- Quotes: 5 items
-- Admin API: `/v1/admin/me`, config, drafts, preview, history, audit, revisions, registry, roles, publish, rollback
+- `GET /v1/healthz` → 200, `dbState: ok`; `GET /v1/readyz` → 200, `database: ok`, `auth: ok`
+- `GET /v1/content/config` → revision **11**, **15** feature flags matching `Feature.entries`,
+  ETag/304. Android update policy is coherent: latest **1.4.0** / code **1002002**, soft prompt
+  **1.4.0** / **1002002**, min supported **1.2.0** / **1002000**.
+- Admin config CMS removed: `/v1/admin/*` routes deleted, `admin_roles`, `audit_log`,
+  `config_versions`, `config_drafts`, and `flag_registry` tables dropped (V12).
+- DB role hardening: `nudgey_api` has DML-only grants on runtime user tables, no `CREATE` on
+  `public`, no membership in `nudgey_migrator`, and read-only access to content, announcements,
+  mission definitions and flyway history. Default privileges no longer auto-grant DML on future
+  tables; `nudgey_migrator` keeps migration privileges.
+- Activities: 10 items, revision 1; missions revision 2; quotes 5 items
 - Protected routes return 401 without a Firebase ID token; `dev:` tokens are rejected in production
-- Backend integration suite: **30/30 tests passed** against embedded PostgreSQL
+- Backend integration suite: **49 tests, 0 failures**; **66.5%** instruction coverage with a **65%**
+  JaCoCo floor (`./gradlew check` enforces it)
 
 Full API status and route inventory: [`api/CURRENT_API_STATUS.md`](api/CURRENT_API_STATUS.md).
 
-**Operational caveats:** production config is now at revision **9** (29 Nov; not the untouched
-revision from the E2E); server FCM delivery depends on the Render service account; Supabase Storage
-is optional and falls back to Postgres for export artifacts.
+**Operational caveats:** server FCM delivery depends on the Render service account; Supabase Storage
+is optional and falls back to Postgres for export artifacts. App sync is event-driven and manual
+(no 15-minute background polling).
 
 ## Verification snapshot
 
@@ -206,7 +209,7 @@ is optional and falls back to Postgres for export artifacts.
 |---|---|
 | Android host tests (`testAndroidHostTest`) | **178 tests, 0 failures** (21 Nov 2026) |
 | App unit tests (`:app:testDebugUnitTest`) | **19 tests, 0 failures** (21 Nov 2026) |
-| Backend tests (embedded PostgreSQL) | **30 tests, 0 failures** (21 Nov 2026) |
+| Backend tests (embedded PostgreSQL) | **49 tests, 0 failures**; 66.5% instruction coverage, 65% floor (1 Jan 2027) |
 | Android instrumentation | Baseline: 45 tests on SM-X115 (18 Nov). The 21 Nov full re-run was blocked by the tablet sleeping on the lock screen (36 Compose tests reported `No compose hierarchies found`, 5 opt-in skipped, 11 passed); the targeted icon/device suites pass. 29 Nov targeted onboarding: `CriticalFlowTest` 7 + `OceanOnboardingTest` 4 = **11/11**; `OceanOnboardingTest` alone **4/4** |
 | Android unit tests | 29 Nov: `:app:testDebugUnitTest` passed; domain+focus host audit **49/49** |
 | Release build | Signed APK + AAB, `versionCode 3`; APK smoke-tested on SM-X115. Development APK `1.1.0` (code 5) installed for this audit |

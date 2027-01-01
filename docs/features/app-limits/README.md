@@ -69,7 +69,7 @@ release recommendation.
 
 ### Remaining polish
 
-Light/White polish, 200% text, RTL and reduced-motion passes remain pending.
+Light polish, 200% text, RTL and reduced-motion passes remain pending.
 
 ## One-paragraph summary
 

@@ -40,7 +40,6 @@ data class AuthPrincipal(
     val emailVerified: Boolean,
     val displayName: String?,
     val isAnonymous: Boolean,
-    val roles: Set<String> = emptySet(),
 )
 
 interface TokenVerifier {
@@ -87,8 +86,8 @@ class AuthService(config: AppConfig) {
             }
         }
         if (config.authDevMode) {
-            check(!config.appEnv.equals("production", ignoreCase = true)) {
-                "AUTH_DEV_MODE must not be enabled when APP_ENV=production"
+            check(config.appEnv == "dev" || config.appEnv == "test") {
+                "AUTH_DEV_MODE is only allowed when APP_ENV=dev"
             }
             log.warn("AUTH_DEV_MODE is enabled; Firebase token verification is bypassed")
             return DevTokenVerifier()
@@ -125,16 +124,7 @@ class FirebaseTokenVerifier private constructor(
             emailVerified = decoded.isEmailVerified,
             displayName = decoded.name,
             isAnonymous = provider == "anonymous",
-            roles = rolesFrom(decoded.claims),
         )
-    }
-
-    private fun rolesFrom(claims: Map<String, Any>): Set<String> {
-        val roles = mutableSetOf<String>()
-        (claims["role"] as? String)?.trim()?.takeIf { it.isNotEmpty() }?.let(roles::add)
-        (claims["roles"] as? List<*>)?.filterIsInstance<String>()?.forEach { roles += it.trim() }
-        if (claims["admin"] == true) roles += "admin"
-        return roles
     }
 
     fun delete(uid: String, idToken: String?) {
@@ -296,8 +286,6 @@ class DevTokenVerifier : TokenVerifier {
             emailVerified = email != null,
             displayName = null,
             isAnonymous = anonymous,
-            // Dev auth never grants admin; production cannot start with it.
-            roles = emptySet(),
         )
     }
 }

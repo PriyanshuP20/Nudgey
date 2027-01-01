@@ -152,23 +152,6 @@ class ActivityLandingTest {
         assertSelected("activity_time_30", false)
     }
 
-    @Test
-    fun trailsSectionIsRemoved() {
-        openClearing()
-
-        scrollToTag("activity_result_count")
-        assertTagExists("activity_featured_header")
-        listOf(
-            "activity_trail_move",
-            "activity_trail_create",
-            "activity_trail_unwind",
-            "activity_trail_learn",
-            "activity_trail_connect",
-        ).forEach { tag ->
-            composeRule.onNodeWithTag(tag, useUnmergedTree = true).assertDoesNotExist()
-        }
-    }
-
     private fun openClearing() {
         context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
             .edit()

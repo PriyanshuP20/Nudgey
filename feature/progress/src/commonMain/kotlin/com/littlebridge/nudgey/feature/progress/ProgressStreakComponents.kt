@@ -268,8 +268,8 @@ internal fun ProgressStreakCalendarCard(
  * or long-pressing a stone lifts it and opens its day summary below
  * ([summaries], built by the ViewModel from loaded sessions/reflections).
  * Every stone always carries a content description. In Calm mode no numeric
- * streak or session count is shown — only gentle day words, mood and the
- * day's reflection text when present. Month navigation and swipe behaviour
+ * streak or session count is shown — only gentle day words and the day's
+ * reflection text when present. Month navigation and swipe behaviour
  * match the calendar card this replaces.
  */
 @OptIn(ExperimentalFoundationApi::class)

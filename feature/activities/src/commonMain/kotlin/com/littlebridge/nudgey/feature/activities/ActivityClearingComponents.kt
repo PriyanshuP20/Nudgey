@@ -65,7 +65,7 @@ import com.littlebridge.nudgey.localization.activity_today
 import com.littlebridge.nudgey.localization.activity_tried
 import org.jetbrains.compose.resources.stringResource
 
-// The Clearing's progress, choice and trail surfaces. Every value shown here is
+// The Clearing's progress and choice surfaces. Every value shown here is
 // derived from real catalogue or completed-session data by the caller; these
 // composables hold no business logic and own no persistent state.
 

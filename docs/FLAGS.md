@@ -1,7 +1,7 @@
 # Feature Flags & Typed Config — Developer Guide
 
-**Last updated:** 20 November 2026
-**Scope:** `core/featureflags`, `/v1/content/config`, admin dashboard
+**Last updated:** 1 January 2027
+**Scope:** `core/featureflags`, `/v1/content/config`
 
 ## Two kinds of remote control
 
@@ -23,8 +23,10 @@ rules, or accessibility user preferences.
 3. Add a test proving the gate changes behavior.
 4. Update the feature-flag inventory (archived task record) with owner, default, lifecycle
    and the test name.
-5. Backend/default config: leave the flag absent until the dashboard publishes it; old builds ignore
-   unknown keys and use the enum default.
+5. Backend/default config: add the key to the config JSON blob in
+   `backend/src/main/resources/db/migration/` (or a new content revision) so
+   the live config matches `Feature.kt`; old builds ignore unknown keys and use
+   the enum default. Keep the backend config contract test updated.
 
 ## Adding a typed parameter
 
@@ -57,32 +59,22 @@ Global safe mode (`kill.global`) disables only `networkBacked` features; local s
 - Cycles are rejected by the engine and must be rejected by the backend.
 - Unknown keys are ignored; old clients never crash on new config.
 
-## Admin access and roles
+## Updating remote config
 
-The launch scope has one role: `admin`.
+There is no admin dashboard or publish API. Remote config is one JSON blob
+stored as the latest `content_payloads` row for `kind = 'config'`:
 
-- `/v1/admin/*` requires a verified Firebase ID token with revocation checking. `AUTH_DEV_MODE`
-  always rejects admin routes.
-- Authorization resolves in this order: an active `admin_roles` row admits; a revoked row blocks
-  even if the token still carries an `admin` claim; a token claim admits only when no row exists
-  (bootstrap path).
-- `POST /v1/admin/roles` with `{"uid":"<firebase-uid>"}` grants/reactivates.
-  `DELETE /v1/admin/roles/{uid}` revokes and leaves a tombstone. `GET /v1/admin/roles` lists all
-  managed roles. Every mutation writes an `audit_log` row (`admin.role.grant` / `admin.role.revoke`).
-- First admin or lockout recovery: run the bootstrap script against the same database:
-  `DATABASE_URL=... scripts/grant_admin.sh <firebase-uid>` (`--revoke`, `--list` also supported).
-  The script writes the role and audit entry directly, so it works before any admin exists.
-- `PUT /v1/admin/registry/{key}` creates or updates a flag/value definition; `kind` and `type` are
-  immutable for an existing key, and every write is audited (`registry.upsert`).
-- Drafts: `GET/PUT/DELETE /v1/admin/config/draft` store one validated draft per env with the
-  published revision it was based on (`expectedRevision`, 409 when stale). `POST /v1/admin/config/preview`
-  returns `{valid, errors, diff}` without persisting. Publish/rollback consume the draft atomically;
-  save/discard are audited (`config.draft.save` / `config.draft.discard`).
+1. Edit or add a migration that inserts the next config revision and updates
+   `content_revisions` (see `V13__align_content_config.sql`).
+2. Keep `flags` keys in 1:1 sync with `Feature.entries` (15 keys today); the
+   backend integration suite pins this contract.
+3. Apply with the migration role and verify `GET /v1/content/config` (revision
+   and ETag advance).
 
 ## Wiring and cache
 
-- `/v1/content/config` sends `schemaVersion`, `revision`, `flags` (legacy), `rules`, `values`,
-  `killSwitches`, `maintenance`, `updatePolicy`.
+- `/v1/content/config` sends `revision`, `flags`, `killSwitches`, `thresholds`, `updatePolicy`
+  (and optional `rules`/`values`/`maintenance` when present in the blob).
 - The client sends `X-App-Version-Code`, `X-App-Version-Name`, `X-App-Platform`, `X-App-Channel` and
   `If-None-Match`.
 - `304` keeps the cache; a valid empty config clears rules; invalid config/network failure keeps the

@@ -150,7 +150,7 @@ internal val OCEAN_COPY = NudgeyThemeCopy(
     resetAction = Res.string.tide_reset_action,
 )
 
-/** Neutral wording shared by Simple Light and Plain Dark. */
+/** Neutral wording shared by Light and Dark. */
 internal val NEUTRAL_COPY = NudgeyThemeCopy(
     focusJourneyTitle = Res.string.theme_light_focus_journey_title,
     focusJourneyBody = Res.string.theme_light_focus_journey_body,

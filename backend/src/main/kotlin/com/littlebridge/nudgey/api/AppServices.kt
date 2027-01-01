@@ -1,9 +1,7 @@
 package com.littlebridge.nudgey.api
 
 import com.littlebridge.nudgey.api.account.AccountService
-import com.littlebridge.nudgey.api.admin.AdminConfigService
-import com.littlebridge.nudgey.api.admin.AdminRoleService
-import com.littlebridge.nudgey.api.admin.ClientPolicyService
+import com.littlebridge.nudgey.api.config.ClientPolicyService
 import com.littlebridge.nudgey.api.auth.AuthService
 import com.littlebridge.nudgey.api.config.AppConfig
 import com.littlebridge.nudgey.api.content.ContentService
@@ -38,14 +36,6 @@ class AppServices(val config: AppConfig) : AutoCloseable {
     val content = ContentService(database, apiJson)
     private val pushSender = PushSender(config)
     val clientPolicy = ClientPolicyService(database, apiJson)
-    val adminRoles = AdminRoleService(database)
-    val adminConfig = AdminConfigService(database, apiJson) { revision ->
-        clientPolicy.invalidate()
-        val data = mapOf("type" to "config_changed", "revision" to revision.toString())
-        listOf("announcements", "config").forEach { topic ->
-            runCatching { pushSender.sendData(topic, data) }
-        }
-    }
     val sync = SyncService(database, apiJson, missionService = mission)
     val progress = ProgressService(database)
     val idempotency = IdempotencyService(database, apiJson)

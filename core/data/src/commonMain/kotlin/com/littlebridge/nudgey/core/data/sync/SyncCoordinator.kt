@@ -31,6 +31,7 @@ import com.littlebridge.nudgey.core.network.api.nudgey.SyncOperationDto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,28 +75,32 @@ class SyncCoordinator(
 ) : SyncScheduler {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private val mutex = Mutex()
-    private val started = MutableStateFlow(false)
+    private val syncRequests = Channel<Unit>(Channel.CONFLATED)
     private val _status = MutableStateFlow(SyncStatus())
     val status: StateFlow<SyncStatus> = _status.asStateFlow()
 
-    fun start() {
-        // Every auth change should flush the new user's outbox immediately;
-        // only the periodic loop itself needs to be single-instance.
-        requestSync()
-        if (!started.compareAndSet(false, true)) return
+    init {
+        // Event-driven only: coalesce bursts from write hooks and flush after a
+        // short idle window. There is no background polling loop or periodic
+        // WorkManager job, so a sleeping backend cannot burn radio/battery.
         scope.launch {
             while (isActive) {
-                delay(15 * 60 * 1000L)
+                syncRequests.receive()
+                delay(SYNC_DEBOUNCE_MILLIS)
+                while (syncRequests.tryReceive().isSuccess) {
+                    // Collapse requests that arrived during the debounce window.
+                }
                 syncNow()
             }
         }
     }
 
     override fun requestSync() {
-        scope.launch { syncNow() }
+        syncRequests.trySend(Unit)
     }
 
     fun close() {
+        syncRequests.close()
         scope.cancel()
     }
 
@@ -469,6 +474,7 @@ class SyncCoordinator(
         this[key]?.jsonPrimitive?.longOrNull
 
     private companion object {
-        val PUSH_TOPICS = listOf("announcements", "reminders", "missions", "config")
+        const val SYNC_DEBOUNCE_MILLIS = 1_500L
+        val PUSH_TOPICS = listOf("announcements", "reminders", "missions")
     }
 }

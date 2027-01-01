@@ -139,11 +139,7 @@ fun AppLimitsScreen(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val hasRules = state.rules.isNotEmpty()
-    val backdropPainter = if (theme.id.isOcean && !theme.isDark) {
-        null
-    } else {
-        themePainterOrNull(ThemeAssetSlot.UPDATE_HERO)
-    }
+    val backdropPainter = themePainterOrNull(ThemeAssetSlot.UPDATE_HERO)
     val haptics = rememberNudgeyHaptics()
     var editing by remember { mutableStateOf<AppLimitRule?>(null) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }

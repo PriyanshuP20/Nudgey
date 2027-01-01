@@ -156,12 +156,6 @@ data class FeedbackRequest(
 }
 
 @Serializable
-data class FeedbackResponse(val feedbackId: String)
-
-@Serializable
-data class JobResponse(val jobId: String)
-
-@Serializable
 data class ExportStatusResponse(
     val status: String,
     val downloadUrl: String? = null,

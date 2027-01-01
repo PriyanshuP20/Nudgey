@@ -8,10 +8,13 @@ import com.littlebridge.nudgey.api.db.queryList
 import com.littlebridge.nudgey.api.db.queryOne
 import com.littlebridge.nudgey.api.db.update
 import com.littlebridge.nudgey.api.http.badRequest
+import com.littlebridge.nudgey.api.util.ApiTime
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.sql.Connection
 import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.Base64
 import java.util.UUID
 
@@ -20,7 +23,7 @@ data class NotificationPage(
     val nextCursor: String?,
 )
 
-data class CursorPosition(val publishedAtEpochMillis: Long, val id: UUID)
+data class CursorPosition(val publishedAt: OffsetDateTime, val id: UUID)
 
 class NotificationRepository(private val json: Json) {
     fun list(connection: Connection, userId: UUID, cursor: CursorPosition?, limit: Int): NotificationPage {
@@ -42,22 +45,24 @@ class NotificationRepository(private val json: Json) {
         if (cursor == null) {
             statement.bind(limit + 1)
         } else {
-            statement.bind(cursor.publishedAtEpochMillis, cursor.publishedAtEpochMillis, cursor.id, limit + 1)
+            statement.bind(cursor.publishedAt, cursor.publishedAt, cursor.id, limit + 1)
         }
         val rows = statement.queryList { rs ->
+            val publishedAt = rs.getObject("published_at", OffsetDateTime::class.java)
             NotificationItem(
                 id = rs.getString("id"),
                 category = rs.getString("category"),
                 copy = json.parseToJsonElement(rs.json("copy")).jsonObject,
                 action = json.parseToJsonElement(rs.json("action")).jsonObject,
-                publishedAtEpochMillis = rs.epochMillis("published_at"),
+                publishedAtEpochMillis = ApiTime.epochMillis(publishedAt),
                 expiresAtEpochMillis = rs.epochMillisOrNull("expires_at"),
-            )
+            ) to publishedAt
         }
-        val page = rows.take(limit)
-        val next = if (rows.size > limit && page.isNotEmpty()) {
-            val last = page.last()
-            encodeCursor(CursorPosition(last.publishedAtEpochMillis, UUID.fromString(last.id)))
+        val pageRows = rows.take(limit)
+        val page = pageRows.map { it.first }
+        val next = if (rows.size > limit && pageRows.isNotEmpty()) {
+            val last = pageRows.last()
+            encodeCursor(CursorPosition(last.second, UUID.fromString(last.first.id)))
         } else {
             null
         }
@@ -95,7 +100,7 @@ class NotificationRepository(private val json: Json) {
 
     fun encodeCursor(cursor: CursorPosition): String =
         Base64.getUrlEncoder().withoutPadding()
-            .encodeToString("${cursor.publishedAtEpochMillis}:${cursor.id}".toByteArray(Charsets.UTF_8))
+            .encodeToString("${cursor.publishedAt.toInstant()}|${cursor.id}".toByteArray(Charsets.UTF_8))
 
     fun decodeCursor(raw: String?): CursorPosition? {
         if (raw.isNullOrBlank()) return null
@@ -104,6 +109,22 @@ class NotificationRepository(private val json: Json) {
         } catch (_: Exception) {
             badRequest("cursor is invalid")
         }
+        if ('|' in decoded) {
+            val timePart = decoded.substringBefore('|')
+            val idPart = decoded.substringAfter('|')
+            val instant = try {
+                Instant.parse(timePart)
+            } catch (_: Exception) {
+                badRequest("cursor is invalid")
+            }
+            val id = try {
+                UUID.fromString(idPart)
+            } catch (_: Exception) {
+                badRequest("cursor is invalid")
+            }
+            return CursorPosition(OffsetDateTime.ofInstant(instant, ZoneOffset.UTC), id)
+        }
+        // Legacy cursor format: "<publishedAtEpochMillis>:<uuid>".
         val parts = decoded.split(':', limit = 2)
         if (parts.size != 2) badRequest("cursor is invalid")
         val millis = parts[0].toLongOrNull() ?: badRequest("cursor is invalid")
@@ -112,6 +133,6 @@ class NotificationRepository(private val json: Json) {
         } catch (_: Exception) {
             badRequest("cursor is invalid")
         }
-        return CursorPosition(millis, id)
+        return CursorPosition(ApiTime.offset(millis), id)
     }
 }

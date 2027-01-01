@@ -124,6 +124,7 @@ import com.littlebridge.nudgey.core.common.ConnectivityMonitor
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
+import com.littlebridge.nudgey.sync.shouldRequestSyncOnAuthChange
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.LocalNudgeyPosture
 import com.littlebridge.nudgey.core.designsystem.rememberNudgeyPosture
@@ -293,7 +294,7 @@ fun NudgeyApp(
     LaunchedEffect(isOnline) {
         if (isOnline && !wasOnline) {
             // Coming back online: refresh immediately and flush queued work
-            // instead of waiting for the next resume or periodic sync.
+            // instead of waiting for the next resume or manual retry.
             remoteRefreshScope.launch { appHealthController.refresh(force = true, isOnline = isOnline) }
             syncCoordinator.requestSync()
         }
@@ -325,12 +326,18 @@ fun NudgeyApp(
         }
     }
 
+    var previousAuthState by remember { mutableStateOf<AuthState?>(null) }
     LaunchedEffect(authState) {
+        val previous = previousAuthState
+        previousAuthState = authState
         val userId = (authState as? AuthState.Authenticated)?.session?.user?.id
         analytics.setUserId(userId)
         crashReporter.setUserId(userId)
-        if (authState is AuthState.Authenticated) {
-            syncCoordinator.start()
+        // Only a real sign-in/account-switch (including guest upgrade) flushes
+        // the outbox; cold-start restores stay quiet so a sleeping free backend
+        // cannot burn a timeout.
+        if (shouldRequestSyncOnAuthChange(previous, authState)) {
+            syncCoordinator.requestSync()
         }
     }
 

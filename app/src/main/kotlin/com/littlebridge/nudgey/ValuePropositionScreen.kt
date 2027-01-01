@@ -186,8 +186,7 @@ fun ValuePropositionScreen(
     val valuePropositions = remember(theme.id) { valuePropositionsFor(theme.id) }
     // Ocean art is a bright sunrise illustration; the default forest near-black
     // still reads on it, but the bottom scrim should take the Ocean deep-water
-    // tone instead of tinting the sea green. Ocean Light uses the same art, so
-    // it needs the same deep scrim rather than its pale backdrop token. Ember's
+    // tone instead of tinting the sea green. Ember's
     // pages are dark volcanic art and scrim into their own background.
     val bottomScrim = when {
         isFire -> theme.material.background
