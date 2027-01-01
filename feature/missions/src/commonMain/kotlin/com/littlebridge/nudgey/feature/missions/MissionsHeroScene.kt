@@ -67,7 +67,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
-import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.missions_level_details_cta
 import com.littlebridge.nudgey.localization.missions_level_format
@@ -76,6 +75,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.cos
 import kotlin.math.sin
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 private const val TAU = 6.2832f
 
@@ -303,7 +303,7 @@ internal fun MissionsHeroScene(
                         Image(
                             painter = themePainter(
                                 ThemeAssetSlot.MISSIONS_SAPLING,
-                                MissionsRes.drawable.missions_sapling,
+                                SharedForestArt.sapling,
                             ),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
@@ -333,7 +333,7 @@ internal fun MissionsHeroScene(
                     Image(
                         painter = themePainter(
                             ThemeAssetSlot.MISSIONS_SAPLING,
-                            MissionsRes.drawable.missions_sapling,
+                            SharedForestArt.sapling,
                         ),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,

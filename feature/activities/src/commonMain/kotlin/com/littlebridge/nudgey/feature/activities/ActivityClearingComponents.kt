@@ -68,15 +68,13 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_dim
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_glow
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.activity_completed_streak
 import com.littlebridge.nudgey.localization.activity_today
 import com.littlebridge.nudgey.localization.activity_trail_complete
 import com.littlebridge.nudgey.localization.activity_tried
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 // The Clearing's progress, choice and trail surfaces. Every value shown here is
 // derived from real catalogue or completed-session data by the caller; these
@@ -549,9 +547,9 @@ internal fun ActivityTrailCard(
     // merged description above carries the same information for TalkBack).
     val saplingSlot = activityTrailSaplingSlot(safeTried, safeTotal)
     val saplingFallback = when (saplingSlot) {
-        ThemeAssetSlot.ACTIVITY_SAPLING_GLOW -> ActivitiesRes.drawable.activity_sapling_glow
-        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT -> ActivitiesRes.drawable.activity_sapling_bright
-        else -> ActivitiesRes.drawable.activity_sapling_dim
+        ThemeAssetSlot.ACTIVITY_SAPLING_GLOW -> SharedForestArt.saplingGlow
+        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT -> SharedForestArt.read
+        else -> SharedForestArt.music
     }
     val description = buildString {
         append(categoryLabel)

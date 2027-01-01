@@ -50,11 +50,11 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
-import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.max
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /** Shown when the selected range has no sessions at all. */
 internal fun shouldShowFirstWeekBanner(focusSessions: Int): Boolean = focusSessions == 0
@@ -219,7 +219,7 @@ private fun FirstWeekCard(
         title = stringResource(Res.string.progress_first_week_title),
         body = stringResource(Res.string.progress_first_week_body),
         slot = ThemeAssetSlot.PROGRESS_SAPLING,
-        fallbackArt = ProgressRes.drawable.progress_sapling,
+        fallbackArt = SharedForestArt.sapling,
         actionLabel = stringResource(Res.string.home_start_focus),
         onAction = onStartFocus,
         compact = true,

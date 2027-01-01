@@ -54,7 +54,6 @@ import com.littlebridge.nudgey.core.designsystem.component.nudgeyStaticGlass
 import com.littlebridge.nudgey.core.designsystem.motion.LocalNudgeyWorldState
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
-import com.littlebridge.nudgey.feature.progress.resources.progress_forest_bg
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.progress_ecosystem_eyebrow_grove
 import com.littlebridge.nudgey.localization.progress_ecosystem_eyebrow_reef
@@ -67,6 +66,7 @@ import kotlin.random.Random
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 private const val TAU = 6.2831855f
 
@@ -116,7 +116,7 @@ internal fun LivingEcosystemHero(
     Box(modifier = modifier.fillMaxWidth().testTag("progress_ecosystem_hero")) {
         if (variant == EcosystemVariant.GROVE) {
             Image(
-                painter = painterResource(ProgressRes.drawable.progress_forest_bg),
+                painter = painterResource(SharedForestArt.backdrop),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alpha = 0.38f,

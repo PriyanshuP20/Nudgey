@@ -7,10 +7,10 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
-import com.littlebridge.nudgey.feature.home.resources.nudgey_home_card_bg
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 class HomePlanTest {
 
@@ -102,7 +102,7 @@ class HomePlanTest {
         duration = "10 min",
         icon = Icons.Outlined.Home,
         tint = Color.Red,
-        image = HomeRes.drawable.nudgey_home_card_bg,
+        image = SharedForestArt.walkCard,
         artSlot = ThemeAssetSlot.HOME_CARD,
     )
 }

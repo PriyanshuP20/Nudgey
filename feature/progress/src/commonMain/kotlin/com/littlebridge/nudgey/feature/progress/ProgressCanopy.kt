@@ -77,7 +77,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeySemanticColors
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
-import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.progress_garden_level
 import com.littlebridge.nudgey.localization.progress_metric_current_streak
@@ -89,6 +88,7 @@ import com.littlebridge.nudgey.localization.progress_tree_sessions
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.cos
 import kotlin.math.sin
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 private const val TAU = 6.2832f
 
@@ -317,7 +317,7 @@ internal fun ProgressCanopyHeader(
                     Image(
                         painter = themePainter(
                             ThemeAssetSlot.PROGRESS_SAPLING,
-                            ProgressRes.drawable.progress_sapling,
+                            SharedForestArt.sapling,
                         ),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,

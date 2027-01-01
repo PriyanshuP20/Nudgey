@@ -70,12 +70,12 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
-import com.littlebridge.nudgey.feature.activities.resources.activity_leaves
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /** Comfortable reading measure for the clearing when the window is wider than a phone. */
 private val ClearingContentMaxWidth = 760.dp
@@ -149,7 +149,7 @@ fun ActivityLandingScreen(
             ActivityEmberlandsDiscovery()
         } else {
             Image(
-                painter = themePainter(ThemeAssetSlot.ACTIVITY_LEAVES, ActivitiesRes.drawable.activity_leaves),
+                painter = themePainter(ThemeAssetSlot.ACTIVITY_LEAVES, SharedForestArt.leaves),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

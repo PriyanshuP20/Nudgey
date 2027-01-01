@@ -126,8 +126,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.domain.progress.GardenCelebrationStore
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
-import com.littlebridge.nudgey.feature.progress.resources.progress_forest_bg
-import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.max
 import kotlin.math.sin
@@ -136,6 +134,7 @@ import org.koin.compose.koinInject
 import com.littlebridge.nudgey.core.designsystem.NudgeyArtSize
 import com.littlebridge.nudgey.core.designsystem.NudgeyRingWeight
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /** Static bubble layout; allocating this inside the draw lambda churned every frame. */
 private val tideGardenBubbles = listOf(
@@ -405,7 +404,7 @@ private fun GardenBackdrop(palette: NudgeyPalette) {
             .background(Brush.verticalGradient(palette.backdropGradient)),
     )
     Image(
-        painter = themePainter(ThemeAssetSlot.GARDEN_BACKDROP, ProgressRes.drawable.progress_forest_bg),
+        painter = themePainter(ThemeAssetSlot.GARDEN_BACKDROP, SharedForestArt.backdrop),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = Modifier.fillMaxSize().alpha(0.46f),
@@ -842,7 +841,7 @@ private fun GardenZeroSessionCard(
         title = stringResource(copy.emptyTitleRes),
         body = stringResource(copy.emptyBodyRes),
         slot = ThemeAssetSlot.PROGRESS_SAPLING,
-        fallbackArt = ProgressRes.drawable.progress_sapling,
+        fallbackArt = SharedForestArt.sapling,
         actionLabel = stringResource(Res.string.home_start_focus),
         onAction = onStartFocus,
         compact = true,
@@ -1140,7 +1139,7 @@ private fun TrailStageArt(
                 ),
             )
             is GardenStageArt.Asset -> Image(
-                painter = themePainter(art.slot, ProgressRes.drawable.progress_sapling),
+                painter = themePainter(art.slot, SharedForestArt.sapling),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -1473,7 +1472,7 @@ private fun GardenMedallion(
                 .background(palette.screenOverlayBottom.copy(alpha = 0.20f)),
         )
         Image(
-            painter = themePainter(slot, ProgressRes.drawable.progress_sapling),
+            painter = themePainter(slot, SharedForestArt.sapling),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -1774,7 +1773,7 @@ private fun GardenStageDetailScreen(
                             )
                         }
                         is GardenStageArt.Asset -> Image(
-                            painter = themePainter(art.slot, ProgressRes.drawable.progress_sapling),
+                            painter = themePainter(art.slot, SharedForestArt.sapling),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
@@ -1871,7 +1870,7 @@ private fun GardenUnlockCelebration(
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                painter = themePainter(ThemeAssetSlot.GARDEN_BACKDROP, ProgressRes.drawable.progress_forest_bg),
+                painter = themePainter(ThemeAssetSlot.GARDEN_BACKDROP, SharedForestArt.backdrop),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().alpha(0.34f),
@@ -1940,7 +1939,7 @@ private fun GardenUnlockCelebration(
                                         )
                                         is GardenStageArt.Asset -> {
                                             Image(
-                                                painter = themePainter(art.slot, ProgressRes.drawable.progress_sapling),
+                                                painter = themePainter(art.slot, SharedForestArt.sapling),
                                                 contentDescription = null,
                                                 contentScale = ContentScale.Fit,
                                                 modifier = Modifier

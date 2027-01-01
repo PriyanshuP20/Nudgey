@@ -155,18 +155,13 @@ import com.littlebridge.nudgey.core.domain.focus.FocusPreferences
 import com.littlebridge.nudgey.core.domain.focus.FocusStatsCalculator
 import com.littlebridge.nudgey.core.domain.profile.OnboardingGoal
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
-import com.littlebridge.nudgey.feature.home.resources.home_activity_music
-import com.littlebridge.nudgey.feature.home.resources.home_activity_read
-import com.littlebridge.nudgey.feature.home.resources.home_activity_stretch
-import com.littlebridge.nudgey.feature.home.resources.home_activity_walk
-import com.littlebridge.nudgey.feature.home.resources.home_forest_bg
-import com.littlebridge.nudgey.feature.home.resources.nudgey_home_card_bg
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 @Composable
 fun HomeScreen(
@@ -646,7 +641,7 @@ private fun HomeBackdrop(modifier: Modifier = Modifier) {
             when (
                 val backdrop = themedBackdrop(
                     BackdropSlot.HOME,
-                    painterResource(HomeRes.drawable.home_forest_bg),
+                    painterResource(SharedForestArt.backdrop),
                 )
             ) {
                 is ThemedBackdrop.Artwork -> {
@@ -941,7 +936,7 @@ private fun FocusCard(
                 Image(
                     painter = themePainter(
                         ThemeAssetSlot.HOME_CARD,
-                        HomeRes.drawable.nudgey_home_card_bg,
+                        SharedForestArt.walkCard,
                     ),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,

@@ -16,16 +16,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.localization.*
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
-import com.littlebridge.nudgey.feature.activities.resources.activity_forest
-import com.littlebridge.nudgey.feature.activities.resources.activity_leaves
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_dim
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_glow
-import com.littlebridge.nudgey.feature.activities.resources.activity_stones
-import com.littlebridge.nudgey.feature.activities.resources.activity_walk
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 enum class ActivityCategory(
     val label: StringResource,
@@ -184,7 +177,7 @@ object ActivityCatalog {
             durationMinutes = 5,
             energy = ActivityEnergy.LOW,
             bestTime = ActivityBestTime.ANY_TIME,
-            image = ActivitiesRes.drawable.activity_walk,
+            image = SharedForestArt.walkCard,
             artSlot = ThemeAssetSlot.ACTIVITY_WALK,
             icon = Icons.Outlined.DirectionsWalk,
             popularity = 100,
@@ -201,7 +194,7 @@ object ActivityCatalog {
             durationMinutes = 10,
             energy = ActivityEnergy.LOW,
             bestTime = ActivityBestTime.ANY_TIME,
-            image = ActivitiesRes.drawable.activity_sapling_dim,
+            image = SharedForestArt.music,
             artSlot = ThemeAssetSlot.ACTIVITY_SAPLING_DIM,
             icon = Icons.Outlined.MusicNote,
             popularity = 94,
@@ -216,7 +209,7 @@ object ActivityCatalog {
             durationMinutes = 5,
             energy = ActivityEnergy.LOW,
             bestTime = ActivityBestTime.ANY_TIME,
-            image = ActivitiesRes.drawable.activity_stones,
+            image = SharedForestArt.stretch,
             artSlot = ThemeAssetSlot.ACTIVITY_STONES,
             icon = Icons.Outlined.SelfImprovement,
             popularity = 90,
@@ -231,7 +224,7 @@ object ActivityCatalog {
             durationMinutes = 10,
             energy = ActivityEnergy.LOW,
             bestTime = ActivityBestTime.EVENING,
-            image = ActivitiesRes.drawable.activity_leaves,
+            image = SharedForestArt.leaves,
             artSlot = ThemeAssetSlot.ACTIVITY_LEAVES,
             icon = Icons.Outlined.Edit,
             popularity = 86,
@@ -246,7 +239,7 @@ object ActivityCatalog {
             durationMinutes = 15,
             energy = ActivityEnergy.MEDIUM,
             bestTime = ActivityBestTime.ANY_TIME,
-            image = ActivitiesRes.drawable.activity_sapling_bright,
+            image = SharedForestArt.read,
             artSlot = ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT,
             icon = Icons.Outlined.MenuBook,
             popularity = 82,
@@ -261,7 +254,7 @@ object ActivityCatalog {
             durationMinutes = 15,
             energy = ActivityEnergy.MEDIUM,
             bestTime = ActivityBestTime.EVENING,
-            image = ActivitiesRes.drawable.activity_sapling_glow,
+            image = SharedForestArt.saplingGlow,
             artSlot = ThemeAssetSlot.ACTIVITY_SAPLING_GLOW,
             icon = Icons.Outlined.Restaurant,
             popularity = 78,
@@ -276,7 +269,7 @@ object ActivityCatalog {
             durationMinutes = 10,
             energy = ActivityEnergy.MEDIUM,
             bestTime = ActivityBestTime.MORNING,
-            image = ActivitiesRes.drawable.activity_forest,
+            image = SharedForestArt.backdrop,
             artSlot = ThemeAssetSlot.ACTIVITY_FOREST,
             icon = Icons.Outlined.CleaningServices,
             popularity = 74,
@@ -291,7 +284,7 @@ object ActivityCatalog {
             durationMinutes = 15,
             energy = ActivityEnergy.MEDIUM,
             bestTime = ActivityBestTime.ANY_TIME,
-            image = ActivitiesRes.drawable.activity_sapling,
+            image = SharedForestArt.sapling,
             artSlot = ThemeAssetSlot.ACTIVITY_SAPLING,
             icon = Icons.Outlined.Brush,
             popularity = 70,
@@ -306,7 +299,7 @@ object ActivityCatalog {
             durationMinutes = 10,
             energy = ActivityEnergy.LOW,
             bestTime = ActivityBestTime.EVENING,
-            image = ActivitiesRes.drawable.activity_leaves,
+            image = SharedForestArt.leaves,
             artSlot = ThemeAssetSlot.ACTIVITY_LEAVES,
             icon = Icons.Outlined.Call,
             popularity = 66,
@@ -321,7 +314,7 @@ object ActivityCatalog {
             durationMinutes = 30,
             energy = ActivityEnergy.MEDIUM,
             bestTime = ActivityBestTime.MORNING,
-            image = ActivitiesRes.drawable.activity_walk,
+            image = SharedForestArt.walkCard,
             artSlot = ThemeAssetSlot.ACTIVITY_WALK,
             icon = Icons.Outlined.DirectionsWalk,
             popularity = 62,

@@ -167,7 +167,6 @@ import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
 import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.core.domain.progress.PendingGrowthStore
 import com.littlebridge.nudgey.feature.focus.resources.Res as FocusRes
-import com.littlebridge.nudgey.feature.focus.resources.focus_forest_bg
 import com.littlebridge.nudgey.feature.focus.resources.focus_sapling
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.localization.*
@@ -179,6 +178,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /** Per-element progress for the focus completion reveal driven by one 0→1 value. */
 private fun focusCompletionStagger(progress: Float, index: Int, count: Int): Float {
@@ -292,7 +292,7 @@ fun FocusScreen(
                 when (
                     val backdrop = themedBackdrop(
                         BackdropSlot.FOCUS,
-                        painterResource(FocusRes.drawable.focus_forest_bg),
+                        painterResource(SharedForestArt.backdrop),
                     )
                 ) {
                     is ThemedBackdrop.Artwork -> {
@@ -847,7 +847,7 @@ private fun FocusSoundDialog(
     val palette = nudgeyTheme().palette
     val dialogBackdrop = themedBackdrop(
         BackdropSlot.FOCUS,
-        painterResource(FocusRes.drawable.focus_forest_bg),
+        painterResource(SharedForestArt.backdrop),
     )
     NudgeyGlassDialog(
         title = stringResource(Res.string.focus_settings_sound_dialog_title),
@@ -2386,7 +2386,7 @@ private fun FocusDialog(
     val palette = nudgeyTheme().palette
     val dialogBackdrop = themedBackdrop(
         BackdropSlot.FOCUS,
-        painterResource(FocusRes.drawable.focus_forest_bg),
+        painterResource(SharedForestArt.backdrop),
     )
     NudgeyGlassDialog(
         title = title,

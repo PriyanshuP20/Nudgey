@@ -106,12 +106,11 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
-import com.littlebridge.nudgey.feature.progress.resources.progress_forest_bg
-import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 
 internal fun progressGreenFor(theme: NudgeyThemeBundle): Color = when {
@@ -162,7 +161,7 @@ internal fun ProgressPage(
             when (
                 val backdrop = themedBackdrop(
                     BackdropSlot.PROGRESS,
-                    painterResource(ProgressRes.drawable.progress_forest_bg),
+                    painterResource(SharedForestArt.backdrop),
                 )
             ) {
                 is ThemedBackdrop.Artwork -> {
@@ -1055,7 +1054,7 @@ internal fun ProgressQuoteCard(
             .border(1.dp, palette.glassBorderTop, ProgressCardShape),
     ) {
         Image(
-            painter = themePainter(ThemeAssetSlot.PROGRESS_SAPLING, ProgressRes.drawable.progress_sapling),
+            painter = themePainter(ThemeAssetSlot.PROGRESS_SAPLING, SharedForestArt.sapling),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             alignment = Alignment.BottomEnd,
@@ -1136,7 +1135,7 @@ internal fun ProgressDialog(
     val palette = nudgeyTheme().palette
     val art = themedBackdrop(
         BackdropSlot.PROGRESS,
-        painterResource(ProgressRes.drawable.progress_forest_bg),
+        painterResource(SharedForestArt.backdrop),
     )
     NudgeyGlassDialog(
         title = title,

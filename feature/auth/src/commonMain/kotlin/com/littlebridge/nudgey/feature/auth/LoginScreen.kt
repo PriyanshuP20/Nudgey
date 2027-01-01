@@ -100,7 +100,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.backup.LocalProgressSummary
 import com.littlebridge.nudgey.feature.auth.resources.Res as AuthRes
-import com.littlebridge.nudgey.feature.auth.resources.auth_background
 import com.littlebridge.nudgey.feature.auth.resources.google_g
 import com.littlebridge.nudgey.localization.*
 import kotlinx.coroutines.CancellationException
@@ -114,6 +113,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /** A dismissed or stalled Google sheet should never leave the form spinning. */
 private const val GOOGLE_PROMPT_TIMEOUT_MS = 90_000L
@@ -198,7 +198,7 @@ fun LoginScreen(
             when (
                 val backdrop = themedBackdrop(
                     BackdropSlot.LOGIN,
-                    painterResource(AuthRes.drawable.auth_background),
+                    painterResource(SharedForestArt.backdrop),
                 )
             ) {
                 is ThemedBackdrop.Artwork -> {
@@ -987,7 +987,7 @@ fun GuestUpgradeScreen(
         when (
             val backdrop = themedBackdrop(
                 BackdropSlot.LOGIN,
-                painterResource(AuthRes.drawable.auth_background),
+                painterResource(SharedForestArt.backdrop),
             )
         ) {
             is ThemedBackdrop.Artwork -> {

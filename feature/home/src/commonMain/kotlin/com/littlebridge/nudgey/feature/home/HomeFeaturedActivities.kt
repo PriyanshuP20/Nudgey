@@ -23,11 +23,6 @@ import com.littlebridge.nudgey.core.domain.activity.RemoteActivity
 import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.feature.home.resources.Res as HomeRes
-import com.littlebridge.nudgey.feature.home.resources.home_activity_music
-import com.littlebridge.nudgey.feature.home.resources.home_activity_read
-import com.littlebridge.nudgey.feature.home.resources.home_activity_stretch
-import com.littlebridge.nudgey.feature.home.resources.home_activity_walk
-import com.littlebridge.nudgey.feature.home.resources.nudgey_home_card_bg
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.activity_minutes
 import com.littlebridge.nudgey.localization.home_activity_music_duration
@@ -42,6 +37,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /**
  * Keeps the server's ordering for a neutral check-in, but puts calmer
@@ -109,7 +105,7 @@ private val seeds = listOf(
         title = Res.string.home_activity_walk,
         duration = Res.string.home_activity_walk_duration,
         icon = Icons.Outlined.DirectionsWalk,
-        image = HomeRes.drawable.home_activity_walk,
+        image = SharedForestArt.walkCard,
         artSlot = ThemeAssetSlot.HOME_ACTIVITY_WALK,
     ),
     FeaturedSeed(
@@ -117,7 +113,7 @@ private val seeds = listOf(
         title = Res.string.home_activity_read,
         duration = Res.string.home_activity_read_duration,
         icon = Icons.Outlined.MenuBook,
-        image = HomeRes.drawable.home_activity_read,
+        image = SharedForestArt.read,
         artSlot = ThemeAssetSlot.HOME_ACTIVITY_READ,
     ),
     FeaturedSeed(
@@ -125,7 +121,7 @@ private val seeds = listOf(
         title = Res.string.home_activity_music,
         duration = Res.string.home_activity_music_duration,
         icon = Icons.Outlined.MusicNote,
-        image = HomeRes.drawable.home_activity_music,
+        image = SharedForestArt.music,
         artSlot = ThemeAssetSlot.HOME_ACTIVITY_MUSIC,
     ),
     FeaturedSeed(
@@ -133,7 +129,7 @@ private val seeds = listOf(
         title = Res.string.home_activity_stretch,
         duration = Res.string.home_activity_stretch_duration,
         icon = Icons.Outlined.SelfImprovement,
-        image = HomeRes.drawable.home_activity_stretch,
+        image = SharedForestArt.stretch,
         artSlot = ThemeAssetSlot.HOME_ACTIVITY_STRETCH,
     ),
 )
@@ -218,11 +214,11 @@ private fun RemoteActivity.categoryIcon(): ImageVector = when (category.uppercas
 }
 
 private fun RemoteActivity.artImage(): DrawableResource = when (artRef) {
-    "activity_walk" -> HomeRes.drawable.home_activity_walk
-    "activity_sapling_bright" -> HomeRes.drawable.home_activity_read
-    "activity_sapling_dim" -> HomeRes.drawable.home_activity_music
-    "activity_stones" -> HomeRes.drawable.home_activity_stretch
-    else -> HomeRes.drawable.nudgey_home_card_bg
+    "activity_walk" -> SharedForestArt.walkCard
+    "activity_sapling_bright" -> SharedForestArt.read
+    "activity_sapling_dim" -> SharedForestArt.music
+    "activity_stones" -> SharedForestArt.stretch
+    else -> SharedForestArt.walkCard
 }
 
 private fun RemoteActivity.artSlot(): ThemeAssetSlot = when (artRef) {

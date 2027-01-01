@@ -3,17 +3,21 @@ package com.littlebridge.nudgey.core.designsystem.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import com.littlebridge.nudgey.core.designsystem.resources.Res
+import com.littlebridge.nudgey.core.designsystem.resources.forest_leaves_art
+import com.littlebridge.nudgey.core.designsystem.resources.forest_music_art
+import com.littlebridge.nudgey.core.designsystem.resources.forest_read_art
+import com.littlebridge.nudgey.core.designsystem.resources.forest_sapling
+import com.littlebridge.nudgey.core.designsystem.resources.forest_sapling_glow
 import com.littlebridge.nudgey.core.designsystem.resources.forest_settings_hero_gear
+import com.littlebridge.nudgey.core.designsystem.resources.forest_stretch_art
 import com.littlebridge.nudgey.core.designsystem.resources.forest_update_backdrop
+import com.littlebridge.nudgey.core.designsystem.resources.forest_walk_card
 import com.littlebridge.nudgey.core.designsystem.resources.first_session_forest
 import com.littlebridge.nudgey.core.designsystem.resources.first_session_ocean
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_forest
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_leaves
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling
-import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling_bright
-import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling_dim
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_sapling_glow
-import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_stones
 import com.littlebridge.nudgey.core.designsystem.resources.plain_activity_walk
 import com.littlebridge.nudgey.core.designsystem.resources.nudgey_logo
 import com.littlebridge.nudgey.core.designsystem.resources.app_limits_hero_forest
@@ -25,9 +29,7 @@ import com.littlebridge.nudgey.core.designsystem.resources.plain_garden_jellyfis
 import com.littlebridge.nudgey.core.designsystem.resources.plain_garden_manta
 import com.littlebridge.nudgey.core.designsystem.resources.plain_garden_turtle
 import com.littlebridge.nudgey.core.designsystem.resources.plain_home_activity_music
-import com.littlebridge.nudgey.core.designsystem.resources.plain_home_activity_read
 import com.littlebridge.nudgey.core.designsystem.resources.plain_home_activity_stretch
-import com.littlebridge.nudgey.core.designsystem.resources.plain_home_activity_walk
 import com.littlebridge.nudgey.core.designsystem.resources.plain_home_card_bg
 import com.littlebridge.nudgey.core.designsystem.resources.plain_logo
 import com.littlebridge.nudgey.core.designsystem.resources.plain_missions_sapling
@@ -43,10 +45,7 @@ import com.littlebridge.nudgey.core.designsystem.resources.plain_settings_hero_g
 import com.littlebridge.nudgey.core.designsystem.resources.light_activity_forest
 import com.littlebridge.nudgey.core.designsystem.resources.light_activity_leaves
 import com.littlebridge.nudgey.core.designsystem.resources.light_activity_sapling
-import com.littlebridge.nudgey.core.designsystem.resources.light_activity_sapling_bright
-import com.littlebridge.nudgey.core.designsystem.resources.light_activity_sapling_dim
 import com.littlebridge.nudgey.core.designsystem.resources.light_activity_sapling_glow
-import com.littlebridge.nudgey.core.designsystem.resources.light_activity_stones
 import com.littlebridge.nudgey.core.designsystem.resources.light_activity_walk
 import com.littlebridge.nudgey.core.designsystem.resources.light_backdrop
 import com.littlebridge.nudgey.core.designsystem.resources.light_focus_sapling
@@ -54,9 +53,7 @@ import com.littlebridge.nudgey.core.designsystem.resources.light_focus_settings_
 import com.littlebridge.nudgey.core.designsystem.resources.light_garden_jellyfish
 import com.littlebridge.nudgey.core.designsystem.resources.light_garden_manta
 import com.littlebridge.nudgey.core.designsystem.resources.light_home_activity_music
-import com.littlebridge.nudgey.core.designsystem.resources.light_home_activity_read
 import com.littlebridge.nudgey.core.designsystem.resources.light_home_activity_stretch
-import com.littlebridge.nudgey.core.designsystem.resources.light_home_activity_walk
 import com.littlebridge.nudgey.core.designsystem.resources.light_home_card_bg
 import com.littlebridge.nudgey.core.designsystem.resources.light_logo
 import com.littlebridge.nudgey.core.designsystem.resources.light_missions_sapling
@@ -224,17 +221,17 @@ internal object OceanThemeAssets {
 internal object LightThemeAssets {
     private val drawables: Map<ThemeAssetSlot, DrawableResource> = mapOf(
         ThemeAssetSlot.HOME_CARD to Res.drawable.light_home_card_bg,
-        ThemeAssetSlot.HOME_ACTIVITY_WALK to Res.drawable.light_home_activity_walk,
-        ThemeAssetSlot.HOME_ACTIVITY_READ to Res.drawable.light_home_activity_read,
+        ThemeAssetSlot.HOME_ACTIVITY_WALK to Res.drawable.light_activity_walk,
+        ThemeAssetSlot.HOME_ACTIVITY_READ to Res.drawable.light_activity_leaves,
         ThemeAssetSlot.HOME_ACTIVITY_MUSIC to Res.drawable.light_home_activity_music,
         ThemeAssetSlot.HOME_ACTIVITY_STRETCH to Res.drawable.light_home_activity_stretch,
         ThemeAssetSlot.ACTIVITY_FOREST to Res.drawable.light_activity_forest,
         ThemeAssetSlot.ACTIVITY_LEAVES to Res.drawable.light_activity_leaves,
-        ThemeAssetSlot.ACTIVITY_STONES to Res.drawable.light_activity_stones,
+        ThemeAssetSlot.ACTIVITY_STONES to Res.drawable.light_activity_forest,
         ThemeAssetSlot.ACTIVITY_WALK to Res.drawable.light_activity_walk,
         ThemeAssetSlot.ACTIVITY_SAPLING to Res.drawable.light_activity_sapling,
-        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT to Res.drawable.light_activity_sapling_bright,
-        ThemeAssetSlot.ACTIVITY_SAPLING_DIM to Res.drawable.light_activity_sapling_dim,
+        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT to Res.drawable.light_activity_sapling,
+        ThemeAssetSlot.ACTIVITY_SAPLING_DIM to Res.drawable.light_activity_sapling,
         ThemeAssetSlot.ACTIVITY_SAPLING_GLOW to Res.drawable.light_activity_sapling_glow,
         ThemeAssetSlot.FOCUS_SAPLING to Res.drawable.light_focus_sapling,
         ThemeAssetSlot.FOCUS_HERO_LEAVES to Res.drawable.light_focus_settings_hero_leaves,
@@ -263,17 +260,17 @@ internal object LightThemeAssets {
 internal object PlainThemeAssets {
     private val drawables: Map<ThemeAssetSlot, DrawableResource> = mapOf(
         ThemeAssetSlot.HOME_CARD to Res.drawable.plain_home_card_bg,
-        ThemeAssetSlot.HOME_ACTIVITY_WALK to Res.drawable.plain_home_activity_walk,
-        ThemeAssetSlot.HOME_ACTIVITY_READ to Res.drawable.plain_home_activity_read,
+        ThemeAssetSlot.HOME_ACTIVITY_WALK to Res.drawable.plain_activity_walk,
+        ThemeAssetSlot.HOME_ACTIVITY_READ to Res.drawable.plain_activity_leaves,
         ThemeAssetSlot.HOME_ACTIVITY_MUSIC to Res.drawable.plain_home_activity_music,
         ThemeAssetSlot.HOME_ACTIVITY_STRETCH to Res.drawable.plain_home_activity_stretch,
         ThemeAssetSlot.ACTIVITY_FOREST to Res.drawable.plain_activity_forest,
         ThemeAssetSlot.ACTIVITY_LEAVES to Res.drawable.plain_activity_leaves,
-        ThemeAssetSlot.ACTIVITY_STONES to Res.drawable.plain_activity_stones,
+        ThemeAssetSlot.ACTIVITY_STONES to Res.drawable.plain_activity_forest,
         ThemeAssetSlot.ACTIVITY_WALK to Res.drawable.plain_activity_walk,
         ThemeAssetSlot.ACTIVITY_SAPLING to Res.drawable.plain_activity_sapling,
-        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT to Res.drawable.plain_activity_sapling_bright,
-        ThemeAssetSlot.ACTIVITY_SAPLING_DIM to Res.drawable.plain_activity_sapling_dim,
+        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT to Res.drawable.plain_activity_sapling,
+        ThemeAssetSlot.ACTIVITY_SAPLING_DIM to Res.drawable.plain_activity_sapling,
         ThemeAssetSlot.ACTIVITY_SAPLING_GLOW to Res.drawable.plain_activity_sapling_glow,
         ThemeAssetSlot.FOCUS_SAPLING to Res.drawable.plain_focus_sapling,
         ThemeAssetSlot.FOCUS_HERO_LEAVES to Res.drawable.plain_focus_settings_hero_leaves,
@@ -301,6 +298,27 @@ internal object PlainThemeAssets {
 
 internal object ForestThemeAssets {
     private val drawables: Map<ThemeAssetSlot, DrawableResource> = mapOf(
+        ThemeAssetSlot.HOME_CARD to Res.drawable.forest_walk_card,
+        ThemeAssetSlot.HOME_ACTIVITY_WALK to Res.drawable.forest_walk_card,
+        ThemeAssetSlot.HOME_ACTIVITY_READ to Res.drawable.forest_read_art,
+        ThemeAssetSlot.HOME_ACTIVITY_MUSIC to Res.drawable.forest_music_art,
+        ThemeAssetSlot.HOME_ACTIVITY_STRETCH to Res.drawable.forest_stretch_art,
+        ThemeAssetSlot.ACTIVITY_FOREST to Res.drawable.forest_update_backdrop,
+        ThemeAssetSlot.ACTIVITY_LEAVES to Res.drawable.forest_leaves_art,
+        ThemeAssetSlot.ACTIVITY_STONES to Res.drawable.forest_stretch_art,
+        ThemeAssetSlot.ACTIVITY_WALK to Res.drawable.forest_walk_card,
+        ThemeAssetSlot.ACTIVITY_SAPLING to Res.drawable.forest_sapling,
+        ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT to Res.drawable.forest_read_art,
+        ThemeAssetSlot.ACTIVITY_SAPLING_DIM to Res.drawable.forest_music_art,
+        ThemeAssetSlot.ACTIVITY_SAPLING_GLOW to Res.drawable.forest_sapling_glow,
+        ThemeAssetSlot.FOCUS_HERO_LEAVES to Res.drawable.forest_leaves_art,
+        ThemeAssetSlot.MISSIONS_SAPLING to Res.drawable.forest_sapling,
+        ThemeAssetSlot.PROGRESS_SAPLING to Res.drawable.forest_sapling,
+        ThemeAssetSlot.PROFILE_SAPLING to Res.drawable.forest_sapling,
+        ThemeAssetSlot.RECOMMENDATION_WALK to Res.drawable.forest_walk_card,
+        ThemeAssetSlot.RECOMMENDATION_MUSIC to Res.drawable.forest_music_art,
+        ThemeAssetSlot.RECOMMENDATION_JOURNAL to Res.drawable.forest_leaves_art,
+        ThemeAssetSlot.GARDEN_BACKDROP to Res.drawable.forest_update_backdrop,
         ThemeAssetSlot.APP_LIMITS_HERO to Res.drawable.app_limits_hero_forest,
         ThemeAssetSlot.SETTINGS_HERO_GEAR to Res.drawable.forest_settings_hero_gear,
         ThemeAssetSlot.UPDATE_HERO to Res.drawable.forest_update_backdrop,
