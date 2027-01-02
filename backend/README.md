@@ -86,10 +86,10 @@ download route (safe fallback for local/dev).
 Current Supabase project: `vjhqjzcjzkbmzodujrje` (eu-central-1), session-mode
 pooler `aws-1-eu-central-1.pooler.supabase.com:5432`. Runtime role
 `nudgey_api` is used by the API; `nudgey_migrator` owns the schema and is the
-only role with `CREATE`/migration privileges. Flyway is at version 13 (V1
+only role with `CREATE`/migration privileges. Flyway is at version 14 (V1
 baseline, V2 content, V3 notifications, V4 config flags, V5/V6 legacy admin
 tables, V7 registry, V8-V11 app data, V12 drops the admin CMS tables, V13
-aligns the config JSON blob). `nudgey_api` has DML-only grants on runtime user tables,
+aligns the config JSON blob, V14 adds the deletion status token hash). `nudgey_api` has DML-only grants on runtime user tables,
 no `CREATE` on `public`, and no membership in `nudgey_migrator`; it has
 read-only access to `content_payloads`, `content_revisions`, `announcements`,
 `mission_definitions`, and `flyway_schema_history`. Migration owners no longer
