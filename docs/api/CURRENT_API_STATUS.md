@@ -1,10 +1,10 @@
 # Nudgey API — Current Status
 
-**Verified:** 1 January 2027 against the live Render deployment
+**Verified:** 2 January 2027 against the live Render deployment
 **Base URL:** `https://nudgey.onrender.com`
 **Environment:** `production`
 **API version:** `v1`
-**Database schema:** Flyway **V13**
+**Database schema:** Flyway **V14**
 **Authentication:** Firebase ID token in `Authorization: Bearer <idToken>` (anonymous Firebase tokens return `403 E-GUEST-LOCAL-ONLY`; guest mode is local-only)
 
 Companion files:
@@ -13,7 +13,7 @@ Companion files:
 - [Postman environment](nudgey.postman_environment.json)
 - The full v1 contract and backend architecture records are kept in the external docs archive.
 
-## Live checks (2027-01-01)
+## Live checks (2027-01-02)
 
 | Check | Result |
 |---|---|
@@ -24,13 +24,15 @@ Companion files:
 | `GET /v1/content/missions` | ✅ 200 — revision 2 |
 | `GET /v1/content/quotes` | ✅ 200 — revision 1, 5 items |
 | `GET /v1/content/reminder-templates` | ✅ 200 — revision 1 |
-| `GET /v1/content/config` | ✅ 200 — revision **11**, **15** flags matching `Feature.entries`, ETag; `If-None-Match` → 304 |
+| `GET /v1/content/config` | ✅ 200 — revision **11**, **15** flags matching `Feature.entries` |
 | `GET /v1/bootstrap` | ✅ 200 — activities/missions/quotes/reminders/config revisions |
+| `GET /v1/admin/config`, `/v1/admin/roles`, `/v1/admin/config/publish` | ✅ 404 — admin CMS routes retired |
+| `POST /v1/admin/config/publish` | ✅ 404 — admin CMS routes retired |
 | Protected route without token | ✅ 401 |
 | `Authorization: Bearer dev:test` | ✅ 401 (dev auth disabled in production) |
 | `POST /v1/notifications/test` | ⚠️ 403 — dev-only route; not available in production |
 
-Backend integration suite: **49 tests, 0 failures** against embedded PostgreSQL, **66.5%**
+Backend integration suite: **50 tests, 0 failures** against embedded PostgreSQL, **66.5%**
 instruction coverage (JaCoCo floor **65%**).
 
 ## Route inventory
@@ -87,8 +89,10 @@ All live feature flags are currently `true`, including `feature.app_gate`, `feat
 
 ## Deployment notes
 
-- Render service `nudgey` auto-deploys from `main`; database schema is **V13** and config revision
-  is **11** (applied 1 Jan 2027).
+- Render service `nudgey` auto-deploys from `main`; database schema is **V14** and config revision
+  is **11** (V14 applied 2 Jan 2027).
+- The reviewed 1.4.1 backend and website are live: `/v1/admin/*` and the legacy website `/admin/`
+  both return 404; V14 adds `account_deletion_jobs.status_token_hash` for `X-Deletion-Token` polling.
 - `1.4.0` (`versionCode 1002002`) is the current app release.
 - Migrations run through Flyway only. Runtime role `nudgey_api` has DML-only grants on runtime user
   tables, no `CREATE` on `public`, and no membership in `nudgey_migrator`; the separate
