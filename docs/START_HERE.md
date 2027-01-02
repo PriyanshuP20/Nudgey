@@ -251,7 +251,7 @@ adb shell am start -a android.intent.action.VIEW -d "nudgey://settings"
 
 - **iOS app shell**: add an `iosApp` (Xcode) target that binds the iOS impls in Koin and implements
   the `UNUserNotificationCenter` bridge.
-- **Firebase Auth console**: verify Email/Password and Anonymous providers; set
+- **Firebase Auth console**: verify the Email/Password provider (guest mode is local-only and does not use Anonymous auth); set
   `nudgey.authMode=provider` for the Firebase adapter. See [AUTH.md](AUTH.md).
 - **Post-launch hardening**: staging environment, CI release gate, backup/restore rehearsal,
   observability/alerting, and FCM delivery validation.

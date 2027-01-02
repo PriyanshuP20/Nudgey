@@ -32,7 +32,8 @@ tiers (P1, P2, P3-core, P3-device, P3-adaptive).
 - **P0** — `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`,
   `StartFocusShortcutTest` (specific methods only).
 - **P1** — `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`,
-  `FocusCompletionTest`, `AppGateOverlayTest`, `NotificationFeedbackTest`,
+  `FocusCompletionTest`, `AppGateOverlayTest`, `AppGateOverlayLayoutTest`,
+  `NotificationFeedbackTest`,
   `MindfulNotificationCenterTest`, `GoogleLinkDialogTest`,
   `ProgressDeepLinkTest`, `StartFocusShortcutTest`,
   `NavigationMotionTest`, `CsvBackupTest`.

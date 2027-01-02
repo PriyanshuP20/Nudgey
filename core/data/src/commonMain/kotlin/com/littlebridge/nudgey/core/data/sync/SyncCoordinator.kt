@@ -37,7 +37,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -80,12 +79,29 @@ class SyncCoordinator(
     val status: StateFlow<SyncStatus> = _status.asStateFlow()
 
     init {
+        // Seed the visible pending count from persisted outbox work so the
+        // retry banner is accurate before the first sync completes on a cold
+        // start. Guard against overwriting a newer sync result if one races in.
+        scope.launch {
+            val pending = runCatching { store.pendingCount() }.getOrDefault(0)
+            _status.update { current ->
+                if (
+                    !current.running &&
+                    current.pendingOperations == 0 &&
+                    current.lastError == null &&
+                    current.lastSuccessEpochMillis == null
+                ) {
+                    current.copy(pendingOperations = pending)
+                } else {
+                    current
+                }
+            }
+        }
         // Event-driven only: coalesce bursts from write hooks and flush after a
         // short idle window. There is no background polling loop or periodic
         // WorkManager job, so a sleeping backend cannot burn radio/battery.
         scope.launch {
-            while (isActive) {
-                syncRequests.receive()
+            for (ignored in syncRequests) {
                 delay(SYNC_DEBOUNCE_MILLIS)
                 while (syncRequests.tryReceive().isSuccess) {
                     // Collapse requests that arrived during the debounce window.
@@ -96,7 +112,17 @@ class SyncCoordinator(
     }
 
     override fun requestSync() {
+        if (tokenProvider.isGuestSession()) {
+            // Guest mode is local-only: leave queued work on device for a
+            // future account upgrade and clear any stale sync error.
+            _status.update { it.copy(running = false, lastError = null) }
+            return
+        }
         syncRequests.trySend(Unit)
+    }
+
+    fun onLocalGuestSession() {
+        _status.update { it.copy(running = false, lastError = null) }
     }
 
     fun close() {
@@ -106,6 +132,10 @@ class SyncCoordinator(
 
     suspend fun syncNow(): Boolean {
         if (!featureFlags.isEnabled(Feature.BACKEND) || !featureFlags.isEnabled(Feature.SYNC)) return true
+        if (tokenProvider.isGuestSession()) {
+            onLocalGuestSession()
+            return true
+        }
         return mutex.withLock {
             _status.update { it.copy(running = true, lastError = null) }
             try {

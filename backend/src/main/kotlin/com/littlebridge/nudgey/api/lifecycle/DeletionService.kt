@@ -1,6 +1,7 @@
 package com.littlebridge.nudgey.api.lifecycle
 
 import com.littlebridge.nudgey.api.account.AccountRepository
+import com.littlebridge.nudgey.api.account.DeletionJobRow
 import com.littlebridge.nudgey.api.account.DeletionStatusResponse
 import com.littlebridge.nudgey.api.auth.AuthPrincipal
 import com.littlebridge.nudgey.api.auth.AuthService
@@ -16,7 +17,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
 import java.util.UUID
+
+/**
+ * A durable deletion job plus the one-time capability token the client uses to
+ * poll its status after the Firebase account (and therefore the bearer token)
+ * has been deleted.
+ */
+data class StartedDeletion(
+    val jobId: UUID,
+    val statusToken: String,
+)
 
 class DeletionService(
     private val database: Database,
@@ -26,6 +41,7 @@ class DeletionService(
     private val storage: SupabaseStorage? = null,
 ) {
     private val log = LoggerFactory.getLogger(DeletionService::class.java)
+    private val secureRandom = SecureRandom()
 
     fun resumePending() {
         if (!database.operational) return
@@ -46,8 +62,10 @@ class DeletionService(
         }
     }
 
-    fun request(principal: AuthPrincipal, idToken: String?): UUID {
+    fun request(principal: AuthPrincipal, idToken: String?): StartedDeletion {
         database.requireOperational()
+        val statusToken = newStatusToken()
+        val statusTokenHash = hashStatusToken(statusToken)
         val (jobId, deleteFirebase, created) = database.transaction { connection ->
             val existing = repository.deletionJobByUid(connection, principal.uid)
             if (existing != null) {
@@ -64,8 +82,14 @@ class DeletionService(
                         "Account deletion pending",
                         "Account deletion requires operator attention.",
                     )
-                    "pending" -> return@transaction Triple(existing.id, true, false)
-                    else -> return@transaction Triple(existing.id, false, false)
+                    "pending" -> {
+                        repository.updateDeletionStatusTokenHash(connection, existing.id, statusTokenHash)
+                        return@transaction Triple(existing.id, true, false)
+                    }
+                    else -> {
+                        repository.updateDeletionStatusTokenHash(connection, existing.id, statusTokenHash)
+                        return@transaction Triple(existing.id, false, false)
+                    }
                 }
             }
             val user = repository.findByFirebaseUid(connection, principal.uid)
@@ -75,7 +99,7 @@ class DeletionService(
                     "Account deleted",
                     "This account has already been deleted.",
                 )
-            Triple(repository.insertDeletionJob(connection, user.id, principal.uid), true, true)
+            Triple(repository.insertDeletionJob(connection, user.id, principal.uid, statusTokenHash), true, true)
         }
 
         if (deleteFirebase) {
@@ -98,21 +122,34 @@ class DeletionService(
             update(jobId, "deleting_firebase")
         }
         scope.launch(Dispatchers.IO) { processDbPurge(jobId) }
-        return jobId
+        return StartedDeletion(jobId, statusToken)
     }
 
     fun status(principal: AuthPrincipal, jobId: UUID): DeletionStatusResponse {
-        database.requireOperational()
-        val job = database.withConnection { connection -> repository.deletionJobById(connection, jobId) }
-            ?: notFound("Deletion job not found")
+        val job = deletionJob(jobId)
         if (job.firebaseUid != principal.uid) notFound("Deletion job not found")
-        return DeletionStatusResponse(
+        return statusResponse(job)
+    }
+
+    fun status(jobId: UUID, statusToken: String): DeletionStatusResponse {
+        val job = deletionJob(jobId)
+        if (!matchesStatusToken(statusToken, job.statusTokenHash)) notFound("Deletion job not found")
+        return statusResponse(job)
+    }
+
+    private fun deletionJob(jobId: UUID): DeletionJobRow {
+        database.requireOperational()
+        return database.withConnection { connection -> repository.deletionJobById(connection, jobId) }
+            ?: notFound("Deletion job not found")
+    }
+
+    private fun statusResponse(job: DeletionJobRow): DeletionStatusResponse =
+        DeletionStatusResponse(
             status = job.status,
             requestedAtEpochMillis = job.createdAt.toEpochMilli(),
             completedAtEpochMillis = job.terminalAt?.toEpochMilli(),
             error = job.error,
         )
-    }
 
     private fun processDbPurge(jobId: UUID) {
         try {
@@ -178,6 +215,24 @@ class DeletionService(
                 "UPDATE account_deletion_jobs SET status = ? WHERE id = ?",
             ).bind(status, jobId).update()
         }
+    }
+
+    private fun newStatusToken(): String {
+        val bytes = ByteArray(32)
+        secureRandom.nextBytes(bytes)
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    }
+
+    private fun hashStatusToken(token: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(token.toByteArray(StandardCharsets.UTF_8))
+            .joinToString(separator = "") { byte -> (byte.toInt() and 0xFF).toString(16).padStart(2, '0') }
+
+    private fun matchesStatusToken(rawToken: String, expectedHash: String?): Boolean {
+        if (expectedHash.isNullOrBlank()) return false
+        val actual = hashStatusToken(rawToken).toByteArray(StandardCharsets.UTF_8)
+        val expected = expectedHash.toByteArray(StandardCharsets.UTF_8)
+        return MessageDigest.isEqual(actual, expected)
     }
 
     private companion object {

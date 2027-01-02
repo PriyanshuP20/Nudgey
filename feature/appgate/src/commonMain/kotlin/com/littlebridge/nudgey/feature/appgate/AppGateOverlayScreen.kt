@@ -11,19 +11,24 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.MaterialTheme
@@ -142,7 +147,7 @@ fun AppGateOverlayScreen(
     } else {
         stringResource(if (inhaling) Res.string.app_gate_breath_in else Res.string.app_gate_breath_out)
     }
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(
@@ -154,32 +159,27 @@ fun AppGateOverlayScreen(
                     ),
                 ),
             )
-            .statusBarsPadding()
-            .padding(NudgeySpacing.XLarge)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .testTag("app_gate_overlay"),
+        contentAlignment = Alignment.Center,
     ) {
-        if (kind != AppGateOverlayKind.HARD_GATE) {
-            Box(modifier = Modifier.align(Alignment.TopEnd)) {
-                NudgeyIconButton(
-                    icon = Icons.Outlined.Close,
-                    contentDescription = stringResource(Res.string.app_gate_dismiss),
-                    onClick = onDismiss,
-                    tint = palette.textMid,
-                )
-            }
-        }
+        val verticalInset = NudgeySpacing.XLarge
+        val cardMaxHeight = (maxHeight - verticalInset * 2).coerceAtLeast(0.dp)
+        val cardShape = RoundedCornerShape(NudgeyRadius.XXLarge)
         Column(
             modifier = Modifier
-                .align(Alignment.Center)
+                .testTag("app_gate_card")
+                .padding(horizontal = NudgeySpacing.XLarge, vertical = verticalInset)
                 .widthIn(max = 460.dp)
                 .fillMaxWidth()
+                .heightIn(max = cardMaxHeight)
                 .graphicsLayer {
                     scaleX = entrance
                     scaleY = entrance
                     alpha = entrance
                 }
                 .nudgeyStaticGlass(
-                    shape = RoundedCornerShape(NudgeyRadius.XXLarge),
+                    shape = cardShape,
                     tintTop = palette.glassTintTop.copy(alpha = 0.86f),
                     tintBottom = palette.glassTintBottom.copy(alpha = 0.92f),
                     borderBrush = Brush.verticalGradient(
@@ -188,6 +188,7 @@ fun AppGateOverlayScreen(
                     shadowRadius = 24.dp,
                     sheenAlpha = palette.glassSheen.alpha,
                 )
+                .verticalScroll(rememberScrollState())
                 .padding(NudgeySpacing.XXLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -328,6 +329,20 @@ fun AppGateOverlayScreen(
                         color = palette.textMid,
                     )
                 }
+            }
+        }
+        if (kind != AppGateOverlayKind.HARD_GATE) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(NudgeySpacing.XLarge),
+            ) {
+                NudgeyIconButton(
+                    icon = Icons.Outlined.Close,
+                    contentDescription = stringResource(Res.string.app_gate_dismiss),
+                    onClick = onDismiss,
+                    tint = palette.textMid,
+                )
             }
         }
     }

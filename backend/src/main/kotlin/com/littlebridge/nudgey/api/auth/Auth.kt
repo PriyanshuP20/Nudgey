@@ -13,6 +13,7 @@ import com.littlebridge.nudgey.api.http.apiJson
 import com.littlebridge.nudgey.api.http.serviceUnavailable
 import com.littlebridge.nudgey.api.http.unauthorized
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import org.slf4j.LoggerFactory
 import java.io.ByteArrayInputStream
@@ -25,6 +26,7 @@ import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.Base64
 import java.util.Date
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -52,13 +54,24 @@ class AuthService(config: AppConfig) {
 
     val configured: Boolean get() = verifier != null
 
-    fun verify(token: String, checkRevoked: Boolean = false): AuthPrincipal =
-        verifier?.verify(token, checkRevoked) ?: serviceUnavailable("Authentication is not configured")
+    fun verify(token: String, checkRevoked: Boolean = false): AuthPrincipal {
+        val principal = verifier?.verify(token, checkRevoked)
+            ?: serviceUnavailable("Authentication is not configured")
+        if (principal.isAnonymous) {
+            throw ApiException(
+                HttpStatusCode.Forbidden,
+                "E-GUEST-LOCAL-ONLY",
+                "Guest mode is local-only",
+                "Create an account to use cloud features.",
+            )
+        }
+        return principal
+    }
 
     fun deleteAccount(uid: String, idToken: String?) {
         when (val active = verifier) {
             is FirebaseTokenVerifier -> active.delete(uid, idToken)
-            is DevTokenVerifier -> Unit
+            is DevTokenVerifier -> active.delete(uid)
             null -> serviceUnavailable("Authentication is not configured")
         }
     }
@@ -269,6 +282,13 @@ class FirebaseRestClient(private val apiKey: String) {
 }
 
 class DevTokenVerifier : TokenVerifier {
+    private val deletedUids = ConcurrentHashMap.newKeySet<String>()
+
+    /** Mirrors Firebase: a deleted account's token can no longer authenticate. */
+    fun delete(uid: String) {
+        deletedUids.add(uid)
+    }
+
     override fun verify(token: String, checkRevoked: Boolean): AuthPrincipal {
         if (!token.startsWith("dev:")) {
             unauthorized("E-INVALID-TOKEN", "Dev tokens must start with dev:")
@@ -279,6 +299,9 @@ class DevTokenVerifier : TokenVerifier {
         val parts = value.split(':', limit = 2)
         val uid = parts.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
             ?: unauthorized("E-INVALID-TOKEN", "Dev token must include a uid")
+        if (uid in deletedUids) {
+            unauthorized("E-INVALID-TOKEN", "The bearer token is invalid or expired")
+        }
         val email = parts.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
         return AuthPrincipal(
             uid = uid,

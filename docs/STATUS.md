@@ -15,7 +15,7 @@ documents are kept in the external docs archive; do not use them for release dec
 | Android app | ✅ Play release `1.0.0` (`versionCode 3`); `development` now carries `1.2.0` (`versionCode 1002000`) with the weekly-goal, living-Progress and notification-center work merged; verified on the Samsung SM-X115 (Android 16 / API 36) |
 | Core daily loop | ✅ Home, Focus, Activities, Missions, Progress, Profile, Notifications, Settings |
 | Themes | ✅ System, Forest, **Emberlands (Fire)**, Ocean, Light, Dark; default **Forest** |
-| Auth | ✅ `nudgey.authMode=provider` with Firebase; guest mode available |
+| Auth | ✅ `nudgey.authMode=provider` with Firebase; local-only guest mode (no cloud identity) |
 | Backend | ✅ Live at `https://nudgey.onrender.com`; schema **v13**; config revision **11**; runtime DB role DML-only (no `CREATE`, no `nudgey_migrator` membership) |
 | Server-driven content | ✅ Activities, missions, quotes, reminder templates, config, feature flags, update policy, maintenance |
 | Account sync | ✅ Verified for authenticated users (`test@nudgey.app`: 48 sessions in the cloud); guest mode remains local-only |
@@ -148,7 +148,7 @@ Appearance. The Android app exposes five identities plus System.
 - Profile: stats, achievements, focus history, goals, Focus Tree
 - Notifications: permission handling, local history, filters, grouping, actions, empty/error states, Ocean styling
 - Settings: focus preferences, appearance, language, notification settings, DND, data export, local deletion
-- Auth: Firebase email/password and Google sign-in, guest flows, session persistence, token refresh
+- Auth: Firebase email/password and Google sign-in, local-only guest flow (no sync), session persistence, token refresh
 - Remote feature flags and typed parameters with cache and safe defaults
 - Force/soft update gates, maintenance mode, and Play in-app updates with store fallback
 - Server-driven activities, missions, quotes, reminder templates, update policy, and content config
@@ -201,7 +201,8 @@ Full API status and route inventory: [`api/CURRENT_API_STATUS.md`](api/CURRENT_A
 
 **Operational caveats:** server FCM delivery depends on the Render service account; Supabase Storage
 is optional and falls back to Postgres for export artifacts. App sync is event-driven and manual
-(no 15-minute background polling).
+(no 15-minute background polling); cold-start restores only flush when the persisted outbox has
+pending work, and the pending count is loaded on startup so retry surfaces stay accurate.
 
 ## Verification snapshot
 

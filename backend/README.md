@@ -43,7 +43,9 @@ Production auth accepts Firebase ID tokens. With a service account, the
 Admin SDK verifies and manages accounts. Without one, the server verifies
 signatures/claims with Google’s public keys and uses the Identity Toolkit REST
 API (with `FIREBASE_WEB_API_KEY`) for revocation checks and self-service
-account deletion. Dev auth tokens use `Authorization: Bearer dev:<uid>` only
+account deletion. Anonymous Firebase tokens are rejected with
+`403 E-GUEST-LOCAL-ONLY`: Nudgey guest mode is local-only and never sends data
+to the cloud. Dev auth tokens use `Authorization: Bearer dev:<uid>` only
 when `AUTH_DEV_MODE=true`; that flag must remain false in production.
 
 ## Deployment
@@ -66,6 +68,12 @@ when `AUTH_DEV_MODE=true`; that flag must remain false in production.
 | Lifecycle | `POST /v1/me/export`, `GET /v1/me/export/{jobId}`, `GET /v1/me/export/{jobId}/download`, `DELETE /v1/me`, `GET /v1/me/deletion/{jobId}` |
 | Notifications (G3) | `PATCH /v1/devices/{clientId}`, `GET /v1/notifications`, `POST /v1/notifications/{id}/read`, `POST /v1/notifications/test` |
 | Internal jobs | `POST /internal/jobs/run` (token-guarded; not public OpenAPI) |
+
+`DELETE /v1/me` returns `{jobId, statusToken}`. Because the Firebase account
+(and its bearer token) is deleted during the request, poll
+`GET /v1/me/deletion/{jobId}` with `X-Deletion-Token: <statusToken>` instead of
+the user's bearer token. The bearer fallback on the status route only works
+while the identity is still valid (for example a pending retry).
 
 The current API status is `docs/api/CURRENT_API_STATUS.md`. Remote config is a
 single JSON blob in `content_payloads` (`kind = 'config'`) served by

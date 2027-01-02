@@ -213,13 +213,17 @@ class NudgeyApi(
             throw e.toApiException()
         }
 
-    suspend fun deletionStatus(jobId: String): DeletionStatusDto =
-        data { client.get("$root/me/deletion/$jobId") }
+    suspend fun deletionStatus(jobId: String, statusToken: String? = null): DeletionStatusDto =
+        data {
+            client.get("$root/me/deletion/$jobId") {
+                statusToken?.takeIf { it.isNotBlank() }?.let { header("X-Deletion-Token", it) }
+            }
+        }
 
     suspend fun deleteAccount(
         reason: String? = null,
         idempotencyKey: String = randomUuid(),
-    ): ExportDto =
+    ): DeletionStartedDto =
         data {
             client.delete("$root/me") {
                 header("Idempotency-Key", idempotencyKey)

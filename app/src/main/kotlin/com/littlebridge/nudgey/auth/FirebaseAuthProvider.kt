@@ -51,11 +51,6 @@ class FirebaseAuthProvider : AuthProvider {
         requireUser(auth.currentUser).toSession(forceRefresh = displayName.isNotBlank())
     }
 
-    override suspend fun signInAnonymously(): AuthSession? = mapped {
-        auth.currentUser?.let { return@mapped it.toSession() }
-        auth.signInAnonymously().await().user?.toSession()
-    }
-
     /**
      * Google and email/password accounts are separate Firebase identities by
      * default. When the Google email already belongs to a password account,

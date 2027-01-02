@@ -186,6 +186,7 @@ data class DeletionJobRow(
     val userId: UUID?,
     val firebaseUid: String,
     val status: String,
+    val statusTokenHash: String?,
     val createdAt: Instant,
     val terminalAt: Instant?,
     val error: String?,

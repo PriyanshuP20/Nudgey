@@ -295,7 +295,7 @@ class AccountRepository {
     fun deletionJobByUid(connection: Connection, firebaseUid: String): DeletionJobRow? =
         connection.prepareStatement(
             """
-            SELECT id, user_id, firebase_uid, status, created_at, terminal_at, error
+            SELECT id, user_id, firebase_uid, status, status_token_hash, created_at, terminal_at, error
             FROM account_deletion_jobs WHERE firebase_uid = ?
             """.trimIndent(),
         ).bind(firebaseUid).queryOne(::mapDeletion)
@@ -303,20 +303,30 @@ class AccountRepository {
     fun deletionJobById(connection: Connection, id: UUID): DeletionJobRow? =
         connection.prepareStatement(
             """
-            SELECT id, user_id, firebase_uid, status, created_at, terminal_at, error
+            SELECT id, user_id, firebase_uid, status, status_token_hash, created_at, terminal_at, error
             FROM account_deletion_jobs WHERE id = ?
             """.trimIndent(),
         ).bind(id).queryOne(::mapDeletion)
+
+    fun updateDeletionStatusTokenHash(connection: Connection, id: UUID, statusTokenHash: String) {
+        connection.prepareStatement(
+            "UPDATE account_deletion_jobs SET status_token_hash = ? WHERE id = ?",
+        ).bind(statusTokenHash, id).update()
+    }
 
     fun insertDeletionJob(
         connection: Connection,
         userId: UUID,
         firebaseUid: String,
+        statusTokenHash: String,
     ): UUID {
         val id = UUID.randomUUID()
         connection.prepareStatement(
-            "INSERT INTO account_deletion_jobs (id, user_id, firebase_uid, status) VALUES (?, ?, ?, 'pending')",
-        ).bind(id, userId, firebaseUid).update()
+            """
+            INSERT INTO account_deletion_jobs (id, user_id, firebase_uid, status, status_token_hash)
+            VALUES (?, ?, ?, 'pending', ?)
+            """.trimIndent(),
+        ).bind(id, userId, firebaseUid, statusTokenHash).update()
         connection.prepareStatement(
             "UPDATE app_users SET deletion_requested_at = now(), updated_at = now() WHERE id = ?",
         ).bind(userId).update()
@@ -363,6 +373,7 @@ class AccountRepository {
         userId = rs.getObject("user_id", UUID::class.java),
         firebaseUid = rs.getString("firebase_uid"),
         status = rs.getString("status"),
+        statusTokenHash = rs.getString("status_token_hash"),
         createdAt = rs.instant("created_at"),
         terminalAt = rs.instantOrNull("terminal_at"),
         error = rs.getString("error"),

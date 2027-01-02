@@ -18,4 +18,10 @@ interface TokenProvider {
 
     /** Invoked when authentication is irrecoverably lost (e.g. refresh failed). */
     suspend fun onAuthenticationLost()
+
+    /**
+     * True when the active identity is a local-only guest. Guest work stays on
+     * the device and must never be sent to cloud sync.
+     */
+    fun isGuestSession(): Boolean = false
 }

@@ -124,6 +124,7 @@ import com.littlebridge.nudgey.core.common.ConnectivityMonitor
 import com.littlebridge.nudgey.core.data.account.AccountLifecycleManager
 import com.littlebridge.nudgey.core.data.account.ExportManager
 import com.littlebridge.nudgey.core.data.sync.SyncCoordinator
+import com.littlebridge.nudgey.core.data.sync.SyncStore
 import com.littlebridge.nudgey.sync.shouldRequestSyncOnAuthChange
 import com.littlebridge.nudgey.core.designsystem.LocalHapticsEnabled
 import com.littlebridge.nudgey.core.designsystem.LocalNudgeyPosture
@@ -235,6 +236,7 @@ fun NudgeyApp(
     val analytics = koinInject<AnalyticsService>()
     val crashReporter = koinInject<CrashReporter>()
     val syncCoordinator = koinInject<SyncCoordinator>()
+    val syncStore = koinInject<SyncStore>()
     val motionPreferences = koinInject<MotionPreferences>()
     val hapticsEnabled by motionPreferences.hapticsEnabled.collectAsStateWithLifecycle()
     val posture = rememberNudgeyPosture()
@@ -330,13 +332,27 @@ fun NudgeyApp(
     LaunchedEffect(authState) {
         val previous = previousAuthState
         previousAuthState = authState
-        val userId = (authState as? AuthState.Authenticated)?.session?.user?.id
+        val authenticated = authState as? AuthState.Authenticated
+        val guestSession = authenticated?.session?.user?.isGuest == true
+        val userId = authenticated?.session?.user?.id
         analytics.setUserId(userId)
         crashReporter.setUserId(userId)
-        // Only a real sign-in/account-switch (including guest upgrade) flushes
-        // the outbox; cold-start restores stay quiet so a sleeping free backend
-        // cannot burn a timeout.
-        if (shouldRequestSyncOnAuthChange(previous, authState)) {
+        val restoredPending = if (
+            authenticated != null &&
+            !guestSession &&
+            (previous == null || previous is AuthState.Unknown)
+        ) {
+            syncStore.pendingCount()
+        } else {
+            0
+        }
+        if (guestSession) {
+            // Guest mode is local-only: no sync request and no sync banner.
+            syncCoordinator.onLocalGuestSession()
+        } else if (shouldRequestSyncOnAuthChange(previous, authState, restoredPending)) {
+            // Real sign-in/account-switch transitions flush unconditionally. A
+            // cold-start restore only syncs when persisted outbox work exists,
+            // so an empty outbox never wakes the backend.
             syncCoordinator.requestSync()
         }
     }

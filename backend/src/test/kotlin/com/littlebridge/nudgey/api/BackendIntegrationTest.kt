@@ -353,12 +353,12 @@ class BackendIntegrationTest {
         val principal = AuthPrincipal("delete-user", "delete@example.com", true, null, false)
         services.account.resolveActiveUser(principal)
 
-        val jobId = services.deletion.request(principal, null)
-        var status = services.deletion.status(principal, jobId)
+        val started = services.deletion.request(principal, null)
+        var status = services.deletion.status(started.jobId, started.statusToken)
         var attempts = 0
         while (status.status != "done" && status.status != "failed" && attempts < 100) {
             Thread.sleep(50)
-            status = services.deletion.status(principal, jobId)
+            status = services.deletion.status(started.jobId, started.statusToken)
             attempts++
         }
 
@@ -984,9 +984,23 @@ class BackendIntegrationTest {
         }
         assertEquals(HttpStatusCode.Accepted, deletion.status)
         val deletionJobId = bodyField(deletion.bodyAsText(), "jobId")
+        val deletionStatusToken = bodyField(deletion.bodyAsText(), "statusToken")
+        assertTrue(deletionStatusToken.length >= 32, "Deletion status token is too short")
+        // Deleting the Firebase identity invalidates the bearer token, so the
+        // user's token cannot authenticate status polling anymore.
+        val staleBearerPoll = client.get("/v1/me/deletion/$deletionJobId") {
+            header("Authorization", auth)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, staleBearerPoll.status)
+        val wrongStatusToken = client.get("/v1/me/deletion/$deletionJobId") {
+            header("X-Deletion-Token", "not-the-status-token")
+        }
+        assertEquals(HttpStatusCode.NotFound, wrongStatusToken.status)
         var deletionDone = false
         repeat(100) {
-            val status = client.get("/v1/me/deletion/$deletionJobId") { header("Authorization", auth) }
+            val status = client.get("/v1/me/deletion/$deletionJobId") {
+                header("X-Deletion-Token", deletionStatusToken)
+            }
             assertEquals(HttpStatusCode.OK, status.status)
             if (status.bodyAsText().contains("\"status\":\"done\"")) {
                 deletionDone = true
@@ -997,7 +1011,17 @@ class BackendIntegrationTest {
         assertTrue(deletionDone, "Deletion did not finish")
 
         val afterDelete = client.get("/v1/me") { header("Authorization", auth) }
-        assertEquals(HttpStatusCode.Gone, afterDelete.status)
+        assertEquals(HttpStatusCode.Unauthorized, afterDelete.status)
+    }
+
+    @Test
+    fun `anonymous guest tokens are rejected by cloud routes`() = testApplication {
+        application { module(config) }
+        val response = client.get("/v1/me") {
+            header("Authorization", "Bearer dev:anon:guest-local")
+        }
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+        assertContains(response.bodyAsText(), "E-GUEST-LOCAL-ONLY")
     }
 
     private fun bodyField(body: String, field: String): String =

@@ -5,7 +5,7 @@
 **Environment:** `production`
 **API version:** `v1`
 **Database schema:** Flyway **V13**
-**Authentication:** Firebase ID token in `Authorization: Bearer <idToken>`
+**Authentication:** Firebase ID token in `Authorization: Bearer <idToken>` (anonymous Firebase tokens return `403 E-GUEST-LOCAL-ONLY`; guest mode is local-only)
 
 Companion files:
 
@@ -67,8 +67,8 @@ routes count per user id.
 | `POST` | `/v1/me/export` | Bearer | ✅ Implemented; durable export job |
 | `GET` | `/v1/me/export/{jobId}` | Bearer | ✅ Implemented; poll status |
 | `GET` | `/v1/me/export/{jobId}/download` | Bearer | ✅ Implemented; JSON download |
-| `DELETE` | `/v1/me` | Bearer | ✅ Implemented; durable account deletion |
-| `GET` | `/v1/me/deletion/{jobId}` | Bearer | ✅ Implemented; deletion status |
+| `DELETE` | `/v1/me` | Bearer | ✅ Implemented; durable account deletion returns `jobId` + `statusToken` |
+| `GET` | `/v1/me/deletion/{jobId}` | `X-Deletion-Token` (Bearer fallback) | ✅ Implemented; deletion status after identity deletion |
 | `POST` | `/internal/jobs/run` | Internal token | ⚠️ Restricted; 401 without `INTERNAL_JOBS_TOKEN` |
 
 ## Content snapshot

@@ -151,8 +151,9 @@ and the active/paused surfaces are tied to the optional ongoing notification.
 ## Privacy and accessibility
 
 - **Local-first by default.** Core focus sessions and progress are stored on the device. An account is
-  optional; guest mode remains available without sign-in, while the current build uses Firebase
-  provider auth for optional sync and account features.
+  optional; guest mode is local-only and creates no cloud identity, while the current build uses
+  Firebase provider auth only when you create or sign in to an account for optional sync and account
+  features.
 - **No social pressure.** There are no public leaderboards, social feeds, or shame-based streak
   penalties.
 - **Measured, not exaggerated.** Focus time comes from completed sessions; Nudgey does not claim
@@ -179,7 +180,7 @@ Implemented today:
 - Permission-aware in-app notifications with history, filters, grouping, actions, read/delete/clear,
   and four permission/feed states
 - Settings, Focus Mode preferences, seven themes, and three languages
-- Firebase auth (email/password and Google), guest mode, optional account sync
+- Firebase auth (email/password and Google), local-only guest mode, optional account sync
 - Server-driven activities, missions, quotes, reminder templates, update policy, and feature flags
 - Local JSON export and confirmed local-data deletion; OS backup is disabled for the focus database
 
