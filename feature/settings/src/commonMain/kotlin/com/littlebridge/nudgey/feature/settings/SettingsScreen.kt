@@ -510,14 +510,16 @@ private fun SettingsContent(
         val wide = LocalWideContent.current
         Column(modifier = Modifier.padding(horizontal = NudgeySpacing.XLarge)) {
             Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
-            SettingsTuneTrack(
-                tune = tune,
-                onLimits = onAppLimitsClick,
-                onNotifications = { dialog = SettingsDialog.Notifications },
-                onDnd = { dialog = SettingsDialog.Dnd },
-                onGoal = { dialog = SettingsDialog.Goal },
-            )
-            Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            if (!tune.isComplete) {
+                SettingsTuneTrack(
+                    tune = tune,
+                    onLimits = onAppLimitsClick,
+                    onNotifications = { dialog = SettingsDialog.Notifications },
+                    onDnd = { dialog = SettingsDialog.Dnd },
+                    onGoal = { dialog = SettingsDialog.Goal },
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.XLarge))
+            }
             SettingsSearchField(
                 query = query,
                 onQueryChange = { query = it },
@@ -1828,8 +1830,8 @@ internal fun themeWashDurationMs(reduceMotion: Boolean, lowRam: Boolean): Int =
 
 /**
  * Homeland pager order: the living worlds lead (Forest, Ocean, Emberlands),
- * then every remaining theme in its established picker order. No duplicates;
- * each [ThemeId] appears exactly once.
+ * then the neutral themes (Light, Dark) in their established picker order.
+ * No duplicates; each page appears exactly once.
  */
 internal fun homelandPages(): List<ThemeId> {
     val livingWorlds = listOf(ThemeId.FOREST, ThemeId.OCEAN, ThemeId.FIRE)
@@ -1841,9 +1843,7 @@ private fun themeChoiceFor(page: ThemeId): ThemeChoice = when (page) {
     ThemeId.FOREST -> ThemeChoice.FOREST
     ThemeId.FIRE -> ThemeChoice.FIRE
     ThemeId.OCEAN -> ThemeChoice.OCEAN
-    ThemeId.OCEAN_LIGHT -> ThemeChoice.OCEAN_LIGHT
     ThemeId.LIGHT -> ThemeChoice.LIGHT
-    ThemeId.DARK -> ThemeChoice.DARK
     ThemeId.DARK_PLAIN -> ThemeChoice.DARK_PLAIN
 }
 
@@ -2130,9 +2130,7 @@ private fun themeChoiceLabel(choice: ThemeChoice): String = when (choice) {
     ThemeChoice.FOREST -> stringResource(Res.string.theme_forest)
     ThemeChoice.FIRE -> stringResource(Res.string.theme_fire)
     ThemeChoice.OCEAN -> stringResource(Res.string.theme_ocean)
-    ThemeChoice.OCEAN_LIGHT -> stringResource(Res.string.theme_ocean_light)
     ThemeChoice.LIGHT -> stringResource(Res.string.theme_light)
-    ThemeChoice.DARK -> stringResource(Res.string.theme_dark)
     ThemeChoice.DARK_PLAIN -> stringResource(Res.string.theme_dark_plain)
 }
 

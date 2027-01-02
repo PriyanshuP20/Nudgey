@@ -31,12 +31,12 @@ import com.littlebridge.nudgey.core.network.api.nudgey.SyncOperationDto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -74,33 +74,68 @@ class SyncCoordinator(
 ) : SyncScheduler {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private val mutex = Mutex()
-    private val started = MutableStateFlow(false)
+    private val syncRequests = Channel<Unit>(Channel.CONFLATED)
     private val _status = MutableStateFlow(SyncStatus())
     val status: StateFlow<SyncStatus> = _status.asStateFlow()
 
-    fun start() {
-        // Every auth change should flush the new user's outbox immediately;
-        // only the periodic loop itself needs to be single-instance.
-        requestSync()
-        if (!started.compareAndSet(false, true)) return
+    init {
+        // Seed the visible pending count from persisted outbox work so the
+        // retry banner is accurate before the first sync completes on a cold
+        // start. Guard against overwriting a newer sync result if one races in.
         scope.launch {
-            while (isActive) {
-                delay(15 * 60 * 1000L)
+            val pending = runCatching { store.pendingCount() }.getOrDefault(0)
+            _status.update { current ->
+                if (
+                    !current.running &&
+                    current.pendingOperations == 0 &&
+                    current.lastError == null &&
+                    current.lastSuccessEpochMillis == null
+                ) {
+                    current.copy(pendingOperations = pending)
+                } else {
+                    current
+                }
+            }
+        }
+        // Event-driven only: coalesce bursts from write hooks and flush after a
+        // short idle window. There is no background polling loop or periodic
+        // WorkManager job, so a sleeping backend cannot burn radio/battery.
+        scope.launch {
+            for (ignored in syncRequests) {
+                delay(SYNC_DEBOUNCE_MILLIS)
+                while (syncRequests.tryReceive().isSuccess) {
+                    // Collapse requests that arrived during the debounce window.
+                }
                 syncNow()
             }
         }
     }
 
     override fun requestSync() {
-        scope.launch { syncNow() }
+        if (tokenProvider.isGuestSession()) {
+            // Guest mode is local-only: leave queued work on device for a
+            // future account upgrade and clear any stale sync error.
+            _status.update { it.copy(running = false, lastError = null) }
+            return
+        }
+        syncRequests.trySend(Unit)
+    }
+
+    fun onLocalGuestSession() {
+        _status.update { it.copy(running = false, lastError = null) }
     }
 
     fun close() {
+        syncRequests.close()
         scope.cancel()
     }
 
     suspend fun syncNow(): Boolean {
         if (!featureFlags.isEnabled(Feature.BACKEND) || !featureFlags.isEnabled(Feature.SYNC)) return true
+        if (tokenProvider.isGuestSession()) {
+            onLocalGuestSession()
+            return true
+        }
         return mutex.withLock {
             _status.update { it.copy(running = true, lastError = null) }
             try {
@@ -469,6 +504,7 @@ class SyncCoordinator(
         this[key]?.jsonPrimitive?.longOrNull
 
     private companion object {
-        val PUSH_TOPICS = listOf("announcements", "reminders", "missions", "config")
+        const val SYNC_DEBOUNCE_MILLIS = 1_500L
+        val PUSH_TOPICS = listOf("announcements", "reminders", "missions")
     }
 }

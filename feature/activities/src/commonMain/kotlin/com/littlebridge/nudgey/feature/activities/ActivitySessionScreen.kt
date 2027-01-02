@@ -60,11 +60,11 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 @Composable
 fun ActivitySessionScreen(
@@ -101,7 +101,7 @@ fun ActivitySessionScreen(
         val activity = state.activity
         if (activity != null) {
             Image(
-                painter = themePainter(ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT, ActivitiesRes.drawable.activity_sapling_bright),
+                painter = themePainter(ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT, SharedForestArt.read),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

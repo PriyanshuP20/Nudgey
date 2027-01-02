@@ -61,6 +61,39 @@ class SettingsTuneTest {
         assertEquals(3, tune.tunedCount)
     }
 
+    @Test fun `complete only when every capability is tuned`() {
+        assertTrue(
+            settingsTuneFor(
+                limitsAvailable = true,
+                limitsConfigured = true,
+                notificationGranted = true,
+                dndGranted = true,
+                hasGoal = true,
+            ).isComplete,
+        )
+        assertFalse(
+            settingsTuneFor(
+                limitsAvailable = true,
+                limitsConfigured = true,
+                notificationGranted = true,
+                dndGranted = false,
+                hasGoal = true,
+            ).isComplete,
+        )
+    }
+
+    @Test fun `complete with three tuned when the feature is off`() {
+        assertTrue(
+            settingsTuneFor(
+                limitsAvailable = false,
+                limitsConfigured = false,
+                notificationGranted = true,
+                dndGranted = true,
+                hasGoal = true,
+            ).isComplete,
+        )
+    }
+
     @Test fun `configured limits never count while the feature is off`() {
         val tune = settingsTuneFor(
             limitsAvailable = false,

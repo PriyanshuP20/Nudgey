@@ -148,7 +148,7 @@ class DefaultFeatureFlagsTest {
 
     @Test
     fun typedValuesUseDefaultsAndRemoteValues() = runTest {
-        assertEquals(25, flags.value(FeatureParams.FOCUS_DEFAULT_MINUTES))
+        assertEquals(15, flags.value(FeatureParams.FOCUS_DEFAULT_MINUTES))
 
         provider.setPayload(
             payload(
@@ -177,7 +177,7 @@ class DefaultFeatureFlagsTest {
         val result = flags.refresh()
 
         assertIs<ConfigRefreshResult.Invalid>(result)
-        assertEquals(25, flags.value(FeatureParams.FOCUS_DEFAULT_MINUTES))
+        assertEquals(15, flags.value(FeatureParams.FOCUS_DEFAULT_MINUTES))
     }
 
     @Test

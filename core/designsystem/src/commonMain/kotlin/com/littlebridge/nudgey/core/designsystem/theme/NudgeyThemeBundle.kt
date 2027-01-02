@@ -47,30 +47,12 @@ object NudgeyThemeBundles {
         copy = OCEAN_COPY,
     )
 
-    /** Ocean Light: the bright half of the Ocean identity. */
-    val OCEAN_LIGHT = NudgeyThemeBundle(
-        id = ThemeId.OCEAN_LIGHT,
-        isDark = false,
-        material = OceanLightColorScheme,
-        palette = OCEAN_LIGHT_PALETTE,
-        copy = OCEAN_COPY,
-    )
-
     /** Plain neutral light: no forest or ocean identity. */
     val LIGHT = NudgeyThemeBundle(
         id = ThemeId.LIGHT,
         isDark = false,
         material = NeutralLightColorScheme,
         palette = LIGHT_PALETTE,
-        copy = NEUTRAL_COPY,
-    )
-
-    /** Charcoal with a lime accent; the older dark identity. */
-    val DARK = NudgeyThemeBundle(
-        id = ThemeId.DARK,
-        isDark = true,
-        material = NeutralDarkColorScheme,
-        palette = DARK_PALETTE,
         copy = NEUTRAL_COPY,
     )
 
@@ -87,9 +69,7 @@ object NudgeyThemeBundles {
         ThemeId.FOREST -> FOREST
         ThemeId.FIRE -> FIRE
         ThemeId.OCEAN -> OCEAN
-        ThemeId.OCEAN_LIGHT -> OCEAN_LIGHT
         ThemeId.LIGHT -> LIGHT
-        ThemeId.DARK -> DARK
         ThemeId.DARK_PLAIN -> DARK_PLAIN
     }
 }

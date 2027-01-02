@@ -83,14 +83,13 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
-import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import com.littlebridge.nudgey.feature.progress.resources.Res as ProgressRes
-import com.littlebridge.nudgey.feature.progress.resources.progress_sapling
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 @Composable
 internal fun ProgressStreakCalendarCard(
@@ -226,7 +225,7 @@ internal fun ProgressStreakCalendarCard(
                             ),
                     ) {
                         Image(
-                            painter = themePainter(ThemeAssetSlot.PROGRESS_SAPLING, ProgressRes.drawable.progress_sapling),
+                            painter = themePainter(ThemeAssetSlot.PROGRESS_SAPLING, SharedForestArt.sapling),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxWidth().height(120.dp),
@@ -269,8 +268,8 @@ internal fun ProgressStreakCalendarCard(
  * or long-pressing a stone lifts it and opens its day summary below
  * ([summaries], built by the ViewModel from loaded sessions/reflections).
  * Every stone always carries a content description. In Calm mode no numeric
- * streak or session count is shown — only gentle day words, mood and the
- * day's reflection text when present. Month navigation and swipe behaviour
+ * streak or session count is shown — only gentle day words and the day's
+ * reflection text when present. Month navigation and swipe behaviour
  * match the calendar card this replaces.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -646,22 +645,6 @@ private fun StoneSummaryCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = semantic.text,
                 )
-                val mood = summary?.mood
-                if (mood != null) {
-                    val moodLabel = stringResource(
-                        when (mood) {
-                            DailyMood.LOW -> Res.string.home_mood_low
-                            DailyMood.STEADY -> Res.string.home_mood_steady
-                            DailyMood.HIGH -> Res.string.home_mood_high
-                        },
-                    )
-                    Text(
-                        text = moodLabel,
-                        modifier = Modifier.padding(top = 3.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = semantic.textMuted,
-                    )
-                }
                 if (isMilestone) {
                     Row(
                         modifier = Modifier.padding(top = 3.dp),

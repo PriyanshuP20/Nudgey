@@ -1,10 +1,10 @@
 # Nudgey — Current Status
 
-Last updated: **2026-12-07**
+Last updated: **2027-01-01**
 Scope: Android app, shared KMP modules, backend, marketing website, and Play release.
 
 This is the single current status page. Completed task records, old audits, and superseded planning
-documents live under [`archive/`](archive/README.md); do not use them for release decisions.
+documents are kept in the external docs archive; do not use them for release decisions.
 
 ---
 
@@ -14,17 +14,16 @@ documents live under [`archive/`](archive/README.md); do not use them for releas
 |---|---|
 | Android app | ✅ Play release `1.0.0` (`versionCode 3`); `development` now carries `1.2.0` (`versionCode 1002000`) with the weekly-goal, living-Progress and notification-center work merged; verified on the Samsung SM-X115 (Android 16 / API 36) |
 | Core daily loop | ✅ Home, Focus, Activities, Missions, Progress, Profile, Notifications, Settings |
-| Themes | ✅ System, Forest, **Emberlands (Fire)**, Ocean, Ocean Light, Simple Light, Charcoal, Plain Dark; default **Forest** |
-| Auth | ✅ `nudgey.authMode=provider` with Firebase; guest mode available |
-| Backend | ✅ Live at `https://nudgey.onrender.com`; deployed from `788a4bb`; schema **v6** |
+| Themes | ✅ System, Forest, **Emberlands (Fire)**, Ocean, Light, Dark; default **Forest** |
+| Auth | ✅ `nudgey.authMode=provider` with Firebase; local-only guest mode (no cloud identity) |
+| Backend | ✅ Live at `https://nudgey.onrender.com`; schema **v13**; config revision **11**; runtime DB role DML-only (no `CREATE`, no `nudgey_migrator` membership) |
 | Server-driven content | ✅ Activities, missions, quotes, reminder templates, config, feature flags, update policy, maintenance |
-| Admin dashboard | ✅ Live at `https://nudgey-littlebridge.web.app/admin/`; Firebase auth, config publish/rollback, drafts, registry, roles, audit |
 | Account sync | ✅ Verified for authenticated users (`test@nudgey.app`: 48 sessions in the cloud); guest mode remains local-only |
 | Device identity | ✅ Stable Android ID (`UUIDv5`) replaces the per-install random client id; one FCM token maps to one installation |
 | iOS | ⚠️ Shared targets exist; no runnable iOS app shell or notification bridge |
 | Release | ✅ `1.0.0` (`versionCode 3`) **live on Play**; Play App Signing confirmed; tag `v1.0.0` |
-| Website | ✅ Live at `https://nudgey-littlebridge.web.app`; Ocean default, all themes, admin dashboard, CSP allows Firebase Auth/API |
-| Product/UX audit | ⚠️ 2026-11-29 audit: the goal promise and 3/week frame are now delivered and the flag-off Today route is removed; App Limits remains beta. See [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md) |
+| Website | ✅ Live at `https://nudgey-littlebridge.web.app`; Ocean default, all themes |
+| Product/UX audit | ⚠️ 2026-11-29 audit: the goal promise and 3/week frame are now delivered and the flag-off Today route is removed; App Limits remains beta. |
 
 ---
 
@@ -90,15 +89,14 @@ CI fixes:
   maximum in the Console before the next upload; see
   [`ANDROID_DISTRIBUTION.md`](ANDROID_DISTRIBUTION.md).
 - **Shipped on this branch:** the Home weekly-goal frame, living ecosystem Progress, daily mission
-  trail, mindful notification center, Ocean/Ocean Light value-proposition art, Journal, focus
+  trail, mindful notification center, Ocean value-proposition art, Journal, focus
   sounds, streak milestones and App Limits v1.
 - **Live feature state:** `feature.app_gate=true`; the flag-off `feature.today` route and enum were
   removed, and the goal plan now lives on Home. App Limits remains beta; see the app-limits README
   before promoting hard gates.
 - **Verification:** the merged host/unit/lint gate, CI scripts, localization and color checks are
   green. The full connected suite is not green on every device yet; targeted Home, mission and
-  notification tests are documented in the sections above. See
-  [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md).
+  notification tests are documented in the sections above.
 
 ---
 
@@ -126,21 +124,22 @@ CI fixes:
 
 | Theme | Notes |
 |---|---|
-| **System** | Light OS → Simple Light, dark OS → Plain Dark, matching `ThemeChoice.resolve` |
-| **Forest** | Default; shipped Nudgey identity, now with the provided launcher artwork |
-| **Ocean** | Deep-water identity with rays-and-reef backdrop, coral sapling art, Tide Garden copy, Tidal-pause copy, aqua/coral gradients, Ocean system notifications |
-| **Ocean Light** (`OCEAN_LIGHT`) | Bright aqua surfaces with the Ocean palette, artwork, and Tide Garden copy |
-| **Simple Light** (`LIGHT`) | Plain neutral surfaces, charcoal accent, grayscale line art |
-| **Charcoal** (`DARK`) | Charcoal surfaces, older lime accent, forest artwork |
-| **Plain Dark** (`DARK_PLAIN`) | Charcoal surfaces, light-gray accent, grayscale line art |
+| **System** | Light OS → Light, dark OS → Dark, matching `ThemeChoice.resolve` |
+| **Forest** (`FOREST`) | Default; shipped Nudgey identity, now with the provided launcher artwork |
+| **Emberlands (Fire)** (`FIRE`) | Dark volcanic world with fire spirits, a phoenix growth companion, Ember Path copy and Ember Garden |
+| **Ocean** (`OCEAN`) | Deep-water identity with rays-and-reef backdrop, coral sapling art, Tide Garden copy, Tidal-pause copy, aqua/coral gradients, Ocean system notifications |
+| **Light** (`LIGHT`) | Plain neutral surfaces, charcoal accent, grayscale line art |
+| **Dark** (`DARK_PLAIN`) | Charcoal surfaces, light-gray accent, grayscale line art |
 
-The theme picker is in Settings → Personalization → Appearance. The Android app exposes seven themes.
+Retired identities Ocean Light (`OCEAN_LIGHT`) and Charcoal (`DARK`) are removed; stored
+selections fold into Ocean and Dark. The theme picker is in Settings → Personalization →
+Appearance. The Android app exposes five identities plus System.
 
 ---
 
 ## Implemented
 
-- Three-page value-proposition carousel and first-run flow (Ocean and Ocean Light use Ocean artwork; Forest and other themes keep the shipped pages)
+- Three-page value-proposition carousel and first-run flow (Ocean uses Ocean artwork; Forest and other themes keep the shipped pages)
 - Home with live focus stats, streak, Start Focus, and activity discovery
 - Focus sessions: start, pause/resume, end confirmation, completion summary, breaks, DND/ongoing notification controls
 - Mindful activities: landing, search/filter/sort, favorites, details, timed sessions, completion
@@ -149,11 +148,11 @@ The theme picker is in Settings → Personalization → Appearance. The Android 
 - Profile: stats, achievements, focus history, goals, Focus Tree
 - Notifications: permission handling, local history, filters, grouping, actions, empty/error states, Ocean styling
 - Settings: focus preferences, appearance, language, notification settings, DND, data export, local deletion
-- Auth: Firebase email/password and Google sign-in, guest flows, session persistence, token refresh
+- Auth: Firebase email/password and Google sign-in, local-only guest flow (no sync), session persistence, token refresh
 - Remote feature flags and typed parameters with cache and safe defaults
 - Force/soft update gates, maintenance mode, and Play in-app updates with store fallback
 - Server-driven activities, missions, quotes, reminder templates, update policy, and content config
-- Admin dashboard: overview, editors, preview/publish, drafts, history/rollback, registry, roles, audit
+- Remote config is one JSON blob served by `GET /v1/content/config` (no admin CMS/dashboard)
 - Local-first storage with SQLDelight; optional account sync for authenticated users
 - Stable device identity and FCM token rebinding; duplicate production device rows pruned
 - English, Hindi, and Spanish localization
@@ -163,11 +162,11 @@ The theme picker is in Settings → Personalization → Appearance. The Android 
 | Item | Current state |
 |---|---|
 | iOS app shell | Shared targets exist; `IosNotificationService` is a no-op and no runnable iOS target is committed |
-| Server-side FCM push | Requires `FIREBASE_SERVICE_ACCOUNT_JSON`; `POST /v1/notifications/test` is dev-only. In-app/local notifications and config pings work |
+| Server-side FCM push | Requires `FIREBASE_SERVICE_ACCOUNT_JSON`; `POST /v1/notifications/test` is dev-only. In-app/local notifications work |
 | Demo auth provider | `StubAuthProvider` is in-memory and only used when `authMode=open`; current build uses Firebase provider auth |
 | Analytics/crash no-ops | Only used when `telemetry=none`; current build uses Firebase telemetry |
 | Feature-flag no-op provider | Seam only; the app uses `ApiFeatureFlagProvider` backed by `/v1/content/config` |
-| Onboarding goal selection / Today | Goal step implemented and themed; Today code implemented behind `Feature.TODAY`, which is **off** in the live config (rev 9); the goal is not editable and Home does not use the goal plan |
+| Onboarding goal selection | Goal step implemented and themed; Home uses the onboarding goal for focus minutes, and the goal is not editable |
 | Activity metrics in focus progress | Activities keep their own streak; not merged into focus stats (FEAT-03 deferred) |
 | App Limits / Usage Access | v1 implemented, feature-flag **on** in production (`feature.app_gate=true`); beta — lifecycle, permission, overlay and accessibility risks in the 2026-11-29 audit |
 | App interruption experiments | On hold; no AccessibilityService, no hard blocking outside the app-limits gate |
@@ -179,26 +178,31 @@ The theme picker is in Settings → Personalization → Appearance. The Android 
 ## Backend
 
 **Live:** `https://nudgey.onrender.com`
-**Deployed commit:** `788a4bb` · **API:** v1 · **Environment:** production · **Database:** PostgreSQL via Supabase · **Schema:** V6
+**API:** v1 · **Environment:** production · **Database:** PostgreSQL via Supabase · **Schema:** V13
 
-Verified on 2026-11-21 and rechecked 2026-11-29:
+Verified on 2027-01-01:
 
-- `GET /v1/healthz` → 200, `dbState: ok`
-- `GET /v1/readyz` → 200, `database: ok`, `auth: ok`
-- `GET /v1/content/config` → revision **9** (29 Nov; revision 5 on 21 Nov), **16** feature flags,
-  ETag/304. The 29 Nov check confirms `feature.app_gate=true`; `feature.today` is absent.
-- Activities: 10 items, revision 1
-- Missions: revision 1
-- Quotes: 5 items
-- Admin API: `/v1/admin/me`, config, drafts, preview, history, audit, revisions, registry, roles, publish, rollback
+- `GET /v1/healthz` → 200, `dbState: ok`; `GET /v1/readyz` → 200, `database: ok`, `auth: ok`
+- `GET /v1/content/config` → revision **11**, **15** feature flags matching `Feature.entries`,
+  ETag/304. Android update policy is coherent: latest **1.4.0** / code **1002002**, soft prompt
+  **1.4.0** / **1002002**, min supported **1.2.0** / **1002000**.
+- Admin config CMS removed: `/v1/admin/*` routes deleted, `admin_roles`, `audit_log`,
+  `config_versions`, `config_drafts`, and `flag_registry` tables dropped (V12).
+- DB role hardening: `nudgey_api` has DML-only grants on runtime user tables, no `CREATE` on
+  `public`, no membership in `nudgey_migrator`, and read-only access to content, announcements,
+  mission definitions and flyway history. Default privileges no longer auto-grant DML on future
+  tables; `nudgey_migrator` keeps migration privileges.
+- Activities: 10 items, revision 1; missions revision 2; quotes 5 items
 - Protected routes return 401 without a Firebase ID token; `dev:` tokens are rejected in production
-- Backend integration suite: **30/30 tests passed** against embedded PostgreSQL
+- Backend integration suite: **49 tests, 0 failures**; **66.5%** instruction coverage with a **65%**
+  JaCoCo floor (`./gradlew check` enforces it)
 
 Full API status and route inventory: [`api/CURRENT_API_STATUS.md`](api/CURRENT_API_STATUS.md).
 
-**Operational caveats:** production config is now at revision **9** (29 Nov; not the untouched
-revision from the E2E); server FCM delivery depends on the Render service account; Supabase Storage
-is optional and falls back to Postgres for export artifacts.
+**Operational caveats:** server FCM delivery depends on the Render service account; Supabase Storage
+is optional and falls back to Postgres for export artifacts. App sync is event-driven and manual
+(no 15-minute background polling); cold-start restores only flush when the persisted outbox has
+pending work, and the pending count is loaded on startup so retry surfaces stay accurate.
 
 ## Verification snapshot
 
@@ -206,12 +210,12 @@ is optional and falls back to Postgres for export artifacts.
 |---|---|
 | Android host tests (`testAndroidHostTest`) | **178 tests, 0 failures** (21 Nov 2026) |
 | App unit tests (`:app:testDebugUnitTest`) | **19 tests, 0 failures** (21 Nov 2026) |
-| Backend tests (embedded PostgreSQL) | **30 tests, 0 failures** (21 Nov 2026) |
+| Backend tests (embedded PostgreSQL) | **49 tests, 0 failures**; 66.5% instruction coverage, 65% floor (1 Jan 2027) |
 | Android instrumentation | Baseline: 45 tests on SM-X115 (18 Nov). The 21 Nov full re-run was blocked by the tablet sleeping on the lock screen (36 Compose tests reported `No compose hierarchies found`, 5 opt-in skipped, 11 passed); the targeted icon/device suites pass. 29 Nov targeted onboarding: `CriticalFlowTest` 7 + `OceanOnboardingTest` 4 = **11/11**; `OceanOnboardingTest` alone **4/4** |
 | Android unit tests | 29 Nov: `:app:testDebugUnitTest` passed; domain+focus host audit **49/49** |
 | Release build | Signed APK + AAB, `versionCode 3`; APK smoke-tested on SM-X115. Development APK `1.1.0` (code 5) installed for this audit |
 | Android lint | Last full run: 8 pre-existing errors in untouched `themes.xml`/`strings.xml` (29 Nov); no findings in the Ocean onboarding files |
-| Docs | This page updated 29 Nov 2026; product/UX audit at [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md) |
+| Docs | This page updated 2027-01-01; historical audits live in the external docs archive |
 
 ## Next priorities
 

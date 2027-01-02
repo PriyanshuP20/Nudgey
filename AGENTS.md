@@ -19,5 +19,14 @@ authoritative review standard for this repository.
 - The global `engineering-orchestrator` and its specialist subagents are available for
   implementation work.
 - Use the repository's existing status documents as sources of truth:
-  `docs/STATUS.md`, `PRODUCTION_READINESS_AUDIT.md`, `TEST_COVERAGE_REPORT.md`,
-  `RELEASE_READINESS_REPORT.md`, and `docs/features/`.
+  `docs/STATUS.md` and `docs/features/`.
+
+## Definition of done
+
+Every change follows [`CONTRIBUTING.md`](CONTRIBUTING.md). In particular:
+
+- **No dead strings** — remove strings when their UI is removed; keep en/es/hi parity.
+- **No duplicate assets** — reuse `core/designsystem` artwork (`ThemeAssetSlot` /
+  `SharedForestArt`) instead of copying images into feature modules.
+- **No new 2000-line files** — split new screens/components; existing long files
+  may only shrink, never grow.

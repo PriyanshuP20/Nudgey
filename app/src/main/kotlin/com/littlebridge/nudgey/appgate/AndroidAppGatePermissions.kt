@@ -6,10 +6,12 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Process
 import android.provider.Settings
+import com.littlebridge.nudgey.core.notification.NotificationPermissionController
 import com.littlebridge.nudgey.feature.appgate.AppGatePermissions
 
 class AndroidAppGatePermissions(
     context: Context,
+    private val notificationPermissionController: NotificationPermissionController,
 ) : AppGatePermissions {
 
     private val appContext = context.applicationContext
@@ -34,6 +36,12 @@ class AndroidAppGatePermissions(
             }.getOrNull()
         }
         return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    override fun notificationsGranted(): Boolean = notificationPermissionController.isGranted()
+
+    override fun requestNotifications() {
+        runCatching { notificationPermissionController.requestPermission() }
     }
 
     override fun openUsageAccessSettings() {

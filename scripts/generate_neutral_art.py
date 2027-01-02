@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the neutral Simple Light and Plain Dark theme artwork.
+"""Generate the neutral Light and Dark theme artwork.
 
 Everything is drawn from grayscale geometry: rings, line glyphs, and soft
 paper-like gradients. No forest or ocean motifs. Run from the repository root:
@@ -396,7 +396,7 @@ def main(mode: str) -> None:
 
     hero_lines("focus_settings_hero_leaves", (800, 600), "timer")
 
-    label = "Plain Dark" if mode == "plain" else "Simple Light"
+    label = "Dark" if mode == "plain" else "Light"
     print(f"generated {label} artwork in", OUT)
 
 

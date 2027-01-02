@@ -105,8 +105,11 @@ internal fun ForestHomeGrove(
                 sin((phase * 6.28f) + index) * size.height * 0.014f
             val center = Offset(x, y)
             val haloRadius = (6 + (index % 3) * 3).dp.toPx() * 2.6f
+            // Whole twinkle cycles per loop keep the glow continuous at the
+            // 24 s restart (no derivative flip or brightness jump).
+            val twinkleCycles = 2 + (index % 2)
             val twinkle = 0.5f + 0.5f * sin(
-                (if (reduceMotion) 0.9f else animatedPhase) * 6.28f * 2.5f + index * 1.9f,
+                (if (reduceMotion) 0.9f else animatedPhase) * 6.28f * twinkleCycles + index * 1.9f,
             )
             val shade = (twinkle * (FireflyTwinkleSteps - 1))
                 .toInt()

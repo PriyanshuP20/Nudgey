@@ -125,13 +125,13 @@ import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.settings.resources.Res as SettingsRes
 import com.littlebridge.nudgey.feature.settings.resources.profile_avatar
-import com.littlebridge.nudgey.feature.settings.resources.settings_forest_bg
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.cos
 import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 
 @Composable
@@ -246,7 +246,7 @@ internal fun SettingsBackdrop(modifier: Modifier = Modifier) {
         when (
             val backdrop = themedBackdrop(
                 BackdropSlot.SETTINGS,
-                painterResource(SettingsRes.drawable.settings_forest_bg),
+                painterResource(SharedForestArt.backdrop),
             )
         ) {
             is ThemedBackdrop.Artwork -> {
@@ -1030,7 +1030,7 @@ internal fun NudgeySettingsDialog(
             when (
                 val art = themedBackdrop(
                     BackdropSlot.SETTINGS,
-                    painterResource(SettingsRes.drawable.settings_forest_bg),
+                    painterResource(SharedForestArt.backdrop),
                 )
             ) {
                 is ThemedBackdrop.Artwork -> {

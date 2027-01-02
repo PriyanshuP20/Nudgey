@@ -3,23 +3,23 @@ package com.littlebridge.nudgey.api
 import com.littlebridge.nudgey.api.account.AccountService
 import com.littlebridge.nudgey.api.account.DevicePatchRequest
 import com.littlebridge.nudgey.api.account.DeviceRegistrationRequest
-import com.littlebridge.nudgey.api.admin.ClientPolicyDecision
-import com.littlebridge.nudgey.api.admin.PreviewConfigRequest
-import com.littlebridge.nudgey.api.admin.PublishConfigRequest
-import com.littlebridge.nudgey.api.admin.RollbackConfigRequest
-import com.littlebridge.nudgey.api.admin.SaveConfigDraftRequest
-import com.littlebridge.nudgey.api.admin.UpsertRegistryEntryRequest
+import com.littlebridge.nudgey.api.config.ClientPolicyDecision
 import com.littlebridge.nudgey.api.idempotency.IdempotencyResult
 import com.littlebridge.nudgey.api.missions.MissionRepository
+import com.littlebridge.nudgey.api.notifications.NotificationRepository
 import com.littlebridge.nudgey.api.auth.AuthPrincipal
 import com.littlebridge.nudgey.api.config.AppConfig
 import com.littlebridge.nudgey.api.db.bind
+import com.littlebridge.nudgey.api.db.queryList
 import com.littlebridge.nudgey.api.db.queryOne
+import com.littlebridge.nudgey.api.db.update
 import com.littlebridge.nudgey.api.http.ApiException
 import com.littlebridge.nudgey.api.http.apiJson
 import com.littlebridge.nudgey.api.sync.SyncOperation
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -28,19 +28,28 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import com.zaxxer.hikari.HikariConfig
+import com.zaxxer.hikari.HikariDataSource
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import kotlinx.coroutines.delay
+import org.flywaydb.core.Flyway
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.util.Base64
 import java.util.UUID
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -249,6 +258,15 @@ class BackendIntegrationTest {
         assertEquals("claimed", manualClaim.status)
         assertEquals(0, manualClaim.xpDelta)
         assertEquals(50, services.mission.balance(user.id).xpBalance)
+
+        val manualReplay = services.mission.claim(user.id, "short_break", now, "UTC")
+        assertEquals("already_claimed", manualReplay.status)
+        assertEquals(0, manualReplay.xpDelta)
+        assertEquals(50, services.mission.balance(user.id).xpBalance)
+
+        val unknown = services.mission.claim(user.id, "does_not_exist", now, "UTC")
+        assertEquals("rejected", unknown.status)
+        assertEquals("E-MISSION-NOT-ELIGIBLE", unknown.reason)
     }
 
     @Test
@@ -335,12 +353,12 @@ class BackendIntegrationTest {
         val principal = AuthPrincipal("delete-user", "delete@example.com", true, null, false)
         services.account.resolveActiveUser(principal)
 
-        val jobId = services.deletion.request(principal, null)
-        var status = services.deletion.status(principal, jobId)
+        val started = services.deletion.request(principal, null)
+        var status = services.deletion.status(started.jobId, started.statusToken)
         var attempts = 0
         while (status.status != "done" && status.status != "failed" && attempts < 100) {
             Thread.sleep(50)
-            status = services.deletion.status(principal, jobId)
+            status = services.deletion.status(started.jobId, started.statusToken)
             attempts++
         }
 
@@ -558,73 +576,6 @@ class BackendIntegrationTest {
     }
 
     @Test
-    fun `admin config publishes atomically and rolls back`() {
-        val current = services.adminConfig.current()
-        val published = services.adminConfig.publish(
-            actorUid = "admin-test",
-            request = PublishConfigRequest(
-                expectedRevision = current.revision,
-                notes = "integration publish",
-                payload = current.payload,
-            ),
-        )
-
-        assertEquals(current.revision + 1, published.revision)
-        assertEquals("admin-test", published.authorUid)
-        assertTrue(services.adminConfig.history().items.any {
-            it.revision == published.revision && it.state == "published"
-        })
-        assertTrue(services.adminConfig.audit().items.any {
-            it.action == "config.publish" && it.actorUid == "admin-test"
-        })
-
-        val rollback = services.adminConfig.rollback(
-            actorUid = "admin-test",
-            request = RollbackConfigRequest(
-                expectedRevision = published.revision,
-                targetRevision = current.revision,
-                notes = "integration rollback",
-            ),
-        )
-
-        assertEquals(published.revision + 1, rollback.revision)
-        assertEquals(current.payload, rollback.payload)
-        assertTrue(services.adminConfig.audit().items.any {
-            it.action == "config.rollback" && it.actorUid == "admin-test"
-        })
-    }
-
-    @Test
-    fun `admin config rejects stale revision and invalid values`() {
-        val current = services.adminConfig.current()
-        val stale = assertFailsWith<ApiException> {
-            services.adminConfig.publish(
-                actorUid = "admin-test",
-                request = PublishConfigRequest(
-                    expectedRevision = current.revision - 1,
-                    payload = current.payload,
-                ),
-            )
-        }
-        assertEquals(HttpStatusCode.Conflict, stale.status)
-
-        val invalid = assertFailsWith<ApiException> {
-            services.adminConfig.publish(
-                actorUid = "admin-test",
-                request = PublishConfigRequest(
-                    expectedRevision = current.revision,
-                    payload = buildJsonObject {
-                        put("values", buildJsonObject {
-                            put("config.unknown", JsonPrimitive(1))
-                        })
-                    },
-                ),
-            )
-        }
-        assertEquals(HttpStatusCode.BadRequest, invalid.status)
-    }
-
-    @Test
     fun `content etag matches weak proxy headers`() {
         assertTrue(services.content.etagMatches("W/\"config-2\"", "\"config-2\""))
         assertTrue(services.content.etagMatches("\"config-2\", \"other\"", "\"config-2\""))
@@ -646,267 +597,110 @@ class BackendIntegrationTest {
 
     @Test
     fun `client policy blocks force updates and maintenance`() {
-        val base = services.adminConfig.current()
+        val base = currentConfigPayload()
         try {
-            val forcePayload = JsonObject(
-                base.payload + mapOf(
+            updateConfigPayload { payload ->
+                JsonObject(
+                    payload + mapOf(
+                        "policyEnforcement" to buildJsonObject { put("enabled", true) },
+                        "updatePolicy" to buildJsonObject {
+                            put("android", buildJsonObject {
+                                put("minSupportedVersionCode", 99)
+                                put("latestVersionCode", 100)
+                                put("forceUpdateEnabled", true)
+                                put("storeUrl", "https://play.google.com/store/apps/details?id=com.littlebridge.nudgey")
+                            })
+                        },
+                    ),
+                )
+            }
+            assertIs<ClientPolicyDecision.UpgradeRequired>(services.clientPolicy.evaluate(1))
+            assertNull(services.clientPolicy.evaluate(100))
+
+            updateConfigPayload { payload ->
+                JsonObject(
+                    payload + mapOf(
+                        "maintenance" to buildJsonObject {
+                            put("enabled", true)
+                            put("message", buildJsonObject { put("en", "Back soon") })
+                            put("retryAfterSeconds", 60)
+                        },
+                    ),
+                )
+            }
+            assertIs<ClientPolicyDecision.Maintenance>(services.clientPolicy.evaluate(100))
+
+            updateConfigPayload { payload ->
+                JsonObject(payload + mapOf("policyEnforcement" to buildJsonObject { put("enabled", false) }))
+            }
+            assertNull(services.clientPolicy.evaluate(1))
+        } finally {
+            runCatching { updateConfigPayload { base } }
+        }
+    }
+
+    @Test
+    fun `policy decisions produce serializable block responses`() {
+        val upgrade = ClientPolicyDecision.UpgradeRequired(
+            minSupportedVersionCode = 100,
+            latestVersionCode = 200,
+            storeUrl = "https://store.example/app",
+            fallbackUrl = "https://fallback.example/app",
+        ).toBlockResponse()
+        assertEquals("E-UNSUPPORTED-VERSION", upgrade.code)
+        assertEquals(100, upgrade.minSupportedVersionCode)
+        assertEquals(200, upgrade.latestVersionCode)
+        assertContains(
+            apiJson.encodeToString(com.littlebridge.nudgey.api.config.PolicyBlockResponse.serializer(), upgrade),
+            "https://store.example/app",
+        )
+
+        val maintenance = ClientPolicyDecision.Maintenance(
+            message = mapOf("en" to "Back soon", "es" to "Volvemos pronto"),
+            recoveryAtEpochMillis = 1_700_000_000_000L,
+            retryAfterSeconds = 30,
+        ).toBlockResponse()
+        assertEquals("E-MAINTENANCE", maintenance.code)
+        assertEquals(30, maintenance.retryAfterSeconds)
+        assertContains(
+            apiJson.encodeToString(com.littlebridge.nudgey.api.config.PolicyBlockResponse.serializer(), maintenance),
+            "Volvemos pronto",
+        )
+    }
+
+    @Test
+    fun `dev only routes expose diagnostics and test notification failure`() = testApplication {
+        application { module(config.copy(appEnv = "dev")) }
+        val auth = "Bearer dev:dev-routes-user:dev-routes@example.com"
+
+        val outbox = client.get("/v1/sync/outbox-status") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, outbox.status)
+        assertContains(outbox.bodyAsText(), "client-side")
+
+        val testNotification = client.post("/v1/notifications/test") {
+            header("Authorization", auth)
+        }
+        assertEquals(HttpStatusCode.ServiceUnavailable, testNotification.status)
+        assertContains(testNotification.bodyAsText(), "E-SERVER-UNAVAILABLE")
+    }
+
+    @Test
+    fun `server intercepts unsupported clients before routing`() = testApplication {
+        val base = currentConfigPayload()
+        updateConfigPayload { payload ->
+            JsonObject(
+                payload + mapOf(
                     "policyEnforcement" to buildJsonObject { put("enabled", true) },
                     "updatePolicy" to buildJsonObject {
                         put("android", buildJsonObject {
                             put("minSupportedVersionCode", 99)
                             put("latestVersionCode", 100)
                             put("forceUpdateEnabled", true)
-                            put("storeUrl", "https://play.google.com/store/apps/details?id=com.littlebridge.nudgey")
                         })
                     },
                 ),
             )
-            val forced = services.adminConfig.publish(
-                "admin-test",
-                PublishConfigRequest(base.revision, "force policy test", forcePayload),
-            )
-            assertIs<ClientPolicyDecision.UpgradeRequired>(services.clientPolicy.evaluate(1))
-            assertNull(services.clientPolicy.evaluate(100))
-
-            val maintenancePayload = JsonObject(
-                forcePayload + mapOf(
-                    "maintenance" to buildJsonObject {
-                        put("enabled", true)
-                        put("message", buildJsonObject { put("en", "Back soon") })
-                        put("retryAfterSeconds", 60)
-                    },
-                ),
-            )
-            services.adminConfig.publish(
-                "admin-test",
-                PublishConfigRequest(forced.revision, "maintenance policy test", maintenancePayload),
-            )
-            assertIs<ClientPolicyDecision.Maintenance>(services.clientPolicy.evaluate(100))
-        } finally {
-            runCatching {
-                services.adminConfig.publish(
-                    "admin-test",
-                    PublishConfigRequest(
-                        services.adminConfig.current().revision,
-                        "policy cleanup",
-                        base.payload,
-                    ),
-                )
-            }
         }
-    }
-
-    @Test
-    fun `admin registry and historical revision are readable`() {
-        val registry = services.adminConfig.registry()
-        assertTrue(registry.items.size >= 25)
-        assertTrue(registry.items.any { it.key == "feature.home" && it.kind == "flag" })
-        assertTrue(registry.items.any { it.key == "feature.app_gate" && it.kind == "flag" })
-        assertTrue(registry.items.any { it.key == "feature.app_gate.hard" && it.kind == "flag" })
-        assertTrue(registry.items.any {
-            it.key == "config.focus.defaultMinutes" && it.type == "INT"
-        })
-        assertTrue(services.adminRoles.roles().items.isEmpty())
-
-        val current = services.adminConfig.current()
-        val historical = services.adminConfig.revision(current.revision)
-        assertEquals(current.revision, historical.revision)
-        assertEquals(current.payload, historical.payload)
-    }
-
-    @Test
-    fun `admin roles grant revoke and tombstone claims`() {
-        val uid = "role-test-user"
-        val actor = "role-test-admin"
-        try {
-            assertFalse(services.adminRoles.resolveAdmin(uid, claimAdmin = false))
-            assertTrue(services.adminRoles.resolveAdmin(uid, claimAdmin = true))
-
-            val granted = services.adminRoles.grant(actor, uid)
-            assertEquals("admin", granted.role)
-            assertNull(granted.revokedAtEpochMillis)
-            assertTrue(services.adminRoles.resolveAdmin(uid, claimAdmin = false))
-            assertTrue(services.adminRoles.roles().items.any {
-                it.uid == uid && it.revokedAtEpochMillis == null
-            })
-
-            val revoked = services.adminRoles.revoke(actor, uid)
-            assertNotNull(revoked.revokedAtEpochMillis)
-            assertFalse(services.adminRoles.resolveAdmin(uid, claimAdmin = false))
-            assertFalse(services.adminRoles.resolveAdmin(uid, claimAdmin = true))
-
-            val regranted = services.adminRoles.grant(actor, uid)
-            assertNull(regranted.revokedAtEpochMillis)
-            assertTrue(services.adminRoles.resolveAdmin(uid, claimAdmin = false))
-
-            val actions = services.adminConfig.audit(limit = 500).items
-                .filter { it.entityId == uid }
-            assertTrue(actions.any { it.action == "admin.role.grant" && it.actorUid == actor })
-            assertTrue(actions.any { it.action == "admin.role.revoke" && it.actorUid == actor })
-        } finally {
-            services.database.withConnection { connection ->
-                connection.prepareStatement("DELETE FROM admin_roles WHERE uid = ?").apply {
-                    setString(1, uid)
-                }.executeUpdate()
-                connection.prepareStatement("DELETE FROM audit_log WHERE entity_id = ?").apply {
-                    setString(1, uid)
-                }.executeUpdate()
-            }
-        }
-    }
-
-    @Test
-    fun `admin role rejects invalid uid`() {
-        assertFailsWith<ApiException> {
-            services.adminRoles.grant("role-test-admin", "   ")
-        }
-    }
-
-    @Test
-    fun `admin registry upsert validates and audits`() {
-        val key = "test.registry.flag"
-        try {
-            val created = services.adminConfig.upsertRegistry(
-                "admin-test",
-                key,
-                UpsertRegistryEntryRequest(
-                    kind = "flag",
-                    type = "BOOL",
-                    description = "Test flag",
-                    owner = "tests",
-                ),
-            )
-            assertEquals("flag", created.kind)
-            assertEquals("BOOL", created.type)
-            assertTrue(services.adminConfig.registry().items.any {
-                it.key == key && it.constraints.isEmpty()
-            })
-
-            val updated = services.adminConfig.upsertRegistry(
-                "admin-test",
-                key,
-                UpsertRegistryEntryRequest(
-                    kind = "flag",
-                    type = "BOOL",
-                    description = "Updated flag",
-                    owner = "tests",
-                    constraints = buildJsonObject { put("note", "x") },
-                ),
-            )
-            assertEquals("Updated flag", updated.description)
-            assertEquals("x", updated.constraints["note"]?.jsonPrimitive?.content)
-
-            val conflict = assertFailsWith<ApiException> {
-                services.adminConfig.upsertRegistry(
-                    "admin-test",
-                    key,
-                    UpsertRegistryEntryRequest(kind = "value", type = "INT"),
-                )
-            }
-            assertEquals(HttpStatusCode.Conflict, conflict.status)
-
-            assertFailsWith<ApiException> {
-                services.adminConfig.upsertRegistry(
-                    "admin-test",
-                    "bad key!",
-                    UpsertRegistryEntryRequest(kind = "flag", type = "BOOL"),
-                )
-            }
-            assertFailsWith<ApiException> {
-                services.adminConfig.upsertRegistry(
-                    "admin-test",
-                    "test.registry.badtype",
-                    UpsertRegistryEntryRequest(kind = "flag", type = "BANANA"),
-                )
-            }
-            assertTrue(services.adminConfig.audit(limit = 500).items.any {
-                it.action == "registry.upsert" && it.entityId == key && it.actorUid == "admin-test"
-            })
-        } finally {
-            services.database.withConnection { connection ->
-                connection.prepareStatement("DELETE FROM flag_registry WHERE key = ?").apply {
-                    setString(1, key)
-                }.executeUpdate()
-                connection.prepareStatement("DELETE FROM audit_log WHERE entity_id = ?").apply {
-                    setString(1, key)
-                }.executeUpdate()
-            }
-        }
-    }
-
-    @Test
-    fun `admin config draft previews and is consumed by publish`() {
-        val current = services.adminConfig.current()
-        val payload = JsonObject(current.payload + ("draftProbe" to JsonPrimitive("yes")))
-        try {
-            services.adminConfig.discardDraft("admin-test")
-
-            val saved = services.adminConfig.saveDraft(
-                "admin-test",
-                SaveConfigDraftRequest(expectedRevision = current.revision, payload = payload),
-            )
-            assertEquals(current.revision, saved.baseRevision)
-            assertEquals("yes", saved.payload["draftProbe"]?.jsonPrimitive?.content)
-            assertTrue(services.adminConfig.audit(limit = 500).items.any {
-                it.action == "config.draft.save" && it.entityId == "prod"
-            })
-
-            val stale = assertFailsWith<ApiException> {
-                services.adminConfig.saveDraft(
-                    "admin-test",
-                    SaveConfigDraftRequest(current.revision + 7, payload),
-                )
-            }
-            assertEquals(HttpStatusCode.Conflict, stale.status)
-
-            val preview = services.adminConfig.preview(
-                PreviewConfigRequest(payload = payload, baseRevision = current.revision),
-            )
-            assertTrue(preview.valid)
-            assertEquals(current.revision + 1, preview.proposedRevision)
-            assertTrue(preview.diff.any { it.path == "draftProbe" && it.kind == "added" })
-
-            val invalid = services.adminConfig.preview(
-                PreviewConfigRequest(
-                    payload = JsonObject(current.payload + ("schemaVersion" to JsonPrimitive(99))),
-                ),
-            )
-            assertFalse(invalid.valid)
-            assertTrue(invalid.errors.isNotEmpty())
-
-            services.adminConfig.publish(
-                "admin-test",
-                PublishConfigRequest(current.revision, "draft consumption test", current.payload),
-            )
-            assertNull(services.adminConfig.draft().draft)
-        } finally {
-            services.adminConfig.discardDraft("admin-test")
-            services.database.withConnection { connection ->
-                connection.prepareStatement("DELETE FROM audit_log WHERE entity = 'config_draft'")
-                    .executeUpdate()
-            }
-        }
-    }
-
-    @Test
-    fun `server intercepts unsupported clients before routing`() = testApplication {
-        val base = services.adminConfig.current()
-        val forcePayload = JsonObject(
-            base.payload + mapOf(
-                "policyEnforcement" to buildJsonObject { put("enabled", true) },
-                "updatePolicy" to buildJsonObject {
-                    put("android", buildJsonObject {
-                        put("minSupportedVersionCode", 99)
-                        put("latestVersionCode", 100)
-                        put("forceUpdateEnabled", true)
-                    })
-                },
-            ),
-        )
-        services.adminConfig.publish(
-            "admin-test",
-            PublishConfigRequest(base.revision, "interceptor test", forcePayload),
-        )
         try {
             application { module(config) }
             val response = client.get("/v1/me") {
@@ -916,16 +710,468 @@ class BackendIntegrationTest {
             assertEquals(HttpStatusCode.UpgradeRequired, response.status)
             assertContains(response.bodyAsText(), "E-UNSUPPORTED-VERSION")
         } finally {
-            runCatching {
-                services.adminConfig.publish(
-                    "admin-test",
-                    PublishConfigRequest(
-                        services.adminConfig.current().revision,
-                        "interceptor cleanup",
-                        base.payload,
-                    ),
+            runCatching { updateConfigPayload { base } }
+        }
+    }
+
+    @Test
+    fun `config exposes app keys and coherent release versions`() {
+        val payload = currentConfigPayload()
+        val flags = payload["flags"]?.jsonObject ?: fail("Missing flags")
+        val expected = setOf(
+            "feature.app_gate",
+            "feature.app_gate.hard",
+            "feature.home",
+            "feature.focus",
+            "feature.settings",
+            "feature.missions",
+            "feature.progress",
+            "feature.activities",
+            "feature.notifications",
+            "feature.deeplinks",
+            "feature.telemetry",
+            "feature.backend",
+            "feature.sync",
+            "feature.themes",
+            "feature.content.remote",
+        )
+        assertEquals(expected, flags.keys)
+        assertTrue(flags.values.all { it.jsonPrimitive.booleanOrNull == true })
+        assertFalse(flags.containsKey("sync.enable"))
+        assertFalse(flags.containsKey("backend.enable"))
+        assertFalse(flags.containsKey("content.serverDriven"))
+
+        val android = payload["updatePolicy"]?.jsonObject
+            ?.get("android")?.jsonObject ?: fail("Missing android update policy")
+        assertEquals("1.4.0", android["latestVersion"]?.jsonPrimitive?.content)
+        assertEquals("1.4.0", android["latestVersionName"]?.jsonPrimitive?.content)
+        assertEquals(1002002, android["latestVersionCode"]?.jsonPrimitive?.int)
+        assertEquals("1.4.0", android["softPromptVersion"]?.jsonPrimitive?.content)
+        assertEquals(1002002, android["softPromptVersionCode"]?.jsonPrimitive?.int)
+        assertEquals("1.2.0", android["minSupportedVersion"]?.jsonPrimitive?.content)
+        assertEquals(1002000, android["minSupportedVersionCode"]?.jsonPrimitive?.int)
+        assertEquals("1.4.0", payload["latestAppVersion"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `admin config cms routes are retired`() = testApplication {
+        application { module(config) }
+        assertEquals(HttpStatusCode.NotFound, client.get("/v1/admin/me").status)
+        assertEquals(HttpStatusCode.NotFound, client.get("/v1/admin/config").status)
+        assertEquals(HttpStatusCode.NotFound, client.post("/v1/admin/config/publish").status)
+        val retiredTables = services.database.withConnection { connection ->
+            connection.prepareStatement(
+                """
+                SELECT tablename FROM pg_tables
+                WHERE schemaname = 'public'
+                  AND tablename IN ('admin_roles','config_versions','config_drafts','flag_registry','audit_log')
+                """.trimIndent(),
+            ).queryList { it.getString("tablename") }
+        }
+        assertTrue(retiredTables.isEmpty(), "CMS tables still present: $retiredTables")
+    }
+
+
+    @Test
+    fun `http lifecycle account content and sync routes are wired`() = testApplication {
+        application { module(config) }
+        val auth = "Bearer dev:http-lifecycle-user:lifecycle@example.com"
+
+        val me = client.get("/v1/me") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, me.status)
+        assertContains(me.bodyAsText(), "\"userId\"")
+
+        val prefs = client.get("/v1/me/preferences") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, prefs.status)
+        val prefEtag = prefs.headers[HttpHeaders.ETag] ?: fail("Missing preferences ETag")
+        val prefsNotModified = client.get("/v1/me/preferences") {
+            header("Authorization", auth)
+            header(HttpHeaders.IfNoneMatch, "W/$prefEtag")
+        }
+        assertEquals(HttpStatusCode.NotModified, prefsNotModified.status)
+
+        listOf(
+            "/v1/bootstrap",
+            "/v1/content/missions",
+            "/v1/content/quotes",
+            "/v1/content/reminder-templates",
+            "/v1/content/activities?category=MOVE&energy=LOW&durationBand=short",
+        ).forEach { path ->
+            val response = client.get(path)
+            assertEquals(HttpStatusCode.OK, response.status, path)
+        }
+
+        val configResponse = client.get("/v1/content/config")
+        assertEquals(HttpStatusCode.OK, configResponse.status)
+        val configBody = configResponse.bodyAsText()
+        assertContains(configBody, "feature.app_gate.hard")
+        assertContains(configBody, "1002002")
+
+        val clientId = UUID.randomUUID().toString()
+        val device = client.post("/v1/devices") {
+            header("Authorization", auth)
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"clientId":"$clientId","platform":"android","appVersion":"1.4.0","locale":"en-US","timezone":"UTC","deviceModel":"LM-F100"}""",
+            )
+        }
+        assertEquals(HttpStatusCode.OK, device.status)
+
+        val patched = client.patch("/v1/devices/$clientId") {
+            header("Authorization", auth)
+            contentType(ContentType.Application.Json)
+            setBody("""{"fcmToken":"token-http","topics":["announcements"]}""")
+        }
+        assertEquals(HttpStatusCode.OK, patched.status)
+        assertContains(patched.bodyAsText(), clientId)
+
+        val missingDevice = client.patch("/v1/devices/${UUID.randomUUID()}") {
+            header("Authorization", auth)
+            contentType(ContentType.Application.Json)
+            setBody("""{"fcmToken":"token-http"}""")
+        }
+        assertEquals(HttpStatusCode.NotFound, missingDevice.status)
+
+        val feedbackKey = UUID.randomUUID().toString()
+        val feedbackBody = """{"message":"Loving the app","category":"IDEA","consentDiagnostics":true}"""
+        val feedback = client.post("/v1/feedback") {
+            header("Authorization", auth)
+            header("Idempotency-Key", feedbackKey)
+            contentType(ContentType.Application.Json)
+            setBody(feedbackBody)
+        }
+        assertEquals(HttpStatusCode.Accepted, feedback.status)
+        assertContains(feedback.bodyAsText(), "\"feedbackId\"")
+        val feedbackReplay = client.post("/v1/feedback") {
+            header("Authorization", auth)
+            header("Idempotency-Key", feedbackKey)
+            contentType(ContentType.Application.Json)
+            setBody(feedbackBody)
+        }
+        assertEquals(HttpStatusCode.Accepted, feedbackReplay.status)
+        assertContains(feedbackReplay.bodyAsText(), "\"feedbackId\"")
+
+        val now = System.currentTimeMillis()
+        val focusSessionId = UUID.randomUUID().toString()
+        val activitySessionId = UUID.randomUUID().toString()
+        val pushBody = """
+            {"operations":[
+              {"operationId":"${UUID.randomUUID()}","type":"FOCUS_SESSION_COMPLETED","schemaVersion":1,"occurredAtEpochMillis":$now,"payload":{"sessionId":"$focusSessionId","startedAtEpochMillis":${now - 600_000},"completedAtEpochMillis":$now,"timezone":"UTC","durationSeconds":600}},
+              {"operationId":"${UUID.randomUUID()}","type":"ACTIVITY_SESSION_COMPLETED","schemaVersion":1,"occurredAtEpochMillis":$now,"payload":{"sessionId":"$activitySessionId","activityId":"go-for-a-walk","startedAtEpochMillis":${now - 300_000},"completedAtEpochMillis":$now,"timezone":"UTC","durationSeconds":300}},
+              {"operationId":"${UUID.randomUUID()}","type":"PREFERENCES_UPDATED","schemaVersion":1,"occurredAtEpochMillis":$now,"payload":{"preferences":{"defaultDurationMinutes":35,"focusSound":"OCEAN","dailyGoalSessions":2},"baseRowVersion":1}},
+              {"operationId":"${UUID.randomUUID()}","type":"PROFILE_UPDATED","schemaVersion":1,"occurredAtEpochMillis":$now,"payload":{"displayName":"Lifecycle Tester"}},
+              {"operationId":"${UUID.randomUUID()}","type":"MISSION_CLAIM","schemaVersion":1,"occurredAtEpochMillis":$now,"payload":{"missionId":"focus_25","timezone":"UTC"}},
+              {"operationId":"${UUID.randomUUID()}","type":"UNKNOWN_OP","schemaVersion":1,"occurredAtEpochMillis":$now,"payload":{}}
+            ]}
+        """.trimIndent()
+        val push = client.post("/v1/sync/push") {
+            header("Authorization", auth)
+            contentType(ContentType.Application.Json)
+            setBody(pushBody)
+        }
+        assertEquals(HttpStatusCode.OK, push.status)
+        val pushText = push.bodyAsText()
+        assertContains(pushText, "\"applied\"")
+        assertContains(pushText, "\"rejected\"")
+
+        val invalidPush = client.post("/v1/sync/push") {
+            header("Authorization", auth)
+            contentType(ContentType.Application.Json)
+            setBody("{not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, invalidPush.status)
+
+        val tooManyOps = (1..101).joinToString(",") {
+            """{"operationId":"${UUID.randomUUID()}","type":"UNKNOWN_OP","occurredAtEpochMillis":$now,"payload":{}}"""
+        }
+        val oversizedPush = client.post("/v1/sync/push") {
+            header("Authorization", auth)
+            contentType(ContentType.Application.Json)
+            setBody("""{"operations":[$tooManyOps]}""")
+        }
+        assertEquals(HttpStatusCode.PayloadTooLarge, oversizedPush.status)
+
+        val outbox = client.get("/v1/sync/outbox-status") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.NotFound, outbox.status)
+
+        val balance = client.get("/v1/rewards/balance") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, balance.status)
+
+        val claimKey = UUID.randomUUID().toString()
+        val claimBody = """{"occurredAtEpochMillis":$now,"timezone":"UTC"}"""
+        val claimRejected = client.post("/v1/missions/does_not_exist/claim") {
+            header("Authorization", auth)
+            header("Idempotency-Key", claimKey)
+            contentType(ContentType.Application.Json)
+            setBody(claimBody)
+        }
+        assertEquals(HttpStatusCode.OK, claimRejected.status)
+        assertContains(claimRejected.bodyAsText(), "E-MISSION-NOT-ELIGIBLE")
+        val claimReplay = client.post("/v1/missions/does_not_exist/claim") {
+            header("Authorization", auth)
+            header("Idempotency-Key", claimKey)
+            contentType(ContentType.Application.Json)
+            setBody(claimBody)
+        }
+        assertEquals(HttpStatusCode.OK, claimReplay.status)
+        assertContains(claimReplay.bodyAsText(), "E-MISSION-NOT-ELIGIBLE")
+
+        val notifications = client.get("/v1/notifications") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, notifications.status)
+        val notificationId = apiJson.parseToJsonElement(notifications.bodyAsText()).jsonObject["data"]
+            ?.jsonObject?.get("items")?.jsonArray?.firstOrNull()
+            ?.jsonObject?.get("id")?.jsonPrimitive?.content
+            ?: fail("No seeded notification")
+        val read = client.post("/v1/notifications/$notificationId/read") {
+            header("Authorization", auth)
+        }
+        assertEquals(HttpStatusCode.Accepted, read.status)
+        assertContains(read.bodyAsText(), "readAtEpochMillis")
+        val badRead = client.post("/v1/notifications/not-a-uuid/read") {
+            header("Authorization", auth)
+        }
+        assertEquals(HttpStatusCode.BadRequest, badRead.status)
+        val testNotification = client.post("/v1/notifications/test") {
+            header("Authorization", auth)
+        }
+        assertEquals(HttpStatusCode.Forbidden, testNotification.status)
+
+        val exportKey = UUID.randomUUID().toString()
+        val exportRequest = client.post("/v1/me/export") {
+            header("Authorization", auth)
+            header("Idempotency-Key", exportKey)
+        }
+        assertEquals(HttpStatusCode.Accepted, exportRequest.status)
+        val exportJobId = bodyField(exportRequest.bodyAsText(), "jobId")
+        var exportDone = false
+        repeat(100) {
+            val status = client.get("/v1/me/export/$exportJobId") { header("Authorization", auth) }
+            assertEquals(HttpStatusCode.OK, status.status)
+            if (status.bodyAsText().contains("\"status\":\"done\"")) {
+                exportDone = true
+                return@repeat
+            }
+            delay(25)
+        }
+        assertTrue(exportDone, "Export did not finish")
+        val exportReplay = client.post("/v1/me/export") {
+            header("Authorization", auth)
+            header("Idempotency-Key", exportKey)
+        }
+        assertEquals(HttpStatusCode.Accepted, exportReplay.status)
+        assertEquals(exportJobId, bodyField(exportReplay.bodyAsText(), "jobId"))
+        val download = client.get("/v1/me/export/$exportJobId/download") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.OK, download.status)
+        assertContains(download.headers[HttpHeaders.ContentDisposition].orEmpty(), "nudgey-export.json")
+        val exported = download.bodyAsText()
+        listOf(
+            "profile",
+            "preferences",
+            "devices",
+            "focusSessions",
+            "activitySessions",
+            "progress",
+            "missionClaims",
+            "xpLedger",
+            "feedback",
+        ).forEach { field -> assertContains(exported, field) }
+        assertContains(exported, focusSessionId)
+        assertContains(exported, activitySessionId)
+
+        val deletion = client.delete("/v1/me") {
+            header("Authorization", auth)
+            header("Idempotency-Key", UUID.randomUUID().toString())
+        }
+        assertEquals(HttpStatusCode.Accepted, deletion.status)
+        val deletionJobId = bodyField(deletion.bodyAsText(), "jobId")
+        val deletionStatusToken = bodyField(deletion.bodyAsText(), "statusToken")
+        assertTrue(deletionStatusToken.length >= 32, "Deletion status token is too short")
+        // Deleting the Firebase identity invalidates the bearer token, so the
+        // user's token cannot authenticate status polling anymore.
+        val staleBearerPoll = client.get("/v1/me/deletion/$deletionJobId") {
+            header("Authorization", auth)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, staleBearerPoll.status)
+        val wrongStatusToken = client.get("/v1/me/deletion/$deletionJobId") {
+            header("X-Deletion-Token", "not-the-status-token")
+        }
+        assertEquals(HttpStatusCode.NotFound, wrongStatusToken.status)
+        var deletionDone = false
+        repeat(100) {
+            val status = client.get("/v1/me/deletion/$deletionJobId") {
+                header("X-Deletion-Token", deletionStatusToken)
+            }
+            assertEquals(HttpStatusCode.OK, status.status)
+            if (status.bodyAsText().contains("\"status\":\"done\"")) {
+                deletionDone = true
+                return@repeat
+            }
+            delay(25)
+        }
+        assertTrue(deletionDone, "Deletion did not finish")
+
+        val afterDelete = client.get("/v1/me") { header("Authorization", auth) }
+        assertEquals(HttpStatusCode.Unauthorized, afterDelete.status)
+    }
+
+    @Test
+    fun `anonymous guest tokens are rejected by cloud routes`() = testApplication {
+        application { module(config) }
+        val response = client.get("/v1/me") {
+            header("Authorization", "Bearer dev:anon:guest-local")
+        }
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+        assertContains(response.bodyAsText(), "E-GUEST-LOCAL-ONLY")
+    }
+
+    private fun bodyField(body: String, field: String): String =
+        Regex("\"$field\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1)
+            ?: fail("Missing $field in $body")
+
+    @Test
+    fun `notification pagination cursors round trip and reject bad input`() {
+        val principal = AuthPrincipal("notify-pages-user", "pages@example.com", true, null, false)
+        val user = services.account.resolveActiveUser(principal)
+        val first = services.notifications.list(user.id, null, 1)
+        val cursor = first.nextCursor
+        if (cursor != null) {
+            val second = services.notifications.list(user.id, cursor, 1)
+            assertTrue(second.items.isNotEmpty())
+        }
+        try {
+            services.notifications.list(user.id, "not-a-cursor", 1)
+            fail("Expected invalid cursor rejection")
+        } catch (e: ApiException) {
+            assertEquals(400, e.status.value)
+        }
+        try {
+            services.notifications.markRead(user.id, UUID.randomUUID().toString())
+            fail("Expected missing notification rejection")
+        } catch (e: ApiException) {
+            assertEquals(404, e.status.value)
+        }
+    }
+
+    @Test
+    fun `restricted runtime role can validate and no-op migrate`() {
+        val role = "nudgey_runtime_role_test"
+        services.database.withConnection { connection ->
+            connection.createStatement().use { statement ->
+                statement.execute(
+                    """
+                    DO ${'$'}${'$'}
+                    BEGIN
+                        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$role') THEN
+                            CREATE ROLE $role LOGIN PASSWORD 'test';
+                        END IF;
+                    END
+                    ${'$'}${'$'};
+                    """.trimIndent(),
                 )
+                statement.execute("GRANT USAGE ON SCHEMA public TO $role")
+                statement.execute("GRANT SELECT ON TABLE public.flyway_schema_history TO $role")
             }
         }
+        val dataSource = HikariDataSource(
+            HikariConfig().apply {
+                jdbcUrl = postgres.getJdbcUrl("postgres", "postgres")
+                username = role
+                password = "test"
+                maximumPoolSize = 4
+                connectionTimeout = 5_000
+            },
+        )
+        try {
+            val flyway = Flyway.configure()
+                .dataSource(dataSource)
+                .locations("classpath:db/migration")
+                .baselineOnMigrate(true)
+                .baselineVersion("0")
+                .load()
+            flyway.validate()
+            val result = flyway.migrate()
+            assertEquals(0, result.migrationsExecuted)
+        } finally {
+            dataSource.close()
+        }
+    }
+
+    @Test
+    fun `notification cursor preserves microsecond timestamps and legacy cursors`() {
+        val principal = AuthPrincipal("notify-precision-user", "precision@example.com", true, null, false)
+        val user = services.account.resolveActiveUser(principal)
+        val repository = NotificationRepository(apiJson)
+        val firstId = UUID.fromString("00000000-0000-4000-8000-0000000000a1")
+        val secondId = UUID.fromString("00000000-0000-4000-8000-0000000000a2")
+        val timestamp = OffsetDateTime.of(2030, 1, 1, 12, 0, 0, 123_456_000, ZoneOffset.UTC)
+
+        services.database.transaction { connection ->
+            val insertSql = """
+                INSERT INTO announcements (id, category, copy, action, published_at, expires_at)
+                VALUES (?, 'TIP', '{"en":{"title":"t","body":"b"}}'::jsonb, '{"type":"none"}'::jsonb, ?, NULL)
+            """.trimIndent()
+            try {
+                listOf(firstId, secondId).forEach { id ->
+                    connection.prepareStatement(insertSql).bind(id, timestamp).update()
+                }
+
+                val firstPage = repository.list(connection, user.id, null, 1)
+                assertEquals(secondId.toString(), firstPage.items.single().id)
+                val cursor = repository.decodeCursor(firstPage.nextCursor)
+                assertNotNull(cursor)
+                assertEquals(timestamp.toInstant(), cursor.publishedAt.toInstant())
+                val secondPage = repository.list(connection, user.id, cursor, 1)
+                assertEquals(firstId.toString(), secondPage.items.single().id)
+            } finally {
+                connection.prepareStatement("DELETE FROM announcements WHERE id IN (?, ?)")
+                    .bind(firstId, secondId)
+                    .update()
+            }
+        }
+
+        val legacyRaw = Base64.getUrlEncoder().withoutPadding()
+            .encodeToString("123456:${firstId}".toByteArray(Charsets.UTF_8))
+        val legacy = repository.decodeCursor(legacyRaw)
+        assertNotNull(legacy)
+        assertEquals(123_456L, legacy.publishedAt.toInstant().toEpochMilli())
+    }
+
+    private fun currentConfigPayload(): JsonObject = services.database.withConnection { connection ->
+        connection.prepareStatement(
+            """
+            SELECT p.payload
+            FROM content_revisions c
+            JOIN content_payloads p ON p.kind = c.kind AND p.revision = c.revision
+            WHERE c.kind = 'config'
+            """.trimIndent(),
+        ).queryOne { it.getString("payload") }
+    }.let { apiJson.parseToJsonElement(it ?: error("Config revision missing")).jsonObject }
+
+    private fun updateConfigPayload(transform: (JsonObject) -> JsonObject): JsonObject {
+        val updated = services.database.transaction { connection ->
+            val row = connection.prepareStatement(
+                """
+                SELECT p.revision, p.payload
+                FROM content_revisions c
+                JOIN content_payloads p ON p.kind = c.kind AND p.revision = c.revision
+                WHERE c.kind = 'config'
+                """.trimIndent(),
+            ).queryOne { it.getInt("revision") to it.getString("payload") }
+                ?: error("Config revision missing")
+            val nextRevision = row.first + 1
+            val payload = transform(apiJson.parseToJsonElement(row.second).jsonObject)
+            connection.prepareStatement(
+                """
+                INSERT INTO content_payloads (kind, revision, locales, payload)
+                VALUES ('config', ?, ARRAY['en'], ?::jsonb)
+                """.trimIndent(),
+            ).bind(nextRevision, payload.toString()).update()
+            connection.prepareStatement(
+                "UPDATE content_revisions SET revision = ? WHERE kind = 'config'",
+            ).bind(nextRevision).update()
+            payload
+        }
+        services.clientPolicy.invalidate()
+        return updated
     }
 }

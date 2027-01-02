@@ -30,6 +30,7 @@ stay out of the app's Gradle surface.
 cd backend
 ./gradlew installDist
 PORT=8080 \
+APP_ENV=dev \
 AUTH_DEV_MODE=true \
 DATABASE_URL='jdbc:postgresql://localhost:5432/nudgey' \
 DATABASE_USER=postgres DATABASE_PASSWORD=postgres \
@@ -42,7 +43,9 @@ Production auth accepts Firebase ID tokens. With a service account, the
 Admin SDK verifies and manages accounts. Without one, the server verifies
 signatures/claims with Google’s public keys and uses the Identity Toolkit REST
 API (with `FIREBASE_WEB_API_KEY`) for revocation checks and self-service
-account deletion. Dev auth tokens use `Authorization: Bearer dev:<uid>` only
+account deletion. Anonymous Firebase tokens are rejected with
+`403 E-GUEST-LOCAL-ONLY`: Nudgey guest mode is local-only and never sends data
+to the cloud. Dev auth tokens use `Authorization: Bearer dev:<uid>` only
 when `AUTH_DEV_MODE=true`; that flag must remain false in production.
 
 ## Deployment
@@ -64,25 +67,40 @@ when `AUTH_DEV_MODE=true`; that flag must remain false in production.
 | Progression | `POST /v1/missions/{missionId}/claim`, `GET /v1/rewards/balance`, `GET /v1/progress` |
 | Lifecycle | `POST /v1/me/export`, `GET /v1/me/export/{jobId}`, `GET /v1/me/export/{jobId}/download`, `DELETE /v1/me`, `GET /v1/me/deletion/{jobId}` |
 | Notifications (G3) | `PATCH /v1/devices/{clientId}`, `GET /v1/notifications`, `POST /v1/notifications/{id}/read`, `POST /v1/notifications/test` |
-| Admin config | `/v1/admin/me`, `/v1/admin/config`, `/draft`, `/preview`, `/history`, `/revisions/{revision}`, `/audit`, `/publish`, `/rollback`, `/registry`, `/roles` |
 | Internal jobs | `POST /internal/jobs/run` (token-guarded; not public OpenAPI) |
 
-The current API status is `docs/api/CURRENT_API_STATUS.md`; the full v1
-contract is archived at `docs/archive/tasks/task_8/api_inventory.md` (v4).
-Export artifacts use
+`DELETE /v1/me` returns `{jobId, statusToken}`. Because the Firebase account
+(and its bearer token) is deleted during the request, poll
+`GET /v1/me/deletion/{jobId}` with `X-Deletion-Token: <statusToken>` instead of
+the user's bearer token. The bearer fallback on the status route only works
+while the identity is still valid (for example a pending retry).
+
+The current API status is `docs/api/CURRENT_API_STATUS.md`. Remote config is a
+single JSON blob in `content_payloads` (`kind = 'config'`) served by
+`GET /v1/content/config`; update it with a new content revision/migration (no
+draft/publish CMS or admin API). Export artifacts use
 Supabase Storage when `SUPABASE_URL` + `SUPABASE_STORAGE_KEY` are configured;
 otherwise the artifact is stored in Postgres and served through the authenticated
 download route (safe fallback for local/dev).
 
 Current Supabase project: `vjhqjzcjzkbmzodujrje` (eu-central-1), session-mode
 pooler `aws-1-eu-central-1.pooler.supabase.com:5432`. Runtime role
-`nudgey_api` is used by the API; `nudgey_migrator` owns the schema. Flyway is at
-version 6 (V1 baseline + V2 content + V3 notifications + V4 config flags + V5 remote config
-platform + V6 config drafts). `anon`/`authenticated` have no schema or
-table grants; RLS remains disabled by design while the Data API is unused.
-Production note: on 20 Nov 2026 `nudgey_api` was granted `CREATE` on `public` and membership in
-`nudgey_migrator` so Flyway could finish V5/V6; remove those migration privileges again when a
-separate migration role is available.
+`nudgey_api` is used by the API; `nudgey_migrator` owns the schema and is the
+only role with `CREATE`/migration privileges. Flyway is at version 13 (V1
+baseline, V2 content, V3 notifications, V4 config flags, V5/V6 legacy admin
+tables, V7 registry, V8-V11 app data, V12 drops the admin CMS tables, V13
+aligns the config JSON blob). `nudgey_api` has DML-only grants on runtime user tables,
+no `CREATE` on `public`, and no membership in `nudgey_migrator`; it has
+read-only access to `content_payloads`, `content_revisions`, `announcements`,
+`mission_definitions`, and `flyway_schema_history`. Migration owners no longer
+auto-grant DML to `nudgey_api` on future tables (new runtime-writable tables
+must be granted explicitly). `anon`/`authenticated` have no schema or table
+grants; RLS remains disabled by design while the Data API is unused.
+Production must run with `DB_MIGRATE_ON_START=false`. Apply pending migrations
+with the `nudgey_migrator` credentials before deploying (Flyway against
+`DATABASE_URL`), then start/move the runtime service with `nudgey_api`. The
+hardening SQL and verification queries live in
+`backend/ops/harden_runtime_role.sql`.
 `POST /v1/notifications/test` is dev-only and returns 403 in production; FCM
 delivery itself requires a Firebase service account and returns 503 when it is
 not configured. Announcement list/read routes work without one.
@@ -96,7 +114,7 @@ not configured. Announcement list/read routes work without one.
 | `DATABASE_URL` | yes for data routes | JDBC or `postgresql://` URL; SSL is added for non-local hosts |
 | `DATABASE_USER` / `DATABASE_PASSWORD` | yes | Runtime DB role (`nudgey_api`) |
 | `DATABASE_MAX_POOL_SIZE` | no | Pool size, default 5 |
-| `DB_MIGRATE_ON_START` | no | `true` only for bootstrap/dev; then validate-only |
+| `DB_MIGRATE_ON_START` | no | `true` only for local/dev migrations; production must be `false` (migrations run as `nudgey_migrator`) |
 | `FIREBASE_PROJECT_ID` | yes for auth | `nudgey-littlebridge` |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | preferred for auth | service-account JSON or a file path; enables Admin SDK account management |
 | `FIREBASE_WEB_API_KEY` | fallback auth | public Firebase Web API key; enables public-key verification + REST revocation/deletion without a service account |
@@ -111,16 +129,15 @@ not configured. Announcement list/read routes work without one.
 
 ```bash
 cd backend
-./gradlew test
+./gradlew test jacocoTestReport jacocoTestCoverageVerification
 ```
 
 Tests start an embedded PostgreSQL instance (Zonky) and run Flyway, the account
-flow, sync push/pull, preferences CAS, claims, progress, content, export, and
-account deletion. No Docker is required.
+flow, sync push/pull, preferences CAS, claims, progress, content, config
+contract, client policy, export, and account deletion. No Docker is required.
+JaCoCo enforces the instruction-coverage floor in `build.gradle.kts`.
 
 ## Runbooks & specs
 
-- Backend architecture: `docs/archive/tasks/task_8/architecture.md` (§5 module tree,
-  §12 hosting/deployment, §23 V1 baseline DDL)
-- API contract: `docs/archive/tasks/task_8/api_inventory.md` (v4)
-- Env inventory: `docs/archive/tasks/task_8/requirements_gap.md` R-13
+- Current API status and route inventory: `docs/api/CURRENT_API_STATUS.md`
+- Historical architecture/contract records live in the external docs archive.

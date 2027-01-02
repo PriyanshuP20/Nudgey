@@ -51,14 +51,14 @@ interface AuthRepository : TokenProvider {
     /** Updates the current account's display name. */
     suspend fun updateDisplayName(displayName: String): ApiState<AuthSession>
 
-    /** Upgrades the current guest by linking a new email/password credential. */
+    /** Upgrades the current local guest by creating an email/password account and carrying progress over. */
     suspend fun linkWithEmail(
         displayName: String,
         email: String,
         password: String,
     ): ApiState<AuthSession>
 
-    /** Upgrades the current guest by linking a new Google credential. */
+    /** Upgrades the current local guest by signing in with Google and carrying progress over. */
     suspend fun linkWithGoogle(idToken: String): ApiState<AuthSession>
 
     suspend fun signOut()

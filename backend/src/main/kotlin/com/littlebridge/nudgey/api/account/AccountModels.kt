@@ -156,12 +156,6 @@ data class FeedbackRequest(
 }
 
 @Serializable
-data class FeedbackResponse(val feedbackId: String)
-
-@Serializable
-data class JobResponse(val jobId: String)
-
-@Serializable
 data class ExportStatusResponse(
     val status: String,
     val downloadUrl: String? = null,
@@ -192,6 +186,7 @@ data class DeletionJobRow(
     val userId: UUID?,
     val firebaseUid: String,
     val status: String,
+    val statusTokenHash: String?,
     val createdAt: Instant,
     val terminalAt: Instant?,
     val error: String?,

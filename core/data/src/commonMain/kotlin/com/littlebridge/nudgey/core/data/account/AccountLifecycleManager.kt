@@ -21,10 +21,10 @@ class AccountLifecycleManager(
 ) {
     suspend fun deleteAccount(reason: String): Result<Unit> = withContext(dispatchers.io) {
         runCatching {
-            val jobId = api.deleteAccount(reason).jobId
+            val started = api.deleteAccount(reason)
             var status = "pending"
             repeat(30) {
-                status = api.deletionStatus(jobId).status
+                status = api.deletionStatus(started.jobId, started.statusToken).status
                 if (status == "done") {
                     userData.deleteAll()
                     store.clear()

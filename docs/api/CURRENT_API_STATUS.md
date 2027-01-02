@@ -1,21 +1,19 @@
 # Nudgey API — Current Status
 
-**Verified:** 21 November 2026 against the live Render deployment
+**Verified:** 1 January 2027 against the live Render deployment
 **Base URL:** `https://nudgey.onrender.com`
-**Deployed commit:** `788a4bb`
 **Environment:** `production`
 **API version:** `v1`
-**Database schema:** Flyway **V6**
-**Authentication:** Firebase ID token in `Authorization: Bearer <idToken>`
+**Database schema:** Flyway **V13**
+**Authentication:** Firebase ID token in `Authorization: Bearer <idToken>` (anonymous Firebase tokens return `403 E-GUEST-LOCAL-ONLY`; guest mode is local-only)
 
 Companion files:
 
 - [Postman collection](nudgey.postman_collection.json)
 - [Postman environment](nudgey.postman_environment.json)
-- [Full v1 contract (archived implementation record)](../archive/tasks/task_8/api_inventory.md)
-- [Backend architecture (archived)](../archive/tasks/task_8/architecture.md)
+- The full v1 contract and backend architecture records are kept in the external docs archive.
 
-## Live checks (2026-11-21)
+## Live checks (2027-01-01)
 
 | Check | Result |
 |---|---|
@@ -23,27 +21,22 @@ Companion files:
 | `GET /v1/healthz` | ✅ 200 — `dbState: ok` |
 | `GET /v1/readyz` | ✅ 200 — `database: ok`, `auth: ok` |
 | `GET /v1/content/activities` | ✅ 200 — revision 1, 10 items |
-| `GET /v1/content/missions` | ✅ 200 — revision 1 |
+| `GET /v1/content/missions` | ✅ 200 — revision 2 |
 | `GET /v1/content/quotes` | ✅ 200 — revision 1, 5 items |
 | `GET /v1/content/reminder-templates` | ✅ 200 — revision 1 |
-| `GET /v1/content/config` | ✅ 200 — revision **5**, **16** feature flags, ETag; `If-None-Match` → 304 |
+| `GET /v1/content/config` | ✅ 200 — revision **11**, **15** flags matching `Feature.entries`, ETag; `If-None-Match` → 304 |
 | `GET /v1/bootstrap` | ✅ 200 — activities/missions/quotes/reminders/config revisions |
-| `GET /v1/admin/me` without token | ✅ 401 |
-| `GET /v1/admin/me` as owner | ✅ 200 — `roles: ["admin"]` |
-| `GET /v1/admin/me` as non-admin | ✅ 403 `E-ADMIN-REQUIRED` |
 | Protected route without token | ✅ 401 |
 | `Authorization: Bearer dev:test` | ✅ 401 (dev auth disabled in production) |
 | `POST /v1/notifications/test` | ⚠️ 403 — dev-only route; not available in production |
 
-Backend integration suite: **30 tests, 0 failures** against embedded PostgreSQL (migrations/content,
-auth/serialization/sync, content revisions, notifications/internal jobs, account deletion, admin
-roles/registry/drafts/preview/publish/rollback/conflict, force-update/maintenance enforcement, device
-token rebinding).
+Backend integration suite: **49 tests, 0 failures** against embedded PostgreSQL, **66.5%**
+instruction coverage (JaCoCo floor **65%**).
 
 ## Route inventory
 
-“Auth” means the route requires a Firebase ID token; unauthenticated calls return 401. Admin routes
-additionally require an active managed `admin` role and are rate-limited per uid.
+“Auth” means the route requires a Firebase ID token; unauthenticated calls return 401. Rate-limited
+routes count per user id.
 
 | Method | Path | Auth | Current status |
 |---|---|---|---|
@@ -74,24 +67,8 @@ additionally require an active managed `admin` role and are rate-limited per uid
 | `POST` | `/v1/me/export` | Bearer | ✅ Implemented; durable export job |
 | `GET` | `/v1/me/export/{jobId}` | Bearer | ✅ Implemented; poll status |
 | `GET` | `/v1/me/export/{jobId}/download` | Bearer | ✅ Implemented; JSON download |
-| `DELETE` | `/v1/me` | Bearer | ✅ Implemented; durable account deletion |
-| `GET` | `/v1/me/deletion/{jobId}` | Bearer | ✅ Implemented; deletion status |
-| `GET` | `/v1/admin/me` | Admin | ✅ Live; roles for the signed-in uid |
-| `GET` | `/v1/admin/config` | Admin | ✅ Live; current payload, revision, schema, ETag |
-| `GET` | `/v1/admin/config/draft` | Admin | ✅ Live; server-side draft per environment |
-| `PUT` | `/v1/admin/config/draft` | Admin | ✅ Live; expected revision required |
-| `DELETE` | `/v1/admin/config/draft` | Admin | ✅ Live; discard |
-| `POST` | `/v1/admin/config/preview` | Admin | ✅ Live; diff against the live revision |
-| `GET` | `/v1/admin/config/history` | Admin | ✅ Live; revision list |
-| `GET` | `/v1/admin/config/revisions/{revision}` | Admin | ✅ Live; historical payload |
-| `GET` | `/v1/admin/config/audit` | Admin | ✅ Live; before/after audit rows |
-| `POST` | `/v1/admin/config/publish` | Admin | ✅ Live; atomic publish, 409 on stale revision |
-| `POST` | `/v1/admin/config/rollback` | Admin | ✅ Live; creates a new revision from a historical payload |
-| `GET` | `/v1/admin/registry` | Admin | ✅ Live; 25 registered keys with type/owner/constraints |
-| `PUT` | `/v1/admin/registry/{key}` | Admin | ✅ Live; audited upsert |
-| `GET` | `/v1/admin/roles` | Admin | ✅ Live; managed roles |
-| `POST` | `/v1/admin/roles` | Admin | ✅ Live; audited grant |
-| `DELETE` | `/v1/admin/roles/{uid}` | Admin | ✅ Live; audited revoke/tombstone |
+| `DELETE` | `/v1/me` | Bearer | ✅ Implemented; durable account deletion returns `jobId` + `statusToken` |
+| `GET` | `/v1/me/deletion/{jobId}` | `X-Deletion-Token` (Bearer fallback) | ✅ Implemented; deletion status after identity deletion |
 | `POST` | `/internal/jobs/run` | Internal token | ⚠️ Restricted; 401 without `INTERNAL_JOBS_TOKEN` |
 
 ## Content snapshot
@@ -99,25 +76,29 @@ additionally require an active managed `admin` role and are rate-limited per uid
 | Content | Revision | Items/notes |
 |---|---:|---|
 | Activities | 1 | 10: walk, music, stretch, journal, book, cook, tidy, creative, call, longer walk |
-| Missions | 1 | Daily/weekly/special definitions |
+| Missions | 2 | Daily/weekly/special definitions |
 | Quotes | 1 | 5 weighted quotes |
 | Reminder templates | 1 | Fixed/interval reminder definitions |
-| Config | **5** | **16** feature flags, typed values, kill switches, sync thresholds, Android/iOS update policy, maintenance |
-| Admin registry | — | **25** keys (16 flag keys + 9 typed-value keys) |
+| Config | **11** | **15** feature flags matching `Feature.entries`, kill switches, sync thresholds, Android/iOS update policy |
 
-All live feature flags are currently `true`, including `feature.backend`, `feature.sync`,
-`feature.content.remote`, `feature.themes`, and `feature.telemetry`.
+All live feature flags are currently `true`, including `feature.app_gate`, `feature.app_gate.hard`,
+`feature.backend`, `feature.sync`, `feature.content.remote`, `feature.themes`, and
+`feature.telemetry`.
 
 ## Deployment notes
 
-- Render service `nudgey` auto-deploys from `main`; the live commit is `788a4bb` and the schema is V6.
-- `1.0.0` (`versionCode 3`) is live on Play, tagged `v1.0.0`.
-- Migrations run through Flyway only. Production needed a one-time privilege fix: `nudgey_api` has
-  `CREATE` on schema `public` and membership in the table-owning role (`nudgey_migrator`).
-- The owner Firebase account (`Vp7A2bnbOZgWN8CcP60LN7ICy7C2`) holds the managed production admin role,
-  granted through the audited bootstrap path.
-- The first admin is created with `scripts/grant_admin.sh <firebase-uid>`; later grants/revokes go
-  through `/v1/admin/roles`.
+- Render service `nudgey` auto-deploys from `main`; database schema is **V13** and config revision
+  is **11** (applied 1 Jan 2027).
+- `1.4.0` (`versionCode 1002002`) is the current app release.
+- Migrations run through Flyway only. Runtime role `nudgey_api` has DML-only grants on runtime user
+  tables, no `CREATE` on `public`, and no membership in `nudgey_migrator`; the separate
+  `nudgey_migrator` role owns schema migrations. `nudgey_api` has read-only access to
+  `content_payloads`, `content_revisions`, `announcements`, `mission_definitions`, and
+  `flyway_schema_history`. Default privileges no longer auto-grant DML on future tables to
+  `nudgey_api`; migration SQL must grant runtime privileges explicitly.
+- Remote config is a single JSON blob in `content_payloads` served by `GET /v1/content/config`; there
+  is no admin dashboard/API. Apply config edits as a new content revision with the migration role.
+- The admin CMS tables from earlier builds were archived outside the repo and dropped in V12.
 
 ## Known caveats
 
@@ -126,15 +107,12 @@ All live feature flags are currently `true`, including `feature.backend`, `featu
 - **Device rows:** current app builds send a UUIDv5 derived from the Android ID, and the backend keeps
   one FCM token on one installation row. Older random-client-id rows were pruned on 21 Nov 2026.
 - **Server push:** FCM delivery requires `FIREBASE_SERVICE_ACCOUNT_JSON` on Render. The test route is
-  dev-only; announcement list/read routes work without a service account. Config-refresh pings are
-  best-effort.
+  dev-only; announcement list/read routes work without a service account.
 - **Supabase Storage** is optional. Export artifacts fall back to Postgres when storage is not
   configured.
 - **Render free tier** may cold-start; first request latency can be higher than `/v1/healthz` after
   idle periods.
-- **Dashboard:** `https://nudgey-littlebridge.web.app/admin/` uses Firebase Auth; the hosting CSP now
-  allows `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, and
-  `https://nudgey.onrender.com`.
+- **Admin dashboard:** removed from the website; remote config is edited via config revisions.
 
 ## Auth quick check
 
@@ -148,7 +126,4 @@ curl -sS https://nudgey.onrender.com/v1/me
 # Dev token must be rejected in production
 curl -sS -H 'Authorization: Bearer dev:test' \
   https://nudgey.onrender.com/v1/me
-
-# Admin (expects 401 without a token)
-curl -sS https://nudgey.onrender.com/v1/admin/me
 ```

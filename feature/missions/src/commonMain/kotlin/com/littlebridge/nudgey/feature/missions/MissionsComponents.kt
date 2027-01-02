@@ -111,12 +111,11 @@ import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.feature.missions.resources.Res as MissionsRes
-import com.littlebridge.nudgey.feature.missions.resources.missions_forest_bg
-import com.littlebridge.nudgey.feature.missions.resources.missions_sapling
 import com.littlebridge.nudgey.localization.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 internal val MissionCardShape = RoundedCornerShape(NudgeyRadius.XLarge)
 internal val MissionTileShape = RoundedCornerShape(NudgeyRadius.Medium)
@@ -130,7 +129,7 @@ internal fun MissionsBackdrop(modifier: Modifier = Modifier) {
         when (
             val backdrop = themedBackdrop(
                 BackdropSlot.MISSIONS,
-                painterResource(MissionsRes.drawable.missions_forest_bg),
+                painterResource(SharedForestArt.backdrop),
             )
         ) {
             is ThemedBackdrop.Artwork -> {
@@ -372,7 +371,7 @@ internal fun MissionDialog(
     val texture = when (
         val backdrop = themedBackdrop(
             BackdropSlot.MISSIONS,
-            painterResource(MissionsRes.drawable.missions_forest_bg),
+            painterResource(SharedForestArt.backdrop),
         )
     ) {
         is ThemedBackdrop.Artwork -> backdrop.painter

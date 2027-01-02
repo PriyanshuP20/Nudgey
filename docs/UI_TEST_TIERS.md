@@ -32,13 +32,14 @@ tiers (P1, P2, P3-core, P3-device, P3-adaptive).
 - **P0** — `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`,
   `StartFocusShortcutTest` (specific methods only).
 - **P1** — `AppLaunchTest`, `CriticalFlowTest`, `ActivityFlowTest`,
-  `FocusCompletionTest`, `AppGateOverlayTest`, `NotificationFeedbackTest`,
+  `FocusCompletionTest`, `AppGateOverlayTest`, `AppGateOverlayLayoutTest`,
+  `NotificationFeedbackTest`,
   `MindfulNotificationCenterTest`, `GoogleLinkDialogTest`,
   `ProgressDeepLinkTest`, `StartFocusShortcutTest`,
   `NavigationMotionTest`, `CsvBackupTest`.
 - **P2** — `ThemeAndIconPreferenceTest`, `FocusSoundSettingsTest`,
   `AccessibilityPreferencesTest`, `LocalizationTest`, `StatusBannerTest`,
-  `HomeAppLimitsDiscoveryTest`, `HomeTodayRitualTest`, `ProgressScrollTest`, `TideGardenTest`,
+  `HomeAppLimitsDiscoveryTest`, `ProgressScrollTest`, `TideGardenTest`,
   `TideResetTest`, `TideWidgetTest`, `AppGateRepositoryTest`,
   `EmptyStateTest`, `ActivityLandingTest`, `GardenGroveTest`,
   `MissionsQuestTrailTest`, `SettingsWorkshopTest`, `EmberlandsHomeFocusTest`,
@@ -141,11 +142,11 @@ the device tiers below are local/manual until a device runner is configured.
 | Every PR | existing `ci.yml` host checks + contract tests + **P0** | Contract tests are automated. P0 needs an emulator/device runner; until one exists it is a local pre-merge gate. Use `--hermetic`. |
 | PR touching `app/src/main/kotlin/**`, `feature/*/src/commonMain/**`, `core/**`, or `app/src/androidTest/**` | **P0 + P1** | Manual/local. Path-filtered; avoids device cost for docs/website-only diffs. |
 | Nightly | `pm clear` → P1 → P2 → P3-core, then P3-device and P3-adaptive | **Planned, not scheduled.** Production-shaped config; collect XML/HTML from `app/build/reports/androidTests/connected/`. |
-| Release candidate | full `all` on a release candidate build | **Planned, manual.** Add the manual sign-offs in `TEST_COVERAGE_REPORT.md` (real account, sync, export, delete). |
+| Release candidate | full `all` on a release candidate build | **Planned, manual.** Sign off the real account, sync, export and delete flows in the release PR. |
 
 Before each device run: unlock the device, keep it awake, and clear app data.
 A locked/dozing SM-X115 previously produced 36 failures with "No compose
-hierarchies found" (`TEST_COVERAGE_REPORT.md`).
+hierarchies found".
 
 `gradle.properties` sets `android.injected.androidTest.leaveApksInstalledAfterRun=true`.
 AGP 8.1+ otherwise uninstalls the app under test (and the test APK) at the end of

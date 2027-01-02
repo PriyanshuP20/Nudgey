@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material.icons.outlined.Remove
@@ -138,11 +139,7 @@ fun AppLimitsScreen(
     val theme = nudgeyTheme()
     val palette = theme.palette
     val hasRules = state.rules.isNotEmpty()
-    val backdropPainter = if (theme.id.isOcean && !theme.isDark) {
-        null
-    } else {
-        themePainterOrNull(ThemeAssetSlot.UPDATE_HERO)
-    }
+    val backdropPainter = themePainterOrNull(ThemeAssetSlot.UPDATE_HERO)
     val haptics = rememberNudgeyHaptics()
     var editing by remember { mutableStateOf<AppLimitRule?>(null) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
@@ -293,7 +290,23 @@ fun AppLimitsScreen(
                 )
                 Spacer(modifier = Modifier.height(NudgeySpacing.Small))
             }
-            if (state.usageAccessGranted && state.rules.any { it.enabled }) {
+            if (!state.notificationsGranted) {
+                PermissionCard(
+                    icon = Icons.Outlined.Notifications,
+                    title = stringResource(Res.string.app_limits_permission_notifications_title),
+                    body = stringResource(Res.string.app_limits_permission_notifications_body),
+                    onClick = viewModel::requestNotifications,
+                    testTag = "app_limits_notifications_permission",
+                )
+                Spacer(modifier = Modifier.height(NudgeySpacing.Small))
+            }
+            // Monitoring only means something when an intervention channel can
+            // actually surface: the overlay, or the notification fallback.
+            if (
+                state.usageAccessGranted &&
+                state.rules.any { it.enabled } &&
+                (state.overlayGranted || state.notificationsGranted)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

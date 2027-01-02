@@ -52,29 +52,6 @@ firebase deploy --only hosting --project nudgey-littlebridge
 The legal pages are deployed separately from `../web/legal` to the
 `nudgey-littlebridge-privacy` and `nudgey-littlebridge-terms` sites.
 
-## Admin dashboard
-
-`/admin` is a client-only Firebase-authenticated dashboard for the remote config
-platform. It reads the backend admin API; the backend, not the UI, is the
-authorization boundary.
-
-1. Copy the public config template:
-   ```bash
-   cp .env.example .env.local
-   ```
-   `NEXT_PUBLIC_FIREBASE_*` is public client configuration. Point
-   `NEXT_PUBLIC_API_BASE_URL` at `http://localhost:8080` for a local backend.
-2. The signed-in Firebase user needs an active `admin` role. Grant the first one
-   from the repository root:
-   ```bash
-   DATABASE_URL=... scripts/grant_admin.sh <firebase-uid>
-   ```
-3. Add the dashboard origins to the backend allowlist if you use a custom
-   domain: `DASHBOARD_ORIGINS=https://your-origin.example`. The defaults already
-   include `localhost:3000`, the Firebase Hosting site, and the auth domain.
-4. Deploy with `npm run deploy`. Environment variables are inlined at build
-   time for a static export, so they must be present before building.
-
 ## Project structure
 
 ```text
@@ -104,10 +81,10 @@ scripts/                 Headed/headless visual QA helpers
   canvas, type, glass, nav, photography scrims, and every phone screen. **System**
   follows the visitor's light/dark OS preference (White or Dark). The choice is
   stored under `nudgey-website-app-theme` and restored before first paint.
-- **Theme parity:** the website mirrors five of the Android app's seven themes (System, Forest,
-  Ocean, White/Simple Light, Dark/Plain Dark). Ocean uses the supplied screen set in
-  `public/images/screens/ocean` plus an Ocean art pack in `public/images/art/ocean-*`. Ocean Light,
-  Simple Light, Charcoal, and Plain Dark are app-only for now.
+- **Theme parity:** the website mirrors the Android app's neutral/dark marketing themes (System,
+  Forest, Ocean, White/Light, Dark). Ocean uses the supplied screen set in
+  `public/images/screens/ocean` plus an Ocean art pack in `public/images/art/ocean-*`. Ember is
+  app-only for now.
 - Themes are data-driven: add an entry to `appThemeChoices`/`appThemeLabels`, a screen folder, a CSS
   token block, and (optionally) an art override. Fire and Space can follow the same pattern.
 - **App artwork** (forest backgrounds, saplings, notification art) is from the

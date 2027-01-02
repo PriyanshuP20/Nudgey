@@ -13,13 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -83,10 +76,8 @@ import androidx.compose.runtime.LaunchedEffect
 import com.littlebridge.nudgey.core.designsystem.component.NudgeyAmbientField
 import com.littlebridge.nudgey.core.designsystem.component.LocalNudgeyLowRam
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -939,18 +930,17 @@ private fun NotificationFeed(
         }
         feed.sections.forEach { section ->
             stickyHeader(key = "section-${section.section.name}") {
-                NotificationSectionHeader(section, sleeping = state.quietHoursActive)
+                NotificationSectionHeader(section)
             }
             if (section.section == NotificationSection.EARLIER) {
                 section.dayGroups.forEach { dayGroup ->
                     item(key = "day-${dayGroup.bucket.name}") {
-                        NotificationDayHeader(dayGroup.bucket, sleeping = state.quietHoursActive)
+                        NotificationDayHeader(dayGroup.bucket)
                     }
                     dayGroup.clusters.forEach { cluster ->
                         notificationCluster(
                             cluster = cluster,
                             severity = notificationSeverity(section.section),
-                            sleeping = state.quietHoursActive,
                             state = state,
                             backdrop = backdrop,
                             selectedId = selectedId,
@@ -970,7 +960,6 @@ private fun NotificationFeed(
                     notificationCluster(
                         cluster = cluster,
                         severity = notificationSeverity(section.section),
-                        sleeping = state.quietHoursActive,
                         state = state,
                         backdrop = backdrop,
                         selectedId = selectedId,
@@ -992,7 +981,6 @@ private fun NotificationFeed(
 private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
     cluster: NotificationCluster,
     severity: NotificationSeverity,
-    sleeping: Boolean,
     state: NotificationsUiState,
     backdrop: Backdrop,
     selectedId: String?,
@@ -1009,7 +997,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
         NotificationCard(
             notification = notification,
             severity = severity,
-            quietHoursActive = sleeping,
             nowEpochMillis = state.nowEpochMillis,
             backdrop = backdrop,
             selected = notification.id == selectedId,
@@ -1030,10 +1017,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.notificationCluster(
 @Composable
 private fun NotificationSectionHeader(
     section: NotificationFeedSection,
-    sleeping: Boolean = false,
 ) {
     val palette = nudgeyTheme().palette
-    val vineLineAlpha = notificationVineEdgeAlpha(sleeping)
     val itemCount = if (section.section == NotificationSection.EARLIER) {
         section.dayGroups.sumOf { group -> group.clusters.sumOf { it.count } }
     } else {
@@ -1042,21 +1027,7 @@ private fun NotificationSectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            // A solid band keeps scrolling leaves from bleeding through the
-            // pinned header; the spine is redrawn on top of it below.
             .background(nudgeySemanticColors().background)
-            .drawBehind {
-                // The spine crosses the full header, including its padding, so
-                // it meets the cards above and below without a seam.
-                val x = NudgeySpacing.XLarge.toPx() + NotificationVineNodeWidth.toPx() / 2f
-                drawLine(
-                    color = palette.accent.copy(alpha = vineLineAlpha),
-                    start = Offset(x, 0f),
-                    end = Offset(x, size.height),
-                    strokeWidth = 1.4.dp.toPx(),
-                )
-            }
             .padding(
                 start = NudgeySpacing.XLarge,
                 end = NudgeySpacing.XLarge,
@@ -1066,15 +1037,6 @@ private fun NotificationSectionHeader(
             .testTag("notifications_sticky_header"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The vine continues through the band header, with the living marker
-        // sitting exactly on the same spine as every leaf card.
-        Box(
-            modifier = Modifier.width(NotificationVineNodeWidth).fillMaxHeight(),
-            contentAlignment = Alignment.Center,
-        ) {
-            NotificationLivingMarker()
-        }
-        Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = stringResource(
                 when (section.section) {
@@ -1096,24 +1058,11 @@ private fun NotificationSectionHeader(
 }
 
 @Composable
-private fun NotificationDayHeader(bucket: NotificationDayBucket, sleeping: Boolean = false) {
+private fun NotificationDayHeader(bucket: NotificationDayBucket) {
     val palette = nudgeyTheme().palette
-    val vineLineAlpha = notificationVineEdgeAlpha(sleeping)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .drawBehind {
-                // Carry the spine through the day label instead of breaking it
-                // between the section band and the first leaf.
-                val x = NudgeySpacing.XLarge.toPx() + NotificationVineNodeWidth.toPx() / 2f
-                drawLine(
-                    color = palette.accent.copy(alpha = vineLineAlpha),
-                    start = Offset(x, 0f),
-                    end = Offset(x, size.height),
-                    strokeWidth = 1.4.dp.toPx(),
-                )
-            }
             .padding(
                 start = NudgeySpacing.XLarge,
                 end = NudgeySpacing.XLarge,
@@ -1122,7 +1071,6 @@ private fun NotificationDayHeader(bucket: NotificationDayBucket, sleeping: Boole
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(modifier = Modifier.width(NotificationVineNodeWidth))
         Text(
             text = stringResource(
                 when (bucket) {
@@ -1131,7 +1079,6 @@ private fun NotificationDayHeader(bucket: NotificationDayBucket, sleeping: Boole
                     NotificationDayBucket.OLDER -> Res.string.notifications_group_older
                 },
             ),
-            modifier = Modifier.padding(start = 10.dp),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = palette.textMid,
         )
@@ -1191,10 +1138,26 @@ private fun AttentionSummary(feed: NotificationFeed) {
             .testTag("notifications_attention_summary"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NotificationAttentionPond(
-            category = com.littlebridge.nudgey.core.domain.notification.NotificationCategory.REMINDER,
-            active = hasUnread,
-        )
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(
+                    if (hasUnread) {
+                        palette.accent.copy(alpha = 0.16f)
+                    } else {
+                        palette.glassTintTop.copy(alpha = 0.16f)
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.NotificationsActive,
+                contentDescription = null,
+                tint = if (hasUnread) palette.accentInk else palette.textLow,
+                modifier = Modifier.size(18.dp),
+            )
+        }
         Spacer(modifier = Modifier.width(NudgeySpacing.Medium))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1301,17 +1264,10 @@ private fun PermissionBanner(
     }
 }
 
-/** Horizontal tug distance that earns the card's action on release. */
-private val NotificationTugThreshold = 120.dp
-
-/** The tug triggers its action only when released at or past the threshold. */
-fun tugReleaseTriggers(dragDxPx: Float, thresholdPx: Float): Boolean = dragDxPx >= thresholdPx
-
 @Composable
 private fun NotificationCard(
     notification: AppNotification,
     severity: NotificationSeverity = NotificationSeverity.LEAF,
-    quietHoursActive: Boolean = false,
     nowEpochMillis: Long,
     backdrop: Backdrop,
     selected: Boolean = false,
@@ -1329,24 +1285,11 @@ private fun NotificationCard(
     val palette = nudgeyTheme().palette
     val haptics = rememberNudgeyHaptics()
     var menuExpanded by remember { mutableStateOf(false) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.985f else 1f,
-        animationSpec = nudgeyTween(NudgeyMotion.Fast),
-        label = "notificationPress",
-    )
-    // Organic silhouettes: Forest leans like a leaf, Ocean swells like a drop.
-    val cardShape = if (nudgeyTheme().id.isForest) {
-        RoundedCornerShape(topStart = 10.dp, topEnd = 28.dp, bottomEnd = 10.dp, bottomStart = 28.dp)
-    } else {
-        RoundedCornerShape(topStart = 28.dp, topEnd = 10.dp, bottomEnd = 28.dp, bottomStart = 10.dp)
-    }
+    val cardShape = RoundedCornerShape(NudgeyRadius.XLarge)
     val cardRim = when {
         selected -> palette.accent.copy(alpha = 0.72f)
-        severity == NotificationSeverity.BUD -> palette.accent.copy(alpha = 0.72f)
-        notification.read -> palette.accent.copy(alpha = 0.18f)
-        else -> palette.accent.copy(alpha = 0.55f)
+        notification.read -> palette.glassBorderTop.copy(alpha = 0.60f)
+        else -> palette.accent.copy(alpha = 0.42f)
     }
     val resolved = remember(notification, permissionGranted, actionAvailable) {
         resolveNotificationActions(notification, permissionGranted, actionAvailable)
@@ -1370,48 +1313,6 @@ private fun NotificationCard(
     } else {
         stringResource(Res.string.notifications_card_action, notification.title)
     }
-    // Tug-the-Vine: a long-press drag pulls the leaf outward from its vine.
-    // The plain swipe still belongs to SwipeToDismissBox below, and the card
-    // tap / arrow keep their HF-130-1 meanings; releasing past the threshold
-    // runs the same action as the arrow. Reduced motion gets no tug at all —
-    // the trailing buttons are the whole gesture there, as shipped.
-    val reduceMotion = rememberReduceMotion()
-    var tugOffsetPx by remember(notification.id) { mutableFloatStateOf(0f) }
-    val tugThresholdPx = with(LocalDensity.current) { NotificationTugThreshold.toPx() }
-    val bowFraction = if (tugThresholdPx > 0f) {
-        (tugOffsetPx / tugThresholdPx).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val currentOpenTugAction by rememberUpdatedState {
-        if (resolved.isStale || !arrowOpensDestination) onViewDetail() else onOpen()
-    }
-    val tugModifier = if (reduceMotion) {
-        Modifier
-    } else {
-        Modifier.pointerInput(notification.id) {
-            detectDragGesturesAfterLongPress(
-                onDragStart = { tugOffsetPx = 0f },
-                onDrag = { change, dragAmount ->
-                    change.consume()
-                    tugOffsetPx = (tugOffsetPx + dragAmount.x)
-                        .coerceIn(0f, NotificationTugThreshold.toPx())
-                },
-                onDragEnd = {
-                    val triggered = tugReleaseTriggers(
-                        dragDxPx = tugOffsetPx,
-                        thresholdPx = NotificationTugThreshold.toPx(),
-                    )
-                    tugOffsetPx = 0f
-                    if (triggered) {
-                        haptics.perform(NudgeyHaptic.SELECTION)
-                        currentOpenTugAction()
-                    }
-                },
-                onDragCancel = { tugOffsetPx = 0f },
-            )
-        }
-    }
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { target ->
             when (target) {
@@ -1434,7 +1335,7 @@ private fun NotificationCard(
         state = dismissState,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = NudgeySpacing.XLarge)
+            .padding(horizontal = NudgeySpacing.XLarge, vertical = 4.dp)
             .testTag("notification_card_${notification.id}"),
         backgroundContent = {
             val direction = dismissState.dismissDirection
@@ -1472,268 +1373,168 @@ private fun NotificationCard(
             }
         },
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min),
+                .nudgeyGlassSurface(
+                    backdrop = backdrop,
+                    shape = cardShape,
+                    tintTop = when {
+                        selected -> palette.accent.copy(alpha = 0.20f)
+                        notification.read -> palette.glassTintTop.copy(alpha = 0.72f)
+                        else -> lerp(palette.glassTintTop, palette.accent, 0.10f)
+                    },
+                    tintBottom = when {
+                        selected -> palette.accent.copy(alpha = 0.14f)
+                        notification.read -> palette.glassTintBottom.copy(alpha = 0.68f)
+                        else -> lerp(palette.glassTintBottom, palette.accent, 0.06f)
+                    },
+                    shadowRadius = when {
+                        selected -> 12.dp
+                        notification.read -> 6.dp
+                        else -> 10.dp
+                    },
+                    shadowColor = Color.Black.copy(alpha = 0.16f),
+                    border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
+                )
+                // Tapping the card opens its detail (the wide detail pane,
+                // or the compact detail dialog); only the trailing arrow
+                // is the explicit "open" that runs the destination.
+                .clickable(
+                    onClickLabel = viewDetailsLabel,
+                    onClick = onViewDetail,
+                )
+                .nudgeyFocusRing(cardShape)
+                .semantics {
+                    if (selected) this.selected = true
+                    customActions = listOf(
+                        CustomAccessibilityAction(markLabel) {
+                            onSetRead(!notification.read)
+                            true
+                        },
+                        CustomAccessibilityAction(deleteLabel) {
+                            onDelete()
+                            true
+                        },
+                    )
+                }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
-            // The vine is the spine of the whole feed; every card is a leaf
-            // hanging from it. Consecutive rows join because the node spans
-            // the full item height with no outer vertical gap.
-            NotificationVineNode(
-                category = notification.category,
-                read = notification.read,
-                severity = severity,
-                sleeping = quietHoursActive,
-                bowFraction = bowFraction,
-                modifier = Modifier.fillMaxHeight(),
-            )
-            // The outer column carries the leaf card plus, while a tug is
-            // held, the revealed action row underneath it.
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = 4.dp),
-            ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        scaleX = pressScale
-                        scaleY = pressScale
-                    }
-                    .nudgeyGlassSurface(
-                        backdrop = backdrop,
-                        shape = cardShape,
-                        // FADED recedes the surface only; every text colour
-                        // below keeps its full-contrast palette value.
-                        tintTop = when {
-                            selected -> palette.accent.copy(alpha = 0.20f)
-                            severity == NotificationSeverity.FADED -> palette.glassTintTop.copy(alpha = 0.54f)
-                            notification.read -> palette.glassTintTop.copy(alpha = 0.72f)
-                            else -> lerp(palette.glassTintTop, palette.accent, 0.10f)
-                        },
-                        tintBottom = when {
-                            selected -> palette.accent.copy(alpha = 0.14f)
-                            severity == NotificationSeverity.FADED -> palette.glassTintBottom.copy(alpha = 0.50f)
-                            notification.read -> palette.glassTintBottom.copy(alpha = 0.68f)
-                            else -> lerp(palette.glassTintBottom, palette.accent, 0.06f)
-                        },
-                        shadowRadius = when {
-                            selected -> 12.dp
-                            severity == NotificationSeverity.FADED -> 3.dp
-                            notification.read -> 6.dp
-                            else -> 10.dp
-                        },
-                        shadowColor = Color.Black.copy(alpha = 0.16f),
-                        border = BorderStroke(if (selected) 1.5.dp else 1.dp, cardRim),
-                    )
-                    // Tapping the card opens its detail (the wide detail pane,
-                    // or the compact detail dialog); only the trailing arrow
-                    // is the explicit "open" that runs the destination. This
-                    // matches the two-pane model instead of navigating away
-                    // the moment a row is tapped.
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = LocalIndication.current,
-                        onClickLabel = viewDetailsLabel,
-                        onClick = onViewDetail,
-                    )
-                    .nudgeyFocusRing(cardShape)
-                    .semantics {
-                        if (selected) this.selected = true
-                        customActions = listOf(
-                            CustomAccessibilityAction(markLabel) {
-                                onSetRead(!notification.read)
-                                true
-                            },
-                            CustomAccessibilityAction(deleteLabel) {
-                                onDelete()
-                                true
-                            },
-                        )
-                    }
-                    // Long-press tug only; a plain press still taps through
-                    // to the clickable above and a plain swipe still belongs
-                    // to the SwipeToDismissBox.
-                    .then(tugModifier)
-                    .padding(10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            Text(
-                                text = notification.title,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = palette.textHigh,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
-                                modifier = Modifier.padding(top = 4.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.textLow,
-                            )
-                            if (!notification.read) {
-                                // Reduced motion freezes this as a still dot while
-                                // the unread semantics remain identical.
-                                NudgeyGlassPulse(
-                                    modifier = Modifier
-                                        .padding(start = 6.dp, top = 8.dp)
-                                        .semantics { contentDescription = unreadDescription },
-                                    size = 7.dp,
-                                )
-                            }
-                            Box {
-                                NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
-                                    IconButton(
-                                        onClick = { menuExpanded = true },
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .nudgeyFocusRing(CircleShape)
-                                            .testTag("notification_options_${notification.id}"),
-                                    ) {
-                                        // Keep the 48 dp touch target but place
-                                        // the visual glyph on the same optical
-                                        // line as the timestamp.
-                                        Box(
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentAlignment = Alignment.TopCenter,
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.MoreVert,
-                                                contentDescription = stringResource(
-                                                    Res.string.notifications_options_for,
-                                                    notification.title,
-                                                ),
-                                                tint = palette.textLow,
-                                                modifier = Modifier
-                                                    .padding(top = 2.dp)
-                                                    .size(18.dp),
-                                            )
-                                        }
-                                    }
-                                }
-                                NotificationOptionsMenu(
-                                    expanded = menuExpanded,
-                                    notification = notification,
-                                    showDismiss = notification.action != NotificationAction.None,
-                                    onDismissRequest = { menuExpanded = false },
-                                    onViewDetail = onViewDetail,
-                                    onSetRead = onSetRead,
-                                    onDismissAction = onDismissAction,
-                                    onDelete = onDelete,
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.Top) {
                         Text(
-                            text = notification.description,
-                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                            color = palette.textMid,
+                            text = notification.title,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = palette.textHigh,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                    // The arrow is the explicit open in the compact layout; in
-                    // the wide two-pane layout it selects the detail pane,
-                    // like the card. Vertically centred against the text
-                    // block, it adds no empty row.
-                    IconButton(
-                        onClick = if (resolved.isStale || !arrowOpensDestination) onViewDetail else onOpen,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .nudgeyFocusRing(CircleShape)
-                            .testTag("notification_arrow_${notification.id}"),
-                    ) {
-                        // A quiet, theme-tinted disc gives the arrow a visible
-                        // relationship with the leaf without adding a row.
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (notification.read) {
-                                        palette.accent.copy(alpha = 0.06f)
-                                    } else {
-                                        palette.accent.copy(alpha = 0.14f)
-                                    },
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                                contentDescription = cardActionLabel,
-                                tint = if (notification.read) palette.textMid else palette.accentInk,
-                                modifier = Modifier.size(18.dp),
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = relativeTime(notification.createdAtEpochMillis, nowEpochMillis),
+                            modifier = Modifier.padding(top = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.textLow,
+                        )
+                        if (!notification.read) {
+                            // Reduced motion freezes this as a still dot while
+                            // the unread semantics remain identical.
+                            NudgeyGlassPulse(
+                                modifier = Modifier
+                                    .padding(start = 6.dp, top = 8.dp)
+                                    .semantics { contentDescription = unreadDescription },
+                                size = 7.dp,
+                            )
+                        }
+                        Box {
+                            NudgeyTooltip(text = stringResource(Res.string.notifications_options)) {
+                                IconButton(
+                                    onClick = { menuExpanded = true },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .nudgeyFocusRing(CircleShape)
+                                        .testTag("notification_options_${notification.id}"),
+                                ) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.TopCenter,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.MoreVert,
+                                            contentDescription = stringResource(
+                                                Res.string.notifications_options_for,
+                                                notification.title,
+                                            ),
+                                            tint = palette.textLow,
+                                            modifier = Modifier
+                                                .padding(top = 2.dp)
+                                                .size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            NotificationOptionsMenu(
+                                expanded = menuExpanded,
+                                notification = notification,
+                                showDismiss = notification.action != NotificationAction.None,
+                                onDismissRequest = { menuExpanded = false },
+                                onViewDetail = onViewDetail,
+                                onSetRead = onSetRead,
+                                onDismissAction = onDismissAction,
+                                onDelete = onDelete,
                             )
                         }
                     }
-                }
-                // A bud always shows its actions; leaves and faded items
-                // keep theirs in the detail view and the options menu.
-                if (severity == NotificationSeverity.BUD) {
-                    NotificationResolvedActions(
-                        resolved = resolved,
-                        notificationTitle = notification.title,
-                        onViewDetail = onViewDetail,
-                        onAction = onAction,
-                        onDismissAction = onDismissAction,
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = notification.description,
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                        color = palette.textMid,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-            // While the vine is tugged, its actions surface under the leaf.
-            // The secondary button is the existing dismiss (mark read): no
-            // snooze/remind-later backend exists for history items, so the
-            // label stays truthful instead of promising a wake-up.
-            if (!reduceMotion && tugOffsetPx > 0f) {
-                val tugOpenLabel = stringResource(
-                    if (resolved.isStale || !arrowOpensDestination) {
-                        Res.string.notifications_view_details
-                    } else {
-                        Res.string.notifications_action_open
-                    },
-                )
-                Row(
-                    modifier = Modifier.padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                IconButton(
+                    onClick = if (resolved.isStale || !arrowOpensDestination) onViewDetail else onOpen,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .nudgeyFocusRing(CircleShape)
+                        .testTag("notification_arrow_${notification.id}"),
                 ) {
-                    Box(modifier = Modifier.testTag("notification_tug_open_${notification.id}")) {
-                        NotificationActionButton(
-                            label = tugOpenLabel,
-                            contentDescription = stringResource(
-                                Res.string.notifications_action_for,
-                                tugOpenLabel,
-                                notification.title,
-                            ),
-                            onClick = currentOpenTugAction,
-                        )
-                    }
-                    val tugDismissLabel = stringResource(Res.string.notifications_dismiss)
-                    val tugDismissDescription = stringResource(
-                        Res.string.notifications_action_for,
-                        tugDismissLabel,
-                        notification.title,
-                    )
-                    TextButton(
-                        onClick = onDismissAction,
+                    Box(
                         modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("notification_tug_dismiss_${notification.id}")
-                            .semantics { contentDescription = tugDismissDescription },
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (notification.read) {
+                                    palette.accent.copy(alpha = 0.06f)
+                                } else {
+                                    palette.accent.copy(alpha = 0.14f)
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = tugDismissLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = palette.textMid,
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                            contentDescription = cardActionLabel,
+                            tint = if (notification.read) palette.textMid else palette.accentInk,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
             }
+            // A bud always shows its actions; leaves and faded items
+            // keep theirs in the detail view and the options menu.
+            if (severity == NotificationSeverity.BUD) {
+                NotificationResolvedActions(
+                    resolved = resolved,
+                    notificationTitle = notification.title,
+                    onViewDetail = onViewDetail,
+                    onAction = onAction,
+                    onDismissAction = onDismissAction,
+                )
             }
         }
     }

@@ -93,8 +93,6 @@ import com.littlebridge.nudgey.core.designsystem.theme.ThemeAssetSlot
 import com.littlebridge.nudgey.core.designsystem.theme.nudgeyTheme
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.feature.activities.resources.Res as ActivitiesRes
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_bright
-import com.littlebridge.nudgey.feature.activities.resources.activity_sapling_dim
 import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_cook_card
 import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_journal_card
 import com.littlebridge.nudgey.feature.activities.resources.ocean_activity_music_card
@@ -107,6 +105,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 internal val LocalActivityGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
@@ -1170,7 +1169,7 @@ internal fun ActivityEmptyState(
         title = title,
         body = body,
         slot = if (dormant) ThemeAssetSlot.ACTIVITY_SAPLING_DIM else ThemeAssetSlot.ACTIVITY_SAPLING_BRIGHT,
-        fallbackArt = if (dormant) ActivitiesRes.drawable.activity_sapling_dim else ActivitiesRes.drawable.activity_sapling_bright,
+        fallbackArt = if (dormant) SharedForestArt.music else SharedForestArt.read,
         actionLabel = actionLabel,
         onAction = onAction,
         modifier = modifier,

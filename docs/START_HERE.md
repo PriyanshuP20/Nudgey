@@ -7,8 +7,6 @@ This document is for teams/developers who want to **start a brand-new Android + 
 and a step-by-step path to make it *yours*.
 
 > Deep-dive on module layout and internal flows lives in [`../README.md`](../README.md).
-> Product, design, testing, and release documentation lives in
-> [`Nudgey_Documentation_Pack/`](Nudgey_Documentation_Pack/README.md).
 > This file is the **adoption pitch + checklist**.
 
 ---
@@ -36,7 +34,7 @@ modular by design, with Clean Architecture + MVVM already wired.
 | **Authentication** (modes: `open` / `on_device` / `provider`) | ✅ Ready | `:core:auth`, `:feature:auth` ([docs/AUTH.md](AUTH.md)) |
 | **Feature flags** (runtime, typed values, rollout, overrides, kill-switch) | ✅ Ready | `:core:featureflags` ([steering](../.kiro/steering/feature-flags.md)) |
 | **Localization + in-app language picker** (English/हिन्दी/Español, persisted, instant switch) | ✅ Ready | `:core:localization` ([steering](../.kiro/steering/localization.md)) |
-| **Theme picker** (System / Forest / Ocean / Ocean Light / Simple Light / Charcoal / Plain Dark, Forest default, persisted) | ✅ Ready | `:core:designsystem` ([docs/THEMING.md](THEMING.md)) |
+| **Theme picker** (System / Forest / Ocean / Ember / Light / Dark, Forest default, persisted) | ✅ Ready | `:core:designsystem` ([docs/THEMING.md](THEMING.md)) |
 | **Nudgey Home + value propositions** | ✅ Ready | `:feature:home`, `NudgeyApp` |
 | **Focus timer + breaks + completion** | ✅ Ready | `:feature:focus`, Android foreground reminder + Do Not Disturb integration |
 | **Activities, Missions, Progress, Profile** | ✅ Ready | `:feature:activities`, `:feature:missions`, `:feature:progress`, `:feature:settings` |
@@ -253,7 +251,7 @@ adb shell am start -a android.intent.action.VIEW -d "nudgey://settings"
 
 - **iOS app shell**: add an `iosApp` (Xcode) target that binds the iOS impls in Koin and implements
   the `UNUserNotificationCenter` bridge.
-- **Firebase Auth console**: verify Email/Password and Anonymous providers; set
+- **Firebase Auth console**: verify the Email/Password provider (guest mode is local-only and does not use Anonymous auth); set
   `nudgey.authMode=provider` for the Firebase adapter. See [AUTH.md](AUTH.md).
 - **Post-launch hardening**: staging environment, CI release gate, backup/restore rehearsal,
   observability/alerting, and FCM delivery validation.

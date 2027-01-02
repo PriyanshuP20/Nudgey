@@ -92,7 +92,7 @@ class AppGateMonitorService : Service(), KoinComponent {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (loopJob == null) {
+        if (loopJob?.isActive != true) {
             loopJob = scope.launch { monitorLoop() }
         }
         return START_STICKY
@@ -113,7 +113,14 @@ class AppGateMonitorService : Service(), KoinComponent {
                 stopSelf()
                 return
             }
-            val rules = runCatching { repository.enabledRules() }.getOrDefault(emptyList())
+            val rulesResult = runCatching { repository.enabledRules() }
+            if (rulesResult.isFailure) {
+                // A transient read failure (DB locked during sync/import) must
+                // not end monitoring; retry until the rules can be read again.
+                delay(RULE_RETRY_MILLIS)
+                continue
+            }
+            val rules = rulesResult.getOrDefault(emptyList())
             if (rules.isEmpty()) {
                 stopSelf()
                 return
@@ -314,6 +321,7 @@ class AppGateMonitorService : Service(), KoinComponent {
         // the nudge feeling immediate; the previous 12 s read as "very late".
         private const val POLL_MILLIS = 3_000L
         private const val SCREEN_OFF_POLL_MILLIS = 30_000L
+        private const val RULE_RETRY_MILLIS = 15_000L
         private const val HARD_GATE_COOLDOWN_MS = 5_000L
         private const val USAGE_SAVE_INTERVAL_MS = 60_000L
         private const val PAUSE_COOLDOWN_MS = 30 * 60_000L

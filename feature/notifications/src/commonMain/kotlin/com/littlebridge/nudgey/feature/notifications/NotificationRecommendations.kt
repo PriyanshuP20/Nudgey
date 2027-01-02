@@ -19,9 +19,6 @@ import com.littlebridge.nudgey.core.domain.activity.ActivityContentRepository
 import com.littlebridge.nudgey.core.domain.activity.RemoteActivity
 import com.littlebridge.nudgey.core.localization.LocaleController
 import com.littlebridge.nudgey.feature.notifications.resources.Res as NotificationsRes
-import com.littlebridge.nudgey.feature.notifications.resources.recommendation_journal
-import com.littlebridge.nudgey.feature.notifications.resources.recommendation_music
-import com.littlebridge.nudgey.feature.notifications.resources.recommendation_walk
 import com.littlebridge.nudgey.localization.Res
 import com.littlebridge.nudgey.localization.activity_journal_title
 import com.littlebridge.nudgey.localization.activity_music_title
@@ -29,6 +26,7 @@ import com.littlebridge.nudgey.localization.activity_walk_title
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /** Recommendation card model (copy resolved before rendering). */
 data class NotificationRecommendation(
@@ -57,7 +55,7 @@ internal fun rememberNotificationRecommendations(): List<NotificationRecommendat
                 activityId = "go-for-a-walk",
                 title = stringResource(Res.string.activity_walk_title),
                 durationMinutes = 5,
-                image = NotificationsRes.drawable.recommendation_walk,
+                image = SharedForestArt.walkCard,
                 artSlot = ThemeAssetSlot.RECOMMENDATION_WALK,
                 icon = Icons.Outlined.DirectionsWalk,
             ),
@@ -65,7 +63,7 @@ internal fun rememberNotificationRecommendations(): List<NotificationRecommendat
                 activityId = "listen-to-music",
                 title = stringResource(Res.string.activity_music_title),
                 durationMinutes = 10,
-                image = NotificationsRes.drawable.recommendation_music,
+                image = SharedForestArt.music,
                 artSlot = ThemeAssetSlot.RECOMMENDATION_MUSIC,
                 icon = Icons.Outlined.MusicNote,
             ),
@@ -73,7 +71,7 @@ internal fun rememberNotificationRecommendations(): List<NotificationRecommendat
                 activityId = "journal",
                 title = stringResource(Res.string.activity_journal_title),
                 durationMinutes = 10,
-                image = NotificationsRes.drawable.recommendation_journal,
+                image = SharedForestArt.leaves,
                 artSlot = ThemeAssetSlot.RECOMMENDATION_JOURNAL,
                 icon = Icons.Outlined.Edit,
             ),
@@ -110,9 +108,9 @@ private fun RemoteActivity.localizedTitle(localeTag: String?): String? {
 }
 
 private fun RemoteActivity.recommendationImage(): DrawableResource = when (artRef) {
-    "activity_walk" -> NotificationsRes.drawable.recommendation_walk
-    "activity_sapling_dim" -> NotificationsRes.drawable.recommendation_music
-    else -> NotificationsRes.drawable.recommendation_journal
+    "activity_walk" -> SharedForestArt.walkCard
+    "activity_sapling_dim" -> SharedForestArt.music
+    else -> SharedForestArt.leaves
 }
 
 private fun RemoteActivity.recommendationSlot(): ThemeAssetSlot = when (artRef) {

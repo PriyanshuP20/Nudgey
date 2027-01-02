@@ -59,6 +59,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.BarChart
@@ -68,12 +71,14 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -159,19 +164,21 @@ import com.littlebridge.nudgey.core.designsystem.theme.themeMotif
 import com.littlebridge.nudgey.core.designsystem.theme.themePainter
 import com.littlebridge.nudgey.core.designsystem.theme.themedBackdrop
 import com.littlebridge.nudgey.core.domain.focus.FocusReflectionMood
+import com.littlebridge.nudgey.core.domain.focus.FocusSound
 import com.littlebridge.nudgey.core.domain.progress.PendingGrowthStore
 import com.littlebridge.nudgey.feature.focus.resources.Res as FocusRes
-import com.littlebridge.nudgey.feature.focus.resources.focus_forest_bg
 import com.littlebridge.nudgey.feature.focus.resources.focus_sapling
 import com.littlebridge.nudgey.feature.focus.session.FocusSessionClock
 import com.littlebridge.nudgey.localization.*
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import com.littlebridge.nudgey.core.designsystem.NudgeySpacing
+import com.littlebridge.nudgey.core.designsystem.theme.SharedForestArt
 
 /** Per-element progress for the focus completion reveal driven by one 0→1 value. */
 private fun focusCompletionStagger(progress: Float, index: Int, count: Int): Float {
@@ -221,6 +228,9 @@ fun FocusRoute(
         onRetry = viewModel::retry,
         onReflect = viewModel::saveReflection,
         onReflectTag = viewModel::saveReflectionTag,
+        onSoundChange = viewModel::setFocusSound,
+        onSoundVolumeChange = viewModel::setFocusSoundVolume,
+        onSoundMuteToggle = viewModel::toggleFocusSoundMuted,
         onShare = onShare,
     )
 }
@@ -239,6 +249,9 @@ fun FocusScreen(
     onRetry: () -> Unit,
     onReflect: (FocusReflectionMood) -> Unit,
     onReflectTag: (String?) -> Unit = {},
+    onSoundChange: (FocusSound) -> Unit = {},
+    onSoundVolumeChange: (Int) -> Unit = {},
+    onSoundMuteToggle: () -> Unit = {},
     onShare: (String, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
@@ -279,7 +292,7 @@ fun FocusScreen(
                 when (
                     val backdrop = themedBackdrop(
                         BackdropSlot.FOCUS,
-                        painterResource(FocusRes.drawable.focus_forest_bg),
+                        painterResource(SharedForestArt.backdrop),
                     )
                 ) {
                     is ThemedBackdrop.Artwork -> {
@@ -425,6 +438,9 @@ fun FocusScreen(
                         bottomContentPadding = bottomContentPadding,
                         backdrop = glassBackdrop,
                         sharedTransition = contentTransition,
+                        onSoundChange = onSoundChange,
+                        onSoundVolumeChange = onSoundVolumeChange,
+                        onSoundMuteToggle = onSoundMuteToggle,
                     )
                 }
             }
@@ -529,10 +545,14 @@ private fun FocusInProgressContent(
     bottomContentPadding: Dp,
     backdrop: Backdrop?,
     sharedTransition: NudgeySharedTransition?,
+    onSoundChange: (FocusSound) -> Unit,
+    onSoundVolumeChange: (Int) -> Unit,
+    onSoundMuteToggle: () -> Unit,
 ) {
     val mainScroll = rememberScrollState()
     val controlsScroll = rememberScrollState()
     val simplifyGlass = LocalNudgeyLowRam.current
+    var soundDialogVisible by remember { mutableStateOf(false) }
     CompositionLocalProvider(LocalGlassSimplified provides simplifyGlass) {
     BoxWithConstraints(
         modifier = Modifier
@@ -585,6 +605,13 @@ private fun FocusInProgressContent(
                     Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
                 }
                 FocusPrimaryControl(state = state, onPauseResume = onPauseResume)
+                Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                FocusSoundControls(
+                    sound = state.focusSound,
+                    volume = state.focusSoundVolume,
+                    onOpenSound = { soundDialogVisible = true },
+                    onToggleMute = onSoundMuteToggle,
+                )
                 if (state.showEndSession) {
                     Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                     FocusEndSessionButton(onClick = onClose)
@@ -672,6 +699,13 @@ private fun FocusInProgressContent(
                         )
                         Spacer(modifier = Modifier.height(if (compact) 14.dp else 24.dp))
                         FocusPrimaryControl(state = state, onPauseResume = onPauseResume)
+                        Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+                        FocusSoundControls(
+                            sound = state.focusSound,
+                            volume = state.focusSoundVolume,
+                            onOpenSound = { soundDialogVisible = true },
+                            onToggleMute = onSoundMuteToggle,
+                        )
                         if (state.showEndSession) {
                             Spacer(modifier = Modifier.height(NudgeySpacing.Small))
                             FocusEndSessionButton(onClick = onClose)
@@ -689,7 +723,244 @@ private fun FocusInProgressContent(
             }
         }
     }
+    if (soundDialogVisible) {
+        FocusSoundDialog(
+            sound = state.focusSound,
+            volume = state.focusSoundVolume,
+            onSelect = onSoundChange,
+            onVolumeChange = onSoundVolumeChange,
+            onDismiss = { soundDialogVisible = false },
+            backdrop = backdrop,
+        )
     }
+    }
+}
+
+@Composable
+private fun FocusSoundControls(
+    sound: FocusSound,
+    volume: Int,
+    onOpenSound: () -> Unit,
+    onToggleMute: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val muted = volume <= 0
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NudgeySpacing.Small),
+    ) {
+        FocusSoundPill(
+            sound = sound,
+            muted = muted,
+            onClick = onOpenSound,
+        )
+        if (sound.hasAudioTrack) {
+            FocusSoundMuteButton(muted = muted, onClick = onToggleMute)
+        }
+    }
+}
+
+@Composable
+private fun FocusSoundPill(
+    sound: FocusSound,
+    muted: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val shape = NudgeyRadius.PillShape
+    val label = stringResource(Res.string.focus_settings_sound)
+    val soundLabel = focusSoundLabel(sound)
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(palette.glassTintTop.copy(alpha = 0.34f))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), shape)
+            .nudgeyFocusRing(shape)
+            .testTag("focus_sound_button")
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .padding(horizontal = NudgeySpacing.Large, vertical = NudgeySpacing.Small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.MusicNote,
+            contentDescription = null,
+            tint = if (muted || sound == FocusSound.NONE) palette.textMid else palette.accentInk,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(modifier = Modifier.width(NudgeySpacing.Small))
+        Text(
+            text = "$label · $soundLabel",
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = palette.textHigh,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun FocusSoundMuteButton(
+    muted: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    val label = stringResource(
+        if (muted) Res.string.focus_sound_unmute else Res.string.focus_sound_mute,
+    )
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(palette.glassTintTop.copy(alpha = 0.34f))
+            .border(1.dp, palette.glassBorderTop.copy(alpha = 0.22f), CircleShape)
+            .nudgeyFocusRing(CircleShape)
+            .testTag("focus_sound_mute_button")
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (muted) {
+                Icons.AutoMirrored.Outlined.VolumeOff
+            } else {
+                Icons.AutoMirrored.Outlined.VolumeUp
+            },
+            contentDescription = label,
+            tint = if (muted) palette.textMid else palette.accentInk,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun FocusSoundDialog(
+    sound: FocusSound,
+    volume: Int,
+    onSelect: (FocusSound) -> Unit,
+    onVolumeChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    backdrop: Backdrop?,
+) {
+    val palette = nudgeyTheme().palette
+    val dialogBackdrop = themedBackdrop(
+        BackdropSlot.FOCUS,
+        painterResource(SharedForestArt.backdrop),
+    )
+    NudgeyGlassDialog(
+        title = stringResource(Res.string.focus_settings_sound_dialog_title),
+        onDismiss = onDismiss,
+        closeContentDescription = stringResource(Res.string.focus_close),
+        closeIcon = Icons.Outlined.Close,
+        backdrop = backdrop,
+        modifier = Modifier.testTag("focus_sound_dialog"),
+        texture = (dialogBackdrop as? ThemedBackdrop.Artwork)?.painter,
+        tintTop = palette.glassTintTop.copy(alpha = 0.20f),
+        tintBottom = palette.glassTintBottom.copy(alpha = 0.28f),
+        fallbackTop = palette.glassOverlaySolid,
+        fallbackBottom = MaterialTheme.colorScheme.background,
+        borderBrush = Brush.verticalGradient(
+            listOf(palette.accent.copy(alpha = 0.35f), palette.textHigh.copy(alpha = 0.10f)),
+        ),
+        titleColor = palette.textHigh,
+        closeTint = palette.textMid,
+    ) {
+        FocusSound.entries.forEach { option ->
+            FocusSoundDialogRow(
+                label = focusSoundLabel(option),
+                selected = option == sound,
+                modifier = Modifier.testTag("focus_screen_sound_${option.name.lowercase()}"),
+                onClick = { onSelect(option) },
+            )
+        }
+        if (sound.hasAudioTrack) {
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(Res.string.focus_settings_sound_volume),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.textHigh,
+                )
+                Text(
+                    text = stringResource(Res.string.focus_settings_sound_percent, volume),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.accentInk,
+                )
+            }
+            Slider(
+                value = volume.toFloat() / 100f,
+                onValueChange = { onVolumeChange((it * 100f).roundToInt()) },
+                valueRange = 0f..1f,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp)
+                    .testTag("focus_screen_sound_volume"),
+            )
+            Text(
+                text = stringResource(Res.string.focus_settings_sound_media_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textMid,
+            )
+        } else if (sound == FocusSound.VIBRATION) {
+            Spacer(modifier = Modifier.height(NudgeySpacing.Medium))
+            Text(
+                text = stringResource(Res.string.focus_settings_sound_vibration_note),
+                modifier = Modifier.testTag("focus_screen_sound_vibration_note"),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textMid,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FocusSoundDialogRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = nudgeyTheme().palette
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(NudgeyRadius.Medium))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = NudgeySpacing.Medium, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            color = palette.textHigh,
+        )
+        if (selected) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = palette.accentInk,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun focusSoundLabel(sound: FocusSound): String = when (sound) {
+    FocusSound.FOREST -> stringResource(Res.string.focus_settings_sound_forest)
+    FocusSound.RAIN -> stringResource(Res.string.focus_settings_sound_rain)
+    FocusSound.OCEAN -> stringResource(Res.string.focus_settings_sound_ocean)
+    FocusSound.EMBERS -> stringResource(Res.string.focus_settings_sound_embers)
+    FocusSound.MUSIC -> stringResource(Res.string.focus_settings_sound_music)
+    FocusSound.TICK_TOCK -> stringResource(Res.string.focus_settings_sound_tick_tock)
+    FocusSound.WHITE_NOISE -> stringResource(Res.string.focus_settings_sound_white_noise)
+    FocusSound.VIBRATION -> stringResource(Res.string.focus_settings_sound_vibration)
+    FocusSound.NONE -> stringResource(Res.string.focus_settings_sound_none)
 }
 
 @Composable
@@ -2115,7 +2386,7 @@ private fun FocusDialog(
     val palette = nudgeyTheme().palette
     val dialogBackdrop = themedBackdrop(
         BackdropSlot.FOCUS,
-        painterResource(FocusRes.drawable.focus_forest_bg),
+        painterResource(SharedForestArt.backdrop),
     )
     NudgeyGlassDialog(
         title = title,

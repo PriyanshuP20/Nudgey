@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -38,27 +39,88 @@ class DefaultAuthRepositoryTest {
     }
 
     @Test
-    fun restoreNeverCreatesAnAnonymousIdentityImplicitly() = runTest {
-        // A first launch must stay local; an anonymous/cloud identity is only
-        // created by an explicit signInAsGuest() opt-in. Use a provider that
-        // CAN create an anonymous identity: if restore() still bootstrapped
-        // silently, this test would see Authenticated instead of Unauthenticated.
-        val guestSession = AuthSession(
-            user = AuthUser(id = AuthIds.opaque("guest@local"), email = "guest@local"),
-            accessToken = "token-guest@local",
-        )
-        val anonymousProvider = object : AuthProvider by provider {
-            override suspend fun signInAnonymously(): AuthSession = guestSession
-        }
-        val anonymousRepo = DefaultAuthRepository(anonymousProvider, store, TestDispatchers())
-        anonymousRepo.restore()
-        assertEquals(AuthState.Unauthenticated, anonymousRepo.authState.value)
-        assertNull(store.stored)
+    fun signInAsGuestCreatesLocalOnlySessionWithoutProviderCalls() = runTest {
+        val cleaner = RecordingSessionDataCleaner()
+        val repo = DefaultAuthRepository(provider, store, TestDispatchers(), cleaner)
+        repo.restore()
 
-        // Explicit opt-in still creates the identity and starts the session.
-        val result = anonymousRepo.signInAsGuest()
+        val result = repo.signInAsGuest()
+
         assertIs<ApiState.Success<AuthSession>>(result)
-        assertIs<AuthState.Authenticated>(anonymousRepo.authState.value)
+        val session = assertIs<AuthState.Authenticated>(repo.authState.value).session
+        assertTrue(session.user.isGuest)
+        assertEquals(AuthIds.opaque("guest@local"), session.user.id)
+        assertEquals("", session.accessToken)
+        assertNull(session.refreshToken)
+        assertEquals(session, store.stored)
+        assertTrue(repo.isGuestSession())
+        assertNull(repo.accessToken())
+        assertNull(repo.refreshAccessToken())
+        assertEquals(0, provider.refreshCalls)
+        assertEquals(0, provider.signOutCalls)
+        assertEquals(session.user.id, cleaner.userId)
+        assertEquals(GuestProgressPolicy.DISCARD, cleaner.policy)
+    }
+
+    @Test
+    fun restoreKeepsLocalGuestSessionWithoutProviderRefresh() = runTest {
+        store.stored = AuthSession(
+            user = AuthUser(id = "legacy-anon", email = "", isGuest = true),
+            accessToken = "legacy-firebase-anon-token",
+            refreshToken = "legacy-refresh",
+            expiresAtEpochSeconds = 123_456L,
+        )
+        val repo = DefaultAuthRepository(provider, store, TestDispatchers())
+
+        repo.restore()
+
+        val session = assertIs<AuthState.Authenticated>(repo.authState.value).session
+        assertTrue(session.user.isGuest)
+        assertEquals("", session.accessToken)
+        assertNull(session.refreshToken)
+        assertNull(session.expiresAtEpochSeconds)
+        assertEquals("", store.stored?.accessToken)
+        assertEquals(1, provider.signOutCalls)
+        assertEquals(0, provider.refreshCalls)
+        assertTrue(repo.isGuestSession())
+        assertNull(repo.accessToken())
+        assertNull(repo.refreshAccessToken())
+    }
+
+    @Test
+    fun guestAccountCreationCreatesRealAccountAndMergesProgress() = runTest {
+        val cleaner = RecordingSessionDataCleaner()
+        val repo = DefaultAuthRepository(provider, store, TestDispatchers(), cleaner)
+        repo.restore()
+        repo.signInAsGuest()
+
+        val result = repo.linkWithEmail("New Name", "new@example.com", "secret123")
+
+        assertIs<ApiState.Success<AuthSession>>(result)
+        val session = assertIs<AuthState.Authenticated>(repo.authState.value).session
+        assertFalse(session.user.isGuest)
+        assertEquals("new@example.com", session.user.email)
+        assertEquals("token-new@example.com", repo.accessToken())
+        assertEquals(1, provider.signUpCalls)
+        assertEquals(0, provider.linkWithEmailCalls)
+        assertEquals(session.user.id, cleaner.userId)
+        assertEquals(GuestProgressPolicy.MERGE, cleaner.policy)
+    }
+
+    @Test
+    fun guestDisplayNameUpdatesLocallyWithoutProvider() = runTest {
+        val repo = DefaultAuthRepository(provider, store, TestDispatchers())
+        repo.restore()
+        repo.signInAsGuest()
+
+        val result = repo.updateDisplayName("Local Name")
+
+        assertIs<ApiState.Success<AuthSession>>(result)
+        val session = assertIs<AuthState.Authenticated>(repo.authState.value).session
+        assertTrue(session.user.isGuest)
+        assertEquals("Local Name", session.user.displayName)
+        assertEquals("Local Name", store.stored?.user?.displayName)
+        assertEquals(0, provider.updateDisplayNameCalls)
     }
 
     @Test
@@ -167,14 +229,46 @@ class DefaultAuthRepositoryTest {
         override val id: String = "fake"
         var failWith: Throwable? = null
         var failRefresh: Boolean = false
+        var refreshCalls = 0
+        var signOutCalls = 0
+        var signUpCalls = 0
+        var linkWithEmailCalls = 0
+        var updateDisplayNameCalls = 0
+        var signInWithGoogleCalls = 0
 
         override suspend fun signIn(email: String, password: String): AuthSession {
             failWith?.let { throw it }
             return session(email)
         }
 
-        override suspend fun signUp(displayName: String, email: String, password: String): AuthSession =
-            session(email)
+        override suspend fun signUp(displayName: String, email: String, password: String): AuthSession {
+            signUpCalls++
+            failWith?.let { throw it }
+            val created = session(email)
+            return created.copy(user = created.user.copy(displayName = displayName))
+        }
+
+        override suspend fun signInWithGoogle(idToken: String): AuthSession? {
+            signInWithGoogleCalls++
+            failWith?.let { throw it }
+            return session("google@example.com")
+        }
+
+        override suspend fun linkWithEmail(
+            displayName: String,
+            email: String,
+            password: String,
+        ): AuthSession? {
+            linkWithEmailCalls++
+            failWith?.let { throw it }
+            return session(email)
+        }
+
+        override suspend fun updateDisplayName(displayName: String): AuthSession? {
+            updateDisplayNameCalls++
+            return null
+        }
+
         var connectGoogleCall: Triple<String, String, String>? = null
         var connectGoogleOutcome: GoogleLinkOutcome? = null
 
@@ -190,11 +284,14 @@ class DefaultAuthRepositoryTest {
 
 
         override suspend fun refresh(session: AuthSession): AuthSession {
+            refreshCalls++
             if (failRefresh) throw AuthProviderException(AuthError.SessionExpired)
             return session.copy(accessToken = "refreshed-${session.accessToken}")
         }
 
-        override suspend fun signOut(session: AuthSession?) = Unit
+        override suspend fun signOut(session: AuthSession?) {
+            signOutCalls++
+        }
 
         private fun session(email: String) = AuthSession(
             user = AuthUser(id = AuthIds.opaque(email), email = email),

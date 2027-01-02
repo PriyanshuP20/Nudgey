@@ -3,7 +3,6 @@ package com.littlebridge.nudgey.feature.progress
 import androidx.compose.runtime.Immutable
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusReflection
-import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import kotlin.math.floor
 
 /**
@@ -40,7 +39,6 @@ internal data class StoneDaySummary(
     val day: Long,
     val sessions: Int,
     val minutes: Int,
-    val mood: DailyMood?,
     val reflection: String?,
 )
 
@@ -52,13 +50,11 @@ internal data class StoneDaySummary(
  * no date of its own) and the latest completed session with text wins —
  * its intention when present, otherwise its tag. When [sessions] holds no
  * session for [day], [reflections] is taken as the caller-filtered list for
- * that day. [mood] is passed through untouched: callers supply it only for
- * days that have one (today, in the current ViewModel wiring).
+ * that day.
  */
 internal fun stoneSummary(
     day: Long,
     sessions: List<CompletedFocusSession>,
-    mood: DailyMood?,
     reflections: List<FocusReflection>,
 ): StoneDaySummary {
     val daySessions = sessions.filter { it.completedEpochDay == day }
@@ -67,7 +63,6 @@ internal fun stoneSummary(
         day = day,
         sessions = daySessions.size,
         minutes = daySessions.sumOf { (it.durationMillis / 60_000L).toInt() },
-        mood = mood,
         reflection = reflectionText,
     )
 }

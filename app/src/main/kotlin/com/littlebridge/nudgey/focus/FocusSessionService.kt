@@ -29,9 +29,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -54,6 +56,9 @@ class FocusSessionService : Service(), KoinComponent {
 
     @Volatile
     private var monitorJob: Job? = null
+
+    /** Wakes the monitor so a sound change applies without waiting for the next tick. */
+    private val refreshSignal = Channel<Unit>(Channel.CONFLATED)
 
     private val deletionStopper = object : LiveSessionStopper {
         override val priority = 0
@@ -85,6 +90,10 @@ class FocusSessionService : Service(), KoinComponent {
             }
             if (monitorJob?.isActive != true) {
                 monitorJob = scope.launch { monitorSession() }
+            } else {
+                // A repeat start request (pause/resume, sound or volume change)
+                // reloads preferences immediately.
+                refreshSignal.trySend(Unit)
             }
             START_STICKY
         } catch (t: Throwable) {
@@ -129,7 +138,7 @@ class FocusSessionService : Service(), KoinComponent {
                         session.remainingWhenPausedMillis,
                     ),
                 )
-                delay(PAUSED_REFRESH_MILLIS)
+                awaitRefresh(PAUSED_REFRESH_MILLIS)
                 continue
             }
 
@@ -156,8 +165,12 @@ class FocusSessionService : Service(), KoinComponent {
             notificationFactory.updateOngoing(
                 notificationFactory.buildActive(session, remaining),
             )
-            delay(ACTIVE_REFRESH_MILLIS)
+            awaitRefresh(ACTIVE_REFRESH_MILLIS)
         }
+    }
+
+    private suspend fun awaitRefresh(timeoutMillis: Long) {
+        withTimeoutOrNull(timeoutMillis) { refreshSignal.receive() }
     }
 
     private suspend fun completeDueSession() {

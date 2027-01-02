@@ -226,7 +226,7 @@ class SyncDebugReceiver : BroadcastReceiver() {
                         .onSuccess { result ->
                             println("NudgeyDebug: deletion job ${result.jobId}")
                             repeat(30) {
-                                val status = runCatching { api.deletionStatus(result.jobId) }.getOrNull()
+                                val status = runCatching { api.deletionStatus(result.jobId, result.statusToken) }.getOrNull()
                                 println("NudgeyDebug: deletion status ${status?.status}")
                                 if (status?.status == "done" || status?.status == "failed") {
                                     coordinator.requestSync()

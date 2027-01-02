@@ -11,6 +11,6 @@ import com.littlebridge.nudgey.core.domain.focus.FocusSound
 internal fun suggestedFocusSoundFor(theme: ThemeId): FocusSound = when (theme) {
     ThemeId.FOREST -> FocusSound.FOREST
     ThemeId.FIRE -> FocusSound.EMBERS
-    ThemeId.OCEAN, ThemeId.OCEAN_LIGHT -> FocusSound.OCEAN
-    ThemeId.LIGHT, ThemeId.DARK, ThemeId.DARK_PLAIN -> FocusSound.WHITE_NOISE
+    ThemeId.OCEAN -> FocusSound.OCEAN
+    ThemeId.LIGHT, ThemeId.DARK_PLAIN -> FocusSound.WHITE_NOISE
 }

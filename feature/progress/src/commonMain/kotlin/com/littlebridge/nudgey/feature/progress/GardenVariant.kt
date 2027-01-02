@@ -97,16 +97,14 @@ internal data class GardenCopy(
 
 /**
  * Theme mapping (design §6): Forest is the Grove, Fire is the Ember Garden.
- * Ocean/Ocean Light and the neutral themes (including the GARDEN deep link)
- * fall back to the Reef.
+ * Ocean and the neutral themes (including the GARDEN deep link) fall back to
+ * the Reef.
  */
 internal fun gardenVariantFor(themeId: ThemeId): GardenVariant = when (themeId) {
     ThemeId.FOREST -> GardenVariant.GROVE
     ThemeId.FIRE -> GardenVariant.EMBER
     ThemeId.OCEAN,
-    ThemeId.OCEAN_LIGHT,
     ThemeId.LIGHT,
-    ThemeId.DARK,
     ThemeId.DARK_PLAIN,
     -> GardenVariant.REEF
 }

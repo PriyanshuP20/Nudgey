@@ -1,8 +1,7 @@
 package com.littlebridge.nudgey.api
 
 import com.littlebridge.nudgey.api.account.accountRoutes
-import com.littlebridge.nudgey.api.admin.ClientPolicyDecision
-import com.littlebridge.nudgey.api.admin.adminConfigRoutes
+import com.littlebridge.nudgey.api.config.ClientPolicyDecision
 import com.littlebridge.nudgey.api.config.AppConfig
 import com.littlebridge.nudgey.api.content.contentRoutes
 import com.littlebridge.nudgey.api.http.ApiException
@@ -33,7 +32,6 @@ import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.defaultheaders.DefaultHeaders
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.httpMethod
@@ -68,25 +66,6 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
     install(ContentNegotiation) { json(apiJson) }
     install(DefaultHeaders) {
         header("X-Content-Type-Options", "nosniff")
-    }
-    install(CORS) {
-        allowMethod(HttpMethod.Get)
-        allowMethod(HttpMethod.Post)
-        allowMethod(HttpMethod.Put)
-        allowMethod(HttpMethod.Delete)
-        allowMethod(HttpMethod.Options)
-        allowHeader(HttpHeaders.Authorization)
-        allowHeader(HttpHeaders.ContentType)
-        allowHeader(HttpHeaders.Accept)
-        allowHeader(HttpHeaders.IfMatch)
-        allowHeader(HttpHeaders.IfNoneMatch)
-        config.dashboardOrigins.forEach { origin ->
-            val uri = runCatching { java.net.URI(origin) }.getOrNull()
-            val scheme = uri?.scheme?.lowercase() ?: "https"
-            val host = uri?.rawAuthority
-                ?: origin.removePrefix("https://").removePrefix("http://").substringBefore('/')
-            allowHost(host, schemes = listOf(scheme))
-        }
     }
     install(CallLogging) {
         level = Level.INFO
@@ -199,7 +178,6 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
                 val call = context
                 val path = call.request.path()
                 if (call.request.httpMethod == HttpMethod.Options ||
-                    path.startsWith("/v1/admin") ||
                     path in CLIENT_POLICY_EXEMPT
                 ) {
                     return@intercept
@@ -219,7 +197,6 @@ fun Application.module(config: AppConfig = AppConfig.fromEnv()) {
                 }
             }
             accountRoutes(services)
-            adminConfigRoutes(services)
             contentRoutes(services)
             syncRoutes(services)
             missionRoutes(services)
@@ -262,7 +239,7 @@ data class ReadyResponse(
 
 private val metricsStartKey = AttributeKey<Long>("nudgey-metrics-start")
 
-/** Config/health/admin remain reachable while a client policy is blocking. */
+/** Config/health remain reachable while a client policy is blocking. */
 private val CLIENT_POLICY_EXEMPT = setOf(
     "/v1",
     "/v1/healthz",

@@ -23,6 +23,8 @@ interface AppGateUsageReader {
 interface AppGatePermissions {
     fun usageAccessGranted(): Boolean
     fun overlayGranted(): Boolean
+    fun notificationsGranted(): Boolean
+    fun requestNotifications()
     fun openUsageAccessSettings()
     fun openOverlaySettings()
 }

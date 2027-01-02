@@ -2,7 +2,6 @@ package com.littlebridge.nudgey.feature.progress
 
 import com.littlebridge.nudgey.core.domain.focus.CompletedFocusSession
 import com.littlebridge.nudgey.core.domain.focus.FocusReflection
-import com.littlebridge.nudgey.core.domain.profile.DailyMood
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,12 +41,10 @@ class ProgressTideTest {
         val s = stoneSummary(
             day = 10L,
             sessions = listOf(session(minutes = 10), session(minutes = 15)),
-            mood = DailyMood.STEADY,
             reflections = emptyList(),
         )
         assertEquals(2, s.sessions)
         assertEquals(25, s.minutes)
-        assertEquals(DailyMood.STEADY, s.mood)
     }
 
     @Test
@@ -59,7 +56,6 @@ class ProgressTideTest {
                 session(day = 11L, minutes = 40),
                 session(day = 9L, minutes = 5),
             ),
-            mood = null,
             reflections = emptyList(),
         )
         assertEquals(1, s.sessions)
@@ -75,7 +71,6 @@ class ProgressTideTest {
         val s = stoneSummary(
             day = 10L,
             sessions = listOf(otherDay, evening, morning),
-            mood = null,
             reflections = listOf(
                 FocusReflection(sessionId = "morning", intention = "Start gently"),
                 FocusReflection(sessionId = "other", intention = "Another day"),
@@ -90,7 +85,6 @@ class ProgressTideTest {
         val s = stoneSummary(
             day = 10L,
             sessions = listOf(session(id = "a", day = 10L, minutes = 10)),
-            mood = null,
             reflections = listOf(FocusReflection(sessionId = "a", tag = "Reading")),
         )
         assertEquals("Reading", s.reflection)
@@ -101,7 +95,6 @@ class ProgressTideTest {
         val s = stoneSummary(
             day = 10L,
             sessions = emptyList(),
-            mood = null,
             reflections = listOf(
                 FocusReflection(sessionId = "x", intention = "First"),
                 FocusReflection(sessionId = "y", intention = "Latest"),

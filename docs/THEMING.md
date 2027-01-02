@@ -1,13 +1,14 @@
 # Theming — packs, art slots, and identities
 
-> **Current build:** System, Forest, **Emberlands (Fire)**, Ocean, Ocean Light, Simple Light, Charcoal, and Plain Dark; default **Forest**.
+> **Current build:** System, Forest, **Emberlands (Fire)**, Ocean, Light, and Dark; default **Forest**.
 > **Updated 2026-12-05:** Emberlands — a living volcanic fantasy world of fire spirits,
 > a phoenix growth companion and procedural crystal/lava environments — is implemented
 > on `feature/fire_theme` and device-verified on the LM-F100.
-> **Updated 2026-11-29:** the Ocean/Ocean Light value-proposition art and the themed goal step are
-> shipped on `feature/ui-ux-improvements`; the dated product/UX audit is
-> [`reviews/2026-11-29-product-ux-audit.md`](reviews/2026-11-29-product-ux-audit.md).
-> System resolves to Simple Light on a light OS and Plain Dark on a dark OS. Current status: [`STATUS.md`](STATUS.md).
+> **Updated 2027-01-01:** Ocean Light (`OCEAN_LIGHT`) and Charcoal (`DARK`) are retired;
+> stored selections fold into Ocean and Dark.
+> **Updated 2026-11-29:** the Ocean value-proposition art and the themed goal step are
+> shipped on `feature/ui-ux-improvements`.
+> System resolves to Light on a light OS and Dark on a dark OS. Current status: [`STATUS.md`](STATUS.md).
 
 Nudgey treats a theme as a small bundle of **color + copy + art**, not just a color scheme.
 
@@ -24,7 +25,7 @@ NudgeyThemeBundle
 
 `NudgeyPalette` also exposes `accentSecondary`, `accentTertiary`, `success`,
 `actionGradient` and `controlBorder` for gradients, progress rings, glows,
-success states, primary fills and non-text control boundaries. Ocean maps these to aqua and coral; Ocean Light swaps in deep teal, ocean blue, sand, and coral on pale surfaces; Simple Light and Plain Dark use charcoal and zinc only; Forest/Charcoal keep the existing green stops. Theme-aware components change with the identity instead of importing Forest constants.
+success states, primary fills and non-text control boundaries. Ocean maps these to aqua and coral; Light and Dark use charcoal and zinc only; Forest keeps the existing green stops. Theme-aware components change with the identity instead of importing Forest constants.
 
 ## Shipped identities
 
@@ -33,10 +34,8 @@ success states, primary fills and non-text control boundaries. Ocean maps these 
 | Forest | Bundled PNGs | Bundled PNGs | Focus Tree |
 | **Emberlands (`FIRE`)** | **Procedural volcanic kingdom + ember field** | **Procedural spirits/phoenix/scene; generated PNGs for secondary slots** | **Ember Path / Ember Garden / Phoenix stages** |
 | Ocean | Procedural deep-water painter | Generated Ocean PNGs | Tide Garden / reef copy |
-| Ocean Light (`OCEAN_LIGHT`) | Bright aqua palette gradient | Shipped Ocean PNG pack | Tide Garden / reef copy |
-| Simple Light (`LIGHT`) | Neutral paper gradient | Generated neutral line-art pack | Focus journey copy |
-| Charcoal (`DARK`) | Palette gradient | Forest fallbacks | Focus Tree |
-| Plain Dark (`DARK_PLAIN`) | Neutral charcoal gradient | Generated neutral line-art pack | Focus journey copy |
+| Light (`LIGHT`) | Neutral paper gradient | Generated neutral line-art pack | Focus journey copy |
+| Dark (`DARK_PLAIN`) | Neutral charcoal gradient | Generated neutral line-art pack | Focus journey copy |
 
 ## Adding art
 
@@ -82,8 +81,8 @@ Android notification art and wave icons live in `app/src/main/res/drawable-nodpi
 The first-run carousel is baked art selected by theme in
 `app/.../ValuePropositionArt.kt`:
 
-- Forest, Charcoal, Simple Light, Plain Dark → `nudgey_value_prop_1..3`
-- Ocean and Ocean Light → `nudgey_value_prop_ocean_1..3`
+- Forest, Light, Dark → `nudgey_value_prop_1..3`
+- Ocean → `nudgey_value_prop_ocean_1..3`
 
 The Ocean pages are full-bleed mockup art with the status bar, top chrome,
 Back label, and CTA removed; live Compose still owns Skip, page counter, Back,
@@ -94,7 +93,7 @@ the live pill returns. The side pager arrows are suppressed for Ocean because
 the translucent Forest-style arrows lose contrast over the bright artwork.
 
 The goal step is Compose-owned and theme-aware: Forest uses a warm
-cream-to-sage surface with a leaf motif, Ocean/Ocean Light a pale-aqua surface
+cream-to-sage surface with a leaf motif, Ocean a pale-aqua surface
 with a waves motif, and the selected card/CTA use the theme accent. A
 full-bleed goal-step backdrop variant with per-goal motifs is present in the
 working tree as of 2026-11-29 (uncommitted, compiles, not yet device-verified);
@@ -156,7 +155,7 @@ four state artworks; action icons stay the neutral brand set.
 
 ### Generated neutral assets
 
-Simple Light and Plain Dark share one deterministic generator with two modes:
+Light and Dark share one deterministic generator with two modes:
 
 ```bash
 python3 scripts/generate_neutral_art.py light
@@ -172,7 +171,7 @@ Output: `core/designsystem/src/commonMain/composeResources/drawable/light_*.png`
 - **Forest** → the bundled PNG passed by the feature
 - **Ember** → `palette.backdropGradient` plus the `FireAmbientEmbers` field (volcanic surfaces, molten glow)
 - **Ocean** → bundled deep-water scene (`ocean_backdrop.jpg`: surface rays + reef floor), with the glass overlays preserving text contrast
-- **Ocean Light / Simple Light / Charcoal / Plain Dark** → `palette.backdropGradient`
+- **Ember / Light / Dark** → `palette.backdropGradient`
 
 All full-screen surfaces that already call `themedBackdrop` get the active
 identity automatically: login, home, focus, missions, progress, settings,
@@ -189,12 +188,11 @@ deep-water painter.
 - `settingsTuneTitle` — “Tune your grove” vs “Tune your fire”
 - `streakCalendarDescription`
 - `reportTitle` / `reportSubtitle` / `reportStageLabel` / `reportShareBody`
-- `moodLowTitle` / `moodHighTitle`
 - `resetTitle` / `resetBody` / `resetAction` (the streak-reset card)
 
 Add fields here when a new theme needs different wording rather than duplicating whole screens.
 
-Ocean and Ocean Light share both the growth journey (“Your Tide Garden”) and the break flow (“Tidal pause”, “Let the tide reset”, “Drift a little longer”). `ThemeId.isOcean` is the identity check; `ThemeId.OCEAN_LIGHT` is the light member of that family. `ThemeId.LIGHT` and `ThemeId.DARK_PLAIN` are the separate neutral themes; `ThemeId.isNeutral` covers both.
+Ocean owns the growth journey (“Your Tide Garden”) and the break flow (“Tidal pause”, “Let the tide reset”, “Drift a little longer”). `ThemeId.isOcean` is the identity check. `ThemeId.LIGHT` and `ThemeId.DARK_PLAIN` are the separate neutral themes; `ThemeId.isNeutral` covers both.
 
 Ember is the dark-only Fire identity (`ThemeId.FIRE`, `ThemeId.isFire`). It
 ships its own palette, generated art, ambient field, motif, garden variant,
